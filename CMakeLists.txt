@@ -39,3 +39,26 @@ add_executable(test_hud_contract Tests/HUD/test_hud_contract.cpp)
 target_link_libraries(test_hud_contract PRIVATE OTCore)
 target_compile_definitions(test_hud_contract PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME N03_HudContract COMMAND test_hud_contract)
+
+# Optional OTBve plugin (N08) - depends on OTCore only; OTCore has zero dependency on OTBve
+option(OT_ENABLE_BVE_PLUGIN "Build optional BVE 5/6 local importer plugin" ON)
+if(OT_ENABLE_BVE_PLUGIN)
+    add_library(OTBve STATIC
+        Plugins/OTBve/Private/OTBveSecureFs.cpp
+        Plugins/OTBve/Private/OTBveImporter.cpp
+    )
+    target_include_directories(OTBve PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/Plugins/OTBve/Public
+    )
+    target_link_libraries(OTBve PUBLIC OTCore)
+    if(APPLE)
+        target_link_libraries(OTBve PRIVATE iconv)
+    endif()
+    if(NOT MSVC)
+        target_compile_options(OTBve PRIVATE -Wall -Wextra -Wpedantic -fno-exceptions)
+    endif()
+
+    add_executable(test_bve_importer Tests/Bve/test_bve_importer.cpp)
+    target_link_libraries(test_bve_importer PRIVATE OTBve OTCore)
+    add_test(NAME N08_BveImporter COMMAND test_bve_importer)
+endif()
