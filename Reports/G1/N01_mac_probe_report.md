@@ -27,6 +27,17 @@
   - Uncooked `-game` 初回起動のため、`DefaultPostProcessMaterial` / `DefaultLightFunctionMaterial` / `DefaultDeferredDecalMaterial` / `WorldGridMaterial` の `METAL_SM5` シェーダーが DDC 未キャッシュ状態であり、1 ワーカーでのオンザフライコンパイル中に 60 秒の上限へ到達した。
   - スクリーンショット（2 時点）・300 フレーム提示・FPS 計測には未到達。
 
-## 4. 次の提案（DECISIONS.md 方針準拠・承認待ち）
-1. **Cook と実行の工程分離（推奨）**: `RunUAT.sh BuildCookRun` で `OpenTrainSimulator Mac Development` を事前ビルド＆事前 Cook（並列数 1 制限）し、シェーダーコンパイル済みの **Cooked 単体実行ファイル** に対して 60 秒監視の最小描画プローブ（2 回）を実施する。
-2. それでも単体 Cooked 実行で 60 秒超過・描画不能・応答低下が発生する場合は、別 UE5 バージョン候補の比較へ移行する。
+## 4. 事前 Cook（BuildCookRun）＋ Cooked 単体バイナリ検証（2026-12-17 21:30〜21:38 JST）
+- **BuildCookRun（Mac / Development / x64 / `-MaxParallelActions=1` / `-map=/Engine/Maps/Entry`）**:
+  - **結果**: `BUILD SUCCESSFUL (ExitCode=0)`、所要時間 **342.22 秒（5 分 44 秒）**
+  - 生成バイナリ: `OpenTrainSimulator.app`（`Mach-O 64-bit executable x86_64`、IoStore + Oodle Kraken 圧縮）
+  - **B0 実測容量**: 論理長 **821,479,157 bytes（0.821 GB / 783.4 MiB）**、ディスク割当 **788 MiB**（予算表の本体枠 0.90 GB 以内）
+- **Cooked 単体バイナリ Run 1（640×360 / 15 fps / 60 秒監視）**:
+  - 実行開始時 `memory_pressure free=55%`
+  - **結果**: 60 秒超過で監視スクリプトが停止要求（`timeout>60s`）。`probe.log` は未生成（UE エンジン初期化ログ到達前に停止）、`SIGKILL` 後も一時的にカーネル待機が発生しその後終了（残留プロセスなし）。
+  - 推定要因: `stdout`/`stderr` が `DEVNULL` で未採取だったこと、または新規署名済み 788 MB `.app` 初回起動時の macOS 実行検証（`syspolicyd`/`amfid`）によるブロック。
+  - 対策: `Tests/Probe/run_mac_probe.py` に `console.log`（`stdout`/`stderr`）保存を追加済み。自動再試行は未実施（運営者判断待ち）。
+
+## 5. 次の選択肢（承認待ち）
+1. `console.log` 採取有効化済みの `run_mac_probe.py` で Cooked 単体バイナリの起動ログを 1 回取得し、初回検証待ちか描画起動失敗かを確定する。
+2. 別 UE5 バージョン（または Windows x64 / Boot Camp）での検証へ切り替える。

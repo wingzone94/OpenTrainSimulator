@@ -32,6 +32,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ue-root", default="/Users/Shared/Epic Games/UE_5.7")
     parser.add_argument("--project", required=True)
+    parser.add_argument("--binary", default="", help="Optional path to cooked standalone Mac executable")
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--frames", type=int, default=310)
@@ -42,32 +43,52 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = out_dir / "probe.log"
 
-    editor_bin = Path(args.ue_root) / "Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
-    if not editor_bin.exists():
-        print(f"ERROR: UnrealEditor binary not found at {editor_bin}", file=sys.stderr)
-        return 2
+    if args.binary:
+        target_bin = Path(args.binary).resolve()
+        if not target_bin.exists():
+            print(f"ERROR: Cooked binary not found at {target_bin}", file=sys.stderr)
+            return 2
+        cmd = [
+            str(target_bin),
+            "/Engine/Maps/Entry",
+            "-metal",
+            "-windowed",
+            "-ResX=640",
+            "-ResY=360",
+            "-NoSound",
+            "-NoSplash",
+            "-MaxFPS=15",
+            f"-OTProbeFrames={args.frames}",
+            f"-OTProbeOut={out_dir}",
+            f"-ABSLog={log_path}",
+            "-ExecCmds=t.MaxFPS 15",
+        ]
+    else:
+        editor_bin = Path(args.ue_root) / "Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+        if not editor_bin.exists():
+            print(f"ERROR: UnrealEditor binary not found at {editor_bin}", file=sys.stderr)
+            return 2
+        cmd = [
+            str(editor_bin),
+            str(Path(args.project).resolve()),
+            "/Engine/Maps/Entry",
+            "-game",
+            "-metal",
+            "-windowed",
+            "-ResX=640",
+            "-ResY=360",
+            "-NoSound",
+            "-NoSplash",
+            "-MaxFPS=15",
+            f"-OTProbeFrames={args.frames}",
+            f"-OTProbeOut={out_dir}",
+            f"-ABSLog={log_path}",
+            "-ExecCmds=t.MaxFPS 15",
+        ]
 
     env = os.environ.copy()
     env["DEVELOPER_DIR"] = "/Applications/Xcode.app/Contents/Developer"
     env["TOOLCHAINS"] = args.toolchain
-
-    cmd = [
-        str(editor_bin),
-        str(Path(args.project).resolve()),
-        "/Engine/Maps/Entry",
-        "-game",
-        "-metal",
-        "-windowed",
-        "-ResX=640",
-        "-ResY=360",
-        "-NoSound",
-        "-NoSplash",
-        "-MaxFPS=15",
-        f"-OTProbeFrames={args.frames}",
-        f"-OTProbeOut={out_dir}",
-        f"-ABSLog={log_path}",
-        "-ExecCmds=t.MaxFPS 15",
-    ]
 
     ok_mem, mem_info = check_memory_pressure_ok()
     print(f"[runner] start={time.strftime('%Y-%m-%d %H:%M:%S %Z')} mem={mem_info}")
@@ -76,7 +97,9 @@ def main() -> int:
         return 3
 
     t0 = time.monotonic()
-    proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    console_log_path = out_dir / "console.log"
+    console_file = open(console_log_path, "w", encoding="utf-8")
+    proc = subprocess.Popen(cmd, env=env, stdout=console_file, stderr=subprocess.STDOUT)
     stop_reason = None
 
     try:
@@ -102,7 +125,11 @@ def main() -> int:
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
-                proc.wait(timeout=5)
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    print("[runner] WARN: process still exiting in kernel after SIGKILL", file=sys.stderr)
+        console_file.close()
 
     if stop_reason:
         print(f"[runner] FAILED stop_reason={stop_reason}", file=sys.stderr)
