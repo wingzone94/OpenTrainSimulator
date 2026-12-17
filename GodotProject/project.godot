@@ -1,0 +1,23 @@
+; Engine configuration file.
+; OpenTrain Simulator - Godot 4 G0 Minimal Render Probe & G1 Vertical Slice Base
+
+config_version=5
+
+[application]
+
+config/name="OpenTrainSimulator"
+run/main_scene="res://scenes/G0Probe.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/resizable=true
+window/vsync/vsync_mode=0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+rendering_device/driver.macos="opengl3"
