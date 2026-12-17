@@ -40,6 +40,11 @@ target_link_libraries(test_hud_contract PRIVATE OTCore)
 target_compile_definitions(test_hud_contract PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME N03_HudContract COMMAND test_hud_contract)
 
+add_executable(test_m4_routes Tests/Routes/test_m4_routes.cpp)
+target_link_libraries(test_m4_routes PRIVATE OTCore)
+target_compile_definitions(test_m4_routes PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME M4_RouteNetwork COMMAND test_m4_routes)
+
 # Optional OTBve plugin (N08) - depends on OTCore only; OTCore has zero dependency on OTBve
 option(OT_ENABLE_BVE_PLUGIN "Build optional BVE 5/6 local importer plugin" ON)
 if(OT_ENABLE_BVE_PLUGIN)

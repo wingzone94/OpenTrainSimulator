@@ -4,6 +4,7 @@ extends CanvasLayer
 # Zero write-back to simulation state; seek bars are strictly display-only.
 
 var _speed_lbl: Label
+var _route_lbl: Label
 var _next_lbl: Label
 var _leg_bar: ProgressBar
 var _route_bar: ProgressBar
@@ -39,14 +40,20 @@ func _ready() -> void:
 
 	# Top bar: next station, leg seek bar (display-only), route progress bar (display-only)
 	var top := PanelContainer.new()
-	top.position = Vector2(20, 16)
-	top.size = Vector2(1240, 96)
+	top.position = Vector2(20, 12)
+	top.size = Vector2(1240, 114)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
 
 	var top_v := VBoxContainer.new()
 	top_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(top_v)
+
+	_route_lbl = Label.new()
+	_route_lbl.add_theme_font_size_override("font_size", 14)
+	_route_lbl.add_theme_color_override("font_color", Color(0.80, 0.88, 0.98))
+	_route_lbl.text = "系統: ---  |  [Tab] 系統切替  [V] 視点切替  [G] 展示室  [A] ATC切替"
+	top_v.add_child(_route_lbl)
 
 	_next_lbl = Label.new()
 	_next_lbl.add_theme_font_size_override("font_size", 22)
@@ -121,6 +128,10 @@ func _ready() -> void:
 	_join_bar.visible = false
 	_join_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ev_v.add_child(_join_bar)
+
+func set_route_label(route_text: String) -> void:
+	if _route_lbl != null:
+		_route_lbl.text = "%s  |  [Tab] 系統切替  [V] 視点切替  [G] 展示室  [A] ATC切替" % route_text
 
 func apply_state(state: Dictionary, throttle: float, brake: float) -> void:
 	var hud: Dictionary = state.get("hud", {})

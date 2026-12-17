@@ -1,0 +1,262 @@
+{
+  "schemaVersion": "1.0",
+  "fixtureOnly": false,
+  "fictionalMix": true,
+  "nodes": [
+    {"id": "kurihama", "name": "久里浜", "kind": "station"},
+    {"id": "kinugasa", "name": "衣笠", "kind": "station"},
+    {"id": "yokosuka", "name": "横須賀", "kind": "station"},
+    {"id": "taura", "name": "田浦", "kind": "station"},
+    {"id": "higashi_zushi", "name": "東逗子", "kind": "station"},
+    {"id": "zushi", "name": "逗子", "kind": "junction"},
+    {"id": "kamakura", "name": "鎌倉", "kind": "station"},
+    {"id": "ofuna", "name": "大船", "kind": "junction"},
+    {"id": "yokohama", "name": "横浜", "kind": "junction"},
+    {"id": "shinagawa", "name": "品川", "kind": "junction"},
+    {"id": "tokyo", "name": "東京", "kind": "junction"},
+    {"id": "kinshicho", "name": "錦糸町", "kind": "station"},
+    {"id": "funabashi", "name": "船橋", "kind": "station"},
+    {"id": "tsudanuma", "name": "津田沼", "kind": "station"},
+    {"id": "chiba", "name": "千葉", "kind": "junction"},
+    {"id": "sakura", "name": "佐倉", "kind": "junction"},
+    {"id": "narita", "name": "成田", "kind": "junction"},
+    {"id": "narita_airport", "name": "成田空港", "kind": "station"},
+    {"id": "sawara", "name": "佐原", "kind": "station"},
+    {"id": "katori", "name": "香取", "kind": "junction"},
+    {"id": "kashima_jingu", "name": "鹿島神宮", "kind": "station"},
+    {"id": "soga", "name": "蘇我", "kind": "junction"},
+    {"id": "goi", "name": "五井", "kind": "station"},
+    {"id": "kisarazu", "name": "木更津", "kind": "station"},
+    {"id": "kimitsu", "name": "君津", "kind": "station"},
+    {"id": "hamakanaya", "name": "浜金谷", "kind": "station"},
+    {"id": "tateyama", "name": "館山", "kind": "station"},
+    {"id": "oami", "name": "大網", "kind": "station"},
+    {"id": "kazusa_ichinomiya", "name": "上総一ノ宮", "kind": "station"},
+    {"id": "ohara", "name": "大原", "kind": "station"},
+    {"id": "katsuura", "name": "勝浦", "kind": "station"}
+  ],
+  "edges": [
+    {"id": "e_01", "from": "kurihama", "to": "kinugasa", "lengthM": 3000, "geometryId": "g_01", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_02", "from": "kinugasa", "to": "yokosuka", "lengthM": 2500, "geometryId": "g_02", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_03", "from": "yokosuka", "to": "taura", "lengthM": 1500, "geometryId": "g_03", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_04", "from": "taura", "to": "higashi_zushi", "lengthM": 3000, "geometryId": "g_04", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_05", "from": "higashi_zushi", "to": "zushi", "lengthM": 2000, "geometryId": "g_05", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_06", "from": "zushi", "to": "kamakura", "lengthM": 3500, "geometryId": "g_06", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_07", "from": "kamakura", "to": "ofuna", "lengthM": 4000, "geometryId": "g_07", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_08", "from": "ofuna", "to": "yokohama", "lengthM": 6000, "geometryId": "g_08", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_09", "from": "yokohama", "to": "shinagawa", "lengthM": 8000, "geometryId": "g_09", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_10", "from": "shinagawa", "to": "tokyo", "lengthM": 5000, "geometryId": "g_10", "operatorIds": ["fictional_yokosuka"]},
+    {"id": "e_11", "from": "tokyo", "to": "kinshicho", "lengthM": 4500, "geometryId": "g_11", "operatorIds": ["fictional_sobu"]},
+    {"id": "e_12", "from": "kinshicho", "to": "funabashi", "lengthM": 7000, "geometryId": "g_12", "operatorIds": ["fictional_sobu"]},
+    {"id": "e_13", "from": "funabashi", "to": "tsudanuma", "lengthM": 3500, "geometryId": "g_13", "operatorIds": ["fictional_sobu"]},
+    {"id": "e_14", "from": "tsudanuma", "to": "chiba", "lengthM": 6500, "geometryId": "g_14", "operatorIds": ["fictional_sobu"]},
+    {"id": "e_ap_1", "from": "chiba", "to": "sakura", "lengthM": 7000, "geometryId": "g_ap1", "operatorIds": ["fictional_narita"]},
+    {"id": "e_ap_2", "from": "sakura", "to": "narita", "lengthM": 6000, "geometryId": "g_ap2", "operatorIds": ["fictional_narita"]},
+    {"id": "e_ap_3", "from": "narita", "to": "narita_airport", "lengthM": 5500, "geometryId": "g_ap3", "operatorIds": ["fictional_narita"]},
+    {"id": "e_ks_1", "from": "narita", "to": "sawara", "lengthM": 9000, "geometryId": "g_ks1", "operatorIds": ["fictional_kashima"]},
+    {"id": "e_ks_2", "from": "sawara", "to": "katori", "lengthM": 3000, "geometryId": "g_ks2", "operatorIds": ["fictional_kashima"]},
+    {"id": "e_ks_3", "from": "katori", "to": "kashima_jingu", "lengthM": 7000, "geometryId": "g_ks3", "operatorIds": ["fictional_kashima"]},
+    {"id": "e_bs_0", "from": "chiba", "to": "soga", "lengthM": 3500, "geometryId": "g_bs0", "operatorIds": ["fictional_boso"]},
+    {"id": "e_uc_1", "from": "soga", "to": "goi", "lengthM": 5000, "geometryId": "g_uc1", "operatorIds": ["fictional_uchibo"]},
+    {"id": "e_uc_2", "from": "goi", "to": "kisarazu", "lengthM": 8000, "geometryId": "g_uc2", "operatorIds": ["fictional_uchibo"]},
+    {"id": "e_uc_3", "from": "kisarazu", "to": "kimitsu", "lengthM": 4500, "geometryId": "g_uc3", "operatorIds": ["fictional_uchibo"]},
+    {"id": "e_uc_4", "from": "kimitsu", "to": "hamakanaya", "lengthM": 9000, "geometryId": "g_uc4", "operatorIds": ["fictional_uchibo"]},
+    {"id": "e_uc_5", "from": "hamakanaya", "to": "tateyama", "lengthM": 8500, "geometryId": "g_uc5", "operatorIds": ["fictional_uchibo"]},
+    {"id": "e_st_1", "from": "soga", "to": "oami", "lengthM": 7500, "geometryId": "g_st1", "operatorIds": ["fictional_sotobo"]},
+    {"id": "e_st_2", "from": "oami", "to": "kazusa_ichinomiya", "lengthM": 8000, "geometryId": "g_st2", "operatorIds": ["fictional_sotobo"]},
+    {"id": "e_st_3", "from": "kazusa_ichinomiya", "to": "ohara", "lengthM": 7000, "geometryId": "g_st3", "operatorIds": ["fictional_sotobo"]},
+    {"id": "e_st_4", "from": "ohara", "to": "katsuura", "lengthM": 6500, "geometryId": "g_st4", "operatorIds": ["fictional_sotobo"]}
+  ],
+  "paths": [
+    {"id": "p_narita_airport", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_ap_1","e_ap_2","e_ap_3"]},
+    {"id": "p_kashima_jingu", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_ap_1","e_ap_2","e_ks_1","e_ks_2","e_ks_3"]},
+    {"id": "p_kimitsu", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_uc_1","e_uc_2","e_uc_3"]},
+    {"id": "p_tateyama", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_uc_1","e_uc_2","e_uc_3","e_uc_4","e_uc_5"]},
+    {"id": "p_kazusa_ichinomiya", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_st_1","e_st_2"]},
+    {"id": "p_ohara", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_st_1","e_st_2","e_st_3"]},
+    {"id": "p_katsuura", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_st_1","e_st_2","e_st_3","e_st_4"]}
+  ],
+  "curves": [
+    {"id": "drive_113", "samples": [{"speedMps": 0, "forceN": 26000}, {"speedMps": 16, "forceN": 23000}, {"speedMps": 28, "forceN": 12000}]},
+    {"id": "drive_e217", "samples": [{"speedMps": 0, "forceN": 30000}, {"speedMps": 18, "forceN": 27000}, {"speedMps": 33, "forceN": 14000}]},
+    {"id": "drive_e235", "samples": [{"speedMps": 0, "forceN": 32000}, {"speedMps": 20, "forceN": 29000}, {"speedMps": 34, "forceN": 15000}]},
+    {"id": "brake_std", "samples": [{"speedMps": 0, "forceN": 44000}, {"speedMps": 25, "forceN": 41000}, {"speedMps": 35, "forceN": 36000}]},
+    {"id": "drag_std", "samples": [{"speedMps": 0, "forceN": 400}, {"speedMps": 15, "forceN": 1200}, {"speedMps": 33, "forceN": 3500}]}
+  ],
+  "carSpecs": [
+    {"id": "c_113", "series": "113", "lengthM": 20.0, "massKg": 38000.0, "driveCurveId": "drive_113", "brakeCurveId": "brake_std", "dragCurveId": "drag_std", "doorGroups": ["front_cut", "all_doors"], "modelId": "train_113"},
+    {"id": "c_e217", "series": "e217", "lengthM": 20.0, "massKg": 32000.0, "driveCurveId": "drive_e217", "brakeCurveId": "brake_std", "dragCurveId": "drag_std", "doorGroups": ["front_cut", "all_doors"], "modelId": "train_e217"},
+    {"id": "c_e235", "series": "e235_1000", "lengthM": 20.0, "massKg": 31000.0, "driveCurveId": "drive_e235", "brakeCurveId": "brake_std", "dragCurveId": "drag_std", "doorGroups": ["front_cut", "all_doors"], "modelId": "train_e235_1000"}
+  ],
+  "units": [
+    {"id": "u_113_11", "series": "113", "role": "main", "carIds": ["c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113"]},
+    {"id": "u_113_4", "series": "113", "role": "addon", "carIds": ["c_113","c_113","c_113","c_113"]},
+    {"id": "u_e217_11", "series": "e217", "role": "main", "carIds": ["c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217"]},
+    {"id": "u_e217_4", "series": "e217", "role": "addon", "carIds": ["c_e217","c_e217","c_e217","c_e217"]},
+    {"id": "u_e235_11", "series": "e235_1000", "role": "main", "carIds": ["c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235"]},
+    {"id": "u_e235_4", "series": "e235_1000", "role": "addon", "carIds": ["c_e235","c_e235","c_e235","c_e235"]}
+  ],
+  "formations": [
+    {"id": "f_113_11", "units": [{"unitId": "u_113_11", "reverse": false}]},
+    {"id": "f_e217_11", "units": [{"unitId": "u_e217_11", "reverse": false}]},
+    {"id": "f_e235_11", "units": [{"unitId": "u_e235_11", "reverse": false}]},
+    {"id": "f_mix_15", "units": [{"unitId": "u_113_11", "reverse": false}, {"unitId": "u_e217_4", "reverse": false}]},
+    {"id": "f_e217_15", "units": [{"unitId": "u_e217_11", "reverse": false}, {"unitId": "u_e217_4", "reverse": false}]},
+    {"id": "f_e235_15", "units": [{"unitId": "u_e235_11", "reverse": false}, {"unitId": "u_e235_4", "reverse": false}]}
+  ],
+  "services": [
+    {
+      "id": "svc_narita_airport_e217",
+      "pathId": "p_narita_airport",
+      "formationId": "f_e217_11",
+      "seed": 101,
+      "era": "fictional_mixed_era",
+      "serviceClass": "rapid_airport",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 3, "nodeId": "taura", "arrS": 420, "depS": 450},
+        {"vertex": 5, "nodeId": "zushi", "arrS": 720, "depS": 780},
+        {"vertex": 8, "nodeId": "yokohama", "arrS": 1440, "depS": 1470},
+        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
+        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 15, "nodeId": "sakura", "arrS": 3720, "depS": 3780},
+        {"vertex": 16, "nodeId": "narita", "arrS": 4140, "depS": 4170},
+        {"vertex": 17, "nodeId": "narita_airport", "arrS": 4560, "depS": 4560}
+      ],
+      "events": [
+        {"id": "taura_cut_ap", "callIndex": 1, "trigger": "arrival", "kind": "AutoCut", "payload": {"carIndex": 0, "doorGroup": "front_cut"}},
+        {"id": "sakura_join_ap", "callIndex": 6, "trigger": "stopped", "kind": "RhythmJoin", "payload": {"unitId": "u_e217_4", "targetTick": 120, "halfWindowTicks": 6}}
+      ],
+      "speedBands": [
+        {"startM": 0, "endM": 12000, "limitMps": 25.0},
+        {"startM": 12000, "endM": 60000, "limitMps": 33.33, "noticeM": 11500},
+        {"startM": 60000, "endM": 78500, "limitMps": 27.78, "noticeM": 59500}
+      ]
+    },
+    {
+      "id": "svc_kashima_jingu_113mix",
+      "pathId": "p_kashima_jingu",
+      "formationId": "f_113_11",
+      "seed": 102,
+      "era": "fictional_mixed_era",
+      "serviceClass": "rapid_kashima",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 5, "nodeId": "zushi", "arrS": 720, "depS": 750},
+        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
+        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 15, "nodeId": "sakura", "arrS": 3720, "depS": 3780},
+        {"vertex": 16, "nodeId": "narita", "arrS": 4140, "depS": 4170},
+        {"vertex": 17, "nodeId": "sawara", "arrS": 4740, "depS": 4770},
+        {"vertex": 19, "nodeId": "kashima_jingu", "arrS": 5400, "depS": 5400}
+      ],
+      "events": [
+        {"id": "sakura_join_ks", "callIndex": 4, "trigger": "stopped", "kind": "RhythmJoin", "payload": {"unitId": "u_e217_4", "targetTick": 120, "halfWindowTicks": 6}}
+      ],
+      "speedBands": [
+        {"startM": 0, "endM": 60000, "limitMps": 27.78},
+        {"startM": 60000, "endM": 92000, "limitMps": 25.0, "noticeM": 59500}
+      ]
+    },
+    {
+      "id": "svc_kimitsu_e235",
+      "pathId": "p_kimitsu",
+      "formationId": "f_e235_11",
+      "seed": 103,
+      "era": "fictional_mixed_era",
+      "serviceClass": "rapid_uchibo",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 5, "nodeId": "zushi", "arrS": 720, "depS": 780},
+        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
+        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 15, "nodeId": "soga", "arrS": 3600, "depS": 3630},
+        {"vertex": 17, "nodeId": "kisarazu", "arrS": 4380, "depS": 4410},
+        {"vertex": 18, "nodeId": "kimitsu", "arrS": 4680, "depS": 4680}
+      ],
+      "events": [
+        {"id": "zushi_join_e235", "callIndex": 1, "trigger": "stopped", "kind": "RhythmJoin", "payload": {"unitId": "u_e235_4", "targetTick": 120, "halfWindowTicks": 6}}
+      ],
+      "speedBands": [
+        {"startM": 0, "endM": 81000, "limitMps": 33.33}
+      ]
+    },
+    {
+      "id": "svc_tateyama_113_classic",
+      "pathId": "p_tateyama",
+      "formationId": "f_mix_15",
+      "seed": 104,
+      "era": "fictional_legacy_through",
+      "serviceClass": "rapid_uchibo_legacy",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
+        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 18, "nodeId": "kimitsu", "arrS": 4680, "depS": 4710},
+        {"vertex": 20, "nodeId": "tateyama", "arrS": 5760, "depS": 5760}
+      ],
+      "events": [],
+      "speedBands": [
+        {"startM": 0, "endM": 98500, "limitMps": 27.78}
+      ]
+    },
+    {
+      "id": "svc_kazusa_ichinomiya_e217",
+      "pathId": "p_kazusa_ichinomiya",
+      "formationId": "f_e217_15",
+      "seed": 105,
+      "era": "fictional_mixed_era",
+      "serviceClass": "rapid_sotobo",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
+        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 15, "nodeId": "soga", "arrS": 3600, "depS": 3630},
+        {"vertex": 17, "nodeId": "kazusa_ichinomiya", "arrS": 4560, "depS": 4560}
+      ],
+      "events": [],
+      "speedBands": [
+        {"startM": 0, "endM": 79000, "limitMps": 33.33}
+      ]
+    },
+    {
+      "id": "svc_ohara_e235",
+      "pathId": "p_ohara",
+      "formationId": "f_e235_15",
+      "seed": 106,
+      "era": "fictional_legacy_through",
+      "serviceClass": "rapid_sotobo_legacy",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
+        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 17, "nodeId": "kazusa_ichinomiya", "arrS": 4560, "depS": 4590},
+        {"vertex": 18, "nodeId": "ohara", "arrS": 5040, "depS": 5040}
+      ],
+      "events": [],
+      "speedBands": [
+        {"startM": 0, "endM": 86000, "limitMps": 30.56}
+      ]
+    },
+    {
+      "id": "svc_katsuura_113",
+      "pathId": "p_katsuura",
+      "formationId": "f_113_11",
+      "seed": 107,
+      "era": "fictional_legacy_through",
+      "serviceClass": "rapid_sotobo_legacy",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
+        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 17, "nodeId": "kazusa_ichinomiya", "arrS": 4560, "depS": 4590},
+        {"vertex": 18, "nodeId": "ohara", "arrS": 5040, "depS": 5070},
+        {"vertex": 19, "nodeId": "katsuura", "arrS": 5520, "depS": 5520}
+      ],
+      "events": [],
+      "speedBands": [
+        {"startM": 0, "endM": 92500, "limitMps": 27.78}
+      ]
+    }
+  ]
+}
