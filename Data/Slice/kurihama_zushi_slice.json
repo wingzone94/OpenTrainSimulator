@@ -1,0 +1,245 @@
+{
+  "schemaVersion": "1.0",
+  "fixtureOnly": false,
+  "fictionalMix": true,
+  "nodes": [
+    {"id": "kurihama", "name": "久里浜", "kind": "station"},
+    {"id": "kinugasa", "name": "衣笠", "kind": "station"},
+    {"id": "yokosuka", "name": "横須賀", "kind": "station"},
+    {"id": "taura", "name": "田浦", "kind": "station"},
+    {"id": "higashi_zushi", "name": "東逗子", "kind": "station"},
+    {"id": "zushi", "name": "逗子", "kind": "junction"}
+  ],
+  "tiles": [
+    {"id": "t_a_0", "startM": 0, "endM": 500, "assetId": "slice_kurihama_station"},
+    {"id": "t_a_1", "startM": 500, "endM": 1000, "assetId": "slice_track_01"},
+    {"id": "t_a_2", "startM": 1000, "endM": 1500, "assetId": "slice_track_02"},
+    {"id": "t_a_3", "startM": 1500, "endM": 2000, "assetId": "slice_curve_01"},
+    {"id": "t_a_4", "startM": 2000, "endM": 2500, "assetId": "slice_track_03"},
+    {"id": "t_a_5", "startM": 2500, "endM": 3000, "assetId": "slice_kinugasa_station"},
+
+    {"id": "t_b_0", "startM": 0, "endM": 500, "assetId": "slice_track_04"},
+    {"id": "t_b_1", "startM": 500, "endM": 1000, "assetId": "slice_tunnel_01"},
+    {"id": "t_b_2", "startM": 1000, "endM": 1500, "assetId": "slice_tunnel_02"},
+    {"id": "t_b_3", "startM": 1500, "endM": 2000, "assetId": "slice_curve_02"},
+    {"id": "t_b_4", "startM": 2000, "endM": 2500, "assetId": "slice_yokosuka_station"},
+
+    {"id": "t_c_0", "startM": 0, "endM": 500, "assetId": "slice_tunnel_03"},
+    {"id": "t_c_1", "startM": 500, "endM": 1000, "assetId": "slice_track_05"},
+    {"id": "t_c_2", "startM": 1000, "endM": 1500, "assetId": "slice_taura_station"},
+
+    {"id": "t_d_0", "startM": 0, "endM": 500, "assetId": "slice_tunnel_04"},
+    {"id": "t_d_1", "startM": 500, "endM": 1000, "assetId": "slice_track_06"},
+    {"id": "t_d_2", "startM": 1000, "endM": 1500, "assetId": "slice_curve_03"},
+    {"id": "t_d_3", "startM": 1500, "endM": 2000, "assetId": "slice_track_07"},
+    {"id": "t_d_4", "startM": 2000, "endM": 2500, "assetId": "slice_track_08"},
+    {"id": "t_d_5", "startM": 2500, "endM": 3000, "assetId": "slice_higashi_zushi_station"},
+
+    {"id": "t_e_0", "startM": 0, "endM": 500, "assetId": "slice_track_09"},
+    {"id": "t_e_1", "startM": 500, "endM": 1000, "assetId": "slice_curve_04"},
+    {"id": "t_e_2", "startM": 1000, "endM": 1500, "assetId": "slice_track_10"},
+    {"id": "t_e_3", "startM": 1500, "endM": 2000, "assetId": "slice_zushi_station"}
+  ],
+  "edges": [
+    {
+      "id": "e_kurihama_kinugasa",
+      "from": "kurihama",
+      "to": "kinugasa",
+      "lengthM": 3000,
+      "geometryId": "geom_a",
+      "tileIds": ["t_a_0", "t_a_1", "t_a_2", "t_a_3", "t_a_4", "t_a_5"],
+      "operatorIds": ["fictional_yokosuka"]
+    },
+    {
+      "id": "e_kinugasa_yokosuka",
+      "from": "kinugasa",
+      "to": "yokosuka",
+      "lengthM": 2500,
+      "geometryId": "geom_b",
+      "tileIds": ["t_b_0", "t_b_1", "t_b_2", "t_b_3", "t_b_4"],
+      "operatorIds": ["fictional_yokosuka"]
+    },
+    {
+      "id": "e_yokosuka_taura",
+      "from": "yokosuka",
+      "to": "taura",
+      "lengthM": 1500,
+      "geometryId": "geom_c",
+      "tileIds": ["t_c_0", "t_c_1", "t_c_2"],
+      "operatorIds": ["fictional_yokosuka"]
+    },
+    {
+      "id": "e_taura_higashi_zushi",
+      "from": "taura",
+      "to": "higashi_zushi",
+      "lengthM": 3000,
+      "geometryId": "geom_d",
+      "tileIds": ["t_d_0", "t_d_1", "t_d_2", "t_d_3", "t_d_4", "t_d_5"],
+      "operatorIds": ["fictional_yokosuka"]
+    },
+    {
+      "id": "e_higashi_zushi_zushi",
+      "from": "higashi_zushi",
+      "to": "zushi",
+      "lengthM": 2000,
+      "geometryId": "geom_e",
+      "tileIds": ["t_e_0", "t_e_1", "t_e_2", "t_e_3"],
+      "operatorIds": ["fictional_yokosuka"]
+    }
+  ],
+  "paths": [
+    {
+      "id": "g1_kurihama_zushi",
+      "edgeIds": [
+        "e_kurihama_kinugasa",
+        "e_kinugasa_yokosuka",
+        "e_yokosuka_taura",
+        "e_taura_higashi_zushi",
+        "e_higashi_zushi_zushi"
+      ]
+    }
+  ],
+  "curves": [
+    {
+      "id": "drive_std",
+      "samples": [
+        {"speedMps": 0.0, "forceN": 28000.0},
+        {"speedMps": 15.0, "forceN": 26000.0},
+        {"speedMps": 30.0, "forceN": 14000.0},
+        {"speedMps": 35.0, "forceN": 6000.0}
+      ]
+    },
+    {
+      "id": "brake_std",
+      "samples": [
+        {"speedMps": 0.0, "forceN": 42000.0},
+        {"speedMps": 25.0, "forceN": 40000.0},
+        {"speedMps": 35.0, "forceN": 35000.0}
+      ]
+    },
+    {
+      "id": "drag_std",
+      "samples": [
+        {"speedMps": 0.0, "forceN": 400.0},
+        {"speedMps": 15.0, "forceN": 1200.0},
+        {"speedMps": 30.0, "forceN": 3200.0}
+      ]
+    }
+  ],
+  "carSpecs": [
+    {
+      "id": "car_113_std",
+      "series": "113",
+      "lengthM": 20.0,
+      "massKg": 38000.0,
+      "driveCurveId": "drive_std",
+      "brakeCurveId": "brake_std",
+      "dragCurveId": "drag_std",
+      "doorGroups": ["front_cut", "all_doors"],
+      "modelId": "graybox_113"
+    },
+    {
+      "id": "car_e217_std",
+      "series": "e217",
+      "lengthM": 20.0,
+      "massKg": 32000.0,
+      "driveCurveId": "drive_std",
+      "brakeCurveId": "brake_std",
+      "dragCurveId": "drag_std",
+      "doorGroups": ["front_cut", "all_doors"],
+      "modelId": "graybox_e217"
+    },
+    {
+      "id": "car_e235_std",
+      "series": "e235_1000",
+      "lengthM": 20.0,
+      "massKg": 31000.0,
+      "driveCurveId": "drive_std",
+      "brakeCurveId": "brake_std",
+      "dragCurveId": "drag_std",
+      "doorGroups": ["front_cut", "all_doors"],
+      "modelId": "graybox_e235_1000"
+    }
+  ],
+  "units": [
+    {
+      "id": "u_113_11",
+      "series": "113",
+      "role": "main",
+      "carIds": [
+        "car_113_std", "car_113_std", "car_113_std", "car_113_std",
+        "car_113_std", "car_113_std", "car_113_std", "car_113_std",
+        "car_113_std", "car_113_std", "car_113_std"
+      ]
+    },
+    {
+      "id": "u_e217_4",
+      "series": "e217",
+      "role": "addon",
+      "carIds": ["car_e217_std", "car_e217_std", "car_e217_std", "car_e217_std"]
+    },
+    {
+      "id": "u_e217_11",
+      "series": "e217",
+      "role": "main",
+      "carIds": [
+        "car_e217_std", "car_e217_std", "car_e217_std", "car_e217_std",
+        "car_e217_std", "car_e217_std", "car_e217_std", "car_e217_std",
+        "car_e217_std", "car_e217_std", "car_e217_std"
+      ]
+    },
+    {
+      "id": "u_e235_11",
+      "series": "e235_1000",
+      "role": "main",
+      "carIds": [
+        "car_e235_std", "car_e235_std", "car_e235_std", "car_e235_std",
+        "car_e235_std", "car_e235_std", "car_e235_std", "car_e235_std",
+        "car_e235_std", "car_e235_std", "car_e235_std"
+      ]
+    }
+  ],
+  "formations": [
+    {"id": "f_113_11", "units": [{"unitId": "u_113_11", "reverse": false}]},
+    {"id": "f_e217_11", "units": [{"unitId": "u_e217_11", "reverse": false}]},
+    {"id": "f_e235_11", "units": [{"unitId": "u_e235_11", "reverse": false}]}
+  ],
+  "services": [
+    {
+      "id": "g1_local_113_mix",
+      "pathId": "g1_kurihama_zushi",
+      "formationId": "f_113_11",
+      "seed": 17,
+      "era": "fictional_mixed_era",
+      "serviceClass": "local",
+      "calls": [
+        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
+        {"vertex": 1, "nodeId": "kinugasa", "arrS": 240, "depS": 270},
+        {"vertex": 2, "nodeId": "yokosuka", "arrS": 480, "depS": 510},
+        {"vertex": 3, "nodeId": "taura", "arrS": 660, "depS": 690},
+        {"vertex": 4, "nodeId": "higashi_zushi", "arrS": 930, "depS": 960},
+        {"vertex": 5, "nodeId": "zushi", "arrS": 1140, "depS": 1140}
+      ],
+      "events": [
+        {
+          "id": "taura_autocut",
+          "callIndex": 3,
+          "trigger": "arrival",
+          "kind": "AutoCut",
+          "payload": {"carIndex": 0, "doorGroup": "front_cut"}
+        },
+        {
+          "id": "zushi_rhythm_join",
+          "callIndex": 5,
+          "trigger": "stopped",
+          "kind": "RhythmJoin",
+          "payload": {"unitId": "u_e217_4", "targetTick": 120, "halfWindowTicks": 6}
+        }
+      ],
+      "speedBands": [
+        {"startM": 0, "endM": 7000, "limitMps": 25},
+        {"startM": 7000, "endM": 12000, "limitMps": 20, "noticeM": 6500}
+      ]
+    }
+  ]
+}

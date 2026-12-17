@@ -1,0 +1,511 @@
+#include "Sim/OTSimulation.h"
+#include "Data/OTDataValidator.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace ot::sim {
+
+bool Simulation::initialize(
+	const data::ScenarioBundle& bundle,
+	const std::string& serviceId,
+	const std::string& runId,
+	std::vector<data::Diagnostic>& outDiagnostics) {
+
+	auto vres = data::validateScenarioBundle(bundle);
+	if (!vres.ok) {
+		outDiagnostics.insert(outDiagnostics.end(), vres.diagnostics.begin(), vres.diagnostics.end());
+		return false;
+	}
+
+	const data::Service* foundSvc = nullptr;
+	for (const auto& s : bundle.services) {
+		if (s.id == serviceId) {
+			foundSvc = &s;
+			break;
+		}
+	}
+	if (!foundSvc) {
+		outDiagnostics.push_back({data::Severity::Error, "missing_service", "service." + serviceId, "service not found"});
+		return false;
+	}
+
+	const data::ResolvedPath* foundPath = nullptr;
+	for (const auto& rp : vres.resolvedPaths) {
+		if (rp.id == foundSvc->pathId) {
+			foundPath = &rp;
+			break;
+		}
+	}
+	if (!foundPath) {
+		outDiagnostics.push_back({data::Severity::Error, "missing_path", "path." + foundSvc->pathId, "resolved path not found"});
+		return false;
+	}
+
+	const data::Formation* foundForm = nullptr;
+	for (const auto& f : bundle.formations) {
+		if (f.id == foundSvc->formationId) {
+			foundForm = &f;
+			break;
+		}
+	}
+	if (!foundForm) {
+		outDiagnostics.push_back({data::Severity::Error, "missing_formation", "formation." + foundSvc->formationId, "formation not found"});
+		return false;
+	}
+
+	data::ResolvedFormation rf;
+	if (!data::composeFormation(*foundForm, bundle.units, bundle.carSpecs, bundle.fictionalMix, 0, rf, outDiagnostics)) {
+		return false;
+	}
+
+	bundle_ = &bundle;
+	service_ = *foundSvc;
+	resolvedPath_ = *foundPath;
+	currentFormation_ = *foundForm;
+	resolvedFormation_ = std::move(rf);
+
+	carSpecMap_.clear();
+	for (const auto& cs : bundle.carSpecs) carSpecMap_[cs.id] = &cs;
+	curveMap_.clear();
+	for (const auto& fc : bundle.curves) curveMap_[fc.id] = &fc;
+	nodeNames_.clear();
+	for (const auto& n : bundle.nodes) nodeNames_[n.id] = n.name;
+
+	runId_ = runId;
+	tick_ = 0;
+	accumulatorS_ = 0.0;
+	phase_ = RunPhase::Ready;
+	phaseBeforePause_ = RunPhase::Ready;
+	pathM_ = 0.0;
+	displayPathM_ = 0.0;
+	speedMps_ = 0.0;
+	callIndex_ = 0;
+	stopHoldCounter_ = 0;
+	formationGeneration_ = 0;
+	signalMode_ = SignalMode::Normal;
+	commandMps_.reset();
+	activeDoorCut_.reset();
+	joinPrompt_.reset();
+	failReason_.clear();
+	timingFaultRecorded_ = false;
+	consumedEventKeys_.clear();
+	stopRecords_.clear();
+	autoCutTriggerCount_ = 0;
+	rhythmJoinSuccessCount_ = 0;
+
+	rebuildSnapshot();
+	prevSnapshot_ = snapshot_;
+	return true;
+}
+
+double Simulation::evaluateCurve(const std::string& curveId, double speedMps, double fallbackForceN) const {
+	auto it = curveMap_.find(curveId);
+	if (it == curveMap_.end() || it->second->samples.empty()) {
+		return fallbackForceN;
+	}
+	const auto& samples = it->second->samples;
+	if (speedMps <= samples.front().speedMps) return samples.front().forceN;
+	if (speedMps >= samples.back().speedMps) return samples.back().forceN;
+	for (size_t i = 1; i < samples.size(); ++i) {
+		if (speedMps <= samples[i].speedMps) {
+			double v0 = samples[i - 1].speedMps;
+			double v1 = samples[i].speedMps;
+			double f0 = samples[i - 1].forceN;
+			double f1 = samples[i].forceN;
+			double t = (speedMps - v0) / (v1 - v0);
+			return f0 + t * (f1 - f0);
+		}
+	}
+	return samples.back().forceN;
+}
+
+void Simulation::computeTotalForces(double speedMps, double throttle, double brake, double& outNetForceN) const {
+	double clampedT = std::clamp(throttle, 0.0, 1.0);
+	double clampedB = std::clamp(brake, 0.0, 1.0);
+	double sumForce = 0.0;
+	for (const auto& car : resolvedFormation_.cars) {
+		double driveN = 28000.0;
+		double brakeN = 42000.0;
+		double dragN = 400.0 + 3.0 * speedMps * speedMps;
+		auto csit = carSpecMap_.find(car.carSpecId);
+		if (csit != carSpecMap_.end()) {
+			const auto* cs = csit->second;
+			driveN = evaluateCurve(cs->driveCurveId, speedMps, driveN);
+			brakeN = evaluateCurve(cs->brakeCurveId, speedMps, brakeN);
+			dragN = evaluateCurve(cs->dragCurveId, speedMps, dragN);
+		}
+		double f = driveN * clampedT - brakeN * clampedB - (speedMps > 0.0 || clampedT > 0.0 ? dragN : 0.0);
+		sumForce += f;
+	}
+	outNetForceN = sumForce;
+}
+
+int Simulation::advanceFrame(double frameDtS, const Command& cmd) {
+	if (!std::isfinite(frameDtS) || frameDtS < 0.0) {
+		return 0;
+	}
+	if (frameDtS > kMaxFrameDelayS) {
+		if (phase_ != RunPhase::Paused) {
+			phaseBeforePause_ = phase_;
+			phase_ = RunPhase::Paused;
+		}
+		timingFaultRecorded_ = true;
+		accumulatorS_ = 0.0;
+		rebuildSnapshot();
+		return 0;
+	}
+
+	if (cmd.pauseToggle) {
+		if (phase_ == RunPhase::Paused) {
+			phase_ = phaseBeforePause_;
+		} else if (phase_ != RunPhase::Completed && phase_ != RunPhase::Failed) {
+			phaseBeforePause_ = phase_;
+			phase_ = RunPhase::Paused;
+		}
+		rebuildSnapshot();
+		return 0;
+	}
+
+	if (phase_ == RunPhase::Paused) {
+		return 0;
+	}
+
+	accumulatorS_ += frameDtS;
+	int steps = 0;
+	while (accumulatorS_ >= kFixedDt - 1e-12 && steps < kMaxSubstepsPerFrame) {
+		Command stepCmd = cmd;
+		if (steps > 0) {
+			stepCmd.joinInput = false;
+			stepCmd.retryJoin = false;
+			stepCmd.pauseToggle = false;
+		}
+		stepFixedTick(stepCmd);
+		accumulatorS_ = std::max(0.0, accumulatorS_ - kFixedDt);
+		++steps;
+	}
+	return steps;
+}
+
+void Simulation::stepFixedTick(const Command& cmd) {
+	prevSnapshot_ = snapshot_;
+
+	if (phase_ == RunPhase::Paused || phase_ == RunPhase::Completed || phase_ == RunPhase::Failed) {
+		return;
+	}
+
+	++tick_;
+
+	if (phase_ == RunPhase::Joining) {
+		handleJoinInput(cmd);
+		rebuildSnapshot();
+		return;
+	}
+
+	// Departure from Ready or Stopped when throttle > 0 and brake == 0
+	if (phase_ == RunPhase::Ready || phase_ == RunPhase::Stopped) {
+		if (cmd.throttle > 0.0 && cmd.brake <= 0.0) {
+			// Clear AutoCut on departure
+			if (activeDoorCut_.has_value()) {
+				activeDoorCut_.reset();
+			}
+			phase_ = RunPhase::Running;
+			stopHoldCounter_ = 0;
+		} else {
+			rebuildSnapshot();
+			return;
+		}
+	}
+
+	// Physics integration (ARCHITECTURE.md):
+	// a = sum(drive - brake - drag) / sum(mass)
+	// v' = max(0, v + a*dt)
+	// s' = min(end, s + (v + v')*dt/2)
+	double netForceN = 0.0;
+	computeTotalForces(speedMps_, cmd.throttle, cmd.brake, netForceN);
+	double accel = netForceN / resolvedFormation_.totalMassKg;
+	double newV = std::max(0.0, speedMps_ + accel * kFixedDt);
+	double newS = std::min(resolvedPath_.totalLengthM, pathM_ + 0.5 * (speedMps_ + newV) * kFixedDt);
+
+	speedMps_ = newV;
+	pathM_ = newS;
+	displayPathM_ = pathM_;
+
+	// Next stop evaluation
+	if (callIndex_ + 1 < service_.calls.size()) {
+		size_t nextIdx = callIndex_ + 1;
+		int64_t nextVertex = service_.calls[nextIdx].vertex;
+		double targetM = resolvedPath_.cumulativeM[static_cast<size_t>(nextVertex)];
+		double errM = pathM_ - targetM;
+
+		if (errM > kStopToleranceM) {
+			phase_ = RunPhase::Failed;
+			failReason_ = "overshoot:" + service_.calls[nextIdx].nodeId;
+			rebuildSnapshot();
+			return;
+		}
+
+		if (std::abs(errM) <= kStopToleranceM && speedMps_ <= kStopSpeedThresholdMps) {
+			++stopHoldCounter_;
+			if (stopHoldCounter_ >= kStopHoldTicks) {
+				// Stop established!
+				stopHoldCounter_ = 0;
+				speedMps_ = 0.0;
+				callIndex_ = nextIdx;
+				displayPathM_ = targetM; // Display distance snaps to stop point; actual pathM_ keeps real error
+				stopRecords_.push_back({callIndex_, service_.calls[callIndex_].nodeId, errM, tick_});
+				phase_ = RunPhase::Stopped;
+
+				triggerArrivalEvents(callIndex_);
+				triggerStoppedEvents(callIndex_);
+
+				// Terminus check: transition to Completed only after final events are resolved
+				bool isTerminus = (callIndex_ == service_.calls.size() - 1);
+				if (isTerminus && phase_ != RunPhase::Joining) {
+					phase_ = RunPhase::Completed;
+				}
+			}
+		} else {
+			stopHoldCounter_ = 0;
+		}
+	}
+
+	rebuildSnapshot();
+}
+
+void Simulation::triggerArrivalEvents(size_t arrivedCallIndex) {
+	for (const auto& ev : service_.events) {
+		if (ev.callIndex != static_cast<int64_t>(arrivedCallIndex) || ev.trigger != data::EventTrigger::Arrival) {
+			continue;
+		}
+		std::string key = runId_ + ":" + ev.id;
+		if (consumedEventKeys_.count(key)) continue;
+
+		if (ev.kind == data::EventKind::AutoCut) {
+			activeDoorCut_ = ActiveDoorCut{ev.autoCut.carIndex, ev.autoCut.doorGroup};
+			consumedEventKeys_.insert(key);
+			++autoCutTriggerCount_;
+		}
+	}
+}
+
+void Simulation::triggerStoppedEvents(size_t stoppedCallIndex) {
+	for (const auto& ev : service_.events) {
+		if (ev.callIndex != static_cast<int64_t>(stoppedCallIndex) || ev.trigger != data::EventTrigger::Stopped) {
+			continue;
+		}
+		std::string key = runId_ + ":" + ev.id;
+		if (consumedEventKeys_.count(key)) continue;
+
+		if (ev.kind == data::EventKind::RhythmJoin) {
+			// Pre-validate candidate formation before starting presentation
+			data::Formation candidateForm = currentFormation_;
+			candidateForm.id = currentFormation_.id + "_joined_" + ev.id;
+			candidateForm.units.push_back({ev.rhythmJoin.unitId, false});
+			data::ResolvedFormation dummy;
+			std::vector<data::Diagnostic> diags;
+			if (!data::composeFormation(
+					candidateForm,
+					bundle_->units,
+					bundle_->carSpecs,
+					bundle_->fictionalMix,
+					formationGeneration_ + 1,
+					dummy,
+					diags)) {
+				// Formation validation failed -> abort before presentation
+				continue;
+			}
+			joinPrompt_ = JoinPromptState{
+				ev.id,
+				ev.rhythmJoin.unitId,
+				tick_,
+				ev.rhythmJoin.targetTick,
+				ev.rhythmJoin.halfWindowTicks,
+				0,
+				false
+			};
+			phase_ = RunPhase::Joining;
+			return;
+		}
+	}
+}
+
+void Simulation::handleJoinInput(const Command& cmd) {
+	if (!joinPrompt_.has_value()) {
+		phase_ = RunPhase::Stopped;
+		return;
+	}
+	auto& jp = *joinPrompt_;
+	int64_t elapsed = static_cast<int64_t>(tick_ - jp.startTick);
+
+	if (cmd.retryJoin) {
+		jp.startTick = tick_;
+		jp.lastAttemptFailed = false;
+		return;
+	}
+
+	if (cmd.joinInput) {
+		++jp.attempts;
+		int64_t diff = std::abs(elapsed - jp.targetTick);
+		if (diff <= jp.halfWindowTicks) {
+			// Build candidate formation without mutating existing snapshot until validated
+			data::Formation candidateForm = currentFormation_;
+			candidateForm.id = currentFormation_.id + "_joined_" + jp.eventId;
+			candidateForm.units.push_back({jp.addonUnitId, false});
+			data::ResolvedFormation candidateResolved;
+			std::vector<data::Diagnostic> diags;
+			if (data::composeFormation(
+					candidateForm,
+					bundle_->units,
+					bundle_->carSpecs,
+					bundle_->fictionalMix,
+					formationGeneration_ + 1,
+					candidateResolved,
+					diags)) {
+				currentFormation_ = std::move(candidateForm);
+				resolvedFormation_ = std::move(candidateResolved);
+				++formationGeneration_;
+				consumedEventKeys_.insert(runId_ + ":" + jp.eventId);
+				++rhythmJoinSuccessCount_;
+				joinPrompt_.reset();
+				bool isTerminus = (callIndex_ == service_.calls.size() - 1);
+				phase_ = isTerminus ? RunPhase::Completed : RunPhase::Stopped;
+				return;
+			}
+		}
+		// Failed attempt: keep old formation and allow retry
+		jp.lastAttemptFailed = true;
+		jp.startTick = tick_;
+		return;
+	}
+
+	// Timeout past window without input -> fail attempt and allow retry
+	if (elapsed > jp.targetTick + jp.halfWindowTicks) {
+		++jp.attempts;
+		jp.lastAttemptFailed = true;
+		jp.startTick = tick_;
+	}
+}
+
+void Simulation::setSignalMode(SignalMode mode, std::optional<double> commandMps) {
+	signalMode_ = mode;
+	commandMps_ = commandMps;
+	rebuildSnapshot();
+}
+
+void Simulation::retryFromLastStop() {
+	if (phase_ != RunPhase::Failed) return;
+	int64_t v = service_.calls[callIndex_].vertex;
+	pathM_ = resolvedPath_.cumulativeM[static_cast<size_t>(v)];
+	displayPathM_ = pathM_;
+	speedMps_ = 0.0;
+	stopHoldCounter_ = 0;
+	failReason_.clear();
+	phase_ = (callIndex_ == 0) ? RunPhase::Ready : RunPhase::Stopped;
+	rebuildSnapshot();
+}
+
+SaveState Simulation::exportSaveState() const {
+	SaveState st;
+	st.runId = runId_;
+	st.serviceId = service_.id;
+	st.seed = service_.seed;
+	st.tick = tick_;
+	st.phase = phase_;
+	st.pathM = pathM_;
+	st.displayPathM = displayPathM_;
+	st.speedMps = speedMps_;
+	st.callIndex = callIndex_;
+	st.stopHoldCounter = stopHoldCounter_;
+	st.currentFormation = currentFormation_;
+	st.formationGeneration = formationGeneration_;
+	st.consumedEventKeys = consumedEventKeys_;
+	st.stopRecords = stopRecords_;
+	st.mode = signalMode_;
+	st.commandMps = commandMps_;
+	return st;
+}
+
+bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diagnostic>& outDiagnostics) {
+	if (!bundle_ || state.serviceId != service_.id) {
+		outDiagnostics.push_back({data::Severity::Error, "save_mismatch", "saveState", "save serviceId does not match loaded service"});
+		return false;
+	}
+	data::ResolvedFormation rf;
+	if (!data::composeFormation(
+			state.currentFormation,
+			bundle_->units,
+			bundle_->carSpecs,
+			bundle_->fictionalMix,
+			state.formationGeneration,
+			rf,
+			outDiagnostics)) {
+		return false;
+	}
+	runId_ = state.runId;
+	tick_ = state.tick;
+	phase_ = state.phase;
+	pathM_ = state.pathM;
+	displayPathM_ = state.displayPathM;
+	speedMps_ = state.speedMps;
+	callIndex_ = state.callIndex;
+	stopHoldCounter_ = state.stopHoldCounter;
+	currentFormation_ = state.currentFormation;
+	resolvedFormation_ = std::move(rf);
+	formationGeneration_ = state.formationGeneration;
+	consumedEventKeys_ = state.consumedEventKeys;
+	stopRecords_ = state.stopRecords;
+	signalMode_ = state.mode;
+	commandMps_ = state.commandMps;
+	accumulatorS_ = 0.0;
+	joinPrompt_.reset();
+	activeDoorCut_.reset();
+	rebuildSnapshot();
+	prevSnapshot_ = snapshot_;
+	return true;
+}
+
+void Simulation::refreshSpeedAndNotice() {
+	snapshot_.limitMps.reset();
+	snapshot_.notice.reset();
+
+	bool isTerminus = (callIndex_ == service_.calls.size() - 1) &&
+	                  (phase_ == RunPhase::Completed || phase_ == RunPhase::Stopped || phase_ == RunPhase::Joining);
+
+	for (const auto& sb : service_.speedBands) {
+		bool inBand = (pathM_ >= sb.startM && pathM_ < sb.endM) ||
+		              (std::abs(pathM_ - resolvedPath_.totalLengthM) < 1e-6 && std::abs(sb.endM - resolvedPath_.totalLengthM) < 1e-6);
+		if (inBand) {
+			snapshot_.limitMps = sb.limitMps;
+		}
+		if (!isTerminus && sb.noticeM.has_value()) {
+			if (pathM_ >= *sb.noticeM && pathM_ < sb.startM) {
+				snapshot_.notice = SpeedNotice{sb.startM, sb.limitMps};
+			}
+		}
+	}
+}
+
+void Simulation::rebuildSnapshot() {
+	snapshot_.runId = runId_;
+	snapshot_.tick = tick_;
+	snapshot_.phase = phase_;
+	snapshot_.pathM = pathM_;
+	snapshot_.displayPathM = displayPathM_;
+	snapshot_.speedMps = speedMps_;
+	snapshot_.formationId = resolvedFormation_.formationId;
+	snapshot_.generation = formationGeneration_;
+	snapshot_.carCount = resolvedFormation_.cars.size();
+	snapshot_.totalLengthM = resolvedFormation_.totalLengthM;
+	snapshot_.totalMassKg = resolvedFormation_.totalMassKg;
+	snapshot_.callIndex = callIndex_;
+	snapshot_.mode = signalMode_;
+	snapshot_.commandMps = commandMps_;
+	snapshot_.activeDoorCut = activeDoorCut_;
+	snapshot_.joinPrompt = joinPrompt_;
+	snapshot_.failReason = failReason_;
+	snapshot_.timingFaultRecorded = timingFaultRecorded_;
+	refreshSpeedAndNotice();
+}
+
+} // namespace ot::sim

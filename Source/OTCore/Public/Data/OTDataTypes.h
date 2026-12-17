@@ -1,0 +1,255 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace ot::data {
+
+// --- Diagnostics ---
+enum class Severity : uint8_t {
+	Info,
+	Warning,
+	Error
+};
+
+struct Diagnostic {
+	Severity severity = Severity::Error;
+	std::string code;
+	std::string path;
+	std::string message;
+};
+
+// --- Manifest (DATA_SCHEMA.md) ---
+enum class PackKind : uint8_t {
+	Core,
+	Route,
+	Vehicle,
+	Local
+};
+
+struct PackDependency {
+	std::string packId;
+	std::string schemaVersion;
+};
+
+struct PackFileEntry {
+	std::string relativePath;
+	std::string sha256;
+};
+
+struct Manifest {
+	std::string schemaVersion; // "major.minor" (v1.0)
+	std::string packId;
+	int64_t revision = 0;
+	PackKind kind = PackKind::Route;
+	std::vector<PackDependency> requiresPacks;
+	std::vector<PackFileEntry> files;
+	std::vector<std::string> rightsIds;
+};
+
+// --- Route Graph & Geometry ---
+enum class NodeKind : uint8_t {
+	Station,
+	Junction,
+	Portal
+};
+
+struct Node {
+	std::string id;
+	std::string name;
+	NodeKind kind = NodeKind::Station;
+};
+
+struct TileRange {
+	std::string id;
+	double startM = 0.0;
+	double endM = 0.0;
+	std::string assetId;
+};
+
+struct Edge {
+	std::string id;
+	std::string fromNodeId;
+	std::string toNodeId;
+	double lengthM = 0.0;
+	std::string geometryId;
+	std::vector<std::string> tileIds;
+	std::vector<std::string> operatorIds;
+};
+
+struct Path {
+	std::string id;
+	std::vector<std::string> edgeIds;
+};
+
+// --- Vehicles & Formations ---
+enum class TrainSeries : uint8_t {
+	Series113,
+	SeriesE217,
+	SeriesE235_1000
+};
+
+enum class UnitRole : uint8_t {
+	Main,
+	Addon
+};
+
+struct CurveSample {
+	double speedMps = 0.0;
+	double forceN = 0.0;
+};
+
+struct ForceCurve {
+	std::string id;
+	std::vector<CurveSample> samples;
+};
+
+struct CarSpec {
+	std::string id;
+	TrainSeries series = TrainSeries::SeriesE217;
+	double lengthM = 20.0;
+	double massKg = 35000.0;
+	std::string driveCurveId;
+	std::string brakeCurveId;
+	std::string dragCurveId;
+	std::vector<std::string> doorGroups;
+	std::string modelId;
+};
+
+struct Unit {
+	std::string id;
+	TrainSeries series = TrainSeries::SeriesE217;
+	UnitRole role = UnitRole::Main;
+	std::vector<std::string> carIds;
+};
+
+struct FormationUnitRef {
+	std::string unitId;
+	bool reverse = false;
+};
+
+struct Formation {
+	std::string id;
+	std::vector<FormationUnitRef> units;
+};
+
+// --- Service, Calls, SpeedBands, Events ---
+struct Call {
+	int64_t vertex = 0;
+	std::string nodeId;
+	int64_t arrS = 0;
+	int64_t depS = 0;
+};
+
+struct SpeedBand {
+	double startM = 0.0;
+	double endM = 0.0;
+	double limitMps = 0.0;
+	std::optional<double> noticeM;
+};
+
+enum class EventTrigger : uint8_t {
+	Arrival,
+	Stopped,
+	Departure
+};
+
+enum class EventKind : uint8_t {
+	AutoCut,
+	RhythmJoin
+};
+
+struct AutoCutPayload {
+	int64_t carIndex = 0;
+	std::string doorGroup;
+};
+
+struct RhythmJoinPayload {
+	std::string unitId;
+	int64_t targetTick = 120;
+	int64_t halfWindowTicks = 6;
+};
+
+struct ServiceEvent {
+	std::string id;
+	int64_t callIndex = 0;
+	EventTrigger trigger = EventTrigger::Arrival;
+	EventKind kind = EventKind::AutoCut;
+	AutoCutPayload autoCut;
+	RhythmJoinPayload rhythmJoin;
+};
+
+struct Service {
+	std::string id;
+	std::string pathId;
+	std::string formationId;
+	std::vector<Call> calls;
+	std::vector<ServiceEvent> events;
+	std::vector<SpeedBand> speedBands;
+	uint64_t seed = 0;
+	std::string era;
+	std::string serviceClass;
+};
+
+struct HudCase {
+	double pathM = 0.0;
+	int64_t callIndex = 0;
+	std::optional<std::string> nextName;
+	double legRatio = 0.0;
+	double routeRatio = 0.0;
+	bool preview = false;
+};
+
+// --- Complete Data Bundle ---
+struct ScenarioBundle {
+	std::string schemaVersion;
+	bool fixtureOnly = false;
+	std::optional<Manifest> manifest;
+	std::vector<Node> nodes;
+	std::vector<Edge> edges;
+	std::vector<TileRange> tiles;
+	std::vector<Path> paths;
+	std::vector<ForceCurve> curves;
+	std::vector<CarSpec> carSpecs;
+	std::vector<Unit> units;
+	std::vector<Formation> formations;
+	bool fictionalMix = false;
+	std::vector<Service> services;
+	std::vector<HudCase> hudCases; // optional regression cases (e.g. examples/slice.json)
+};
+
+// --- Resolved Read-Only Runtime Structures ---
+struct ResolvedPath {
+	std::string id;
+	std::vector<std::string> edgeIds;
+	std::vector<std::string> vertexNodeIds; // size = edgeIds.size() + 1
+	std::vector<double> cumulativeM;        // D[0] = 0, D[i+1] = D[i] + lengthM[i]
+	double totalLengthM = 0.0;
+};
+
+struct PhysicalCar {
+	std::string physicalId; // generation:unitIdx:carIdx
+	std::string carSpecId;
+	TrainSeries series = TrainSeries::SeriesE217;
+	double lengthM = 20.0;
+	double massKg = 35000.0;
+	bool reversed = false;
+};
+
+struct ResolvedFormation {
+	std::string formationId;
+	uint32_t generation = 0;
+	std::vector<PhysicalCar> cars;
+	double totalLengthM = 0.0;
+	double totalMassKg = 0.0;
+};
+
+struct ValidationResult {
+	bool ok = false;
+	std::vector<Diagnostic> diagnostics;
+	std::vector<ResolvedPath> resolvedPaths;
+};
+
+} // namespace ot::data
