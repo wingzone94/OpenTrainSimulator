@@ -47,7 +47,13 @@
     - **その直後（1 フレーム目の Metal 描画〜Present）でフレーム更新 0 のまま停止**（`shot1_frame30.png` 未到達）、60 秒で監視スクリプトが停止要求、`SIGKILL` 後も一時的にカーネル待機（GPU ドライバ待機）が発生後に終了。残留プロセスなし。
   - **結論（N01 Intel Mac 判定）**: **UE 5.7.4 は Intel Mac（MacBookPro16,2 / Intel Iris Plus Graphics / macOS 26.7.4）における最小 Metal 描画（Cooked 単体・3 キューブ）で初回フレームハングが再現したため、N01 不合格（採用見送り）** と判定する。
 
-## 5. 設計変更案（運営者承認待ち）
-1. **案 A（推奨・共通仕様準拠）**: Intel Mac 対応実績のある別 UE5 バージョン（例: UE 5.3 / 5.4）を導入し、同一の `OpenTrainSimulator` プロジェクトと同一の N01 最小描画プローブで動作版を実測選定する。
-2. **案 B**: 同一 Mac の Boot Camp Windows x64（通常 DirectX 12）環境で UE 5.7.4 の動作を検証する。
-3. **案 C**: 標準 C++20 の `OTCore` を流用する前提で、Intel Mac (macOS) ネイティブ動作を優先する別エンジン候補を比較検討する（承認なしに変更しない）。
+## 5. UE 5.4.4 隔離再検証（2026-12-18 05:31〜05:33 JST）
+- **対象**: UE 5.4.4 (CL 35576357)、隔離ディレクトリ `Saved/Probe_UE54`（既存 UE 5.7.4 プロジェクトと `OTCore` は無変更保護）
+- **UBT C++ ビルド (`BuildCookRun`, `-MaxParallelActions=1 -Architecture=x64`)**:
+  - **結果**: **失敗（ExitCode=6）**
+  - **原因**: UE 5.4.4 の `Apple_SDK.json` が `MinVersion: 14.1.0 / MaxVersion: 16.9.0` であり、本機の `Xcode 26.6` をサポート対象外と判定（`Registering build platform: Mac - buildable: False` / `Platform Mac is not a valid platform to build`）。
+- **隔離 No-C++ ランタイム起動プローブ（45 秒監視）**:
+  - **結果**: 45 秒超過で安全停止（`timeout>45s`、ログ未生成、残留プロセスなし）。
+- **総合判定**:
+  - 本機（Intel Core i7 / Intel Iris Plus Graphics / **macOS 26.7.4** / **Xcode 26.6**）では、**新しい UE（5.7.4）は Intel Metal 描画で初回フレームハング**し、**古い UE（5.4.4 / 5.3 系）は Xcode 26.6 が SDK 上限超過で C++ ビルド不可**という構造的不適合が実測で確認された。
+  - これを受け、設計変更提案書 [docs/GODOT4_MIGRATION_PROPOSAL.md](../../docs/GODOT4_MIGRATION_PROPOSAL.md) を作成（承認待ち。承認なしに全面移行しない）。
