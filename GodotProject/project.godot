@@ -6,13 +6,13 @@ config_version=5
 [application]
 
 config/name="OpenTrainSimulator"
-run/main_scene="res://scenes/G0Probe.tscn"
+run/main_scene="res://scenes/G1Main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]
 
-window/size/viewport_width=640
-window/size/viewport_height=360
+window/size/viewport_width=1280
+window/size/viewport_height=720
 window/size/resizable=true
 window/vsync/vsync_mode=0
 
