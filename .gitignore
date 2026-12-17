@@ -11,3 +11,6 @@ LocalImports/
 build/
 GodotProject/.godot/
 GodotProject/bin/
+Reports/G1/*.log
+Reports/G1/godot_*/
+Reports/G1/mac_*/
