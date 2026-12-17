@@ -1,0 +1,46 @@
+OpenTrain Simulator / macOS probe / 2026-12-17
+Selected log lines. Host wall clock JST. UE timestamps UTC. Personal paths omitted.
+01 / first run / DEVELOPER_DIR set
+Thu Dec 17 20:47:09 JST 2026
+hw.model: MacBookPro16,2
+Xcode 26.6
+[2026.12.17-11.47.28:679][  0]Message dialog closed, result: Ok, title: メッセージ, text: Xcode Metal コンパイラのエラー：error: error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain
+[2026.12.17-11.47.28:679][  0]LogMac: FPlatformMisc::RequestExit(1, <NoCallSiteInfo>)
+2026-12-17 20:47:28.751481+09:00 return 0
+02 / direct compiler / test kernel only
+Thu Dec 17 20:47:36 JST 2026
+Apple metal version 32023.883 (metalfe-32023.883)
+work/check.air 3344 bytes
+work/check.metallib 3467 bytes
+03 / DEVELOPER_DIR + TOOLCHAINS=com.apple.dt.toolchain.Metal.32023.883
+Requested: -game -metal -windowed -ResX=960 -ResY=540 -NoSound -benchmark -FPS=30 -benchmarkseconds=20 -ExecCmds="HighResShot 1"
+[/Script/EngineSettings.GameMapsSettings]
+GameDefaultMap=/Engine/Maps/Templates/Template_Default
+[/Script/Engine.RendererSettings]
+r.DynamicGlobalIlluminationMethod=0
+r.ReflectionMethod=0
+r.Shadow.Virtual.Enable=0
+r.RayTracing=False
+r.Nanite.ProjectEnabled=False
+r.AntiAliasingMethod=2
+[/Script/MacTargetPlatform.MacTargetSettings]
+!TargetedRHIs=ClearArray
++TargetedRHIs=SF_METAL_SM5
+[SystemSettings]
+r.Nanite=0
+r.ScreenPercentage=100
+LogInit: Engine Version: 5.7.4-51494982+++UE5+Release-5.7
+LogInit: OS: macOS 26.7.4 (25G429), CPU: Intel(R) Core(TM) i7-1068NG7 CPU @ 2.30GHz, GPU: Intel Iris Plus Graphics
+[2026.12.17-11.48.35:435][  0]LogInit: Xcode developer folder path: /Applications/Xcode.app/Contents/Developer, version 26.6.0
+[2026.12.17-11.48.35:435][  0]LogInit: Memory total: Physical=16.0GB (16GB approx) Pagefile=4.0GB Virtual=20.0GB
+[2026.12.17-11.48.36:643][  0]LogMetal: Display:       Vendor ID: 32902
+[2026.12.17-11.48.36:643][  0]LogMetal: Display:       Device ID: 35411
+[2026.12.17-11.48.36:643][  0]LogMetal: Display:       VRAM (MB): 1536
+[2026.12.17-11.48.36:765][  0]LogCsvProfiler: Display: Metadata set : verbatimrhiname="Metal"
+[2026.12.17-11.48.36:765][  0]LogCsvProfiler: Display: Metadata set : rhiname="Metal"
+[2026.12.17-11.48.36:765][  0]LogCsvProfiler: Display: Metadata set : shaderplatform="METAL_SM5"
+[2026.12.17-11.48.46:260][  0]LogShaderCompilers: Display: Using 5 local workers for shader compilation
+[2026.12.17-11.49.23:919][  0]LogInit: Display: Game Engine Initialized.
+[2026.12.17-11.49.27:827][  0]LogGlobalStatus: LoadMap Load map complete /Engine/Maps/Templates/Template_Default
+[2026.12.17-11.51.04:053][  0]LogCore: Engine exit requested (reason: Mac GracefulTerminationHandler)
+No screenshot, measured FPS, clean exit or cooked package verified.

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0",
+  "fixtureOnly": true,
+  "nodes": [
+    {"id":"kurihama","name":"久里浜"},
+    {"id":"kinugasa","name":"衣笠"},
+    {"id":"yokosuka","name":"横須賀"},
+    {"id":"taura","name":"田浦"},
+    {"id":"higashi_zushi","name":"東逗子"},
+    {"id":"zushi","name":"逗子"}
+  ],
+  "edges": [
+    {"id":"a","from":"kurihama","to":"kinugasa","lengthM":3000},
+    {"id":"b","from":"kinugasa","to":"yokosuka","lengthM":2500},
+    {"id":"c","from":"yokosuka","to":"taura","lengthM":1500},
+    {"id":"d","from":"taura","to":"higashi_zushi","lengthM":3000},
+    {"id":"e","from":"higashi_zushi","to":"zushi","lengthM":2000}
+  ],
+  "path":{"id":"slice","edgeIds":["a","b","c","d","e"]},
+  "units":[
+    {"id":"m","series":"113","role":"main","carIds":["c1","c1","c1","c1","c1","c1","c1","c1","c1","c1","c1"]},
+    {"id":"a4","series":"e217","role":"addon","carIds":["c2","c2","c2","c2"]}
+  ],
+  "formation":{"id":"start","units":[{"unitId":"m","reverse":false}]},
+  "fictionalMix":true,
+  "service":{
+    "id":"demo","pathId":"slice","formationId":"start","seed":17,"era":"fiction","serviceClass":"local",
+    "calls":[
+      {"vertex":0,"nodeId":"kurihama","arrS":0,"depS":0},
+      {"vertex":1,"nodeId":"kinugasa","arrS":240,"depS":270},
+      {"vertex":2,"nodeId":"yokosuka","arrS":480,"depS":510},
+      {"vertex":3,"nodeId":"taura","arrS":660,"depS":690},
+      {"vertex":4,"nodeId":"higashi_zushi","arrS":930,"depS":960},
+      {"vertex":5,"nodeId":"zushi","arrS":1140,"depS":1140}
+    ],
+    "events":[
+      {"id":"cut","callIndex":3,"trigger":"arrival","kind":"AutoCut","payload":{"carIndex":0,"doorGroup":"demo"}},
+      {"id":"join","callIndex":5,"trigger":"stopped","kind":"RhythmJoin","payload":{"unitId":"a4","targetTick":120,"halfWindowTicks":6}}
+    ],
+    "speedBands":[{"startM":0,"endM":7000,"limitMps":25},{"startM":7000,"endM":12000,"limitMps":20,"noticeM":6500}]
+  },
+  "hudCases":[
+    {"pathM":0,"callIndex":0,"next":"衣笠","legRatio":0,"routeRatio":0,"preview":false},
+    {"pathM":6250,"callIndex":2,"next":"田浦","legRatio":0.5,"routeRatio":0.5208333333,"preview":false},
+    {"pathM":6500,"callIndex":2,"next":"田浦","legRatio":0.6666666667,"routeRatio":0.5416666667,"preview":true},
+    {"pathM":7000,"callIndex":3,"next":"東逗子","legRatio":0,"routeRatio":0.5833333333,"preview":false},
+    {"pathM":12000,"callIndex":5,"next":null,"legRatio":1,"routeRatio":1,"preview":false}
+  ]
+}

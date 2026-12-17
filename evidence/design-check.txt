@@ -1,0 +1,8 @@
+Thu Dec 17 21:02:12 JST 2026
+PASS fixture: 6 stations, 5 edges, 12000 fictional metres, 11+4 cars, 5 timing and 5 HUD samples
+PASS rejected 16 invalid fixture variants with expected diagnostics
+PASS 7 requested documents
+PASS budget: 7 categories, 5.00 GB + 5.00 GB = 10.00 GB
+PASS N01-N13 present once in order
+PASS G1-01 through G1-07 present
+PASS Markdown tables and 17 local link targets
