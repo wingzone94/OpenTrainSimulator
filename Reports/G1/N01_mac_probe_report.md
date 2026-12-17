@@ -38,6 +38,16 @@
   - 推定要因: `stdout`/`stderr` が `DEVNULL` で未採取だったこと、または新規署名済み 788 MB `.app` 初回起動時の macOS 実行検証（`syspolicyd`/`amfid`）によるブロック。
   - 対策: `Tests/Probe/run_mac_probe.py` に `console.log`（`stdout`/`stderr`）保存を追加済み。自動再試行は未実施（運営者判断待ち）。
 
-## 5. 次の選択肢（承認待ち）
-1. `console.log` 採取有効化済みの `run_mac_probe.py` で Cooked 単体バイナリの起動ログを 1 回取得し、初回検証待ちか描画起動失敗かを確定する。
-2. 別 UE5 バージョン（または Windows x64 / Boot Camp）での検証へ切り替える。
+- **Cooked 単体バイナリ Run 2（`console.log` 採取有効・640×360 / 15 fps / 60 秒監視）**:
+  - 実行開始時 `memory_pressure free=67%`
+  - **ログで確認できた事実**:
+    - `global.utoc` / `OpenTrainSimulator-Mac.utoc`（IoStore）および `global_sf_metal_sm5-metal_sm5.0.metallib`・`opentrainsimulator_sf_metal_sm5-metal_sm5.0.metallib` を正常マウント
+    - `LogMetal: Vendor ID: 32902, Device ID: 35411, VRAM (MB): 1536` / `shaderplatform="METAL_SM5"`
+    - `LogInit: Display: Game Engine Initialized.` → `LogTemp: Display: OTProbe: Started. GPU=Intel(R) Iris(TM) Plus Graphics RHI=Metal TargetFrames=310` → `LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()` まで正常到達
+    - **その直後（1 フレーム目の Metal 描画〜Present）でフレーム更新 0 のまま停止**（`shot1_frame30.png` 未到達）、60 秒で監視スクリプトが停止要求、`SIGKILL` 後も一時的にカーネル待機（GPU ドライバ待機）が発生後に終了。残留プロセスなし。
+  - **結論（N01 Intel Mac 判定）**: **UE 5.7.4 は Intel Mac（MacBookPro16,2 / Intel Iris Plus Graphics / macOS 26.7.4）における最小 Metal 描画（Cooked 単体・3 キューブ）で初回フレームハングが再現したため、N01 不合格（採用見送り）** と判定する。
+
+## 5. 設計変更案（運営者承認待ち）
+1. **案 A（推奨・共通仕様準拠）**: Intel Mac 対応実績のある別 UE5 バージョン（例: UE 5.3 / 5.4）を導入し、同一の `OpenTrainSimulator` プロジェクトと同一の N01 最小描画プローブで動作版を実測選定する。
+2. **案 B**: 同一 Mac の Boot Camp Windows x64（通常 DirectX 12）環境で UE 5.7.4 の動作を検証する。
+3. **案 C**: 標準 C++20 の `OTCore` を流用する前提で、Intel Mac (macOS) ネイティブ動作を優先する別エンジン候補を比較検討する（承認なしに変更しない）。
