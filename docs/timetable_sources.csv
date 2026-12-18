@@ -1,4 +1,4 @@
 serviceId,destination,status,publication,publisher,issue,effectiveDate,pageColumn,locator,accessed,trainNumber,category,operatingDays,actualStart,actualEnd,stopsAndTimes,coupling,verifiedScope,gameChanges,reviewedBy
-svc_tateyama_113_classic,tateyama,pending,,,,,,,,,,,,,,,,,
+svc_tateyama_113_classic,tateyama,pending,2015年3月ダイヤ改正について（新設予告・補助資料）,JR東日本千葉支社,2014-12-19,2015-03-14,PDF p.6 内房線 新設列車の運転時刻 下り,https://www.jreast.co.jp/chiba/news/pdf/pre1412_timetable.pdf#page=6,2026-12-18,,特別快速（新設予定）,平日,,,予告のみ 東京08:02発 千葉08:38発 木更津09:08着 館山10:10着,予告のみ 木更津を境に15両から4両へ。作業詳細未確認,改正発表の時刻欄のみ。運転実績・時刻表原本・番号・久里浜直通は未照合,試作は久里浜始発、113系とE217系の架空混結15両のまま。運転体験用に停車駅と時刻を簡略化,
 svc_ohara_e235,ohara,pending,,,,,,,,,,,,,,,,,
 svc_katsuura_113,katsuura,pending,,,,,,,,,,,,,,,,,
