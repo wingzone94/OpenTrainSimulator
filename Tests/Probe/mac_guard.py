@@ -29,6 +29,21 @@ def _read(*args):
     return subprocess.check_output(args, timeout=3, text=True)
 
 
+def _gpu_usage(stats):
+    # Intel's first counter can exceed 100 during a p-state transition.
+    # Keep both raw counters, never clamp a bad sample to a made-up percentage.
+    def value(name):
+        key = re.search(r'"' + re.escape(name) + r'"\s*=\s*(\d+)', stats)
+        return int(key[1]) if key else None
+    raw = value('Device Utilization %')
+    current = value('Device Utilization % at cur p-state')
+    if current is not None and current <= 100:
+        return raw, current, 'current_p_state', current
+    if raw is not None and raw <= 100:
+        return raw, current, 'device', raw
+    return raw, current, 'unavailable', None
+
+
 def _sample(pid, thermal, log, low_limit_streak):
     level = thermal()
     power = _read('pmset', '-g', 'therm')
@@ -53,8 +68,7 @@ def _sample(pid, thermal, log, low_limit_streak):
         tracked.update(more)
     cpu = sum(procs[child][1] for child in tracked)
     rss = sum(procs[child][2] for child in tracked)
-    raw = re.search(r'"Device Utilization %"\s*=\s*(\d+)', _read('ioreg', '-r', '-c', 'IOAccelerator', '-l'))
-    gpu = int(raw[1]) if raw else None
+    gpu, current, gpu_source, utilization = _gpu_usage(_read('ioreg', '-r', '-c', 'IOAccelerator', '-l'))
     swap = _read('sysctl', '-n', 'vm.swapusage').strip()
     shaders = sorted(workers & tracked)
     low_limit_streak = low_limit_streak + 1 if limit < 45 else 0
@@ -62,7 +76,8 @@ def _sample(pid, thermal, log, low_limit_streak):
                sum(x[1] for x in procs.values()), 1), time=time.time(), monotonic=time.monotonic(), pgid=pid, thermal=level,
                cpu_speed_limit=limit, memory_free_pct=free, pressure=pressure,
                group_cpu_pct_one_core=round(cpu, 1), group_rss_kib=rss,
-               system_gpu_raw=gpu, system_gpu_pct=gpu if gpu is not None and gpu <= 100 else None)
+               system_gpu_raw=gpu, system_gpu_pstate_raw=current,
+               system_gpu_source=gpu_source, system_gpu_pct=utilization)
     print(json.dumps(row), file=log, flush=True)
     if len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12 or limit < 35 or low_limit_streak >= 10:
         raise RuntimeError('Host load threshold reached: ' + str(row))

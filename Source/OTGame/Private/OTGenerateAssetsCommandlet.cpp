@@ -2,6 +2,14 @@
 
 #if WITH_EDITOR
 #include "AssetRegistryModule.h"
+#include "AssetImportTask.h"
+#include "Factories/FbxFactory.h"
+#include "Factories/FbxImportUI.h"
+#include "Factories/FbxStaticMeshImportData.h"
+#include "Materials/MaterialExpressionFresnel.h"
+#include "Materials/MaterialExpressionAdd.h"
+#include "Materials/MaterialExpressionVertexColor.h"
+#include "StaticMeshResources.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
@@ -83,10 +91,11 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 	return Tex;
 }
 
-UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM) {
-	const FString PkgName = TEXT("/Game/OT/Materials/M_OT_PBR_Master");
+UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false) {
+	const FString Name = bFleet ? TEXT("M_OT_Enamel") : TEXT("M_OT_PBR_Master");
+    const FString PkgName = TEXT("/Game/OT/Materials/") + Name;
 	UPackage* Pkg = CreatePackage(*PkgName);
-	UMaterial* Mat = NewObject<UMaterial>(Pkg, TEXT("M_OT_PBR_Master"), RF_Public | RF_Standalone);
+	UMaterial* Mat = NewObject<UMaterial>(Pkg, *Name, RF_Public | RF_Standalone);
 	Mat->bUsedWithInstancedStaticMeshes = true;
 	Mat->bUsedWithStaticLighting = true;
 	Mat->MaterialDomain = MD_Surface;
@@ -210,6 +219,22 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
 	EmissiveMul->A.Expression = EmissiveCol;
 	EmissiveMul->B.Expression = EmissiveStr;
 	Mat->EmissiveColor.Expression = EmissiveMul;
+    if (bFleet) {
+        // A single draw per opaque LOD. BC alpha identifies illuminated pixels only.
+        auto* V = AddExpr(NewObject<UMaterialExpressionVertexColor>(Mat));
+        auto* Shade = AddExpr(NewObject<UMaterialExpressionMultiply>(Mat));
+        Shade->A.Expression = FinalBC;
+        Shade->B.Expression = V;
+        Mat->BaseColor.Expression = Shade;
+        auto* Glow = AddExpr(NewObject<UMaterialExpressionMultiply>(Mat));
+        Glow->A.Expression = BCTex;
+        Glow->B.Connect(4, BCTex);
+        auto* Power = AddExpr(NewObject<UMaterialExpressionMultiply>(Mat));
+        Power->A.Expression = Glow;
+        Power->B.Expression = EmissiveStr;
+        Mat->EmissiveColor.Expression = Power;
+        EmissiveStr->DefaultValue = 1.8f;
+    }
 
 	Mat->PreEditChange(nullptr);
 	Mat->PostEditChange();
@@ -509,6 +534,8 @@ void GenerateAllMeshes(UMaterialInterface* MasterMat) {
 	}
 }
 
+#include "Art/OTArtImport.inl"
+
 } // namespace
 #endif // WITH_EDITOR
 
@@ -521,7 +548,8 @@ UOTGenerateAssetsCommandlet::UOTGenerateAssetsCommandlet() {
 
 int32 UOTGenerateAssetsCommandlet::Main(const FString& Params) {
 #if WITH_EDITOR
-	const FString TexDir = FPaths::Combine(FPaths::ProjectIntermediateDir(), TEXT("GeneratedTextures"));
+	if (FParse::Param(*Params, TEXT("OTArt"))) return ImportArt(Params);
+    const FString TexDir = FPaths::Combine(FPaths::ProjectIntermediateDir(), TEXT("GeneratedTextures"));
 	const TCHAR* Families[] = {
 		TEXT("Ballast"), TEXT("SteelRail"), TEXT("WoodSleeper"),
 		TEXT("StainlessBody"), TEXT("PaintedBody"), TEXT("Concrete"),

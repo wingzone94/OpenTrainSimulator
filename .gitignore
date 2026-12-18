@@ -14,3 +14,5 @@ GodotProject/bin/
 Reports/G1/*.log
 Reports/G1/godot_*/
 Reports/G1/mac_*/
+*.blend[0-9]*
+Art/Staging/

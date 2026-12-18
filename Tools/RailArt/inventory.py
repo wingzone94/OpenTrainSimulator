@@ -1,0 +1,38 @@
+"""Update only OpenTrain-generated assets. Don't use file presence to approve rights."""
+import csv
+from pathlib import Path
+from hashlib import sha256
+root=Path(__file__).resolve().parents[2]
+ledger=root/'docs/asset_ledger.csv'
+def digest(p):
+    return sha256(p.read_bytes()).hexdigest()
+def main():
+    with ledger.open(encoding='utf8',newline='') as f:
+        reader=csv.DictReader(f); keys=reader.fieldnames; entries=list(reader)
+    existing={r['source_uri']:r for r in entries}
+    source='Source/OTGame/Private/Drive/OTWorld.cpp'
+    pending=[]
+    for p in sorted((root/'Content/OT').rglob('*.uasset')):
+        if p.parent.name in ('Fleet','Validation','Audio','Railway') or p.stem in (
+            'M_OT_Glass','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
+                ('T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_Railway')):
+            pending.append(p.relative_to(root).as_posix())
+    for path in [source]+pending:
+        p=root/path; h=digest(p)
+        if path in existing and existing[path]['sha256']==h:
+            continue
+        if path in existing:
+            entry=existing[path]
+        else:
+            entry=dict(asset_id='ot_railart_'+p.stem.lower(),source_uri=path,pack_id='m6_original',
+                       creator='OpenTrainSimulator (procedural)',rights_holder='Personal / OpenTrainSimulator',
+                       license='Original-Personal-Only',modification_scope='Private project',
+                       redistribution_scope='No public redistribution',
+                       permission_evidence='Tools/RailArt + Source/OTGame/Private/Art (original, no imported photos)')
+            entries.append(entry)
+        entry.update(sha256=h,logo_check='pending',reviewer='',reviewed_at='',status='pending')
+    with ledger.open('w',encoding='utf8',newline='') as f:
+        writer=csv.DictWriter(f,fieldnames=keys);writer.writeheader();writer.writerows(entries)
+    print('Inventory:',len(entries),'including',len(pending),'RailArt assets')
+if __name__=='__main__':main()
+
