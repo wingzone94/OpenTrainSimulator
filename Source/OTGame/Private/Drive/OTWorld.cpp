@@ -1,5 +1,6 @@
 #include "OTWorld.h"
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -767,6 +768,16 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Eye = FVector(Radius * FMath::Cos(Angle), Radius * FMath::Sin(Angle), 440.f);
         Aim = FVector(0.f, 0.f, 200.f);
     }
-    Camera->SetActorLocationAndRotation(FrontCm + Eye, (Aim - Eye).Rotation());
+    const bool bDriver = !bGallery && View == 0;
+    const bool bZoom = bDriver && Cab.mode == ot::game::CabMode::Zoom;
+    if (bDriver && Cab.mode == ot::game::CabMode::Clear) {
+        Eye = FVector(24.f, -48.f, 252.f);
+        Aim = Eye + FVector(8000.f, 0.f, -180.f);
+    }
+    if (bZoom) Aim.Z += 120.f;
+    FRotator Facing = (Aim - Eye).Rotation();
+    if (bDriver) Facing.Yaw += Cab.yaw;
+    Camera->GetCameraComponent()->SetFieldOfView(bZoom ? 53.f : 90.f);
+    Camera->SetActorLocationAndRotation(FrontCm + Eye, Facing);
     UpdateRain(FrontCm, FPlatformTime::Seconds());
 }

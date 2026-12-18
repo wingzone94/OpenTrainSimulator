@@ -97,3 +97,7 @@ target_include_directories(test_detach PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(test_detach PRIVATE OTCore)
 target_compile_definitions(test_detach PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME M8_KisarazuDetach COMMAND test_detach)
+
+add_executable(test_cab Tests/Sim/test_cab.cpp)
+target_include_directories(test_cab PRIVATE Source/OTGame/Private/Drive)
+add_test(NAME M5_CabControls COMMAND test_cab)

@@ -10,7 +10,7 @@ project=Path(__file__).resolve().parents[1]
 base='e5b3a0f72ed6e2dacccbaf30b9463a163c559524'
 original={'N02_DataContract':61,'N03_SimDeterminismAndEvents':54,'N03_HudContract':58,
           'M4_RouteNetwork':18,'N08_BveImporter':30}
-extra={'M5_ThroughRunsAndReplay':7,'M5_RunSession':17,'M5_BveLimits':22,'M8_KisarazuDetach':13}
+extra={'M5_ThroughRunsAndReplay':7,'M5_RunSession':17,'M5_BveLimits':22,'M8_KisarazuDetach':13,'M5_CabControls':14}
 
 
 def parse(log,enabled,reference=False):
@@ -19,7 +19,7 @@ def parse(log,enabled,reference=False):
         required.pop('N08_BveImporter')
         required.pop('M5_BveLimits',None)
     suites={}
-    for name,chunk in re.findall(r'Start\s+\d+: (\w+)\s*\n(.*?)(?=\n\s*\d+/\d+ Test #)',log,re.S):
+    for name,chunk in re.findall(r'Start\s+\d+: (\w+)\s*\n(.*?)(?=\n\s*\d+/\d+ Test\s+#)',log,re.S):
         count=re.findall(r'(\d+) passed, (\d+) failed',chunk)
         if len(count)!=1 or name in suites or int(count[0][1]):
             raise ValueError('missing, failing or duplicate result for '+name)

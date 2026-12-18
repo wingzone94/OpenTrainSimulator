@@ -192,7 +192,7 @@ struct FOTDrive {
     uint64 PeakPhysicalBytes = 0;
 
     FString GraphicsPath() const {
-        return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("OTGraphicsSettings.txt"));
+        return FPaths::Combine(TestMode.IsEmpty() ? FPaths::ProjectSavedDir() : TestOutDir, TEXT("OTGraphicsSettings.txt"));
     }
 
     bool SaveGraphicsSettings() const {
@@ -351,7 +351,7 @@ struct FOTDrive {
     bool FileAction(bool Save, bool Play) {
         if (!Run) return false;
         const auto& Id = Run->state().service().id;
-        const auto Folder = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"));
+        const auto Folder = FPaths::Combine(TestMode.IsEmpty() ? FPaths::ProjectSavedDir() : TestOutDir, TEXT("SaveGames"));
         const auto Path = FPaths::Combine(Folder, U(Id) + TEXT(".otrun"));
         Status = TEXT("記録を使用できません");
         if (Save) {
@@ -514,7 +514,8 @@ void AOTDriveMode::BeginPlay() {
     Drive = MakeShared<FOTDrive>();
     Drive->Switch(0);
     Drive->World.Init(GetWorld());
-    if (Drive->LoadGraphicsSettings()) {
+    FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
+    if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
         Drive->World.ApplyQuality(Drive->Graphics);
     }
     Drive->World.ApplyEnvironment(Drive->TimeOfDay, Drive->Weather);
@@ -525,8 +526,7 @@ void AOTDriveMode::BeginPlay() {
     }
     Drive->LastTime = FPlatformTime::Seconds();
 
-    // Explicit test mode is strictly opt-in via command-line flag.
-    FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
+    // Test files never replace a player save or graphics profile.
     if (!Drive->TestMode.IsEmpty()) {
         if (!FParse::Value(FCommandLine::Get(), TEXT("OTDriveOut="), Drive->TestOutDir) || Drive->TestOutDir.IsEmpty()) {
             Drive->TestOutDir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("DriveTest"));
@@ -852,6 +852,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     if (!Client->Viewport->HasFocus()) {
         if (D.HasFocus) PC->FlushPressedKeys();
         D.HasFocus = false;
+        D.World.Cab.resetLook();
         D.LastThrottle = 0.f;
         D.LastBrake = 0.f;
         return;
@@ -931,7 +932,18 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.LastTime = FPlatformTime::Seconds();
     } else {
         using namespace ot::sim;
-        if (Press(EKeys::V)) D.View = (D.View + 1) % 3;
+        if (Press(EKeys::V) || Press(EKeys::Gamepad_FaceButton_Top)) {
+            D.View = (D.View + 1) % 3;
+            D.World.Cab.resetLook();
+        }
+        const bool C = Press(EKeys::C), R3 = Press(EKeys::Gamepad_RightThumbstick);
+        if (D.View != 0 && (C || R3)) {
+            D.View = 0;
+            D.World.Cab.resetLook();
+        } else if (D.View == 0) {
+            D.World.Cab.update(C, R3, PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),
+                               PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY), DeltaSeconds);
+        }
         if (Press(EKeys::R)) D.Run->retry();
         const auto& S = D.Run->state().currentSnapshot();
         if (Press(EKeys::A)) {
@@ -940,10 +952,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         }
         Command Input;
         Input.pauseToggle = Press(EKeys::P);
-        Input.joinInput = Press(EKeys::SpaceBar);
+        Input.joinInput = Press(EKeys::SpaceBar) || Press(EKeys::Gamepad_FaceButton_Bottom);
         Input.retryJoin = Press(EKeys::R) && S.phase == RunPhase::Joining;
         Input.brake = (Held(EKeys::S) || Held(EKeys::Down)) ? 1.0 : 0.0;
-        Input.throttle = (Input.brake == 0.0 && (Held(EKeys::W) || Held(EKeys::Up))) ? 1.0 : 0.0;
+        auto Trigger = [PC](FKey Key) {
+            return FMath::Clamp((PC->GetInputAnalogKeyState(Key) - .08f)/.92f, 0.f, 1.f);
+        };
+        if (Input.brake == 0.0) Input.brake = Trigger(EKeys::Gamepad_LeftTriggerAxis);
+        Input.throttle = Input.brake > 0.0 ? 0.0 :
+            ((Held(EKeys::W) || Held(EKeys::Up)) ? 1.0 : Trigger(EKeys::Gamepad_RightTriggerAxis));
         D.LastThrottle = static_cast<float>(Input.throttle);
         D.LastBrake = static_cast<float>(Input.brake);
         D.Run->advance(Elapsed, Input);
@@ -977,7 +994,8 @@ void AOTDriveHUD::DrawHUD() {
     const auto EndName = Sim.nodeNames().find(End);
     const auto Destination = U(EndName == Sim.nodeNames().end() ? End : EndName->second);
     const bool Legacy = Sim.service().era.find("legacy") != std::string::npos;
-    const TCHAR* Views[] = {TEXT("運転席"), TEXT("車外"), TEXT("客室")};
+    const TCHAR* Cabs[] = {TEXT("運転席"), TEXT("運転席・拡大"), TEXT("前方展望")};
+    const TCHAR* Views[] = {Cabs[int(D.World.Cab.mode)], TEXT("車外"), TEXT("客室")};
     const TCHAR* Models[] = {TEXT("113系"), TEXT("E217系"), TEXT("E235系1000番台")};
     const TCHAR* Times[] = {TEXT("朝"), TEXT("昼"), TEXT("夕"), TEXT("夜")};
     const TCHAR* Weathers[] = {TEXT("晴"), TEXT("曇"), TEXT("雨")};
@@ -990,7 +1008,7 @@ void AOTDriveHUD::DrawHUD() {
     Label(FString::Printf(TEXT("%02d  %s 行   %d両   %s   %s/%s   [%s]   %s"), D.Index + 1, *Destination, int(S.carCount),
           Views[D.View], Times[int(D.TimeOfDay)], Weathers[int(D.Weather)], Presets[int(D.Graphics.Preset)],
           Legacy ? TEXT("非公式・架空運行（史料未照合）") : TEXT("非公式・架空運行")), 16, 8, Paper, 1.18f);
-    Label(TEXT("B 取込  Tab 便  V 視点  G 展示  T 時刻  Y 天候  F4 画質  A ATC  P 停止  F5/F9/F6 保存/復帰/再生  F3 計測  Esc 終了"), 16, 44, Blue, 0.92f);
+    Label(TEXT("C/R3 運転台  V 視点  G 展示  Tab 便  B 取込  T/Y 空  O 設定  A ATC  P 停止  F5/9/6 保存・復帰・再生  F3 計測  Esc 終了"), 16, 44, Blue, 0.92f);
     const float Y = H / Scale - 106;
     DrawRect(Ink, 0, Y * Scale, W, 106 * Scale);
     Label(FString::Printf(TEXT("%d km/h"), Hud.speedKmh), 16, Y + 10, Paper, 2.f);

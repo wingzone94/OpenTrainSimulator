@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "CabControl.h"
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimulation.h"
 
@@ -35,6 +36,7 @@ struct FOTGraphicsSettings {
 // 12 bespoke procedural StaticMeshes, 330-tile assetId routing, and 6-slot 500m ring pooling.
 class FOTWorld {
 public:
+    ot::game::CabControl Cab;
     void Init(UWorld* World);
     void ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather);
     void ApplyQuality(const FOTGraphicsSettings& Settings);
