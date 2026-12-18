@@ -4,10 +4,18 @@
 #include <array>
 #include <cctype>
 #include <cstring>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <winternl.h>
+#else
 #include <fcntl.h>
 #include <iconv.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 
 namespace ot::bve {
 
@@ -78,15 +86,24 @@ bool validateUtf8(std::string_view s) {
 
 } // namespace
 
+#ifdef _WIN32
+#include "OTBveWindows.inl"
+#endif
+
 SecureRootReader::~SecureRootReader() {
 	close();
 }
 
 void SecureRootReader::close() {
+#ifdef _WIN32
+	if (rootHandle_) CloseHandle(rootHandle_);
+	rootHandle_ = nullptr;
+#else
 	if (rootFd_ >= 0) {
 		::close(rootFd_);
 		rootFd_ = -1;
 	}
+#endif
 	rootDev_ = 0;
 	filesRead_ = 0;
 	totalBytesRead_ = 0;
@@ -95,26 +112,36 @@ void SecureRootReader::close() {
 bool SecureRootReader::openRoot(const std::string& rootPath, const ImportLimits& limits, std::vector<BveDiagnostic>& outDiags) {
 	close();
 	limits_ = limits;
-	if (rootPath.empty()) {
+	if (rootPath.empty() || rootPath.find('\0') != std::string::npos) {
 		addDiag(outDiags, ot::data::Severity::Error, "E_ROOT_EMPTY", {"", 0, 0},
 			"選択フォルダが空です。", "存在するローカルフォルダを選択してください。");
 		return false;
 	}
+#ifdef _WIN32
+	rootHandle_ = openLocalRoot(rootPath, rootDev_);
+	if (rootHandle_ == INVALID_HANDLE_VALUE) {
+		rootHandle_ = nullptr;
+		addDiag(outDiags, ot::data::Severity::Error, "E_ROOT_OPEN", {"",0,0},
+			"ローカルフォルダを開けません。","再解析ポイントを含まない場所を選択してください。");
+		return false;
+	}
+#else
 	int fd = ::open(rootPath.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
 	if (fd < 0) {
-		addDiag(outDiags, ot::data::Severity::Error, "E_ROOT_OPEN", {rootPath, 0, 0},
+		addDiag(outDiags, ot::data::Severity::Error, "E_ROOT_OPEN", {"", 0, 0},
 			"選択フォルダを開けません（シンボリックリンクまたはアクセス不可）。", "実体のある通常フォルダを選択してください。");
 		return false;
 	}
 	struct stat st {};
 	if (::fstat(fd, &st) != 0 || !S_ISDIR(st.st_mode)) {
 		::close(fd);
-		addDiag(outDiags, ot::data::Severity::Error, "E_ROOT_NOT_DIR", {rootPath, 0, 0},
+		addDiag(outDiags, ot::data::Severity::Error, "E_ROOT_NOT_DIR", {"", 0, 0},
 			"選択対象がディレクトリではありません。", "フォルダを選択してください。");
 		return false;
 	}
 	rootFd_ = fd;
 	rootDev_ = static_cast<uint64_t>(st.st_dev);
+#endif
 	return true;
 }
 
@@ -223,8 +250,22 @@ bool SecureRootReader::readTextFile(
 	const SourceSpan& span,
 	std::vector<BveDiagnostic>& outDiags) {
 
+#ifdef _WIN32
+	if (!rootHandle_) {
+#else
 	if (rootFd_ < 0) {
+#endif
 		addDiag(outDiags, ot::data::Severity::Error, "E_ROOT_CLOSED", span, "ルートハンドルが開かれていません。", "取込を再実行してください。");
+		return false;
+	}
+	std::string checked;
+	if (!resolveRelative("", normalizedRelPath, checked, span, outDiags) || checked != normalizedRelPath)
+		return false;
+	const auto dot = checked.rfind('.');
+	const auto ext = dot == std::string::npos ? std::string() : toLowerAscii(checked.substr(dot));
+	if (ext != ".txt" && ext != ".csv") {
+		addDiag(outDiags, ot::data::Severity::Error, "E_TEXT_ONLY", span,
+			"未対応の拡張子です。", "txt または csv を選択してください。");
 		return false;
 	}
 	if (filesRead_ >= limits_.maxFiles) {
@@ -252,6 +293,38 @@ bool SecureRootReader::readTextFile(
 		return false;
 	}
 
+#ifdef _WIN32
+	FileGuard current;
+	BY_HANDLE_FILE_INFORMATION info{};
+	auto fail = [&](const char* code) {
+		outRawBytes.clear();
+		addDiag(outDiags, ot::data::Severity::Error, code, span, "読込不可。", "通常ファイルと上限を確認してください。");
+		return false;
+	};
+	for (size_t i=0; i<segs.size(); ++i) {
+		FileGuard next;
+		if (!checkedOpen(i ? current.h : rootHandle_,segs[i],i+1<segs.size(),rootDev_,next,info))
+			return fail(i+1<segs.size() ? "E_OPEN_DIR" : "E_OPEN_FILE");
+		if (i) CloseHandle(current.h);
+		current.h=next.release();
+	}
+	if (info.nNumberOfLinks!=1) return fail("E_HARDLINK");
+	uint64_t size=(uint64_t(info.nFileSizeHigh)<<32)|info.nFileSizeLow;
+	if (size>limits_.maxSingleFileBytes) return fail("E_LIMIT_FILE_SIZE");
+	if (size>limits_.maxTotalBytes-totalBytesRead_) return fail("E_LIMIT_TOTAL_SIZE");
+	outRawBytes.resize(size_t(size));
+	size_t cursor=0;
+	while (cursor<size) {
+		DWORD n=0;
+		if (!ReadFile(current.h,outRawBytes.data()+cursor,DWORD(std::min<size_t>(size-cursor,16384)),&n,nullptr) || !n)
+			return fail("E_READ_IO");
+		cursor+=n;
+	}
+	BY_HANDLE_FILE_INFORMATION after{};
+	if (!GetFileInformationByHandle(current.h,&after) || after.nNumberOfLinks!=1 ||
+	    info.nFileSizeHigh!=after.nFileSizeHigh || info.nFileSizeLow!=after.nFileSizeLow ||
+	    CompareFileTime(&info.ftLastWriteTime,&after.ftLastWriteTime)) return fail("E_CHANGED");
+#else
 	int curDirFd = rootFd_;
 	std::vector<int> openedDirFds;
 	auto cleanupDirs = [&]() {
@@ -278,7 +351,7 @@ bool SecureRootReader::readTextFile(
 		curDirFd = nextFd;
 	}
 
-	int fileFd = ::openat(curDirFd, segs.back().c_str(), O_RDONLY | O_NOFOLLOW);
+	int fileFd = ::openat(curDirFd, segs.back().c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
 	cleanupDirs();
 	if (fileFd < 0) {
 		addDiag(outDiags, ot::data::Severity::Error, "E_OPEN_FILE", span,
@@ -299,7 +372,7 @@ bool SecureRootReader::readTextFile(
 			"別ボリュームのファイルのため拒否しました。", "選択フォルダ内のファイルを使用してください。");
 		return false;
 	}
-	if (fst.st_nlink > 1) {
+	if (fst.st_nlink != 1) {
 		::close(fileFd);
 		addDiag(outDiags, ot::data::Severity::Error, "E_HARDLINK", span,
 			"複数ハードリンクを持つファイルは拒否しました。", "独立した通常ファイルにコピーしてください。");
@@ -340,8 +413,18 @@ bool SecureRootReader::readTextFile(
 		}
 		outRawBytes.append(buf, static_cast<size_t>(n));
 	}
+	struct stat after {};
+	if (::fstat(fileFd, &after) || after.st_nlink != 1 || fst.st_size != after.st_size ||
+	    outRawBytes.size() != fsize || fst.st_mtime != after.st_mtime || fst.st_ctime != after.st_ctime) {
+		::close(fileFd);
+		outRawBytes.clear();
+		addDiag(outDiags, ot::data::Severity::Error, "E_CHANGED", span,
+			"読込中に変更されました。", "編集を終了してください。");
+		return false;
+	}
 	::close(fileFd);
 
+#endif
 	++filesRead_;
 	totalBytesRead_ += outRawBytes.size();
 	return true;
@@ -374,6 +457,11 @@ bool decodeTextToUtf8(
 	}
 
 	if (enc == "shift_jis" || enc == "shift-jis" || enc == "sjis" || enc == "cp932") {
+#ifdef _WIN32
+		if (winDecode(rawBytes,outUtf8)) return true;
+		addDiag(outDiags, ot::data::Severity::Error, "E_ENCODING_SJIS", span, "CP932 変換失敗。", "文字コードを確認してください。");
+		return false;
+#else
 		iconv_t cd = ::iconv_open("UTF-8", "CP932");
 		if (cd == reinterpret_cast<iconv_t>(-1)) {
 			cd = ::iconv_open("UTF-8", "SHIFT_JIS");
@@ -404,74 +492,12 @@ bool decodeTextToUtf8(
 		}
 		::iconv_close(cd);
 		return true;
+#endif
 	}
 
 	addDiag(outDiags, ot::data::Severity::Error, "E_ENCODING_UNSUPPORTED", span,
 		"未対応の文字コード指定です: " + std::string(encodingName), "UTF-8またはshift_jisを指定してください。");
 	return false;
-}
-
-std::string sha256Hex(std::string_view data) {
-	static constexpr uint32_t k[64] = {
-		0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-		0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-		0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-		0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-		0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-		0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-		0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-		0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-	};
-	auto rotr = [](uint32_t x, uint32_t n) { return (x >> n) | (x << (32 - n)); };
-
-	uint32_t h[8] = {
-		0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-		0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
-	};
-
-	std::vector<uint8_t> msg(data.begin(), data.end());
-	uint64_t bitLen = static_cast<uint64_t>(msg.size()) * 8;
-	msg.push_back(0x80);
-	while ((msg.size() % 64) != 56) msg.push_back(0x00);
-	for (int i = 7; i >= 0; --i) msg.push_back(static_cast<uint8_t>((bitLen >> (i * 8)) & 0xFF));
-
-	for (size_t offset = 0; offset < msg.size(); offset += 64) {
-		uint32_t w[64];
-		for (int i = 0; i < 16; ++i) {
-			w[i] = (static_cast<uint32_t>(msg[offset + i * 4]) << 24) |
-			       (static_cast<uint32_t>(msg[offset + i * 4 + 1]) << 16) |
-			       (static_cast<uint32_t>(msg[offset + i * 4 + 2]) << 8) |
-			       (static_cast<uint32_t>(msg[offset + i * 4 + 3]));
-		}
-		for (int i = 16; i < 64; ++i) {
-			uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-			uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
-			w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-		}
-		uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
-		for (int i = 0; i < 64; ++i) {
-			uint32_t S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-			uint32_t ch = (e & f) ^ ((~e) & g);
-			uint32_t temp1 = hh + S1 + ch + k[i] + w[i];
-			uint32_t S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-			uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
-			uint32_t temp2 = S0 + maj;
-			hh = g; g = f; f = e; e = d + temp1;
-			d = c; c = b; b = a; a = temp1 + temp2;
-		}
-		h[0] += a; h[1] += b; h[2] += c; h[3] += d;
-		h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
-	}
-
-	static constexpr char hex[] = "0123456789abcdef";
-	std::string out;
-	out.reserve(64);
-	for (int i = 0; i < 8; ++i) {
-		for (int shift = 28; shift >= 0; shift -= 4) {
-			out.push_back(hex[(h[i] >> shift) & 0xF]);
-		}
-	}
-	return out;
 }
 
 } // namespace ot::bve

@@ -95,6 +95,8 @@ struct Snapshot {
 struct SaveState {
 	RunPhase phaseBeforePause = RunPhase::Ready;
 	double accumulatorS = 0;
+	double beyondEndM = 0;
+	std::vector<Command> scheduled;
 	std::optional<ActiveDoorCut> activeDoorCut;
 	std::optional<JoinPromptState> joinPrompt;
 	std::string failReason;

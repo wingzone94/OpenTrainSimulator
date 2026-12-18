@@ -1,6 +1,7 @@
 #pragma once
 
 #include "OTBveTypes.h"
+#include "Data/OTDigest.h"
 
 #include <set>
 #include <string>
@@ -44,7 +45,11 @@ public:
 	size_t totalBytesRead() const { return totalBytesRead_; }
 
 private:
+#ifdef _WIN32
+	void* rootHandle_ = nullptr;
+#else
 	int rootFd_ = -1;
+#endif
 	uint64_t rootDev_ = 0;
 	ImportLimits limits_;
 	size_t filesRead_ = 0;
@@ -60,7 +65,6 @@ bool decodeTextToUtf8(
 	const SourceSpan& span,
 	std::vector<BveDiagnostic>& outDiags);
 
-// Pure C++20 SHA-256 hex digest (no external crypto dependency).
-std::string sha256Hex(std::string_view data);
+using data::sha256Hex;
 
 } // namespace ot::bve

@@ -5,7 +5,12 @@ set(CMAKE_CXX_STANDARD 17 CACHE STRING "C++ standard for standalone compatibilit
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 add_library(OTCore STATIC
+    Source/OTCore/Private/Data/OTDigest.cpp
     Source/OTCore/Private/Data/OTJson.cpp
     Source/OTCore/Private/Data/OTDataValidator.cpp
     Source/OTCore/Private/Sim/OTSimulation.cpp
@@ -58,6 +63,8 @@ if(OT_ENABLE_BVE_PLUGIN)
     target_link_libraries(OTBve PUBLIC OTCore)
     if(APPLE)
         target_link_libraries(OTBve PRIVATE iconv)
+    elseif(WIN32)
+        target_link_libraries(OTBve PRIVATE ntdll)
     endif()
     if(NOT MSVC)
         target_compile_options(OTBve PRIVATE -Wall -Wextra -Wpedantic -fno-exceptions)
@@ -72,3 +79,15 @@ add_executable(test_through_runs Tests/Routes/test_through_runs.cpp)
 target_link_libraries(test_through_runs PRIVATE OTCore)
 target_compile_definitions(test_through_runs PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME M5_ThroughRunsAndReplay COMMAND test_through_runs)
+
+add_executable(test_run_session Tests/Sim/test_run_session.cpp Source/OTGame/Private/Drive/RunSession.cpp)
+target_include_directories(test_run_session PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_run_session PRIVATE OTCore)
+target_compile_definitions(test_run_session PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME M5_RunSession COMMAND test_run_session)
+
+if(OT_ENABLE_BVE_PLUGIN)
+    add_executable(test_bve_limits Tests/Bve/test_limits.cpp)
+    target_link_libraries(test_bve_limits PRIVATE OTBve)
+    add_test(NAME M5_BveLimits COMMAND test_bve_limits)
+endif()

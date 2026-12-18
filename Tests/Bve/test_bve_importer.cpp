@@ -7,7 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
-#include <unistd.h>
+#include <chrono>
 
 namespace fs = std::filesystem;
 using namespace ot::bve;
@@ -33,6 +33,11 @@ bool hasCode(const std::vector<BveDiagnostic>& diags, const std::string& code) {
 	return false;
 }
 
+std::string utf8(const fs::path& path) {
+	const auto u = path.u8string();
+	return std::string(reinterpret_cast<const char*>(u.data()),u.size());
+}
+
 void writeBytes(const fs::path& p, const std::string& bytes) {
 	fs::create_directories(p.parent_path());
 	std::ofstream ofs(p, std::ios::binary);
@@ -42,10 +47,9 @@ void writeBytes(const fs::path& p, const std::string& bytes) {
 } // namespace
 
 int main() {
-	const fs::path tmpBase = fs::temp_directory_path() / ("ot_bve_test_" + std::to_string(::getpid()));
+	const fs::path tmpBase = fs::temp_directory_path() / ("ot_bve_test_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 	std::error_code ec;
-	fs::remove_all(tmpBase, ec);
-	fs::create_directories(tmpBase);
+	if (!fs::create_directory(tmpBase,ec)) return 2;
 
 	// =========================================================================
 	// 1. BVE 5 self-authored UTF-8 scenario -> Ready & runnable in OTCore Sim
@@ -82,7 +86,7 @@ int main() {
 			"2000; Station['end'].Put(0, -1, 1); SpeedLimit.End();\n");
 
 		ImportRequest req;
-		req.rootDirectoryPath = root.string();
+		req.rootDirectoryPath = utf8(root);
 		req.scenarioRelativePath = "scenario.txt";
 		auto res = importBveScenario(req);
 
@@ -133,7 +137,7 @@ int main() {
 			"1500; Station['st_b'].Put(0, -1, 1);\n");
 
 		ImportRequest req;
-		req.rootDirectoryPath = root.string();
+		req.rootDirectoryPath = utf8(root);
 		req.scenarioRelativePath = "scenario_bve6.txt";
 		auto res = importBveScenario(req);
 
@@ -153,7 +157,7 @@ int main() {
 			"BveTs Scenario 2.00\n"
 			"Title = Weighted\n"
 			"Route = a.txt*0.5 | b.txt*0.5\n");
-		ImportRequest req{root.string(), "s.txt"};
+		ImportRequest req{utf8(root), "s.txt"};
 		auto res = importBveScenario(req);
 		expect(res.status == ImportStatus::PreviewOnly, "Weighted candidates -> PreviewOnly");
 		expect(!res.candidate.has_value(), "Weighted candidates produce no drivable candidate");
@@ -166,7 +170,7 @@ int main() {
 	{
 		fs::path root = tmpBase / "bad_ver";
 		writeBytes(root / "s.txt", "BveTs Scenario 3.00\nTitle = Future\n");
-		ImportRequest req{root.string(), "s.txt"};
+		ImportRequest req{utf8(root), "s.txt"};
 		auto res = importBveScenario(req);
 		expect(res.status == ImportStatus::Rejected && hasCode(res.diagnostics, "E_HEADER_VERSION"),
 			"Unknown version rejected");
@@ -187,7 +191,7 @@ int main() {
 		for (int i = 0; i < 5; ++i) {
 			std::string sname = "s" + std::to_string(i) + ".txt";
 			writeBytes(root / sname, "BveTs Scenario 2.00\nRoute = " + badPaths[i] + "\n");
-			ImportRequest req{root.string(), sname};
+			ImportRequest req{utf8(root), sname};
 			auto res = importBveScenario(req);
 			expect(res.status == ImportStatus::Rejected && !res.candidate.has_value(),
 				"Reject forbidden path: " + badPaths[i]);
@@ -204,7 +208,7 @@ int main() {
 		writeBytes(root / "s.txt", "BveTs Scenario 2.00\nRoute = link_map.txt\n");
 		fs::create_symlink(outside, root / "link_map.txt", ec);
 		expect(!ec, "created test symlink");
-		ImportRequest req{root.string(), "s.txt"};
+		ImportRequest req{utf8(root), "s.txt"};
 		auto res = importBveScenario(req);
 		expect(res.status == ImportStatus::Rejected && hasCode(res.diagnostics, "E_OPEN_FILE"),
 			"Symlink file rejected by O_NOFOLLOW");
@@ -218,7 +222,7 @@ int main() {
 		writeBytes(root / "s.txt", "BveTs Scenario 2.00\nRoute = a.txt\n");
 		writeBytes(root / "a.txt", "BveTs Map 2.02\ninclude 'b.txt';\n");
 		writeBytes(root / "b.txt", "BveTs Map 2.02\ninclude 'a.txt';\n");
-		ImportRequest req{root.string(), "s.txt"};
+		ImportRequest req{utf8(root), "s.txt"};
 		auto res = importBveScenario(req);
 		expect(res.status == ImportStatus::Rejected && hasCode(res.diagnostics, "E_INCLUDE_CYCLE"),
 			"Include cycle rejected");
@@ -232,20 +236,20 @@ int main() {
 		writeBytes(root / "s.txt", "BveTs Scenario 2.00\nRoute = m.txt\n");
 		writeBytes(root / "m.txt", "BveTs Map 2.02\n0; 100; 200; 300; 400; 500;\n");
 
-		ImportRequest reqSize{root.string(), "s.txt"};
+		ImportRequest reqSize{utf8(root), "s.txt"};
 		reqSize.limits.maxSingleFileBytes = 10;
 		auto resSize = importBveScenario(reqSize);
 		expect(resSize.status == ImportStatus::Rejected && hasCode(resSize.diagnostics, "E_LIMIT_FILE_SIZE"),
 			"Exceeding maxSingleFileBytes rejected");
 
-		ImportRequest reqCmd{root.string(), "s.txt"};
+		ImportRequest reqCmd{utf8(root), "s.txt"};
 		reqCmd.limits.maxCommands = 3;
 		auto resCmd = importBveScenario(reqCmd);
 		expect(resCmd.status == ImportStatus::Rejected && hasCode(resCmd.diagnostics, "E_LIMIT_COMMANDS"),
 			"Exceeding maxCommands rejected");
 
 		std::atomic<bool> cancel{true};
-		ImportRequest reqCancel{root.string(), "s.txt"};
+		ImportRequest reqCancel{utf8(root), "s.txt"};
 		reqCancel.cancelFlag = &cancel;
 		auto resCancel = importBveScenario(reqCancel);
 		expect(resCancel.status == ImportStatus::Rejected && hasCode(resCancel.diagnostics, "E_CANCELLED"),
@@ -258,7 +262,7 @@ int main() {
 	{
 		fs::path root = tmpBase / "bad_utf8";
 		writeBytes(root / "s.txt", std::string("BveTs Scenario 2.00\nTitle = \xFF\xFE\x80\n"));
-		ImportRequest req{root.string(), "s.txt"};
+		ImportRequest req{utf8(root), "s.txt"};
 		auto res = importBveScenario(req);
 		expect(res.status == ImportStatus::Rejected && hasCode(res.diagnostics, "E_ENCODING_UTF8"),
 			"Invalid UTF-8 rejected");

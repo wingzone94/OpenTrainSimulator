@@ -5,6 +5,7 @@
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimTypes.h"
 
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -24,6 +25,8 @@ public:
 	// Max 4 substeps per frame; if frameDt > 0.5s, transitions to Paused and records timing fault.
 	// Returns number of fixed ticks executed.
 	int advanceFrame(double frameDtS, const Command& cmd);
+	// Callback must consume exactly the supplied tick, or return false at end of tape.
+	int advanceTicks(double frameDtS, const std::function<bool(uint64_t)>& step);
 
 	// Execute exactly one fixed 60Hz tick.
 	void stepFixedTick(const Command& cmd);
@@ -70,6 +73,8 @@ private:
 	std::string runId_;
 	uint64_t tick_ = 0;
 	double accumulatorS_ = 0.0;
+	std::map<uint64_t, Command> scheduled_;
+	double beyondEndM_ = 0.0;
 	RunPhase phase_ = RunPhase::Ready;
 	RunPhase phaseBeforePause_ = RunPhase::Running;
 	double pathM_ = 0.0;

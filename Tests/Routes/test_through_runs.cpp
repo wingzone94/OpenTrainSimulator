@@ -1,6 +1,7 @@
 #include "../Sim/TestDriver.h"
 #include "Data/OTDataValidator.h"
 #include "Sim/OTReplay.h"
+#include "Sim/OTHudModel.h"
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -17,6 +18,8 @@ struct Expected {
     bool taura;
     size_t cars;
     TrainSeries first, last;
+    double meters, kg;
+    const char* sequence;
 };
 
 bool run(const ScenarioBundle& bundle, const Expected& e) {
@@ -77,11 +80,22 @@ bool run(const ScenarioBundle& bundle, const Expected& e) {
         cut != e.taura || live.autoCutTriggerCount() != int(e.taura) || joined != e.joinAt ||
         live.rhythmJoinSuccessCount() != int(!joined.empty()) || cars.size() != e.cars ||
         cars.front().series != e.first || cars.back().series != e.last) return false;
+    const auto& snap = live.currentSnapshot();
+    const auto hud = buildHudDisplay(snap, live.service(), live.resolvedPath(), live.nodeNames());
+    if (hud.nextStationName || hud.showPreview || snap.totalMassKg!=e.kg ||
+        snap.totalLengthM!=e.cars*20 || live.resolvedPath().totalLengthM!=e.meters ||
+        snap.generation!=unsigned(*e.joinAt!=0)) return false;
+    for (size_t i=0;i<cars.size();++i)
+        if (cars[i].series!=(i<11?e.first:e.last)) return false;
+    std::istringstream names(e.sequence);
+    std::string station;
     for (size_t i=0; i<stops.size(); ++i) {
+        if (!(names>>station) || station!=stops[i].nodeId || stops[i].callIndex!=i+1 ||
+            replay.stopRecords().size()!=stops.size() || replay.stopRecords()[i].tick!=stops[i].tick) return false;
         if (stops[i].nodeId != live.service().calls[i+1].nodeId || std::abs(stops[i].errorM)>kStopToleranceM)
             return false;
     }
-    return true;
+    return !(names>>station);
 }
 }
 
@@ -89,13 +103,13 @@ int main() {
     using TS = TrainSeries;
     const auto a=TS::Series113, b=TS::SeriesE217, c=TS::SeriesE235_1000;
     const Expected cases[] = {
-        {"svc_narita_airport_e217","narita_airport","sakura",true,15,b,b},
-        {"svc_kashima_jingu_113mix","kashima_jingu","sakura",false,15,a,b},
-        {"svc_kimitsu_e235","kimitsu","zushi",false,15,c,c},
-        {"svc_tateyama_113_classic","tateyama","",false,15,a,b},
-        {"svc_kazusa_ichinomiya_e217","kazusa_ichinomiya","",false,15,b,b},
-        {"svc_ohara_e235","ohara","",false,15,c,c},
-        {"svc_katsuura_113","katsuura","",false,11,a,a}
+        {"svc_narita_airport_e217","narita_airport","sakura",true,15,b,b,78500,480000,"taura zushi yokohama tokyo chiba sakura narita narita_airport"},
+        {"svc_kashima_jingu_113mix","kashima_jingu","sakura",false,15,a,b,92000,546000,"zushi tokyo chiba sakura narita sawara kashima_jingu"},
+        {"svc_kimitsu_e235","kimitsu","zushi",false,15,c,c,81000,465000,"zushi tokyo chiba soga kisarazu kimitsu"},
+        {"svc_tateyama_113_classic","tateyama","",false,15,a,b,98500,546000,"tokyo chiba kimitsu tateyama"},
+        {"svc_kazusa_ichinomiya_e217","kazusa_ichinomiya","",false,15,b,b,79000,480000,"tokyo chiba soga kazusa_ichinomiya"},
+        {"svc_ohara_e235","ohara","",false,15,c,c,86000,465000,"tokyo chiba kazusa_ichinomiya ohara"},
+        {"svc_katsuura_113","katsuura","",false,11,a,a,92500,418000,"tokyo chiba kazusa_ichinomiya ohara katsuura"}
     };
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_sobu_network.json");
     std::ostringstream text;

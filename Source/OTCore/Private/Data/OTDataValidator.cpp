@@ -1030,7 +1030,13 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 
 		// Events
 		std::set<std::string> eventIds;
-		for (const auto& ev : s.events) {
+		Formation working = *baseForm;
+		auto timeline = s.events;
+		std::stable_sort(timeline.begin(), timeline.end(), [](const ServiceEvent& a, const ServiceEvent& b) {
+			return a.callIndex == b.callIndex ? a.trigger < b.trigger : a.callIndex < b.callIndex;
+		});
+		ResolvedFormation active = resolvedFormations[s.formationId];
+		for (const auto& ev : timeline) {
 			if (!isValidId(ev.id)) addError(res.diagnostics, "invalid_id", "services." + s.id + ".events." + ev.id, "invalid event id");
 			if (!eventIds.insert(ev.id).second) addError(res.diagnostics, "duplicate", "services." + s.id + ".events." + ev.id, "duplicate event id");
 			if (ev.callIndex < 0 || static_cast<size_t>(ev.callIndex) >= s.calls.size()) {
@@ -1038,12 +1044,11 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 				continue;
 			}
 			if (ev.kind == EventKind::AutoCut) {
-				auto rfit = resolvedFormations.find(s.formationId);
-				if (rfit != resolvedFormations.end()) {
-					if (ev.autoCut.carIndex < 0 || static_cast<size_t>(ev.autoCut.carIndex) >= rfit->second.cars.size()) {
+				if (!active.cars.empty()) {
+					if (ev.autoCut.carIndex < 0 || static_cast<size_t>(ev.autoCut.carIndex) >= active.cars.size()) {
 						addError(res.diagnostics, "autocut_car", "services." + s.id + ".events." + ev.id, "AutoCut carIndex out of range");
 					} else if (!bundle.carSpecs.empty()) {
-						const auto& carSpecId = rfit->second.cars[static_cast<size_t>(ev.autoCut.carIndex)].carSpecId;
+						const auto& carSpecId = active.cars[static_cast<size_t>(ev.autoCut.carIndex)].carSpecId;
 						auto csit = carSpecMap.find(carSpecId);
 						if (csit != carSpecMap.end()) {
 							const auto& dgs = csit->second->doorGroups;
@@ -1061,11 +1066,11 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 					addError(res.diagnostics, "join_window", "services." + s.id + ".events." + ev.id, "RhythmJoin tick window must be non-negative");
 				}
 				// Pre-validate candidate joined formation
-				Formation candidateForm = *baseForm;
-				candidateForm.id = baseForm->id + "_joined_" + ev.id;
+				Formation candidateForm = working;
+				candidateForm.id = working.id + "_joined_" + ev.id;
 				candidateForm.units.push_back({ev.rhythmJoin.unitId, false});
-				ResolvedFormation dummy;
-				composeFormation(candidateForm, bundle.units, bundle.carSpecs, bundle.fictionalMix, 1, dummy, res.diagnostics);
+				if (composeFormation(candidateForm, bundle.units, bundle.carSpecs, bundle.fictionalMix,
+					active.generation + 1, active, res.diagnostics)) working = std::move(candidateForm);
 			}
 		}
 	}

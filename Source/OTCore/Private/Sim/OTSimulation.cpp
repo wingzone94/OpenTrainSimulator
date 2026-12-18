@@ -74,6 +74,8 @@ bool Simulation::initialize(
 
 	runId_ = runId;
 	tick_ = 0;
+	scheduled_.clear();
+	beyondEndM_ = 0;
 	accumulatorS_ = 0.0;
 	phase_ = RunPhase::Ready;
 	phaseBeforePause_ = RunPhase::Ready;
@@ -167,22 +169,46 @@ int Simulation::advanceFrame(double frameDtS, const Command& cmd) {
 		return 0;
 	}
 
-	if (phase_ == RunPhase::Paused) {
+	if (phase_ == RunPhase::Paused || phase_ == RunPhase::Failed || phase_ == RunPhase::Completed)
 		return 0;
+	const auto target = cmd.targetTick ? cmd.targetTick : tick_ + 1;
+	if (target > tick_ && (cmd.targetTick || !scheduled_.count(target) || cmd.joinInput || cmd.retryJoin)) {
+		auto& queued = scheduled_[target];
+		queued.targetTick = target;
+		queued.throttle = cmd.throttle;
+		queued.brake = cmd.brake;
+		queued.joinInput |= cmd.joinInput;
+		queued.retryJoin |= cmd.retryJoin;
 	}
+	return advanceTicks(frameDtS, [&](uint64_t next) {
+		Command step;
+		auto it = scheduled_.find(next);
+		if (it != scheduled_.end()) {
+			step = it->second;
+			scheduled_.erase(it);
+		} else if (!cmd.targetTick) {
+			step.throttle = cmd.throttle;
+			step.brake = cmd.brake;
+		}
+		stepFixedTick(step);
+		return true;
+	});
+}
 
+int Simulation::advanceTicks(double frameDtS, const std::function<bool(uint64_t)>& step) {
+	if (!std::isfinite(frameDtS) || frameDtS < 0) return 0;
+	if (frameDtS > kMaxFrameDelayS) return advanceFrame(frameDtS, {});
+	if (phase_ == RunPhase::Paused || phase_ == RunPhase::Failed || phase_ == RunPhase::Completed)
+		return 0;
 	accumulatorS_ += frameDtS;
 	int steps = 0;
 	while (accumulatorS_ >= kFixedDt - 1e-12 && steps < kMaxSubstepsPerFrame) {
-		Command stepCmd = cmd;
-		if (steps > 0) {
-			stepCmd.joinInput = false;
-			stepCmd.retryJoin = false;
-			stepCmd.pauseToggle = false;
-		}
-		stepFixedTick(stepCmd);
+		const auto next = tick_ + 1;
+		if (!step(next) || tick_ != next) break;
 		accumulatorS_ = std::max(0.0, accumulatorS_ - kFixedDt);
 		++steps;
+		if (phase_ == RunPhase::Paused || phase_ == RunPhase::Failed || phase_ == RunPhase::Completed)
+			break;
 	}
 	return steps;
 }
@@ -225,7 +251,9 @@ void Simulation::stepFixedTick(const Command& cmd) {
 	computeTotalForces(speedMps_, cmd.throttle, cmd.brake, netForceN);
 	double accel = netForceN / resolvedFormation_.totalMassKg;
 	double newV = std::max(0.0, speedMps_ + accel * kFixedDt);
-	double newS = std::min(resolvedPath_.totalLengthM, pathM_ + 0.5 * (speedMps_ + newV) * kFixedDt);
+	const double rawM = pathM_ + beyondEndM_ + 0.5 * (speedMps_ + newV) * kFixedDt;
+	double newS = std::min(resolvedPath_.totalLengthM, rawM);
+	beyondEndM_ = rawM - newS;
 
 	speedMps_ = newV;
 	pathM_ = newS;
@@ -236,7 +264,7 @@ void Simulation::stepFixedTick(const Command& cmd) {
 		size_t nextIdx = callIndex_ + 1;
 		int64_t nextVertex = service_.calls[nextIdx].vertex;
 		double targetM = resolvedPath_.cumulativeM[static_cast<size_t>(nextVertex)];
-		double errM = pathM_ - targetM;
+		double errM = rawM - targetM;
 
 		if (errM > kStopToleranceM) {
 			phase_ = RunPhase::Failed;
@@ -395,6 +423,8 @@ void Simulation::setSignalMode(SignalMode mode, std::optional<double> commandMps
 
 void Simulation::retryFromLastStop() {
 	if (phase_ != RunPhase::Failed) return;
+	beyondEndM_ = 0;
+	scheduled_.clear();
 	int64_t v = service_.calls[callIndex_].vertex;
 	pathM_ = resolvedPath_.cumulativeM[static_cast<size_t>(v)];
 	displayPathM_ = pathM_;
@@ -409,6 +439,8 @@ SaveState Simulation::exportSaveState() const {
 	SaveState st;
 	st.phaseBeforePause = phaseBeforePause_;
 	st.accumulatorS = accumulatorS_;
+	st.beyondEndM = beyondEndM_;
+	for (const auto& entry : scheduled_) st.scheduled.push_back(entry.second);
 	st.activeDoorCut = activeDoorCut_;
 	st.joinPrompt = joinPrompt_;
 	st.failReason = failReason_;
@@ -452,6 +484,83 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 		outDiagnostics.push_back({data::Severity::Error, "save_invalid", "saveState", "inconsistent saved simulation"});
 		return false;
 	}
+	auto valid = [&]() {
+		if (state.runId.empty() || state.phase > RunPhase::Paused || state.phaseBeforePause >= RunPhase::Paused ||
+		    state.mode > SignalMode::Atc || (state.commandMps && *state.commandMps < 0) ||
+		    !std::isfinite(state.beyondEndM) || state.beyondEndM < 0 ||
+		    (state.beyondEndM && state.pathM != resolvedPath_.totalLengthM) ||
+		    (state.beyondEndM > kStopToleranceM && effectivePhase != RunPhase::Failed) ||
+		    state.stopHoldCounter < 0 || state.stopHoldCounter >= kStopHoldTicks ||
+		    state.stopRecords.size() != state.callIndex ||
+		    (effectivePhase == RunPhase::Failed) != !state.failReason.empty() ||
+		    (effectivePhase == RunPhase::Ready && (state.callIndex || state.pathM)) ||
+		    (effectivePhase == RunPhase::Completed && state.callIndex+1 != service_.calls.size()) ||
+		    (state.callIndex+1 == service_.calls.size() && effectivePhase != RunPhase::Completed &&
+		     effectivePhase != RunPhase::Joining)) return false;
+		uint64_t previous = state.tick;
+		for (const auto& c : state.scheduled) {
+			if (c.targetTick <= previous || !std::isfinite(c.throttle) || !std::isfinite(c.brake) ||
+			    c.throttle < 0 || c.throttle > 1 || c.brake < 0 || c.brake > 1 || c.pauseToggle) return false;
+			previous = c.targetTick;
+		}
+		previous = 0;
+		for (size_t i=0; i<state.stopRecords.size(); ++i) {
+			const auto& r = state.stopRecords[i];
+			if (r.callIndex != i+1 || r.nodeId != service_.calls[i+1].nodeId ||
+			    r.tick <= previous || r.tick > state.tick || !std::isfinite(r.errorM) ||
+			    std::abs(r.errorM) > kStopToleranceM) return false;
+			previous = r.tick;
+		}
+		double at = resolvedPath_.cumulativeM[service_.calls[state.callIndex].vertex];
+		if (state.pathM < at-kStopToleranceM) return false;
+		if (effectivePhase != RunPhase::Running && effectivePhase != RunPhase::Failed &&
+		    (std::abs(state.pathM-at)>kStopToleranceM || state.speedMps || state.displayPathM!=at)) return false;
+		if (state.callIndex+1 < service_.calls.size() && effectivePhase != RunPhase::Failed &&
+		    state.pathM > resolvedPath_.cumulativeM[service_.calls[state.callIndex+1].vertex]+kStopToleranceM) return false;
+
+		data::Formation expected;
+		for (const auto& f : bundle_->formations) if (f.id == service_.formationId) expected = f;
+		std::set<std::string> keys;
+		int cuts=0, joins=0;
+		bool matchedJoin=false, matchedCut=false;
+		for (size_t i=1; i<=state.callIndex; ++i) {
+			for (const auto& e : service_.events) {
+				if (e.callIndex != static_cast<int64_t>(i)) continue;
+				if (e.kind == data::EventKind::AutoCut) {
+					++cuts;
+					if (state.activeDoorCut && i==state.callIndex &&
+					    state.activeDoorCut->doorGroup == e.autoCut.doorGroup &&
+					    state.activeDoorCut->carIndex == e.autoCut.carIndex &&
+					    (effectivePhase == RunPhase::Stopped || effectivePhase == RunPhase::Joining ||
+					     effectivePhase == RunPhase::Completed)) matchedCut=true;
+				} else if (state.joinPrompt && i==state.callIndex && state.joinPrompt->eventId==e.id) {
+					const auto& p=*state.joinPrompt;
+					if (p.addonUnitId!=e.rhythmJoin.unitId || p.targetTick!=e.rhythmJoin.targetTick ||
+					    p.halfWindowTicks!=e.rhythmJoin.halfWindowTicks || p.attempts<0 ||
+					    p.startTick<state.stopRecords.back().tick) return false;
+					matchedJoin=true;
+					continue;
+				} else {
+					++joins;
+					expected.id+="_joined_"+e.id;
+					expected.units.push_back({e.rhythmJoin.unitId,false});
+				}
+				keys.insert(state.runId+":"+e.id);
+			}
+		}
+		if (matchedJoin!=bool(state.joinPrompt) || matchedCut!=bool(state.activeDoorCut) ||
+		    keys!=state.consumedEventKeys || cuts!=state.autoCutTriggerCount ||
+		    joins!=state.rhythmJoinSuccessCount || uint32_t(joins)!=state.formationGeneration ||
+		    expected.id!=state.currentFormation.id || expected.units.size()!=state.currentFormation.units.size()) return false;
+		for (size_t i=0;i<expected.units.size();++i)
+			if (expected.units[i].unitId!=state.currentFormation.units[i].unitId ||
+			    expected.units[i].reverse!=state.currentFormation.units[i].reverse) return false;
+		return true;
+	};
+	if (!valid()) {
+		outDiagnostics.push_back({data::Severity::Error,"save_history","saveState","invalid stop, event or formation history"});
+		return false;
+	}
 	data::ResolvedFormation rf;
 	if (!data::composeFormation(
 			state.currentFormation,
@@ -479,6 +588,9 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 	signalMode_ = state.mode;
 	commandMps_ = state.commandMps;
 	accumulatorS_ = state.accumulatorS;
+	beyondEndM_ = state.beyondEndM;
+	scheduled_.clear();
+	for (const auto& cmd : state.scheduled) scheduled_[cmd.targetTick] = cmd;
 	phaseBeforePause_ = state.phaseBeforePause;
 	joinPrompt_ = state.joinPrompt;
 	activeDoorCut_ = state.activeDoorCut;
