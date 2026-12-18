@@ -24,13 +24,14 @@ private:
 	UPROPERTY()
 	ACameraActor* ProbeCamera = nullptr;
 
-	TArray<double> FrameIntervalsMs;
+	TArray<double> ActorTickIntervalsMs;
 	double StartWallTime = 0.0;
 	double LastFrameWallTime = 0.0;
-	int32 PresentedFrames = 0;
+	int32 ActorTicks = 0;
 	bool bShot1Requested = false;
 	bool bShot2Requested = false;
 	bool bExitRequested = false;
+	bool bPresentCaptureActive = false;
 	int32 TargetFrames = 310;
 	FString OutputDir;
 };

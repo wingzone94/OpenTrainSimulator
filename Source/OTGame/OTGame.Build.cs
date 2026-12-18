@@ -8,6 +8,10 @@ public class OTGame : ModuleRules
 		PrivatePCHHeaderFile = "Private/OTGamePCH.h";
 		CppStandard = CppStandardVersion.Cpp17;
 
+		if (Target.Platform == UnrealTargetPlatform.Mac)
+		{
+			PublicFrameworks.AddRange(new string[] { "Metal", "QuartzCore", "AppKit" });
+		}
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 			PublicSystemLibraries.Add("Comdlg32.lib");
 		bool WithBve = System.Environment.GetEnvironmentVariable("OT_ENABLE_BVE_PLUGIN") != "OFF";
@@ -23,6 +27,7 @@ public class OTGame : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
+			"RenderCore",
 			"RHI", "InputCore",
 			"OTCore"
 		});
