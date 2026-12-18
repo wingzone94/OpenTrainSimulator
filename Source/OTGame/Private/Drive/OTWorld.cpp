@@ -37,6 +37,8 @@ UStaticMesh* LoadMeshOrCube(const TCHAR* Path, UStaticMesh* Fallback) {
 FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
     FOTGraphicsSettings S;
     S.Preset = P;
+    S.Resolution = P==EOTQualityPreset::Low?0:P==EOTQualityPreset::Ultra?3:2;
+    S.Reflections = int(P)>=2?2:1;
     switch (P) {
     case EOTQualityPreset::Low:
         S.ViewDistanceTiles = 2;
@@ -183,14 +185,14 @@ void FOTWorld::Init(UWorld* World) {
     Materials[MatEmissiveRed]  = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(0.88f, 0.20f, 0.16f), 1.f, 1.f, 0.4f, 0.0f, FLinearColor(0.95f, 0.20f, 0.15f), 2.2f);
     Materials[MatSkyDome]      = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::Black,              1.f, 1.f, 1.0f, 0.0f, FLinearColor(0.46f, 0.67f, 0.88f), 1.0f);
 
-    if (UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))) {
-        SkyDomeComp = NewObject<UStaticMeshComponent>(Scene);
+    if (auto* Sky=FOTFleet::Load(TEXT("Sky"))) {
+        SkyDomeComp=NewObject<UStaticMeshComponent>(Scene);
         SkyDomeComp->SetupAttachment(Root);
-        SkyDomeComp->SetStaticMesh(SphereMesh);
+        SkyDomeComp->SetStaticMesh(Sky);
         SkyDomeComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         SkyDomeComp->SetCastShadow(false);
-        SkyDomeComp->SetRelativeScale3D(FVector(-6000.f, -6000.f, -6000.f)); // Inverted giant sky dome (radius ~300km cm = 3km)
-        if (Materials[MatSkyDome]) SkyDomeComp->SetMaterial(0, Materials[MatSkyDome]);
+        SkyDomeComp->SetRelativeScale3D(FVector(31.f));
+        SkyMaterial=SkyDomeComp->CreateDynamicMaterialInstance(0);
         SkyDomeComp->RegisterComponent();
     }
 
@@ -243,21 +245,7 @@ void FOTWorld::Init(UWorld* World) {
         }
     }
 
-    // Setup Train Channels
-    const EMeshSlot TrainMeshMap[kNumTrainChannels] = {
-        MeshCube, MeshCube, MeshCube, MeshCube, MeshCube, MeshCube, MeshCube,
-        MeshCube, MeshCube, MeshBogie, MeshNoseE217, MeshCabConsole, MeshCube, MeshCube, MeshCube
-    };
-    const EMatSlot TrainMatMap[kNumTrainChannels] = {
-        MatCream113, MatNavy113, MatStainless, MatBlueBand, MatWhiteBand, MatSteelDark,
-        MatRoof, MatGlass, MatSeat, MatSteelDark, MatStainless, MatCabPanel,
-        MatEmissiveWarm, MatEmissiveGreen, MatEmissiveRed
-    };
-    TrainChannels.Reserve(kNumTrainChannels);
-    for (int c = 0; c < kNumTrainChannels; ++c) {
-        TrainChannels.Add(MakeISM(TrainMeshMap[c], TrainMatMap[c]));
-    }
-
+    Fleet.Init(Scene);
     RainBatch = MakeISM(MeshCube, MatWhiteBand);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
@@ -273,7 +261,8 @@ void FOTWorld::Close() {
     FogComp = nullptr;
     SkyDomeComp = nullptr;
     RainBatch = nullptr;
-    TrainChannels.Empty();
+    SkyMaterial=nullptr;
+    Fleet.Close();
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].Channels.Empty();
         TilePool[s].AssignedCell = -999999;
@@ -352,9 +341,16 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     SunLight->SetIntensity(SunInt);
     FillLight->SetLightColor(FillCol);
     FillLight->SetIntensity(FillInt);
-    if (Materials[MatSkyDome]) {
-        Materials[MatSkyDome]->SetVectorParameterValue(TEXT("EmissiveColor"), FogCol);
-        Materials[MatSkyDome]->SetScalarParameterValue(TEXT("EmissiveStrength"), Time == EOTTimeOfDay::Night ? 0.45f : 1.0f);
+    if (SkyMaterial) {
+        FString Id=Weather!=EOTWeather::Clear?TEXT("SkyOvercast"):
+            Time==EOTTimeOfDay::Evening || Time==EOTTimeOfDay::Morning?TEXT("SkySunset"):TEXT("SkyClear");
+        if (auto* Tex=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),*Id,*Id)))
+            SkyMaterial->SetTextureParameterValue(TEXT("Sky"),Tex);
+        auto Tint=Time==EOTTimeOfDay::Night?FLinearColor(.012f,.02f,.046f):
+            Time==EOTTimeOfDay::Morning?FLinearColor(.78f,.843f,1.029f):
+            Time==EOTTimeOfDay::Evening?FLinearColor(1.01f,.623f,.487f):FLinearColor(1.05f,1.06f,1.07f);
+        if (Weather==EOTWeather::Rain) Tint*=.54f;
+        SkyMaterial->SetVectorParameterValue(TEXT("Tint"),Tint);
     }
     if (SkyLight) {
         SkyLight->SetLightColor(SkyCol);
@@ -393,9 +389,12 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     SetCVarInt(TEXT("sg.TextureQuality"), FMath::Clamp(Settings.TextureQuality, 0, 3));
     SetCVarInt(TEXT("r.ScreenPercentage"), FMath::Clamp(Settings.ScreenPercentage, 50, 100));
     SetCVarInt(TEXT("r.VSync"), Settings.VSync ? 1 : 0);
-    if (Settings.MaxFps > 0) {
-        SetCVarFloat(TEXT("t.MaxFPS"), static_cast<float>(Settings.MaxFps));
-    }
+    SetCVarFloat(TEXT("t.MaxFPS"), static_cast<float>(Settings.MaxFps));
+    SetCVarInt(TEXT("r.ReflectionEnvironment"), Settings.Reflections>0?1:0);
+    SetCVarInt(TEXT("r.SSR.Quality"), Settings.Reflections==2?3:0);
+    SetCVarInt(TEXT("r.Shadow.MaxResolution"), Settings.Preset==EOTQualityPreset::Ultra?2048:1024);
+    SetCVarFloat(TEXT("r.StaticMeshLODDistanceScale"), Settings.Preset==EOTQualityPreset::Low?1.15f:
+                 Settings.Preset==EOTQualityPreset::Ultra?.54f:Settings.Preset==EOTQualityPreset::High?.79f:1.f);
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].AssignedCell = -999999;
     }
@@ -450,7 +449,7 @@ void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulat
         for (int s = 0; s < 50; ++s) {
             const float CX = s * 10.f + 5.f;
             AddInst(B, TC_Ballast, {CX, Y, 0.0f}, {1.0f, 1.0f, 1.0f});
-            for (float Side : {-0.535f, 0.535f}) {
+            for (float Side : {-0.566f, 0.566f}) {
                 AddInst(B, TC_Rail, {CX, Y + Side, 0.08f}, {1.0f, 1.0f, 1.0f});
             }
         }
@@ -570,122 +569,6 @@ void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulat
     MaxSwapMs = FMath::Max(MaxSwapMs, SwapMs);
 }
 
-void FOTWorld::BuildCar(ot::data::TrainSeries Series, double CenterM, double LengthM, bool Reverse, bool IsLead, bool OpenFrontWindshield, float Throttle, float Brake) {
-    using S = ot::data::TrainSeries;
-    const bool b113 = (Series == S::Series113);
-    const bool bE217 = (Series == S::SeriesE217);
-    const bool bE235 = (Series == S::SeriesE235_1000);
-
-    const int32 BodyCh = b113 ? TR_Cream113 : TR_Stainless;
-    const int32 BandCh = b113 ? TR_Navy113 : TR_BlueBand;
-    const int32 AccentCh = bE235 ? TR_WhiteBand : TR_Cream113;
-
-    auto Part = [&](int32 Ch, double X, double Y, double Z, double L, double W, double H, FRotator Rot = FRotator::ZeroRotator) {
-        const double SX = Reverse ? -X : X;
-        const double SY = Reverse ? -Y : Y;
-        AddInst(TrainChannels, Ch, FVector(static_cast<float>(CenterM + SX), static_cast<float>(SY), static_cast<float>(Z)),
-                FVector(static_cast<float>(L), static_cast<float>(W), static_cast<float>(H)), Rot);
-    };
-
-    // Underframe, body waist, upper cantrail, roof HVAC, and pantograph
-    Part(TR_SteelDark, 0, 0, 0.86, LengthM - 0.9, 2.38, 0.46);
-    Part(BodyCh, 0, 0, 1.32, LengthM - 0.30, 2.88, 0.44);
-    Part(BodyCh, 0, 0, 3.66, LengthM - 0.30, 2.88, 0.30);
-    Part(TR_Roof, 0, 0, 3.94, b113 ? 4.8 : 6.4, b113 ? 1.45 : 1.75, 0.28);
-    if (b113) {
-        for (double vx : {-6.5, -3.8, 3.8, 6.5}) {
-            Part(TR_Roof, vx, 0, 3.92, 0.65, 0.75, 0.22);
-        }
-    } else if (bE235) {
-        Part(TR_SteelDark, -5.8, 0, 4.02, 1.4, 1.2, 0.18);
-        Part(TR_Roof, -5.8, 0, 4.45, 0.14, 1.15, 0.72, FRotator(28.f, 0.f, 0.f));
-    }
-
-    for (int Sign : {-1, 1}) {
-        // Real cylindrical-wheel bogies (SM_OT_Bogie) sitting cleanly on rail head (Z=0.14m)
-        const double BX = CenterM + (Reverse ? -Sign : Sign) * (LengthM * 0.5 - 2.9);
-        AddInst(TrainChannels, TR_Bogie, FVector(static_cast<float>(BX), 0.f, 0.14f), FVector(1.f, 1.f, 1.f));
-
-        // Yokosuka stripes
-        Part(BandCh, 0, Sign * 1.445, 1.72, LengthM - 0.29, 0.08, b113 ? 0.48 : 0.36);
-        Part(AccentCh, 0, Sign * 1.445, b113 ? 3.38 : 1.48, LengthM - 0.30, 0.085, b113 ? 0.24 : 0.14);
-        if (!b113) {
-            Part(BandCh, 0, Sign * 1.445, 3.38, LengthM - 0.30, 0.085, bE235 ? 0.22 : 0.18);
-        }
-        Part(TR_Seat, 0, Sign * 1.04, 1.82, LengthM - 5.8, 0.58, 0.50);
-
-        const int Doors = b113 ? 3 : 4;
-        for (int i = 0; i < Doors; ++i) {
-            const double DX = (i + 0.5) * LengthM / Doors - LengthM * 0.5;
-            Part(BodyCh, DX, Sign * 1.41, 2.57, 1.38, 0.08, 1.32);
-            if (bE235) Part(BandCh, DX, Sign * 1.45, 2.57, 0.22, 0.03, 1.15);
-        }
-        for (int i = -5; i <= 5; ++i) {
-            Part(BodyCh, i * LengthM / 11.0, Sign * 1.40, 2.57, 0.14, 0.14, 1.32);
-        }
-
-        // Front & rear end masks (leave lead windshield open in Cab view!)
-        const double EndX = Sign * (LengthM * 0.5 - 0.20);
-        Part(BodyCh, EndX, 0, 1.78, 0.16, 2.84, 0.68);
-        Part(BandCh, EndX, 0, 3.32, 0.16, 2.84, 0.38);
-        const bool DrawOpaqueMask = !(OpenFrontWindshield && Sign == 1);
-        if (DrawOpaqueMask) {
-            if (bE217) {
-                // Sloped aerodynamic E217 nose prism + dark windshield mask + pass-through center
-                if (Sign == 1) {
-                    const double NoseX = CenterM + (Reverse ? -(LengthM * 0.5 - 0.16) : (LengthM * 0.5 - 0.16));
-                    AddInst(TrainChannels, TR_NoseE217, FVector(static_cast<float>(NoseX), 0.f, 1.35f), FVector(1.f, 1.f, 1.f), FRotator(0.f, Reverse ? 180.f : 0.f, 0.f));
-                }
-                Part(TR_Glass, EndX + Sign * 0.06, 0, 2.58, 0.12, 2.66, 1.02);
-                Part(TR_Stainless, EndX + Sign * 0.09, 0, 2.35, 0.10, 0.72, 1.45);
-            } else if (bE235) {
-                Part(TR_Glass, EndX + Sign * 0.04, 0, 2.62, 0.12, 2.74, 1.18);
-                Part(TR_Headlight, EndX + Sign * 0.10, Sign * 0.92, 3.34, 0.08, 0.32, 0.14);
-                Part(TR_Headlight, EndX + Sign * 0.10, -Sign * 0.92, 3.34, 0.08, 0.32, 0.14);
-            } else {
-                Part(TR_Cream113, EndX + Sign * 0.04, 0, 2.56, 0.14, 0.78, 1.42);
-                Part(TR_Headlight, EndX + Sign * 0.10, 1.02, 1.88, 0.10, 0.28, 0.22);
-                Part(TR_Headlight, EndX + Sign * 0.10, -1.02, 1.88, 0.10, 0.28, 0.22);
-            }
-        }
-        for (int Side : {-1, 1}) {
-            Part(BandCh, EndX, Side * 1.33, 2.61, 0.18, 0.20, 1.12);
-            if (!bE235) {
-                Part(TR_Headlight, EndX + Sign * 0.09, Side * 1.06, 1.87, 0.09, 0.27, 0.18);
-            }
-        }
-    }
-
-    // Lead cab interior: real SM_OT_CabConsole (angled gauge panel with T_OT_CabPanel!) + synced throttle/brake levers
-    if (IsLead) {
-        const double FrontX = CenterM + LengthM * 0.5 - 0.58;
-        AddInst(TrainChannels, TR_CabConsole, FVector(static_cast<float>(FrontX), 0.f, 1.64f), FVector(1.f, 1.f, 1.f));
-        const float ThrottlePitch = -22.f + Throttle * 44.f;
-        const float BrakePitch = -22.f + Brake * 44.f;
-        AddInst(TrainChannels, TR_SteelDark, {static_cast<float>(FrontX - 0.22), -0.92f, 2.12f}, {0.05f, 0.05f, 0.22f}, FRotator(ThrottlePitch, 0.f, 0.f));
-        AddInst(TrainChannels, TR_LeverGreen, {static_cast<float>(FrontX - 0.22), -0.92f, 2.22f}, {0.06f, 0.16f, 0.05f}, FRotator(ThrottlePitch, 0.f, 0.f));
-        AddInst(TrainChannels, TR_SteelDark, {static_cast<float>(FrontX - 0.22), -0.02f, 2.12f}, {0.05f, 0.05f, 0.22f}, FRotator(BrakePitch, 0.f, 0.f));
-        AddInst(TrainChannels, TR_LeverRed, {static_cast<float>(FrontX - 0.22), -0.02f, 2.22f}, {0.06f, 0.16f, 0.05f}, FRotator(BrakePitch, 0.f, 0.f));
-    }
-}
-
-void FOTWorld::RebuildTrain(const ot::sim::Simulation& Sim, int View, int Gallery, float Throttle, float Brake) {
-    for (auto* B : TrainChannels) if (B) B->ClearInstances();
-    if (Gallery >= 0) {
-        BuildCar(static_cast<ot::data::TrainSeries>(Gallery), 0.0, 20.0, false, true, false, Throttle, Brake);
-    } else {
-        double Offset = 0.0;
-        bool First = true;
-        for (const auto& C : Sim.resolvedFormation().cars) {
-            BuildCar(C.series, -Offset - C.lengthM * 0.5, C.lengthM, C.reversed, First, First && (View == 0), Throttle, Brake);
-            Offset += C.lengthM;
-            First = false;
-        }
-    }
-    PrevThrottle = Throttle;
-    PrevBrake = Brake;
-}
-
 void FOTWorld::UpdateRain(const FVector& AnchorCm, double NowSec) {
     if (!RainBatch) return;
     if (ActiveWeather != EOTWeather::Rain || !ActiveQuality.RainDrops) {
@@ -704,7 +587,7 @@ void FOTWorld::UpdateRain(const FVector& AnchorCm, double NowSec) {
 
 void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
                       uint64 Generation, int View, int Gallery, float Angle, float Radius, float Throttle, float Brake) {
-    if (TrainChannels.Num() != kNumTrainChannels || !Camera) return;
+    if (!Scene || !Camera) return;
     const auto& S = Sim.currentSnapshot();
     const double HeadM = (Gallery < 0) ? S.pathM : 0.0;
     const int32 Cell = static_cast<int32>(std::floor(HeadM / 500.0));
@@ -746,38 +629,47 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     CurrentCell = Cell;
     CurrentTileAsset = ResolveTileAssetId(Cell, Sim, Bundle);
 
-    const bool NeedTrainRebuild = (Formation != S.generation || PreviousGallery != Gallery || PreviousView != View ||
-        FMath::Abs(Throttle - PrevThrottle) > 0.05f || FMath::Abs(Brake - PrevBrake) > 0.05f ||
-        TrainChannels[TR_Bogie]->GetInstanceCount() == 0);
-    if (NeedTrainRebuild) {
-        RebuildTrain(Sim, View, Gallery, Throttle, Brake);
-        Formation = S.generation;
-        PreviousGallery = Gallery;
-        PreviousView = View;
-    }
-
-    const FVector FrontCm(static_cast<float>((HeadM - OriginM) * 100.0), 0.f, 0.f);
-    for (auto* Batch : TrainChannels) if (Batch) Batch->SetRelativeLocation(FrontCm);
+    PreviousGallery=Gallery;
+    PreviousView=View;
+    const FVector FrontCm(static_cast<float>((HeadM-OriginM)*100.0),0.f,0.f);
+    Fleet.Update(Sim,Generation,View,Gallery,FrontCm,Throttle,Brake,ActiveQuality.Shadows);
     if (SkyDomeComp) SkyDomeComp->SetRelativeLocation(FrontCm);
 
-    // Cab view positioned neatly behind SM_OT_CabConsole so analog speedometer + levers + track ahead are all visible!
-    FVector Eye(-142.f, -48.f, 252.f), Aim(9000.f, 0.f, 80.f);
-    if (View == 1) { Eye = FVector(-2550.f, 1150.f, 790.f); Aim = FVector(-830.f, 0.f, 210.f); }
-    if (View == 2) { Eye = FVector(-970.f, 0.f, 266.f); Aim = FVector(-530.f, 720.f, 234.f); }
-    if (bGallery) {
-        Eye = FVector(Radius * FMath::Cos(Angle), Radius * FMath::Sin(Angle), 440.f);
-        Aim = FVector(0.f, 0.f, 200.f);
+    const int Group=Gallery<0?-1:Gallery/3;
+    const bool bDriver=(!bGallery && View==0) || Group==6;
+    const bool bZoom=bDriver && Cab.mode==ot::game::CabMode::Zoom;
+    const bool bClear=bDriver && Cab.mode==ot::game::CabMode::Clear;
+    float Fov=84.f;
+    const float Rz=FOTFleet::RailZ;
+    FVector Eye(-223.f,-79.5f,264.f+Rz), Aim=Eye+FVector(8000,0,-1620);
+    if (bGallery && Group!=6) {
+        Eye=FVector(Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),GalleryElevation);
+        Aim=FVector(Group==0 && FMath::Abs(FMath::Cos(Angle))>.15f?565.f:Group==5?-565.f:0.f,0.f,215.f);
+        Fov=Inspect?45.f:54.f;
+    } else if (bDriver) {
+        if (bClear) {Eye=FVector(24,-79.5f,264.f+Rz);Aim=Eye+FVector(8000,0,-425);}
+        if (bZoom) {Fov=52.f;Aim=Eye+FVector(8000,0,-392);}
+        if (Group==6) { Eye.X+=1000.f; Aim.X+=1000.f; }
+    } else if (View==1) {
+        Eye=FVector(915.f,-723.f,382.f);Aim=FVector(-538.f,0,211.f);Fov=58.f;
     }
-    const bool bDriver = !bGallery && View == 0;
-    const bool bZoom = bDriver && Cab.mode == ot::game::CabMode::Zoom;
-    if (bDriver && Cab.mode == ot::game::CabMode::Clear) {
-        Eye = FVector(24.f, -48.f, 252.f);
-        Aim = Eye + FVector(8000.f, 0.f, -180.f);
+    if ((!bGallery && View>=2) || Group>=7) {
+        const bool Green=Group>=7 || (View>=3 && Fleet.HasUpper());
+        const bool Upstairs=Group==7 || (!bGallery && View==3);
+        const bool Flat=Group==9;
+        const float Center=bGallery?0.f:100.f*(Green?Fleet.Green4M:-10.f);
+        const float Height=!Green || Flat?257.f:Upstairs?339.f:151.f;
+        Eye=FVector(Center-372.f,0.f,Height+Rz);
+        Aim=Eye+FVector(830,Green?24.f:132.f,-78);
+        Fov=80.f;
     }
-    if (bZoom) Aim.Z += 120.f;
-    FRotator Facing = (Aim - Eye).Rotation();
-    if (bDriver) Facing.Yaw += Cab.yaw;
-    Camera->GetCameraComponent()->SetFieldOfView(bZoom ? 53.f : 90.f);
-    Camera->SetActorLocationAndRotation(FrontCm + Eye, Facing);
-    UpdateRain(FrontCm, FPlatformTime::Seconds());
+    FRotator Facing=(Aim-Eye).Rotation();
+    if (bDriver) Facing.Yaw+=Cab.yaw;
+    if (bDriver || (!bGallery && View>=2)) {
+        Facing.Roll+=Fleet.Roll*.69f;
+        Eye.Z+=Fleet.Bounce*.69f;
+    }
+    Camera->GetCameraComponent()->SetFieldOfView(Fov);
+    Camera->SetActorLocationAndRotation(FrontCm+Eye,Facing);
+    UpdateRain(FrontCm,FPlatformTime::Seconds());
 }

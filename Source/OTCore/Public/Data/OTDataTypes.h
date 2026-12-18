@@ -238,6 +238,8 @@ struct PhysicalCar {
 	double lengthM = 20.0;
 	double massKg = 35000.0;
 	bool reversed = false;
+	UnitRole unitRole = UnitRole::Main;
+	int32_t unitNumber = 0; // number within the original unit, retained through reversal
 };
 
 struct ResolvedFormation {

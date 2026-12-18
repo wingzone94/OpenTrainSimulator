@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "CabControl.h"
+#include "FleetView.h"
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimulation.h"
 
@@ -27,6 +28,8 @@ struct FOTGraphicsSettings {
     bool RainDrops = true;
     bool Foliage = true;
     bool VSync = false;
+    int32 Resolution = 0; // 720p, 900p, 1080p, 1440p
+    int32 Reflections = 1; // off, environment, detailed
     int32 MaxFps = 0;            // 0 = uncapped
 
     static FOTGraphicsSettings FromPreset(EOTQualityPreset P);
@@ -37,6 +40,9 @@ struct FOTGraphicsSettings {
 class FOTWorld {
 public:
     ot::game::CabControl Cab;
+    FOTFleet Fleet;
+    float GalleryElevation=320.f;
+    bool Inspect=false;
     void Init(UWorld* World);
     void ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather);
     void ApplyQuality(const FOTGraphicsSettings& Settings);
@@ -124,26 +130,6 @@ private:
         kNumTileChannels
     };
 
-    // Train batch channels
-    enum ETrainChannel : int32 {
-        TR_Cream113 = 0,
-        TR_Navy113,
-        TR_Stainless,
-        TR_BlueBand,
-        TR_WhiteBand,
-        TR_SteelDark,
-        TR_Roof,
-        TR_Glass,
-        TR_Seat,
-        TR_Bogie,
-        TR_NoseE217,
-        TR_CabConsole,
-        TR_Headlight,
-        TR_LeverGreen,
-        TR_LeverRed,
-        kNumTrainChannels
-    };
-
     struct FTileSlot {
         int32 AssignedCell = -999999;
         uint64 AssignedSession = 0;
@@ -158,8 +144,6 @@ private:
     void AddInst(TArray<UInstancedStaticMeshComponent*>& Target, int32 Channel, FVector CenterM, FVector Scale, FRotator Rot = FRotator::ZeroRotator);
     FString ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle) const;
     void BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery);
-    void BuildCar(ot::data::TrainSeries Series, double CenterM, double LengthM, bool Reverse, bool IsLead, bool OpenFrontWindshield, float Throttle, float Brake);
-    void RebuildTrain(const ot::sim::Simulation& Sim, int View, int Gallery, float Throttle, float Brake);
     void UpdateRain(const FVector& AnchorCm, double NowSec);
 
     AActor* Scene = nullptr;
@@ -169,11 +153,11 @@ private:
     UExponentialHeightFogComponent* FogComp = nullptr;
     UStaticMeshComponent* SkyDomeComp = nullptr;
     UMaterialInterface* PbrMaster = nullptr;
+    UMaterialInstanceDynamic* SkyMaterial = nullptr;
 
     UStaticMesh* Meshes[kNumMeshes] = {};
     UMaterialInstanceDynamic* Materials[kNumMats] = {};
 
-    TArray<UInstancedStaticMeshComponent*> TrainChannels;
     UInstancedStaticMeshComponent* RainBatch = nullptr;
     FTileSlot TilePool[kTilePoolSlots];
 
@@ -182,8 +166,6 @@ private:
     int32 PreviousGallery = -2;
     int32 PreviousView = -1;
     uint32 Formation = 0;
-    float PrevThrottle = -1.f;
-    float PrevBrake = -1.f;
     EOTTimeOfDay ActiveTime = EOTTimeOfDay::Day;
     EOTWeather ActiveWeather = EOTWeather::Clear;
     FOTGraphicsSettings ActiveQuality;

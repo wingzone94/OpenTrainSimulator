@@ -398,6 +398,8 @@ bool composeFormation(
 			pc.carSpecId = carId;
 			pc.series = u->series;
 			pc.reversed = rev;
+			pc.unitRole = u->role;
+			pc.unitNumber = static_cast<int32_t>(n - srcIdx);
 			if (!carSpecs.empty()) {
 				auto sit = specMap.find(carId);
 				if (sit == specMap.end()) {

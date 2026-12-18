@@ -1,0 +1,33 @@
+{
+  "scope": "横須賀色。基本編成は進行方向順に11号車から1号車。全数値はm。幅、長さ以外の未実測部品と配置は写真観察による設計仮値。",
+  "references": {
+    "E235body": "https://www.jametro.or.jp/upload/subway/fLSVhhnvtoFf.pdf#page=52",
+    "E235width": "https://jrrollingstock.travel.coocan.jp/Urban/235-1000~jp.html",
+    "E217": "https://train.mi-ktt.ne.jp/jre/e217/",
+    "E217green": "https://toyokeizai.net/articles/-/353903?page=3",
+    "Saro124": "https://www.tomytec.co.jp/tomix/products/n/8942.html",
+    "113family_only": "https://isok.jp/rail/car/jrec/113spec.htm",
+    "formations": "docs/AstraVisualPlan.md"
+  },
+  "113": {
+    "reference": "横須賀線 1000番台系・1990年代想定。分類上の試作。特定車号は未確定。",
+    "width": 2.9, "floor": 1.235, "roof": 3.695, "body": 19.50, "cabLength": 19.50, "pitch": 20.0, "axle": 2.10, "bogies": 13.8, "tyre": 0.43,
+    "ordinaryDoors": [-6.75, 0.0, 6.75], "cabDoors": [-6.75, -0.62, 5.51], "leaf": 0.65,
+    "green4": {"id":"サロ124","livery":"横須賀色・ステンレス地に青／クリーム／青","levels":2,"width":2.9,"floor":1.21,"roof":4.07,"body":19.5,"pitch":20.0,"doors":[-6.29,6.29],"leaf":0.81,"bogies":13.8},
+    "green5": {"id":"サロ110-1200","levels":1,"width":2.9,"floor":1.235,"roof":3.68,"body":19.5,"pitch":20.0,"doors":[-8.37,8.37],"leaf":0.7,"bogies":13.8}
+  },
+  "E217": {
+    "reference": "更新色 Y-47を含む観察例。乗務員室機器の違いは推定。",
+    "width": 2.95, "floor": 1.18, "roof": 3.64, "body": 19.5, "cabLength": 19.57, "pitch": 20.0, "axle": 2.1, "bogies": 13.8, "tyre": 0.43,
+    "ordinaryDoors": [-7.2,-2.4,2.4,7.2], "cabDoors": [-7.27,-2.87,1.53,5.93], "leaf": 0.65,
+    "green4": {"id":"サロE216","levels":2,"width":2.9,"floor":1.18,"roof":4.07,"body":20.0,"pitch":20.5,"doors":[-6.41,6.41],"leaf":0.81,"bogies":14.15},
+    "green5": {"id":"サロE217","levels":2,"width":2.9,"floor":1.18,"roof":4.07,"body":20.0,"pitch":20.5,"doors":[-6.41,6.41],"leaf":0.81,"bogies":14.15}
+  },
+  "E235": {
+    "reference": "1000番台 F-01を含む観察例。機器・外板段差の寸法は推定。",
+    "width": 2.95, "floor": 1.13, "roof": 3.62, "body": 19.5, "cabLength": 19.57, "pitch": 20.0, "axle": 2.1, "bogies": 13.8, "tyre": 0.43,
+    "ordinaryDoors": [-7.2,-2.4,2.4,7.2], "cabDoors": [-7.24,-2.82,1.6,6.02], "leaf": 0.65,
+    "green4": {"id":"サロE234-1000","levels":2,"width":2.9,"floor":1.13,"roof":4.07,"body":20.0,"pitch":20.5,"doors":[-6.32,6.32],"leaf":0.81,"bogies":14.15},
+    "green5": {"id":"サロE235-1000","levels":2,"width":2.9,"floor":1.13,"roof":4.07,"body":20.0,"pitch":20.5,"doors":[-6.32,6.32],"leaf":0.81,"bogies":14.15}
+  }
+}
