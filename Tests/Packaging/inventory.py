@@ -28,7 +28,7 @@ def inventory(root, scope):
         raise ValueError('expected an unpacked candidate directory')
     files = []
     digests = collections.defaultdict(list)
-    seen=set()
+    seen={}
     logical=disk=0
     for path in sorted(root.rglob('*')):
         st=path.lstat()
@@ -55,8 +55,11 @@ def inventory(root, scope):
         key=(st.st_dev,st.st_ino)
         if key not in seen:
             disk+=size
-        seen.add(key)
+            seen[key]=st.st_nlink
+        seen[key]-=1
         files.append(dict(path=name,sha256=sha,logical=st.st_size,allocated=size))
+    if any(seen.values()):
+        raise ValueError('external hard link or unstable link count')
     if not files:
         raise ValueError('empty candidate')
     target,limit={'standard':(5,8),'extended':(10,16)}[scope]
