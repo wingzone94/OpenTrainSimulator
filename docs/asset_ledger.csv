@@ -1,1 +1,11 @@
 asset_id,pack_id,source_uri,creator,rights_holder,license,permission_evidence,modification_scope,redistribution_scope,attribution,expires_on,parent_ids,sha256,logo_check,reviewer,reviewed_at,status
+ue427_entry,m5_trial,Engine/Content/Maps/Entry.umap,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,72da9c757720094f4c5afd67dc842f9f7518319c2f01e4a5f79655b53599f97f,pending,,,pending
+ue427_basicshapematerial,m5_trial,Engine/Content/BasicShapes/BasicShapeMaterial.uasset,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,6398b803815c9170d331123fb1b4ac5eede42524b118b5825a2b5c25898c2c8c,pending,,,pending
+ue427_cone,m5_trial,Engine/Content/BasicShapes/Cone.uasset,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,83e2f4d4423ad7d0949c82ca5ba0d180436cf1c5ff97ec1b035ee0d04413180b,pending,,,pending
+ue427_cube,m5_trial,Engine/Content/BasicShapes/Cube.uasset,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,e5a38c2527cfe544940191029d6cb676325edcdd6b63b2fa11622e87f90f657e,pending,,,pending
+ue427_cube1,m5_trial,Engine/Content/BasicShapes/Cube1.uasset,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,ead0e7031a7f91f12c9c4eb01ee29b157e0cff965b7ffb32dbd5f92366c51c19,pending,,,pending
+ue427_cylinder,m5_trial,Engine/Content/BasicShapes/Cylinder.uasset,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,7fecd7be82214f8f6dfd39eb232460364ee2595b31894a7150bcc56ef3dad86b,pending,,,pending
+ue427_plane,m5_trial,Engine/Content/BasicShapes/Plane.uasset,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,51b844e84eb8ef8c5ed7427bea25d48a5c1ddd93e48e34fd8532e9312a47db07,pending,,,pending
+ue427_sphere,m5_trial,Engine/Content/BasicShapes/Sphere.uasset,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,132f1ef65e262ee9e7c30e48034bbcb72cb3d695f80c34c3ed5cf17279233bdd,pending,,,pending
+ue427_droidsansfallback,m5_trial,Engine/Content/Slate/Fonts/DroidSansFallback.ttf,,,,,UE 4.27.2 同梱ファイルを変更せず参照する候補,未審査,,,,05d71b179ef97b82cf1bb91cef290c600a510f77f39b4964359e3ef88378c79d,pending,,,pending
+m5_procedural_world,m5_trial,Source/OTGame/Private/Drive/OTWorld.cpp,OpenTrainSimulator / Codex,,,,2e0c152 の車体・沿線の仮造形,非公開試験用・未審査,,,ue427_cube|ue427_basicshapematerial,36bb1e2720ecb29be4e7c7f73dfdf46853aa63ad6a66430711c036f1f11f64bc,pending,,,pending
