@@ -2,7 +2,8 @@
 
 個人利用専用。正式エンジンはUE 4.27.2。現在はM5の検証段階で、ゲームの完成版は未提供です。GodotとUE5の開発は停止し、旧版固有ファイルの撤去はM5合格後に実施します。
 
-- [最新の移行状況、Mac Metal 実提示・パッケージ起動・短区間完走報告](Reports/M5/Acceptance02/README.md)
+- [最新の M6 造形・M7 性能比較・M8 国会図書館調査報告](Reports/M6_M7/README.md)
+- [M5 Mac Metal 実提示・パッケージ起動・短区間完走報告](Reports/M5/Acceptance02/README.md)
 - [木更津での切り離しと移行試験 02](Reports/M5/Acceptance01/README.md)
 - [前回の移行記録](Reports/M5/STATUS.md)
 - [Astra Highの設計・受入試験](docs/Astra-M5-M9.md)
