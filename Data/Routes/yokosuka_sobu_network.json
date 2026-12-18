@@ -524,10 +524,13 @@
         {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
         {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
         {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
+        {"vertex": 17, "nodeId": "kisarazu", "arrS": 4380, "depS": 4440},
         {"vertex": 18, "nodeId": "kimitsu", "arrS": 4680, "depS": 4710},
         {"vertex": 20, "nodeId": "tateyama", "arrS": 5760, "depS": 5760}
       ],
-      "events": [],
+      "events": [
+        {"id": "kisarazu_detach", "callIndex": 3, "trigger": "stopped", "kind": "Detach", "payload": {"unitId": "u_113_11"}}
+      ],
       "speedBands": [
         {"startM": 0, "endM": 98500, "limitMps": 27.78}
       ]

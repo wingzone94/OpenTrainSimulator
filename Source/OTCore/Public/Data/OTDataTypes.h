@@ -158,7 +158,8 @@ enum class EventTrigger : uint8_t {
 
 enum class EventKind : uint8_t {
 	AutoCut,
-	RhythmJoin
+	RhythmJoin,
+	Detach
 };
 
 struct AutoCutPayload {
@@ -179,6 +180,7 @@ struct ServiceEvent {
 	EventKind kind = EventKind::AutoCut;
 	AutoCutPayload autoCut;
 	RhythmJoinPayload rhythmJoin;
+	std::string detachUnitId{};
 };
 
 struct Service {

@@ -42,6 +42,9 @@ OTCORE_API bool composeFormation(
 	ResolvedFormation& outResolved,
 	std::vector<Diagnostic>& outDiagnostics);
 
+// Remove the specified unit from a two-unit train and keep the other unit's orientation.
+OTCORE_API bool detachUnit(Formation& formation, const ServiceEvent& event);
+
 // Validate manifest set for missing dependencies, dependency cycles, unknown versions,
 // and local namespace protection.
 OTCORE_API ValidationResult validateManifestGraph(const std::vector<Manifest>& manifests);

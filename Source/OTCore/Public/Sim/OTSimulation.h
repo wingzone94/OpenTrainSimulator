@@ -58,6 +58,7 @@ private:
 	void refreshSpeedAndNotice();
 	void triggerArrivalEvents(size_t arrivedCallIndex);
 	void triggerStoppedEvents(size_t stoppedCallIndex);
+	const data::ServiceEvent* pendingDetach() const;
 	void handleJoinInput(const Command& cmd);
 	void rebuildSnapshot();
 

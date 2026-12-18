@@ -228,6 +228,29 @@ void Simulation::stepFixedTick(const Command& cmd) {
 		return;
 	}
 
+	// The blackout is deterministic and consumes no input. Its start is the
+	// established stop tick, so pause/save/replay cannot restart the transition.
+	if (snapshot_.detachBlackout) {
+		const auto* event = pendingDetach();
+		if (event && tick_-stopRecords_.back().tick == kDetachChangeTick) {
+			data::Formation candidate=currentFormation_;
+			data::ResolvedFormation resolved;
+			std::vector<data::Diagnostic> errors;
+			if (!data::detachUnit(candidate,*event) || !data::composeFormation(candidate,bundle_->units,
+			        bundle_->carSpecs,bundle_->fictionalMix,formationGeneration_+1,resolved,errors)) {
+				phase_=RunPhase::Failed;
+				failReason_="detach:"+event->id;
+			} else {
+				currentFormation_=std::move(candidate);
+				resolvedFormation_=std::move(resolved);
+				++formationGeneration_;
+				consumedEventKeys_.insert(runId_+":"+event->id);
+			}
+		}
+		rebuildSnapshot();
+		return;
+	}
+
 	// Departure from Ready or Stopped when throttle > 0 and brake == 0
 	if (phase_ == RunPhase::Ready || phase_ == RunPhase::Stopped) {
 		if (cmd.throttle > 0.0 && cmd.brake <= 0.0) {
@@ -315,6 +338,15 @@ void Simulation::triggerArrivalEvents(size_t arrivedCallIndex) {
 			++autoCutTriggerCount_;
 		}
 	}
+}
+
+const data::ServiceEvent* Simulation::pendingDetach() const {
+	const auto phase=phase_==RunPhase::Paused ? phaseBeforePause_ : phase_;
+	if (phase!=RunPhase::Stopped || stopRecords_.empty() ||
+	    tick_-stopRecords_.back().tick>=kDetachBlackoutTicks) return nullptr;
+	for (const auto& e : service_.events)
+		if (e.kind==data::EventKind::Detach && e.callIndex==static_cast<int64_t>(callIndex_)) return &e;
+	return nullptr;
 }
 
 void Simulation::triggerStoppedEvents(size_t stoppedCallIndex) {
@@ -521,7 +553,7 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 		data::Formation expected;
 		for (const auto& f : bundle_->formations) if (f.id == service_.formationId) expected = f;
 		std::set<std::string> keys;
-		int cuts=0, joins=0;
+		int cuts=0, joins=0, detaches=0;
 		bool matchedJoin=false, matchedCut=false;
 		for (size_t i=1; i<=state.callIndex; ++i) {
 			for (const auto& e : service_.events) {
@@ -533,6 +565,12 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 					    state.activeDoorCut->carIndex == e.autoCut.carIndex &&
 					    (effectivePhase == RunPhase::Stopped || effectivePhase == RunPhase::Joining ||
 					     effectivePhase == RunPhase::Completed)) matchedCut=true;
+				} else if (e.kind==data::EventKind::Detach) {
+					const auto elapsed=state.tick-state.stopRecords[i-1].tick;
+					if (elapsed<kDetachBlackoutTicks && (i!=state.callIndex || effectivePhase!=RunPhase::Stopped)) return false;
+					if (elapsed<kDetachChangeTick) continue;
+					if (!data::detachUnit(expected,e)) return false;
+					++detaches;
 				} else if (state.joinPrompt && i==state.callIndex && state.joinPrompt->eventId==e.id) {
 					const auto& p=*state.joinPrompt;
 					if (p.addonUnitId!=e.rhythmJoin.unitId || p.targetTick!=e.rhythmJoin.targetTick ||
@@ -550,7 +588,7 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 		}
 		if (matchedJoin!=bool(state.joinPrompt) || matchedCut!=bool(state.activeDoorCut) ||
 		    keys!=state.consumedEventKeys || cuts!=state.autoCutTriggerCount ||
-		    joins!=state.rhythmJoinSuccessCount || uint32_t(joins)!=state.formationGeneration ||
+		    joins!=state.rhythmJoinSuccessCount || uint32_t(joins+detaches)!=state.formationGeneration ||
 		    expected.id!=state.currentFormation.id || expected.units.size()!=state.currentFormation.units.size()) return false;
 		for (size_t i=0;i<expected.units.size();++i)
 			if (expected.units[i].unitId!=state.currentFormation.units[i].unitId ||
@@ -627,6 +665,7 @@ void Simulation::refreshSpeedAndNotice() {
 void Simulation::rebuildSnapshot() {
 	snapshot_.runId = runId_;
 	snapshot_.tick = tick_;
+	snapshot_.detachBlackout = pendingDetach()!=nullptr;
 	snapshot_.phase = phase_;
 	snapshot_.pathM = pathM_;
 	snapshot_.displayPathM = displayPathM_;

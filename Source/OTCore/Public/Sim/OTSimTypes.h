@@ -16,6 +16,8 @@ constexpr double kMaxFrameDelayS = 0.5;
 constexpr double kStopToleranceM = 2.0;
 constexpr double kStopSpeedThresholdMps = 0.1;
 constexpr int kStopHoldTicks = 30;
+constexpr uint64_t kDetachChangeTick = 30;
+constexpr uint64_t kDetachBlackoutTicks = 60;
 
 enum class RunPhase : uint8_t {
 	Ready,
@@ -90,6 +92,7 @@ struct Snapshot {
 	std::optional<JoinPromptState> joinPrompt;
 	std::string failReason;
 	bool timingFaultRecorded = false;
+	bool detachBlackout = false;
 };
 
 struct SaveState {

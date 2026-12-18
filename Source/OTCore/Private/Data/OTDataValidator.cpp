@@ -115,6 +115,7 @@ bool parseTrigger(std::string_view s, EventTrigger& out) {
 
 bool parseEventKind(std::string_view s, EventKind& out) {
 	if (s == "AutoCut") { out = EventKind::AutoCut; return true; }
+	if (s == "Detach") { out = EventKind::Detach; return true; }
 	if (s == "RhythmJoin") { out = EventKind::RhythmJoin; return true; }
 	return false;
 }
@@ -229,6 +230,8 @@ bool parseServiceObj(const JsonValue& sj, Service& out, std::vector<Diagnostic>&
 				} else if (ev.kind == EventKind::AutoCut) {
 					ok &= getIntField(*payload, "carIndex", ev.autoCut.carIndex, true, diags, ep + ".payload");
 					ok &= getStringField(*payload, "doorGroup", ev.autoCut.doorGroup, true, diags, ep + ".payload");
+				} else if (ev.kind == EventKind::Detach) {
+					ok &= getStringField(*payload, "unitId", ev.detachUnitId, true, diags, ep + ".payload");
 				} else if (ev.kind == EventKind::RhythmJoin) {
 					ok &= getStringField(*payload, "unitId", ev.rhythmJoin.unitId, true, diags, ep + ".payload");
 					ok &= getIntField(*payload, "targetTick", ev.rhythmJoin.targetTick, true, diags, ep + ".payload");
@@ -426,6 +429,16 @@ bool composeFormation(
 	}
 
 	outResolved = std::move(candidate);
+	return true;
+}
+
+bool detachUnit(Formation& formation, const ServiceEvent& event) {
+	if (formation.units.size()!=2 || event.kind!=EventKind::Detach) return false;
+	const bool first=formation.units[0].unitId==event.detachUnitId;
+	const bool last=formation.units[1].unitId==event.detachUnitId;
+	if (first==last) return false;
+	formation.units.erase(formation.units.begin()+(first ? 0 : 1));
+	formation.id+="_detached_"+event.id;
 	return true;
 }
 
@@ -1030,6 +1043,7 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 
 		// Events
 		std::set<std::string> eventIds;
+		std::set<int64_t> formationCalls;
 		Formation working = *baseForm;
 		auto timeline = s.events;
 		std::stable_sort(timeline.begin(), timeline.end(), [](const ServiceEvent& a, const ServiceEvent& b) {
@@ -1043,7 +1057,20 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 				addError(res.diagnostics, "event_call", "services." + s.id + ".events." + ev.id, "event callIndex out of range");
 				continue;
 			}
-			if (ev.kind == EventKind::AutoCut) {
+			if (ev.kind!=EventKind::AutoCut && !formationCalls.insert(ev.callIndex).second) {
+				addError(res.diagnostics,"formation_conflict","services."+s.id,"only one formation change per stop");
+				continue;
+			}
+			if (ev.kind == EventKind::Detach) {
+				Formation candidate = working;
+				if (ev.trigger!=EventTrigger::Stopped || ev.callIndex==0 ||
+				    static_cast<size_t>(ev.callIndex)+1>=s.calls.size() || !detachUnit(candidate,ev)) {
+					addError(res.diagnostics,"detach_invalid","services."+s.id,"invalid detachment at intermediate stop");
+					continue;
+				}
+				if (composeFormation(candidate,bundle.units,bundle.carSpecs,bundle.fictionalMix,
+					active.generation+1,active,res.diagnostics)) working=std::move(candidate);
+			} else if (ev.kind == EventKind::AutoCut) {
 				if (!active.cars.empty()) {
 					if (ev.autoCut.carIndex < 0 || static_cast<size_t>(ev.autoCut.carIndex) >= active.cars.size()) {
 						addError(res.diagnostics, "autocut_car", "services." + s.id + ".events." + ev.id, "AutoCut carIndex out of range");

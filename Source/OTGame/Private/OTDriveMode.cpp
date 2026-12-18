@@ -173,7 +173,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     }
     if (Press(EKeys::Tab)) D.Switch((D.Index+1)%8);
     if (!D.Run) return;
-    if (Press(EKeys::G)) D.Gallery = D.Gallery<0 ? 0 : -1;
+    if (!D.Run->state().currentSnapshot().detachBlackout && Press(EKeys::G)) D.Gallery = D.Gallery<0 ? 0 : -1;
     if (D.Gallery>=0) {
         if (Press(EKeys::Right)) D.Gallery = (D.Gallery+1)%3;
         if (Press(EKeys::Left)) D.Gallery = (D.Gallery+2)%3;
@@ -219,6 +219,11 @@ void AOTDriveHUD::DrawHUD() {
     if (!D.Run) { Label(D.Status,18,17,Gold); return; }
     const auto& Sim = D.Run->state();
     const auto& S = Sim.currentSnapshot();
+    if (S.detachBlackout) {
+        DrawRect(FLinearColor::Black,0,0,W,H);
+        if (S.phase==ot::sim::RunPhase::Paused) Label(TEXT("一時停止    P で再開"),18,17,Paper);
+        return;
+    }
     const auto Hud = ot::sim::buildHudDisplay(S,Sim.service(),Sim.resolvedPath(),Sim.nodeNames());
     const auto& End = Sim.service().calls.back().nodeId;
     const auto EndName = Sim.nodeNames().find(End);
