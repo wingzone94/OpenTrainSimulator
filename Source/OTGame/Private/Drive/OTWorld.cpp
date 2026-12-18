@@ -470,7 +470,7 @@ void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulat
         }
         if (Cell == 0) {
             // 1.00 m (100 cm) scale verification reference block at (X=12.5m, Y=-3.2m, Z=0)
-            AddInst(B, TC_Calib1m, {12.5f, -3.2f, 0.0f}, {1.0f, 1.0f, 1.0f});
+            if (!Inspect) AddInst(B, TC_Calib1m, {12.5f, -3.2f, 0.0f}, {1.0f, 1.0f, 1.0f});
         }
         Slot.AssignedCell = Cell;
         Slot.AssignedSession = Session;
@@ -641,7 +641,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const bool bClear=bDriver && Cab.mode==ot::game::CabMode::Clear;
     float Fov=84.f;
     const float Rz=FOTFleet::RailZ;
-    FVector Eye(-223.f,-79.5f,264.f+Rz), Aim=Eye+FVector(8000,0,-1620);
+    FVector Eye(-212.f,-82.f,267.f+Rz), Aim=Eye+FVector(8000,0,-1326);
     if (bGallery && Group!=6) {
         Eye=FVector(Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),GalleryElevation);
         Aim=FVector(Group==0 && FMath::Abs(FMath::Cos(Angle))>.15f?565.f:Group==5?-565.f:0.f,0.f,215.f);

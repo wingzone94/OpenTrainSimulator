@@ -3,6 +3,7 @@ import numpy as np
 import struct, zlib
 from pathlib import Path
 from palette import PALETTE
+import markings
 
 ROOT=Path(__file__).resolve().parents[2]/'Art'/'Textures'
 ROOT.mkdir(exist_ok=True,parents=True)
@@ -111,31 +112,47 @@ def atlas():
         if m=='dots':
             # Independently generated halftone fade from ivory to deep blue.
             t=np.clip((y-.1)*1.22,0,1)
-            d=np.hypot((x*46+y*12)%1-.5,(y*12-x*46)%1-.5)
+            d=np.hypot((x*42+y*10)%1-.5,(y*10-x*42)%1-.5)
             mix=np.clip((t*.755-d)*18+.32,0,1)*.65+.35*t
             col=np.array([244,229,192])*(1-mix[...,None])+px*mix[...,None]
-        if m in ('speed','pressure'):
+        if m in ('speed','pressure','analogue'):
             a=np.arctan2(x-.5,.5-y);d=np.hypot(x-.5,y-.5)
             turns=(a+2.33)/4.66
-            fg=(239,236,216) if m=='speed' else (35,39,37)
-            col[((d>=.38)&(d<.458)&(abs(turns*28-np.round(turns*28))<.052)&(abs(a)<2.35)) |
-                ((d>=.417)&(d<.456)&(abs(turns*70-np.round(turns*70))<.07)&(abs(a)<2.35))]=fg
-            col[(d>.46)&(d<.471)]=fg
+            fg=(207,228,222) if m=='speed' else (31,39,41)
+            col[((d>=.37)&(d<.453)&(abs(turns*14-np.round(turns*14))<.026)&(abs(a)<2.35)) |
+                ((d>=.412)&(d<.454)&(abs(turns*70-np.round(turns*70))<.09)&(abs(a)<2.35))]=fg
+            col[(d>.456)&(d<.461)]=fg
+            col[(d>.464)&(d<.47)]=fg
+            col[(d>.46)&(d<.477)&(a>1.55)&(a<2.34)]=[206,71,46]
             for j in range(8):
                 angle=-2.33+4.66*j/7
-                digits(col,128+68*np.sin(angle),128-68*np.cos(angle),j*(20 if m=='speed' else 1),fg,3)
+                digits(col,128+65*np.sin(angle),128-65*np.cos(angle),j*(20 if m!='pressure' else 1),fg,3)
             col[(d>.47)]=[26,31,34]
-        if m=='lcd':
-            line=(y>.1)&(y<.875)&(x>.075)&(x<.925)
-            col[line & ((y*10%1)<.033)]=[110,151,166]
-            col[line & ((x*4%1)<.021)]=[102,139,150]
-            col[line & (y>.8)]=[61,169,161]
-            for k in range(6):
-                digits(col,75,59+21*k,(k+1)*10,[183,214,226])
-                col[56+k*21:61+k*21,106:111+(k*29)%103]=[96,207,143] if k!=3 else [222,163,82]
+            markings.text(col,115,89,'OT',fg,3)
+            markings.text(col,111,162,'KM/H' if m!='pressure' else '100 KPA',fg,2)
+            if m=='pressure':
+                col[(d>.186)&(d<.195)]=[156,62,33]
+                for k in range(4):digits(col,128+47*np.sin(k*1.57),128-47*np.cos(k*1.57),k*2,[129,40,29],2)
+            else:
+                col[181:198,105:151]=[32,39,42]
+                markings.text(col,109,184,'140', [212,221,217],2)
+        if m=='lettering':markings.guide(col[21:235,21:235])
+        if m in ('lcd','monitor'):markings.panel(col[21:235,21:235],int(m=='monitor'))
+        if m=='schedule':
+            fg=(52,57,56)
+            markings.text(col,41,28,'OPEN TRAIN',fg,3)
+            markings.text(col,139,30,'1027S',fg,2)
+            col[52:226:12,32:224]=fg
+            for j in [32,78,114,186,224]:col[52:221,j]=fg
+            for j in range(14):
+                py=55+12*j
+                markings.text(col,40,py,str(11+j),fg,1)
+                markings.text(col,87,py,str(90 if j%3 else 75),fg,1)
+                markings.text(col,121,py,'12:'+('%02d'%(j*4))+':00',fg,1)
+                markings.text(col,195,py,'S' if j%4==1 else '-',fg,1)
         # Bake slight recess shadows into the texture per swatch.
         edge=np.clip(np.minimum.reduce([x,1-x,y,1-y])/.085,0,1)
-        if m not in ('speed','pressure','lcd','dots','glass','darkglass','cabglass'):
+        if m not in ('speed','pressure','analogue','lettering','monitor','schedule','lcd','dots','glass','darkglass','cabglass'):
             ao*=.87+.13*edge; col*=ao[...,None]; h+=edge*.18
         sel=np.s_[i//8*N:(i//8+1)*N,i%8*N:(i%8+1)*N]
         bc[sel][:,:,:3]=np.clip(col,0,255)

@@ -26,12 +26,50 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
         Mat->BlendMode = BLEND_Translucent;
         Mat->TwoSided = true;
         auto* F = NewObject<UMaterialExpressionFresnel>(Mat);
-        F->Exponent = 3.8f;
-        F->BaseReflectFraction = .28f;
+        F->Exponent = 3.4f;
+        F->BaseReflectFraction = .08f;
         Mat->Expressions.Add(F);
-        Mat->Opacity.Expression = F;
-        Tint->DefaultValue = FLinearColor(.058f, .127f, .16f);
-        Mat->EmissiveColor.Expression = Tint;
+        auto* Side=NewObject<UMaterialExpressionTwoSidedSign>(Mat);
+        auto* Ray=NewObject<UMaterialExpressionReflectionVectorWS>(Mat);
+        auto* Sky=NewObject<UMaterialExpressionTextureObjectParameter>(Mat);
+        Sky->Texture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkyClear.T_OT_SkyClear"));
+        if (!Sky->Texture) return nullptr;
+        Sky->ParameterName=TEXT("Environment");
+        Sky->SamplerType=SAMPLERTYPE_Color;
+        Mat->Expressions.Add(Side);
+        Mat->Expressions.Add(Ray);
+        Mat->Expressions.Add(Sky);
+        auto Input=[](UMaterialExpressionCustom* C, const TCHAR* N, UMaterialExpression* E) {
+            FCustomInput Entry;
+            Entry.InputName=N;
+            Entry.Input.Expression=E;
+            C->Inputs.Add(Entry);
+        };
+        auto* Alpha=NewObject<UMaterialExpressionCustom>(Mat);
+        Alpha->Inputs.Reset();
+        Input(Alpha,TEXT("Outward"),Side);
+        Input(Alpha,TEXT("Edge"),F);
+        Alpha->OutputType=CMOT_Float1;
+        Alpha->Code=TEXT("return lerp(Outward>0.0?0.68:0.05,Outward>0.0?0.95:0.30,Edge);");
+        Mat->Expressions.Add(Alpha);
+        Mat->Opacity.Expression=Alpha;
+        // Reflect the same original panorama as the sky. Use subdued ground bounce below
+        // the horizon, and a different transmission from the driver's side of the window.
+        auto* Surface=NewObject<UMaterialExpressionCustom>(Mat);
+        Surface->Inputs.Reset();
+        Input(Surface,TEXT("ReflDir"),Ray);
+        Input(Surface,TEXT("EnvMap"),Sky);
+        Input(Surface,TEXT("Edge"),F);
+        Input(Surface,TEXT("GlassTint"),Tint);
+        Surface->OutputType=CMOT_Float3;
+        Surface->Code=TEXT("float2 uv=float2(atan2(ReflDir.y,ReflDir.x)*0.15915494,")
+            TEXT("clamp((1.57-asin(clamp(ReflDir.z,-0.99,0.99)))/1.76,0.005,0.999));")
+            TEXT("float3 skyRGB=Texture2DSample(EnvMap,EnvMapSampler,uv).rgb;")
+            TEXT("float skyWeight=smoothstep(-0.08,0.18,ReflDir.z);")
+            TEXT("return GlassTint.rgb*(0.65+lerp(float3(0.12,0.15,0.13),skyRGB,skyWeight)*(1.15+5.0*Edge));");
+        Tint->DefaultValue=FLinearColor(.015f,.041f,.052f);
+        Mat->Expressions.Add(Surface);
+        Mat->EmissiveColor.Expression=Surface;
     }
     Mat->PreEditChange(nullptr);
     Mat->PostEditChange();
@@ -130,8 +168,41 @@ bool ImportMesh(const FString& Folder, const FString& Name, UMaterialInterface* 
     return SaveAssetPackage(Pkg, Mesh);
 }
 
+int32 ImportAudio(const FString& Folder) {
+    TArray<FString> Files;
+    IFileManager::Get().FindFiles(Files,*(Folder/TEXT("*.wav")),true,false);
+    if (Files.Num()==0) return 1;
+    for (const auto& File:Files) {
+        TArray<uint8> Data;
+        if (!FFileHelper::LoadFileToArray(Data,*(Folder/File)) || Data.Num()<48) return 1;
+        // The generator writes packed stereo PCM16 44.1 kHz with the canonical 44-byte header.
+        auto U32=[&](int N) { uint32 V; FMemory::Memcpy(&V,Data.GetData()+N,4); return V; };
+        if (U32(0)!=0x46464952 || U32(8)!=0x45564157 || U32(12)!=0x20746d66 || U32(16)!=16 ||
+            U32(20)!=0x00020001 || U32(24)!=44100 || U32(32)!=0x00100004 ||
+            U32(36)!=0x61746164 || U32(40)!=uint32(Data.Num()-44)) return 1;
+        const FString Id=TEXT("S_OT_")+FPaths::GetBaseFilename(File);
+        auto* Pkg=CreatePackage(*(TEXT("/Game/OT/Audio/")+Id));
+        auto* Wave=NewObject<USoundWave>(Pkg,*Id,RF_Public|RF_Standalone);
+        Wave->RawData.Lock(LOCK_READ_WRITE);
+        FMemory::Memcpy(Wave->RawData.Realloc(Data.Num()),Data.GetData(),Data.Num());
+        Wave->RawData.Unlock();
+        Wave->SetSampleRate(44100);
+        Wave->NumChannels=2;
+        Wave->Duration=float(Data.Num()-44)/(4.f*44100.f);
+        Wave->bStreaming=false;
+        Wave->bLooping=!Id.Contains(TEXT("Once"));
+        Wave->CompressionQuality=58;
+        Wave->InvalidateCompressedData();
+        Wave->PostEditChange();
+        if (!SaveAssetPackage(Pkg,Wave)) return 1;
+        UE_LOG(LogTemp,Display,TEXT("OTArt sound %s %.2f s loop %d"),*Id,Wave->Duration,int(Wave->bLooping));
+    }
+    return 0;
+}
+
 int32 ImportArt(const FString& Params) {
     const auto Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Art"));
+    if (FParse::Param(*Params,TEXT("OTAudio"))) return ImportAudio(Root/TEXT("Staging"));
     auto Tex = [&](const FString& N, bool bNormal = false, bool bMask = false) {
         return ImportPngTexture(Root / TEXT("Textures") / (N + TEXT(".png")), TEXT("T_OT_") + N, bNormal, bMask);
     };

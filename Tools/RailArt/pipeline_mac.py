@@ -11,6 +11,7 @@ def main():
     p.add_argument('out',type=Path)
     p.add_argument('--parts',nargs='+')
     p.add_argument('--surfaces',action='store_true')
+    p.add_argument('--sounds',action='store_true')
     p.add_argument('--filter')
     p.add_argument('--engine',type=Path,default=Path('/Users/Shared/Epic Games/UE_4.27'))
     p.add_argument('--blender',type=Path,default=Path('/Applications/Blender.app'))
@@ -34,6 +35,7 @@ def main():
              '-run=OTGenerateAssets','-OTArt' if args.step=='import' else '-OTBake',
              '-unattended','-nop4','-nosound','-stdout','-FullStdOutLogOutput',
              '-ABSLog='+str(directory/'editor.log')]
+        if args.sounds:cmd+=['-OTAudio']
         if args.surfaces:cmd+=['-OTSurfaces']
         if args.filter:cmd+=['-OTFilter='+args.filter]
     directory.mkdir(parents=True,exist_ok=False)

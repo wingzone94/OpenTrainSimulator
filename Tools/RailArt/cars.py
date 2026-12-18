@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from mesh import Mesh, setup, save, pi, sin, cos
+from markings import mark
 from fittings import skin,plane,ring,pane,light,bogie,coupler,cable
 STOCK=json.loads(Path(__file__).with_name('stock.json').read_text())
 
@@ -38,8 +39,8 @@ def wall(m,d,s,a,b,z0,z1,center=False,y=None,slope=0.,basez=0.,door=False):
     if b-a<.0003 or z1-z0<.0003:return
     if y is None:y=d['half']
     def pos(z):return (y+slope*(z-basez))*s
-    base='navy' if d['paint'] else ('trim' if door else 'metal')
-    strips=bands(d,center)
+    base='navy' if d['paint'] else ('alloy' if door and d['green'] else 'metal')
+    strips=[] if door and not d["paint"] else bands(d,center)
     cuts=sorted({z0,z1,*[z for lo,hi,c in strips for z in (lo,hi) if z0<z<z1]})
     for lo,hi in zip(cuts,cuts[1:]):
         mid=(lo+hi)*.5
@@ -93,8 +94,9 @@ def doorwell(m,d,s,x,top,center=False):
 def leaf(m,d):
     # One leaf per door family. Its local origin lies at the centreline of the sliding pocket.
     s=1;y=0;z=d['floor'];w=d['leaf'];wh=.85 if d['old'] else 1.01
-    width=w-(.215 if d['green'] else .187)
-    lo=z+.926 if d['old'] else z+.767
+    width=w-(.35 if d['green'] else .212) if not d['paint'] else w-.187
+    lo=z+(.657 if d['dd'] else .926 if d['old'] else .767)
+    if d['dd']:wh=1.055
     for a,b,bot,top in [(-w*.5,w*.5,z,lo),(-w*.5,w*.5,lo+wh,z+1.92),
                         (-w*.5,-width*.5,lo,lo+wh),(width*.5,w*.5,lo,lo+wh)]:
         wall(m,d,s,a,b,bot,top,True,y,door=True)
@@ -152,11 +154,30 @@ def sides(m,d):
                 fenestration(m,d,s,l,u,2.56,3.723,bays(not old),2.611,3.559,.131,center=True,slope=-.159,basez=2.56)
                 if not m.lod:
                     for e in [-1,1]:
-                        m.box(e*5.418,s*(h+.008),2.899,.252,.016,.253,'green')
+                        m.panel('y',(e*5.418,s*(h-.041),2.899),.247,.247,.047,.019,'green',skew=-s*.159)
                         # Original class indicator, no operator's logo.
-                        skin(m,'y',s,(e*5.418,s*(h+.019),2.899),.169,.034,'white')
-                        skin(m,'y',s,(e*5.418,s*(h+.020),2.847),.126,.017,'white')
+                        for j in [0,1,2,3]:
+                            yc=(h-.03)*s
+                            angle=j*pi/2
+                            u=.042*sin(angle);v=.042*cos(angle)
+                            skin(m,'y',s,(e*5.418+u,yc-s*.159*v,2.899+v),.073,.073,'sage',.029,skew=-s*.159)
+                        skin(m,'y',s,(e*5.418,s*(h-.029),2.899),.027,.027,'white',.008,skew=-s*.159)
                     m.box(0,s*(h+.004),.577,9.33,.018,.024,'trim')
+                continue
+            if dd and old:
+                # Saro 124 end bays: two paired windows plus a shorter outer service light.
+                e=-1 if j==0 else 1
+                q=u if e<0 else l
+                edge=q+e*2.041
+                x1=[(q+e*.565,.846),(q+e*1.49,.846)]
+                x2=[(edge+e*.492,.605)]
+                fenestration(m,d,s,min(q,edge),max(q,edge),f-.17,top,x1,1.795,2.781,.119)
+                out=l if e<0 else u
+                fenestration(m,d,s,min(out,edge),max(out,edge),f-.17,top,x2,1.895,2.679,.09)
+                if not m.lod:
+                    for i in range(4):m.box(mid,s*(h+.006),1.183+.136*i,span-.021,.023,.026,'trim')
+                    m.box(mid,s*(h+.006),2.807,span-.021,.023,.026,'trim')
+                    m.box(mid,s*(h+.006),2.821,span-.021,.017,.011,'frame')
                 continue
             if dd:
                 e=-1 if j==0 else 1
@@ -321,7 +342,8 @@ def floor_and_equipment(m,d):
     slab(a,b-.09 if d['cab'] else b,f,'carpet' if d['green'] else 'fabric')
     m.part='underfloor'
     for s in [-1,1]:
-        m.box((a+b)/2,s*(h-.196),f-.192,b-a,.182,.095,'undercar')
+        b2=b-(.341 if d["cab"] else .003)
+        m.box((a+b2)/2,s*(h-.196),f-.192,b2-a,.182,.095,'undercar')
     if m.lod==2:
         m.box(.012,0,.721,9.44,1.968,.564,'undercar')
         return
@@ -450,7 +472,7 @@ def nose(m,d):
     x=end-.057
     def xx(zz):return x+rake*max(0.,zz-1.96)
     y=width
-    lo,hi=(2.235,3.077) if old else ((1.989,3.172) if flat else (2.042,3.206))
+    lo,hi=(2.236,3.012) if old else ((2.068,3.172) if flat else (2.278,3.12))
     bandTop=3.238 if old else 3.296
     m.part='pressed cab mask'
     def rect(yc,zz,w,ht,mat,off=.001,r=.0,slant=None):
@@ -486,7 +508,7 @@ def nose(m,d):
     arch=[c(j,1) for j in range(n+1)]
     m.face(arch[::-1],'navy' if old else ('azure' if flat else 'white'))
     if not m.lod:
-        m.box((a+x)*.5-.06,0,3.301,max(.29,x-a),y*2,.087,'console' if old else 'ink')
+        m.box(a-.048,0,3.275,.174,y*2-.057,.087,'console' if old else 'ink')
     # Flat ends leave a real hole for the lower and upper cab glass.
     bottom=f-.172
     if old:
@@ -496,11 +518,18 @@ def nose(m,d):
             pts=[(e*.411,bottom),(e*y,bottom),(e*y,1.806),(e*1.037,1.806),
                  (e*.962,1.789),(e*.896,1.727),(e*.484,1.14)]
             plane(m,'x',1,(x+.004,0,0),pts if e>0 else pts[::-1],'navy')
-            m.panel('x',(x+.009,e*.895,2.123),.716,.036,.015,.057,'alloy',.009)
-            m.panel('x',(x+.006,e*.945,1.553),.173,.233,.079,.053,'navy',.012)
-            light(m,x+.012,e*.931,1.929,.124,'white',.093)
+            m.panel('x',(x+.009,e*.895,2.161),.716,.029,.014,.049,'cream',.009)
+            m.panel('x',(x+.006,e*.945,1.543),.168,.169,.079,.053,'navy',.012)
+            light(m,x+.012,e*.931,1.98,.116,'white',.093)
             light(m,x+.012,e*.935,1.461,.082,'ink',.06)
-            light(m,x+.012,e*.578,1.294,.12,'grille')
+            light(m,x+.012,e*.578,1.294,.105,'grille')
+            if not m.lod:
+                for k in range(-3,4):
+                    zz=(.081**2-(k*.021)**2)**.5
+                    m.box(x+.051,e*.578+.021*k,1.294,.014,.008,2*zz,'trim')
+                m.box(x+.017,e*.867,1.235,.026,.562,.024,'navy')
+                for i in [-1,1]:
+                    m.rod((x+.029,e*.895+i*.315,2.162),(x+.046,e*.895+i*.315,2.162),.009,'frame',6)
             if m.lod==0:
                 for j in range(4):
                     m.box(x+.018,e*.991,1.097+j*.037,.013,.476,.016,'ink')
@@ -510,7 +539,8 @@ def nose(m,d):
         # Curved lower corners are inset under the surrounding blue frame.
         m.panel('x',(x+.009,0,1.645),2.582,.711,.153,.084,'azure',.022)
         skin(m,'x',1,(x+.052,0,1.668),2.575,.652,'dots',.139,n=10)
-        rect(0,1.955,2.593,.096,'ink',.055)
+        rect(0,2.009,2.593,.16,'ink',.055)
+        rect(0,2.071,2.57,.016,'frame',.057)
         rect(0,(hi+bandTop)/2,2*y,bandTop-hi,'ink')
         for s in [-1,1]:
             rect(s*(y-.024),(hi+lo)/2,.048,hi-lo,'azure')
@@ -520,6 +550,10 @@ def nose(m,d):
             for l,u,mat in bands(d)[:3]:
                 rect(s*(.438+y)*.5,(l+u)*.5,y-.438,u-l,mat,.005)
         rect(0,(lo+1.96)*.5,2*y,lo-1.96,'white')
+        m.panel('x',(xx(2.214)+.011,0,2.214),2*y-.009,.492,.196,.028,'ink',.006,skew=rake)
+        for e in (-1,1):
+            rect(e*.813,2.251,.787,.032,'rubber',.032)
+            rect(e*.943,2.138,.33,.034,'darkglass',.035,.012)
         rect(0,(hi+bandTop)*.5,2*y,bandTop-hi,'ink')
     m.part='windscreen'
     if flat:
@@ -534,15 +568,24 @@ def nose(m,d):
                  .108 if old else .075,True,trim='rubber',skew=rake)
         base='cream' if old else 'ink'
         # Centre gangway door and folded seal.
-        rect(0,(1.96+lo)*.5,passage*2,lo-1.96,base,.012)
+        rect(0,(1.96+lo)*.5,passage*2,lo-1.96,base,.032)
+        if not old:
+            rect(0,2.035,passage*2,.124,'ink',.036)
+            rect(0,2.144,.553,.119,'darkglass',.036,.021)
+        elif not m.lod:
+            rect(0,1.346,.482,.367,'cream',.021,.039)
+            ring(m,'x',1,(x+.03,0,1.333),.488,.322,.049,.009,.004,'bronze')
+            for v in [1.138,1.517,1.834,2.109]:
+                for e in [-1,1]:
+                    m.rod((x+.011,e*.351,v),(x+.036,e*.351,v),.01,'alloy',6)
         rect(0,(hi+bandTop)*.5,passage*2,bandTop-hi,base,.012)
         for s in [-1,1]:
             w=.083 if old else .119
             rect(s*(passage-w*.5),(lo+hi)/2,w,hi-lo,base,.013)
-            m.panel('x',(x+.031,s*passage,1.547),.056,.866,.019,.081,'frame' if old else 'alloy',steps=2)
-            m.panel('x',(xx(2.58)+.031,s*passage,2.58),.056,1.261,.024,.081,'frame' if old else 'ink',skew=rake,steps=2)
+            m.panel('x',(x+.031,s*passage,1.547),.043,.866,.019,.081,'cream' if old else 'white',steps=2)
+            m.panel('x',(xx(2.58)+.031,s*passage,2.58),.051,1.261,.024,.081,'cream' if old else 'ink',skew=rake,steps=2)
         pane(m,'x',1,(xx((lo+hi)*.5)+.017,0,(lo+hi)/2),2*(passage-w),hi-lo,.086,True,trim='ink',skew=rake)
-        m.panel('x',(xx(hi+.031)+.021,0,hi+.031),passage*2+.04,.067,.032,.085,'frame' if old else 'ink',skew=rake)
+        m.panel('x',(xx(hi+.031)+.021,0,hi+.031),passage*2+.04,.067,.032,.085,'cream' if old else 'ink',skew=rake)
         m.panel('x',(x+.021,0,1.129),passage*2,.056,.018,.132,'alloy',steps=2)
         if not m.lod:
             for zz in (1.271,1.971):
@@ -555,26 +598,48 @@ def nose(m,d):
         m.panel('x',(xx(3.326)+.017,0,3.354),.862,.3,.064,.204,'navy',.016)
         m.panel('x',(xx(3.326)+.12,0,3.354),.72,.223,.029,.024,'alloy')
         skin(m,'x',1,(xx(3.326)+.135,0,3.354),.679,.171,'ivory',.017)
+        if m.lod<2:
+            mark(m,'curtain',(xx(3.326)+.138,0,3.354),.648,.159)
+            m.panel('x',(xx(2.913)-.041,0,2.912),.511,.134,.021,.042,'ink')
+            mark(m,'chalk',(xx(2.913)-.017,0,2.912),.397,.11)
     elif flat:
         m.panel('x',(xx(3.346)+.033,0,3.328),2.55,.303,.147,.089,'ink',skew=rake,steps=8)
         m.panel('x',(xx(3.393)+.029,0,3.476),2.247,.155,.077,.084,'ink',skew=rake,steps=6)
         for s in [-1,1]:
-            m.panel('x',(xx(3.378)+.087,s*.908,3.378),.277,.183,.045,.033,'darkglass',skew=rake)
+            m.panel('x',(xx(3.378)+.087,s*.908,3.378),.2,.177,.045,.033,'darkglass',skew=rake)
+            m.panel('x',(xx(3.378)+.087,s*.597,3.378),.131,.242,.027,.033,'frame',skew=rake)
+        if m.lod<2:
+            mark(m,'rapid',(xx(3.378)+.092,0,3.378),1.001,.201,rake=rake)
+            m.panel('x',(xx(3.011)-.054,.941,3.011),.508,.154,.014,.05,'ink')
+            mark(m,'run',(xx(3.011)-.021,.941,3.011),.429,.129)
     else:
         for s in [-1,1]:
             m.panel('x',(xx(3.203)+.047,s*.789,3.203),.77,.24,.053,.063,'ink',skew=rake)
+        if m.lod<2:
+            mark(m,'rapid',(xx(3.203)+.083,-.789,3.203),.636,.123,rake=rake)
+            mark(m,'ledrun',(xx(3.203)+.083,.789,3.203),.462,.126,rake=rake)
+            mark(m,'unit',(xx(2.333)+.019,1.089,2.333),.18,.056,rake=rake)
         m.panel('x',(xx(3.305)+.047,0,3.305),.731,.242,.033,.071,'ink',skew=rake)
         for j in [-1,0,1]:
             m.panel('x',(xx(3.31)+.089,j*.214,3.31),.196,.134,.035,.015,'glass',skew=rake)
     if not m.lod:
         m.part='screen wipers'
         for s in [-1,1]:
-            ya=s*(.616 if not flat else .942)
-            yb=ya+s*(.285 if not flat else -.31)
-            za=lo+.011;zb=lo+.347
-            m.rod((xx(za)+.048,ya,za),(xx(zb)+.061,yb,zb),.012,'rubber',6)
-            m.rod((xx(za)+.068,yb-s*.154,za+.012),(xx(zb+.352)+.068,yb+s*.151,zb+.352),.013,'ink',6)
-            m.rod((xx(za),ya,za),(xx(za)+.075,ya,za),.037,'frame',8)
+            if flat:
+                ya=.223 if s<0 else .793;za=1.998;yb=ya-.396;zb=2.116
+                p,q=yb-.416, yb+.444;bot,top=2.143,2.093
+            elif old:
+                ya=s*.959;za=lo-.034;yb=s*1.026;zb=lo+.34
+                p,q=yb-.026*s,yb+.034*s;bot,top=lo+.022,hi-.026
+            else:
+                ya=s*.862;za=lo-.182;yb=s*.609;zb=lo+.146
+                p,q=s*.709,s*.461;bot,top=lo-.067,hi-.196
+            def point(v,t,dx):return (xx(t)+dx,v,t)
+            for off in [-.014,.014]:
+                m.rod(point(ya+off,za,.064),point(yb+off,zb,.073),.007,'rubber',6)
+            m.rod(point(p,bot,.061),point(q,top,.061),.012,'ink',6)
+            m.rod(point(ya,za,.007),point(ya,za,.083),.027,'frame',8)
+            m.rod(point(yb,zb,.061),point(yb,zb,.079),.021,'rubber',6)
     m.part='pilot'
     if old:
         m.box(x-.263,0,.573,.11,2.485,.239,'undercar')
@@ -598,15 +663,19 @@ def lamps(m,d,head):
     x=d['bx']-.057
     if d['old']:
         for s in [-1,1]:
-            skin(m,'x',1,(x+.072 if head else x+.055,s*(.931 if head else .935),1.929 if head else 1.461),
-                 .206 if head else .136,.206 if head else .136,'led' if head else 'red',.111,n=6)
+            skin(m,'x',1,(x+.072 if head else x+.055,s*(.931 if head else .935),1.98 if head else 1.461),
+                 .184 if head else .129,.184 if head else .129,'led' if head else 'red',.111,n=6)
     elif d['weld']:
         for s in [-1,1]:
-            skin(m,'x',1,(x+.079,s*.908,3.378),.192,.122,'led' if head else 'red',.036,skew=-.029)
+            if head:
+                for i in range(3):
+                    for j in range(3):
+                        skin(m,'x',1,(x+.083,s*.908+(i-1)*.046,3.378+(j-1)*.039),.036,.029,'led',.011,skew=-.029)
+            else:skin(m,'x',1,(x+.086,s*.597,3.378),.108,.207,'red',.016,skew=-.029)
     elif head:
         for j in [-1,0,1]:skin(m,'x',1,(x-.221*1.35+.101,j*.214,3.31),.169,.104,'led',.028,-.221)
     else:
-        for s in [-1,1]:skin(m,'x',1,(x+.029,s*.904,2.014),.239,.053,'red',.024,-.221)
+        for s in [-1,1]:skin(m,'x',1,(x+.005,s*.943,2.138),.239,.053,'red',.024,-.221)
 
 def generate(series):
     setup()

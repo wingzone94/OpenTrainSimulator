@@ -7,9 +7,14 @@
 #include "Factories/FbxImportUI.h"
 #include "Factories/FbxStaticMeshImportData.h"
 #include "Materials/MaterialExpressionFresnel.h"
+#include "Materials/MaterialExpressionCustom.h"
+#include "Materials/MaterialExpressionReflectionVectorWS.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
+#include "Materials/MaterialExpressionTwoSidedSign.h"
 #include "Materials/MaterialExpressionAdd.h"
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "StaticMeshResources.h"
+#include "Sound/SoundWave.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
@@ -68,6 +73,11 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 	UTexture2D* Tex = NewObject<UTexture2D>(Pkg, *AssetName, RF_Public | RF_Standalone);
 	Tex->Source.Init(Wrapper->GetWidth(), Wrapper->GetHeight(), 1, 1, TSF_BGRA8, RawBGRA.GetData());
 	Tex->MipGenSettings = TMGS_FromTextureGroup;
+    // One shared 2k colour atlas contains the instruments. Avoid blurry gauges at spawn.
+    if (AssetName == TEXT("T_OT_Fleet_BC")) {
+        Tex->NeverStream = true;
+        Tex->MipGenSettings = TMGS_Sharpen2;
+    }
 	if (bNormal) {
 		Tex->SRGB = false;
 		Tex->CompressionSettings = TC_Normalmap;
@@ -233,7 +243,7 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
         Power->A.Expression = Glow;
         Power->B.Expression = EmissiveStr;
         Mat->EmissiveColor.Expression = Power;
-        EmissiveStr->DefaultValue = 1.8f;
+        EmissiveStr->DefaultValue = 1.24f;
     }
 
 	Mat->PreEditChange(nullptr);
