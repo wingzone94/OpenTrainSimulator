@@ -10,6 +10,11 @@
 			"LoadingPhase": "PreDefault"
 		},
 		{
+			"Name": "OTBve",
+			"Type": "Runtime",
+			"LoadingPhase": "None"
+		},
+		{
 			"Name": "OTGame",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"

@@ -38,8 +38,11 @@ def _sample(pid, thermal, log):
     # Build tools may create nested process groups. Include descendants as well.
     procs = {}
     tracked = set()
-    for line in _read('ps', '-ax', '-o', 'pid=,ppid=,pgid=,%cpu=,rss=').splitlines():
-        child, parent, group, pct, kb = line.split()
+    workers = set()
+    for line in _read('ps', '-ax', '-o', 'pid=,ppid=,pgid=,%cpu=,rss=,comm=').splitlines():
+        child, parent, group, pct, kb, name = line.split(None, 5)
+        if Path(name).name == 'ShaderCompileWorker':
+            workers.add(int(child))
         procs[int(child)] = (int(parent), float(pct), int(kb))
         if int(group) == pid:
             tracked.add(int(child))
@@ -52,12 +55,15 @@ def _sample(pid, thermal, log):
     rss = sum(procs[child][2] for child in tracked)
     raw = re.search(r'"Device Utilization %"\s*=\s*(\d+)', _read('ioreg', '-r', '-c', 'IOAccelerator', '-l'))
     gpu = int(raw[1]) if raw else None
-    row = dict(time=time.time(), monotonic=time.monotonic(), pgid=pid, thermal=level,
+    swap = _read('sysctl', '-n', 'vm.swapusage').strip()
+    shaders = sorted(workers & tracked)
+    row = dict(shader_worker_pids=shaders, swap=swap, system_process_cpu_pct_one_core=round(
+               sum(x[1] for x in procs.values()), 1), time=time.time(), monotonic=time.monotonic(), pgid=pid, thermal=level,
                cpu_speed_limit=limit, memory_free_pct=free, pressure=pressure,
                group_cpu_pct_one_core=round(cpu, 1), group_rss_kib=rss,
                system_gpu_raw=gpu, system_gpu_pct=gpu if gpu is not None and gpu <= 100 else None)
     print(json.dumps(row), file=log, flush=True)
-    if level not in (0, 1) or pressure != 1 or free < 12 or limit < 50:
+    if len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12 or limit < 50:
         raise RuntimeError('Host load threshold reached: ' + str(row))
 
 
@@ -75,6 +81,7 @@ def guarded(cmd, env, directory, timeout):
                     raise TimeoutError('Wall time limit reached')
                 _sample(process.pid, thermal, log)
                 time.sleep(0.8)
+            (root/'exit.json').write_text(json.dumps(dict(code=process.returncode,time=time.time())))
             return process.returncode
         except BaseException as error:
             print(json.dumps({'stop': str(error)}), file=log, flush=True)
@@ -85,4 +92,5 @@ def guarded(cmd, env, directory, timeout):
                 except subprocess.TimeoutExpired:
                     os.killpg(process.pid, signal.SIGKILL)
                     process.wait(10)
+            (root/'exit.json').write_text(json.dumps(dict(code=process.poll(),time=time.time(),stop=str(error))))
             raise
