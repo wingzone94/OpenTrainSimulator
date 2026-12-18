@@ -3,438 +3,3288 @@
   "fixtureOnly": false,
   "fictionalMix": true,
   "nodes": [
-    {"id": "kurihama", "name": "久里浜", "kind": "station"},
-    {"id": "kinugasa", "name": "衣笠", "kind": "station"},
-    {"id": "yokosuka", "name": "横須賀", "kind": "station"},
-    {"id": "taura", "name": "田浦", "kind": "station"},
-    {"id": "higashi_zushi", "name": "東逗子", "kind": "station"},
-    {"id": "zushi", "name": "逗子", "kind": "junction"},
-    {"id": "kamakura", "name": "鎌倉", "kind": "station"},
-    {"id": "ofuna", "name": "大船", "kind": "junction"},
-    {"id": "yokohama", "name": "横浜", "kind": "junction"},
-    {"id": "shinagawa", "name": "品川", "kind": "junction"},
-    {"id": "tokyo", "name": "東京", "kind": "junction"},
-    {"id": "kinshicho", "name": "錦糸町", "kind": "station"},
-    {"id": "funabashi", "name": "船橋", "kind": "station"},
-    {"id": "tsudanuma", "name": "津田沼", "kind": "station"},
-    {"id": "chiba", "name": "千葉", "kind": "junction"},
-    {"id": "sakura", "name": "佐倉", "kind": "junction"},
-    {"id": "narita", "name": "成田", "kind": "junction"},
-    {"id": "narita_airport", "name": "成田空港", "kind": "station"},
-    {"id": "sawara", "name": "佐原", "kind": "station"},
-    {"id": "katori", "name": "香取", "kind": "junction"},
-    {"id": "kashima_jingu", "name": "鹿島神宮", "kind": "station"},
-    {"id": "soga", "name": "蘇我", "kind": "junction"},
-    {"id": "goi", "name": "五井", "kind": "station"},
-    {"id": "kisarazu", "name": "木更津", "kind": "station"},
-    {"id": "kimitsu", "name": "君津", "kind": "station"},
-    {"id": "hamakanaya", "name": "浜金谷", "kind": "station"},
-    {"id": "tateyama", "name": "館山", "kind": "station"},
-    {"id": "oami", "name": "大網", "kind": "station"},
-    {"id": "kazusa_ichinomiya", "name": "上総一ノ宮", "kind": "station"},
-    {"id": "ohara", "name": "大原", "kind": "station"},
-    {"id": "katsuura", "name": "勝浦", "kind": "station"}
+    {
+      "id": "kurihama",
+      "name": "久里浜",
+      "kind": "station"
+    },
+    {
+      "id": "kinugasa",
+      "name": "衣笠",
+      "kind": "station"
+    },
+    {
+      "id": "yokosuka",
+      "name": "横須賀",
+      "kind": "station"
+    },
+    {
+      "id": "taura",
+      "name": "田浦",
+      "kind": "station"
+    },
+    {
+      "id": "higashi_zushi",
+      "name": "東逗子",
+      "kind": "station"
+    },
+    {
+      "id": "zushi",
+      "name": "逗子",
+      "kind": "junction"
+    },
+    {
+      "id": "kamakura",
+      "name": "鎌倉",
+      "kind": "station"
+    },
+    {
+      "id": "ofuna",
+      "name": "大船",
+      "kind": "junction"
+    },
+    {
+      "id": "yokohama",
+      "name": "横浜",
+      "kind": "junction"
+    },
+    {
+      "id": "shinagawa",
+      "name": "品川",
+      "kind": "junction"
+    },
+    {
+      "id": "tokyo",
+      "name": "東京",
+      "kind": "junction"
+    },
+    {
+      "id": "kinshicho",
+      "name": "錦糸町",
+      "kind": "station"
+    },
+    {
+      "id": "funabashi",
+      "name": "船橋",
+      "kind": "station"
+    },
+    {
+      "id": "tsudanuma",
+      "name": "津田沼",
+      "kind": "station"
+    },
+    {
+      "id": "chiba",
+      "name": "千葉",
+      "kind": "junction"
+    },
+    {
+      "id": "sakura",
+      "name": "佐倉",
+      "kind": "junction"
+    },
+    {
+      "id": "narita",
+      "name": "成田",
+      "kind": "junction"
+    },
+    {
+      "id": "narita_airport",
+      "name": "成田空港",
+      "kind": "station"
+    },
+    {
+      "id": "sawara",
+      "name": "佐原",
+      "kind": "station"
+    },
+    {
+      "id": "katori",
+      "name": "香取",
+      "kind": "junction"
+    },
+    {
+      "id": "kashima_jingu",
+      "name": "鹿島神宮",
+      "kind": "station"
+    },
+    {
+      "id": "soga",
+      "name": "蘇我",
+      "kind": "junction"
+    },
+    {
+      "id": "goi",
+      "name": "五井",
+      "kind": "station"
+    },
+    {
+      "id": "kisarazu",
+      "name": "木更津",
+      "kind": "station"
+    },
+    {
+      "id": "kimitsu",
+      "name": "君津",
+      "kind": "station"
+    },
+    {
+      "id": "hamakanaya",
+      "name": "浜金谷",
+      "kind": "station"
+    },
+    {
+      "id": "tateyama",
+      "name": "館山",
+      "kind": "station"
+    },
+    {
+      "id": "oami",
+      "name": "大網",
+      "kind": "station"
+    },
+    {
+      "id": "kazusa_ichinomiya",
+      "name": "上総一ノ宮",
+      "kind": "station"
+    },
+    {
+      "id": "ohara",
+      "name": "大原",
+      "kind": "station"
+    },
+    {
+      "id": "katsuura",
+      "name": "勝浦",
+      "kind": "station"
+    }
   ],
   "tiles": [
-    {"id": "tile_e_01_000", "startM": 0, "endM": 500, "assetId": "slice_kurihama_station"},
-    {"id": "tile_e_01_001", "startM": 500, "endM": 1000, "assetId": "slice_track_01"},
-    {"id": "tile_e_01_002", "startM": 1000, "endM": 1500, "assetId": "slice_track_02"},
-    {"id": "tile_e_01_003", "startM": 1500, "endM": 2000, "assetId": "slice_curve_01"},
-    {"id": "tile_e_01_004", "startM": 2000, "endM": 2500, "assetId": "slice_track_03"},
-    {"id": "tile_e_01_005", "startM": 2500, "endM": 3000, "assetId": "slice_kinugasa_station"},
-    {"id": "tile_e_02_000", "startM": 0, "endM": 500, "assetId": "slice_track_04"},
-    {"id": "tile_e_02_001", "startM": 500, "endM": 1000, "assetId": "slice_tunnel_01"},
-    {"id": "tile_e_02_002", "startM": 1000, "endM": 1500, "assetId": "slice_tunnel_02"},
-    {"id": "tile_e_02_003", "startM": 1500, "endM": 2000, "assetId": "slice_curve_02"},
-    {"id": "tile_e_02_004", "startM": 2000, "endM": 2500, "assetId": "slice_yokosuka_station"},
-    {"id": "tile_e_03_000", "startM": 0, "endM": 500, "assetId": "slice_tunnel_03"},
-    {"id": "tile_e_03_001", "startM": 500, "endM": 1000, "assetId": "slice_track_05"},
-    {"id": "tile_e_03_002", "startM": 1000, "endM": 1500, "assetId": "slice_taura_station"},
-    {"id": "tile_e_04_000", "startM": 0, "endM": 500, "assetId": "slice_tunnel_04"},
-    {"id": "tile_e_04_001", "startM": 500, "endM": 1000, "assetId": "slice_track_06"},
-    {"id": "tile_e_04_002", "startM": 1000, "endM": 1500, "assetId": "slice_curve_03"},
-    {"id": "tile_e_04_003", "startM": 1500, "endM": 2000, "assetId": "slice_track_07"},
-    {"id": "tile_e_04_004", "startM": 2000, "endM": 2500, "assetId": "slice_track_08"},
-    {"id": "tile_e_04_005", "startM": 2500, "endM": 3000, "assetId": "slice_higashi_zushi_station"},
-    {"id": "tile_e_05_000", "startM": 0, "endM": 500, "assetId": "slice_track_09"},
-    {"id": "tile_e_05_001", "startM": 500, "endM": 1000, "assetId": "slice_curve_04"},
-    {"id": "tile_e_05_002", "startM": 1000, "endM": 1500, "assetId": "slice_track_10"},
-    {"id": "tile_e_05_003", "startM": 1500, "endM": 2000, "assetId": "slice_zushi_station"},
-    {"id": "tile_e_06_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_06_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_06_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_06_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_06_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_06_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_06_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_07_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_07_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_07_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_07_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_07_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_07_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_07_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_07_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_08_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_08_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_08_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_08_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_08_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_08_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_08_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_08_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_08_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_08_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_08_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_08_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_09_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_09_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_09_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_09_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_09_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_09_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_09_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_09_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_09_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_09_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_09_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_09_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_09_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_09_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_09_014", "startM": 7000, "endM": 7500},
-    {"id": "tile_e_09_015", "startM": 7500, "endM": 8000},
-    {"id": "tile_e_10_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_10_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_10_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_10_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_10_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_10_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_10_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_10_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_10_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_10_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_11_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_11_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_11_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_11_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_11_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_11_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_11_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_11_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_11_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_12_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_12_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_12_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_12_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_12_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_12_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_12_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_12_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_12_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_12_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_12_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_12_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_12_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_12_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_13_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_13_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_13_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_13_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_13_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_13_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_13_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_14_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_14_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_14_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_14_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_14_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_14_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_14_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_14_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_14_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_14_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_14_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_14_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_14_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_ap_1_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_ap_1_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_ap_1_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_ap_1_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_ap_1_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_ap_1_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_ap_1_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_ap_1_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_ap_1_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_ap_1_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_ap_1_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_ap_1_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_ap_1_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_ap_1_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_ap_2_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_ap_2_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_ap_2_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_ap_2_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_ap_2_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_ap_2_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_ap_2_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_ap_2_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_ap_2_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_ap_2_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_ap_2_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_ap_2_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_ap_3_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_ap_3_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_ap_3_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_ap_3_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_ap_3_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_ap_3_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_ap_3_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_ap_3_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_ap_3_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_ap_3_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_ap_3_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_ks_1_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_ks_1_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_ks_1_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_ks_1_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_ks_1_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_ks_1_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_ks_1_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_ks_1_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_ks_1_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_ks_1_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_ks_1_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_ks_1_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_ks_1_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_ks_1_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_ks_1_014", "startM": 7000, "endM": 7500},
-    {"id": "tile_e_ks_1_015", "startM": 7500, "endM": 8000},
-    {"id": "tile_e_ks_1_016", "startM": 8000, "endM": 8500},
-    {"id": "tile_e_ks_1_017", "startM": 8500, "endM": 9000},
-    {"id": "tile_e_ks_2_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_ks_2_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_ks_2_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_ks_2_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_ks_2_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_ks_2_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_ks_3_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_ks_3_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_ks_3_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_ks_3_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_ks_3_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_ks_3_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_ks_3_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_ks_3_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_ks_3_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_ks_3_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_ks_3_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_ks_3_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_ks_3_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_ks_3_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_bs_0_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_bs_0_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_bs_0_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_bs_0_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_bs_0_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_bs_0_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_bs_0_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_uc_1_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_uc_1_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_uc_1_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_uc_1_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_uc_1_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_uc_1_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_uc_1_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_uc_1_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_uc_1_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_uc_1_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_uc_2_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_uc_2_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_uc_2_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_uc_2_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_uc_2_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_uc_2_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_uc_2_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_uc_2_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_uc_2_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_uc_2_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_uc_2_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_uc_2_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_uc_2_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_uc_2_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_uc_2_014", "startM": 7000, "endM": 7500},
-    {"id": "tile_e_uc_2_015", "startM": 7500, "endM": 8000},
-    {"id": "tile_e_uc_3_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_uc_3_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_uc_3_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_uc_3_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_uc_3_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_uc_3_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_uc_3_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_uc_3_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_uc_3_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_uc_4_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_uc_4_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_uc_4_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_uc_4_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_uc_4_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_uc_4_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_uc_4_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_uc_4_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_uc_4_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_uc_4_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_uc_4_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_uc_4_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_uc_4_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_uc_4_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_uc_4_014", "startM": 7000, "endM": 7500},
-    {"id": "tile_e_uc_4_015", "startM": 7500, "endM": 8000},
-    {"id": "tile_e_uc_4_016", "startM": 8000, "endM": 8500},
-    {"id": "tile_e_uc_4_017", "startM": 8500, "endM": 9000},
-    {"id": "tile_e_uc_5_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_uc_5_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_uc_5_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_uc_5_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_uc_5_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_uc_5_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_uc_5_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_uc_5_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_uc_5_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_uc_5_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_uc_5_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_uc_5_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_uc_5_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_uc_5_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_uc_5_014", "startM": 7000, "endM": 7500},
-    {"id": "tile_e_uc_5_015", "startM": 7500, "endM": 8000},
-    {"id": "tile_e_uc_5_016", "startM": 8000, "endM": 8500},
-    {"id": "tile_e_st_1_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_st_1_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_st_1_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_st_1_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_st_1_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_st_1_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_st_1_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_st_1_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_st_1_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_st_1_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_st_1_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_st_1_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_st_1_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_st_1_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_st_1_014", "startM": 7000, "endM": 7500},
-    {"id": "tile_e_st_2_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_st_2_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_st_2_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_st_2_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_st_2_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_st_2_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_st_2_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_st_2_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_st_2_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_st_2_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_st_2_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_st_2_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_st_2_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_st_2_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_st_2_014", "startM": 7000, "endM": 7500},
-    {"id": "tile_e_st_2_015", "startM": 7500, "endM": 8000},
-    {"id": "tile_e_st_3_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_st_3_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_st_3_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_st_3_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_st_3_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_st_3_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_st_3_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_st_3_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_st_3_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_st_3_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_st_3_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_st_3_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_st_3_012", "startM": 6000, "endM": 6500},
-    {"id": "tile_e_st_3_013", "startM": 6500, "endM": 7000},
-    {"id": "tile_e_st_4_000", "startM": 0, "endM": 500},
-    {"id": "tile_e_st_4_001", "startM": 500, "endM": 1000},
-    {"id": "tile_e_st_4_002", "startM": 1000, "endM": 1500},
-    {"id": "tile_e_st_4_003", "startM": 1500, "endM": 2000},
-    {"id": "tile_e_st_4_004", "startM": 2000, "endM": 2500},
-    {"id": "tile_e_st_4_005", "startM": 2500, "endM": 3000},
-    {"id": "tile_e_st_4_006", "startM": 3000, "endM": 3500},
-    {"id": "tile_e_st_4_007", "startM": 3500, "endM": 4000},
-    {"id": "tile_e_st_4_008", "startM": 4000, "endM": 4500},
-    {"id": "tile_e_st_4_009", "startM": 4500, "endM": 5000},
-    {"id": "tile_e_st_4_010", "startM": 5000, "endM": 5500},
-    {"id": "tile_e_st_4_011", "startM": 5500, "endM": 6000},
-    {"id": "tile_e_st_4_012", "startM": 6000, "endM": 6500}
+    {
+      "id": "tile_e_01_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "slice_kurihama_station"
+    },
+    {
+      "id": "tile_e_01_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "slice_track_01"
+    },
+    {
+      "id": "tile_e_01_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "slice_track_02"
+    },
+    {
+      "id": "tile_e_01_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "slice_curve_01"
+    },
+    {
+      "id": "tile_e_01_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "slice_track_03"
+    },
+    {
+      "id": "tile_e_01_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "slice_kinugasa_station"
+    },
+    {
+      "id": "tile_e_02_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "slice_track_04"
+    },
+    {
+      "id": "tile_e_02_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "slice_tunnel_01"
+    },
+    {
+      "id": "tile_e_02_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "slice_tunnel_02"
+    },
+    {
+      "id": "tile_e_02_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "slice_curve_02"
+    },
+    {
+      "id": "tile_e_02_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "slice_yokosuka_station"
+    },
+    {
+      "id": "tile_e_03_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "slice_tunnel_03"
+    },
+    {
+      "id": "tile_e_03_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "slice_track_05"
+    },
+    {
+      "id": "tile_e_03_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "slice_taura_station"
+    },
+    {
+      "id": "tile_e_04_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "slice_tunnel_04"
+    },
+    {
+      "id": "tile_e_04_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "slice_track_06"
+    },
+    {
+      "id": "tile_e_04_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "slice_curve_03"
+    },
+    {
+      "id": "tile_e_04_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "slice_track_07"
+    },
+    {
+      "id": "tile_e_04_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "slice_track_08"
+    },
+    {
+      "id": "tile_e_04_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "slice_higashi_zushi_station"
+    },
+    {
+      "id": "tile_e_05_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "slice_track_09"
+    },
+    {
+      "id": "tile_e_05_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "slice_curve_04"
+    },
+    {
+      "id": "tile_e_05_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "slice_track_10"
+    },
+    {
+      "id": "tile_e_05_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "slice_zushi_station"
+    },
+    {
+      "id": "tile_e_06_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_kamakura_valley_00"
+    },
+    {
+      "id": "tile_e_06_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_kamakura_valley_01"
+    },
+    {
+      "id": "tile_e_06_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_kamakura_valley_02"
+    },
+    {
+      "id": "tile_e_06_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_kamakura_valley_03"
+    },
+    {
+      "id": "tile_e_06_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_kamakura_valley_04"
+    },
+    {
+      "id": "tile_e_06_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_kamakura_valley_05"
+    },
+    {
+      "id": "tile_e_06_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_kamakura_valley_kamakura_station"
+    },
+    {
+      "id": "tile_e_07_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_ofuna_suburb_00"
+    },
+    {
+      "id": "tile_e_07_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_ofuna_suburb_01"
+    },
+    {
+      "id": "tile_e_07_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_ofuna_suburb_02"
+    },
+    {
+      "id": "tile_e_07_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_ofuna_suburb_03"
+    },
+    {
+      "id": "tile_e_07_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_ofuna_suburb_04"
+    },
+    {
+      "id": "tile_e_07_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_ofuna_suburb_05"
+    },
+    {
+      "id": "tile_e_07_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_ofuna_suburb_06"
+    },
+    {
+      "id": "tile_e_07_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_ofuna_suburb_ofuna_station"
+    },
+    {
+      "id": "tile_e_08_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_yokohama_approach_00"
+    },
+    {
+      "id": "tile_e_08_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_yokohama_approach_01"
+    },
+    {
+      "id": "tile_e_08_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_yokohama_approach_02"
+    },
+    {
+      "id": "tile_e_08_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_yokohama_approach_03"
+    },
+    {
+      "id": "tile_e_08_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_yokohama_approach_04"
+    },
+    {
+      "id": "tile_e_08_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_yokohama_approach_05"
+    },
+    {
+      "id": "tile_e_08_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_yokohama_approach_06"
+    },
+    {
+      "id": "tile_e_08_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_yokohama_approach_07"
+    },
+    {
+      "id": "tile_e_08_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_yokohama_approach_08"
+    },
+    {
+      "id": "tile_e_08_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_yokohama_approach_09"
+    },
+    {
+      "id": "tile_e_08_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_yokohama_approach_10"
+    },
+    {
+      "id": "tile_e_08_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_yokohama_approach_yokohama_station"
+    },
+    {
+      "id": "tile_e_09_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_yokohama_urban_00"
+    },
+    {
+      "id": "tile_e_09_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_yokohama_urban_01"
+    },
+    {
+      "id": "tile_e_09_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_yokohama_urban_02"
+    },
+    {
+      "id": "tile_e_09_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_yokohama_urban_03"
+    },
+    {
+      "id": "tile_e_09_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_yokohama_urban_04"
+    },
+    {
+      "id": "tile_e_09_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_yokohama_urban_05"
+    },
+    {
+      "id": "tile_e_09_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_yokohama_urban_06"
+    },
+    {
+      "id": "tile_e_09_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_yokohama_urban_07"
+    },
+    {
+      "id": "tile_e_09_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_yokohama_urban_08"
+    },
+    {
+      "id": "tile_e_09_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_yokohama_urban_09"
+    },
+    {
+      "id": "tile_e_09_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_yokohama_urban_10"
+    },
+    {
+      "id": "tile_e_09_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_yokohama_urban_11"
+    },
+    {
+      "id": "tile_e_09_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_yokohama_urban_12"
+    },
+    {
+      "id": "tile_e_09_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_yokohama_urban_13"
+    },
+    {
+      "id": "tile_e_09_014",
+      "startM": 7000,
+      "endM": 7500,
+      "assetId": "zone_yokohama_urban_14"
+    },
+    {
+      "id": "tile_e_09_015",
+      "startM": 7500,
+      "endM": 8000,
+      "assetId": "zone_yokohama_urban_shinagawa_station"
+    },
+    {
+      "id": "tile_e_10_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_tokyo_urban_tunnel_00"
+    },
+    {
+      "id": "tile_e_10_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_tokyo_urban_tunnel_01"
+    },
+    {
+      "id": "tile_e_10_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_tokyo_urban_tunnel_02"
+    },
+    {
+      "id": "tile_e_10_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_tokyo_urban_tunnel_03"
+    },
+    {
+      "id": "tile_e_10_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_tokyo_urban_tunnel_04"
+    },
+    {
+      "id": "tile_e_10_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_tokyo_urban_tunnel_05"
+    },
+    {
+      "id": "tile_e_10_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_tokyo_urban_tunnel_06"
+    },
+    {
+      "id": "tile_e_10_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_tokyo_urban_tunnel_tunnel_07"
+    },
+    {
+      "id": "tile_e_10_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_tokyo_urban_tunnel_tunnel_08"
+    },
+    {
+      "id": "tile_e_10_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_tokyo_urban_tunnel_tokyo_station"
+    },
+    {
+      "id": "tile_e_11_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_tokyo_sobu_tunnel_tunnel_00"
+    },
+    {
+      "id": "tile_e_11_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_tokyo_sobu_tunnel_tunnel_01"
+    },
+    {
+      "id": "tile_e_11_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_tokyo_sobu_tunnel_tunnel_02"
+    },
+    {
+      "id": "tile_e_11_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_tokyo_sobu_tunnel_03"
+    },
+    {
+      "id": "tile_e_11_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_tokyo_sobu_tunnel_04"
+    },
+    {
+      "id": "tile_e_11_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_tokyo_sobu_tunnel_05"
+    },
+    {
+      "id": "tile_e_11_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_tokyo_sobu_tunnel_tunnel_06"
+    },
+    {
+      "id": "tile_e_11_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_tokyo_sobu_tunnel_tunnel_07"
+    },
+    {
+      "id": "tile_e_11_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_tokyo_sobu_tunnel_kinshicho_station"
+    },
+    {
+      "id": "tile_e_12_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_funabashi_urban_00"
+    },
+    {
+      "id": "tile_e_12_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_funabashi_urban_01"
+    },
+    {
+      "id": "tile_e_12_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_funabashi_urban_02"
+    },
+    {
+      "id": "tile_e_12_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_funabashi_urban_03"
+    },
+    {
+      "id": "tile_e_12_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_funabashi_urban_04"
+    },
+    {
+      "id": "tile_e_12_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_funabashi_urban_05"
+    },
+    {
+      "id": "tile_e_12_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_funabashi_urban_06"
+    },
+    {
+      "id": "tile_e_12_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_funabashi_urban_07"
+    },
+    {
+      "id": "tile_e_12_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_funabashi_urban_08"
+    },
+    {
+      "id": "tile_e_12_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_funabashi_urban_09"
+    },
+    {
+      "id": "tile_e_12_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_funabashi_urban_10"
+    },
+    {
+      "id": "tile_e_12_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_funabashi_urban_11"
+    },
+    {
+      "id": "tile_e_12_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_funabashi_urban_12"
+    },
+    {
+      "id": "tile_e_12_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_funabashi_urban_funabashi_station"
+    },
+    {
+      "id": "tile_e_13_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_tsudanuma_suburb_00"
+    },
+    {
+      "id": "tile_e_13_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_tsudanuma_suburb_01"
+    },
+    {
+      "id": "tile_e_13_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_tsudanuma_suburb_02"
+    },
+    {
+      "id": "tile_e_13_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_tsudanuma_suburb_03"
+    },
+    {
+      "id": "tile_e_13_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_tsudanuma_suburb_04"
+    },
+    {
+      "id": "tile_e_13_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_tsudanuma_suburb_05"
+    },
+    {
+      "id": "tile_e_13_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_tsudanuma_suburb_tsudanuma_station"
+    },
+    {
+      "id": "tile_e_14_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_chiba_suburb_00"
+    },
+    {
+      "id": "tile_e_14_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_chiba_suburb_01"
+    },
+    {
+      "id": "tile_e_14_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_chiba_suburb_02"
+    },
+    {
+      "id": "tile_e_14_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_chiba_suburb_03"
+    },
+    {
+      "id": "tile_e_14_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_chiba_suburb_04"
+    },
+    {
+      "id": "tile_e_14_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_chiba_suburb_05"
+    },
+    {
+      "id": "tile_e_14_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_chiba_suburb_06"
+    },
+    {
+      "id": "tile_e_14_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_chiba_suburb_07"
+    },
+    {
+      "id": "tile_e_14_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_chiba_suburb_08"
+    },
+    {
+      "id": "tile_e_14_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_chiba_suburb_09"
+    },
+    {
+      "id": "tile_e_14_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_chiba_suburb_10"
+    },
+    {
+      "id": "tile_e_14_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_chiba_suburb_11"
+    },
+    {
+      "id": "tile_e_14_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_chiba_suburb_chiba_station"
+    },
+    {
+      "id": "tile_e_ap_1_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_sakura_hills_00"
+    },
+    {
+      "id": "tile_e_ap_1_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_sakura_hills_01"
+    },
+    {
+      "id": "tile_e_ap_1_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_sakura_hills_02"
+    },
+    {
+      "id": "tile_e_ap_1_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_sakura_hills_03"
+    },
+    {
+      "id": "tile_e_ap_1_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_sakura_hills_04"
+    },
+    {
+      "id": "tile_e_ap_1_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_sakura_hills_05"
+    },
+    {
+      "id": "tile_e_ap_1_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_sakura_hills_06"
+    },
+    {
+      "id": "tile_e_ap_1_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_sakura_hills_07"
+    },
+    {
+      "id": "tile_e_ap_1_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_sakura_hills_08"
+    },
+    {
+      "id": "tile_e_ap_1_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_sakura_hills_09"
+    },
+    {
+      "id": "tile_e_ap_1_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_sakura_hills_10"
+    },
+    {
+      "id": "tile_e_ap_1_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_sakura_hills_11"
+    },
+    {
+      "id": "tile_e_ap_1_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_sakura_hills_12"
+    },
+    {
+      "id": "tile_e_ap_1_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_sakura_hills_sakura_station"
+    },
+    {
+      "id": "tile_e_ap_2_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_narita_rural_00"
+    },
+    {
+      "id": "tile_e_ap_2_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_narita_rural_01"
+    },
+    {
+      "id": "tile_e_ap_2_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_narita_rural_02"
+    },
+    {
+      "id": "tile_e_ap_2_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_narita_rural_03"
+    },
+    {
+      "id": "tile_e_ap_2_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_narita_rural_04"
+    },
+    {
+      "id": "tile_e_ap_2_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_narita_rural_05"
+    },
+    {
+      "id": "tile_e_ap_2_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_narita_rural_06"
+    },
+    {
+      "id": "tile_e_ap_2_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_narita_rural_07"
+    },
+    {
+      "id": "tile_e_ap_2_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_narita_rural_08"
+    },
+    {
+      "id": "tile_e_ap_2_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_narita_rural_09"
+    },
+    {
+      "id": "tile_e_ap_2_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_narita_rural_10"
+    },
+    {
+      "id": "tile_e_ap_2_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_narita_rural_narita_station"
+    },
+    {
+      "id": "tile_e_ap_3_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_airport_tunnel_00"
+    },
+    {
+      "id": "tile_e_ap_3_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_airport_tunnel_01"
+    },
+    {
+      "id": "tile_e_ap_3_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_airport_tunnel_02"
+    },
+    {
+      "id": "tile_e_ap_3_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_airport_tunnel_03"
+    },
+    {
+      "id": "tile_e_ap_3_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_airport_tunnel_04"
+    },
+    {
+      "id": "tile_e_ap_3_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_airport_tunnel_05"
+    },
+    {
+      "id": "tile_e_ap_3_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_airport_tunnel_06"
+    },
+    {
+      "id": "tile_e_ap_3_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_airport_tunnel_tunnel_07"
+    },
+    {
+      "id": "tile_e_ap_3_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_airport_tunnel_tunnel_08"
+    },
+    {
+      "id": "tile_e_ap_3_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_airport_tunnel_tunnel_09"
+    },
+    {
+      "id": "tile_e_ap_3_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_airport_tunnel_narita_airport_station"
+    },
+    {
+      "id": "tile_e_ks_1_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_kashima_rural_00"
+    },
+    {
+      "id": "tile_e_ks_1_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_kashima_rural_01"
+    },
+    {
+      "id": "tile_e_ks_1_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_kashima_rural_02"
+    },
+    {
+      "id": "tile_e_ks_1_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_kashima_rural_03"
+    },
+    {
+      "id": "tile_e_ks_1_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_kashima_rural_04"
+    },
+    {
+      "id": "tile_e_ks_1_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_kashima_rural_05"
+    },
+    {
+      "id": "tile_e_ks_1_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_kashima_rural_06"
+    },
+    {
+      "id": "tile_e_ks_1_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_kashima_rural_07"
+    },
+    {
+      "id": "tile_e_ks_1_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_kashima_rural_08"
+    },
+    {
+      "id": "tile_e_ks_1_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_kashima_rural_09"
+    },
+    {
+      "id": "tile_e_ks_1_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_kashima_rural_10"
+    },
+    {
+      "id": "tile_e_ks_1_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_kashima_rural_11"
+    },
+    {
+      "id": "tile_e_ks_1_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_kashima_rural_12"
+    },
+    {
+      "id": "tile_e_ks_1_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_kashima_rural_13"
+    },
+    {
+      "id": "tile_e_ks_1_014",
+      "startM": 7000,
+      "endM": 7500,
+      "assetId": "zone_kashima_rural_14"
+    },
+    {
+      "id": "tile_e_ks_1_015",
+      "startM": 7500,
+      "endM": 8000,
+      "assetId": "zone_kashima_rural_15"
+    },
+    {
+      "id": "tile_e_ks_1_016",
+      "startM": 8000,
+      "endM": 8500,
+      "assetId": "zone_kashima_rural_16"
+    },
+    {
+      "id": "tile_e_ks_1_017",
+      "startM": 8500,
+      "endM": 9000,
+      "assetId": "zone_kashima_rural_sawara_station"
+    },
+    {
+      "id": "tile_e_ks_2_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_katori_river_00"
+    },
+    {
+      "id": "tile_e_ks_2_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_katori_river_01"
+    },
+    {
+      "id": "tile_e_ks_2_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_katori_river_02"
+    },
+    {
+      "id": "tile_e_ks_2_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_katori_river_03"
+    },
+    {
+      "id": "tile_e_ks_2_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_katori_river_04"
+    },
+    {
+      "id": "tile_e_ks_2_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_katori_river_katori_station"
+    },
+    {
+      "id": "tile_e_ks_3_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_kashima_coast_00"
+    },
+    {
+      "id": "tile_e_ks_3_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_kashima_coast_01"
+    },
+    {
+      "id": "tile_e_ks_3_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_kashima_coast_02"
+    },
+    {
+      "id": "tile_e_ks_3_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_kashima_coast_03"
+    },
+    {
+      "id": "tile_e_ks_3_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_kashima_coast_04"
+    },
+    {
+      "id": "tile_e_ks_3_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_kashima_coast_05"
+    },
+    {
+      "id": "tile_e_ks_3_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_kashima_coast_06"
+    },
+    {
+      "id": "tile_e_ks_3_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_kashima_coast_07"
+    },
+    {
+      "id": "tile_e_ks_3_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_kashima_coast_08"
+    },
+    {
+      "id": "tile_e_ks_3_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_kashima_coast_09"
+    },
+    {
+      "id": "tile_e_ks_3_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_kashima_coast_10"
+    },
+    {
+      "id": "tile_e_ks_3_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_kashima_coast_11"
+    },
+    {
+      "id": "tile_e_ks_3_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_kashima_coast_12"
+    },
+    {
+      "id": "tile_e_ks_3_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_kashima_coast_kashima_jingu_station"
+    },
+    {
+      "id": "tile_e_bs_0_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_soga_industrial_00"
+    },
+    {
+      "id": "tile_e_bs_0_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_soga_industrial_01"
+    },
+    {
+      "id": "tile_e_bs_0_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_soga_industrial_02"
+    },
+    {
+      "id": "tile_e_bs_0_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_soga_industrial_03"
+    },
+    {
+      "id": "tile_e_bs_0_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_soga_industrial_04"
+    },
+    {
+      "id": "tile_e_bs_0_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_soga_industrial_05"
+    },
+    {
+      "id": "tile_e_bs_0_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_soga_industrial_soga_station"
+    },
+    {
+      "id": "tile_e_uc_1_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_uchibo_suburb_00"
+    },
+    {
+      "id": "tile_e_uc_1_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_uchibo_suburb_01"
+    },
+    {
+      "id": "tile_e_uc_1_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_uchibo_suburb_02"
+    },
+    {
+      "id": "tile_e_uc_1_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_uchibo_suburb_03"
+    },
+    {
+      "id": "tile_e_uc_1_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_uchibo_suburb_04"
+    },
+    {
+      "id": "tile_e_uc_1_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_uchibo_suburb_05"
+    },
+    {
+      "id": "tile_e_uc_1_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_uchibo_suburb_06"
+    },
+    {
+      "id": "tile_e_uc_1_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_uchibo_suburb_07"
+    },
+    {
+      "id": "tile_e_uc_1_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_uchibo_suburb_08"
+    },
+    {
+      "id": "tile_e_uc_1_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_uchibo_suburb_goi_station"
+    },
+    {
+      "id": "tile_e_uc_2_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_kisarazu_coast_00"
+    },
+    {
+      "id": "tile_e_uc_2_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_kisarazu_coast_01"
+    },
+    {
+      "id": "tile_e_uc_2_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_kisarazu_coast_02"
+    },
+    {
+      "id": "tile_e_uc_2_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_kisarazu_coast_03"
+    },
+    {
+      "id": "tile_e_uc_2_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_kisarazu_coast_04"
+    },
+    {
+      "id": "tile_e_uc_2_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_kisarazu_coast_05"
+    },
+    {
+      "id": "tile_e_uc_2_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_kisarazu_coast_06"
+    },
+    {
+      "id": "tile_e_uc_2_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_kisarazu_coast_07"
+    },
+    {
+      "id": "tile_e_uc_2_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_kisarazu_coast_08"
+    },
+    {
+      "id": "tile_e_uc_2_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_kisarazu_coast_09"
+    },
+    {
+      "id": "tile_e_uc_2_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_kisarazu_coast_10"
+    },
+    {
+      "id": "tile_e_uc_2_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_kisarazu_coast_11"
+    },
+    {
+      "id": "tile_e_uc_2_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_kisarazu_coast_12"
+    },
+    {
+      "id": "tile_e_uc_2_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_kisarazu_coast_13"
+    },
+    {
+      "id": "tile_e_uc_2_014",
+      "startM": 7000,
+      "endM": 7500,
+      "assetId": "zone_kisarazu_coast_14"
+    },
+    {
+      "id": "tile_e_uc_2_015",
+      "startM": 7500,
+      "endM": 8000,
+      "assetId": "zone_kisarazu_coast_kisarazu_station"
+    },
+    {
+      "id": "tile_e_uc_3_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_kimitsu_suburb_00"
+    },
+    {
+      "id": "tile_e_uc_3_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_kimitsu_suburb_01"
+    },
+    {
+      "id": "tile_e_uc_3_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_kimitsu_suburb_02"
+    },
+    {
+      "id": "tile_e_uc_3_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_kimitsu_suburb_03"
+    },
+    {
+      "id": "tile_e_uc_3_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_kimitsu_suburb_04"
+    },
+    {
+      "id": "tile_e_uc_3_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_kimitsu_suburb_05"
+    },
+    {
+      "id": "tile_e_uc_3_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_kimitsu_suburb_06"
+    },
+    {
+      "id": "tile_e_uc_3_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_kimitsu_suburb_07"
+    },
+    {
+      "id": "tile_e_uc_3_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_kimitsu_suburb_kimitsu_station"
+    },
+    {
+      "id": "tile_e_uc_4_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_uchibo_hills_00"
+    },
+    {
+      "id": "tile_e_uc_4_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_uchibo_hills_01"
+    },
+    {
+      "id": "tile_e_uc_4_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_uchibo_hills_02"
+    },
+    {
+      "id": "tile_e_uc_4_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_uchibo_hills_03"
+    },
+    {
+      "id": "tile_e_uc_4_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_uchibo_hills_04"
+    },
+    {
+      "id": "tile_e_uc_4_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_uchibo_hills_05"
+    },
+    {
+      "id": "tile_e_uc_4_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_uchibo_hills_06"
+    },
+    {
+      "id": "tile_e_uc_4_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_uchibo_hills_07"
+    },
+    {
+      "id": "tile_e_uc_4_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_uchibo_hills_08"
+    },
+    {
+      "id": "tile_e_uc_4_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_uchibo_hills_09"
+    },
+    {
+      "id": "tile_e_uc_4_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_uchibo_hills_10"
+    },
+    {
+      "id": "tile_e_uc_4_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_uchibo_hills_11"
+    },
+    {
+      "id": "tile_e_uc_4_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_uchibo_hills_12"
+    },
+    {
+      "id": "tile_e_uc_4_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_uchibo_hills_13"
+    },
+    {
+      "id": "tile_e_uc_4_014",
+      "startM": 7000,
+      "endM": 7500,
+      "assetId": "zone_uchibo_hills_14"
+    },
+    {
+      "id": "tile_e_uc_4_015",
+      "startM": 7500,
+      "endM": 8000,
+      "assetId": "zone_uchibo_hills_15"
+    },
+    {
+      "id": "tile_e_uc_4_016",
+      "startM": 8000,
+      "endM": 8500,
+      "assetId": "zone_uchibo_hills_16"
+    },
+    {
+      "id": "tile_e_uc_4_017",
+      "startM": 8500,
+      "endM": 9000,
+      "assetId": "zone_uchibo_hills_hamakanaya_station"
+    },
+    {
+      "id": "tile_e_uc_5_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_tateyama_coast_00"
+    },
+    {
+      "id": "tile_e_uc_5_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_tateyama_coast_01"
+    },
+    {
+      "id": "tile_e_uc_5_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_tateyama_coast_02"
+    },
+    {
+      "id": "tile_e_uc_5_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_tateyama_coast_03"
+    },
+    {
+      "id": "tile_e_uc_5_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_tateyama_coast_04"
+    },
+    {
+      "id": "tile_e_uc_5_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_tateyama_coast_05"
+    },
+    {
+      "id": "tile_e_uc_5_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_tateyama_coast_06"
+    },
+    {
+      "id": "tile_e_uc_5_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_tateyama_coast_07"
+    },
+    {
+      "id": "tile_e_uc_5_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_tateyama_coast_08"
+    },
+    {
+      "id": "tile_e_uc_5_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_tateyama_coast_09"
+    },
+    {
+      "id": "tile_e_uc_5_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_tateyama_coast_10"
+    },
+    {
+      "id": "tile_e_uc_5_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_tateyama_coast_11"
+    },
+    {
+      "id": "tile_e_uc_5_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_tateyama_coast_12"
+    },
+    {
+      "id": "tile_e_uc_5_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_tateyama_coast_13"
+    },
+    {
+      "id": "tile_e_uc_5_014",
+      "startM": 7000,
+      "endM": 7500,
+      "assetId": "zone_tateyama_coast_14"
+    },
+    {
+      "id": "tile_e_uc_5_015",
+      "startM": 7500,
+      "endM": 8000,
+      "assetId": "zone_tateyama_coast_15"
+    },
+    {
+      "id": "tile_e_uc_5_016",
+      "startM": 8000,
+      "endM": 8500,
+      "assetId": "zone_tateyama_coast_tateyama_station"
+    },
+    {
+      "id": "tile_e_st_1_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_sotobo_suburb_00"
+    },
+    {
+      "id": "tile_e_st_1_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_sotobo_suburb_01"
+    },
+    {
+      "id": "tile_e_st_1_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_sotobo_suburb_02"
+    },
+    {
+      "id": "tile_e_st_1_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_sotobo_suburb_03"
+    },
+    {
+      "id": "tile_e_st_1_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_sotobo_suburb_04"
+    },
+    {
+      "id": "tile_e_st_1_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_sotobo_suburb_05"
+    },
+    {
+      "id": "tile_e_st_1_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_sotobo_suburb_06"
+    },
+    {
+      "id": "tile_e_st_1_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_sotobo_suburb_07"
+    },
+    {
+      "id": "tile_e_st_1_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_sotobo_suburb_08"
+    },
+    {
+      "id": "tile_e_st_1_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_sotobo_suburb_09"
+    },
+    {
+      "id": "tile_e_st_1_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_sotobo_suburb_10"
+    },
+    {
+      "id": "tile_e_st_1_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_sotobo_suburb_11"
+    },
+    {
+      "id": "tile_e_st_1_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_sotobo_suburb_12"
+    },
+    {
+      "id": "tile_e_st_1_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_sotobo_suburb_13"
+    },
+    {
+      "id": "tile_e_st_1_014",
+      "startM": 7000,
+      "endM": 7500,
+      "assetId": "zone_sotobo_suburb_oami_station"
+    },
+    {
+      "id": "tile_e_st_2_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_sotobo_rural_00"
+    },
+    {
+      "id": "tile_e_st_2_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_sotobo_rural_01"
+    },
+    {
+      "id": "tile_e_st_2_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_sotobo_rural_02"
+    },
+    {
+      "id": "tile_e_st_2_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_sotobo_rural_03"
+    },
+    {
+      "id": "tile_e_st_2_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_sotobo_rural_04"
+    },
+    {
+      "id": "tile_e_st_2_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_sotobo_rural_05"
+    },
+    {
+      "id": "tile_e_st_2_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_sotobo_rural_06"
+    },
+    {
+      "id": "tile_e_st_2_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_sotobo_rural_07"
+    },
+    {
+      "id": "tile_e_st_2_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_sotobo_rural_08"
+    },
+    {
+      "id": "tile_e_st_2_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_sotobo_rural_09"
+    },
+    {
+      "id": "tile_e_st_2_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_sotobo_rural_10"
+    },
+    {
+      "id": "tile_e_st_2_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_sotobo_rural_11"
+    },
+    {
+      "id": "tile_e_st_2_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_sotobo_rural_12"
+    },
+    {
+      "id": "tile_e_st_2_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_sotobo_rural_13"
+    },
+    {
+      "id": "tile_e_st_2_014",
+      "startM": 7000,
+      "endM": 7500,
+      "assetId": "zone_sotobo_rural_14"
+    },
+    {
+      "id": "tile_e_st_2_015",
+      "startM": 7500,
+      "endM": 8000,
+      "assetId": "zone_sotobo_rural_kazusa_ichinomiya_station"
+    },
+    {
+      "id": "tile_e_st_3_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_ohara_hills_00"
+    },
+    {
+      "id": "tile_e_st_3_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_ohara_hills_01"
+    },
+    {
+      "id": "tile_e_st_3_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_ohara_hills_02"
+    },
+    {
+      "id": "tile_e_st_3_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_ohara_hills_03"
+    },
+    {
+      "id": "tile_e_st_3_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_ohara_hills_04"
+    },
+    {
+      "id": "tile_e_st_3_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_ohara_hills_05"
+    },
+    {
+      "id": "tile_e_st_3_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_ohara_hills_06"
+    },
+    {
+      "id": "tile_e_st_3_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_ohara_hills_07"
+    },
+    {
+      "id": "tile_e_st_3_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_ohara_hills_08"
+    },
+    {
+      "id": "tile_e_st_3_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_ohara_hills_09"
+    },
+    {
+      "id": "tile_e_st_3_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_ohara_hills_10"
+    },
+    {
+      "id": "tile_e_st_3_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_ohara_hills_11"
+    },
+    {
+      "id": "tile_e_st_3_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_ohara_hills_12"
+    },
+    {
+      "id": "tile_e_st_3_013",
+      "startM": 6500,
+      "endM": 7000,
+      "assetId": "zone_ohara_hills_ohara_station"
+    },
+    {
+      "id": "tile_e_st_4_000",
+      "startM": 0,
+      "endM": 500,
+      "assetId": "zone_katsuura_coast_00"
+    },
+    {
+      "id": "tile_e_st_4_001",
+      "startM": 500,
+      "endM": 1000,
+      "assetId": "zone_katsuura_coast_01"
+    },
+    {
+      "id": "tile_e_st_4_002",
+      "startM": 1000,
+      "endM": 1500,
+      "assetId": "zone_katsuura_coast_02"
+    },
+    {
+      "id": "tile_e_st_4_003",
+      "startM": 1500,
+      "endM": 2000,
+      "assetId": "zone_katsuura_coast_03"
+    },
+    {
+      "id": "tile_e_st_4_004",
+      "startM": 2000,
+      "endM": 2500,
+      "assetId": "zone_katsuura_coast_04"
+    },
+    {
+      "id": "tile_e_st_4_005",
+      "startM": 2500,
+      "endM": 3000,
+      "assetId": "zone_katsuura_coast_05"
+    },
+    {
+      "id": "tile_e_st_4_006",
+      "startM": 3000,
+      "endM": 3500,
+      "assetId": "zone_katsuura_coast_06"
+    },
+    {
+      "id": "tile_e_st_4_007",
+      "startM": 3500,
+      "endM": 4000,
+      "assetId": "zone_katsuura_coast_07"
+    },
+    {
+      "id": "tile_e_st_4_008",
+      "startM": 4000,
+      "endM": 4500,
+      "assetId": "zone_katsuura_coast_08"
+    },
+    {
+      "id": "tile_e_st_4_009",
+      "startM": 4500,
+      "endM": 5000,
+      "assetId": "zone_katsuura_coast_09"
+    },
+    {
+      "id": "tile_e_st_4_010",
+      "startM": 5000,
+      "endM": 5500,
+      "assetId": "zone_katsuura_coast_10"
+    },
+    {
+      "id": "tile_e_st_4_011",
+      "startM": 5500,
+      "endM": 6000,
+      "assetId": "zone_katsuura_coast_11"
+    },
+    {
+      "id": "tile_e_st_4_012",
+      "startM": 6000,
+      "endM": 6500,
+      "assetId": "zone_katsuura_coast_katsuura_station"
+    }
   ],
   "edges": [
-    {"id": "e_01", "from": "kurihama", "to": "kinugasa", "lengthM": 3000, "geometryId": "g_01", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_01_000", "tile_e_01_001", "tile_e_01_002", "tile_e_01_003", "tile_e_01_004", "tile_e_01_005"]},
-    {"id": "e_02", "from": "kinugasa", "to": "yokosuka", "lengthM": 2500, "geometryId": "g_02", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_02_000", "tile_e_02_001", "tile_e_02_002", "tile_e_02_003", "tile_e_02_004"]},
-    {"id": "e_03", "from": "yokosuka", "to": "taura", "lengthM": 1500, "geometryId": "g_03", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_03_000", "tile_e_03_001", "tile_e_03_002"]},
-    {"id": "e_04", "from": "taura", "to": "higashi_zushi", "lengthM": 3000, "geometryId": "g_04", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_04_000", "tile_e_04_001", "tile_e_04_002", "tile_e_04_003", "tile_e_04_004", "tile_e_04_005"]},
-    {"id": "e_05", "from": "higashi_zushi", "to": "zushi", "lengthM": 2000, "geometryId": "g_05", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_05_000", "tile_e_05_001", "tile_e_05_002", "tile_e_05_003"]},
-    {"id": "e_06", "from": "zushi", "to": "kamakura", "lengthM": 3500, "geometryId": "g_06", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_06_000", "tile_e_06_001", "tile_e_06_002", "tile_e_06_003", "tile_e_06_004", "tile_e_06_005", "tile_e_06_006"]},
-    {"id": "e_07", "from": "kamakura", "to": "ofuna", "lengthM": 4000, "geometryId": "g_07", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_07_000", "tile_e_07_001", "tile_e_07_002", "tile_e_07_003", "tile_e_07_004", "tile_e_07_005", "tile_e_07_006", "tile_e_07_007"]},
-    {"id": "e_08", "from": "ofuna", "to": "yokohama", "lengthM": 6000, "geometryId": "g_08", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_08_000", "tile_e_08_001", "tile_e_08_002", "tile_e_08_003", "tile_e_08_004", "tile_e_08_005", "tile_e_08_006", "tile_e_08_007", "tile_e_08_008", "tile_e_08_009", "tile_e_08_010", "tile_e_08_011"]},
-    {"id": "e_09", "from": "yokohama", "to": "shinagawa", "lengthM": 8000, "geometryId": "g_09", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_09_000", "tile_e_09_001", "tile_e_09_002", "tile_e_09_003", "tile_e_09_004", "tile_e_09_005", "tile_e_09_006", "tile_e_09_007", "tile_e_09_008", "tile_e_09_009", "tile_e_09_010", "tile_e_09_011", "tile_e_09_012", "tile_e_09_013", "tile_e_09_014", "tile_e_09_015"]},
-    {"id": "e_10", "from": "shinagawa", "to": "tokyo", "lengthM": 5000, "geometryId": "g_10", "operatorIds": ["fictional_yokosuka"], "tileIds": ["tile_e_10_000", "tile_e_10_001", "tile_e_10_002", "tile_e_10_003", "tile_e_10_004", "tile_e_10_005", "tile_e_10_006", "tile_e_10_007", "tile_e_10_008", "tile_e_10_009"]},
-    {"id": "e_11", "from": "tokyo", "to": "kinshicho", "lengthM": 4500, "geometryId": "g_11", "operatorIds": ["fictional_sobu"], "tileIds": ["tile_e_11_000", "tile_e_11_001", "tile_e_11_002", "tile_e_11_003", "tile_e_11_004", "tile_e_11_005", "tile_e_11_006", "tile_e_11_007", "tile_e_11_008"]},
-    {"id": "e_12", "from": "kinshicho", "to": "funabashi", "lengthM": 7000, "geometryId": "g_12", "operatorIds": ["fictional_sobu"], "tileIds": ["tile_e_12_000", "tile_e_12_001", "tile_e_12_002", "tile_e_12_003", "tile_e_12_004", "tile_e_12_005", "tile_e_12_006", "tile_e_12_007", "tile_e_12_008", "tile_e_12_009", "tile_e_12_010", "tile_e_12_011", "tile_e_12_012", "tile_e_12_013"]},
-    {"id": "e_13", "from": "funabashi", "to": "tsudanuma", "lengthM": 3500, "geometryId": "g_13", "operatorIds": ["fictional_sobu"], "tileIds": ["tile_e_13_000", "tile_e_13_001", "tile_e_13_002", "tile_e_13_003", "tile_e_13_004", "tile_e_13_005", "tile_e_13_006"]},
-    {"id": "e_14", "from": "tsudanuma", "to": "chiba", "lengthM": 6500, "geometryId": "g_14", "operatorIds": ["fictional_sobu"], "tileIds": ["tile_e_14_000", "tile_e_14_001", "tile_e_14_002", "tile_e_14_003", "tile_e_14_004", "tile_e_14_005", "tile_e_14_006", "tile_e_14_007", "tile_e_14_008", "tile_e_14_009", "tile_e_14_010", "tile_e_14_011", "tile_e_14_012"]},
-    {"id": "e_ap_1", "from": "chiba", "to": "sakura", "lengthM": 7000, "geometryId": "g_ap1", "operatorIds": ["fictional_narita"], "tileIds": ["tile_e_ap_1_000", "tile_e_ap_1_001", "tile_e_ap_1_002", "tile_e_ap_1_003", "tile_e_ap_1_004", "tile_e_ap_1_005", "tile_e_ap_1_006", "tile_e_ap_1_007", "tile_e_ap_1_008", "tile_e_ap_1_009", "tile_e_ap_1_010", "tile_e_ap_1_011", "tile_e_ap_1_012", "tile_e_ap_1_013"]},
-    {"id": "e_ap_2", "from": "sakura", "to": "narita", "lengthM": 6000, "geometryId": "g_ap2", "operatorIds": ["fictional_narita"], "tileIds": ["tile_e_ap_2_000", "tile_e_ap_2_001", "tile_e_ap_2_002", "tile_e_ap_2_003", "tile_e_ap_2_004", "tile_e_ap_2_005", "tile_e_ap_2_006", "tile_e_ap_2_007", "tile_e_ap_2_008", "tile_e_ap_2_009", "tile_e_ap_2_010", "tile_e_ap_2_011"]},
-    {"id": "e_ap_3", "from": "narita", "to": "narita_airport", "lengthM": 5500, "geometryId": "g_ap3", "operatorIds": ["fictional_narita"], "tileIds": ["tile_e_ap_3_000", "tile_e_ap_3_001", "tile_e_ap_3_002", "tile_e_ap_3_003", "tile_e_ap_3_004", "tile_e_ap_3_005", "tile_e_ap_3_006", "tile_e_ap_3_007", "tile_e_ap_3_008", "tile_e_ap_3_009", "tile_e_ap_3_010"]},
-    {"id": "e_ks_1", "from": "narita", "to": "sawara", "lengthM": 9000, "geometryId": "g_ks1", "operatorIds": ["fictional_kashima"], "tileIds": ["tile_e_ks_1_000", "tile_e_ks_1_001", "tile_e_ks_1_002", "tile_e_ks_1_003", "tile_e_ks_1_004", "tile_e_ks_1_005", "tile_e_ks_1_006", "tile_e_ks_1_007", "tile_e_ks_1_008", "tile_e_ks_1_009", "tile_e_ks_1_010", "tile_e_ks_1_011", "tile_e_ks_1_012", "tile_e_ks_1_013", "tile_e_ks_1_014", "tile_e_ks_1_015", "tile_e_ks_1_016", "tile_e_ks_1_017"]},
-    {"id": "e_ks_2", "from": "sawara", "to": "katori", "lengthM": 3000, "geometryId": "g_ks2", "operatorIds": ["fictional_kashima"], "tileIds": ["tile_e_ks_2_000", "tile_e_ks_2_001", "tile_e_ks_2_002", "tile_e_ks_2_003", "tile_e_ks_2_004", "tile_e_ks_2_005"]},
-    {"id": "e_ks_3", "from": "katori", "to": "kashima_jingu", "lengthM": 7000, "geometryId": "g_ks3", "operatorIds": ["fictional_kashima"], "tileIds": ["tile_e_ks_3_000", "tile_e_ks_3_001", "tile_e_ks_3_002", "tile_e_ks_3_003", "tile_e_ks_3_004", "tile_e_ks_3_005", "tile_e_ks_3_006", "tile_e_ks_3_007", "tile_e_ks_3_008", "tile_e_ks_3_009", "tile_e_ks_3_010", "tile_e_ks_3_011", "tile_e_ks_3_012", "tile_e_ks_3_013"]},
-    {"id": "e_bs_0", "from": "chiba", "to": "soga", "lengthM": 3500, "geometryId": "g_bs0", "operatorIds": ["fictional_boso"], "tileIds": ["tile_e_bs_0_000", "tile_e_bs_0_001", "tile_e_bs_0_002", "tile_e_bs_0_003", "tile_e_bs_0_004", "tile_e_bs_0_005", "tile_e_bs_0_006"]},
-    {"id": "e_uc_1", "from": "soga", "to": "goi", "lengthM": 5000, "geometryId": "g_uc1", "operatorIds": ["fictional_uchibo"], "tileIds": ["tile_e_uc_1_000", "tile_e_uc_1_001", "tile_e_uc_1_002", "tile_e_uc_1_003", "tile_e_uc_1_004", "tile_e_uc_1_005", "tile_e_uc_1_006", "tile_e_uc_1_007", "tile_e_uc_1_008", "tile_e_uc_1_009"]},
-    {"id": "e_uc_2", "from": "goi", "to": "kisarazu", "lengthM": 8000, "geometryId": "g_uc2", "operatorIds": ["fictional_uchibo"], "tileIds": ["tile_e_uc_2_000", "tile_e_uc_2_001", "tile_e_uc_2_002", "tile_e_uc_2_003", "tile_e_uc_2_004", "tile_e_uc_2_005", "tile_e_uc_2_006", "tile_e_uc_2_007", "tile_e_uc_2_008", "tile_e_uc_2_009", "tile_e_uc_2_010", "tile_e_uc_2_011", "tile_e_uc_2_012", "tile_e_uc_2_013", "tile_e_uc_2_014", "tile_e_uc_2_015"]},
-    {"id": "e_uc_3", "from": "kisarazu", "to": "kimitsu", "lengthM": 4500, "geometryId": "g_uc3", "operatorIds": ["fictional_uchibo"], "tileIds": ["tile_e_uc_3_000", "tile_e_uc_3_001", "tile_e_uc_3_002", "tile_e_uc_3_003", "tile_e_uc_3_004", "tile_e_uc_3_005", "tile_e_uc_3_006", "tile_e_uc_3_007", "tile_e_uc_3_008"]},
-    {"id": "e_uc_4", "from": "kimitsu", "to": "hamakanaya", "lengthM": 9000, "geometryId": "g_uc4", "operatorIds": ["fictional_uchibo"], "tileIds": ["tile_e_uc_4_000", "tile_e_uc_4_001", "tile_e_uc_4_002", "tile_e_uc_4_003", "tile_e_uc_4_004", "tile_e_uc_4_005", "tile_e_uc_4_006", "tile_e_uc_4_007", "tile_e_uc_4_008", "tile_e_uc_4_009", "tile_e_uc_4_010", "tile_e_uc_4_011", "tile_e_uc_4_012", "tile_e_uc_4_013", "tile_e_uc_4_014", "tile_e_uc_4_015", "tile_e_uc_4_016", "tile_e_uc_4_017"]},
-    {"id": "e_uc_5", "from": "hamakanaya", "to": "tateyama", "lengthM": 8500, "geometryId": "g_uc5", "operatorIds": ["fictional_uchibo"], "tileIds": ["tile_e_uc_5_000", "tile_e_uc_5_001", "tile_e_uc_5_002", "tile_e_uc_5_003", "tile_e_uc_5_004", "tile_e_uc_5_005", "tile_e_uc_5_006", "tile_e_uc_5_007", "tile_e_uc_5_008", "tile_e_uc_5_009", "tile_e_uc_5_010", "tile_e_uc_5_011", "tile_e_uc_5_012", "tile_e_uc_5_013", "tile_e_uc_5_014", "tile_e_uc_5_015", "tile_e_uc_5_016"]},
-    {"id": "e_st_1", "from": "soga", "to": "oami", "lengthM": 7500, "geometryId": "g_st1", "operatorIds": ["fictional_sotobo"], "tileIds": ["tile_e_st_1_000", "tile_e_st_1_001", "tile_e_st_1_002", "tile_e_st_1_003", "tile_e_st_1_004", "tile_e_st_1_005", "tile_e_st_1_006", "tile_e_st_1_007", "tile_e_st_1_008", "tile_e_st_1_009", "tile_e_st_1_010", "tile_e_st_1_011", "tile_e_st_1_012", "tile_e_st_1_013", "tile_e_st_1_014"]},
-    {"id": "e_st_2", "from": "oami", "to": "kazusa_ichinomiya", "lengthM": 8000, "geometryId": "g_st2", "operatorIds": ["fictional_sotobo"], "tileIds": ["tile_e_st_2_000", "tile_e_st_2_001", "tile_e_st_2_002", "tile_e_st_2_003", "tile_e_st_2_004", "tile_e_st_2_005", "tile_e_st_2_006", "tile_e_st_2_007", "tile_e_st_2_008", "tile_e_st_2_009", "tile_e_st_2_010", "tile_e_st_2_011", "tile_e_st_2_012", "tile_e_st_2_013", "tile_e_st_2_014", "tile_e_st_2_015"]},
-    {"id": "e_st_3", "from": "kazusa_ichinomiya", "to": "ohara", "lengthM": 7000, "geometryId": "g_st3", "operatorIds": ["fictional_sotobo"], "tileIds": ["tile_e_st_3_000", "tile_e_st_3_001", "tile_e_st_3_002", "tile_e_st_3_003", "tile_e_st_3_004", "tile_e_st_3_005", "tile_e_st_3_006", "tile_e_st_3_007", "tile_e_st_3_008", "tile_e_st_3_009", "tile_e_st_3_010", "tile_e_st_3_011", "tile_e_st_3_012", "tile_e_st_3_013"]},
-    {"id": "e_st_4", "from": "ohara", "to": "katsuura", "lengthM": 6500, "geometryId": "g_st4", "operatorIds": ["fictional_sotobo"], "tileIds": ["tile_e_st_4_000", "tile_e_st_4_001", "tile_e_st_4_002", "tile_e_st_4_003", "tile_e_st_4_004", "tile_e_st_4_005", "tile_e_st_4_006", "tile_e_st_4_007", "tile_e_st_4_008", "tile_e_st_4_009", "tile_e_st_4_010", "tile_e_st_4_011", "tile_e_st_4_012"]}
+    {
+      "id": "e_01",
+      "from": "kurihama",
+      "to": "kinugasa",
+      "lengthM": 3000,
+      "geometryId": "g_01",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_01_000",
+        "tile_e_01_001",
+        "tile_e_01_002",
+        "tile_e_01_003",
+        "tile_e_01_004",
+        "tile_e_01_005"
+      ]
+    },
+    {
+      "id": "e_02",
+      "from": "kinugasa",
+      "to": "yokosuka",
+      "lengthM": 2500,
+      "geometryId": "g_02",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_02_000",
+        "tile_e_02_001",
+        "tile_e_02_002",
+        "tile_e_02_003",
+        "tile_e_02_004"
+      ]
+    },
+    {
+      "id": "e_03",
+      "from": "yokosuka",
+      "to": "taura",
+      "lengthM": 1500,
+      "geometryId": "g_03",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_03_000",
+        "tile_e_03_001",
+        "tile_e_03_002"
+      ]
+    },
+    {
+      "id": "e_04",
+      "from": "taura",
+      "to": "higashi_zushi",
+      "lengthM": 3000,
+      "geometryId": "g_04",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_04_000",
+        "tile_e_04_001",
+        "tile_e_04_002",
+        "tile_e_04_003",
+        "tile_e_04_004",
+        "tile_e_04_005"
+      ]
+    },
+    {
+      "id": "e_05",
+      "from": "higashi_zushi",
+      "to": "zushi",
+      "lengthM": 2000,
+      "geometryId": "g_05",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_05_000",
+        "tile_e_05_001",
+        "tile_e_05_002",
+        "tile_e_05_003"
+      ]
+    },
+    {
+      "id": "e_06",
+      "from": "zushi",
+      "to": "kamakura",
+      "lengthM": 3500,
+      "geometryId": "g_06",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_06_000",
+        "tile_e_06_001",
+        "tile_e_06_002",
+        "tile_e_06_003",
+        "tile_e_06_004",
+        "tile_e_06_005",
+        "tile_e_06_006"
+      ]
+    },
+    {
+      "id": "e_07",
+      "from": "kamakura",
+      "to": "ofuna",
+      "lengthM": 4000,
+      "geometryId": "g_07",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_07_000",
+        "tile_e_07_001",
+        "tile_e_07_002",
+        "tile_e_07_003",
+        "tile_e_07_004",
+        "tile_e_07_005",
+        "tile_e_07_006",
+        "tile_e_07_007"
+      ]
+    },
+    {
+      "id": "e_08",
+      "from": "ofuna",
+      "to": "yokohama",
+      "lengthM": 6000,
+      "geometryId": "g_08",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_08_000",
+        "tile_e_08_001",
+        "tile_e_08_002",
+        "tile_e_08_003",
+        "tile_e_08_004",
+        "tile_e_08_005",
+        "tile_e_08_006",
+        "tile_e_08_007",
+        "tile_e_08_008",
+        "tile_e_08_009",
+        "tile_e_08_010",
+        "tile_e_08_011"
+      ]
+    },
+    {
+      "id": "e_09",
+      "from": "yokohama",
+      "to": "shinagawa",
+      "lengthM": 8000,
+      "geometryId": "g_09",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_09_000",
+        "tile_e_09_001",
+        "tile_e_09_002",
+        "tile_e_09_003",
+        "tile_e_09_004",
+        "tile_e_09_005",
+        "tile_e_09_006",
+        "tile_e_09_007",
+        "tile_e_09_008",
+        "tile_e_09_009",
+        "tile_e_09_010",
+        "tile_e_09_011",
+        "tile_e_09_012",
+        "tile_e_09_013",
+        "tile_e_09_014",
+        "tile_e_09_015"
+      ]
+    },
+    {
+      "id": "e_10",
+      "from": "shinagawa",
+      "to": "tokyo",
+      "lengthM": 5000,
+      "geometryId": "g_10",
+      "operatorIds": [
+        "fictional_yokosuka"
+      ],
+      "tileIds": [
+        "tile_e_10_000",
+        "tile_e_10_001",
+        "tile_e_10_002",
+        "tile_e_10_003",
+        "tile_e_10_004",
+        "tile_e_10_005",
+        "tile_e_10_006",
+        "tile_e_10_007",
+        "tile_e_10_008",
+        "tile_e_10_009"
+      ]
+    },
+    {
+      "id": "e_11",
+      "from": "tokyo",
+      "to": "kinshicho",
+      "lengthM": 4500,
+      "geometryId": "g_11",
+      "operatorIds": [
+        "fictional_sobu"
+      ],
+      "tileIds": [
+        "tile_e_11_000",
+        "tile_e_11_001",
+        "tile_e_11_002",
+        "tile_e_11_003",
+        "tile_e_11_004",
+        "tile_e_11_005",
+        "tile_e_11_006",
+        "tile_e_11_007",
+        "tile_e_11_008"
+      ]
+    },
+    {
+      "id": "e_12",
+      "from": "kinshicho",
+      "to": "funabashi",
+      "lengthM": 7000,
+      "geometryId": "g_12",
+      "operatorIds": [
+        "fictional_sobu"
+      ],
+      "tileIds": [
+        "tile_e_12_000",
+        "tile_e_12_001",
+        "tile_e_12_002",
+        "tile_e_12_003",
+        "tile_e_12_004",
+        "tile_e_12_005",
+        "tile_e_12_006",
+        "tile_e_12_007",
+        "tile_e_12_008",
+        "tile_e_12_009",
+        "tile_e_12_010",
+        "tile_e_12_011",
+        "tile_e_12_012",
+        "tile_e_12_013"
+      ]
+    },
+    {
+      "id": "e_13",
+      "from": "funabashi",
+      "to": "tsudanuma",
+      "lengthM": 3500,
+      "geometryId": "g_13",
+      "operatorIds": [
+        "fictional_sobu"
+      ],
+      "tileIds": [
+        "tile_e_13_000",
+        "tile_e_13_001",
+        "tile_e_13_002",
+        "tile_e_13_003",
+        "tile_e_13_004",
+        "tile_e_13_005",
+        "tile_e_13_006"
+      ]
+    },
+    {
+      "id": "e_14",
+      "from": "tsudanuma",
+      "to": "chiba",
+      "lengthM": 6500,
+      "geometryId": "g_14",
+      "operatorIds": [
+        "fictional_sobu"
+      ],
+      "tileIds": [
+        "tile_e_14_000",
+        "tile_e_14_001",
+        "tile_e_14_002",
+        "tile_e_14_003",
+        "tile_e_14_004",
+        "tile_e_14_005",
+        "tile_e_14_006",
+        "tile_e_14_007",
+        "tile_e_14_008",
+        "tile_e_14_009",
+        "tile_e_14_010",
+        "tile_e_14_011",
+        "tile_e_14_012"
+      ]
+    },
+    {
+      "id": "e_ap_1",
+      "from": "chiba",
+      "to": "sakura",
+      "lengthM": 7000,
+      "geometryId": "g_ap1",
+      "operatorIds": [
+        "fictional_narita"
+      ],
+      "tileIds": [
+        "tile_e_ap_1_000",
+        "tile_e_ap_1_001",
+        "tile_e_ap_1_002",
+        "tile_e_ap_1_003",
+        "tile_e_ap_1_004",
+        "tile_e_ap_1_005",
+        "tile_e_ap_1_006",
+        "tile_e_ap_1_007",
+        "tile_e_ap_1_008",
+        "tile_e_ap_1_009",
+        "tile_e_ap_1_010",
+        "tile_e_ap_1_011",
+        "tile_e_ap_1_012",
+        "tile_e_ap_1_013"
+      ]
+    },
+    {
+      "id": "e_ap_2",
+      "from": "sakura",
+      "to": "narita",
+      "lengthM": 6000,
+      "geometryId": "g_ap2",
+      "operatorIds": [
+        "fictional_narita"
+      ],
+      "tileIds": [
+        "tile_e_ap_2_000",
+        "tile_e_ap_2_001",
+        "tile_e_ap_2_002",
+        "tile_e_ap_2_003",
+        "tile_e_ap_2_004",
+        "tile_e_ap_2_005",
+        "tile_e_ap_2_006",
+        "tile_e_ap_2_007",
+        "tile_e_ap_2_008",
+        "tile_e_ap_2_009",
+        "tile_e_ap_2_010",
+        "tile_e_ap_2_011"
+      ]
+    },
+    {
+      "id": "e_ap_3",
+      "from": "narita",
+      "to": "narita_airport",
+      "lengthM": 5500,
+      "geometryId": "g_ap3",
+      "operatorIds": [
+        "fictional_narita"
+      ],
+      "tileIds": [
+        "tile_e_ap_3_000",
+        "tile_e_ap_3_001",
+        "tile_e_ap_3_002",
+        "tile_e_ap_3_003",
+        "tile_e_ap_3_004",
+        "tile_e_ap_3_005",
+        "tile_e_ap_3_006",
+        "tile_e_ap_3_007",
+        "tile_e_ap_3_008",
+        "tile_e_ap_3_009",
+        "tile_e_ap_3_010"
+      ]
+    },
+    {
+      "id": "e_ks_1",
+      "from": "narita",
+      "to": "sawara",
+      "lengthM": 9000,
+      "geometryId": "g_ks1",
+      "operatorIds": [
+        "fictional_kashima"
+      ],
+      "tileIds": [
+        "tile_e_ks_1_000",
+        "tile_e_ks_1_001",
+        "tile_e_ks_1_002",
+        "tile_e_ks_1_003",
+        "tile_e_ks_1_004",
+        "tile_e_ks_1_005",
+        "tile_e_ks_1_006",
+        "tile_e_ks_1_007",
+        "tile_e_ks_1_008",
+        "tile_e_ks_1_009",
+        "tile_e_ks_1_010",
+        "tile_e_ks_1_011",
+        "tile_e_ks_1_012",
+        "tile_e_ks_1_013",
+        "tile_e_ks_1_014",
+        "tile_e_ks_1_015",
+        "tile_e_ks_1_016",
+        "tile_e_ks_1_017"
+      ]
+    },
+    {
+      "id": "e_ks_2",
+      "from": "sawara",
+      "to": "katori",
+      "lengthM": 3000,
+      "geometryId": "g_ks2",
+      "operatorIds": [
+        "fictional_kashima"
+      ],
+      "tileIds": [
+        "tile_e_ks_2_000",
+        "tile_e_ks_2_001",
+        "tile_e_ks_2_002",
+        "tile_e_ks_2_003",
+        "tile_e_ks_2_004",
+        "tile_e_ks_2_005"
+      ]
+    },
+    {
+      "id": "e_ks_3",
+      "from": "katori",
+      "to": "kashima_jingu",
+      "lengthM": 7000,
+      "geometryId": "g_ks3",
+      "operatorIds": [
+        "fictional_kashima"
+      ],
+      "tileIds": [
+        "tile_e_ks_3_000",
+        "tile_e_ks_3_001",
+        "tile_e_ks_3_002",
+        "tile_e_ks_3_003",
+        "tile_e_ks_3_004",
+        "tile_e_ks_3_005",
+        "tile_e_ks_3_006",
+        "tile_e_ks_3_007",
+        "tile_e_ks_3_008",
+        "tile_e_ks_3_009",
+        "tile_e_ks_3_010",
+        "tile_e_ks_3_011",
+        "tile_e_ks_3_012",
+        "tile_e_ks_3_013"
+      ]
+    },
+    {
+      "id": "e_bs_0",
+      "from": "chiba",
+      "to": "soga",
+      "lengthM": 3500,
+      "geometryId": "g_bs0",
+      "operatorIds": [
+        "fictional_boso"
+      ],
+      "tileIds": [
+        "tile_e_bs_0_000",
+        "tile_e_bs_0_001",
+        "tile_e_bs_0_002",
+        "tile_e_bs_0_003",
+        "tile_e_bs_0_004",
+        "tile_e_bs_0_005",
+        "tile_e_bs_0_006"
+      ]
+    },
+    {
+      "id": "e_uc_1",
+      "from": "soga",
+      "to": "goi",
+      "lengthM": 5000,
+      "geometryId": "g_uc1",
+      "operatorIds": [
+        "fictional_uchibo"
+      ],
+      "tileIds": [
+        "tile_e_uc_1_000",
+        "tile_e_uc_1_001",
+        "tile_e_uc_1_002",
+        "tile_e_uc_1_003",
+        "tile_e_uc_1_004",
+        "tile_e_uc_1_005",
+        "tile_e_uc_1_006",
+        "tile_e_uc_1_007",
+        "tile_e_uc_1_008",
+        "tile_e_uc_1_009"
+      ]
+    },
+    {
+      "id": "e_uc_2",
+      "from": "goi",
+      "to": "kisarazu",
+      "lengthM": 8000,
+      "geometryId": "g_uc2",
+      "operatorIds": [
+        "fictional_uchibo"
+      ],
+      "tileIds": [
+        "tile_e_uc_2_000",
+        "tile_e_uc_2_001",
+        "tile_e_uc_2_002",
+        "tile_e_uc_2_003",
+        "tile_e_uc_2_004",
+        "tile_e_uc_2_005",
+        "tile_e_uc_2_006",
+        "tile_e_uc_2_007",
+        "tile_e_uc_2_008",
+        "tile_e_uc_2_009",
+        "tile_e_uc_2_010",
+        "tile_e_uc_2_011",
+        "tile_e_uc_2_012",
+        "tile_e_uc_2_013",
+        "tile_e_uc_2_014",
+        "tile_e_uc_2_015"
+      ]
+    },
+    {
+      "id": "e_uc_3",
+      "from": "kisarazu",
+      "to": "kimitsu",
+      "lengthM": 4500,
+      "geometryId": "g_uc3",
+      "operatorIds": [
+        "fictional_uchibo"
+      ],
+      "tileIds": [
+        "tile_e_uc_3_000",
+        "tile_e_uc_3_001",
+        "tile_e_uc_3_002",
+        "tile_e_uc_3_003",
+        "tile_e_uc_3_004",
+        "tile_e_uc_3_005",
+        "tile_e_uc_3_006",
+        "tile_e_uc_3_007",
+        "tile_e_uc_3_008"
+      ]
+    },
+    {
+      "id": "e_uc_4",
+      "from": "kimitsu",
+      "to": "hamakanaya",
+      "lengthM": 9000,
+      "geometryId": "g_uc4",
+      "operatorIds": [
+        "fictional_uchibo"
+      ],
+      "tileIds": [
+        "tile_e_uc_4_000",
+        "tile_e_uc_4_001",
+        "tile_e_uc_4_002",
+        "tile_e_uc_4_003",
+        "tile_e_uc_4_004",
+        "tile_e_uc_4_005",
+        "tile_e_uc_4_006",
+        "tile_e_uc_4_007",
+        "tile_e_uc_4_008",
+        "tile_e_uc_4_009",
+        "tile_e_uc_4_010",
+        "tile_e_uc_4_011",
+        "tile_e_uc_4_012",
+        "tile_e_uc_4_013",
+        "tile_e_uc_4_014",
+        "tile_e_uc_4_015",
+        "tile_e_uc_4_016",
+        "tile_e_uc_4_017"
+      ]
+    },
+    {
+      "id": "e_uc_5",
+      "from": "hamakanaya",
+      "to": "tateyama",
+      "lengthM": 8500,
+      "geometryId": "g_uc5",
+      "operatorIds": [
+        "fictional_uchibo"
+      ],
+      "tileIds": [
+        "tile_e_uc_5_000",
+        "tile_e_uc_5_001",
+        "tile_e_uc_5_002",
+        "tile_e_uc_5_003",
+        "tile_e_uc_5_004",
+        "tile_e_uc_5_005",
+        "tile_e_uc_5_006",
+        "tile_e_uc_5_007",
+        "tile_e_uc_5_008",
+        "tile_e_uc_5_009",
+        "tile_e_uc_5_010",
+        "tile_e_uc_5_011",
+        "tile_e_uc_5_012",
+        "tile_e_uc_5_013",
+        "tile_e_uc_5_014",
+        "tile_e_uc_5_015",
+        "tile_e_uc_5_016"
+      ]
+    },
+    {
+      "id": "e_st_1",
+      "from": "soga",
+      "to": "oami",
+      "lengthM": 7500,
+      "geometryId": "g_st1",
+      "operatorIds": [
+        "fictional_sotobo"
+      ],
+      "tileIds": [
+        "tile_e_st_1_000",
+        "tile_e_st_1_001",
+        "tile_e_st_1_002",
+        "tile_e_st_1_003",
+        "tile_e_st_1_004",
+        "tile_e_st_1_005",
+        "tile_e_st_1_006",
+        "tile_e_st_1_007",
+        "tile_e_st_1_008",
+        "tile_e_st_1_009",
+        "tile_e_st_1_010",
+        "tile_e_st_1_011",
+        "tile_e_st_1_012",
+        "tile_e_st_1_013",
+        "tile_e_st_1_014"
+      ]
+    },
+    {
+      "id": "e_st_2",
+      "from": "oami",
+      "to": "kazusa_ichinomiya",
+      "lengthM": 8000,
+      "geometryId": "g_st2",
+      "operatorIds": [
+        "fictional_sotobo"
+      ],
+      "tileIds": [
+        "tile_e_st_2_000",
+        "tile_e_st_2_001",
+        "tile_e_st_2_002",
+        "tile_e_st_2_003",
+        "tile_e_st_2_004",
+        "tile_e_st_2_005",
+        "tile_e_st_2_006",
+        "tile_e_st_2_007",
+        "tile_e_st_2_008",
+        "tile_e_st_2_009",
+        "tile_e_st_2_010",
+        "tile_e_st_2_011",
+        "tile_e_st_2_012",
+        "tile_e_st_2_013",
+        "tile_e_st_2_014",
+        "tile_e_st_2_015"
+      ]
+    },
+    {
+      "id": "e_st_3",
+      "from": "kazusa_ichinomiya",
+      "to": "ohara",
+      "lengthM": 7000,
+      "geometryId": "g_st3",
+      "operatorIds": [
+        "fictional_sotobo"
+      ],
+      "tileIds": [
+        "tile_e_st_3_000",
+        "tile_e_st_3_001",
+        "tile_e_st_3_002",
+        "tile_e_st_3_003",
+        "tile_e_st_3_004",
+        "tile_e_st_3_005",
+        "tile_e_st_3_006",
+        "tile_e_st_3_007",
+        "tile_e_st_3_008",
+        "tile_e_st_3_009",
+        "tile_e_st_3_010",
+        "tile_e_st_3_011",
+        "tile_e_st_3_012",
+        "tile_e_st_3_013"
+      ]
+    },
+    {
+      "id": "e_st_4",
+      "from": "ohara",
+      "to": "katsuura",
+      "lengthM": 6500,
+      "geometryId": "g_st4",
+      "operatorIds": [
+        "fictional_sotobo"
+      ],
+      "tileIds": [
+        "tile_e_st_4_000",
+        "tile_e_st_4_001",
+        "tile_e_st_4_002",
+        "tile_e_st_4_003",
+        "tile_e_st_4_004",
+        "tile_e_st_4_005",
+        "tile_e_st_4_006",
+        "tile_e_st_4_007",
+        "tile_e_st_4_008",
+        "tile_e_st_4_009",
+        "tile_e_st_4_010",
+        "tile_e_st_4_011",
+        "tile_e_st_4_012"
+      ]
+    }
   ],
   "paths": [
-    {"id": "p_narita_airport", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_ap_1","e_ap_2","e_ap_3"]},
-    {"id": "p_kashima_jingu", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_ap_1","e_ap_2","e_ks_1","e_ks_2","e_ks_3"]},
-    {"id": "p_kimitsu", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_uc_1","e_uc_2","e_uc_3"]},
-    {"id": "p_tateyama", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_uc_1","e_uc_2","e_uc_3","e_uc_4","e_uc_5"]},
-    {"id": "p_kazusa_ichinomiya", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_st_1","e_st_2"]},
-    {"id": "p_ohara", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_st_1","e_st_2","e_st_3"]},
-    {"id": "p_katsuura", "edgeIds": ["e_01","e_02","e_03","e_04","e_05","e_06","e_07","e_08","e_09","e_10","e_11","e_12","e_13","e_14","e_bs_0","e_st_1","e_st_2","e_st_3","e_st_4"]}
+    {
+      "id": "p_narita_airport",
+      "edgeIds": [
+        "e_01",
+        "e_02",
+        "e_03",
+        "e_04",
+        "e_05",
+        "e_06",
+        "e_07",
+        "e_08",
+        "e_09",
+        "e_10",
+        "e_11",
+        "e_12",
+        "e_13",
+        "e_14",
+        "e_ap_1",
+        "e_ap_2",
+        "e_ap_3"
+      ]
+    },
+    {
+      "id": "p_kashima_jingu",
+      "edgeIds": [
+        "e_01",
+        "e_02",
+        "e_03",
+        "e_04",
+        "e_05",
+        "e_06",
+        "e_07",
+        "e_08",
+        "e_09",
+        "e_10",
+        "e_11",
+        "e_12",
+        "e_13",
+        "e_14",
+        "e_ap_1",
+        "e_ap_2",
+        "e_ks_1",
+        "e_ks_2",
+        "e_ks_3"
+      ]
+    },
+    {
+      "id": "p_kimitsu",
+      "edgeIds": [
+        "e_01",
+        "e_02",
+        "e_03",
+        "e_04",
+        "e_05",
+        "e_06",
+        "e_07",
+        "e_08",
+        "e_09",
+        "e_10",
+        "e_11",
+        "e_12",
+        "e_13",
+        "e_14",
+        "e_bs_0",
+        "e_uc_1",
+        "e_uc_2",
+        "e_uc_3"
+      ]
+    },
+    {
+      "id": "p_tateyama",
+      "edgeIds": [
+        "e_01",
+        "e_02",
+        "e_03",
+        "e_04",
+        "e_05",
+        "e_06",
+        "e_07",
+        "e_08",
+        "e_09",
+        "e_10",
+        "e_11",
+        "e_12",
+        "e_13",
+        "e_14",
+        "e_bs_0",
+        "e_uc_1",
+        "e_uc_2",
+        "e_uc_3",
+        "e_uc_4",
+        "e_uc_5"
+      ]
+    },
+    {
+      "id": "p_kazusa_ichinomiya",
+      "edgeIds": [
+        "e_01",
+        "e_02",
+        "e_03",
+        "e_04",
+        "e_05",
+        "e_06",
+        "e_07",
+        "e_08",
+        "e_09",
+        "e_10",
+        "e_11",
+        "e_12",
+        "e_13",
+        "e_14",
+        "e_bs_0",
+        "e_st_1",
+        "e_st_2"
+      ]
+    },
+    {
+      "id": "p_ohara",
+      "edgeIds": [
+        "e_01",
+        "e_02",
+        "e_03",
+        "e_04",
+        "e_05",
+        "e_06",
+        "e_07",
+        "e_08",
+        "e_09",
+        "e_10",
+        "e_11",
+        "e_12",
+        "e_13",
+        "e_14",
+        "e_bs_0",
+        "e_st_1",
+        "e_st_2",
+        "e_st_3"
+      ]
+    },
+    {
+      "id": "p_katsuura",
+      "edgeIds": [
+        "e_01",
+        "e_02",
+        "e_03",
+        "e_04",
+        "e_05",
+        "e_06",
+        "e_07",
+        "e_08",
+        "e_09",
+        "e_10",
+        "e_11",
+        "e_12",
+        "e_13",
+        "e_14",
+        "e_bs_0",
+        "e_st_1",
+        "e_st_2",
+        "e_st_3",
+        "e_st_4"
+      ]
+    }
   ],
   "curves": [
-    {"id": "drive_113", "samples": [{"speedMps": 0, "forceN": 26000}, {"speedMps": 16, "forceN": 23000}, {"speedMps": 28, "forceN": 12000}]},
-    {"id": "drive_e217", "samples": [{"speedMps": 0, "forceN": 30000}, {"speedMps": 18, "forceN": 27000}, {"speedMps": 33, "forceN": 14000}]},
-    {"id": "drive_e235", "samples": [{"speedMps": 0, "forceN": 32000}, {"speedMps": 20, "forceN": 29000}, {"speedMps": 34, "forceN": 15000}]},
-    {"id": "brake_std", "samples": [{"speedMps": 0, "forceN": 44000}, {"speedMps": 25, "forceN": 41000}, {"speedMps": 35, "forceN": 36000}]},
-    {"id": "drag_std", "samples": [{"speedMps": 0, "forceN": 400}, {"speedMps": 15, "forceN": 1200}, {"speedMps": 33, "forceN": 3500}]}
+    {
+      "id": "drive_113",
+      "samples": [
+        {
+          "speedMps": 0,
+          "forceN": 26000
+        },
+        {
+          "speedMps": 16,
+          "forceN": 23000
+        },
+        {
+          "speedMps": 28,
+          "forceN": 12000
+        }
+      ]
+    },
+    {
+      "id": "drive_e217",
+      "samples": [
+        {
+          "speedMps": 0,
+          "forceN": 30000
+        },
+        {
+          "speedMps": 18,
+          "forceN": 27000
+        },
+        {
+          "speedMps": 33,
+          "forceN": 14000
+        }
+      ]
+    },
+    {
+      "id": "drive_e235",
+      "samples": [
+        {
+          "speedMps": 0,
+          "forceN": 32000
+        },
+        {
+          "speedMps": 20,
+          "forceN": 29000
+        },
+        {
+          "speedMps": 34,
+          "forceN": 15000
+        }
+      ]
+    },
+    {
+      "id": "brake_std",
+      "samples": [
+        {
+          "speedMps": 0,
+          "forceN": 44000
+        },
+        {
+          "speedMps": 25,
+          "forceN": 41000
+        },
+        {
+          "speedMps": 35,
+          "forceN": 36000
+        }
+      ]
+    },
+    {
+      "id": "drag_std",
+      "samples": [
+        {
+          "speedMps": 0,
+          "forceN": 400
+        },
+        {
+          "speedMps": 15,
+          "forceN": 1200
+        },
+        {
+          "speedMps": 33,
+          "forceN": 3500
+        }
+      ]
+    }
   ],
   "carSpecs": [
-    {"id": "c_113", "series": "113", "lengthM": 20.0, "massKg": 38000.0, "driveCurveId": "drive_113", "brakeCurveId": "brake_std", "dragCurveId": "drag_std", "doorGroups": ["front_cut", "all_doors"], "modelId": "train_113"},
-    {"id": "c_e217", "series": "e217", "lengthM": 20.0, "massKg": 32000.0, "driveCurveId": "drive_e217", "brakeCurveId": "brake_std", "dragCurveId": "drag_std", "doorGroups": ["front_cut", "all_doors"], "modelId": "train_e217"},
-    {"id": "c_e235", "series": "e235_1000", "lengthM": 20.0, "massKg": 31000.0, "driveCurveId": "drive_e235", "brakeCurveId": "brake_std", "dragCurveId": "drag_std", "doorGroups": ["front_cut", "all_doors"], "modelId": "train_e235_1000"}
+    {
+      "id": "c_113",
+      "series": "113",
+      "lengthM": 20.0,
+      "massKg": 38000.0,
+      "driveCurveId": "drive_113",
+      "brakeCurveId": "brake_std",
+      "dragCurveId": "drag_std",
+      "doorGroups": [
+        "front_cut",
+        "all_doors"
+      ],
+      "modelId": "train_113"
+    },
+    {
+      "id": "c_e217",
+      "series": "e217",
+      "lengthM": 20.0,
+      "massKg": 32000.0,
+      "driveCurveId": "drive_e217",
+      "brakeCurveId": "brake_std",
+      "dragCurveId": "drag_std",
+      "doorGroups": [
+        "front_cut",
+        "all_doors"
+      ],
+      "modelId": "train_e217"
+    },
+    {
+      "id": "c_e235",
+      "series": "e235_1000",
+      "lengthM": 20.0,
+      "massKg": 31000.0,
+      "driveCurveId": "drive_e235",
+      "brakeCurveId": "brake_std",
+      "dragCurveId": "drag_std",
+      "doorGroups": [
+        "front_cut",
+        "all_doors"
+      ],
+      "modelId": "train_e235_1000"
+    }
   ],
   "units": [
-    {"id": "u_113_11", "series": "113", "role": "main", "carIds": ["c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113","c_113"]},
-    {"id": "u_113_4", "series": "113", "role": "addon", "carIds": ["c_113","c_113","c_113","c_113"]},
-    {"id": "u_e217_11", "series": "e217", "role": "main", "carIds": ["c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217","c_e217"]},
-    {"id": "u_e217_4", "series": "e217", "role": "addon", "carIds": ["c_e217","c_e217","c_e217","c_e217"]},
-    {"id": "u_e235_11", "series": "e235_1000", "role": "main", "carIds": ["c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235","c_e235"]},
-    {"id": "u_e235_4", "series": "e235_1000", "role": "addon", "carIds": ["c_e235","c_e235","c_e235","c_e235"]}
+    {
+      "id": "u_113_11",
+      "series": "113",
+      "role": "main",
+      "carIds": [
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113"
+      ]
+    },
+    {
+      "id": "u_113_4",
+      "series": "113",
+      "role": "addon",
+      "carIds": [
+        "c_113",
+        "c_113",
+        "c_113",
+        "c_113"
+      ]
+    },
+    {
+      "id": "u_e217_11",
+      "series": "e217",
+      "role": "main",
+      "carIds": [
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217"
+      ]
+    },
+    {
+      "id": "u_e217_4",
+      "series": "e217",
+      "role": "addon",
+      "carIds": [
+        "c_e217",
+        "c_e217",
+        "c_e217",
+        "c_e217"
+      ]
+    },
+    {
+      "id": "u_e235_11",
+      "series": "e235_1000",
+      "role": "main",
+      "carIds": [
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235"
+      ]
+    },
+    {
+      "id": "u_e235_4",
+      "series": "e235_1000",
+      "role": "addon",
+      "carIds": [
+        "c_e235",
+        "c_e235",
+        "c_e235",
+        "c_e235"
+      ]
+    }
   ],
   "formations": [
-    {"id": "f_113_11", "units": [{"unitId": "u_113_11", "reverse": false}]},
-    {"id": "f_e217_11", "units": [{"unitId": "u_e217_11", "reverse": false}]},
-    {"id": "f_e235_11", "units": [{"unitId": "u_e235_11", "reverse": false}]},
-    {"id": "f_mix_15", "units": [{"unitId": "u_113_11", "reverse": false}, {"unitId": "u_e217_4", "reverse": false}]},
-    {"id": "f_e217_15", "units": [{"unitId": "u_e217_11", "reverse": false}, {"unitId": "u_e217_4", "reverse": false}]},
-    {"id": "f_e235_15", "units": [{"unitId": "u_e235_11", "reverse": false}, {"unitId": "u_e235_4", "reverse": false}]}
+    {
+      "id": "f_113_11",
+      "units": [
+        {
+          "unitId": "u_113_11",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "id": "f_e217_11",
+      "units": [
+        {
+          "unitId": "u_e217_11",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "id": "f_e235_11",
+      "units": [
+        {
+          "unitId": "u_e235_11",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "id": "f_mix_15",
+      "units": [
+        {
+          "unitId": "u_113_11",
+          "reverse": false
+        },
+        {
+          "unitId": "u_e217_4",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "id": "f_e217_15",
+      "units": [
+        {
+          "unitId": "u_e217_11",
+          "reverse": false
+        },
+        {
+          "unitId": "u_e217_4",
+          "reverse": false
+        }
+      ]
+    },
+    {
+      "id": "f_e235_15",
+      "units": [
+        {
+          "unitId": "u_e235_11",
+          "reverse": false
+        },
+        {
+          "unitId": "u_e235_4",
+          "reverse": false
+        }
+      ]
+    }
   ],
   "services": [
     {
@@ -445,24 +3295,102 @@
       "era": "fictional_mixed_era",
       "serviceClass": "rapid_airport",
       "calls": [
-        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
-        {"vertex": 3, "nodeId": "taura", "arrS": 420, "depS": 450},
-        {"vertex": 5, "nodeId": "zushi", "arrS": 720, "depS": 780},
-        {"vertex": 8, "nodeId": "yokohama", "arrS": 1440, "depS": 1470},
-        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
-        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
-        {"vertex": 15, "nodeId": "sakura", "arrS": 3720, "depS": 3780},
-        {"vertex": 16, "nodeId": "narita", "arrS": 4140, "depS": 4170},
-        {"vertex": 17, "nodeId": "narita_airport", "arrS": 4560, "depS": 4560}
+        {
+          "vertex": 0,
+          "nodeId": "kurihama",
+          "arrS": 0,
+          "depS": 0
+        },
+        {
+          "vertex": 3,
+          "nodeId": "taura",
+          "arrS": 420,
+          "depS": 450
+        },
+        {
+          "vertex": 5,
+          "nodeId": "zushi",
+          "arrS": 720,
+          "depS": 780
+        },
+        {
+          "vertex": 8,
+          "nodeId": "yokohama",
+          "arrS": 1440,
+          "depS": 1470
+        },
+        {
+          "vertex": 10,
+          "nodeId": "tokyo",
+          "arrS": 2160,
+          "depS": 2220
+        },
+        {
+          "vertex": 14,
+          "nodeId": "chiba",
+          "arrS": 3300,
+          "depS": 3360
+        },
+        {
+          "vertex": 15,
+          "nodeId": "sakura",
+          "arrS": 3720,
+          "depS": 3780
+        },
+        {
+          "vertex": 16,
+          "nodeId": "narita",
+          "arrS": 4140,
+          "depS": 4170
+        },
+        {
+          "vertex": 17,
+          "nodeId": "narita_airport",
+          "arrS": 4560,
+          "depS": 4560
+        }
       ],
       "events": [
-        {"id": "taura_cut_ap", "callIndex": 1, "trigger": "arrival", "kind": "AutoCut", "payload": {"carIndex": 0, "doorGroup": "front_cut"}},
-        {"id": "sakura_join_ap", "callIndex": 6, "trigger": "stopped", "kind": "RhythmJoin", "payload": {"unitId": "u_e217_4", "targetTick": 120, "halfWindowTicks": 6}}
+        {
+          "id": "taura_cut_ap",
+          "callIndex": 1,
+          "trigger": "arrival",
+          "kind": "AutoCut",
+          "payload": {
+            "carIndex": 0,
+            "doorGroup": "front_cut"
+          }
+        },
+        {
+          "id": "sakura_join_ap",
+          "callIndex": 6,
+          "trigger": "stopped",
+          "kind": "RhythmJoin",
+          "payload": {
+            "unitId": "u_e217_4",
+            "targetTick": 120,
+            "halfWindowTicks": 6
+          }
+        }
       ],
       "speedBands": [
-        {"startM": 0, "endM": 12000, "limitMps": 25.0},
-        {"startM": 12000, "endM": 60000, "limitMps": 33.33, "noticeM": 11500},
-        {"startM": 60000, "endM": 78500, "limitMps": 27.78, "noticeM": 59500}
+        {
+          "startM": 0,
+          "endM": 12000,
+          "limitMps": 25.0
+        },
+        {
+          "startM": 12000,
+          "endM": 60000,
+          "limitMps": 33.33,
+          "noticeM": 11500
+        },
+        {
+          "startM": 60000,
+          "endM": 78500,
+          "limitMps": 27.78,
+          "noticeM": 59500
+        }
       ]
     },
     {
@@ -473,21 +3401,80 @@
       "era": "fictional_mixed_era",
       "serviceClass": "rapid_kashima",
       "calls": [
-        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
-        {"vertex": 5, "nodeId": "zushi", "arrS": 720, "depS": 750},
-        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
-        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
-        {"vertex": 15, "nodeId": "sakura", "arrS": 3720, "depS": 3780},
-        {"vertex": 16, "nodeId": "narita", "arrS": 4140, "depS": 4170},
-        {"vertex": 17, "nodeId": "sawara", "arrS": 4740, "depS": 4770},
-        {"vertex": 19, "nodeId": "kashima_jingu", "arrS": 5400, "depS": 5400}
+        {
+          "vertex": 0,
+          "nodeId": "kurihama",
+          "arrS": 0,
+          "depS": 0
+        },
+        {
+          "vertex": 5,
+          "nodeId": "zushi",
+          "arrS": 720,
+          "depS": 750
+        },
+        {
+          "vertex": 10,
+          "nodeId": "tokyo",
+          "arrS": 2160,
+          "depS": 2220
+        },
+        {
+          "vertex": 14,
+          "nodeId": "chiba",
+          "arrS": 3300,
+          "depS": 3360
+        },
+        {
+          "vertex": 15,
+          "nodeId": "sakura",
+          "arrS": 3720,
+          "depS": 3780
+        },
+        {
+          "vertex": 16,
+          "nodeId": "narita",
+          "arrS": 4140,
+          "depS": 4170
+        },
+        {
+          "vertex": 17,
+          "nodeId": "sawara",
+          "arrS": 4740,
+          "depS": 4770
+        },
+        {
+          "vertex": 19,
+          "nodeId": "kashima_jingu",
+          "arrS": 5400,
+          "depS": 5400
+        }
       ],
       "events": [
-        {"id": "sakura_join_ks", "callIndex": 4, "trigger": "stopped", "kind": "RhythmJoin", "payload": {"unitId": "u_e217_4", "targetTick": 120, "halfWindowTicks": 6}}
+        {
+          "id": "sakura_join_ks",
+          "callIndex": 4,
+          "trigger": "stopped",
+          "kind": "RhythmJoin",
+          "payload": {
+            "unitId": "u_e217_4",
+            "targetTick": 120,
+            "halfWindowTicks": 6
+          }
+        }
       ],
       "speedBands": [
-        {"startM": 0, "endM": 60000, "limitMps": 27.78},
-        {"startM": 60000, "endM": 92000, "limitMps": 25.0, "noticeM": 59500}
+        {
+          "startM": 0,
+          "endM": 60000,
+          "limitMps": 27.78
+        },
+        {
+          "startM": 60000,
+          "endM": 92000,
+          "limitMps": 25.0,
+          "noticeM": 59500
+        }
       ]
     },
     {
@@ -498,19 +3485,68 @@
       "era": "fictional_mixed_era",
       "serviceClass": "rapid_uchibo",
       "calls": [
-        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
-        {"vertex": 5, "nodeId": "zushi", "arrS": 720, "depS": 780},
-        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
-        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
-        {"vertex": 15, "nodeId": "soga", "arrS": 3600, "depS": 3630},
-        {"vertex": 17, "nodeId": "kisarazu", "arrS": 4380, "depS": 4410},
-        {"vertex": 18, "nodeId": "kimitsu", "arrS": 4680, "depS": 4680}
+        {
+          "vertex": 0,
+          "nodeId": "kurihama",
+          "arrS": 0,
+          "depS": 0
+        },
+        {
+          "vertex": 5,
+          "nodeId": "zushi",
+          "arrS": 720,
+          "depS": 780
+        },
+        {
+          "vertex": 10,
+          "nodeId": "tokyo",
+          "arrS": 2160,
+          "depS": 2220
+        },
+        {
+          "vertex": 14,
+          "nodeId": "chiba",
+          "arrS": 3300,
+          "depS": 3360
+        },
+        {
+          "vertex": 15,
+          "nodeId": "soga",
+          "arrS": 3600,
+          "depS": 3630
+        },
+        {
+          "vertex": 17,
+          "nodeId": "kisarazu",
+          "arrS": 4380,
+          "depS": 4410
+        },
+        {
+          "vertex": 18,
+          "nodeId": "kimitsu",
+          "arrS": 4680,
+          "depS": 4680
+        }
       ],
       "events": [
-        {"id": "zushi_join_e235", "callIndex": 1, "trigger": "stopped", "kind": "RhythmJoin", "payload": {"unitId": "u_e235_4", "targetTick": 120, "halfWindowTicks": 6}}
+        {
+          "id": "zushi_join_e235",
+          "callIndex": 1,
+          "trigger": "stopped",
+          "kind": "RhythmJoin",
+          "payload": {
+            "unitId": "u_e235_4",
+            "targetTick": 120,
+            "halfWindowTicks": 6
+          }
+        }
       ],
       "speedBands": [
-        {"startM": 0, "endM": 81000, "limitMps": 33.33}
+        {
+          "startM": 0,
+          "endM": 81000,
+          "limitMps": 33.33
+        }
       ]
     },
     {
@@ -521,18 +3557,60 @@
       "era": "fictional_legacy_through",
       "serviceClass": "rapid_uchibo_legacy",
       "calls": [
-        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
-        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
-        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
-        {"vertex": 17, "nodeId": "kisarazu", "arrS": 4380, "depS": 4440},
-        {"vertex": 18, "nodeId": "kimitsu", "arrS": 4680, "depS": 4710},
-        {"vertex": 20, "nodeId": "tateyama", "arrS": 5760, "depS": 5760}
+        {
+          "vertex": 0,
+          "nodeId": "kurihama",
+          "arrS": 0,
+          "depS": 0
+        },
+        {
+          "vertex": 10,
+          "nodeId": "tokyo",
+          "arrS": 2160,
+          "depS": 2220
+        },
+        {
+          "vertex": 14,
+          "nodeId": "chiba",
+          "arrS": 3300,
+          "depS": 3360
+        },
+        {
+          "vertex": 17,
+          "nodeId": "kisarazu",
+          "arrS": 4380,
+          "depS": 4440
+        },
+        {
+          "vertex": 18,
+          "nodeId": "kimitsu",
+          "arrS": 4680,
+          "depS": 4710
+        },
+        {
+          "vertex": 20,
+          "nodeId": "tateyama",
+          "arrS": 5760,
+          "depS": 5760
+        }
       ],
       "events": [
-        {"id": "kisarazu_detach", "callIndex": 3, "trigger": "stopped", "kind": "Detach", "payload": {"unitId": "u_113_11"}}
+        {
+          "id": "kisarazu_detach",
+          "callIndex": 3,
+          "trigger": "stopped",
+          "kind": "Detach",
+          "payload": {
+            "unitId": "u_113_11"
+          }
+        }
       ],
       "speedBands": [
-        {"startM": 0, "endM": 98500, "limitMps": 27.78}
+        {
+          "startM": 0,
+          "endM": 98500,
+          "limitMps": 27.78
+        }
       ]
     },
     {
@@ -543,15 +3621,44 @@
       "era": "fictional_mixed_era",
       "serviceClass": "rapid_sotobo",
       "calls": [
-        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
-        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
-        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
-        {"vertex": 15, "nodeId": "soga", "arrS": 3600, "depS": 3630},
-        {"vertex": 17, "nodeId": "kazusa_ichinomiya", "arrS": 4560, "depS": 4560}
+        {
+          "vertex": 0,
+          "nodeId": "kurihama",
+          "arrS": 0,
+          "depS": 0
+        },
+        {
+          "vertex": 10,
+          "nodeId": "tokyo",
+          "arrS": 2160,
+          "depS": 2220
+        },
+        {
+          "vertex": 14,
+          "nodeId": "chiba",
+          "arrS": 3300,
+          "depS": 3360
+        },
+        {
+          "vertex": 15,
+          "nodeId": "soga",
+          "arrS": 3600,
+          "depS": 3630
+        },
+        {
+          "vertex": 17,
+          "nodeId": "kazusa_ichinomiya",
+          "arrS": 4560,
+          "depS": 4560
+        }
       ],
       "events": [],
       "speedBands": [
-        {"startM": 0, "endM": 79000, "limitMps": 33.33}
+        {
+          "startM": 0,
+          "endM": 79000,
+          "limitMps": 33.33
+        }
       ]
     },
     {
@@ -562,15 +3669,44 @@
       "era": "fictional_legacy_through",
       "serviceClass": "rapid_sotobo_legacy",
       "calls": [
-        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
-        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
-        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
-        {"vertex": 17, "nodeId": "kazusa_ichinomiya", "arrS": 4560, "depS": 4590},
-        {"vertex": 18, "nodeId": "ohara", "arrS": 5040, "depS": 5040}
+        {
+          "vertex": 0,
+          "nodeId": "kurihama",
+          "arrS": 0,
+          "depS": 0
+        },
+        {
+          "vertex": 10,
+          "nodeId": "tokyo",
+          "arrS": 2160,
+          "depS": 2220
+        },
+        {
+          "vertex": 14,
+          "nodeId": "chiba",
+          "arrS": 3300,
+          "depS": 3360
+        },
+        {
+          "vertex": 17,
+          "nodeId": "kazusa_ichinomiya",
+          "arrS": 4560,
+          "depS": 4590
+        },
+        {
+          "vertex": 18,
+          "nodeId": "ohara",
+          "arrS": 5040,
+          "depS": 5040
+        }
       ],
       "events": [],
       "speedBands": [
-        {"startM": 0, "endM": 86000, "limitMps": 30.56}
+        {
+          "startM": 0,
+          "endM": 86000,
+          "limitMps": 30.56
+        }
       ]
     },
     {
@@ -581,16 +3717,50 @@
       "era": "fictional_legacy_through",
       "serviceClass": "rapid_sotobo_legacy",
       "calls": [
-        {"vertex": 0, "nodeId": "kurihama", "arrS": 0, "depS": 0},
-        {"vertex": 10, "nodeId": "tokyo", "arrS": 2160, "depS": 2220},
-        {"vertex": 14, "nodeId": "chiba", "arrS": 3300, "depS": 3360},
-        {"vertex": 17, "nodeId": "kazusa_ichinomiya", "arrS": 4560, "depS": 4590},
-        {"vertex": 18, "nodeId": "ohara", "arrS": 5040, "depS": 5070},
-        {"vertex": 19, "nodeId": "katsuura", "arrS": 5520, "depS": 5520}
+        {
+          "vertex": 0,
+          "nodeId": "kurihama",
+          "arrS": 0,
+          "depS": 0
+        },
+        {
+          "vertex": 10,
+          "nodeId": "tokyo",
+          "arrS": 2160,
+          "depS": 2220
+        },
+        {
+          "vertex": 14,
+          "nodeId": "chiba",
+          "arrS": 3300,
+          "depS": 3360
+        },
+        {
+          "vertex": 17,
+          "nodeId": "kazusa_ichinomiya",
+          "arrS": 4560,
+          "depS": 4590
+        },
+        {
+          "vertex": 18,
+          "nodeId": "ohara",
+          "arrS": 5040,
+          "depS": 5070
+        },
+        {
+          "vertex": 19,
+          "nodeId": "katsuura",
+          "arrS": 5520,
+          "depS": 5520
+        }
       ],
       "events": [],
       "speedBands": [
-        {"startM": 0, "endM": 92500, "limitMps": 27.78}
+        {
+          "startM": 0,
+          "endM": 92500,
+          "limitMps": 27.78
+        }
       ]
     }
   ]

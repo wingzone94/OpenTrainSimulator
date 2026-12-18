@@ -20,6 +20,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMemory.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
 #include "RHI.h"
@@ -77,17 +79,21 @@ ot::sim::Command ComputeAutopilot(const ot::sim::Simulation& Sim) {
     const double TargetM = Sim.resolvedPath().cumulativeM[static_cast<size_t>(Calls[NextIdx].vertex)];
     const double RemM = TargetM - Snap.pathM;
     const double V = Snap.speedMps;
-    const double Decel = 0.95;
+    double CruiseV = 20.0;
+    if (Snap.limitMps) {
+        CruiseV = std::clamp(*Snap.limitMps - 0.8, 18.0, 32.2);
+    }
+    const double Decel = 0.92;
     const double BrakeDist = (V * V) / (2.0 * Decel);
     if (RemM <= 1.2) {
         Cmd.brake = 1.0;
-    } else if (RemM <= BrakeDist + 15.0) {
+    } else if (RemM <= BrakeDist + 20.0) {
         const double DesiredDecel = (V * V) / (2.0 * std::max(0.5, RemM));
         Cmd.brake = std::clamp(DesiredDecel / 1.05, 0.15, 1.0);
-    } else if (V < 20.0) {
-        Cmd.throttle = 0.85;
-    } else if (V > 21.0) {
-        Cmd.brake = 0.2;
+    } else if (V < CruiseV) {
+        Cmd.throttle = 0.90;
+    } else if (V > CruiseV + 0.8) {
+        Cmd.brake = 0.25;
     }
     return Cmd;
 }
@@ -177,7 +183,13 @@ struct FOTDrive {
     EOTTimeOfDay TimeOfDay = EOTTimeOfDay::Day;
     EOTWeather Weather = EOTWeather::Clear;
     FOTGraphicsSettings Graphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
+    FOTGraphicsSettings DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
+    bool SettingsOpen = false;
+    int32 SettingsRow = 0;
     bool GraphicsSaveRestoreOk = false;
+    int32 LastDrawCalls = 0;
+    int32 LastPrimitives = 0;
+    uint64 PeakPhysicalBytes = 0;
 
     FString GraphicsPath() const {
         return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("OTGraphicsSettings.txt"));
@@ -429,6 +441,10 @@ struct FOTDrive {
             TEXT("  \"max_tile_swap_ms\": %.3f,\n")
             TEXT("  \"quality_preset\": %d,\n")
             TEXT("  \"graphics_save_restore_ok\": %s,\n")
+            TEXT("  \"draw_calls_last\": %s,\n")
+            TEXT("  \"primitives_last\": %s,\n")
+            TEXT("  \"peak_physical_mib\": %.2f,\n")
+            TEXT("  \"forward_shading\": %s,\n")
             TEXT("  \"services\": [%s],\n")
             TEXT("  \"events\": [%s],\n")
             TEXT("  \"bve\": [%s]\n")
@@ -474,6 +490,10 @@ struct FOTDrive {
             World.MaxTileSwapMs(),
             int(Graphics.Preset),
             GraphicsSaveRestoreOk ? TEXT("true") : TEXT("false"),
+            LastDrawCalls > 0 ? *FString::FromInt(LastDrawCalls) : TEXT("null"),
+            LastPrimitives > 0 ? *FString::FromInt(LastPrimitives) : TEXT("null"),
+            static_cast<double>(PeakPhysicalBytes) / (1024.0 * 1024.0),
+            (IConsoleManager::Get().FindConsoleVariable(TEXT("r.ForwardShading")) && IConsoleManager::Get().FindConsoleVariable(TEXT("r.ForwardShading"))->GetInt() != 0) ? TEXT("true") : TEXT("false"),
             *ServicesArr,
             *EventsArr,
             *BveArr);
@@ -552,6 +572,9 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     D.LastGtMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
     D.LastRtMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
     D.LastGpuMs = GDynamicRHI ? FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) : 0.0;
+    D.LastDrawCalls = GNumDrawCallsRHI[0];
+    D.LastPrimitives = GNumPrimitivesDrawnRHI[0];
+    D.PeakPhysicalBytes = FMath::Max<uint64>(D.PeakPhysicalBytes, FPlatformMemory::GetStats().UsedPhysical);
 
     if (!D.TestMode.IsEmpty()) {
         if (D.TestFinished || !D.Run) return;
@@ -636,7 +659,29 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.FinishTestAndExit(TEXT("drive_report.json"));
                 return;
             }
-            D.World.Update(Camera, D.Run->state(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+            D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+            return;
+        }
+
+        if (D.TestMode == TEXT("m6gallery")) {
+            ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
+            if (D.TestTicks == 10) { D.Gallery = 0; D.Angle = -0.58f; D.Radius = 1520.f; }
+            else if (D.TestTicks == 22) { RequestShot(TEXT("m6_01_113_front34.png")); }
+            else if (D.TestTicks == 32) { D.Gallery = 1; D.Angle = -0.58f; D.Radius = 1520.f; }
+            else if (D.TestTicks == 44) { RequestShot(TEXT("m6_02_e217_front34.png")); }
+            else if (D.TestTicks == 54) { D.Gallery = 2; D.Angle = -0.58f; D.Radius = 1520.f; }
+            else if (D.TestTicks == 66) { RequestShot(TEXT("m6_03_e235_front34.png")); }
+            else if (D.TestTicks == 76) { D.Gallery = 1; D.Angle = -1.55f; D.Radius = 1850.f; }
+            else if (D.TestTicks == 88) { RequestShot(TEXT("m6_04_e217_side_1mcalib.png")); }
+            else if (D.TestTicks == 98) { D.Gallery = -1; D.Switch(4); D.View = 1; }
+            else if (D.TestTicks == 112) { RequestShot(TEXT("m6_05_mixed_consist_exterior.png")); }
+            else if (D.TestTicks == 122) { D.Switch(0); D.View = 0; D.LastThrottle = 0.6f; D.LastBrake = 0.0f; }
+            else if (D.TestTicks == 136) { RequestShot(TEXT("m6_06_cab_console_720p.png")); }
+            else if (D.TestTicks >= 150) {
+                D.FinishTestAndExit(TEXT("m6gallery_report.json"));
+                return;
+            }
+            D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
             return;
         }
 
@@ -674,7 +719,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.FinishTestAndExit(TEXT("weather12_report.json"));
                 return;
             }
-            D.World.Update(Camera, D.Run->state(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+            D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
             return;
         }
 
@@ -684,7 +729,12 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             if (D.TestTicks == 15) {
                 RequestShot(TEXT("01_kurihama_start.png"));
             }
-            const auto Cmd = ComputeAutopilot(D.Run->state());
+            ot::sim::Command Cmd;
+            if (PrevSnap.phase == ot::sim::RunPhase::Paused) {
+                Cmd.pauseToggle = true;
+            } else {
+                Cmd = ComputeAutopilot(D.Run->state());
+            }
             D.LastThrottle = static_cast<float>(Cmd.throttle);
             D.LastBrake = static_cast<float>(Cmd.brake);
             D.Run->advance(Elapsed, Cmd);
@@ -720,7 +770,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"join_success\",\"tick\":%llu,\"cars\":%d}"),
                     static_cast<unsigned long long>(Snap.tick), int(Snap.carCount)));
             }
-            D.World.Update(Camera, D.Run->state(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+            D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
             if (Snap.phase == ot::sim::RunPhase::Completed || Snap.phase == ot::sim::RunPhase::Failed) {
                 RequestShot(TEXT("04_zushi_completed.png"));
@@ -734,6 +784,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         }
 
         if (D.TestMode == TEXT("bench6")) {
+            const bool bCaptureShots = FParse::Param(FCommandLine::Get(), TEXT("OTBenchShots"));
             const double ElapsedSinceStart = Now - D.TestStartSec;
             if (!D.WarmupDone) {
                 D.WarmupPeakGtMs = FMath::Max(D.WarmupPeakGtMs, D.LastGtMs);
@@ -744,13 +795,22 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                     D.MaxPathRecorded = 0.0;
                     D.TestCaptureArmed = ot::present::StartCapture();
                     ot::present::UpdateContext(0.0, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
-                    RequestShot(TEXT("01_kurihama.png"));
+                    if (bCaptureShots) RequestShot(TEXT("01_kurihama.png"));
                 }
-                D.World.Update(Camera, D.Run->state(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+                D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
                 return;
             }
 
-            const auto Cmd = ComputeAutopilot(D.Run->state());
+            const auto& BeforeSnap = D.Run->state().currentSnapshot();
+            ot::sim::Command Cmd;
+            if (BeforeSnap.phase == ot::sim::RunPhase::Paused) {
+                // Record timing fault event honestly and resume so benchmark never hangs indefinitely.
+                D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"timing_fault_resume\",\"tick\":%llu,\"pathM\":%.2f}"),
+                    static_cast<unsigned long long>(BeforeSnap.tick), BeforeSnap.pathM));
+                Cmd.pauseToggle = true;
+            } else {
+                Cmd = ComputeAutopilot(D.Run->state());
+            }
             D.LastThrottle = static_cast<float>(Cmd.throttle);
             D.LastBrake = static_cast<float>(Cmd.brake);
             D.Run->advance(Elapsed, Cmd);
@@ -771,11 +831,11 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                     TEXT("01_kurihama.png"), TEXT("02_taura.png"), TEXT("03_zushi.png"),
                     TEXT("04_yokohama.png"), TEXT("05_tokyo.png"), TEXT("06_chiba.png")
                 };
-                if (Snap.callIndex < 6) {
+                if (bCaptureShots && Snap.callIndex < 6) {
                     RequestShot(StationShots[Snap.callIndex]);
                 }
             }
-            D.World.Update(Camera, D.Run->state(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+            D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
             // Stop benchmark exactly when Chiba stop (callIndex == 5, 60,000 m) is established.
             if (Snap.callIndex >= 5 || Snap.phase == ot::sim::RunPhase::Failed) {
@@ -808,6 +868,42 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     if (Press(EKeys::Y)) {
         D.Weather = static_cast<EOTWeather>((int(D.Weather) + 1) % 3);
         D.World.ApplyEnvironment(D.TimeOfDay, D.Weather);
+    }
+    if (Press(EKeys::O)) {
+        D.SettingsOpen = !D.SettingsOpen;
+        if (D.SettingsOpen) D.DraftGraphics = D.Graphics;
+    }
+    if (D.SettingsOpen) {
+        if (Press(EKeys::Up)) D.SettingsRow = (D.SettingsRow + 9) % 10;
+        if (Press(EKeys::Down)) D.SettingsRow = (D.SettingsRow + 1) % 10;
+        const int Delta = Press(EKeys::Right) ? 1 : (Press(EKeys::Left) ? -1 : 0);
+        if (Delta != 0) {
+            auto& G = D.DraftGraphics;
+            switch (D.SettingsRow) {
+            case 0: G = FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(G.Preset) + Delta + 4) % 4)); break;
+            case 1: G.ViewDistanceTiles = FMath::Clamp(G.ViewDistanceTiles + Delta, 2, 4); break;
+            case 2: G.Shadows = !G.Shadows; break;
+            case 3: G.AntiAliasing = (G.AntiAliasing + Delta + 3) % 3; break;
+            case 4: G.TextureQuality = FMath::Clamp(G.TextureQuality + Delta, 0, 3); break;
+            case 5: G.ScreenPercentage = FMath::Clamp(G.ScreenPercentage + Delta * 10, 50, 100); break;
+            case 6: G.RainDrops = !G.RainDrops; break;
+            case 7: G.Foliage = !G.Foliage; break;
+            case 8: G.VSync = !G.VSync; break;
+            case 9: G.MaxFps = (G.MaxFps == 0) ? 30 : (G.MaxFps == 30 ? 60 : 0); break;
+            }
+        }
+        if (Press(EKeys::Enter)) {
+            D.Graphics = D.DraftGraphics;
+            D.World.ApplyQuality(D.Graphics);
+            D.SaveGraphicsSettings();
+            D.SettingsOpen = false;
+            D.Status = TEXT("画質設定を適用・保存しました");
+        }
+        if (Press(EKeys::BackSpace)) {
+            D.DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
+        }
+        D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+        return;
     }
     if (Press(EKeys::F4)) {
         D.Graphics = FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(D.Graphics.Preset) + 1) % 4));
@@ -852,7 +948,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.LastBrake = static_cast<float>(Input.brake);
         D.Run->advance(Elapsed, Input);
     }
-    D.World.Update(Camera, D.Run->state(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+    D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 }
 
 void AOTDriveHUD::DrawHUD() {
@@ -917,14 +1013,43 @@ void AOTDriveHUD::DrawHUD() {
     DrawRect(Gold, 0, H - 6 * Scale, W * Hud.routeRatio, 3 * Scale);
 
     if (D.ShowTelemetry) {
-        DrawRect(Ink, W - 310 * Scale, 84 * Scale, 300 * Scale, 92 * Scale);
+        DrawRect(Ink, W - 440 * Scale, 84 * Scale, 430 * Scale, 140 * Scale);
         Label(FString::Printf(TEXT("RHI: %s  [%s]"), GDynamicRHI ? GDynamicRHI->GetName() : TEXT("None"), BuildConfigName()),
-              W / Scale - 300, 90, Blue, 0.95f);
+              W / Scale - 430, 90, Blue, 0.90f);
         Label(FString::Printf(TEXT("GT %.2f ms  RT %.2f ms  GPU %.2f ms"), D.LastGtMs, D.LastRtMs, D.LastGpuMs),
-              W / Scale - 300, 114, Paper, 0.95f);
-        Label(FString::Printf(TEXT("Tile %d  Path %.1f m  Presents %llu"),
-              int(S.pathM / 500.0), S.pathM, static_cast<unsigned long long>(ot::present::PresentedCount())),
-              W / Scale - 300, 138, Gold, 0.95f);
+              W / Scale - 430, 112, Paper, 0.90f);
+        Label(FString::Printf(TEXT("Draw %s  Tris %s  RSS %.0f MiB"),
+              D.LastDrawCalls > 0 ? *FString::FromInt(D.LastDrawCalls) : TEXT("N/A"),
+              D.LastPrimitives > 0 ? *FString::FromInt(D.LastPrimitives) : TEXT("N/A"),
+              static_cast<double>(D.PeakPhysicalBytes) / (1024.0 * 1024.0)),
+              W / Scale - 430, 134, Paper, 0.90f);
+        Label(FString::Printf(TEXT("Tile %d (%s)"), D.World.ActiveCell(), *D.World.ActiveTileAssetId()),
+              W / Scale - 430, 156, Gold, 0.85f);
+        Label(FString::Printf(TEXT("SwapMax %.2f ms  Path %.1f m  Presents %llu"),
+              D.World.MaxTileSwapMs(), S.pathM, static_cast<unsigned long long>(ot::present::PresentedCount())),
+              W / Scale - 430, 178, Gold, 0.86f);
+    }
+
+    if (D.SettingsOpen) {
+        DrawRect(Ink, 24 * Scale, 92 * Scale, 430 * Scale, 286 * Scale);
+        Label(TEXT("画質設定  ↑↓選択  ←→変更  Enter適用保存  BS初期化  O閉じる"), 34, 100, Gold, 0.92f);
+        const auto& G = D.DraftGraphics;
+        const TCHAR* AANames[] = {TEXT("Off"), TEXT("FXAA"), TEXT("TAA")};
+        const FString Rows[10] = {
+            FString::Printf(TEXT("プリセット: %s"), Presets[int(G.Preset)]),
+            FString::Printf(TEXT("描画距離(先読タイル): %d (%.0f m)"), G.ViewDistanceTiles, G.ViewDistanceTiles * 500.f),
+            FString::Printf(TEXT("動的影: %s"), G.Shadows ? TEXT("ON") : TEXT("OFF")),
+            FString::Printf(TEXT("アンチエイリアス: %s"), AANames[FMath::Clamp(G.AntiAliasing, 0, 2)]),
+            FString::Printf(TEXT("テクスチャ品質: %d"), G.TextureQuality),
+            FString::Printf(TEXT("内部解像度: %d%%"), G.ScreenPercentage),
+            FString::Printf(TEXT("雨粒表現: %s"), G.RainDrops ? TEXT("ON") : TEXT("OFF")),
+            FString::Printf(TEXT("植生表示: %s"), G.Foliage ? TEXT("ON") : TEXT("OFF")),
+            FString::Printf(TEXT("垂直同期(VSync): %s"), G.VSync ? TEXT("ON") : TEXT("OFF")),
+            FString::Printf(TEXT("上限FPS: %s"), G.MaxFps == 0 ? TEXT("無制限") : *FString::FromInt(G.MaxFps))
+        };
+        for (int32 r = 0; r < 10; ++r) {
+            Label((r == D.SettingsRow ? TEXT("▶ ") : TEXT("  ")) + Rows[r], 36, 128 + r * 24, r == D.SettingsRow ? Gold : Paper, 0.95f);
+        }
     }
 
     FString Prompt;

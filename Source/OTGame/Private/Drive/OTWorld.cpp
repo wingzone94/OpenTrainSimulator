@@ -1,9 +1,11 @@
 #include "OTWorld.h"
 #include "Camera/CameraActor.h"
 #include "Components/DirectionalLightComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
@@ -11,50 +13,6 @@
 #include <cmath>
 
 namespace {
-
-enum Paint {
-    Ground = 0,
-    Ballast,
-    Steel,
-    Wood,
-    Concrete,
-    White,
-    Navy,
-    Cream,
-    Blue,
-    Silver,
-    Glass,
-    Yellow,
-    Green,
-    Red,
-    Seat,
-    DarkMetal,
-    HillGreen,
-    WarmLight
-};
-
-const FColor kPalette[] = {
-    {86, 114, 82},   // Ground
-    {132, 126, 118}, // Ballast
-    {112, 122, 132}, // Steel
-    {92, 72, 56},    // Wood
-    {168, 166, 156}, // Concrete
-    {242, 238, 228}, // White
-    {28, 52, 96},    // Navy (113 Yokosuka)
-    {228, 210, 170}, // Cream (113 Yokosuka)
-    {26, 116, 182},  // Blue (E217 / E235 Yokosuka)
-    {186, 194, 202}, // Silver (Stainless steel)
-    {22, 42, 56},    // Glass
-    {244, 196, 46},  // Yellow (tactile / warning)
-    {58, 186, 98},   // Green (signal / foliage)
-    {198, 58, 48},   // Red (tail / brake)
-    {44, 92, 118},   // Seat
-    {38, 42, 48},    // DarkMetal (bogie / desk / tunnel)
-    {62, 94, 60},    // HillGreen
-    {255, 228, 168}  // WarmLight (station / tunnel / headlight)
-};
-
-static_assert(sizeof(kPalette) / sizeof(kPalette[0]) == 18, "Palette count mismatch");
 
 void SetCVarInt(const TCHAR* Name, int32 Value) {
     if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name)) {
@@ -68,6 +26,11 @@ void SetCVarFloat(const TCHAR* Name, float Value) {
     }
 }
 
+UStaticMesh* LoadMeshOrCube(const TCHAR* Path, UStaticMesh* Fallback) {
+    UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, Path);
+    return M ? M : Fallback;
+}
+
 } // namespace
 
 FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
@@ -78,7 +41,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.ViewDistanceTiles = 2;
         S.Shadows = false;
         S.AntiAliasing = 1; // FXAA
-        S.TextureQuality = 0;
+        S.TextureQuality = 1;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
         S.Foliage = true;
@@ -87,7 +50,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.ViewDistanceTiles = 3;
         S.Shadows = false;
         S.AntiAliasing = 2; // TAA
-        S.TextureQuality = 1;
+        S.TextureQuality = 2;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
         S.Foliage = true;
@@ -96,7 +59,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.ViewDistanceTiles = 4;
         S.Shadows = true;
         S.AntiAliasing = 2;
-        S.TextureQuality = 2;
+        S.TextureQuality = 3;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
         S.Foliage = true;
@@ -114,6 +77,32 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
     return S;
 }
 
+UMaterialInstanceDynamic* FOTWorld::CreatePbrMat(UObject* Outer, const TCHAR* Family, FLinearColor Tint,
+                                                 float UVU, float UVV, float RoughScale, float MetalScale,
+                                                 FLinearColor Emissive, float EmissiveStr) {
+    if (!PbrMaster) return nullptr;
+    auto* MID = UMaterialInstanceDynamic::Create(PbrMaster, Outer);
+    if (!MID) return nullptr;
+
+    const FString BCPath = FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s_BC.T_OT_%s_BC"), Family, Family);
+    const FString NPath = FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s_N.T_OT_%s_N"), Family, Family);
+    const FString ORMPath = FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s_ORM.T_OT_%s_ORM"), Family, Family);
+
+    if (auto* BC = LoadObject<UTexture2D>(nullptr, *BCPath)) MID->SetTextureParameterValue(TEXT("BaseColorTex"), BC);
+    if (auto* N = LoadObject<UTexture2D>(nullptr, *NPath)) MID->SetTextureParameterValue(TEXT("NormalTex"), N);
+    if (auto* ORM = LoadObject<UTexture2D>(nullptr, *ORMPath)) MID->SetTextureParameterValue(TEXT("ORMTex"), ORM);
+
+    MID->SetVectorParameterValue(TEXT("Tint"), Tint);
+    MID->SetScalarParameterValue(TEXT("UVScaleU"), UVU);
+    MID->SetScalarParameterValue(TEXT("UVScaleV"), UVV);
+    MID->SetScalarParameterValue(TEXT("RoughnessScale"), RoughScale);
+    MID->SetScalarParameterValue(TEXT("MetallicScale"), MetalScale);
+    MID->SetScalarParameterValue(TEXT("Wetness"), 0.0f);
+    MID->SetVectorParameterValue(TEXT("EmissiveColor"), Emissive);
+    MID->SetScalarParameterValue(TEXT("EmissiveStrength"), EmissiveStr);
+    return MID;
+}
+
 void FOTWorld::Init(UWorld* World) {
     Scene = World->SpawnActor<AActor>();
     auto* Root = NewObject<USceneComponent>(Scene);
@@ -121,59 +110,154 @@ void FOTWorld::Init(UWorld* World) {
     Root->RegisterComponent();
 
     SunLight = NewObject<UDirectionalLightComponent>(Scene);
-    SunLight->SetWorldRotation(FRotator(-43.f, 28.f, 0.f));
+    SunLight->SetWorldRotation(FRotator(-44.f, 28.f, 0.f));
     SunLight->SetCastShadows(false);
-    SunLight->SetIntensity(4.0f);
+    SunLight->SetIntensity(3.8f);
     SunLight->RegisterComponent();
 
     FillLight = NewObject<UDirectionalLightComponent>(Scene);
-    FillLight->SetWorldRotation(FRotator(-25.f, -145.f, 0.f));
+    FillLight->SetWorldRotation(FRotator(-26.f, -145.f, 0.f));
     FillLight->SetCastShadows(false);
-    FillLight->SetIntensity(2.0f);
+    FillLight->SetIntensity(1.4f);
     FillLight->RegisterComponent();
 
+    SkyLight = NewObject<USkyLightComponent>(Scene);
+    SkyLight->SourceType = SLS_CapturedScene;
+    SkyLight->bLowerHemisphereIsBlack = false;
+    SkyLight->LowerHemisphereColor = FLinearColor(0.14f, 0.16f, 0.18f);
+    SkyLight->SetIntensity(1.15f);
+    SkyLight->SetLightColor(FLinearColor(0.76f, 0.86f, 1.0f));
+    SkyLight->RegisterComponent();
+
     FogComp = NewObject<UExponentialHeightFogComponent>(Scene);
-    FogComp->SetFogDensity(0.012f);
-    FogComp->SetFogInscatteringColor(FLinearColor(0.45f, 0.65f, 0.86f));
+    FogComp->SetFogDensity(0.010f);
+    FogComp->SetFogInscatteringColor(FLinearColor(0.46f, 0.67f, 0.88f));
     FogComp->RegisterComponent();
 
-    CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-    BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    if (!CubeMesh || !BaseMat) return;
+    // Load original PBR Master Material & 12 bespoke procedural StaticMeshes
+    PbrMaster = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_PBR_Master.M_OT_PBR_Master"));
+    if (!PbrMaster) {
+        PbrMaster = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    }
 
-    auto CreateBatchArray = [&](TArray<UInstancedStaticMeshComponent*>& OutArr) {
-        OutArr.Reserve(kNumPaints);
-        for (int i = 0; i < kNumPaints; ++i) {
-            auto* Batch = NewObject<UInstancedStaticMeshComponent>(Scene);
-            Batch->SetupAttachment(Root);
-            Batch->SetStaticMesh(CubeMesh);
-            Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Batch->SetCastShadow(false);
-            auto* Mat = UMaterialInstanceDynamic::Create(BaseMat, Batch);
-            Mat->SetVectorParameterValue(TEXT("Color"), FLinearColor::FromSRGBColor(kPalette[i]));
-            Batch->SetMaterial(0, Mat);
-            Batch->RegisterComponent();
-            OutArr.Add(Batch);
-        }
+    UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    Meshes[MeshCube] = Cube;
+    Meshes[MeshBallast] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_BallastBed.SM_OT_BallastBed"), Cube);
+    Meshes[MeshRail] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_RailProfile.SM_OT_RailProfile"), Cube);
+    Meshes[MeshSleeper] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_Sleeper.SM_OT_Sleeper"), Cube);
+    Meshes[MeshTunnelArch] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_TunnelArch.SM_OT_TunnelArch"), Cube);
+    Meshes[MeshCanopy] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_StationCanopy.SM_OT_StationCanopy"), Cube);
+    Meshes[MeshHouse] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_HousePitched.SM_OT_HousePitched"), Cube);
+    Meshes[MeshHill] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_HillRidge.SM_OT_HillRidge"), Cube);
+    Meshes[MeshTree] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_TreeCrown.SM_OT_TreeCrown"), Cube);
+    Meshes[MeshBogie] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_Bogie.SM_OT_Bogie"), Cube);
+    Meshes[MeshNoseE217] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_CarNose_E217.SM_OT_CarNose_E217"), Cube);
+    Meshes[MeshCabConsole] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_CabConsole.SM_OT_CabConsole"), Cube);
+    Meshes[MeshCalib1m] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_Calibration1m.SM_OT_Calibration1m"), Cube);
+
+    // Create PBR Material Instances sharing 1 single compiled PBR parent shader
+    Materials[MatGround]       = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.85f, 0.90f, 0.80f), 120.f, 160.f, 1.0f, 0.0f);
+    Materials[MatBallast]      = CreatePbrMat(Scene, TEXT("Ballast"),        FLinearColor(0.95f, 0.93f, 0.90f), 1.0f, 1.0f, 1.0f, 0.0f);
+    Materials[MatRail]         = CreatePbrMat(Scene, TEXT("SteelRail"),      FLinearColor::White,                1.0f, 1.0f, 1.0f, 1.0f);
+    Materials[MatSleeper]      = CreatePbrMat(Scene, TEXT("WoodSleeper"),    FLinearColor::White,                1.0f, 1.0f, 1.0f, 0.0f);
+    Materials[MatConcrete]     = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor::White,                1.0f, 1.0f, 1.0f, 0.0f);
+    Materials[MatTactile]      = CreatePbrMat(Scene, TEXT("TactileYellow"),  FLinearColor::White,                160.f, 2.f, 1.0f, 0.0f);
+    Materials[MatRoof]         = CreatePbrMat(Scene, TEXT("RoofCorrugated"), FLinearColor(0.92f, 0.94f, 0.98f), 1.0f, 1.0f, 1.0f, 1.0f);
+    Materials[MatBuilding]     = CreatePbrMat(Scene, TEXT("BuildingFacade"), FLinearColor::White,                2.0f, 3.0f, 1.0f, 1.0f);
+    Materials[MatTunnel]       = CreatePbrMat(Scene, TEXT("TunnelLining"),   FLinearColor::White,                1.0f, 1.0f, 1.0f, 0.0f);
+    Materials[MatHouseWall]    = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor(0.96f, 0.93f, 0.87f), 1.0f, 1.0f, 1.0f, 0.0f);
+    Materials[MatHill]         = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.68f, 0.82f, 0.62f), 1.0f, 1.0f, 1.0f, 0.0f);
+    Materials[MatFoliage]      = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.45f, 0.78f, 0.42f), 1.0f, 1.0f, 1.0f, 0.0f);
+    Materials[MatSteelDark]    = CreatePbrMat(Scene, TEXT("StainlessBody"),  FLinearColor(0.24f, 0.27f, 0.30f), 1.0f, 1.0f, 1.3f, 0.75f);
+    Materials[MatCream113]     = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::FromSRGBColor({230, 212, 172}), 2.f, 1.f, 1.0f, 1.0f);
+    Materials[MatNavy113]      = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::FromSRGBColor({26, 50, 96}),    2.f, 1.f, 1.0f, 1.0f);
+    Materials[MatStainless]    = CreatePbrMat(Scene, TEXT("StainlessBody"),  FLinearColor::FromSRGBColor({212, 218, 226}), 2.f, 1.f, 0.90f, 0.62f);
+    Materials[MatBlueBand]     = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::FromSRGBColor({22, 114, 184}),  2.f, 1.f, 0.92f, 1.0f);
+    Materials[MatWhiteBand]    = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::FromSRGBColor({244, 244, 240}), 2.f, 1.f, 0.95f, 1.0f);
+    Materials[MatGlass]        = CreatePbrMat(Scene, TEXT("StainlessBody"),  FLinearColor(0.08f, 0.14f, 0.20f), 1.0f, 1.0f, 0.35f, 0.35f);
+    Materials[MatSeat]         = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor::FromSRGBColor({44, 96, 128}),   2.f, 2.f, 1.15f, 0.0f);
+    Materials[MatCabPanel]     = CreatePbrMat(Scene, TEXT("CabPanel"),       FLinearColor::White, 1.0f, 1.0f, 1.0f, 0.3f, FLinearColor(0.95f, 0.98f, 1.0f), 0.18f);
+    Materials[MatEmissiveWarm] = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(1.0f, 0.92f, 0.72f), 1.f, 1.f, 0.5f, 0.0f, FLinearColor(1.0f, 0.88f, 0.62f), 2.8f);
+    Materials[MatEmissiveGreen]= CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(0.18f, 0.88f, 0.38f), 1.f, 1.f, 0.4f, 0.0f, FLinearColor(0.16f, 0.95f, 0.40f), 2.4f);
+    Materials[MatEmissiveRed]  = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(0.88f, 0.20f, 0.16f), 1.f, 1.f, 0.4f, 0.0f, FLinearColor(0.95f, 0.20f, 0.15f), 2.2f);
+    Materials[MatSkyDome]      = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::Black,              1.f, 1.f, 1.0f, 0.0f, FLinearColor(0.46f, 0.67f, 0.88f), 1.0f);
+
+    if (UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))) {
+        SkyDomeComp = NewObject<UStaticMeshComponent>(Scene);
+        SkyDomeComp->SetupAttachment(Root);
+        SkyDomeComp->SetStaticMesh(SphereMesh);
+        SkyDomeComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        SkyDomeComp->SetCastShadow(false);
+        SkyDomeComp->SetRelativeScale3D(FVector(-6000.f, -6000.f, -6000.f)); // Inverted giant sky dome (radius ~300km cm = 3km)
+        if (Materials[MatSkyDome]) SkyDomeComp->SetMaterial(0, Materials[MatSkyDome]);
+        SkyDomeComp->RegisterComponent();
+    }
+
+    auto MakeISM = [&](EMeshSlot MIdx, EMatSlot MatIdx) {
+        auto* Comp = NewObject<UInstancedStaticMeshComponent>(Scene);
+        Comp->SetupAttachment(Root);
+        Comp->SetStaticMesh(Meshes[MIdx]);
+        Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Comp->SetCastShadow(false);
+        if (Materials[MatIdx]) Comp->SetMaterial(0, Materials[MatIdx]);
+        Comp->RegisterComponent();
+        return Comp;
     };
 
-    CreateBatchArray(TrainBatches);
-    CreateBatchArray(CabLeverBatches);
+    // Setup Tile Pool slots (6 slots x 19 channels)
+    const EMeshSlot TileMeshMap[kNumTileChannels] = {
+        MeshCube,       // TC_Ground
+        MeshBallast,    // TC_Ballast
+        MeshRail,       // TC_Rail
+        MeshSleeper,    // TC_Sleeper
+        MeshCube,       // TC_Steel
+        MeshCube,       // TC_Concrete
+        MeshCube,       // TC_Tactile
+        MeshCanopy,     // TC_Canopy
+        MeshCube,       // TC_White
+        MeshCube,       // TC_BlueSign
+        MeshTunnelArch, // TC_TunnelArch
+        MeshHouse,      // TC_House
+        MeshCube,       // TC_Tower
+        MeshHill,       // TC_Hill
+        MeshTree,       // TC_Tree
+        MeshCube,       // TC_LampWarm
+        MeshCube,       // TC_SignalGreen
+        MeshCube,       // TC_StopRed
+        MeshCalib1m     // TC_Calib1m
+    };
+    const EMatSlot TileMatMap[kNumTileChannels] = {
+        MatGround, MatBallast, MatRail, MatSleeper, MatSteelDark, MatConcrete,
+        MatTactile, MatRoof, MatWhiteBand, MatBlueBand, MatTunnel, MatHouseWall,
+        MatBuilding, MatHill, MatFoliage, MatEmissiveWarm, MatEmissiveGreen,
+        MatEmissiveRed, MatTactile
+    };
+
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].AssignedCell = -999999;
         TilePool[s].AssignedSession = 0;
-        CreateBatchArray(TilePool[s].Batches);
+        TilePool[s].Channels.Reserve(kNumTileChannels);
+        for (int c = 0; c < kNumTileChannels; ++c) {
+            TilePool[s].Channels.Add(MakeISM(TileMeshMap[c], TileMatMap[c]));
+        }
     }
 
-    RainBatch = NewObject<UInstancedStaticMeshComponent>(Scene);
-    RainBatch->SetupAttachment(Root);
-    RainBatch->SetStaticMesh(CubeMesh);
-    RainBatch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    RainBatch->SetCastShadow(false);
-    auto* RainMat = UMaterialInstanceDynamic::Create(BaseMat, RainBatch);
-    RainMat->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.75f, 0.84f, 0.94f));
-    RainBatch->SetMaterial(0, RainMat);
-    RainBatch->RegisterComponent();
+    // Setup Train Channels
+    const EMeshSlot TrainMeshMap[kNumTrainChannels] = {
+        MeshCube, MeshCube, MeshCube, MeshCube, MeshCube, MeshCube, MeshCube,
+        MeshCube, MeshCube, MeshBogie, MeshNoseE217, MeshCabConsole, MeshCube, MeshCube, MeshCube
+    };
+    const EMatSlot TrainMatMap[kNumTrainChannels] = {
+        MatCream113, MatNavy113, MatStainless, MatBlueBand, MatWhiteBand, MatSteelDark,
+        MatRoof, MatGlass, MatSeat, MatSteelDark, MatStainless, MatCabPanel,
+        MatEmissiveWarm, MatEmissiveGreen, MatEmissiveRed
+    };
+    TrainChannels.Reserve(kNumTrainChannels);
+    for (int c = 0; c < kNumTrainChannels; ++c) {
+        TrainChannels.Add(MakeISM(TrainMeshMap[c], TrainMatMap[c]));
+    }
+
+    RainBatch = MakeISM(MeshCube, MatWhiteBand);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
     ApplyQuality(FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low));
@@ -184,12 +268,13 @@ void FOTWorld::Close() {
     Scene = nullptr;
     SunLight = nullptr;
     FillLight = nullptr;
+    SkyLight = nullptr;
     FogComp = nullptr;
+    SkyDomeComp = nullptr;
     RainBatch = nullptr;
-    TrainBatches.Empty();
-    CabLeverBatches.Empty();
+    TrainChannels.Empty();
     for (int s = 0; s < kTilePoolSlots; ++s) {
-        TilePool[s].Batches.Empty();
+        TilePool[s].Channels.Empty();
         TilePool[s].AssignedCell = -999999;
     }
 }
@@ -199,62 +284,65 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     ActiveWeather = Weather;
     if (!SunLight || !FillLight || !FogComp) return;
 
-    FRotator SunRot(-42.f, 28.f, 0.f);
+    FRotator SunRot(-44.f, 28.f, 0.f);
     FLinearColor SunCol(1.0f, 0.97f, 0.92f);
-    float SunInt = 4.0f;
-    FLinearColor FillCol(0.72f, 0.82f, 0.96f);
-    float FillInt = 1.9f;
-    FLinearColor FogCol(0.46f, 0.66f, 0.86f);
-    float FogDens = 0.011f;
+    float SunInt = 3.8f;
+    FLinearColor FillCol(0.72f, 0.84f, 1.0f);
+    float FillInt = 1.4f;
+    FLinearColor SkyCol(0.76f, 0.86f, 1.0f);
+    float SkyInt = 1.15f;
+    FLinearColor FogCol(0.46f, 0.67f, 0.88f);
+    float FogDens = 0.0095f;
 
     switch (Time) {
     case EOTTimeOfDay::Morning:
         SunRot = FRotator(-18.f, 52.f, 0.f);
         SunCol = FLinearColor(1.0f, 0.82f, 0.64f);
-        SunInt = 3.1f;
+        SunInt = 2.9f;
         FillCol = FLinearColor(0.68f, 0.76f, 0.92f);
-        FillInt = 1.5f;
+        FillInt = 1.1f;
+        SkyCol = FLinearColor(0.84f, 0.82f, 0.88f);
+        SkyInt = 0.95f;
         FogCol = FLinearColor(0.72f, 0.74f, 0.82f);
-        FogDens = 0.015f;
+        FogDens = 0.014f;
         break;
     case EOTTimeOfDay::Day:
-        SunRot = FRotator(-48.f, 25.f, 0.f);
-        SunCol = FLinearColor(1.0f, 0.98f, 0.94f);
-        SunInt = 4.2f;
-        FillCol = FLinearColor(0.74f, 0.85f, 1.0f);
-        FillInt = 2.0f;
-        FogCol = FLinearColor(0.46f, 0.67f, 0.88f);
-        FogDens = 0.010f;
         break;
     case EOTTimeOfDay::Evening:
         SunRot = FRotator(-11.f, -65.f, 0.f);
         SunCol = FLinearColor(1.0f, 0.56f, 0.28f);
-        SunInt = 2.8f;
+        SunInt = 2.6f;
         FillCol = FLinearColor(0.55f, 0.45f, 0.68f);
-        FillInt = 1.2f;
+        FillInt = 0.95f;
+        SkyCol = FLinearColor(0.78f, 0.54f, 0.48f);
+        SkyInt = 0.85f;
         FogCol = FLinearColor(0.68f, 0.44f, 0.36f);
-        FogDens = 0.016f;
+        FogDens = 0.015f;
         break;
     case EOTTimeOfDay::Night:
         SunRot = FRotator(-35.f, -120.f, 0.f);
         SunCol = FLinearColor(0.32f, 0.44f, 0.72f);
-        SunInt = 0.75f;
-        FillCol = FLinearColor(0.16f, 0.22f, 0.36f);
-        FillInt = 0.55f;
+        SunInt = 0.65f;
+        FillCol = FLinearColor(0.14f, 0.20f, 0.34f);
+        FillInt = 0.42f;
+        SkyCol = FLinearColor(0.16f, 0.24f, 0.42f);
+        SkyInt = 0.55f;
         FogCol = FLinearColor(0.05f, 0.08f, 0.14f);
-        FogDens = 0.022f;
+        FogDens = 0.020f;
         break;
     }
 
     if (Weather == EOTWeather::Cloudy) {
         SunInt *= 0.55f;
         FillInt *= 0.85f;
+        SkyInt *= 0.85f;
         FogCol = FMath::Lerp(FogCol, FLinearColor(0.52f, 0.56f, 0.60f), 0.55f);
         FogDens *= 1.45f;
     } else if (Weather == EOTWeather::Rain) {
         SunInt *= 0.38f;
         FillInt *= 0.72f;
-        FogCol = FMath::Lerp(FogCol, FLinearColor(0.32f, 0.38f, 0.44f), 0.65f);
+        SkyInt *= 0.70f;
+        FogCol = FMath::Lerp(FogCol, FLinearColor(0.30f, 0.36f, 0.42f), 0.65f);
         FogDens *= 2.15f;
     }
 
@@ -263,8 +351,32 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     SunLight->SetIntensity(SunInt);
     FillLight->SetLightColor(FillCol);
     FillLight->SetIntensity(FillInt);
+    if (Materials[MatSkyDome]) {
+        Materials[MatSkyDome]->SetVectorParameterValue(TEXT("EmissiveColor"), FogCol);
+        Materials[MatSkyDome]->SetScalarParameterValue(TEXT("EmissiveStrength"), Time == EOTTimeOfDay::Night ? 0.45f : 1.0f);
+    }
+    if (SkyLight) {
+        SkyLight->SetLightColor(SkyCol);
+        SkyLight->SetIntensity(SkyInt);
+        SkyLight->RecaptureSky();
+    }
     FogComp->SetFogInscatteringColor(FogCol);
     FogComp->SetFogDensity(FogDens);
+
+    // PBR Wetness modulation in Rain (clamped roughness >= 0.18 inside M_OT_PBR_Master)
+    const float Wet = (Weather == EOTWeather::Rain) ? 0.85f : 0.0f;
+    for (EMatSlot M : {MatBallast, MatRail, MatSleeper, MatConcrete, MatTactile, MatRoof, MatGround, MatHouseWall}) {
+        if (Materials[M]) Materials[M]->SetScalarParameterValue(TEXT("Wetness"), Wet);
+    }
+
+    // Dynamic Emissive boost at Evening / Night for lamps, cab panel, and urban windows
+    const bool bDark = (Time == EOTTimeOfDay::Evening || Time == EOTTimeOfDay::Night);
+    if (Materials[MatEmissiveWarm]) Materials[MatEmissiveWarm]->SetScalarParameterValue(TEXT("EmissiveStrength"), bDark ? 6.5f : 2.2f);
+    if (Materials[MatCabPanel]) Materials[MatCabPanel]->SetScalarParameterValue(TEXT("EmissiveStrength"), bDark ? 0.65f : 0.18f);
+    if (Materials[MatBuilding]) {
+        Materials[MatBuilding]->SetVectorParameterValue(TEXT("EmissiveColor"), FLinearColor(0.95f, 0.82f, 0.55f));
+        Materials[MatBuilding]->SetScalarParameterValue(TEXT("EmissiveStrength"), Time == EOTTimeOfDay::Night ? 0.22f : (Time == EOTTimeOfDay::Evening ? 0.08f : 0.0f));
+    }
 
     if (RainBatch && Weather != EOTWeather::Rain) {
         RainBatch->ClearInstances();
@@ -283,47 +395,82 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     if (Settings.MaxFps > 0) {
         SetCVarFloat(TEXT("t.MaxFPS"), static_cast<float>(Settings.MaxFps));
     }
-    // Force tile refresh if foliage/view distance changed
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].AssignedCell = -999999;
     }
 }
 
-void FOTWorld::AddBox(TArray<UInstancedStaticMeshComponent*>& Target, int Color, FVector CenterM, FVector SizeM, FRotator Rot) {
-    if (Color < 0 || Color >= Target.Num() || !Target[Color]) return;
-    Target[Color]->AddInstance(FTransform(Rot, CenterM * 100.f, SizeM));
+void FOTWorld::AddInst(TArray<UInstancedStaticMeshComponent*>& Target, int32 Channel, FVector CenterM, FVector Scale, FRotator Rot) {
+    if (Channel < 0 || Channel >= Target.Num() || !Target[Channel]) return;
+    Target[Channel]->AddInstance(FTransform(Rot, CenterM * 100.f, Scale));
 }
 
-void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, bool bGallery) {
+FString FOTWorld::ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle) const {
+    if (!Bundle || Cell < 0) return TEXT("zone_approach_ext");
+    const double SampleM = static_cast<double>(Cell) * 500.0 + 1.0;
+    const auto& RP = Sim.resolvedPath();
+    if (RP.cumulativeM.size() < 2) return TEXT("zone_generic");
+
+    for (size_t e = 0; e < RP.edgeIds.size(); ++e) {
+        const double EStart = RP.cumulativeM[e];
+        const double EEnd = RP.cumulativeM[e + 1];
+        if (SampleM >= EStart && SampleM < EEnd) {
+            const std::string& EdgeId = RP.edgeIds[e];
+            const size_t LocalTileIdx = static_cast<size_t>(std::floor((SampleM - EStart) / 500.0));
+            for (const auto& Edge : Bundle->edges) {
+                if (Edge.id == EdgeId && LocalTileIdx < Edge.tileIds.size()) {
+                    const std::string& Tid = Edge.tileIds[LocalTileIdx];
+                    for (const auto& T : Bundle->tiles) {
+                        if (T.id == Tid && !T.assetId.empty()) {
+                            return UTF8_TO_TCHAR(T.assetId.c_str());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return TEXT("zone_tail_ext");
+}
+
+void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery) {
     const double StartSec = FPlatformTime::Seconds();
-    for (auto* Batch : Slot.Batches) {
-        if (Batch) Batch->ClearInstances();
+    for (auto* Comp : Slot.Channels) {
+        if (Comp) Comp->ClearInstances();
     }
 
     const double TileStartM = static_cast<double>(Cell) * 500.0;
-    auto& B = Slot.Batches;
+    auto& B = Slot.Channels;
 
-    // Ground & ballast bed strictly inside [0, 500) m relative to tile origin
-    AddBox(B, Ground, {250.f, 0.f, -0.58f}, {502.f, 760.f, 1.0f});
+    // Ground plane (500m x 760m, PBR grass/earth texture)
+    AddInst(B, TC_Ground, {250.f, 0.f, -0.78f}, {502.f, 760.f, 1.0f});
+
+    // Double track: 50 x 10m trapezoidal ballast beds + 50 x 10m true I-profile steel rails + beveled sleepers
     for (float Y : {0.f, 4.f}) {
-        AddBox(B, Ballast, {250.f, Y, -0.05f}, {500.5f, 3.6f, 0.14f});
-        for (float Side : {-0.535f, 0.535f}) {
-            AddBox(B, Steel, {250.f, Y + Side, 0.12f}, {500.5f, 0.08f, 0.16f});
+        for (int s = 0; s < 50; ++s) {
+            const float CX = s * 10.f + 5.f;
+            AddInst(B, TC_Ballast, {CX, Y, 0.0f}, {1.0f, 1.0f, 1.0f});
+            for (float Side : {-0.535f, 0.535f}) {
+                AddInst(B, TC_Rail, {CX, Y + Side, 0.08f}, {1.0f, 1.0f, 1.0f});
+            }
         }
-        // Sleepers every 0.75m (667 sleepers per 500m tile -> fast HISM/ISM batch)
-        for (int i = 0; i < 667; ++i) {
-            AddBox(B, Wood, {i * 0.75f, Y, 0.04f}, {0.20f, 2.34f, 0.13f});
+        // Sleepers every 0.80m (625 per 500m tile)
+        for (int i = 0; i < 625; ++i) {
+            AddInst(B, TC_Sleeper, {i * 0.80f + 0.4f, Y, 0.0f}, {1.0f, 1.0f, 1.0f});
         }
         // Overhead contact + messenger wires
-        AddBox(B, DarkMetal, {250.f, Y, 5.25f}, {500.5f, 0.03f, 0.03f});
-        AddBox(B, DarkMetal, {250.f, Y, 5.95f}, {500.5f, 0.025f, 0.025f});
+        AddInst(B, TC_Steel, {250.f, Y, 5.28f}, {500.5f, 0.03f, 0.03f});
+        AddInst(B, TC_Steel, {250.f, Y, 5.98f}, {500.5f, 0.025f, 0.025f});
     }
 
-    // In Gallery mode, keep Cell 0 & -1 completely open (no canopies or buildings blocking 360° orbit!)
+    // Gallery mode: open inspection depot + exact 1.00 m calibration block beside track!
     if (bGallery) {
         for (int x = 25; x < 500; x += 50) {
-            AddBox(B, Steel, {float(x), 7.4f, 3.6f}, {0.18f, 0.18f, 7.2f});
-            AddBox(B, Steel, {float(x), 3.4f, 6.25f}, {0.12f, 8.6f, 0.12f});
+            AddInst(B, TC_Steel, {float(x), 7.6f, 3.6f}, {0.18f, 0.18f, 7.2f});
+            AddInst(B, TC_Steel, {float(x), 3.4f, 6.25f}, {0.12f, 8.8f, 0.12f});
+        }
+        if (Cell == 0) {
+            // 1.00 m (100 cm) scale verification reference block at (X=12.5m, Y=-3.2m, Z=0)
+            AddInst(B, TC_Calib1m, {12.5f, -3.2f, 0.0f}, {1.0f, 1.0f, 1.0f});
         }
         Slot.AssignedCell = Cell;
         Slot.AssignedSession = Session;
@@ -331,78 +478,85 @@ void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulat
         return;
     }
 
-    // Determine regional biome from absolute route distance (m)
-    const double AbsMidM = TileStartM + 250.0;
-    const bool bTauraTunnel = (AbsMidM >= 5500.0 && AbsMidM <= 6750.0) || (AbsMidM >= 7250.0 && AbsMidM <= 8250.0);
-    const bool bUrban = (AbsMidM >= 22000.0 && AbsMidM <= 42000.0) || (AbsMidM >= 57000.0 && AbsMidM <= 62000.0);
-    const bool bHills = (AbsMidM < 15000.0) || (AbsMidM > 64000.0);
+    // Resolve exact tile assetId from 330-tile network (prevents cross-branch scenery mixing!)
+    const FString TileAsset = ResolveTileAssetId(Cell, Sim, Bundle);
+    const bool bTunnel = TileAsset.Contains(TEXT("tunnel"));
+    const bool bUrban = TileAsset.Contains(TEXT("urban")) || TileAsset.Contains(TEXT("tokyo")) || TileAsset.Contains(TEXT("yokohama")) || TileAsset.Contains(TEXT("industrial"));
+    const bool bHills = TileAsset.Contains(TEXT("hills")) || TileAsset.Contains(TEXT("valley")) || TileAsset.Contains(TEXT("slice_")) || TileAsset.Contains(TEXT("coast")) || TileAsset.Contains(TEXT("rural"));
 
-    // Overhead catenary masts & signals every 50m
+    // Catenary masts & insulators every 50m
     for (int x = 0; x < 500; x += 50) {
-        AddBox(B, Steel, {float(x), 6.7f, 3.6f}, {0.18f, 0.18f, 7.2f});
-        AddBox(B, Steel, {float(x), 3.0f, 6.2f}, {0.11f, 8.0f, 0.11f});
-        AddBox(B, White, {float(x), 0.0f, 5.95f}, {0.10f, 0.10f, 0.25f}); // Insulator
-        AddBox(B, White, {float(x), 4.0f, 5.95f}, {0.10f, 0.10f, 0.25f});
+        AddInst(B, TC_Steel, {float(x), 6.7f, 3.6f}, {0.18f, 0.18f, 7.2f});
+        AddInst(B, TC_Steel, {float(x), 3.0f, 6.2f}, {0.11f, 8.0f, 0.11f});
+        AddInst(B, TC_White, {float(x), 0.0f, 5.95f}, {0.10f, 0.10f, 0.25f});
+        AddInst(B, TC_White, {float(x), 4.0f, 5.95f}, {0.10f, 0.10f, 0.25f});
+    }
 
-        if (bTauraTunnel) {
-            // Tunnel walls, arched ceiling, and interior warm tunnel lights
-            AddBox(B, DarkMetal, {float(x) + 25.f, -3.2f, 3.3f}, {50.2f, 0.8f, 6.8f});
-            AddBox(B, DarkMetal, {float(x) + 25.f, 7.2f, 3.3f}, {50.2f, 0.8f, 6.8f});
-            AddBox(B, DarkMetal, {float(x) + 25.f, 2.0f, 6.85f}, {50.2f, 11.2f, 0.7f});
-            AddBox(B, WarmLight, {float(x) + 25.f, -2.6f, 4.6f}, {1.6f, 0.18f, 0.22f});
-            AddBox(B, WarmLight, {float(x) + 25.f, 6.6f, 4.6f}, {1.6f, 0.18f, 0.22f});
-        } else {
-            const int Seed = FMath::Abs(Cell * 13 + x / 50 * 29 + 7);
+    if (bTunnel) {
+        // 20 x 25m curved concrete horseshoe tunnel arch segments + warm tunnel lights
+        for (int t = 0; t < 20; ++t) {
+            const float TX = t * 25.f + 12.5f;
+            AddInst(B, TC_TunnelArch, {TX, 0.f, 0.f}, {1.0f, 1.0f, 1.0f});
+            AddInst(B, TC_LampWarm, {TX, -2.9f, 4.35f}, {1.8f, 0.16f, 0.18f});
+            AddInst(B, TC_LampWarm, {TX, 6.9f, 4.35f}, {1.8f, 0.16f, 0.18f});
+        }
+    } else {
+        for (int x = 0; x < 500; x += 50) {
+            const int Seed = FMath::Abs(Cell * 17 + x / 50 * 31 + 11);
             if (bUrban) {
-                // Dense multi-story urban buildings on both sides
-                const float H1 = 12.f + float((Seed * 19) % 34);
-                const float H2 = 9.f + float((Seed * 23) % 26);
-                AddBox(B, (Seed % 3 == 0) ? White : Concrete, {float(x) + 12.f, 20.f + float(Seed % 16), H1 * 0.5f}, {18.f, 16.f, H1});
-                AddBox(B, Glass, {float(x) + 12.f, 12.1f + float(Seed % 16), H1 * 0.55f}, {16.f, 0.25f, H1 * 0.75f});
-                AddBox(B, (Seed % 2 == 0) ? Concrete : Silver, {float(x) + 24.f, -22.f - float(Seed % 18), H2 * 0.5f}, {16.f, 15.f, H2});
+                const float H1 = 16.f + float((Seed * 19) % 42);
+                const float H2 = 12.f + float((Seed * 23) % 30);
+                AddInst(B, TC_Tower, {float(x) + 14.f, 22.f + float(Seed % 16), H1 * 0.5f}, {18.f, 16.f, H1});
+                AddInst(B, TC_Tower, {float(x) + 26.f, -24.f - float(Seed % 18), H2 * 0.5f}, {16.f, 15.f, H2});
             } else {
-                // Suburban houses + distant hills/trees
-                const float H = 4.5f + float((Seed * 11) % 12);
-                AddBox(B, (Seed % 2 == 0) ? Concrete : White, {float(x) + 14.f, 20.f + float(Seed % 22), H * 0.5f}, {12.f, 11.f, H});
+                // Japanese pitched-roof residential houses + multi-tier trees + distant sloped mountain ridges
+                const float ScaleH = 0.85f + 0.35f * float(Seed % 3);
+                AddInst(B, TC_House, {float(x) + 16.f, 20.f + float(Seed % 18), -0.25f}, {ScaleH, ScaleH, ScaleH}, FRotator(0.f, (Seed % 2) ? 0.f : 90.f, 0.f));
+                if (Seed % 2 == 0) {
+                    AddInst(B, TC_House, {float(x) + 32.f, -21.f - float(Seed % 14), -0.25f}, {0.9f, 0.9f, 0.9f});
+                }
                 if (ActiveQuality.Foliage) {
-                    AddBox(B, Green, {float(x) + 8.f, -16.f - float(Seed % 14), 3.2f}, {4.2f, 4.8f, 6.4f});
+                    const float TreeS = 0.85f + 0.35f * float(Seed % 3);
+                    AddInst(B, TC_Tree, {float(x) + 8.f, -15.f - float(Seed % 12), -0.25f}, {TreeS, TreeS, TreeS});
+                    AddInst(B, TC_Tree, {float(x) + 36.f, 15.f + float(Seed % 10), -0.25f}, {TreeS * 0.9f, TreeS * 0.9f, TreeS * 0.9f});
                 }
                 if (bHills && x % 100 == 0) {
-                    const float HillH = 22.f + float((Seed * 7) % 28);
-                    AddBox(B, HillGreen, {float(x) + 50.f, -95.f, HillH * 0.5f}, {110.f, 80.f, HillH});
-                    AddBox(B, HillGreen, {float(x) + 50.f, 110.f, HillH * 0.45f}, {110.f, 80.f, HillH * 0.9f});
+                    const float HillS = 0.8f + 0.4f * float(Seed % 3);
+                    AddInst(B, TC_Hill, {float(x) + 50.f, -92.f, -0.5f}, {1.2f, 1.0f, HillS});
+                    AddInst(B, TC_Hill, {float(x) + 50.f, 108.f, -0.5f}, {1.2f, 1.0f, HillS * 0.9f});
                 }
             }
         }
     }
 
-    // Wayside signal at start of each 500m block
-    AddBox(B, Steel, {2.f, -2.15f, 2.2f}, {0.10f, 0.10f, 4.4f});
-    AddBox(B, DarkMetal, {2.f, -2.15f, 4.1f}, {0.42f, 0.52f, 1.15f});
-    AddBox(B, Green, {1.76f, -2.15f, 4.35f}, {0.10f, 0.28f, 0.28f});
+    // Wayside block signal at start of each 500m tile
+    AddInst(B, TC_Steel, {2.f, -2.15f, 2.2f}, {0.10f, 0.10f, 4.4f});
+    AddInst(B, TC_Steel, {2.f, -2.15f, 4.1f}, {0.42f, 0.52f, 1.15f});
+    AddInst(B, TC_SignalGreen, {1.76f, -2.15f, 4.35f}, {0.10f, 0.28f, 0.28f});
 
-    // Station platforms owned by this 500m tile
+    // Station platforms owned by this 500m tile (V-shaped butterfly canopy + tactile paving + warm lamps)
     for (const auto& Call : Sim.service().calls) {
         const double StopM = Sim.resolvedPath().cumulativeM[static_cast<size_t>(Call.vertex)];
         const double RelStop = StopM - TileStartM;
         if (RelStop < 0.0 || RelStop >= 500.0) continue;
         const float X = static_cast<float>(RelStop);
-        // Platform deck + yellow tactile strip + canopy + pillars + station sign + stop board
-        AddBox(B, Concrete, {X - 140.f, -5.0f, 0.60f}, {320.f, 6.0f, 1.20f});
-        AddBox(B, Yellow, {X - 140.f, -2.42f, 1.22f}, {320.f, 0.36f, 0.05f});
-        AddBox(B, Steel, {X - 140.f, -5.0f, 5.05f}, {310.f, 6.2f, 0.22f});
-        for (int p = 0; p < 300; p += 20) {
-            AddBox(B, White, {X - float(p), -5.0f, 3.0f}, {0.26f, 0.26f, 4.0f});
-            AddBox(B, WarmLight, {X - float(p), -4.2f, 4.88f}, {3.2f, 0.25f, 0.08f});
+        AddInst(B, TC_Concrete, {X - 140.f, -5.0f, 0.60f}, {320.f, 6.0f, 1.20f});
+        AddInst(B, TC_Tactile, {X - 140.f, -2.42f, 1.22f}, {320.f, 0.36f, 0.05f});
+        // 15 x 20m V-shaped butterfly platform canopy segments
+        for (int p = 0; p < 15; ++p) {
+            const float PX = X - 10.f - float(p) * 20.f;
+            AddInst(B, TC_Canopy, {PX, -5.0f, 4.78f}, {1.0f, 1.0f, 1.0f});
+            AddInst(B, TC_White, {PX, -5.0f, 2.95f}, {0.26f, 0.26f, 3.9f});
+            AddInst(B, TC_LampWarm, {PX, -4.1f, 4.72f}, {3.6f, 0.24f, 0.08f});
         }
         // Station nameboard & overbridge
-        AddBox(B, White, {X - 40.f, -4.8f, 3.65f}, {3.2f, 0.14f, 0.95f});
-        AddBox(B, Blue, {X - 40.f, -4.72f, 3.25f}, {3.22f, 0.06f, 0.16f});
-        AddBox(B, Concrete, {X - 95.f, 1.5f, 6.95f}, {8.0f, 16.0f, 2.4f}); // Overbridge
+        AddInst(B, TC_White, {X - 40.f, -4.8f, 3.65f}, {3.2f, 0.14f, 0.95f});
+        AddInst(B, TC_BlueSign, {X - 40.f, -4.72f, 3.25f}, {3.22f, 0.06f, 0.16f});
+        AddInst(B, TC_Concrete, {X - 95.f, 1.5f, 6.95f}, {8.0f, 16.0f, 2.4f});
         // Stop-position target marker
-        AddBox(B, Steel, {X, -1.85f, 1.0f}, {0.08f, 0.08f, 2.0f});
-        AddBox(B, Yellow, {X, -1.85f, 2.1f}, {0.14f, 0.34f, 0.85f});
-        AddBox(B, Red, {X - 0.08f, -1.85f, 2.25f}, {0.04f, 0.24f, 0.28f});
+        AddInst(B, TC_Steel, {X, -1.85f, 1.0f}, {0.08f, 0.08f, 2.0f});
+        AddInst(B, TC_White, {X, -1.85f, 2.1f}, {0.14f, 0.34f, 0.85f});
+        AddInst(B, TC_StopRed, {X - 0.08f, -1.85f, 2.25f}, {0.04f, 0.24f, 0.28f});
     }
 
     Slot.AssignedCell = Cell;
@@ -421,109 +575,101 @@ void FOTWorld::BuildCar(ot::data::TrainSeries Series, double CenterM, double Len
     const bool bE217 = (Series == S::SeriesE217);
     const bool bE235 = (Series == S::SeriesE235_1000);
 
-    const int Body = b113 ? Cream : Silver;
-    const int Band = b113 ? Navy : Blue;
-    const int Accent = bE235 ? White : Cream;
+    const int32 BodyCh = b113 ? TR_Cream113 : TR_Stainless;
+    const int32 BandCh = b113 ? TR_Navy113 : TR_BlueBand;
+    const int32 AccentCh = bE235 ? TR_WhiteBand : TR_Cream113;
 
-    auto Part = [&](int Color, double X, double Y, double Z, double L, double W, double H, FRotator Rot = FRotator::ZeroRotator) {
+    auto Part = [&](int32 Ch, double X, double Y, double Z, double L, double W, double H, FRotator Rot = FRotator::ZeroRotator) {
         const double SX = Reverse ? -X : X;
         const double SY = Reverse ? -Y : Y;
-        AddBox(TrainBatches, Color, FVector(static_cast<float>(CenterM + SX), static_cast<float>(SY), static_cast<float>(Z)),
-               FVector(static_cast<float>(L), static_cast<float>(W), static_cast<float>(H)), Rot);
+        AddInst(TrainChannels, Ch, FVector(static_cast<float>(CenterM + SX), static_cast<float>(SY), static_cast<float>(Z)),
+                FVector(static_cast<float>(L), static_cast<float>(W), static_cast<float>(H)), Rot);
     };
 
-    // Floor, underframe, roof, and roof HVAC / pantograph equipment
-    Part(DarkMetal, 0, 0, 0.84, LengthM - 0.9, 2.38, 0.48);
-    Part(Body, 0, 0, 1.32, LengthM - 0.30, 2.88, 0.44);
-    Part(Body, 0, 0, 3.66, LengthM - 0.30, 2.88, 0.30);
-    Part(Steel, 0, 0, 3.94, b113 ? 4.8 : 6.4, b113 ? 1.45 : 1.75, 0.28);
+    // Underframe, body waist, upper cantrail, roof HVAC, and pantograph
+    Part(TR_SteelDark, 0, 0, 0.86, LengthM - 0.9, 2.38, 0.46);
+    Part(BodyCh, 0, 0, 1.32, LengthM - 0.30, 2.88, 0.44);
+    Part(BodyCh, 0, 0, 3.66, LengthM - 0.30, 2.88, 0.30);
+    Part(TR_Roof, 0, 0, 3.94, b113 ? 4.8 : 6.4, b113 ? 1.45 : 1.75, 0.28);
     if (b113) {
-        // 113 series roof globe-style ventilator blocks
         for (double vx : {-6.5, -3.8, 3.8, 6.5}) {
-            Part(Steel, vx, 0, 3.92, 0.65, 0.75, 0.22);
+            Part(TR_Roof, vx, 0, 3.92, 0.65, 0.75, 0.22);
         }
     } else if (bE235) {
-        // E235-1000 sleek single-arm pantograph base & roof shroud
-        Part(DarkMetal, -5.8, 0, 4.02, 1.4, 1.2, 0.18);
-        Part(Steel, -5.8, 0, 4.45, 0.14, 1.15, 0.72, FRotator(28.f, 0.f, 0.f));
+        Part(TR_SteelDark, -5.8, 0, 4.02, 1.4, 1.2, 0.18);
+        Part(TR_Roof, -5.8, 0, 4.45, 0.14, 1.15, 0.72, FRotator(28.f, 0.f, 0.f));
     }
 
     for (int Sign : {-1, 1}) {
-        // Bogies + wheelsets
-        Part(DarkMetal, Sign * (LengthM * 0.5 - 2.9), 0, 0.44, 2.85, 2.55, 0.68);
-        // Yokosuka stripes (distinct per series)
-        Part(Band, 0, Sign * 1.445, 1.72, LengthM - 0.29, 0.08, b113 ? 0.48 : 0.36);
-        Part(Accent, 0, Sign * 1.445, b113 ? 3.38 : 1.48, LengthM - 0.30, 0.085, b113 ? 0.24 : 0.14);
-        if (!b113) {
-            Part(Band, 0, Sign * 1.445, 3.38, LengthM - 0.30, 0.085, bE235 ? 0.22 : 0.18);
-        }
-        // Interior seats
-        Part(Seat, 0, Sign * 1.04, 1.82, LengthM - 5.8, 0.58, 0.50);
+        // Real cylindrical-wheel bogies (SM_OT_Bogie) sitting cleanly on rail head (Z=0.14m)
+        const double BX = CenterM + (Reverse ? -Sign : Sign) * (LengthM * 0.5 - 2.9);
+        AddInst(TrainChannels, TR_Bogie, FVector(static_cast<float>(BX), 0.f, 0.14f), FVector(1.f, 1.f, 1.f));
 
-        // Doors & window pillars (3 doors for 113, 4 doors for E217/E235)
+        // Yokosuka stripes
+        Part(BandCh, 0, Sign * 1.445, 1.72, LengthM - 0.29, 0.08, b113 ? 0.48 : 0.36);
+        Part(AccentCh, 0, Sign * 1.445, b113 ? 3.38 : 1.48, LengthM - 0.30, 0.085, b113 ? 0.24 : 0.14);
+        if (!b113) {
+            Part(BandCh, 0, Sign * 1.445, 3.38, LengthM - 0.30, 0.085, bE235 ? 0.22 : 0.18);
+        }
+        Part(TR_Seat, 0, Sign * 1.04, 1.82, LengthM - 5.8, 0.58, 0.50);
+
         const int Doors = b113 ? 3 : 4;
         for (int i = 0; i < Doors; ++i) {
             const double DX = (i + 0.5) * LengthM / Doors - LengthM * 0.5;
-            Part(Body, DX, Sign * 1.41, 2.57, 1.38, 0.08, 1.32);
-            if (bE235) {
-                // Vertical Yokosuka accent on E235 doors
-                Part(Band, DX, Sign * 1.45, 2.57, 0.22, 0.03, 1.15);
-            }
+            Part(BodyCh, DX, Sign * 1.41, 2.57, 1.38, 0.08, 1.32);
+            if (bE235) Part(BandCh, DX, Sign * 1.45, 2.57, 0.22, 0.03, 1.15);
         }
         for (int i = -5; i <= 5; ++i) {
-            Part(Body, i * LengthM / 11.0, Sign * 1.40, 2.57, 0.14, 0.14, 1.32);
+            Part(BodyCh, i * LengthM / 11.0, Sign * 1.40, 2.57, 0.14, 0.14, 1.32);
         }
 
-        // Front & rear end masks (distinct per series; leave lead windshield clear in Cab view!)
+        // Front & rear end masks (leave lead windshield open in Cab view!)
         const double EndX = Sign * (LengthM * 0.5 - 0.20);
-        Part(Body, EndX, 0, 1.78, 0.16, 2.84, 0.68);
-        Part(Band, EndX, 0, 3.32, 0.16, 2.84, 0.38);
+        Part(BodyCh, EndX, 0, 1.78, 0.16, 2.84, 0.68);
+        Part(BandCh, EndX, 0, 3.32, 0.16, 2.84, 0.38);
         const bool DrawOpaqueMask = !(OpenFrontWindshield && Sign == 1);
         if (DrawOpaqueMask) {
             if (bE217) {
-                // E217 black window mask + central pass-through door accent
-                Part(DarkMetal, EndX + Sign * 0.04, 0, 2.58, 0.12, 2.68, 1.05);
-                Part(Silver, EndX + Sign * 0.06, 0, 2.35, 0.10, 0.72, 1.45);
+                // Sloped aerodynamic E217 nose prism + dark windshield mask + pass-through center
+                if (Sign == 1) {
+                    const double NoseX = CenterM + (Reverse ? -(LengthM * 0.5 - 0.16) : (LengthM * 0.5 - 0.16));
+                    AddInst(TrainChannels, TR_NoseE217, FVector(static_cast<float>(NoseX), 0.f, 1.35f), FVector(1.f, 1.f, 1.f), FRotator(0.f, Reverse ? 180.f : 0.f, 0.f));
+                }
+                Part(TR_Glass, EndX + Sign * 0.06, 0, 2.58, 0.12, 2.66, 1.02);
+                Part(TR_Stainless, EndX + Sign * 0.09, 0, 2.35, 0.10, 0.72, 1.45);
             } else if (bE235) {
-                // E235-1000 iconic dark flat glass face + Yokosuka blue/white border + high LED headlights
-                Part(DarkMetal, EndX + Sign * 0.04, 0, 2.62, 0.12, 2.74, 1.18);
-                Part(WarmLight, EndX + Sign * 0.10, Sign * 0.92, 3.34, 0.08, 0.32, 0.14);
-                Part(WarmLight, EndX + Sign * 0.10, -Sign * 0.92, 3.34, 0.08, 0.32, 0.14);
+                Part(TR_Glass, EndX + Sign * 0.04, 0, 2.62, 0.12, 2.74, 1.18);
+                Part(TR_Headlight, EndX + Sign * 0.10, Sign * 0.92, 3.34, 0.08, 0.32, 0.14);
+                Part(TR_Headlight, EndX + Sign * 0.10, -Sign * 0.92, 3.34, 0.08, 0.32, 0.14);
             } else {
-                // 113 series twin lower headlights + central pass-through door
-                Part(Cream, EndX + Sign * 0.04, 0, 2.56, 0.14, 0.78, 1.42);
-                Part(WarmLight, EndX + Sign * 0.10, 1.02, 1.88, 0.10, 0.28, 0.22);
-                Part(WarmLight, EndX + Sign * 0.10, -1.02, 1.88, 0.10, 0.28, 0.22);
+                Part(TR_Cream113, EndX + Sign * 0.04, 0, 2.56, 0.14, 0.78, 1.42);
+                Part(TR_Headlight, EndX + Sign * 0.10, 1.02, 1.88, 0.10, 0.28, 0.22);
+                Part(TR_Headlight, EndX + Sign * 0.10, -1.02, 1.88, 0.10, 0.28, 0.22);
             }
         }
         for (int Side : {-1, 1}) {
-            Part(Band, EndX, Side * 1.33, 2.61, 0.18, 0.20, 1.12);
+            Part(BandCh, EndX, Side * 1.33, 2.61, 0.18, 0.20, 1.12);
             if (!bE235) {
-                Part(WarmLight, EndX + Sign * 0.09, Side * 1.06, 1.87, 0.09, 0.27, 0.18);
+                Part(TR_Headlight, EndX + Sign * 0.09, Side * 1.06, 1.87, 0.09, 0.27, 0.18);
             }
         }
     }
 
-    // Driver cab desk & console in lead car (plus synced throttle/brake levers in CabLeverBatches)
+    // Lead cab interior: real SM_OT_CabConsole (angled gauge panel with T_OT_CabPanel!) + synced throttle/brake levers
     if (IsLead) {
-        const double FrontX = CenterM + LengthM * 0.5 - 0.62;
-        AddBox(TrainBatches, DarkMetal, {static_cast<float>(FrontX), 0.f, 1.94f}, {0.62f, 2.30f, 0.44f});
-        AddBox(TrainBatches, Glass, {static_cast<float>(FrontX - 0.18), -0.45f, 2.18f}, {0.16f, 0.72f, 0.22f}, FRotator(-24.f, 0.f, 0.f));
-        AddBox(TrainBatches, WarmLight, {static_cast<float>(FrontX - 0.24), -0.45f, 2.20f}, {0.04f, 0.22f, 0.12f}, FRotator(-24.f, 0.f, 0.f));
-
-        // Master controller (left lever, pitches forward with Throttle) & Brake handle (right lever, pitches with Brake)
+        const double FrontX = CenterM + LengthM * 0.5 - 0.58;
+        AddInst(TrainChannels, TR_CabConsole, FVector(static_cast<float>(FrontX), 0.f, 1.64f), FVector(1.f, 1.f, 1.f));
         const float ThrottlePitch = -22.f + Throttle * 44.f;
         const float BrakePitch = -22.f + Brake * 44.f;
-        AddBox(CabLeverBatches, Steel, {static_cast<float>(FrontX - 0.22), -0.78f, 2.24f}, {0.05f, 0.05f, 0.22f}, FRotator(ThrottlePitch, 0.f, 0.f));
-        AddBox(CabLeverBatches, Green, {static_cast<float>(FrontX - 0.22), -0.78f, 2.34f}, {0.06f, 0.16f, 0.05f}, FRotator(ThrottlePitch, 0.f, 0.f));
-        AddBox(CabLeverBatches, Steel, {static_cast<float>(FrontX - 0.22), -0.14f, 2.24f}, {0.05f, 0.05f, 0.22f}, FRotator(BrakePitch, 0.f, 0.f));
-        AddBox(CabLeverBatches, Red, {static_cast<float>(FrontX - 0.22), -0.14f, 2.34f}, {0.06f, 0.16f, 0.05f}, FRotator(BrakePitch, 0.f, 0.f));
+        AddInst(TrainChannels, TR_SteelDark, {static_cast<float>(FrontX - 0.22), -0.92f, 2.12f}, {0.05f, 0.05f, 0.22f}, FRotator(ThrottlePitch, 0.f, 0.f));
+        AddInst(TrainChannels, TR_LeverGreen, {static_cast<float>(FrontX - 0.22), -0.92f, 2.22f}, {0.06f, 0.16f, 0.05f}, FRotator(ThrottlePitch, 0.f, 0.f));
+        AddInst(TrainChannels, TR_SteelDark, {static_cast<float>(FrontX - 0.22), -0.02f, 2.12f}, {0.05f, 0.05f, 0.22f}, FRotator(BrakePitch, 0.f, 0.f));
+        AddInst(TrainChannels, TR_LeverRed, {static_cast<float>(FrontX - 0.22), -0.02f, 2.22f}, {0.06f, 0.16f, 0.05f}, FRotator(BrakePitch, 0.f, 0.f));
     }
 }
 
 void FOTWorld::RebuildTrain(const ot::sim::Simulation& Sim, int View, int Gallery, float Throttle, float Brake) {
-    for (auto* B : TrainBatches) if (B) B->ClearInstances();
-    for (auto* B : CabLeverBatches) if (B) B->ClearInstances();
+    for (auto* B : TrainChannels) if (B) B->ClearInstances();
     if (Gallery >= 0) {
         BuildCar(static_cast<ot::data::TrainSeries>(Gallery), 0.0, 20.0, false, true, false, Throttle, Brake);
     } else {
@@ -555,17 +701,15 @@ void FOTWorld::UpdateRain(const FVector& AnchorCm, double NowSec) {
     }
 }
 
-void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, uint64 Generation,
-                      int View, int Gallery, float Angle, float Radius, float Throttle, float Brake) {
-    if (TrainBatches.Num() != kNumPaints || !Camera) return;
+void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
+                      uint64 Generation, int View, int Gallery, float Angle, float Radius, float Throttle, float Brake) {
+    if (TrainChannels.Num() != kNumTrainChannels || !Camera) return;
     const auto& S = Sim.currentSnapshot();
     const double HeadM = (Gallery < 0) ? S.pathM : 0.0;
     const int32 Cell = static_cast<int32>(std::floor(HeadM / 500.0));
     const double OriginM = static_cast<double>(Cell) * 500.0;
     const bool bGallery = (Gallery >= 0);
 
-    // 500m Ring Pool Streaming: keep [Cell-1 .. Cell + ViewDistanceTiles] resident.
-    // Only build the single newly-entered cell; never clear & rebuild already-resident tiles!
     const int32 MinCell = bGallery ? -1 : (Cell - 1);
     const int32 MaxCell = bGallery ? 1 : (Cell + FMath::Clamp(ActiveQuality.ViewDistanceTiles, 2, 4));
 
@@ -580,31 +724,30 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, uint
         const int32 SlotIdx = ((TargetCell % kTilePoolSlots) + kTilePoolSlots) % kTilePoolSlots;
         FTileSlot& Slot = TilePool[SlotIdx];
         if (Slot.AssignedCell != TargetCell || Slot.AssignedSession != Session || Slot.bGalleryMode != bGallery) {
-            BuildTileSlot(Slot, TargetCell, Sim, bGallery);
+            BuildTileSlot(Slot, TargetCell, Sim, Bundle, bGallery);
         }
-        // Keep tile world offset anchored cleanly relative to current cell origin (cm)
         const FVector TileOffsetCm(static_cast<float>((static_cast<double>(TargetCell) * 500.0 - OriginM) * 100.0), 0.f, 0.f);
-        for (auto* Batch : Slot.Batches) {
+        for (auto* Batch : Slot.Channels) {
             if (Batch) {
                 Batch->SetVisibility(true);
                 Batch->SetRelativeLocation(TileOffsetCm);
             }
         }
     }
-    // Hide unused slots outside [MinCell, MaxCell] without destroying instances unnecessarily
     for (int s = 0; s < kTilePoolSlots; ++s) {
         const int32 C = TilePool[s].AssignedCell;
         if (C < MinCell || C > MaxCell) {
-            for (auto* Batch : TilePool[s].Batches) {
+            for (auto* Batch : TilePool[s].Channels) {
                 if (Batch) Batch->SetVisibility(false);
             }
         }
     }
     CurrentCell = Cell;
+    CurrentTileAsset = ResolveTileAssetId(Cell, Sim, Bundle);
 
     const bool NeedTrainRebuild = (Formation != S.generation || PreviousGallery != Gallery || PreviousView != View ||
         FMath::Abs(Throttle - PrevThrottle) > 0.05f || FMath::Abs(Brake - PrevBrake) > 0.05f ||
-        TrainBatches[0]->GetInstanceCount() == 0);
+        TrainChannels[TR_Bogie]->GetInstanceCount() == 0);
     if (NeedTrainRebuild) {
         RebuildTrain(Sim, View, Gallery, Throttle, Brake);
         Formation = S.generation;
@@ -613,16 +756,16 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, uint
     }
 
     const FVector FrontCm(static_cast<float>((HeadM - OriginM) * 100.0), 0.f, 0.f);
-    for (auto* Batch : TrainBatches) if (Batch) Batch->SetRelativeLocation(FrontCm);
-    for (auto* Batch : CabLeverBatches) if (Batch) Batch->SetRelativeLocation(FrontCm);
+    for (auto* Batch : TrainChannels) if (Batch) Batch->SetRelativeLocation(FrontCm);
+    if (SkyDomeComp) SkyDomeComp->SetRelativeLocation(FrontCm);
 
-    // Clean cab eye position (inside front cab behind desk/levers, unobstructed forward view)
-    FVector Eye(-120.f, -45.f, 258.f), Aim(10000.f, 0.f, 130.f);
+    // Cab view positioned neatly behind SM_OT_CabConsole so analog speedometer + levers + track ahead are all visible!
+    FVector Eye(-142.f, -48.f, 252.f), Aim(9000.f, 0.f, 80.f);
     if (View == 1) { Eye = FVector(-2550.f, 1150.f, 790.f); Aim = FVector(-830.f, 0.f, 210.f); }
     if (View == 2) { Eye = FVector(-970.f, 0.f, 266.f); Aim = FVector(-530.f, 720.f, 234.f); }
     if (bGallery) {
-        Eye = FVector(Radius * FMath::Cos(Angle), Radius * FMath::Sin(Angle), 470.f);
-        Aim = FVector(0.f, 0.f, 210.f);
+        Eye = FVector(Radius * FMath::Cos(Angle), Radius * FMath::Sin(Angle), 440.f);
+        Aim = FVector(0.f, 0.f, 200.f);
     }
     Camera->SetActorLocationAndRotation(FrontCm + Eye, (Aim - Eye).Rotation());
     UpdateRain(FrontCm, FPlatformTime::Seconds());
