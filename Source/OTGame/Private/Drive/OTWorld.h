@@ -3,6 +3,7 @@
 #include "CabControl.h"
 #include "FleetView.h"
 #include "RailAudio.h"
+#include "TrafficView.h"
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimulation.h"
 
@@ -42,6 +43,7 @@ public:
     ot::game::CabControl Cab;
     FOTFleet Fleet;
     FOTRailAudio Audio;
+    FOTTraffic Traffic;
     bool Quiet=false;
     float GalleryElevation=320.f;
     bool Inspect=false;

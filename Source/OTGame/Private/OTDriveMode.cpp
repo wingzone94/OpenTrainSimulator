@@ -659,6 +659,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         };
 
 #include "Drive/PhotoDrive.inl"
+#include "Drive/CheckTraffic.inl"
 #include "Drive/CheckRuns.inl"
         if (D.TestMode == TEXT("launch")) {
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
@@ -950,9 +951,19 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % 8);
     if (!D.Run) return;
     if (!D.Run->state().currentSnapshot().detachBlackout && Press(EKeys::G)) D.Gallery = D.Gallery < 0 ? 0 : -1;
+    if (D.Gallery<0) D.World.Traffic.Inspect=-1;
     if (D.Gallery >= 0) {
-        if (Right() || Left()) D.Gallery=(D.Gallery/3)*3+(D.Gallery+(Right()?1:2))%3;
-        if (Up() || Down()) D.Gallery=(D.Gallery+(Up()?27:3))%30;
+        auto& Inspect=D.World.Traffic.Inspect;
+        if (Press(EKeys::M)) {
+            Inspect=Inspect<0?0:-1;
+            D.Angle=-.47f;
+            D.Radius=2010.f;
+            D.World.GalleryElevation=354.f;
+        }
+        if (Inspect>=0) {
+            if (Right() || Left()) Inspect=(Inspect+ot::traffic::Count+(Right()?1:-1))%ot::traffic::Count;
+        } else if (Right() || Left()) D.Gallery=(D.Gallery/3)*3+(D.Gallery+(Right()?1:2))%3;
+        if (Inspect<0 && (Up() || Down())) D.Gallery=(D.Gallery+(Up()?27:3))%30;
         float X = 0, Y = 0;
         PC->GetInputMouseDelta(X, Y);
         if (Held(EKeys::LeftMouseButton)) {

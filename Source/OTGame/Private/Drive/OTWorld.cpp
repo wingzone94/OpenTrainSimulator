@@ -234,7 +234,7 @@ void FOTWorld::Init(UWorld* World) {
         Slot.Channels.Reserve(kNumTileChannels);
         for (int c=0;c<kNumTileChannels;++c) {
             UInstancedStaticMeshComponent* Comp=nullptr;
-            if (c>=TC_Track && c!=TC_Bore && c!=TC_Hill && c!=TC_Bridge && c!=TC_Portal && c!=TC_Target && c!=TC_Signal) {
+            if (c>=TC_Track && c!=TC_Bore && c!=TC_Bridge && c!=TC_Portal && c!=TC_Target && c!=TC_Signal) {
                 auto* H=NewObject<UHierarchicalInstancedStaticMeshComponent>(Scene);
                 H->bAutoRebuildTreeOnInstanceChanges=false;
                 Comp=H;
@@ -254,6 +254,7 @@ void FOTWorld::Init(UWorld* World) {
 
     Fleet.Init(Scene);
     Audio.Init(Scene);
+    Traffic.Init(Scene);
     RainBatch = MakeISM(MeshCube, MatWhiteBand);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
@@ -262,6 +263,7 @@ void FOTWorld::Init(UWorld* World) {
 
 void FOTWorld::Close() {
     Audio.Close();
+    Traffic.Close();
     if (Scene) Scene->Destroy();
     Scene = nullptr;
     SunLight = nullptr;
@@ -405,7 +407,9 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
         const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench?144.f:
             i==TC_Hill?1000.f:i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
             i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
-        const int32 End=int(100*Base*(1.f+int(Settings.Preset)*.238f));
+        const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin;
+        const float Distance=Settings.Preset==EOTQualityPreset::Low ? Base*(Fine?.62f:i==TC_Hill?.61f:.81f):Base;
+        const int32 End=int(100*Distance*(1.f+int(Settings.Preset)*.238f));
         Slot.Channels[i]->SetCullDistances(End*9/10,End);
         Slot.Channels[i]->SetCastShadow(Settings.Shadows && i!=TC_Track && i!=TC_Line && i!=TC_Hill);
     }
@@ -420,6 +424,10 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     SetCVarInt(TEXT("r.ReflectionEnvironment"), Settings.Reflections>0?1:0);
     SetCVarInt(TEXT("r.SSR.Quality"), Settings.Reflections==2?3:0);
     SetCVarInt(TEXT("r.Shadow.MaxResolution"), Settings.Preset==EOTQualityPreset::Ultra?2048:1024);
+    // HISM uses foliage.LODDistanceScale in 4.27, independently of static
+    // mesh distance. Keep the cockpit and lead car in the close LOD.
+    SetCVarFloat(TEXT("foliage.LODDistanceScale"), Settings.Preset==EOTQualityPreset::Low?.41f:
+                 Settings.Preset==EOTQualityPreset::Medium?.67f:Settings.Preset==EOTQualityPreset::High?.87f:1.11f);
     SetCVarFloat(TEXT("r.StaticMeshLODDistanceScale"), Settings.Preset==EOTQualityPreset::Low?1.15f:
                  Settings.Preset==EOTQualityPreset::Ultra?.54f:Settings.Preset==EOTQualityPreset::High?.79f:1.f);
     for (int s = 0; s < kTilePoolSlots; ++s) {
@@ -520,9 +528,15 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     PreviousGallery=Gallery;
     PreviousView=View;
     const FVector FrontCm(static_cast<float>((HeadM-OriginM)*100.0),0.f,0.f);
-    Fleet.Update(Sim,Generation,View,Gallery,FrontCm,Throttle,Brake,ActiveQuality.Shadows);
+    const bool ShowOther=bGallery && Traffic.Inspect>=0;
+    const bool Tunnel=CurrentTileAsset.Contains(TEXT("tunnel"));
+    Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows);
+    auto Meet=bGallery?ot::traffic::Encounter{}:ot::traffic::at(Sim.resolvedPath(),HeadM,S.tick);
+    if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
+    Traffic.Update(Meet,FrontCm,Tunnel);
+    const auto& Other=Traffic.Current;
     Audio.Tick(float(S.speedMps),Throttle,Brake,Fleet.Series,View!=1,ActiveWeather==EOTWeather::Rain,
-        CurrentTileAsset.Contains(TEXT("tunnel")),Fleet.DoorOpen,0,0,0,0,0,
+        Tunnel,Fleet.DoorOpen,Other.direction,Other.distance,Other.length,Other.speed,Other.tone,
         Quiet || bGallery || S.phase==ot::sim::RunPhase::Paused);
     if (SkyDomeComp) SkyDomeComp->SetRelativeLocation(FrontCm);
 
@@ -553,6 +567,11 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Eye=FVector(Center-372.f,0.f,Height+Rz);
         Aim=Eye+FVector(830,Green?24.f:132.f,-78);
         Fov=80.f;
+    }
+    if (ShowOther) {
+        Eye=FVector(-Radius*FMath::Cos(Angle),400.f+Radius*FMath::Sin(Angle),GalleryElevation);
+        Aim=FVector(FMath::Cos(Angle)>.16f?-547.f:0.f,400.f,221.f);
+        Fov=46.f;
     }
     FRotator Facing=(Aim-Eye).Rotation();
     if (bDriver) Facing.Yaw+=Cab.yaw;

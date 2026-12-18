@@ -50,6 +50,16 @@
     const FString Arrival=Hud.nextArrivalS?Clock(ot::game::scheduledSeconds(*Hud.nextArrivalS,Service.calls.front().depS,int(D.TimeOfDay))):FString(TEXT("--:--:--"));
     const int Series=FMath::Clamp(D.World.Fleet.Series,0,2);
     if (D.Gallery>=0 && !D.PauseOpen && !D.SettingsOpen) {
+        if (D.World.Traffic.Inspect>=0) {
+            const auto& Type=ot::traffic::Types[D.World.Traffic.Inspect];
+            const bool Loaded=D.World.Traffic.Current.family==D.World.Traffic.Inspect;
+            Box(21,18,435,65,14,Pane);
+            Label(FString::Printf(TEXT("すれ違い車両    %02d / %d     %d両    架空ダイヤ"),D.World.Traffic.Inspect+1,ot::traffic::Count,Type.count),40,26,Teal,1.1f);
+            Label(Loaded?FString(UTF8_TO_TCHAR(Type.name)):FString(TEXT("読み込み中")),40,46,Paper,1.41f);
+            Box(Width*.5f-297,Height-61,594,41,20,Pane);
+            Center(TEXT("← →  系列     ドラッグ  回転     ホイール  拡縮     M  運転車両     G  戻る"),Width*.5f,Height-41,Paper,1.16f);
+            return;
+        }
         const TCHAR* G4[]={TEXT("サロ124   横須賀色"),TEXT("サロE216"),TEXT("サロE234-1000")};
         const TCHAR* G5[]={TEXT("サロ110-1200"),TEXT("サロE217"),TEXT("サロE235-1000")};
         const TCHAR* Items[]={TEXT("先頭車"),G4[Series],G5[Series],TEXT("中間電動車"),TEXT("4・5号車"),
@@ -57,8 +67,8 @@
         Box(21,18,398,65,14,Pane);
         Label(TEXT("車両展示室"),40,26,Teal,1.1f);
         Label(FString::Printf(TEXT("%s     %s"),Models[Series],Items[FMath::Clamp(D.Gallery/3,0,9)]),40,46,Paper,1.49f);
-        Box(Width*.5f-281,Height-61,562,41,20,Pane);
-        Center(TEXT("← →  系列     ↑ ↓  車両・客室     ドラッグ  回転     ホイール  拡縮     G  戻る"),Width*.5f,Height-41,Paper,1.16f);
+        Box(Width*.5f-357,Height-61,714,41,20,Pane);
+        Center(TEXT("← →  系列     ↑ ↓  車両・客室     M  すれ違い車両     ドラッグ  回転     ホイール  拡縮     G  戻る"),Width*.5f,Height-41,Paper,1.16f);
         return;
     }
     if (!S.detachBlackout && !D.HideHud) {
@@ -123,6 +133,11 @@
         Rect(35,B+33,83.f*Effort,2,Active);
         if (!D.Status.IsEmpty() || D.Run->finished()) {
             Box(147,B,316,42,11,Pane);Label(D.Run->finished()?TEXT("再生終了"):D.Status,162,B+11,Paper,1.07f);
+        }
+        if (D.World.Traffic.Current.family>=0 && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
+            const auto& Other=ot::traffic::Types[D.World.Traffic.Current.family];
+            Box(Width-357,B,335,42,11,Pane);
+            Center(FString::Printf(TEXT("架空    %s    %d両"),UTF8_TO_TCHAR(Other.name),Other.count),Width-190,B+21,Muted,1.07f);
         }
         if (S.phase==ot::sim::RunPhase::Ready) {
             Box(Width-197,B,175,42,11,Pane);

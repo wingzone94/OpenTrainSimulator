@@ -43,6 +43,15 @@
             if (i<2 || i>5) Place(TC_Oak,X,Y,-.24f,124.f,1.25f,1.24f,1.58f);
         }
     }
+    const auto Area=ot::traffic::area(Path,TileStartM+250.);
+    const bool Parallel=!bGallery && !Tunnel && ot::traffic::parallel(Area);
+    if (Parallel) {
+        Tracks(10.5f);Tracks(14.5f);
+        for (int n=0;n<10;++n) {
+            Place(TC_Gantry,n*50.f+37.f,10.5f);
+            Place(TC_Line,n*50.f,10.5f);
+        }
+    }
     if (Kurihama) {
         Tracks(10.5f,20);Tracks(14.5f,20);
         Place(TC_Shed,43,27,0,180);
@@ -62,7 +71,7 @@
         const bool Dense=ActiveQuality.Preset!=EOTQualityPreset::Low;
         for (int Side:{-1,1}) {
             const float Turn=Side>0?0.f:180.f;
-            const float Origin=Side>0?(Kurihama?14.5f:4.f):0.f;
+            const float Origin=Side>0?(Kurihama || Parallel?14.5f:4.f):0.f;
             auto Lateral=[&](float Distance) {return Origin+Side*Distance;};
             for (int j=0;j<20;++j) {
                 const float X=12.5f+j*25;
@@ -101,8 +110,8 @@
             }
             if (Valley || bGallery) for (int j=0;j<5;++j) {
                 const float X=j*100.f+Rng.FRandRange(19.f,72.f);
-                Place(TC_Hill,X,Lateral(Rng.FRandRange(85.f,107.f)),-.42f,Turn,1.18f,1.2f,Rng.FRandRange(1.2f,2.76f));
-                if (Dense) Place(TC_Hill,X+27,Lateral(175),-1.59f,Turn+179.f,1.85f,1.482f,Rng.FRandRange(2.6f,4.4f));
+                Place(TC_Hill,X,Lateral(Rng.FRandRange(85.f,107.f)),-.42f,Turn,1.18f,1.2f,Rng.FRandRange(.84f,1.49f));
+                if (Dense) Place(TC_Hill,X+27,Lateral(175),-1.59f,Turn+179.f,1.85f,1.482f,Rng.FRandRange(1.86f,2.95f));
             }
         }
     }

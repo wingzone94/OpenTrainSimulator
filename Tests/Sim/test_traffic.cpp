@@ -1,0 +1,71 @@
+#include "TrafficPlan.h"
+#include "Data/OTDataValidator.h"
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <set>
+using namespace ot::data;
+using namespace ot::traffic;
+
+int main() {
+    int pass=0,fail=0;
+    auto check=[&](bool b,const char* name) {
+        std::cout<<(b?"PASS ":"FAIL ")<<name<<'\n';
+        if (b) ++pass;else ++fail;
+    };
+    std::ifstream f(OT_REPO_ROOT "/Data/Routes/yokosuka_sobu_network.json");
+    std::ostringstream raw;raw<<f.rdbuf();ScenarioBundle data;std::vector<Diagnostic> diags;
+    if (!loadScenarioBundleFromJson(raw.str(),data,diags))return 2;
+    auto paths=validateScenarioBundle(data).resolvedPaths;
+    std::set<std::string> ids;
+    for (int i=0;i<Count;++i) {
+        const auto& t=Types[i];
+        ids.insert(t.id);
+        int cnt[Roles]={};
+        for (int j=0;j<t.count;++j) ++cnt[role(i,j)];
+        check(cnt[Front]==(i?1:2) && cnt[Rear]==cnt[Front] &&
+              cnt[Double]==(i?0:2) && cnt[Six]==((i==3||i==6)?1:0),t.id);
+    }
+    check(ids.size()==14,"unique passing families");
+    check(role(0,3)==Double && role(0,4)==Double && role(0,9)==Rear && role(0,10)==Front,"E231 suburban 10+5");
+    check(role(3,4)==Six && role(6,4)==Six && role(4,4)==Coach,"six door allocations");
+    check(std::string(Types[5].id)=="209900" && std::string(Types[6].id)=="E231900","prototypes are independent");
+    check(make(0,2,0,22).length==300 && make(13,1,0,22).length==40,"formation lengths");
+    check(!make(0,2,-500,22).visible() && make(0,2,-349,22).visible(),"clear only after rear");
+    check(!make(0,2,501,22).visible() && make(0,2,402,22).visible(),"preload before render");
+    check(make(0,2,10,22).track()==10.5f && make(12,1,10,25).track()==4.f,"separate rail centres");
+    check(!at({},1,1).visible(),"empty import has no traffic");
+    check(!make(Count,1,0,0).visible(),"invalid prototype");
+    const auto& p=paths.at(0);
+    check(area(p,0)==Corridor::None && area(p,39800)==Corridor::None,"no parallel in Kurihama and Tokyo bore");
+    check(area(p,21000)==Corridor::Tokaido && area(p,27000)==Corridor::Keihin,"separate eastern corridors");
+    check(area(p,46000)==Corridor::Sobu && area(p,50300)==Corridor::Tozai,"Sobu and Metro windows");
+    std::set<int> seen;
+    bool valid=true;
+    for (const auto& path:paths) {
+        for (double x=0;x<path.cumulativeM.back();x+=500) {
+            for (int t=0;t<30000;t+=300) {
+                auto a=at(path,x,t);
+                if (a.visible()) {
+                    seen.insert(a.family);
+                    valid=valid && a.tone>=0 && a.tone<4 && a.length>0 && a.speed>0;
+                }
+            }
+        }
+    }
+    check(seen.size()==14 && valid,"every prototype reachable on at least one stock path");
+    auto a=at(p,22100,0);
+    check(a.visible() && a.direction==2,"east corridor opposite track");
+    auto b=at(p,22100,60);
+    check(b.family==a.family && a.distance-b.distance==22.5f,"head moves with 60 Hz simulation");
+    auto c=at(p,22120,60);
+    check(c.family==a.family && a.distance-c.distance==42.5f,"closing rate includes both trains");
+    auto d=at(p,22100,0);
+    check(d.family==a.family && d.distance==a.distance,"identical tape seek");
+    auto e=at(p,21999.75,0),k=at(p,22000.25,0);
+    check(e.family>=0 && e.family==k.family && e.distance-k.distance==.5f,"continuous at 500 metre boundary");
+    std::cout<<pass<<" passed, "<<fail<<" failed\n";
+    return fail?1:0;
+}
