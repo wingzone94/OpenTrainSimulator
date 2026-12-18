@@ -31,5 +31,14 @@ public class OTGame : ModuleRules
 			"RHI", "InputCore",
 			"OTCore"
 		});
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] {
+				"UnrealEd",
+				"RawMesh",
+				"ImageWrapper",
+				"AssetRegistry"
+			});
+		}
 	}
 }
