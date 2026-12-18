@@ -1,0 +1,4 @@
+serviceId,destination,status,publication,publisher,issue,effectiveDate,pageColumn,locator,accessed,trainNumber,category,operatingDays,actualStart,actualEnd,stopsAndTimes,coupling,verifiedScope,gameChanges,reviewedBy
+svc_tateyama_113_classic,tateyama,pending,,,,,,,,,,,,,,,,,
+svc_ohara_e235,ohara,pending,,,,,,,,,,,,,,,,,
+svc_katsuura_113,katsuura,pending,,,,,,,,,,,,,,,,,
