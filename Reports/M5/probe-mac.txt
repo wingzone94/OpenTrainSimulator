@@ -1,0 +1,11 @@
+LogInit: Build: ++UE4+Release-4.27-CL-18319896
+LogInit: Engine Version: 4.27.2-18319896+++UE4+Release-4.27
+LogInit: Compatible Engine Version: 4.27.0-17155196+++UE4+Release-4.27
+[2026.12.18-13.24.59:106][  0]LogInit: Xcode developer folder path: /Applications/Xcode.app/Contents/Developer, version 26.6.0
+[2026.12.18-13.25.02:274][  0]LogMetal: Display:     Adapter Name: Intel(R) Iris(TM) Plus Graphics
+[2026.12.18-13.25.02:274][  0]LogMetal: Display:   Driver Version: AppleIntelICLGraphics 24.5.9 10 (internal:24.5.9, unified:24.5.9)
+[2026.12.18-13.25.02:274][  0]LogMetal: Display:       VRAM (MB): 1536
+[2026.12.18-13.25.22:795][  0]LogShaderCompilers: Display: Using Local Shader Compiler.
+[2026.12.18-13.25.28:424][  0]LogShaderCompilers: Display: Submitted 2558 shader compile jobs with 'High' priority
+2026-12-18 22:25:46.513 ShaderCompileWorker[41539:1765843] [UE4] Looking for binary: ../../../Engine/Programs/ShaderCompileWorker/Config/BinaryConfig.ini
+{"stop": "Wall time limit reached"}

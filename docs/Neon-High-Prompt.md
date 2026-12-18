@@ -34,7 +34,7 @@ for std in 17 20; do
 done
 ```
 
-2. 移行準備コミット `f782833fd06ad1dbd7b7e50b6cdad84a93a2955b` でMac EditorのOTCore・OTGameリンク、C++17と20の各228件を確認済み。60秒の初回試験でMetalがIntel Iris Plusを認識し、シェーダー2,558件の投入後に時間切れ。実提示は未確認。`Reports/M5/STATUS.md` の最新結果を優先し、原因の変わらない再試行は避ける。Macでは `Tests/Probe/build_mac.py`、`Tests/Probe/cook_shaders_mac.py`、`Tests/Probe/run_mac_probe.py` にそれぞれ別の新規 `--out-dir` を指定する。EditorとGameを区別し、UE4の簡易プローブのTick値を実提示として報告しない。
+2. 移行準備コミット `f782833fd06ad1dbd7b7e50b6cdad84a93a2955b` でMac EditorのOTCore・OTGameリンク、C++17と20の各228件を確認済み。60秒の初回試験でMetalがIntel Iris Plusを認識し、シェーダー2,558件の投入後に時間切れ。別工程の事前コンパイルは1ワーカーで残り2,333件まで進み、240秒で診断を終了した。事前コンパイルには進捗に応じた時間を確保する。実提示は未確認。`Reports/M5/STATUS.md` の最新結果を優先し、原因の変わらない再試行は避ける。Macでは `Tests/Probe/build_mac.py`、`Tests/Probe/cook_shaders_mac.py`、`Tests/Probe/run_mac_probe.py` にそれぞれ別の新規 `--out-dir` を指定する。EditorとGameを区別し、UE4の簡易プローブのTick値を実提示として報告しない。
 3. **最初の実機目標はUE 4.27.2でのMetal描画と正常終了**。実機ログと既存の診断を確認し、ビルド、Cook、Stage、Package、起動のどこで止まったか分ける。Macはi7-1068NG7、Intel Iris Plus、16 GB。まずワーカー1、640×360、15 fps、60秒監視で最小描画を試す。開始前からCPU、GPU、RSS、熱状態、CPU速度制限、メモリ圧迫を記録し、危険時は自分が開始した試験だけ停止。停止理由を記録し無限再試行しない。NullRHI、初期化ログ、Actor Tickだけで提示成功としない。正常終了、異なる時点の画像と提示記録を照合する。Windowsは実WindowsでDX11優先、DX12も別起動し、実RHIをログで確認する。Boot Campの再構成は行わない。
 4. 1環境が詰まっても独立に進められる実装と回帰を続ける。正規の互換環境が必要なら実際のエラーと必要条件を記録し、そのゲートを保留する。WindowsのOTBveに残るPOSIX・iconv依存はWindowsネイティブの安全な読込と文字変換へ分離する。無効化で検査を通さない。
 

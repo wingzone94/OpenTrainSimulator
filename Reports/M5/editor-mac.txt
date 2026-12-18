@@ -1,0 +1,16 @@
+Running bundled mono, version: Mono JIT compiler version 5.16.0.220 (2018-06/bb3ae37d71a Fri Nov 16 17:12:11 EST 2018)
+Building OpenTrainSimulatorEditor...
+Performing 7 actions (1 in parallel)
+[1/7] Compile OTDataValidator.cpp
+[2/7] Compile OTSimulation.cpp
+[3/7] Compile OTJson.cpp
+[4/7] Compile OTHudModel.cpp
+[5/7] Link UE4Editor-OTCore.dylib
+ld: warning: ignoring duplicate libraries: '-lc++'
+[6/7] Link UE4Editor-OTGame.dylib
+ld: warning: ignoring duplicate libraries: '-lc++'
+[7/7] UnrealBuildTool.exe OpenTrainSimulatorEditor.target
+Total time in Local executor: 38.61 seconds
+Deploying OpenTrainSimulatorEditor Mac Development...
+Deploying now!
+Total execution time: 49.89 seconds

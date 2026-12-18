@@ -1,4 +1,15 @@
-# OpenTrain Simulator ｜ 基本設計 0.1
+# OpenTrain Simulator ｜ UE 4.27.2 移行中
+
+個人利用専用。正式エンジンはUE 4.27.2。現在はM5の検証段階で、ゲームの完成版は未提供です。GodotとUE5の開発は停止し、旧版固有ファイルの撤去はM5合格後に実施します。
+
+- [移行状況と再現手順](Reports/M5/STATUS.md)
+- [Astra Highの設計・受入試験](docs/Astra-M5-M9.md)
+- [Neon Highへの実装指示](docs/Neon-High-Prompt.md)
+- [過去の行先の時刻表出典台帳](docs/timetable_sources.csv)
+
+## 旧設計資料（2026年12月17日時点）
+
+以下は従来の判断と証跡を参照するための記録です。現在の手順には上記文書を使用してください。
 
 2026年12月17日・Codex設計セッション ｜ **設計レビュー待ち・G1未通過**
 

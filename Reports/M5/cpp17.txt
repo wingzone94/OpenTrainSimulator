@@ -1,0 +1,22 @@
+Apple Clang 21.0.0 / Release / -std=c++17 / OTBve ON
+1: N02 DataContract Tests: 61 passed, 0 failed
+1/6 Test #1: N02_DataContract .................   Passed    0.01 sec
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+2/6 Test #2: N03_SimDeterminismAndEvents ......   Passed    0.55 sec
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+3/6 Test #3: N03_HudContract ..................   Passed    0.01 sec
+4: M4 Route Network Tests: 18 passed, 0 failed
+4/6 Test #4: M4_RouteNetwork ..................   Passed    0.02 sec
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+5/6 Test #5: N08_BveImporter ..................   Passed    0.04 sec
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+6/6 Test #6: M5_ThroughRunsAndReplay ..........   Passed    7.98 sec
+100% tests passed out of 6
+Total Test time (real) =   8.62 sec

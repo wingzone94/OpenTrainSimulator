@@ -1,0 +1,12 @@
+[2026.12.18-13.30.16:219][  0]LogCookGlobalShaders: Cooking Global Shaders...
+[2026.12.18-13.30.20:916][  0]LogShaderCompilers: Display: Submitted 2558 shader compile jobs with 'High' priority
+[2026.12.18-13.30.21:479][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2558
+[2026.12.18-13.30.23:680][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2533
+[2026.12.18-13.30.33:717][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2508
+[2026.12.18-13.30.42:085][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2483
+[2026.12.18-13.30.51:019][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2458
+[2026.12.18-13.30.58:256][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2433
+[2026.12.18-13.31.04:949][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2408
+[2026.12.18-13.31.15:501][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2383
+[2026.12.18-13.31.26:621][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2358
+[2026.12.18-13.31.42:657][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2333
