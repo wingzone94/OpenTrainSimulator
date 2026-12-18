@@ -5,6 +5,8 @@
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -14,6 +16,9 @@
 #include <cmath>
 
 namespace {
+// The Entry startup map has a brush at (0,0,0). The whole ring, the camera
+// and the train share this translation, independent of rolling x origin.
+const FVector TrackDatum(0.f,100000.f,0.f);
 
 void SetCVarInt(const TCHAR* Name, int32 Value) {
     if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name)) {
@@ -111,6 +116,7 @@ void FOTWorld::Init(UWorld* World) {
     auto* Root = NewObject<USceneComponent>(Scene);
     Scene->SetRootComponent(Root);
     Root->RegisterComponent();
+    Scene->SetActorLocation(TrackDatum);
 
     SunLight = NewObject<UDirectionalLightComponent>(Scene);
     SunLight->SetWorldRotation(FRotator(-44.f, 28.f, 0.f));
@@ -125,6 +131,7 @@ void FOTWorld::Init(UWorld* World) {
     FillLight->RegisterComponent();
 
     SkyLight = NewObject<USkyLightComponent>(Scene);
+    SkyLight->SetupAttachment(Root);
     SkyLight->SourceType = SLS_CapturedScene;
     SkyLight->bLowerHemisphereIsBlack = false;
     SkyLight->LowerHemisphereColor = FLinearColor(0.14f, 0.16f, 0.18f);
@@ -159,7 +166,7 @@ void FOTWorld::Init(UWorld* World) {
     Meshes[MeshCalib1m] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_Calibration1m.SM_OT_Calibration1m"), Cube);
 
     // Create PBR Material Instances sharing 1 single compiled PBR parent shader
-    Materials[MatGround]       = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.85f, 0.90f, 0.80f), 120.f, 160.f, 1.0f, 0.0f);
+    Materials[MatGround]       = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.32f, 0.31f, 0.22f), 89.f, 114.f, 1.0f, 0.0f);
     Materials[MatBallast]      = CreatePbrMat(Scene, TEXT("Ballast"),        FLinearColor(0.95f, 0.93f, 0.90f), 1.0f, 1.0f, 1.0f, 0.0f);
     Materials[MatRail]         = CreatePbrMat(Scene, TEXT("SteelRail"),      FLinearColor::White,                1.0f, 1.0f, 1.0f, 1.0f);
     Materials[MatSleeper]      = CreatePbrMat(Scene, TEXT("WoodSleeper"),    FLinearColor::White,                1.0f, 1.0f, 1.0f, 0.0f);
@@ -207,45 +214,46 @@ void FOTWorld::Init(UWorld* World) {
         return Comp;
     };
 
-    // Setup Tile Pool slots (6 slots x 19 channels)
-    const EMeshSlot TileMeshMap[kNumTileChannels] = {
-        MeshCube,       // TC_Ground
-        MeshBallast,    // TC_Ballast
-        MeshRail,       // TC_Rail
-        MeshSleeper,    // TC_Sleeper
-        MeshCube,       // TC_Steel
-        MeshCube,       // TC_Concrete
-        MeshCube,       // TC_Tactile
-        MeshCanopy,     // TC_Canopy
-        MeshCube,       // TC_White
-        MeshCube,       // TC_BlueSign
-        MeshTunnelArch, // TC_TunnelArch
-        MeshHouse,      // TC_House
-        MeshCube,       // TC_Tower
-        MeshHill,       // TC_Hill
-        MeshTree,       // TC_Tree
-        MeshCube,       // TC_LampWarm
-        MeshCube,       // TC_SignalGreen
-        MeshCube,       // TC_StopRed
-        MeshCalib1m     // TC_Calib1m
-    };
-    const EMatSlot TileMatMap[kNumTileChannels] = {
-        MatGround, MatBallast, MatRail, MatSleeper, MatSteelDark, MatConcrete,
-        MatTactile, MatRoof, MatWhiteBand, MatBlueBand, MatTunnel, MatHouseWall,
-        MatBuilding, MatHill, MatFoliage, MatEmissiveWarm, MatEmissiveGreen,
-        MatEmissiveRed, MatTactile
-    };
-
-    for (int s = 0; s < kTilePoolSlots; ++s) {
-        TilePool[s].AssignedCell = -999999;
-        TilePool[s].AssignedSession = 0;
-        TilePool[s].Channels.Reserve(kNumTileChannels);
-        for (int c = 0; c < kNumTileChannels; ++c) {
-            TilePool[s].Channels.Add(MakeISM(TileMeshMap[c], TileMatMap[c]));
+    // Load the shared library once. The only per-cell data are transforms.
+    const TCHAR* LandscapeNames[]={
+        TEXT("Track"),TEXT("Gantry"),TEXT("Line"),TEXT("Signal"),TEXT("Target"),
+        TEXT("Fence"),TEXT("Margin"),TEXT("Pole"),TEXT("HomeA"),TEXT("HomeB"),TEXT("HomeC"),
+        TEXT("Apart"),TEXT("Office"),TEXT("Shed"),TEXT("Oak"),TEXT("Elm"),TEXT("Shrub"),TEXT("Hill"),
+        TEXT("Platform"),TEXT("Shelter"),TEXT("Bench"),TEXT("Board"),TEXT("Bridge"),TEXT("Bore"),TEXT("Portal")};
+    static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
+    UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m]};
+    for (int c=TC_Track;c<kNumTileChannels;++c) {
+        Assets[c]=FOTFleet::Load(FString(TEXT("Land"))+LandscapeNames[c-TC_Track]);
+        if (!Assets[c]) {++Fleet.Missing;UE_LOG(LogTemp,Error,TEXT("Missing scenery %s"),LandscapeNames[c-TC_Track]);}
+    }
+    if (Assets[TC_Track]) Landscape=UMaterialInstanceDynamic::Create(Assets[TC_Track]->GetMaterial(0),Scene);
+    for (auto& Slot:TilePool) {
+        Slot.Root=NewObject<USceneComponent>(Scene);
+        Slot.Root->SetupAttachment(Root);
+        Slot.Root->RegisterComponent();
+        Slot.Channels.Reserve(kNumTileChannels);
+        for (int c=0;c<kNumTileChannels;++c) {
+            UInstancedStaticMeshComponent* Comp=nullptr;
+            if (c>=TC_Track && c!=TC_Bore && c!=TC_Hill && c!=TC_Bridge && c!=TC_Portal && c!=TC_Target && c!=TC_Signal) {
+                auto* H=NewObject<UHierarchicalInstancedStaticMeshComponent>(Scene);
+                H->bAutoRebuildTreeOnInstanceChanges=false;
+                Comp=H;
+            } else Comp=NewObject<UInstancedStaticMeshComponent>(Scene);
+            Comp->SetupAttachment(Slot.Root);
+            Comp->SetStaticMesh(Assets[c]);
+            Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Comp->SetCanEverAffectNavigation(false);
+            Comp->SetCastShadow(false);
+            if (c==TC_Ground) Comp->SetMaterial(0,Materials[MatGround]);
+            else if (c==TC_Calib1m) Comp->SetMaterial(0,Materials[MatTactile]);
+            else if (Landscape) Comp->SetMaterial(0,Landscape);
+            Comp->RegisterComponent();
+            Slot.Channels.Add(Comp);
         }
     }
 
     Fleet.Init(Scene);
+    Audio.Init(Scene);
     RainBatch = MakeISM(MeshCube, MatWhiteBand);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
@@ -253,6 +261,7 @@ void FOTWorld::Init(UWorld* World) {
 }
 
 void FOTWorld::Close() {
+    Audio.Close();
     if (Scene) Scene->Destroy();
     Scene = nullptr;
     SunLight = nullptr;
@@ -262,6 +271,7 @@ void FOTWorld::Close() {
     SkyDomeComp = nullptr;
     RainBatch = nullptr;
     SkyMaterial=nullptr;
+    Landscape=nullptr;
     Fleet.Close();
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].Channels.Empty();
@@ -278,11 +288,11 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     FLinearColor SunCol(1.0f, 0.97f, 0.92f);
     float SunInt = 3.8f;
     FLinearColor FillCol(0.72f, 0.84f, 1.0f);
-    float FillInt = 1.4f;
+    float FillInt = 1.11f;
     FLinearColor SkyCol(0.76f, 0.86f, 1.0f);
     float SkyInt = 1.15f;
     FLinearColor FogCol(0.46f, 0.67f, 0.88f);
-    float FogDens = 0.0095f;
+    float FogDens = 0.0142f;
 
     switch (Time) {
     case EOTTimeOfDay::Morning:
@@ -362,6 +372,10 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
 
     // PBR Wetness modulation in Rain (clamped roughness >= 0.18 inside M_OT_PBR_Master)
     const float Wet = (Weather == EOTWeather::Rain) ? 0.85f : 0.0f;
+    if (Landscape) {
+        Landscape->SetScalarParameterValue(TEXT("Wetness"),Wet);
+        Landscape->SetScalarParameterValue(TEXT("EmissiveStrength"),Time==EOTTimeOfDay::Night?2.05f:1.22f);
+    }
     for (EMatSlot M : {MatBallast, MatRail, MatSleeper, MatConcrete, MatTactile, MatRoof, MatGround, MatHouseWall}) {
         if (Materials[M]) Materials[M]->SetScalarParameterValue(TEXT("Wetness"), Wet);
     }
@@ -382,6 +396,19 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
 
 void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     ActiveQuality = Settings;
+    LayoutDirty=true;
+    SetCVarInt(TEXT("r.MotionBlurQuality"),0);
+    SetCVarInt(TEXT("r.DepthOfFieldQuality"),0);
+    SetCVarInt(TEXT("r.BloomQuality"),Settings.Preset==EOTQualityPreset::Low?0:3);
+    SetCVarInt(TEXT("r.AllowOcclusionQueries"),1);
+    for (auto& Slot:TilePool) for (int i=TC_Track;i<Slot.Channels.Num();++i) {
+        const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench?144.f:
+            i==TC_Hill?1000.f:i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
+            i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
+        const int32 End=int(100*Base*(1.f+int(Settings.Preset)*.238f));
+        Slot.Channels[i]->SetCullDistances(End*9/10,End);
+        Slot.Channels[i]->SetCastShadow(Settings.Shadows && i!=TC_Track && i!=TC_Line && i!=TC_Hill);
+    }
     if (SunLight) {
         SunLight->SetCastShadows(Settings.Shadows);
     }
@@ -434,134 +461,10 @@ FString FOTWorld::ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim,
 
 void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery) {
     const double StartSec = FPlatformTime::Seconds();
-    for (auto* Comp : Slot.Channels) {
-        if (Comp) Comp->ClearInstances();
-    }
-
-    const double TileStartM = static_cast<double>(Cell) * 500.0;
-    auto& B = Slot.Channels;
-
-    // Ground plane (500m x 760m, PBR grass/earth texture)
-    AddInst(B, TC_Ground, {250.f, 0.f, -0.78f}, {502.f, 760.f, 1.0f});
-
-    // Double track: 50 x 10m trapezoidal ballast beds + 50 x 10m true I-profile steel rails + beveled sleepers
-    for (float Y : {0.f, 4.f}) {
-        for (int s = 0; s < 50; ++s) {
-            const float CX = s * 10.f + 5.f;
-            AddInst(B, TC_Ballast, {CX, Y, 0.0f}, {1.0f, 1.0f, 1.0f});
-            for (float Side : {-0.566f, 0.566f}) {
-                AddInst(B, TC_Rail, {CX, Y + Side, 0.08f}, {1.0f, 1.0f, 1.0f});
-            }
-        }
-        // Sleepers every 0.80m (625 per 500m tile)
-        for (int i = 0; i < 625; ++i) {
-            AddInst(B, TC_Sleeper, {i * 0.80f + 0.4f, Y, 0.0f}, {1.0f, 1.0f, 1.0f});
-        }
-        // Overhead contact + messenger wires
-        AddInst(B, TC_Steel, {250.f, Y, 5.28f}, {500.5f, 0.03f, 0.03f});
-        AddInst(B, TC_Steel, {250.f, Y, 5.98f}, {500.5f, 0.025f, 0.025f});
-    }
-
-    // Gallery mode: open inspection depot + exact 1.00 m calibration block beside track!
-    if (bGallery) {
-        for (int x = 25; x < 500; x += 50) {
-            AddInst(B, TC_Steel, {float(x), 7.6f, 3.6f}, {0.18f, 0.18f, 7.2f});
-            AddInst(B, TC_Steel, {float(x), 3.4f, 6.25f}, {0.12f, 8.8f, 0.12f});
-        }
-        if (Cell == 0) {
-            // 1.00 m (100 cm) scale verification reference block at (X=12.5m, Y=-3.2m, Z=0)
-            if (!Inspect) AddInst(B, TC_Calib1m, {12.5f, -3.2f, 0.0f}, {1.0f, 1.0f, 1.0f});
-        }
-        Slot.AssignedCell = Cell;
-        Slot.AssignedSession = Session;
-        Slot.bGalleryMode = true;
-        return;
-    }
-
-    // Resolve exact tile assetId from 330-tile network (prevents cross-branch scenery mixing!)
-    const FString TileAsset = ResolveTileAssetId(Cell, Sim, Bundle);
-    const bool bTunnel = TileAsset.Contains(TEXT("tunnel"));
-    const bool bUrban = TileAsset.Contains(TEXT("urban")) || TileAsset.Contains(TEXT("tokyo")) || TileAsset.Contains(TEXT("yokohama")) || TileAsset.Contains(TEXT("industrial"));
-    const bool bHills = TileAsset.Contains(TEXT("hills")) || TileAsset.Contains(TEXT("valley")) || TileAsset.Contains(TEXT("slice_")) || TileAsset.Contains(TEXT("coast")) || TileAsset.Contains(TEXT("rural"));
-
-    // Catenary masts & insulators every 50m
-    for (int x = 0; x < 500; x += 50) {
-        AddInst(B, TC_Steel, {float(x), 6.7f, 3.6f}, {0.18f, 0.18f, 7.2f});
-        AddInst(B, TC_Steel, {float(x), 3.0f, 6.2f}, {0.11f, 8.0f, 0.11f});
-        AddInst(B, TC_White, {float(x), 0.0f, 5.95f}, {0.10f, 0.10f, 0.25f});
-        AddInst(B, TC_White, {float(x), 4.0f, 5.95f}, {0.10f, 0.10f, 0.25f});
-    }
-
-    if (bTunnel) {
-        // 20 x 25m curved concrete horseshoe tunnel arch segments + warm tunnel lights
-        for (int t = 0; t < 20; ++t) {
-            const float TX = t * 25.f + 12.5f;
-            AddInst(B, TC_TunnelArch, {TX, 0.f, 0.f}, {1.0f, 1.0f, 1.0f});
-            AddInst(B, TC_LampWarm, {TX, -2.9f, 4.35f}, {1.8f, 0.16f, 0.18f});
-            AddInst(B, TC_LampWarm, {TX, 6.9f, 4.35f}, {1.8f, 0.16f, 0.18f});
-        }
-    } else {
-        for (int x = 0; x < 500; x += 50) {
-            const int Seed = FMath::Abs(Cell * 17 + x / 50 * 31 + 11);
-            if (bUrban) {
-                const float H1 = 16.f + float((Seed * 19) % 42);
-                const float H2 = 12.f + float((Seed * 23) % 30);
-                AddInst(B, TC_Tower, {float(x) + 14.f, 22.f + float(Seed % 16), H1 * 0.5f}, {18.f, 16.f, H1});
-                AddInst(B, TC_Tower, {float(x) + 26.f, -24.f - float(Seed % 18), H2 * 0.5f}, {16.f, 15.f, H2});
-            } else {
-                // Japanese pitched-roof residential houses + multi-tier trees + distant sloped mountain ridges
-                const float ScaleH = 0.85f + 0.35f * float(Seed % 3);
-                AddInst(B, TC_House, {float(x) + 16.f, 20.f + float(Seed % 18), -0.25f}, {ScaleH, ScaleH, ScaleH}, FRotator(0.f, (Seed % 2) ? 0.f : 90.f, 0.f));
-                if (Seed % 2 == 0) {
-                    AddInst(B, TC_House, {float(x) + 32.f, -21.f - float(Seed % 14), -0.25f}, {0.9f, 0.9f, 0.9f});
-                }
-                if (ActiveQuality.Foliage) {
-                    const float TreeS = 0.85f + 0.35f * float(Seed % 3);
-                    AddInst(B, TC_Tree, {float(x) + 8.f, -15.f - float(Seed % 12), -0.25f}, {TreeS, TreeS, TreeS});
-                    AddInst(B, TC_Tree, {float(x) + 36.f, 15.f + float(Seed % 10), -0.25f}, {TreeS * 0.9f, TreeS * 0.9f, TreeS * 0.9f});
-                }
-                if (bHills && x % 100 == 0) {
-                    const float HillS = 0.8f + 0.4f * float(Seed % 3);
-                    AddInst(B, TC_Hill, {float(x) + 50.f, -92.f, -0.5f}, {1.2f, 1.0f, HillS});
-                    AddInst(B, TC_Hill, {float(x) + 50.f, 108.f, -0.5f}, {1.2f, 1.0f, HillS * 0.9f});
-                }
-            }
-        }
-    }
-
-    // Wayside block signal at start of each 500m tile
-    AddInst(B, TC_Steel, {2.f, -2.15f, 2.2f}, {0.10f, 0.10f, 4.4f});
-    AddInst(B, TC_Steel, {2.f, -2.15f, 4.1f}, {0.42f, 0.52f, 1.15f});
-    AddInst(B, TC_SignalGreen, {1.76f, -2.15f, 4.35f}, {0.10f, 0.28f, 0.28f});
-
-    // Station platforms owned by this 500m tile (V-shaped butterfly canopy + tactile paving + warm lamps)
-    for (const auto& Call : Sim.service().calls) {
-        const double StopM = Sim.resolvedPath().cumulativeM[static_cast<size_t>(Call.vertex)];
-        const double RelStop = StopM - TileStartM;
-        if (RelStop < 0.0 || RelStop >= 500.0) continue;
-        const float X = static_cast<float>(RelStop);
-        AddInst(B, TC_Concrete, {X - 140.f, -5.0f, 0.60f}, {320.f, 6.0f, 1.20f});
-        AddInst(B, TC_Tactile, {X - 140.f, -2.42f, 1.22f}, {320.f, 0.36f, 0.05f});
-        // 15 x 20m V-shaped butterfly platform canopy segments
-        for (int p = 0; p < 15; ++p) {
-            const float PX = X - 10.f - float(p) * 20.f;
-            AddInst(B, TC_Canopy, {PX, -5.0f, 4.78f}, {1.0f, 1.0f, 1.0f});
-            AddInst(B, TC_White, {PX, -5.0f, 2.95f}, {0.26f, 0.26f, 3.9f});
-            AddInst(B, TC_LampWarm, {PX, -4.1f, 4.72f}, {3.6f, 0.24f, 0.08f});
-        }
-        // Station nameboard & overbridge
-        AddInst(B, TC_White, {X - 40.f, -4.8f, 3.65f}, {3.2f, 0.14f, 0.95f});
-        AddInst(B, TC_BlueSign, {X - 40.f, -4.72f, 3.25f}, {3.22f, 0.06f, 0.16f});
-        AddInst(B, TC_Concrete, {X - 95.f, 1.5f, 6.95f}, {8.0f, 16.0f, 2.4f});
-        // Stop-position target marker
-        AddInst(B, TC_Steel, {X, -1.85f, 1.0f}, {0.08f, 0.08f, 2.0f});
-        AddInst(B, TC_White, {X, -1.85f, 2.1f}, {0.14f, 0.34f, 0.85f});
-        AddInst(B, TC_StopRed, {X - 0.08f, -1.85f, 2.25f}, {0.04f, 0.24f, 0.28f});
-    }
-
+#include "BuildLandscape.inl"
     Slot.AssignedCell = Cell;
     Slot.AssignedSession = Session;
-    Slot.bGalleryMode = false;
+    Slot.bGalleryMode = bGallery;
 
     const double SwapMs = (FPlatformTime::Seconds() - StartSec) * 1000.0;
     ++TotalTileSwaps;
@@ -597,42 +500,30 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const int32 MinCell = bGallery ? -1 : (Cell - 1);
     const int32 MaxCell = bGallery ? 1 : (Cell + FMath::Clamp(ActiveQuality.ViewDistanceTiles, 2, 4));
 
-    if (Session != Generation || PreviousGallery != Gallery) {
-        Session = Generation;
-        for (int s = 0; s < kTilePoolSlots; ++s) {
-            TilePool[s].AssignedCell = -999999;
+    const bool Changed=Session!=Generation || (PreviousGallery>=0)!=bGallery;
+    if (Changed || Cell!=CurrentCell || LayoutDirty) {
+        Session=Generation;
+        for (int32 TargetCell=MinCell;TargetCell<=MaxCell;++TargetCell) {
+            auto& Slot=TilePool[(TargetCell%kTilePoolSlots+kTilePoolSlots)%kTilePoolSlots];
+            if (Slot.AssignedCell!=TargetCell || Slot.AssignedSession!=Session || Slot.bGalleryMode!=bGallery)
+                BuildTileSlot(Slot,TargetCell,Sim,Bundle,bGallery);
+            Slot.Root->SetRelativeLocation(FVector((TargetCell-Cell)*50000.f,0,0));
         }
+        for (auto& Slot:TilePool) {
+            const bool Active=Slot.AssignedCell>=MinCell && Slot.AssignedCell<=MaxCell && Slot.AssignedSession==Session;
+            if (Active!=Slot.Visible) {Slot.Visible=Active;Slot.Root->SetVisibility(Active,true);}
+        }
+        CurrentCell=Cell;
+        CurrentTileAsset=ResolveTileAssetId(Cell,Sim,Bundle);
+        LayoutDirty=false;
     }
-
-    for (int32 TargetCell = MinCell; TargetCell <= MaxCell; ++TargetCell) {
-        const int32 SlotIdx = ((TargetCell % kTilePoolSlots) + kTilePoolSlots) % kTilePoolSlots;
-        FTileSlot& Slot = TilePool[SlotIdx];
-        if (Slot.AssignedCell != TargetCell || Slot.AssignedSession != Session || Slot.bGalleryMode != bGallery) {
-            BuildTileSlot(Slot, TargetCell, Sim, Bundle, bGallery);
-        }
-        const FVector TileOffsetCm(static_cast<float>((static_cast<double>(TargetCell) * 500.0 - OriginM) * 100.0), 0.f, 0.f);
-        for (auto* Batch : Slot.Channels) {
-            if (Batch) {
-                Batch->SetVisibility(true);
-                Batch->SetRelativeLocation(TileOffsetCm);
-            }
-        }
-    }
-    for (int s = 0; s < kTilePoolSlots; ++s) {
-        const int32 C = TilePool[s].AssignedCell;
-        if (C < MinCell || C > MaxCell) {
-            for (auto* Batch : TilePool[s].Channels) {
-                if (Batch) Batch->SetVisibility(false);
-            }
-        }
-    }
-    CurrentCell = Cell;
-    CurrentTileAsset = ResolveTileAssetId(Cell, Sim, Bundle);
-
     PreviousGallery=Gallery;
     PreviousView=View;
     const FVector FrontCm(static_cast<float>((HeadM-OriginM)*100.0),0.f,0.f);
     Fleet.Update(Sim,Generation,View,Gallery,FrontCm,Throttle,Brake,ActiveQuality.Shadows);
+    Audio.Tick(float(S.speedMps),Throttle,Brake,Fleet.Series,View!=1,ActiveWeather==EOTWeather::Rain,
+        CurrentTileAsset.Contains(TEXT("tunnel")),Fleet.DoorOpen,0,0,0,0,0,
+        Quiet || bGallery || S.phase==ot::sim::RunPhase::Paused);
     if (SkyDomeComp) SkyDomeComp->SetRelativeLocation(FrontCm);
 
     const int Group=Gallery<0?-1:Gallery/3;
@@ -641,7 +532,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const bool bClear=bDriver && Cab.mode==ot::game::CabMode::Clear;
     float Fov=84.f;
     const float Rz=FOTFleet::RailZ;
-    FVector Eye(-212.f,-82.f,267.f+Rz), Aim=Eye+FVector(8000,0,-1326);
+    FVector Eye(-215.f,-82.f,265.5f+Rz), Aim=Eye+FVector(8000,0,-1518);
     if (bGallery && Group!=6) {
         Eye=FVector(Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),GalleryElevation);
         Aim=FVector(Group==0 && FMath::Abs(FMath::Cos(Angle))>.15f?565.f:Group==5?-565.f:0.f,0.f,215.f);
@@ -669,7 +560,10 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Facing.Roll+=Fleet.Roll*.69f;
         Eye.Z+=Fleet.Bounce*.69f;
     }
-    Camera->GetCameraComponent()->SetFieldOfView(Fov);
-    Camera->SetActorLocationAndRotation(FrontCm+Eye,Facing);
+    auto* Lens=Camera->GetCameraComponent();
+    Lens->PostProcessSettings.bOverride_MotionBlurAmount=true;
+    Lens->PostProcessSettings.MotionBlurAmount=0.f;
+    Lens->SetFieldOfView(Fov);
+    Camera->SetActorLocationAndRotation(TrackDatum+FrontCm+Eye,Facing);
     UpdateRain(FrontCm,FPlatformTime::Seconds());
 }

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "CabControl.h"
 #include "FleetView.h"
+#include "RailAudio.h"
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimulation.h"
 
@@ -35,12 +36,13 @@ struct FOTGraphicsSettings {
     static FOTGraphicsSettings FromPreset(EOTQualityPreset P);
 };
 
-// M6/M7 PBR world using original procedural PBR Master Material, 36 PBR textures (BC/N/ORM),
-// 12 bespoke procedural StaticMeshes, 330-tile assetId routing, and 6-slot 500m ring pooling.
+// Original PBR right of way, 330 routed tile IDs and a six-slot ring.
 class FOTWorld {
 public:
     ot::game::CabControl Cab;
     FOTFleet Fleet;
+    FOTRailAudio Audio;
+    bool Quiet=false;
     float GalleryElevation=320.f;
     bool Inspect=false;
     void Init(UWorld* World);
@@ -106,27 +108,13 @@ private:
         kNumMeshes
     };
 
-    // World tile batch channels (fixed small set of mesh+material pairs for low draw calls!)
+    // Reusable batches per 500 m cell. Keep the order in sync with LandscapeNames.
     enum ETileChannel : int32 {
-        TC_Ground = 0,
-        TC_Ballast,
-        TC_Rail,
-        TC_Sleeper,
-        TC_Steel,
-        TC_Concrete,
-        TC_Tactile,
-        TC_Canopy,
-        TC_White,
-        TC_BlueSign,
-        TC_TunnelArch,
-        TC_House,
-        TC_Tower,
-        TC_Hill,
-        TC_Tree,
-        TC_LampWarm,
-        TC_SignalGreen,
-        TC_StopRed,
-        TC_Calib1m,
+        TC_Ground=0, TC_Calib1m,
+        TC_Track,TC_Gantry,TC_Line,TC_Signal,TC_Target,
+        TC_Fence,TC_Margin,TC_Pole,TC_HomeA,TC_HomeB,TC_HomeC,
+        TC_Apart,TC_Office,TC_Shed,TC_Oak,TC_Elm,TC_Shrub,TC_Hill,
+        TC_Platform,TC_Shelter,TC_Bench,TC_Board,TC_Bridge,TC_Bore,TC_Portal,
         kNumTileChannels
     };
 
@@ -135,6 +123,10 @@ private:
         uint64 AssignedSession = 0;
         bool bGalleryMode = false;
         TArray<UInstancedStaticMeshComponent*> Channels;
+        USceneComponent* Root=nullptr;
+        TArray<FTransform> Instances[kNumTileChannels];
+        TArray<class UTextRenderComponent*> Signs;
+        bool Visible=false;
     };
 
     UMaterialInstanceDynamic* CreatePbrMat(UObject* Outer, const TCHAR* Family, FLinearColor Tint,
@@ -154,6 +146,8 @@ private:
     UStaticMeshComponent* SkyDomeComp = nullptr;
     UMaterialInterface* PbrMaster = nullptr;
     UMaterialInstanceDynamic* SkyMaterial = nullptr;
+    UMaterialInstanceDynamic* Landscape = nullptr;
+    bool LayoutDirty=true;
 
     UStaticMesh* Meshes[kNumMeshes] = {};
     UMaterialInstanceDynamic* Materials[kNumMats] = {};

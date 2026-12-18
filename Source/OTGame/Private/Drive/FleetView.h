@@ -41,7 +41,7 @@ private:
     void Assemble(const ot::sim::Simulation& Sim,int Gallery);
     void Slide(float Fraction,int Cut);
     float NeedleBase=0.f;
-    bool Cast=false;
+    bool Cast=false, LeadingOnly=false;
     uint64 LastSession=0,LastTick=0;
     uint32 LastGeneration=0;
     int LastGallery=-2;

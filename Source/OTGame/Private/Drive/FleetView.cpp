@@ -116,7 +116,10 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     }
     const auto& Cars=Sim.resolvedFormation().cars;
     float Distance=0;
-    for (size_t i=0;i<Cars.size();++i) {
+    // During forward driving the camera can yaw at most 46 degrees. Even at
+    // the default horizontal FOV, trailing coaches are outside the frustum.
+    // Do not submit an entire ISM containing the far cab and its instruments.
+    for (size_t i=0;i<Cars.size() && (!LeadingOnly || i==0);++i) {
         const float Length=float(Cars[i].lengthM);
         AddCar(carLayout(Cars[i]),-Distance-.5f*Length,Length,int(i),i==0,i+1==Cars.size());
         Distance+=Length;
@@ -145,8 +148,12 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         Cast=Shadows;
         for (auto& Pair:Groups) Pair.Value->SetCastShadow(Cast);
     }
-    if (LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick) {
+    const bool Only=Gallery<0 && View==0 && !Shadows;
+    if (LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
+        const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
+        LeadingOnly=Only;
         Assemble(Sim,Gallery);
+        if (PriorOpen>0.f) Slide(PriorOpen,S.activeDoorCut?int(S.activeDoorCut->carIndex):-1);
         LastSession=Session; LastGeneration=S.generation; LastGallery=Gallery;
         LastTick=S.tick;
     }

@@ -309,6 +309,10 @@ struct FOTDrive {
     bool JoinSucceeded = false;
     size_t LastLoggedCallIndex = 0;
     int32 LastStationShot = -1;
+    int32 CheckIndex=0,SettleFrames=0,PassIndex=0;
+    FString PendingPhoto;
+    bool PreviousCut=false, PreviousJoin=false, PreviousDetach=false;
+    float MeasureSec=50.f;
 
     bool Switch(int Next) {
         using namespace ot::data;
@@ -450,6 +454,8 @@ struct FOTDrive {
         const FPresentSummary Summary = WritePresentsCsv(TestOutDir, Presents);
         const double ElapsedWall = FPlatformTime::Seconds() - TestStartSec;
 
+        EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"assetCheck\",\"meshesMissing\":%d,\"wavesMissing\":%d,\"channelsPlaying\":%d,\"startupMs\":%.3f}"),
+            World.Fleet.Missing,World.Audio.Missing,World.Audio.Playing(),LoadMs));
         FString ServicesArr = FString::Join(ServiceLogJson, TEXT(","));
         FString EventsArr = FString::Join(EventLogJson, TEXT(","));
         FString BveArr = FString::Join(BveLogJson, TEXT(","));
@@ -573,6 +579,7 @@ void AOTDriveMode::BeginPlay() {
     Drive->Switch(0);
     Drive->World.Init(GetWorld());
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
+    Drive->World.Quiet=Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide");
     if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
         Drive->World.ApplyQuality(Drive->Graphics);
         Drive->ApplyResolution();
@@ -598,7 +605,13 @@ void AOTDriveMode::BeginPlay() {
             Drive->WarmupSec = FMath::Max(0.0, static_cast<double>(ParsedWarmup));
         }
         Drive->TestStartSec = FPlatformTime::Seconds();
-        if (Drive->TestMode == TEXT("bench6")) {
+        FParse::Value(FCommandLine::Get(),TEXT("OTMeasureSec="),Drive->MeasureSec);
+        int32 Size=0;
+        if (FParse::Value(FCommandLine::Get(),TEXT("OTScale="),Size)) {
+            Drive->Graphics.ScreenPercentage=FMath::Clamp(Size,50,100);
+            Drive->World.ApplyQuality(Drive->Graphics);
+        }
+        if (Drive->TestMode == TEXT("bench6") || Drive->TestMode==TEXT("benchshort")) {
             Drive->Switch(1); // svc_narita_airport_e217
             Drive->ShowTelemetry = true;
         } else {
@@ -646,6 +659,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         };
 
 #include "Drive/PhotoDrive.inl"
+#include "Drive/CheckRuns.inl"
         if (D.TestMode == TEXT("launch")) {
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
             if (D.TestTicks == 20) {
@@ -845,7 +859,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             return;
         }
 
-        if (D.TestMode == TEXT("bench6")) {
+        if (D.TestMode == TEXT("bench6") || D.TestMode==TEXT("benchshort")) {
             const bool bCaptureShots = FParse::Param(FCommandLine::Get(), TEXT("OTBenchShots"));
             const double ElapsedSinceStart = Now - D.TestStartSec;
             if (!D.WarmupDone) {
@@ -899,6 +913,10 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             }
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
+            if (D.TestMode==TEXT("benchshort") && ElapsedSinceStart>=D.WarmupSec+D.MeasureSec) {
+                D.FinishTestAndExit(TEXT("benchshort_report.json"));
+                return;
+            }
             // Stop benchmark exactly when Chiba stop (callIndex == 5, 60,000 m) is established.
             if (Snap.callIndex >= 5 || Snap.phase == ot::sim::RunPhase::Failed) {
                 D.FinishTestAndExit(TEXT("bench6_report.json"));

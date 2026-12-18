@@ -1,0 +1,175 @@
+    // Work in local metres until submission. AddInstances avoids a render-state
+    // rebuild after every item. The rolling origin moves one parent per slot.
+    const double TileStartM=double(Cell)*500.;
+    for (auto& List: Slot.Instances) List.Reset();
+    auto Place=[&](int32 Ch,float X,float Y,float Z=0.f,float Yaw=0.f,
+                   float Sx=1.f,float Sy=1.f,float Sz=1.f) {
+        Slot.Instances[Ch].Emplace(FRotator(0,Yaw,0),FVector(X,Y,Z)*100.f,FVector(Sx,Sy,Sz));
+    };
+    const auto& Path=Sim.resolvedPath();
+    const FString TileAsset=ResolveTileAssetId(Cell,Sim,Bundle);
+    const bool Underground=TileAsset.Contains(TEXT("tokyo")) || TileAsset.Contains(TEXT("airport"));
+    const bool Urban=TileAsset.Contains(TEXT("urban")) || TileAsset.Contains(TEXT("chiba")) ||
+        TileAsset.Contains(TEXT("industrial")) || TileAsset.Contains(TEXT("yokohama"));
+    const bool Rural=TileAsset.Contains(TEXT("rural")) || TileAsset.Contains(TEXT("hills"));
+    const bool Coast=TileAsset.Contains(TEXT("coast")) || TileAsset.Contains(TEXT("river"));
+    const bool Kurihama=!bGallery && TileAsset.Contains(TEXT("kurihama"));
+    auto Tube=[&](const FString& Asset) {
+        return Asset.Contains(TEXT("tunnel")) && !Asset.EndsWith(TEXT("_station")) &&
+               (!Asset.Contains(TEXT("urban_tunnel")) || Asset.Contains(TEXT("_tunnel_tunnel"))) &&
+               (!Asset.Contains(TEXT("airport_")) || Asset.Contains(TEXT("_tunnel_tunnel")));
+    };
+    const bool Tunnel=!bGallery && Tube(TileAsset);
+    const bool Entrance=Tunnel && !Tube(ResolveTileAssetId(Cell-1,Sim,Bundle));
+    const bool ExitTunnel=Tunnel && !Tube(ResolveTileAssetId(Cell+1,Sim,Bundle));
+    const bool Taura=TileAsset.Contains(TEXT("slice_tunnel_04"));
+    const bool Valley=!Urban && (!Coast || Rural);
+    FRandomStream Rng(Cell*13567+107711);
+    Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
+    auto Tracks=[&](float Y,int Count=20) {
+        for (int n=0;n<Count;++n) Place(TC_Track,25.f*n,Y);
+    };
+    Tracks(0.f);Tracks(4.f);
+    if (Tunnel) {
+        const float Offset=Taura?-9.f:0.f;
+        for (int j=0;j<20;++j) {
+            Place(TC_Bore,25.f*j+Offset,2.f,0.f,0.f,Taura?1.018f:1.f);
+        }
+        if (Entrance) Place(TC_Portal,Offset,2.f);
+        if (ExitTunnel) Place(TC_Portal,500.f,2.f,0,180.f);
+        if (Entrance || ExitTunnel) for (int i=0;i<8;++i) {
+            const float X=Entrance?2.f:498.f,Y= -12.f+i*4.f;
+            Place(i%2?TC_Oak:TC_Elm,X+Rng.FRandRange(-1.f,1.f),Y,8.16f,Rng.FRand()*360.f,1.27f,1.27f,.98f);
+            if (i<2 || i>5) Place(TC_Oak,X,Y,-.24f,124.f,1.25f,1.24f,1.58f);
+        }
+    }
+    if (Kurihama) {
+        Tracks(10.5f,20);Tracks(14.5f,20);
+        Place(TC_Shed,43,27,0,180);
+        Place(TC_Shed,112,26,0,180);
+        Place(TC_Bridge,129,2.1f);
+    }
+    for (int n=0;n<10;++n) {
+        const float X=n*50.f;
+        if (!Tunnel) Place(TC_Gantry,X+14,0);
+        Place(TC_Line,X,0);
+    }
+    if (!bGallery) {
+        Place(TC_Signal,68,-2.331f,0);
+        if (!Tunnel) Place(TC_Signal,382,6.371f,0,180);
+    }
+    if (!Tunnel) {
+        const bool Dense=ActiveQuality.Preset!=EOTQualityPreset::Low;
+        for (int Side:{-1,1}) {
+            const float Turn=Side>0?0.f:180.f;
+            const float Origin=Side>0?(Kurihama?14.5f:4.f):0.f;
+            auto Lateral=[&](float Distance) {return Origin+Side*Distance;};
+            for (int j=0;j<20;++j) {
+                const float X=12.5f+j*25;
+                const float FenceY=Lateral(9.04f);
+                Place(TC_Fence,X-6.25f,FenceY);
+                Place(TC_Fence,X+6.25f,FenceY);
+                Place(TC_Margin,X,Lateral(7.25f),0,Turn);
+                if (!bGallery || Side>0) Place(TC_Pole,j*25.f,Lateral(13.64f),0,Turn);
+                // Low foreground, layered lots, and a single grouped distant stand.
+                if (ActiveQuality.Foliage) {
+                    if (Rng.FRand()<.88f) Place(TC_Shrub,X-5,Lateral(8.265f),-.249f,Turn,1.09f,.549f,Rng.FRandRange(.497f,1.319f));
+                    if (j%2==0 || Dense) {
+                        const float H=Rng.FRandRange(.74f,1.63f);
+                        Place(Rng.FRand()<.5f?TC_Oak:TC_Elm,X+Rng.FRandRange(-7.f,6.f),
+                            Lateral(Rng.FRandRange(9.7f,13.77f)),-.261f,Rng.FRandRange(0,359),H,H,H);
+                    }
+                    if (Dense && !Urban) Place(TC_Oak,X+9,Lateral(37.5f),-.25f,15.f,1.4f,1.2f,1.48f);
+                }
+                if (Kurihama && Side>0 && j<6) continue;
+                if (Urban || (!Rural && j%6==3)) {
+                    const float Floors=Rng.FRandRange(.617f,Urban?1.668f:1.091f);
+                    Place(Urban && j%3!=1?TC_Office:TC_Apart,X,Lateral(25.48f),0,Turn,1.19f,.976f,Floors);
+                    if (Urban && j%2) Place(j%3?TC_Apart:TC_Office,X+5,Lateral(48.f),0,Turn+4.f,
+                        1.389f,1.449f,Rng.FRandRange(1.079f,2.221f));
+                } else if (Coast && Side>0) {
+                    if (j%5==0) Place(TC_Shed,X,Lateral(24.59f),0,Turn);
+                } else if (!Rural || j%3!=1) {
+                    for (int k=0;k<2;++k) {
+                        const int House=TC_HomeA+Rng.RandRange(0,2);
+                        const float Scale=Rng.FRandRange(.904f,1.14f);
+                        Place(House,X+(k?6.201f:-6.201f),Lateral(Rng.FRandRange(19.226f,23.301f)),0,
+                            Turn+Rng.FRandRange(-6.f,6.f),Scale,Scale,Rng.FRandRange(.847f,1.118f));
+                    }
+                    if (j%2==0 && !Rural) Place(TC_Shed,X-3,Lateral(37),-.07f,Turn,1.f,1.332f,1.252f);
+                }
+            }
+            if (Valley || bGallery) for (int j=0;j<5;++j) {
+                const float X=j*100.f+Rng.FRandRange(19.f,72.f);
+                Place(TC_Hill,X,Lateral(Rng.FRandRange(85.f,107.f)),-.42f,Turn,1.18f,1.2f,Rng.FRandRange(1.2f,2.76f));
+                if (Dense) Place(TC_Hill,X+27,Lateral(175),-1.59f,Turn+179.f,1.85f,1.482f,Rng.FRandRange(2.6f,4.4f));
+            }
+        }
+    }
+    int32 SignsUsed=0;
+    auto Sign=[&](float X,const FString& Label){
+        if (!Slot.Signs.IsValidIndex(SignsUsed)) {
+            auto* Text=NewObject<UTextRenderComponent>(Scene);
+            Text->SetupAttachment(Slot.Root);
+            Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Text->SetHorizontalAlignment(EHTA_Center);
+            Text->SetVerticalAlignment(EVRTA_TextCenter);
+            Text->SetTextRenderColor(FColor(14,32,53));
+            Text->SetCastShadow(false);
+            Text->SetCullDistance(12000.f);
+            Text->RegisterComponent();
+            Slot.Signs.Add(Text);
+        }
+        auto* Text=Slot.Signs[SignsUsed++];
+        Text->SetText(FText::FromString(Label));
+        Text->SetWorldSize(FMath::Min(30.f,397.f/FMath::Max(1,Label.Len())));
+        Text->SetRelativeLocationAndRotation(FVector(X*100.f,-587.f,352.f),FRotator(0,90,0));
+        Text->SetHiddenInGame(false);
+    };
+    if (!bGallery) for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
+        const double Rel=Path.cumulativeM[v]-TileStartM;
+        if (Rel<0. || Rel>=500.) continue;
+        const auto& Id=Path.vertexNodeIds[v];
+        const bool Short=Id=="taura",Terminal=Id=="kurihama",Central=Id=="tokyo";
+        const float End=float(Rel)+(Short?-10.f:Terminal?55.f:23.f);
+        const int Length=Short?10:Terminal?18:16;
+        // Avoid a canopy over a tunnel mouth. Station meshes are owned exactly
+        // once even where the platform extends into the previous cell.
+        for (int j=0;j<Length;++j) {
+            const float X=End-10-j*20;
+            Place(TC_Platform,X,-4.836f);
+            if (j>=2 && j<Length-1 && j!=Length/2) {
+                Place(TC_Shelter,X,-4.836f);
+                if (j%3==0 && j!=Length/2-1) Place(TC_Bench,X,-4.417f);
+            }
+            if (Central) {
+                Place(TC_Platform,X,8.836f);
+                Place(TC_Shelter,X,8.836f);
+            }
+        }
+        if (!Underground && !Central) Place(TC_Bridge,End-10-20*(Length/2),2.1f);
+        if (Central) {
+            for (int n=0;n<4;++n) {
+                Place(TC_Shed,End-40.f-n*80.f,-12.1f,1.07f,0,4.66f,.72f,1.25f);
+            }
+        }
+        Place(TC_Target,float(Rel)+1.64f,-1.894f);
+        FString Label=UTF8_TO_TCHAR(Id.c_str());
+        Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
+        for (int n=0;n<3;++n) {
+            const float X=End-23.f-n*(Short?68.f:109.f);
+            Place(TC_Board,X,-5.95f);
+            Sign(X,Label);
+        }
+    }
+    for (int i=SignsUsed;i<Slot.Signs.Num();++i) Slot.Signs[i]->SetHiddenInGame(true);
+    if (bGallery && !Inspect && Cell==0) Place(TC_Calib1m,14.812f,6.5f,.091f);
+    for (int i=0;i<kNumTileChannels;++i) {
+        auto* Batch=Slot.Channels[i];
+        const auto& Instances=Slot.Instances[i];
+        if (Batch->GetInstanceCount()) Batch->ClearInstances();
+        if (Instances.Num()) Batch->AddInstances(Instances,false);
+        if (auto* Tree=Cast<UHierarchicalInstancedStaticMeshComponent>(Batch)) {
+            if (Instances.Num()) Tree->BuildTreeIfOutdated(true,false);
+        }
+    }
