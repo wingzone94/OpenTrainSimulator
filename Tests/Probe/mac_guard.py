@@ -29,7 +29,7 @@ def _read(*args):
     return subprocess.check_output(args, timeout=3, text=True)
 
 
-def _sample(pid, thermal, log):
+def _sample(pid, thermal, log, low_limit_streak):
     level = thermal()
     power = _read('pmset', '-g', 'therm')
     limit = int(re.search(r'CPU_Speed_Limit\s*=\s*(\d+)', power)[1])
@@ -57,21 +57,24 @@ def _sample(pid, thermal, log):
     gpu = int(raw[1]) if raw else None
     swap = _read('sysctl', '-n', 'vm.swapusage').strip()
     shaders = sorted(workers & tracked)
+    low_limit_streak = low_limit_streak + 1 if limit < 45 else 0
     row = dict(shader_worker_pids=shaders, swap=swap, system_process_cpu_pct_one_core=round(
                sum(x[1] for x in procs.values()), 1), time=time.time(), monotonic=time.monotonic(), pgid=pid, thermal=level,
                cpu_speed_limit=limit, memory_free_pct=free, pressure=pressure,
                group_cpu_pct_one_core=round(cpu, 1), group_rss_kib=rss,
                system_gpu_raw=gpu, system_gpu_pct=gpu if gpu is not None and gpu <= 100 else None)
     print(json.dumps(row), file=log, flush=True)
-    if len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12 or limit < 50:
+    if len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12 or limit < 35 or low_limit_streak >= 10:
         raise RuntimeError('Host load threshold reached: ' + str(row))
+    return low_limit_streak
 
 
 def guarded(cmd, env, directory, timeout):
     root = Path(directory)
     thermal = _thermal_reader()
+    low_limit_streak = 0
     with (root / 'health.jsonl').open('x') as log, (root / 'console.log').open('x') as console:
-        _sample(-1, thermal, log)
+        low_limit_streak = _sample(-1, thermal, log, low_limit_streak)
         end = time.monotonic() + timeout
         process = subprocess.Popen(cmd, env=env, start_new_session=True,
                                    stdout=console, stderr=subprocess.STDOUT)
@@ -80,7 +83,7 @@ def guarded(cmd, env, directory, timeout):
                 if time.monotonic() >= end:
                     raise TimeoutError('Wall time limit reached')
                 started = time.monotonic()
-                _sample(process.pid, thermal, log)
+                low_limit_streak = _sample(process.pid, thermal, log, low_limit_streak)
                 # Include the duration of the sample itself in the 1 s period.
                 remaining = min(started + 1, end) - time.monotonic()
                 if remaining > 0:
