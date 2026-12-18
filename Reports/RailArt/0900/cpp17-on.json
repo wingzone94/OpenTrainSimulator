@@ -1,0 +1,20 @@
+{
+  "id": "cpp17-on",
+  "suites": {
+    "N02_DataContract": 61,
+    "N03_SimDeterminismAndEvents": 54,
+    "N03_HudContract": 58,
+    "M4_RouteNetwork": 18,
+    "N08_BveImporter": 30,
+    "M5_ThroughRunsAndReplay": 7,
+    "M5_RunSession": 17,
+    "M5_BveLimits": 22,
+    "M8_KisarazuDetach": 13,
+    "M5_CabControls": 14,
+    "M6_FleetAndHud": 50,
+    "M6_OpposingTraffic": 33
+  },
+  "original": 221,
+  "extra": 156,
+  "ctest_exit": 0
+}

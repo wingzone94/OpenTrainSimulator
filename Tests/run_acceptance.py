@@ -29,15 +29,23 @@ def parse(log,enabled,reference=False):
     return suites
 
 
-def run(directory,src,std,enabled,reference=False):
+def run(directory,src,std,enabled,reference=False,cache=None):
     directory.mkdir()
+    build=directory
+    if cache:
+        build=cache/directory.name
+        conf=(build/'CMakeCache.txt').read_text()
+        for item in ['CMAKE_HOME_DIRECTORY:INTERNAL='+str(src),'CMAKE_CXX_STANDARD:STRING='+str(std),
+                     'OT_ENABLE_BVE_PLUGIN:BOOL='+('ON' if enabled else 'OFF')]:
+            if item not in conf.splitlines():
+                raise ValueError('wrong build directory '+str(build)+' expected '+item)
     opts=['-DOT_ENABLE_GODOT_EXT=OFF'] if reference else []
-    config=['cmake','-S',str(src),'-B',str(directory),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',
+    config=['cmake','-S',str(src),'-B',str(build),'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',
             '-DCMAKE_CXX_STANDARD='+str(std),'-DOT_ENABLE_BVE_PLUGIN='+('ON' if enabled else 'OFF'),*opts]
     log=directory/'raw.log'
     with log.open('x',encoding='utf8') as stream:
-        for cmd in [config,['cmake','--build',str(directory),'--parallel','1'],
-                    ['ctest','--test-dir',str(directory),'--no-tests=error','-V']]:
+        for cmd in [config,['cmake','--build',str(build),'--parallel','1'],
+                    ['ctest','--test-dir',str(build),'--no-tests=error','-V']]:
             print(json.dumps(cmd),file=stream,flush=True)
             result=subprocess.run(cmd,stdout=stream,stderr=subprocess.STDOUT)
             print(cmd[0]+'_exit='+str(result.returncode),file=stream,flush=True)
@@ -55,7 +63,9 @@ def main():
     cli.add_argument('--reference',action='store_true')
     cli.add_argument('--standards',type=int,nargs='+',default=[17,20],choices=[17,20])
     cli.add_argument('--bve',choices=['both','on','off'],default='both')
+    cli.add_argument('--build-cache',type=Path,help='Reconfigure and rebuild an existing matching CMake tree. Logs always go to a new directory.')
     args=cli.parse_args()
+    if args.reference and args.build_cache:cli.error('reference builds must be clean')
     out=args.out.resolve()
     out.mkdir(exist_ok=False,parents=True)
     src=project
@@ -74,7 +84,7 @@ def main():
         for mode in (['on','off'] if args.bve=='both' else [args.bve]):
             dest=out/f'cpp{std}-{mode}'
             try:
-                run(dest,src,std,mode=='on',args.reference)
+                run(dest,src,std,mode=='on',args.reference,args.build_cache.resolve() if args.build_cache else None)
             except (ValueError,subprocess.CalledProcessError) as exc:
                 failures.append(str(exc))
     if failures:
