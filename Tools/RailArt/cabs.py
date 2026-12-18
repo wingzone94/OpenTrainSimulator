@@ -189,8 +189,8 @@ def cab(m,series):
     # Window posts, anti-glare visor, overhead lamp and cab seat.
     m.part='cab trim'
     for s in [-1,1]:
-        m.panel('x',(-.524,s*1.335,2.692),.106,1.138,.038,.129,base,.012,skew=-.158 if not old else -.047)
-        m.box(-1.397,s*1.33,3.17,1.711,.083,.157,desk)
+        m.panel('x',(-.904 if series=='E217' else -.673,s*1.314,2.692),.078,1.082,.029,.078,base,.012,skew=-.158 if not old else -.047)
+        m.box(-1.571,s*1.295,3.144,1.396,.073,.112,desk)
     m.rod((-.633,-1.291,3.131),(-.633,-.349,3.131),.044,'rubber')
     m.box(-.635,-.81,3.104,.017,.886,.031,'rubber')
     for y in [-1.304,-.356]:
