@@ -1,0 +1,167 @@
+base-20-ON/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+100% tests passed out of 5
+Total Test time (real) =   2.96 sec
+CTest_exit=0
+
+base-20-OFF/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+100% tests passed out of 4
+Total Test time (real) =   1.66 sec
+CTest_exit=0
+
+pre-17-ON/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+100% tests passed out of 6
+Total Test time (real) =  11.02 sec
+CTest_exit=0
+
+pre-20-ON/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+100% tests passed out of 6
+Total Test time (real) =  12.92 sec
+CTest_exit=0
+
+pre-17-OFF/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+5: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+5: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+5: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+5: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+5: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+5: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+5: M5 Through runs and replay: 7 passed, 0 failed
+100% tests passed out of 5
+Total Test time (real) =  11.44 sec
+CTest_exit=0
+
+check-17-ON/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+7: FAIL targetTick
+7: M5 Session: 16 passed, 1 failed
+86% tests passed, 1 tests failed out of 7
+Total Test time (real) =  13.13 sec
+CTest_exit=8
+
+check-17-ON/fixed.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+7: M5 Session: 17 passed, 0 failed
+8: M5 BVE limits: 22 passed, 0 failed
+100% tests passed out of 8
+Total Test time (real) =  11.66 sec
+CTest_exit=0
+
+final/cpp20-on/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+7: M5 Session: 17 passed, 0 failed
+8: M5 BVE limits: 22 passed, 0 failed
+100% tests passed out of 8
+Total Test time (real) =  12.64 sec
+ctest_exit=0
+
+final/cpp20-off/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+5: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+5: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+5: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+5: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+5: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+5: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+5: M5 Through runs and replay: 7 passed, 0 failed
+6: M5 Session: 17 passed, 0 failed
+100% tests passed out of 6
+Total Test time (real) =  11.46 sec
+ctest_exit=0
+
+final17/cpp17-off/raw.log
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+5: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+5: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+5: svc_tateyama_113_classic ticks=302806 stops=4 join= cut=0 cars=15
+5: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+5: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+5: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+5: M5 Through runs and replay: 7 passed, 0 failed
+6: M5 Session: 17 passed, 0 failed
+100% tests passed out of 6
+Total Test time (real) =  10.07 sec
+ctest_exit=0

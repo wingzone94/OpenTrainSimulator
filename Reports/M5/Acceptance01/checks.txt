@@ -1,0 +1,39 @@
+python.txt
+330 unique tiles; 30 edges; 7 paths; 24 logical asset references
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+Rows: 3 pending: 3
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.009s
+
+OK
+Rows: 3 pending: 3
+svc_tateyama_113_classic: not verified from a historical timetable
+svc_ohara_e235: not verified from a historical timetable
+svc_katsuura_113: not verified from a historical timetable
+strict_exit=1
+
+smoke-tests.txt
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.315s
+
+OK
+
+laps-tests.txt
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK
+
+inventory-tests.txt
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.014s
+
+OK

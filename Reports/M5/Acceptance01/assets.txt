@@ -1,0 +1,14 @@
+Inventory only issues: 0
+inventory_exit=0
+Trial asset review issues: 10
+ue427_entry pending review
+ue427_basicshapematerial pending review
+ue427_cone pending review
+ue427_cube pending review
+ue427_cube1 pending review
+ue427_cylinder pending review
+ue427_plane pending review
+ue427_sphere pending review
+ue427_droidsansfallback pending review
+m5_procedural_world pending review
+review_exit=1

@@ -1,0 +1,16 @@
+LogLuminAPIImpl: Warning: MLSDK not found.  This likely means the MLSDK environment variable is not set.
+LogInit: Engine Version: 4.27.2-18319896+++UE4+Release-4.27
+LogInit: OS: 26.7.4 (25G429), CPU: Intel(R) Core(TM) i7-1068NG7 CPU @ 2.30GHz, GPU: Intel Iris Plus Graphics
+[2026.12.18-14.02.09:900][  0]LogShaderCompilers: Display: Submitted 2558 shader compile jobs with 'High' priority
+[2026.12.18-14.02.10:434][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2558
+[2026.12.18-14.02.18:470][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2308
+[2026.12.18-14.05.25:416][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2008
+[2026.12.18-14.09.01:842][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 1908
+[2026.12.18-14.22.02:163][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 808
+[2026.12.18-14.26.09:007][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 383
+[2026.12.18-14.30.16:016][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 83
+[2026.12.18-14.30.47:194][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 8
+[2026.12.18-14.30.55:897][  0]LogInit: Display: LogLuminAPIImpl: Warning: MLSDK not found.  This likely means the MLSDK environment variable is not set.
+[2026.12.18-14.30.55:898][  0]LogInit: Display: Success - 0 error(s), 1 warning(s)
+[2026.12.18-14.30.57:374][  0]LogExit: Exiting.
+da68c2de4b03ffcc04ce6698523e233b6e1ff2366750f820191f9e5ad9bd8b55  Saved/CookGlobalShaders/MacNoEditor/Engine/GlobalShaderCache-SF_METAL_SM5.bin

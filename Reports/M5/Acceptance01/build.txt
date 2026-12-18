@@ -1,0 +1,199 @@
+editor01
+Performing 13 actions (1 in parallel)
+[1/13] Compile OTDigest.cpp
+[2/13] Compile OTDataValidator.cpp
+[3/13] Compile OTSimulation.cpp
+[4/13] Compile OTHudModel.cpp
+[5/13] Link UE4Editor-OTCore.dylib
+[6/13] Compile RunSession.cpp
+[7/13] Compile OTDriveMode.cpp
+[8/13] Compile OTDriveMode.gen.cpp
+[9/13] Compile OTWorld.cpp
+[10/13] Compile OTProbeGameMode.cpp
+[11/13] Compile OTGame.init.gen.cpp
+[12/13] Link UE4Editor-OTGame.dylib
+[13/13] UnrealBuildTool.exe OpenTrainSimulatorEditor.target
+Deploying OpenTrainSimulatorEditor Mac Development...
+Total execution time: 128.75 seconds
+samples 127 max gap 1.844
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 56 100 missing 0
+memory_free_pct 61 70 missing 0
+group_cpu_pct_one_core 0 336.8 missing 0
+group_rss_kib 0 849960 missing 0
+system_gpu_pct 1 99 missing 1
+max shader workers observed n/a
+
+editor02
+{"code": 6, "time": 1797602084.093906}
+Performing 20 actions (1 in parallel)
+[1/20] Compile PCH.OTGame.h
+[2/20] Compile OTSimulation.cpp
+[3/20] Link UE4Editor-OTCore.dylib
+[4/20] Compile OTBveImporter.cpp
+[5/20] Compile SelectScenario.mm
+Engine/Source/Runtime/Core/Public/Misc/Build.h:45:3: error: Exactly one of [UE_BUILD_DEBUG UE_BUILD_DEVELOPMENT UE_BUILD_TEST UE_BUILD_SHIPPING] should be defined to be 1
+Engine/Source/Runtime/Core/Public/Misc/Build.h:338:3: error: Exactly one of [UE_BUILD_DEBUG UE_BUILD_DEVELOPMENT UE_BUILD_TEST UE_BUILD_SHIPPING] should be defined to be 1
+[6/20] Compile OTProbeSceneActor.cpp
+[7/20] Compile OTGame.init.gen.cpp
+[8/20] Compile OTWorld.cpp
+[9/20] Compile OTProbeGameMode.gen.cpp
+[10/20] Compile OTGameModule.cpp
+[11/20] Compile OTProbeGameMode.cpp
+[12/20] Compile OTDriveMode.cpp
+[13/20] Compile OTProbeSceneActor.gen.cpp
+[14/20] Compile RunSession.cpp
+[15/20] Compile OTBveSecureFs.cpp
+[16/20] Compile OTBveModule.cpp
+[17/20] Compile OTDriveMode.gen.cpp
+[18/20] Link UE4Editor-OTBve.dylib
+samples 147 max gap 1.252
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 53 100 missing 0
+memory_free_pct 63 67 missing 0
+group_cpu_pct_one_core 0 270.6 missing 0
+group_rss_kib 0 878192 missing 0
+system_gpu_pct 1 98 missing 0
+max shader workers observed 0
+
+editor03
+{"code": 0, "time": 1797602112.0362492}
+Performing 5 actions (1 in parallel)
+[1/5] Compile SelectScenario.mm
+[2/5] Compile OTBveImporter.cpp
+[3/5] Link UE4Editor-OTGame.dylib
+[4/5] Link UE4Editor-OTBve.dylib
+[5/5] UnrealBuildTool.exe OpenTrainSimulatorEditor.target
+Deploying OpenTrainSimulatorEditor Mac Development...
+Total execution time: 20.85 seconds
+samples 23 max gap 1.128
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 100 100 missing 0
+memory_free_pct 65 67 missing 0
+group_cpu_pct_one_core 0 409.9 missing 0
+group_rss_kib 0 368000 missing 0
+system_gpu_pct 9 54 missing 0
+max shader workers observed 0
+
+game01
+{"code": 0, "time": 1797602300.4847732}
+Couldn't find PLCrashReporter in folder 'lib-Xcode-26.6', using default 'lib-Xcode-12.4'
+Performing 27 actions (1 in parallel)
+[1/27] Compile PCH.OTGame.h
+[2/27] Compile OTSimulation.cpp
+[3/27] Compile OTGame.init.gen.cpp
+[4/27] Compile OTProbeSceneActor.cpp
+[5/27] Compile OTWorld.cpp
+[6/27] Compile OTBveSecureFs.cpp
+[7/27] Compile OTDataValidator.cpp
+[8/27] Compile OTJson.cpp
+[9/27] Compile OTProbeGameMode.gen.cpp
+[10/27] Compile OTHudModel.cpp
+[11/27] Compile SelectScenario.mm
+[12/27] Compile OTBveImporter.cpp
+[13/27] Compile OTDigest.cpp
+[14/27] Compile OTProbeSceneActor.gen.cpp
+[15/27] Compile OTBveModule.cpp
+[16/27] Compile OTDriveMode.gen.cpp
+[17/27] Compile OTGameModule.cpp
+[18/27] Compile OTProbeGameMode.cpp
+[19/27] Compile OTDriveMode.cpp
+[20/27] Compile RunSession.cpp
+[21/27] Compile OTCoreModule.cpp
+[22/27] Link OpenTrainSimulator
+Finalizing app bundle: OpenTrainSimulator.app
+[27/27] UnrealBuildTool.exe OpenTrainSimulator.target
+Deploying OpenTrainSimulator Mac Development...
+Total execution time: 155.14 seconds
+samples 151 max gap 1.436
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 56 100 missing 0
+memory_free_pct 63 69 missing 0
+group_cpu_pct_one_core 0 469.4 missing 0
+group_rss_kib 0 1705808 missing 0
+system_gpu_pct 1 98 missing 10
+max shader workers observed 0
+
+shaders01
+{"code": 0, "time": 1797604258.7226748}
+samples 1586 max gap 3.315
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 53 100 missing 0
+memory_free_pct 56 74 missing 0
+group_cpu_pct_one_core 0 256.2 missing 0
+group_rss_kib 0 988152 missing 0
+system_gpu_pct 1 97 missing 15
+max shader workers observed 1
+
+editor04
+{"code": 0, "time": 1797604688.653457}
+Performing 13 actions (1 in parallel)
+[1/13] Compile OTDataValidator.cpp
+[2/13] Compile OTSimulation.cpp
+[3/13] Compile OTHudModel.cpp
+[4/13] Link UE4Editor-OTCore.dylib
+[5/13] Compile OTBveImporter.cpp
+[6/13] Compile OTBveModule.cpp
+[7/13] Compile OTBveSecureFs.cpp
+[8/13] Compile OTDriveMode.cpp
+[9/13] Compile OTWorld.cpp
+[10/13] Compile RunSession.cpp
+[11/13] Link UE4Editor-OTGame.dylib
+[12/13] Link UE4Editor-OTBve.dylib
+[13/13] UnrealBuildTool.exe OpenTrainSimulatorEditor.target
+Deploying OpenTrainSimulatorEditor Mac Development...
+Total execution time: 90.16 seconds
+samples 92 max gap 1.235
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 56 87 missing 0
+memory_free_pct 64 68 missing 0
+group_cpu_pct_one_core 0 526.2 missing 0
+group_rss_kib 0 921532 missing 0
+system_gpu_pct 0 77 missing 0
+max shader workers observed 0
+
+game02
+{"code": 0, "time": 1797604777.0331619}
+Couldn't find PLCrashReporter in folder 'lib-Xcode-26.6', using default 'lib-Xcode-12.4'
+Performing 15 actions (1 in parallel)
+[1/15] Compile OTBveImporter.cpp
+[2/15] Compile OTBveModule.cpp
+[3/15] Compile OTDataValidator.cpp
+[4/15] Compile OTBveSecureFs.cpp
+[5/15] Compile OTHudModel.cpp
+[6/15] Compile OTSimulation.cpp
+[7/15] Compile OTDriveMode.cpp
+[8/15] Compile OTWorld.cpp
+[9/15] Compile RunSession.cpp
+[10/15] Link OpenTrainSimulator
+Finalizing app bundle: OpenTrainSimulator.app
+[15/15] UnrealBuildTool.exe OpenTrainSimulator.target
+Deploying OpenTrainSimulator Mac Development...
+Total execution time: 82.99 seconds
+samples 85 max gap 1.265
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 60 87 missing 0
+memory_free_pct 64 69 missing 0
+group_cpu_pct_one_core 0 525.6 missing 0
+group_rss_kib 0 1479592 missing 0
+system_gpu_pct 0 64 missing 0
+max shader workers observed 0
+
+probe01
+{"code": -9, "time": 1797604860.160583, "stop": "Wall time limit reached"}
+samples 60 max gap 2.35
+thermal 1 1 missing 0
+pressure 1 1 missing 0
+cpu_speed_limit 53 68 missing 0
+memory_free_pct 60 69 missing 0
+group_cpu_pct_one_core 0 176.5 missing 0
+group_rss_kib 0 684292 missing 0
+system_gpu_pct 1 71 missing 0
+max shader workers observed 1

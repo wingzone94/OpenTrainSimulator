@@ -1,0 +1,228 @@
+check-17-ON.log 280
+1: Test timeout computed to be: 10000000
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: Test timeout computed to be: 10000000
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: Test timeout computed to be: 10000000
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: Test timeout computed to be: 10000000
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: Test timeout computed to be: 10000000
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+6: Test timeout computed to be: 10000000
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=304459 stops=5 join= cut=0 cars=4
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+7: Test timeout computed to be: 10000000
+7: PASS timing fault
+7: PASS failed before retry
+7: PASS failed save
+7: PASS pause + explicit ATC zero
+7: PASS Taura
+7: PASS before join
+7: PASS paused in join
+7: PASS join
+7: PASS pending edge at zero steps
+7: PASS completed mixed 15
+7: PASS completed
+7: PASS corruption and pack mismatch
+7: PASS 30/60/uneven playback + live input isolation
+7: PASS targetTick
+7: PASS reject generation mismatch
+7: PASS chronological extra join rejected
+7: PASS unclamped terminal overrun
+7: M5 Session: 17 passed, 0 failed
+8: Test timeout computed to be: 10000000
+8: M5 BVE limits: 22 passed, 0 failed
+9: Test timeout computed to be: 10000000
+9: PASS initial 11 + 4
+9: PASS Kisarazu stop
+9: PASS unchanged before midpoint
+9: PASS resume before detach
+9: PASS early consumption rejected
+9: PASS changed under blackout
+9: PASS resume after detach
+9: PASS missing consumption rejected
+9: PASS exactly 60 blackout ticks without departure
+9: PASS depart as four E217 cars
+9: PASS Tateyama and exactly one detach
+9: PASS persistent replay matches exact blackout and exchange ticks
+9: PASS reject missing unit
+9: M8 Kisarazu: 13 passed, 0 failed
+100% tests passed out of 9
+Total Test time (real) =  17.71 sec
+ctest_exit=0
+cpp17-off.log 228
+1: Test timeout computed to be: 10000000
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: Test timeout computed to be: 10000000
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: Test timeout computed to be: 10000000
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: Test timeout computed to be: 10000000
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: Test timeout computed to be: 10000000
+5: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+5: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+5: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+5: svc_tateyama_113_classic ticks=304459 stops=5 join= cut=0 cars=4
+5: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+5: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+5: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+5: M5 Through runs and replay: 7 passed, 0 failed
+6: Test timeout computed to be: 10000000
+6: PASS timing fault
+6: PASS failed before retry
+6: PASS failed save
+6: PASS pause + explicit ATC zero
+6: PASS Taura
+6: PASS before join
+6: PASS paused in join
+6: PASS join
+6: PASS pending edge at zero steps
+6: PASS completed mixed 15
+6: PASS completed
+6: PASS corruption and pack mismatch
+6: PASS 30/60/uneven playback + live input isolation
+6: PASS targetTick
+6: PASS reject generation mismatch
+6: PASS chronological extra join rejected
+6: PASS unclamped terminal overrun
+6: M5 Session: 17 passed, 0 failed
+7: Test timeout computed to be: 10000000
+7: PASS initial 11 + 4
+7: PASS Kisarazu stop
+7: PASS unchanged before midpoint
+7: PASS resume before detach
+7: PASS early consumption rejected
+7: PASS changed under blackout
+7: PASS resume after detach
+7: PASS missing consumption rejected
+7: PASS exactly 60 blackout ticks without departure
+7: PASS depart as four E217 cars
+7: PASS Tateyama and exactly one detach
+7: PASS persistent replay matches exact blackout and exchange ticks
+7: PASS reject missing unit
+7: M8 Kisarazu: 13 passed, 0 failed
+100% tests passed out of 7
+Total Test time (real) =  13.21 sec
+ctest_exit=0
+cpp20-off.log 228
+1: Test timeout computed to be: 10000000
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: Test timeout computed to be: 10000000
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: Test timeout computed to be: 10000000
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: Test timeout computed to be: 10000000
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: Test timeout computed to be: 10000000
+5: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+5: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+5: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+5: svc_tateyama_113_classic ticks=304459 stops=5 join= cut=0 cars=4
+5: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+5: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+5: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+5: M5 Through runs and replay: 7 passed, 0 failed
+6: Test timeout computed to be: 10000000
+6: PASS timing fault
+6: PASS failed before retry
+6: PASS failed save
+6: PASS pause + explicit ATC zero
+6: PASS Taura
+6: PASS before join
+6: PASS paused in join
+6: PASS join
+6: PASS pending edge at zero steps
+6: PASS completed mixed 15
+6: PASS completed
+6: PASS corruption and pack mismatch
+6: PASS 30/60/uneven playback + live input isolation
+6: PASS targetTick
+6: PASS reject generation mismatch
+6: PASS chronological extra join rejected
+6: PASS unclamped terminal overrun
+6: M5 Session: 17 passed, 0 failed
+7: Test timeout computed to be: 10000000
+7: PASS initial 11 + 4
+7: PASS Kisarazu stop
+7: PASS unchanged before midpoint
+7: PASS resume before detach
+7: PASS early consumption rejected
+7: PASS changed under blackout
+7: PASS resume after detach
+7: PASS missing consumption rejected
+7: PASS exactly 60 blackout ticks without departure
+7: PASS depart as four E217 cars
+7: PASS Tateyama and exactly one detach
+7: PASS persistent replay matches exact blackout and exchange ticks
+7: PASS reject missing unit
+7: M8 Kisarazu: 13 passed, 0 failed
+100% tests passed out of 7
+Total Test time (real) =  20.66 sec
+ctest_exit=0
+cpp20-on.log 280
+1: Test timeout computed to be: 10000000
+1: N02 DataContract Tests: 61 passed, 0 failed
+2: Test timeout computed to be: 10000000
+2: N03 Sim Determinism & Events Tests: 54 passed, 0 failed
+3: Test timeout computed to be: 10000000
+3: N03 HUD Contract Tests: 58 passed, 0 failed
+4: Test timeout computed to be: 10000000
+4: M4 Route Network Tests: 18 passed, 0 failed
+5: Test timeout computed to be: 10000000
+5: N08 BVE Importer Tests: 30 passed, 0 failed
+6: Test timeout computed to be: 10000000
+6: svc_narita_airport_e217 ticks=249311 stops=8 join=sakura cut=1 cars=15
+6: svc_kashima_jingu_113mix ticks=289191 stops=7 join=sakura cut=0 cars=15
+6: svc_kimitsu_e235 ticks=253041 stops=6 join=zushi cut=0 cars=15
+6: svc_tateyama_113_classic ticks=304459 stops=5 join= cut=0 cars=4
+6: svc_kazusa_ichinomiya_e217 ticks=243816 stops=4 join= cut=0 cars=15
+6: svc_ohara_e235 ticks=264585 stops=4 join= cut=0 cars=15
+6: svc_katsuura_113 ticks=286953 stops=5 join= cut=0 cars=11
+6: M5 Through runs and replay: 7 passed, 0 failed
+7: Test timeout computed to be: 10000000
+7: PASS timing fault
+7: PASS failed before retry
+7: PASS failed save
+7: PASS pause + explicit ATC zero
+7: PASS Taura
+7: PASS before join
+7: PASS paused in join
+7: PASS join
+7: PASS pending edge at zero steps
+7: PASS completed mixed 15
+7: PASS completed
+7: PASS corruption and pack mismatch
+7: PASS 30/60/uneven playback + live input isolation
+7: PASS targetTick
+7: PASS reject generation mismatch
+7: PASS chronological extra join rejected
+7: PASS unclamped terminal overrun
+7: M5 Session: 17 passed, 0 failed
+8: Test timeout computed to be: 10000000
+8: M5 BVE limits: 22 passed, 0 failed
+9: Test timeout computed to be: 10000000
+9: PASS initial 11 + 4
+9: PASS Kisarazu stop
+9: PASS unchanged before midpoint
+9: PASS resume before detach
+9: PASS early consumption rejected
+9: PASS changed under blackout
+9: PASS resume after detach
+9: PASS missing consumption rejected
+9: PASS exactly 60 blackout ticks without departure
+9: PASS depart as four E217 cars
+9: PASS Tateyama and exactly one detach
+9: PASS persistent replay matches exact blackout and exchange ticks
+9: PASS reject missing unit
+9: M8 Kisarazu: 13 passed, 0 failed
+100% tests passed out of 9
+Total Test time (real) =  18.24 sec
+ctest_exit=0

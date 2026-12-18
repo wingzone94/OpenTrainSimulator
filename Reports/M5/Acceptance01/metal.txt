@@ -1,0 +1,6 @@
+LogInit: Engine Version: 4.27.2-18319896+++UE4+Release-4.27
+[2026.12.18-14.40.03:738][  0]LogMac: Display: Checking GPU: Intel Iris Plus Graphics (MetalBundle: AppleIntelICLGraphicsMTLDriver)
+[2026.12.18-14.40.04:223][  0]LogMetal: Display:     Adapter Name: Intel(R) Iris(TM) Plus Graphics
+[2026.12.18-14.40.12:701][  0]LogShaderCompilers: Display: Submitted 2558 shader compile jobs with 'High' priority
+[2026.12.18-14.40.45:009][  0]LogShaderCompilers: Display: Worker (1/1): shaders left to compile 2083
+{"code": -9, "time": 1797604860.160583, "stop": "Wall time limit reached"}
