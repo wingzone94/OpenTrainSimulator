@@ -79,8 +79,12 @@ def guarded(cmd, env, directory, timeout):
             while process.poll() is None:
                 if time.monotonic() >= end:
                     raise TimeoutError('Wall time limit reached')
+                started = time.monotonic()
                 _sample(process.pid, thermal, log)
-                time.sleep(0.8)
+                # Include the duration of the sample itself in the 1 s period.
+                remaining = min(started + 1, end) - time.monotonic()
+                if remaining > 0:
+                    time.sleep(remaining)
             (root/'exit.json').write_text(json.dumps(dict(code=process.returncode,time=time.time())))
             return process.returncode
         except BaseException as error:
