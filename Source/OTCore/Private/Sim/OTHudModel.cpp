@@ -43,6 +43,7 @@ HudDisplayState buildHudDisplay(
 		double nextM = path.cumulativeM[static_cast<size_t>(nextCall.vertex)];
 
 		auto nit = nodeNames.find(nextCall.nodeId);
+		out.nextArrivalS = nextCall.arrS;
 		out.nextStationName = (nit != nodeNames.end()) ? nit->second : nextCall.nodeId;
 		out.remainingM = std::max(0.0, nextM - snap.displayPathM);
 

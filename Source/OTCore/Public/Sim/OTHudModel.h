@@ -24,6 +24,7 @@ struct HudDisplayState {
 
 	std::optional<std::string> nextStationName;
 	std::optional<double> remainingM;
+	std::optional<int64_t> nextArrivalS; // Scheduled seconds on the service time axis, not a speed estimate.
 
 	double legRatio = 0.0;
 	double routeRatio = 0.0;

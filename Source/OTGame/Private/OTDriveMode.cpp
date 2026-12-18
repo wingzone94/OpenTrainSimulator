@@ -1,5 +1,9 @@
 #include "OTDriveMode.h"
 #include "Drive/OTWorld.h"
+#include "Drive/HudLayout.h"
+#include "Drive/RouteGuide.h"
+#include "GameFramework/GameUserSettings.h"
+#include "Engine/Engine.h"
 #include "Drive/PresentTracker.h"
 #if OT_WITH_BVE
 #include "Drive/SelectScenario.h"
@@ -184,7 +188,54 @@ struct FOTDrive {
     EOTWeather Weather = EOTWeather::Clear;
     FOTGraphicsSettings Graphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
     FOTGraphicsSettings DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
-    bool SettingsOpen = false;
+    ot::game::HudPreference HudPref;
+    ot::game::RouteGuide Guide;
+    bool SettingsOpen=false, PauseOpen=false, ShowHelp=false, HideHud=false;
+    int32 PauseRow=0;
+    double Fps=0, LowFps=0, FrameMs=0, LoadMs=0;
+    FString ResourceText=TEXT("CPU —    GPU —");
+    TArray<float> FrameTimes;
+    int32 FrameIndex=0;
+    double ResourceTime=0;
+    static FIntPoint Pixels(int Index) {
+        const FIntPoint Dims[]={{1280,720},{1600,900},{1920,1080},{2560,1440}};
+        return Dims[FMath::Clamp(Index,0,3)];
+    }
+    static FString ResolutionName(int Index) {
+        const auto R=Pixels(Index);
+        return FString::Printf(TEXT("%d × %d"),R.X,R.Y);
+    }
+    void ApplyResolution() {
+        if (!TestMode.IsEmpty() || !GEngine) return;
+        auto* Settings=GEngine->GetGameUserSettings();
+        if (Settings) {
+            Settings->SetScreenResolution(Pixels(Graphics.Resolution));
+            Settings->SetFullscreenMode(EWindowMode::Windowed);
+            Settings->ApplyResolutionSettings(false);
+        }
+    }
+    void SamplePerf(double Dt,double Now) {
+        if (Dt<=0) return;
+        FrameMs=Dt*1e3;
+        if (FrameTimes.Num()<300) FrameTimes.Add(float(FrameMs));
+        else FrameTimes[FrameIndex%300]=float(FrameMs);
+        ++FrameIndex;
+        if (Now<ResourceTime+.5) return;
+        ResourceTime=Now;
+        auto Values=FrameTimes;Values.Sort();
+        double Total=0,Bottom=0;
+        const int Count=FMath::DivideAndRoundUp(Values.Num(),100);
+        for (int i=0;i<Values.Num();++i) {
+            Total+=Values[i];
+            if (i>=Values.Num()-Count) Bottom+=Values[i];
+        }
+        Fps=Values.Num()*1000./Total;
+        LowFps=Count*1000./Bottom;
+        FString Read;
+        if (!TestOutDir.IsEmpty() && FFileHelper::LoadFileToString(Read,*FPaths::Combine(TestOutDir,TEXT("resources.txt"))))
+            ResourceText=Read.Left(56);
+        else ResourceText=FString::Printf(TEXT("CPU %.1f%%    GPU —"),FPlatformTime::GetCPUTime().CPUTimePct);
+    }
     int32 SettingsRow = 0;
     bool GraphicsSaveRestoreOk = false;
     int32 LastDrawCalls = 0;
@@ -197,10 +248,10 @@ struct FOTDrive {
 
     bool SaveGraphicsSettings() const {
         const FString Body = FString::Printf(
-            TEXT("preset=%d\nview_tiles=%d\nshadows=%d\naa=%d\ntexture=%d\nscreen_pct=%d\nrain=%d\nfoliage=%d\nvsync=%d\nmax_fps=%d\n"),
+            TEXT("preset=%d\nview_tiles=%d\nshadows=%d\naa=%d\ntexture=%d\nscreen_pct=%d\nrain=%d\nfoliage=%d\nvsync=%d\nmax_fps=%d\nresolution=%d\nreflection=%d\nhud=%d\n"),
             int(Graphics.Preset), Graphics.ViewDistanceTiles, Graphics.Shadows ? 1 : 0,
             Graphics.AntiAliasing, Graphics.TextureQuality, Graphics.ScreenPercentage,
-            Graphics.RainDrops ? 1 : 0, Graphics.Foliage ? 1 : 0, Graphics.VSync ? 1 : 0, Graphics.MaxFps);
+            Graphics.RainDrops ? 1 : 0, Graphics.Foliage ? 1 : 0, Graphics.VSync ? 1 : 0, Graphics.MaxFps, Graphics.Resolution, Graphics.Reflections, int(HudPref.active));
         return FFileHelper::SaveStringToFile(Body, *GraphicsPath());
     }
 
@@ -222,6 +273,9 @@ struct FOTDrive {
             else if (K == TEXT("rain")) Graphics.RainDrops = (Val != 0);
             else if (K == TEXT("foliage")) Graphics.Foliage = (Val != 0);
             else if (K == TEXT("vsync")) Graphics.VSync = (Val != 0);
+            else if (K == TEXT("hud")) HudPref.load(Val);
+            else if (K == TEXT("resolution")) Graphics.Resolution=FMath::Clamp(Val,0,3);
+            else if (K == TEXT("reflection")) Graphics.Reflections=FMath::Clamp(Val,0,2);
             else if (K == TEXT("max_fps")) Graphics.MaxFps = FMath::Clamp(Val, 0, 240);
         }
         return true;
@@ -272,6 +326,7 @@ struct FOTDrive {
             TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
         if (!Candidate) return false;
         Run.swap(Candidate);
+        Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
         ++Generation;
         Index = Next;
         Gallery = -1;
@@ -339,6 +394,7 @@ struct FOTDrive {
             "local_service", TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
         if (!Candidate) return;
         Run.swap(Candidate);
+        Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
         ++Generation;
         Index = -1;
         Gallery = -1;
@@ -372,6 +428,7 @@ struct FOTDrive {
         auto Candidate = ot::game::RunSession::open(Run->pack(), Run->hash(), Id, Bytes(File), Play);
         if (!Candidate) return false;
         Run.swap(Candidate);
+        Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
         ++Generation;
         Status = Play ? TEXT("リプレイ") : TEXT("再開しました");
         return true;
@@ -511,12 +568,14 @@ AOTDriveMode::AOTDriveMode() {
 
 void AOTDriveMode::BeginPlay() {
     Super::BeginPlay();
+    const double Start=FPlatformTime::Seconds();
     Drive = MakeShared<FOTDrive>();
     Drive->Switch(0);
     Drive->World.Init(GetWorld());
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
     if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
         Drive->World.ApplyQuality(Drive->Graphics);
+        Drive->ApplyResolution();
     }
     Drive->World.ApplyEnvironment(Drive->TimeOfDay, Drive->Weather);
     Camera = GetWorld()->SpawnActor<ACameraActor>();
@@ -525,6 +584,7 @@ void AOTDriveMode::BeginPlay() {
         PC->SetViewTarget(Camera);
     }
     Drive->LastTime = FPlatformTime::Seconds();
+    Drive->LoadMs=1.e3*(Drive->LastTime-Start);
 
     // Test files never replace a player save or graphics profile.
     if (!Drive->TestMode.IsEmpty()) {
@@ -568,6 +628,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     const double Now = FPlatformTime::Seconds();
     const double Elapsed = Now - D.LastTime;
     D.LastTime = Now;
+    D.SamplePerf(Elapsed,Now);
 
     D.LastGtMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
     D.LastRtMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
@@ -584,6 +645,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+#include "Drive/PhotoDrive.inl"
         if (D.TestMode == TEXT("launch")) {
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
             if (D.TestTicks == 20) {
@@ -860,57 +922,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     D.HasFocus = true;
     auto Press = [PC](FKey K) { return PC->WasInputKeyJustPressed(K); };
     auto Held = [PC](FKey K) { return PC->IsInputKeyDown(K); };
-    if (Press(EKeys::Escape)) { FPlatformMisc::RequestExit(false); return; }
-    if (Press(EKeys::F3)) D.ShowTelemetry = !D.ShowTelemetry;
-    if (Press(EKeys::T)) {
-        D.TimeOfDay = static_cast<EOTTimeOfDay>((int(D.TimeOfDay) + 1) % 4);
-        D.World.ApplyEnvironment(D.TimeOfDay, D.Weather);
-    }
-    if (Press(EKeys::Y)) {
-        D.Weather = static_cast<EOTWeather>((int(D.Weather) + 1) % 3);
-        D.World.ApplyEnvironment(D.TimeOfDay, D.Weather);
-    }
-    if (Press(EKeys::O)) {
-        D.SettingsOpen = !D.SettingsOpen;
-        if (D.SettingsOpen) D.DraftGraphics = D.Graphics;
-    }
-    if (D.SettingsOpen) {
-        if (Press(EKeys::Up)) D.SettingsRow = (D.SettingsRow + 9) % 10;
-        if (Press(EKeys::Down)) D.SettingsRow = (D.SettingsRow + 1) % 10;
-        const int Delta = Press(EKeys::Right) ? 1 : (Press(EKeys::Left) ? -1 : 0);
-        if (Delta != 0) {
-            auto& G = D.DraftGraphics;
-            switch (D.SettingsRow) {
-            case 0: G = FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(G.Preset) + Delta + 4) % 4)); break;
-            case 1: G.ViewDistanceTiles = FMath::Clamp(G.ViewDistanceTiles + Delta, 2, 4); break;
-            case 2: G.Shadows = !G.Shadows; break;
-            case 3: G.AntiAliasing = (G.AntiAliasing + Delta + 3) % 3; break;
-            case 4: G.TextureQuality = FMath::Clamp(G.TextureQuality + Delta, 0, 3); break;
-            case 5: G.ScreenPercentage = FMath::Clamp(G.ScreenPercentage + Delta * 10, 50, 100); break;
-            case 6: G.RainDrops = !G.RainDrops; break;
-            case 7: G.Foliage = !G.Foliage; break;
-            case 8: G.VSync = !G.VSync; break;
-            case 9: G.MaxFps = (G.MaxFps == 0) ? 30 : (G.MaxFps == 30 ? 60 : 0); break;
-            }
-        }
-        if (Press(EKeys::Enter)) {
-            D.Graphics = D.DraftGraphics;
-            D.World.ApplyQuality(D.Graphics);
-            D.SaveGraphicsSettings();
-            D.SettingsOpen = false;
-            D.Status = TEXT("画質設定を適用・保存しました");
-        }
-        if (Press(EKeys::BackSpace)) {
-            D.DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
-        }
-        D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
-        return;
-    }
-    if (Press(EKeys::F4)) {
-        D.Graphics = FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(D.Graphics.Preset) + 1) % 4));
-        D.World.ApplyQuality(D.Graphics);
-        D.SaveGraphicsSettings();
-    }
+#include "Drive/DriveMenu.inl"
     if (Press(EKeys::B)) {
         D.Import();
         PC->FlushPressedKeys();
@@ -921,19 +933,23 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     if (!D.Run) return;
     if (!D.Run->state().currentSnapshot().detachBlackout && Press(EKeys::G)) D.Gallery = D.Gallery < 0 ? 0 : -1;
     if (D.Gallery >= 0) {
-        if (Press(EKeys::Right)) D.Gallery = (D.Gallery + 1) % 3;
-        if (Press(EKeys::Left)) D.Gallery = (D.Gallery + 2) % 3;
+        if (Right() || Left()) D.Gallery=(D.Gallery/3)*3+(D.Gallery+(Right()?1:2))%3;
+        if (Up() || Down()) D.Gallery=(D.Gallery+(Up()?27:3))%30;
         float X = 0, Y = 0;
         PC->GetInputMouseDelta(X, Y);
-        if (Held(EKeys::LeftMouseButton)) D.Angle += X * .012f;
-        D.Radius = FMath::Clamp(D.Radius - 140.f * PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis), 1200.f, 3400.f);
+        if (Held(EKeys::LeftMouseButton)) {
+            D.Angle += X * .012f;
+            D.World.GalleryElevation=FMath::Clamp(D.World.GalleryElevation-Y*2.f,64.f,1050.f);
+        }
+        D.Angle+=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds*1.9f;
+        D.Radius = FMath::Clamp(D.Radius - 140.f * PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis), 1060.f, 4900.f);
     } else if (Press(EKeys::F5) || Press(EKeys::F9) || Press(EKeys::F6)) {
         D.FileAction(Press(EKeys::F5), Press(EKeys::F6));
         D.LastTime = FPlatformTime::Seconds();
     } else {
         using namespace ot::sim;
         if (Press(EKeys::V) || Press(EKeys::Gamepad_FaceButton_Top)) {
-            D.View = (D.View + 1) % 3;
+            D.View = (D.View + 1) % (D.World.Fleet.HasUpper()?5:3);
             D.World.Cab.resetLook();
         }
         const bool C = Press(EKeys::C), R3 = Press(EKeys::Gamepad_RightThumbstick);
@@ -974,113 +990,7 @@ void AOTDriveHUD::DrawHUD() {
     if (!Mode || !Mode->Drive || !Canvas) return;
     const auto& D = *Mode->Drive;
     const FLinearColor Paper(.93f, .97f, 1), Blue(.18f, .67f, 1), Gold(1, .71f, .19f),
-        Red(.92f, .28f, .24f), Green(.25f, .82f, .44f), Ink(.008f, .021f, .045f, .91f);
+        Red(.92f, .28f, .24f), Ink(.008f, .021f, .045f, .91f);
     const float W = Canvas->SizeX, H = Canvas->SizeY;
-    const float Scale = FMath::Clamp(W / 900.f, .7f, 1.7f);
-    auto Label = [&](const FString& T, float X, float Y, FLinearColor C, float Z = 1.f) {
-        DrawText(T, C, X * Scale, Y * Scale, nullptr, Z * Scale);
-    };
-    DrawRect(Ink, 0, 0, W, 76 * Scale);
-    if (!D.Run) { Label(D.Status, 18, 17, Gold); return; }
-    const auto& Sim = D.Run->state();
-    const auto& S = Sim.currentSnapshot();
-    if (S.detachBlackout) {
-        DrawRect(FLinearColor::Black, 0, 0, W, H);
-        if (S.phase == ot::sim::RunPhase::Paused) Label(TEXT("一時停止    P で再開"), 18, 17, Paper);
-        return;
-    }
-    const auto Hud = ot::sim::buildHudDisplay(S, Sim.service(), Sim.resolvedPath(), Sim.nodeNames());
-    const auto& End = Sim.service().calls.back().nodeId;
-    const auto EndName = Sim.nodeNames().find(End);
-    const auto Destination = U(EndName == Sim.nodeNames().end() ? End : EndName->second);
-    const bool Legacy = Sim.service().era.find("legacy") != std::string::npos;
-    const TCHAR* Cabs[] = {TEXT("運転席"), TEXT("運転席・拡大"), TEXT("前方展望")};
-    const TCHAR* Views[] = {Cabs[int(D.World.Cab.mode)], TEXT("車外"), TEXT("客室")};
-    const TCHAR* Models[] = {TEXT("113系"), TEXT("E217系"), TEXT("E235系1000番台")};
-    const TCHAR* Times[] = {TEXT("朝"), TEXT("昼"), TEXT("夕"), TEXT("夜")};
-    const TCHAR* Weathers[] = {TEXT("晴"), TEXT("曇"), TEXT("雨")};
-    const TCHAR* Presets[] = {TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Ultra")};
-    if (D.Gallery >= 0) {
-        Label(FString(TEXT("車両展示室   ")) + Models[D.Gallery], 18, 8, Paper, 1.6f);
-        Label(TEXT("← →  車種    ドラッグ  回転    ホイール  拡縮    G  運転へ戻る"), 18, 45, Blue);
-        return;
-    }
-    Label(FString::Printf(TEXT("%02d  %s 行   %d両   %s   %s/%s   [%s]   %s"), D.Index + 1, *Destination, int(S.carCount),
-          Views[D.View], Times[int(D.TimeOfDay)], Weathers[int(D.Weather)], Presets[int(D.Graphics.Preset)],
-          Legacy ? TEXT("非公式・架空運行（史料未照合）") : TEXT("非公式・架空運行")), 16, 8, Paper, 1.18f);
-    Label(TEXT("C/R3 運転台  V 視点  G 展示  Tab 便  B 取込  T/Y 空  O 設定  A ATC  P 停止  F5/9/6 保存・復帰・再生  F3 計測  Esc 終了"), 16, 44, Blue, 0.92f);
-    const float Y = H / Scale - 106;
-    DrawRect(Ink, 0, Y * Scale, W, 106 * Scale);
-    Label(FString::Printf(TEXT("%d km/h"), Hud.speedKmh), 16, Y + 10, Paper, 2.f);
-    Label(Hud.nextStationName ? FString::Printf(TEXT("次は %s    %.0f m"), *U(*Hud.nextStationName), *Hud.remainingM) :
-          TEXT("終着駅"), 210, Y + 13, Paper, 1.6f);
-    auto Speed = [](std::optional<int32> V) { return V ? FString::FromInt(*V) : FString(TEXT("—")); };
-    Label(TEXT("○ 制限  ") + Speed(Hud.limitKmh), 540, Y + 12, Paper, 1.3f);
-    if (Hud.showAtcBadge) Label(TEXT("◆ 指示  ") + Speed(Hud.commandKmh), 688, Y + 12, Blue, 1.3f);
-    if (Hud.showPreview) Label(FString::Printf(TEXT("予告  %d km/h    %.0f m"), *Hud.previewLimitKmh, *Hud.previewRemainingM), 540, Y + 49, Gold);
-    Label(FString::Printf(TEXT("W/↑ 力行 %.0f%%   S/↓ 制動 %.0f%%"), D.LastThrottle * 100.f, D.LastBrake * 100.f), 16, Y + 51, Paper);
-    // Synced lever bars
-    DrawRect(FLinearColor(0.12f, 0.16f, 0.22f, 0.9f), 16 * Scale, (Y + 78) * Scale, 170 * Scale, 8 * Scale);
-    if (D.LastThrottle > 0.01f) {
-        DrawRect(Green, 16 * Scale, (Y + 78) * Scale, 170.f * D.LastThrottle * Scale, 8 * Scale);
-    } else if (D.LastBrake > 0.01f) {
-        DrawRect(Red, 16 * Scale, (Y + 78) * Scale, 170.f * D.LastBrake * Scale, 8 * Scale);
-    }
-    Label(D.Run->finished() ? TEXT("再生終了") : D.Status, 210, Y + 51, Blue);
-    DrawRect(Blue, 0, H - 14 * Scale, W * Hud.legRatio, 4 * Scale);
-    DrawRect(Gold, 0, H - 6 * Scale, W * Hud.routeRatio, 3 * Scale);
-
-    if (D.ShowTelemetry) {
-        DrawRect(Ink, W - 440 * Scale, 84 * Scale, 430 * Scale, 140 * Scale);
-        Label(FString::Printf(TEXT("RHI: %s  [%s]"), GDynamicRHI ? GDynamicRHI->GetName() : TEXT("None"), BuildConfigName()),
-              W / Scale - 430, 90, Blue, 0.90f);
-        Label(FString::Printf(TEXT("GT %.2f ms  RT %.2f ms  GPU %.2f ms"), D.LastGtMs, D.LastRtMs, D.LastGpuMs),
-              W / Scale - 430, 112, Paper, 0.90f);
-        Label(FString::Printf(TEXT("Draw %s  Tris %s  RSS %.0f MiB"),
-              D.LastDrawCalls > 0 ? *FString::FromInt(D.LastDrawCalls) : TEXT("N/A"),
-              D.LastPrimitives > 0 ? *FString::FromInt(D.LastPrimitives) : TEXT("N/A"),
-              static_cast<double>(D.PeakPhysicalBytes) / (1024.0 * 1024.0)),
-              W / Scale - 430, 134, Paper, 0.90f);
-        Label(FString::Printf(TEXT("Tile %d (%s)"), D.World.ActiveCell(), *D.World.ActiveTileAssetId()),
-              W / Scale - 430, 156, Gold, 0.85f);
-        Label(FString::Printf(TEXT("SwapMax %.2f ms  Path %.1f m  Presents %llu"),
-              D.World.MaxTileSwapMs(), S.pathM, static_cast<unsigned long long>(ot::present::PresentedCount())),
-              W / Scale - 430, 178, Gold, 0.86f);
-    }
-
-    if (D.SettingsOpen) {
-        DrawRect(Ink, 24 * Scale, 92 * Scale, 430 * Scale, 286 * Scale);
-        Label(TEXT("画質設定  ↑↓選択  ←→変更  Enter適用保存  BS初期化  O閉じる"), 34, 100, Gold, 0.92f);
-        const auto& G = D.DraftGraphics;
-        const TCHAR* AANames[] = {TEXT("Off"), TEXT("FXAA"), TEXT("TAA")};
-        const FString Rows[10] = {
-            FString::Printf(TEXT("プリセット: %s"), Presets[int(G.Preset)]),
-            FString::Printf(TEXT("描画距離(先読タイル): %d (%.0f m)"), G.ViewDistanceTiles, G.ViewDistanceTiles * 500.f),
-            FString::Printf(TEXT("動的影: %s"), G.Shadows ? TEXT("ON") : TEXT("OFF")),
-            FString::Printf(TEXT("アンチエイリアス: %s"), AANames[FMath::Clamp(G.AntiAliasing, 0, 2)]),
-            FString::Printf(TEXT("テクスチャ品質: %d"), G.TextureQuality),
-            FString::Printf(TEXT("内部解像度: %d%%"), G.ScreenPercentage),
-            FString::Printf(TEXT("雨粒表現: %s"), G.RainDrops ? TEXT("ON") : TEXT("OFF")),
-            FString::Printf(TEXT("植生表示: %s"), G.Foliage ? TEXT("ON") : TEXT("OFF")),
-            FString::Printf(TEXT("垂直同期(VSync): %s"), G.VSync ? TEXT("ON") : TEXT("OFF")),
-            FString::Printf(TEXT("上限FPS: %s"), G.MaxFps == 0 ? TEXT("無制限") : *FString::FromInt(G.MaxFps))
-        };
-        for (int32 r = 0; r < 10; ++r) {
-            Label((r == D.SettingsRow ? TEXT("▶ ") : TEXT("  ")) + Rows[r], 36, 128 + r * 24, r == D.SettingsRow ? Gold : Paper, 0.95f);
-        }
-    }
-
-    FString Prompt;
-    using ot::sim::RunPhase;
-    if (S.phase == RunPhase::Paused) Prompt = TEXT("一時停止    P で再開");
-    else if (S.phase == RunPhase::Failed) Prompt = TEXT("停止位置超過    R で再試行");
-    else if (S.phase == RunPhase::Completed) Prompt = TEXT("運転終了");
-    else if (S.joinPrompt) Prompt = FString::Printf(TEXT("%s連結   Space   %d / %d   R で再試行"),
-        S.joinPrompt->lastAttemptFailed ? TEXT("再挑戦   ") : TEXT(""), int(S.tick - S.joinPrompt->startTick), int(S.joinPrompt->targetTick));
-    else if (S.activeDoorCut) Prompt = TEXT("先頭車 ドアカット");
-    else if (S.phase == RunPhase::Stopped) Prompt = TEXT("停車完了");
-    if (!Prompt.IsEmpty()) {
-        DrawRect(Ink, 12 * Scale, 92 * Scale, 450 * Scale, 45 * Scale);
-        Label(Prompt, 22, 101, Gold, 1.4f);
-    }
+#include "Drive/DrawDriveHud.inl"
 }

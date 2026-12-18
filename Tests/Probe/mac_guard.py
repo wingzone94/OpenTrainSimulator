@@ -79,6 +79,14 @@ def _sample(pid, thermal, log, low_limit_streak):
                system_gpu_raw=gpu, system_gpu_pstate_raw=current,
                system_gpu_source=gpu_source, system_gpu_pct=utilization)
     print(json.dumps(row), file=log, flush=True)
+    # The HUD reads the latest host sample at 2 Hz; health.jsonl retains the full record.
+    f = Path(log.name).parent / 'resources.txt'
+    if Path(log.name).name == 'health.jsonl':
+        cap = max(1, os.cpu_count() or 1)
+        percent = f'{utilization}%' if utilization is not None else 'N/A'
+        tmp = f.with_suffix('.tmp')
+        tmp.write_text(f'CPU {cpu/cap:.1f}%    GPU {percent}    RSS {rss/1024:.0f} MiB')
+        tmp.replace(f)
     if len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12 or limit < 35 or low_limit_streak >= 10:
         raise RuntimeError('Host load threshold reached: ' + str(row))
     return low_limit_streak

@@ -1,0 +1,41 @@
+"""Monitored UE 4.27.2 Mac driver. Requires a new, isolated save/capture directory."""
+from pathlib import Path
+import argparse,json,os,time,sys
+from mac_guard import guarded
+root=Path(__file__).resolve().parents[2]
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('archive',type=Path)
+    p.add_argument('mode')
+    p.add_argument('out',type=Path)
+    p.add_argument('--timeout',type=int,default=360)
+    p.add_argument('--width',type=int,default=1280)
+    p.add_argument('--height',type=int,default=720)
+    p.add_argument('--bve',type=Path)
+    p.add_argument('--arg',action='append',default=[])
+    opt=p.parse_args()
+    src=opt.archive.resolve()
+    if src.is_dir():
+        choices=[v for v in src.rglob('*.app/Contents/MacOS/OpenTrainSimulator*') if v.is_file() and '.dylib' not in v.name]
+        if len(choices)!=1:raise RuntimeError('Expected a single app executable, found '+str(choices))
+        src=choices[0]
+    if not src.is_file():raise RuntimeError(str(src)+' missing')
+    dest=opt.out.resolve()
+    dest.mkdir(parents=True,exist_ok=False)
+    env=dict(os.environ,DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer')
+    args=[str(src)]
+    if 'UE4Editor' in src.name:args.extend([str(root/'OpenTrainSimulator.uproject'),'-game'])
+    args.extend(['-metal','-windowed','-ResX='+str(opt.width),'-ResY='+str(opt.height),
+            '-NoSplash','-unattended','-NoPause','-NoCrashDialog','-stdout','-FullStdOutLogOutput',
+            '-OTDriveTest='+opt.mode,'-OTDriveOut='+str(dest),'-ABSLog='+str(dest/'engine.log')])
+    if opt.bve:args+=['-OTBveTestDir='+str(opt.bve.resolve())]
+    args+=opt.arg
+    (dest/'command.json').write_text(json.dumps(args))
+    code=guarded(args,env,dest,opt.timeout)
+    reports=sorted(dest.glob('*report.json'))
+    for file in reports:
+        t=json.loads(file.read_text(encoding='utf-8-sig'))
+        print(file.name,{k:v for k,v in t.items() if not isinstance(v,(list,dict)) and len(str(v))<50})
+    print('exit',code,'images',len(list(dest.glob('*.png'))))
+    return code if code else 0 if reports else 2
+if __name__=='__main__':sys.exit(main())

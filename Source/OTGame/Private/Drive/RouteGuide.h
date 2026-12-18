@@ -1,0 +1,88 @@
+#pragma once
+#include "Data/OTDataTypes.h"
+#include <algorithm>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace ot::game {
+// Offsets are in the fictional, distance-compressed prototype. They must never
+// be used as track chainage, arrival times, braking targets or stop events.
+enum class GuideKind { Stop, Pass, Parallel };
+struct GuidePoint {
+    double atM;
+    std::string name,line;
+    GuideKind kind;
+};
+struct GuideAnchor {
+    const char* edge;
+    int metre;
+    const char* name;
+    const char* line;
+    bool adjacent;
+};
+inline constexpr GuideAnchor kAnchors[]={
+    {"e_07",1710,"北鎌倉","横須賀線",false},
+    {"e_08",1570,"戸塚","横須賀線",false},
+    {"e_08",3010,"東戸塚","横須賀線",false},
+    {"e_08",4620,"保土ケ谷","横須賀線",false},
+    {"e_09",680,"東神奈川","京浜東北線",true},
+    {"e_09",1490,"新子安","京浜東北線",true},
+    {"e_09",2350,"鶴見","京浜東北線",true},
+    {"e_09",3190,"川崎","京浜東北線",true},
+    {"e_09",3750,"新川崎","横須賀線",false},
+    {"e_09",4340,"蒲田","京浜東北線",true},
+    {"e_09",4960,"武蔵小杉","横須賀線",false},
+    {"e_09",5770,"大森","京浜東北線",true},
+    {"e_09",6550,"西大井","横須賀線",false},
+    {"e_09",7190,"大井町","京浜東北線",true},
+    {"e_10",3140,"新橋","横須賀線",false},
+    {"e_11",1080,"新日本橋","総武快速線",false},
+    {"e_11",2050,"馬喰町","総武快速線",false},
+    {"e_11",3180,"両国","中央・総武線",true},
+    {"e_12",551,"亀戸","中央・総武線",true},
+    {"e_12",1310,"平井","中央・総武線",true},
+    {"e_12",2015,"新小岩","総武快速線",false},
+    {"e_12",2890,"小岩","中央・総武線",true},
+    {"e_12",3780,"市川","総武快速線",false},
+    {"e_12",4500,"本八幡","中央・総武線",true},
+    {"e_12",5170,"下総中山","中央・総武線",true},
+    {"e_12",5870,"西船橋","中央・総武線",true},
+    {"e_13",1640,"東船橋","中央・総武線",true},
+    {"e_14",1080,"幕張本郷","中央・総武線",true},
+    {"e_14",1980,"幕張","中央・総武線",true},
+    {"e_14",2850,"新検見川","中央・総武線",true},
+    {"e_14",4330,"稲毛","総武快速線",false},
+    {"e_14",5540,"西千葉","中央・総武線",true},
+    {"e_ap_1",640,"東千葉","総武本線",false},
+    {"e_ap_1",2090,"都賀","総武本線",false},
+    {"e_ap_1",3580,"四街道","総武本線",false},
+    {"e_ap_1",5360,"物井","総武本線",false},
+    {"e_ap_2",3160,"酒々井","成田線",false},
+    {"e_ap_3",4660,"空港第2ビル","成田線",false}
+};
+class RouteGuide {
+public:
+    std::vector<GuidePoint> points;
+    void build(const data::ResolvedPath& path,const data::Service& service,
+               const std::map<std::string,std::string>& names) {
+        points.clear();
+        if (path.vertexNodeIds.size()!=path.cumulativeM.size() ||
+            path.edgeIds.size()+1!=path.cumulativeM.size()) return;
+        for (size_t i=0;i<path.edgeIds.size();++i) {
+            const auto& edge=path.edgeIds[i];
+            for (const auto& p:kAnchors) if (edge==p.edge && path.cumulativeM[i]+p.metre<path.cumulativeM[i+1])
+                points.push_back({path.cumulativeM[i]+p.metre,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
+            auto name=names.find(path.vertexNodeIds[i+1]);
+            if (name==names.end()) continue;
+            const bool stop=std::any_of(service.calls.begin(),service.calls.end(),[&](const auto& c){return size_t(c.vertex)==i+1;});
+            points.push_back({path.cumulativeM[i+1],name->second,"",stop?GuideKind::Stop:GuideKind::Pass});
+        }
+    }
+    const GuidePoint* next(double m) const {
+        auto it=std::upper_bound(points.begin(),points.end(),m,[](double a,const GuidePoint& b){return a<b.atM;});
+        return it==points.end()?nullptr:&*it;
+    }
+};
+} // namespace ot::game
+

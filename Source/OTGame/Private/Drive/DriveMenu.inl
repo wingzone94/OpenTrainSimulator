@@ -1,0 +1,93 @@
+    auto Up=[&](){return Press(EKeys::Up) || Press(EKeys::Gamepad_DPad_Up);};
+    auto Down=[&](){return Press(EKeys::Down) || Press(EKeys::Gamepad_DPad_Down);};
+    auto Right=[&](){return Press(EKeys::Right) || Press(EKeys::Gamepad_DPad_Right);};
+    auto Left=[&](){return Press(EKeys::Left) || Press(EKeys::Gamepad_DPad_Left);};
+    const bool Confirm=Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom);
+    const bool Cancel=Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right);
+    const bool PauseKey=Press(EKeys::P) || Press(EKeys::Gamepad_Special_Right);
+    const bool SystemKey=Press(EKeys::O) || Press(EKeys::Gamepad_Special_Left);
+    if (Press(EKeys::H)) D.ShowHelp=!D.ShowHelp;
+    if (Press(EKeys::F3)) D.ShowTelemetry=!D.ShowTelemetry;
+    if (Press(EKeys::F2)) D.HideHud=!D.HideHud;
+    if (!D.Run) { if (Cancel) FPlatformMisc::RequestExit(false); return; }
+    if (D.SettingsOpen || D.PauseOpen || PauseKey || SystemKey) {
+        if (D.SettingsOpen) {
+            if (Cancel || SystemKey || PauseKey) {
+                D.SettingsOpen=false;
+                D.HudPref.open();
+            } else {
+                if (Up()) D.SettingsRow=(D.SettingsRow+12)%13;
+                if (Down()) D.SettingsRow=(D.SettingsRow+1)%13;
+                const int Delta=Right()?1:Left()?-1:0;
+                auto& G=D.DraftGraphics;
+                if (Delta) {
+                    switch (D.SettingsRow) {
+                    case 0: D.HudPref.toggle();break;
+                    case 1: G=FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(G.Preset)+Delta+4)%4));break;
+                    case 2: G.Resolution=(G.Resolution+4+Delta)%4;break;
+                    case 3: G.ScreenPercentage=FMath::Clamp(G.ScreenPercentage+Delta*10,50,100);break;
+                    case 4: G.ViewDistanceTiles=FMath::Clamp(G.ViewDistanceTiles+Delta,2,4);break;
+                    case 5: G.Shadows=!G.Shadows;break;
+                    case 6: G.Reflections=(G.Reflections+3+Delta)%3;break;
+                    case 7: G.AntiAliasing=(G.AntiAliasing+3+Delta)%3;break;
+                    case 8: G.TextureQuality=FMath::Clamp(G.TextureQuality+Delta,0,3);break;
+                    case 9: G.RainDrops=!G.RainDrops;break;
+                    case 10: G.Foliage=!G.Foliage;break;
+                    case 11: G.VSync=!G.VSync;break;
+                    case 12: G.MaxFps=((G.MaxFps/30+Delta+3)%3)*30;break;
+                    }
+                }
+                if (Press(EKeys::BackSpace)) G=FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
+                if (Confirm) {
+                    const bool Resize=D.Graphics.Resolution!=G.Resolution;
+                    D.Graphics=G; D.HudPref.apply(); D.World.ApplyQuality(G);
+                    if (Resize) D.ApplyResolution();
+                    D.SettingsOpen=false;
+                    D.Status=D.SaveGraphicsSettings()?TEXT("設定を保存しました"):TEXT("設定の保存に失敗しました");
+                }
+            }
+        } else if (SystemKey || (D.PauseOpen && D.PauseRow==2 && Confirm)) {
+            D.SettingsOpen=true; D.DraftGraphics=D.Graphics; D.SettingsRow=0; D.HudPref.open();
+        } else if (!D.PauseOpen) {
+            D.PauseOpen=true; D.PauseRow=0; D.HudPref.open();
+            if (!D.Run->replaying() && D.Run->state().currentSnapshot().phase!=ot::sim::RunPhase::Paused) {
+                ot::sim::Command Command; Command.pauseToggle=true;
+                D.Run->advance(0,Command);
+            }
+        } else if (Cancel || PauseKey || (D.PauseRow==0 && Confirm)) {
+            D.PauseOpen=false;
+            if (!D.Run->replaying() && D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
+                ot::sim::Command Command; Command.pauseToggle=true; D.Run->advance(0,Command);
+            }
+        } else {
+            if (Up()) D.PauseRow=(D.PauseRow+3)%4;
+            if (Down()) D.PauseRow=(D.PauseRow+1)%4;
+            if (D.PauseRow==1 && (Left() || Right() || Confirm)) {
+                D.HudPref.open(); D.HudPref.toggle(); D.HudPref.apply();
+                D.Status=D.SaveGraphicsSettings()?TEXT(""):TEXT("設定の保存に失敗しました");
+            }
+            if (D.PauseRow==3 && Confirm) { FPlatformMisc::RequestExit(false); return; }
+        }
+        D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
+        return;
+    }
+    if (Cancel) {
+        if (D.ShowHelp) D.ShowHelp=false;
+        else if (D.Gallery>=0) D.Gallery=-1;
+        else FPlatformMisc::RequestExit(false);
+        return;
+    }
+    if (Press(EKeys::T)) {
+        D.TimeOfDay=static_cast<EOTTimeOfDay>((int(D.TimeOfDay)+1)%4);
+        D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
+    }
+    if (Press(EKeys::Y)) {
+        D.Weather=static_cast<EOTWeather>((int(D.Weather)+1)%3);
+        D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
+    }
+    if (Press(EKeys::F4)) {
+        D.Graphics=FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(D.Graphics.Preset)+1)%4));
+        D.World.ApplyQuality(D.Graphics);
+        D.ApplyResolution();D.SaveGraphicsSettings();
+    }
+
