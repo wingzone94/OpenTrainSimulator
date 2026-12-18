@@ -93,6 +93,14 @@ struct Snapshot {
 };
 
 struct SaveState {
+	RunPhase phaseBeforePause = RunPhase::Ready;
+	double accumulatorS = 0;
+	std::optional<ActiveDoorCut> activeDoorCut;
+	std::optional<JoinPromptState> joinPrompt;
+	std::string failReason;
+	bool timingFaultRecorded = false;
+	int autoCutTriggerCount = 0;
+	int rhythmJoinSuccessCount = 0;
 	std::string runId;
 	std::string serviceId;
 	uint64_t seed = 0;

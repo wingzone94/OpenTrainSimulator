@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(OpenTrainSimulatorCore LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 17 CACHE STRING "C++ standard for standalone compatibility tests")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -68,20 +68,7 @@ if(OT_ENABLE_BVE_PLUGIN)
     add_test(NAME N08_BveImporter COMMAND test_bve_importer)
 endif()
 
-# Godot 4 GDExtension shared library linking OTCore (+ optional OTBve)
-option(OT_ENABLE_GODOT_EXT "Build Godot 4 GDExtension bridge library" ON)
-if(OT_ENABLE_GODOT_EXT)
-    add_library(OTGodotExt SHARED
-        GodotExtension/src/ot_godot_ext.cpp
-    )
-    target_include_directories(OTGodotExt PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/GodotExtension/include
-    )
-    target_link_libraries(OTGodotExt PRIVATE OTCore OTBve)
-    if(NOT MSVC)
-        target_compile_options(OTGodotExt PRIVATE -Wall -Wextra -fno-exceptions)
-    endif()
-    set_target_properties(OTGodotExt PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/GodotProject/bin"
-    )
-endif()
+add_executable(test_through_runs Tests/Routes/test_through_runs.cpp)
+target_link_libraries(test_through_runs PRIVATE OTCore)
+target_compile_definitions(test_through_runs PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME M5_ThroughRunsAndReplay COMMAND test_through_runs)

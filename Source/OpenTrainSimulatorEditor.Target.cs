@@ -6,8 +6,7 @@ public class OpenTrainSimulatorEditorTarget : TargetRules
 	public OpenTrainSimulatorEditorTarget(TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Editor;
-		DefaultBuildSettings = BuildSettingsVersion.V6;
-		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
+		DefaultBuildSettings = BuildSettingsVersion.V2;
 		ExtraModuleNames.AddRange(new string[] { "OTCore", "OTGame" });
 	}
 }

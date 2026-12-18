@@ -1,5 +1,7 @@
 #pragma once
 
+#include "OTCoreExport.h"
+
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimTypes.h"
 
@@ -46,7 +48,7 @@ struct HudDisplayState {
 	bool seekInteractive = false;
 };
 
-HudDisplayState buildHudDisplay(
+OTCORE_API HudDisplayState buildHudDisplay(
 	const Snapshot& snap,
 	const data::Service& service,
 	const data::ResolvedPath& path,

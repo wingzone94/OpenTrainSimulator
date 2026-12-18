@@ -1,0 +1,88 @@
+"""Monitor one macOS build or probe in its own process group. Keep raw device samples."""
+import ctypes as ct
+import json
+import os
+import re
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+
+def _thermal_reader():
+    objc = ct.CDLL('/usr/lib/libobjc.A.dylib')
+    ct.CDLL('/System/Library/Frameworks/Foundation.framework/Foundation')
+    ptr = ct.c_void_p
+    objc.objc_getClass.argtypes = objc.sel_registerName.argtypes = [ct.c_char_p]
+    objc.objc_getClass.restype = objc.sel_registerName.restype = ptr
+    objc.objc_msgSend.argtypes = [ptr, ptr]
+    objc.objc_msgSend.restype = ptr
+    info = objc.objc_msgSend(objc.objc_getClass(b'NSProcessInfo'), objc.sel_registerName(b'processInfo'))
+    if not info:
+        raise RuntimeError('NSProcessInfo unavailable')
+    get_state = ct.CFUNCTYPE(ct.c_long, ptr, ptr)(('objc_msgSend', objc))
+    selector = objc.sel_registerName(b'thermalState')
+    return lambda: get_state(info, selector)
+
+
+def _read(*args):
+    return subprocess.check_output(args, timeout=3, text=True)
+
+
+def _sample(pid, thermal, log):
+    level = thermal()
+    power = _read('pmset', '-g', 'therm')
+    limit = int(re.search(r'CPU_Speed_Limit\s*=\s*(\d+)', power)[1])
+    free = int(re.search(r'free percentage:\s*(\d+)', _read('memory_pressure', '-Q'))[1])
+    pressure = int(_read('sysctl', '-n', 'kern.memorystatus_vm_pressure_level'))
+    # Build tools may create nested process groups. Include descendants as well.
+    procs = {}
+    tracked = set()
+    for line in _read('ps', '-ax', '-o', 'pid=,ppid=,pgid=,%cpu=,rss=').splitlines():
+        child, parent, group, pct, kb = line.split()
+        procs[int(child)] = (int(parent), float(pct), int(kb))
+        if int(group) == pid:
+            tracked.add(int(child))
+    while True:
+        more = {child for child, (parent, _, _) in procs.items() if parent in tracked} - tracked
+        if not more:
+            break
+        tracked.update(more)
+    cpu = sum(procs[child][1] for child in tracked)
+    rss = sum(procs[child][2] for child in tracked)
+    raw = re.search(r'"Device Utilization %"\s*=\s*(\d+)', _read('ioreg', '-r', '-c', 'IOAccelerator', '-l'))
+    gpu = int(raw[1]) if raw else None
+    row = dict(time=time.time(), monotonic=time.monotonic(), pgid=pid, thermal=level,
+               cpu_speed_limit=limit, memory_free_pct=free, pressure=pressure,
+               group_cpu_pct_one_core=round(cpu, 1), group_rss_kib=rss,
+               system_gpu_raw=gpu, system_gpu_pct=gpu if gpu is not None and gpu <= 100 else None)
+    print(json.dumps(row), file=log, flush=True)
+    if level not in (0, 1) or pressure != 1 or free < 12 or limit < 50:
+        raise RuntimeError('Host load threshold reached: ' + str(row))
+
+
+def guarded(cmd, env, directory, timeout):
+    root = Path(directory)
+    thermal = _thermal_reader()
+    with (root / 'health.jsonl').open('x') as log, (root / 'console.log').open('x') as console:
+        _sample(-1, thermal, log)
+        end = time.monotonic() + timeout
+        process = subprocess.Popen(cmd, env=env, start_new_session=True,
+                                   stdout=console, stderr=subprocess.STDOUT)
+        try:
+            while process.poll() is None:
+                if time.monotonic() >= end:
+                    raise TimeoutError('Wall time limit reached')
+                _sample(process.pid, thermal, log)
+                time.sleep(0.8)
+            return process.returncode
+        except BaseException as error:
+            print(json.dumps({'stop': str(error)}), file=log, flush=True)
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    process.wait(5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait(10)
+            raise

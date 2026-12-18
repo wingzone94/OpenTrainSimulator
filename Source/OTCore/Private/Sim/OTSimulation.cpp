@@ -407,6 +407,14 @@ void Simulation::retryFromLastStop() {
 
 SaveState Simulation::exportSaveState() const {
 	SaveState st;
+	st.phaseBeforePause = phaseBeforePause_;
+	st.accumulatorS = accumulatorS_;
+	st.activeDoorCut = activeDoorCut_;
+	st.joinPrompt = joinPrompt_;
+	st.failReason = failReason_;
+	st.timingFaultRecorded = timingFaultRecorded_;
+	st.autoCutTriggerCount = autoCutTriggerCount_;
+	st.rhythmJoinSuccessCount = rhythmJoinSuccessCount_;
 	st.runId = runId_;
 	st.serviceId = service_.id;
 	st.seed = service_.seed;
@@ -427,8 +435,21 @@ SaveState Simulation::exportSaveState() const {
 }
 
 bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diagnostic>& outDiagnostics) {
-	if (!bundle_ || state.serviceId != service_.id) {
-		outDiagnostics.push_back({data::Severity::Error, "save_mismatch", "saveState", "save serviceId does not match loaded service"});
+	if (!bundle_ || state.serviceId != service_.id || state.seed != service_.seed) {
+		outDiagnostics.push_back({data::Severity::Error, "save_mismatch", "saveState", "save serviceId or seed does not match loaded service"});
+		return false;
+	}
+	const auto effectivePhase = (state.phase == RunPhase::Paused) ? state.phaseBeforePause : state.phase;
+	if (state.callIndex >= service_.calls.size() || !std::isfinite(state.pathM) ||
+	    !std::isfinite(state.displayPathM) || !std::isfinite(state.speedMps) ||
+	    state.pathM < 0 || state.pathM > resolvedPath_.totalLengthM ||
+	    state.displayPathM < 0 || state.displayPathM > resolvedPath_.totalLengthM ||
+	    state.speedMps < 0 || !std::isfinite(state.accumulatorS) || state.accumulatorS < 0 ||
+	    effectivePhase == RunPhase::Paused ||
+	    (effectivePhase == RunPhase::Joining) != state.joinPrompt.has_value() ||
+	    (state.joinPrompt && state.joinPrompt->startTick > state.tick) ||
+	    (state.commandMps && !std::isfinite(*state.commandMps))) {
+		outDiagnostics.push_back({data::Severity::Error, "save_invalid", "saveState", "inconsistent saved simulation"});
 		return false;
 	}
 	data::ResolvedFormation rf;
@@ -457,9 +478,14 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 	stopRecords_ = state.stopRecords;
 	signalMode_ = state.mode;
 	commandMps_ = state.commandMps;
-	accumulatorS_ = 0.0;
-	joinPrompt_.reset();
-	activeDoorCut_.reset();
+	accumulatorS_ = state.accumulatorS;
+	phaseBeforePause_ = state.phaseBeforePause;
+	joinPrompt_ = state.joinPrompt;
+	activeDoorCut_ = state.activeDoorCut;
+	failReason_ = state.failReason;
+	timingFaultRecorded_ = state.timingFaultRecorded;
+	autoCutTriggerCount_ = state.autoCutTriggerCount;
+	rhythmJoinSuccessCount_ = state.rhythmJoinSuccessCount;
 	rebuildSnapshot();
 	prevSnapshot_ = snapshot_;
 	return true;

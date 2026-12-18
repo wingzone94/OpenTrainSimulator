@@ -1,5 +1,7 @@
 #pragma once
 
+#include "OTCoreExport.h"
+
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimTypes.h"
 
@@ -9,7 +11,7 @@
 
 namespace ot::sim {
 
-class Simulation {
+class OTCORE_API Simulation {
 public:
 	// Initialize from a validated ScenarioBundle and a chosen serviceId.
 	bool initialize(

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "OTCoreExport.h"
+
 #include <cstdint>
 #include <map>
 #include <string>
@@ -47,6 +49,6 @@ struct JsonParseResult {
 	size_t column = 1;
 };
 
-JsonParseResult parseJson(std::string_view input);
+OTCORE_API JsonParseResult parseJson(std::string_view input);
 
 } // namespace ot::data

@@ -1,0 +1,42 @@
+"""UE 4.27.2 Mac Development build with a host guard. No engine or SDK edits."""
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from mac_guard import guarded
+
+
+def main():
+    cli = argparse.ArgumentParser()
+    cli.add_argument('--ue-root', type=Path, default=Path('/Users/Shared/Epic Games/UE_4.27'))
+    cli.add_argument('--out-dir', type=Path, required=True)
+    cli.add_argument('--game', action='store_true')
+    args = cli.parse_args()
+    engine = args.ue_root.resolve() / 'Engine'
+    version = json.loads((engine / 'Build/Build.version').read_text())
+    if tuple(version[x+'Version'] for x in ('Major', 'Minor', 'Patch')) != (4, 27, 2):
+        raise SystemExit('Expected UE 4.27.2')
+    env = os.environ.copy()
+    env.setdefault('DEVELOPER_DIR', '/Applications/Xcode.app/Contents/Developer')
+    root = Path(__file__).resolve().parents[2]
+    target = 'OpenTrainSimulator' if args.game else 'OpenTrainSimulatorEditor'
+    cmd = ['bash', str(engine / 'Build/BatchFiles/Mac/Build.sh'), target, 'Mac', 'Development',
+           '-Project=' + str(root / 'OpenTrainSimulator.uproject'), '-MaxParallelActions=1',
+           '-NoHotReload', '-NoUBTMakefiles']
+    clang = subprocess.check_output(['xcrun', 'clang', '--version'], text=True, env=env)
+    # UE4 assumes delayed lookup for a friend in TScriptInterface. Keep the
+    # engine's legacy diagnostics visible on this newer Clang.
+    if 'Apple clang version 21.' in clang:
+        cmd.append('-CompilerArguments=-fdelayed-template-parsing -Wno-error=deprecated-builtins '
+                   '-Wno-error=deprecated-literal-operator -Wno-error=bitwise-instead-of-logical '
+                   '-Wno-error=single-bit-bitfield-constant-conversion')
+    args.out_dir.mkdir(parents=True, exist_ok=False)
+    (args.out_dir/'build.json').write_text(json.dumps(dict(version=version, clang=clang, args=cmd),indent=2))
+    return guarded(cmd, env, args.out_dir, 900)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

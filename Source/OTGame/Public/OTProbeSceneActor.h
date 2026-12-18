@@ -22,7 +22,7 @@ private:
 	void WriteReportAndExit();
 
 	UPROPERTY()
-	TObjectPtr<ACameraActor> ProbeCamera;
+	ACameraActor* ProbeCamera = nullptr;
 
 	TArray<double> FrameIntervalsMs;
 	double StartWallTime = 0.0;

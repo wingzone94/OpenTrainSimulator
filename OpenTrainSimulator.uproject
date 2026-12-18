@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.7",
+	"EngineAssociation": "4.27",
 	"Category": "",
-	"Description": "OpenTrain Simulator - Unofficial Fictional-Era Railway Simulator (G1 Vertical Slice)",
+	"Description": "OpenTrain Simulator - Unofficial Fictional-Era Railway Simulator (M5 Migration)",
 	"Modules": [
 		{
 			"Name": "OTCore",

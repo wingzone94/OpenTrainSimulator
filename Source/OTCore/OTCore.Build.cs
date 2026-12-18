@@ -5,7 +5,7 @@ public class OTCore : ModuleRules
 	public OTCore(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.NoPCHs;
-		CppStandard = CppStandardVersion.Cpp20;
+		CppStandard = CppStandardVersion.Cpp17;
 		bEnableExceptions = false;
 
 		// OTCore has zero dependency on UObject, rendering, file I/O, or plugins.
