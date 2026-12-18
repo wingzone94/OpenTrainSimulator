@@ -1,7 +1,7 @@
 """Synthetic BMP checks only. Does not certify a Metal run."""
 import struct
 import unittest
-from verify_smoke import rgb_signature
+from verify_smoke import rgb_signature, iris_plus
 
 
 def bitmap(width=640, height=360):
@@ -13,6 +13,12 @@ def bitmap(width=640, height=360):
 
 
 class BitmapTest(unittest.TestCase):
+    def test_adapter(self):
+        self.assertTrue(iris_plus('Intel(R) Iris(TM) Plus Graphics'))
+        self.assertTrue(iris_plus('Intel Iris Plus Graphics'))
+        self.assertFalse(iris_plus('Software renderer'))
+        self.assertFalse(iris_plus('Intel Iris Xe'))
+
     def test_good(self):
         rgb,colors=rgb_signature(bitmap())
         self.assertEqual(colors,[76800]*3)

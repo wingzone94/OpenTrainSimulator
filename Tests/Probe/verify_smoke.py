@@ -36,6 +36,11 @@ def rgb_signature(bmp):
     return pixels, counts
 
 
+def iris_plus(name):
+    canonical = name.lower().replace('(r)', '').replace('(tm)', '')
+    return ' '.join(canonical.split()) in ('intel iris plus', 'intel iris plus graphics')
+
+
 def verify(root, frames):
     info = json.loads((root/'exit.json').read_text())
     if info.get('code')!=0 or 'stop' in info:
@@ -47,7 +52,7 @@ def verify(root, frames):
     if any(not 0<b['monotonic']-a['monotonic']<2 for a,b in zip(samples,samples[1:])):
         raise ValueError('monitor gap')
     summary = dict(line.split('=',1) for line in decode((root/'summary.txt').read_bytes()).splitlines() if '=' in line)
-    if summary.get('rhi','').lower()!='metal' or 'intel iris plus' not in summary.get('gpu','').lower():
+    if summary.get('rhi','').lower()!='metal' or not iris_plus(summary.get('gpu','')):
         raise ValueError('expected hardware Metal / Intel Iris Plus')
     if int(summary['frames'])!=frames:
         raise ValueError('actor tick count mismatch')
