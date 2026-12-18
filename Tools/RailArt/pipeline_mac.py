@@ -20,6 +20,7 @@ def main():
     os.chdir(root)
     env=dict(os.environ,DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer',
              OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',VECLIB_MAXIMUM_THREADS='1')
+    if args.step=='build' and args.filter:env['OT_EXPORT_ONLY']=args.filter
     if args.step in ('maps','audio'):
         cmd=[str(args.blender/'Contents/Resources/4.5/python/bin/python3.11'),
              'Tools/RailArt/'+('surfaces' if args.step=='maps' else 'synth')+'.py']

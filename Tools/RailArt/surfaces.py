@@ -118,18 +118,19 @@ def atlas():
         if m in ('speed','pressure','analogue'):
             a=np.arctan2(x-.5,.5-y);d=np.hypot(x-.5,y-.5)
             turns=(a+2.33)/4.66
-            fg=(207,228,222) if m=='speed' else (31,39,41)
-            col[((d>=.37)&(d<.453)&(abs(turns*14-np.round(turns*14))<.026)&(abs(a)<2.35)) |
-                ((d>=.412)&(d<.454)&(abs(turns*70-np.round(turns*70))<.09)&(abs(a)<2.35))]=fg
+            fg=(232,245,241) if m=='speed' else (9,16,20)
+            if m!='speed':col*=.89
+            col[((d>=.37)&(d<.453)&(abs(turns*14-np.round(turns*14))<.044)&(abs(a)<2.35)) |
+                ((d>=.394)&(d<.454)&(abs(turns*70-np.round(turns*70))<.134)&(abs(a)<2.35))]=fg
             col[(d>.456)&(d<.461)]=fg
             col[(d>.464)&(d<.47)]=fg
             col[(d>.46)&(d<.477)&(a>1.55)&(a<2.34)]=[206,71,46]
             for j in range(8):
                 angle=-2.33+4.66*j/7
-                digits(col,128+65*np.sin(angle),128-65*np.cos(angle),j*(20 if m!='pressure' else 1),fg,3)
+                digits(col,128+64*np.sin(angle),128-64*np.cos(angle),j*(20 if m!='pressure' else 1),fg,4)
             col[(d>.47)]=[26,31,34]
-            markings.text(col,115,89,'OT',fg,3)
-            markings.text(col,111,162,'KM/H' if m!='pressure' else '100 KPA',fg,2)
+            markings.text(col,117,91,'OT',fg,2)
+            markings.text(col,108 if m!='pressure' else 91,156,'KM/H' if m!='pressure' else '100 KPA',fg,2)
             if m=='pressure':
                 col[(d>.186)&(d<.195)]=[156,62,33]
                 for k in range(4):digits(col,128+47*np.sin(k*1.57),128-47*np.cos(k*1.57),k*2,[129,40,29],2)

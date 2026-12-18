@@ -138,8 +138,12 @@ def skirt(m,x,flat):
                 m.rod(pos((u,.407),.022),pos((u,.407),-.003),.012,'frame',6)
     if not m.lod:
         m.box(x-.054,0,.411,.027,.011,.261,'alloy')
-        for i in range(11):
-            t=i/10
-            q=x-.186+.115*t,.998-t*.383,.842-.358*t-.139*sin(t*pi)
-            m.rod(q,(q[0]+.016,q[1]-.024,q[2]-.014),.014,'rail',6)
-
+        # Retaining line in front of the skirt. A series of disconnected
+        # stubs aliased into isolated black pixels at 720p.
+        p=[]
+        for i in range(17):
+            t=i/16
+            p.append((x-.098+.057*t,.998-t*.383,.842-.358*t-.139*sin(t*pi)))
+        m.tube(p,.0115,'alloy',6)
+        for pt in (p[0],p[-1]):
+            m.rod((pt[0]-.117,pt[1],pt[2]),pt,.021,'frame',6)

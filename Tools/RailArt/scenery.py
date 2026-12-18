@@ -2,7 +2,7 @@
 Object origins are in metres at grade. GN sources remain editable in the .blend.
 """
 import bpy,random
-from mesh import Mesh,setup,save,OUT,pi,sin,cos,sqrt
+from mesh import Mesh,setup,save,OUT,pi,sin,cos,sqrt,requested
 from fittings import skin,ring,cable,plane
 from markings import mark
 
@@ -51,10 +51,11 @@ def save_array(m,parts):
     evaluated=obj.evaluated_get(deps).data
     assert len(evaluated.polygons)>len(obj.data.polygons) and len(evaluated.uv_layers)>0
     print('OTNodes',obj.name,len(evaluated.polygons),flush=True)
-    bpy.ops.export_scene.fbx(filepath=str(OUT/(obj.name+'.fbx')),use_selection=True,axis_forward='-Y',
-        axis_up='Z',global_scale=1.,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',use_mesh_modifiers=True,
-        mesh_smooth_type='FACE',use_triangles=True,colors_type='SRGB',object_types={'MESH'},bake_anim=False,
-        use_custom_props=False,path_mode='STRIP',use_metadata=False)
+    if requested(m.name):
+        bpy.ops.export_scene.fbx(filepath=str(OUT/(obj.name+'.fbx')),use_selection=True,axis_forward='-Y',
+            axis_up='Z',global_scale=1.,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',use_mesh_modifiers=True,
+            mesh_smooth_type='FACE',use_triangles=True,colors_type='SRGB',object_types={'MESH'},bake_anim=False,
+            use_custom_props=False,path_mode='STRIP',use_metadata=False)
     obj.select_set(False)
     obj.hide_viewport=bool(m.lod);obj.hide_render=bool(m.lod)
     return obj
@@ -379,26 +380,30 @@ def tree(m,kind=0):
                         (dx+.127,dy+.093,dz+.528)]
                     m.face(pts,mat,ao=.74);m.part='underside';m.face(pts[::-1],'leaf',ao=.832);m.part='crown'
 def wood(m):
-    # Combined distance stand, low-frequency hill, a tree silhouette and a ground skirt.
+    # A common silhouette for every LOD. Keep the grain of the ridgeline
+    # small relative to its footprint. Do not scale scattered tree crowns
+    # vertically with the mountain.
     r=random.Random(330)
-    n=11 if m.lod else 24
-    rows=[]
-    for j in range(6):
+    n=[36,22,12][m.lod];rows=[]
+    for j,z in enumerate((-2.2,3.1,8.7,12.9,15.3,14.4,8.4,2.1,-2.7)):
         line=[]
         for i in range(n+1):
-            x=-68+i*136/n
-            z=(-1,5.5,14.7,18.1,9.7,-2)[j]
-            h=z*(.794+.201*sin(i*8.36/n+.71*j)+.126*sin(i*16.7/n+j*1.2)+r.uniform(-.071,.056))
-            line.append((x,(j-2.7)*15.464,h))
+            t=i/n
+            env=.707+.191*sin(t*6.66+.21*j)+.062*sin(t*15.86+j*.72)
+            h=z*env+.411*sin(38.46*t+.4*j)+.202*sin(91.15*t+1.32*j)
+            line.append((-74+t*148,(j-4.1)*10.04,h))
         rows.append(line)
-    for a,b in zip(rows,rows[1:]):
+    for j,(a,b) in enumerate(zip(rows,rows[1:])):
         for i in range(n):
-            m.face([a[i],a[i+1],b[i+1],b[i]],r.choice(['leaf3','hedge','leaf']),ao=.757,smooth=True)
+            v=.64+.271*sin((j+.5)*pi/8)+.041*sin(.4*i)
+            m.face([a[i],a[i+1],b[i+1],b[i]],'hedge' if j in (0,7) else 'leaf3',
+                   ao=[v-.043,v-.079,v+.074,v+.038],smooth=True)
     if m.lod==2:return
-    for j in [1,2,3,4]:
+    for j in (2,3,4,5,6):
         for i in range(n):
-            x,y,z=rows[j][i];q=r.uniform(3.621,6.883)
-            crown(m,r,x,y,z,q,q,q*r.uniform(.724,1.239),r.choice(['leaf','leaf3','hedge']),5,2 if m.lod else 3)
+            x,y,z=rows[j][i];q=r.uniform(3.72,5.134)
+            crown(m,r,x,y,z-.74,q*1.15,q*.914,q*r.uniform(.221,.493),
+                  r.choice(['hedge','leaf3','leaf3']),5,3)
 def bushes(m):
     r=random.Random(834)
     for i in range(6 if m.lod else 12):

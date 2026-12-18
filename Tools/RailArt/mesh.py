@@ -4,6 +4,7 @@ Swatches are real UVs and are shared across LODs; AO is vertex-baked.
 """
 from math import sin,cos,hypot,sqrt,pi,atan2
 from pathlib import Path
+import os
 import bpy
 from mathutils import Vector
 from palette import uv
@@ -14,6 +15,10 @@ scene=bpy.context.scene
 scene.unit_settings.system='METRIC'
 scene.unit_settings.scale_length=.01
 scene.render.fps=30
+
+def requested(name):
+    prefixes=os.environ.get('OT_EXPORT_ONLY','').split(',')
+    return name.startswith(tuple(prefixes))
 
 def setup():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -169,7 +174,7 @@ class Mesh:
         bpy.ops.object.select_all(action='DESELECT');obj.select_set(True)
         mesh.calc_loop_triangles()
         print('OTModel',label,'triangles',len(mesh.loop_triangles),'parts',len(groups),flush=True)
-        if export:
+        if export and requested(self.name):
             bpy.ops.export_scene.fbx(filepath=str(OUT/(label+'.fbx')),use_selection=True,axis_forward='-Y',
                 axis_up='Z',global_scale=1.,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',
                 mesh_smooth_type='FACE',use_triangles=True,colors_type='SRGB',object_types={'MESH'},
