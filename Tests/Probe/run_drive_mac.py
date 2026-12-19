@@ -12,6 +12,7 @@ def main():
     p.add_argument('--width',type=int,default=1280)
     p.add_argument('--height',type=int,default=720)
     p.add_argument('--bve',type=Path)
+    p.add_argument('--previous-startup',type=Path,help='copy the previous isolated Startup.csv into a restart test')
     p.add_argument('--audible',action='store_true',help='explicit opt-in to audible manual audio checks')
     p.add_argument('--arg',action='append',default=[])
     opt=p.parse_args()
@@ -23,6 +24,11 @@ def main():
     if not src.is_file():raise RuntimeError(str(src)+' missing')
     dest=opt.out.resolve()
     dest.mkdir(parents=True,exist_ok=False)
+    if opt.previous_startup:
+        if opt.mode!='startup':p.error('--previous-startup requires startup mode')
+        import shutil
+        (dest/'Performance').mkdir()
+        shutil.copyfile(opt.previous_startup/'Performance/Startup.csv',dest/'Performance/Startup.csv')
     env=dict(os.environ,DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer')
     args=[str(src)]
     if 'UE4Editor' in src.name:args.extend([str(root/'OpenTrainSimulator.uproject'),'-game'])

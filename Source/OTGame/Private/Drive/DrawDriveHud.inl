@@ -65,6 +65,7 @@
         }
         WriteGlyphs(Name,X*Scale,Y*Scale-Bounds.Y*.5f,Paper,Info);
     };
+#include "PreparationView.inl"
     if (D.Home.active() && !D.SettingsOpen) {
 #include "DepartureScene.inl"
         return;

@@ -1,10 +1,36 @@
 #include "Drive/Benchmark.h"
 #include "Drive/GraphicsFile.h"
+#include "Drive/Preparation.h"
 #include <cassert>
 #include <cstdio>
 #include <limits>
 using namespace ot::bench;
 int main() {
+    {
+        using Boot=ot::startup::Preparation;
+        Boot p;
+        assert(!p.active() && p.completed()==0);
+        p.open(10.,19);p.observe(10.02,20);
+        assert(p.initial==19 && p.peak==20 && p.completed()==0);
+        for(int i=0;i<Boot::Steps;++i) {
+            assert(int(p.stage)==i && p.completed()==i && !p.fenceNeeded());
+            p.submit(25+i);
+            assert(p.fenceNeeded() && !p.advance(10.2+i,26+i,true));
+            p.waiting=true;
+            assert(!p.advance(10.51+i,25+i,true) && !p.advance(10.53+i,26+i,false));
+            p.observe(10.61+i,8-i);
+            p.advance(10.8+i,26+i,true);
+            assert(p.durations[i]>0. && p.completed()==i+1);
+        }
+        assert(p.active() && p.stage==Boot::Cache);
+        Boot delayed=p;delayed.advance(18.,34,false);
+        assert(delayed.background && delayed.queue==5 && !delayed.active());
+        p.observe(14.,0);
+        assert(p.advance(14.2,30,false) && !p.active() && !p.interrupted && !p.background);
+        p.open(17.,0);p.submit(0);p.interrupt(18.);
+        assert(!p.active() && p.interrupted && p.completed()==0);
+        puts("PASS startup frames, render fence, live PSO count, incomplete & background");
+    }
     using P=EOTQualityPreset;
     using G=FOTGraphicsSettings;
     for(int i=0;i<3;++i) {

@@ -2,6 +2,9 @@
 #include "Drive/FrameTrace.h"
 #include "Drive/GraphicsFile.h"
 #include "Drive/DisplayProbe.h"
+#include "Drive/Preparation.h"
+#include "ShaderPipelineCache.h"
+#include "HAL/IConsoleManager.h"
 #include "Drive/MasterController.h"
 #include "Drive/OTWorld.h"
 #include "Drive/HudLayout.h"
@@ -261,7 +264,8 @@ struct FOTDrive {
         // follows the timetable even when two choices use the same model.
         const bool Selected=Home.routes() && DeparturesLoaded;
         World.Fleet.SetHeadboard(ot::game::headboardPage(
-            Selected?std::string_view(Home.current().node):std::string_view("ofuna"),false));
+            Selected?std::string_view(Home.current().node):
+            (TestMode.IsEmpty() || TestMode==TEXT("startup"))?std::string_view("chiba"):std::string_view("ofuna"),false));
     }
     ot::game::TransferClock TransferTime;
     bool SettingsOpen=false, PauseOpen=false, ShowHelp=false, HideHud=false;
@@ -271,6 +275,9 @@ struct FOTDrive {
     ot::game::StationTravel Travel;
     FOTFrameTrace Frames;
     FOTDisplayProbe Monitor;
+    ot::startup::Preparation Startup;
+    FRenderCommandFence PrepFence;
+    bool CacheEnabled=false,PrepLogged=false;
     FIntPoint OutputPx=FIntPoint::ZeroValue;
     double Fps=0, LowFps=0, FrameMs=0, LoadMs=0,P95Ms=0;
     FString ResourceText=TEXT("CPU —    GPU —");
@@ -745,7 +752,8 @@ void AOTDriveMode::BeginPlay() {
     const double Start=FPlatformTime::Seconds();
     Drive = MakeShared<FOTDrive>();
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
-    Drive->Switch(Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front")?8:0);
+    const bool Prepare=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("startup");
+    Drive->Switch(Prepare?ot::game::ChibaSlot:Drive->TestMode==TEXT("front")?8:0);
     const auto Typeface=[this](const TCHAR* Latin,const TCHAR* Japanese)->UFont* {
         const auto Dir=FPaths::Combine(FPaths::ProjectDir(),TEXT("Data/Fonts"));
         const auto File=FPaths::Combine(Dir,Latin);
@@ -793,9 +801,10 @@ void AOTDriveMode::BeginPlay() {
         PC->bAutoManageActiveCameraTarget = false;
         PC->SetViewTarget(Camera);
     }
-    if (Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("touchbar")) {
+    if (Prepare || Drive->TestMode==TEXT("front") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("touchbar")) {
         Drive->OpenTitle(false);
-        Drive->DisplayTrain(Camera);
+        if (Prepare && Drive->DeparturesLoaded) Drive->Home.selection=Drive->Home.rowFor(ot::game::ChibaSlot);
+        if(!Prepare)Drive->DisplayTrain(Camera);
     }
     Drive->LastTime = FPlatformTime::Seconds();
     Drive->LoadMs=1.e3*(Drive->LastTime-Start);
@@ -836,11 +845,11 @@ void AOTDriveMode::BeginPlay() {
         // Throttle the offline photographer, never a performance route.
         if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
-            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence")) {
+            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence") || Prepare) {
             Drive->Graphics.MaxFps=9;
             Drive->World.ApplyQuality(Drive->Graphics);
         }
-        if (Drive->TestMode==TEXT("touchbar")) {
+        if (Prepare || Drive->TestMode==TEXT("touchbar")) {
             Drive->World.Quiet=true;
         } else if (Drive->TestMode==TEXT("front")) {
             Drive->World.Quiet=true;
@@ -888,6 +897,12 @@ void AOTDriveMode::BeginPlay() {
             Drive->Switch(0); // g1_local_113_mix
             Drive->TestCaptureArmed = ot::present::StartCapture();
         }
+    }
+    if(Prepare) {
+        Drive->Monitor.Open();
+        auto* Enabled=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ShaderPipelineCache.Enabled"));
+        Drive->CacheEnabled=Enabled && Enabled->GetInt()>0;
+        Drive->Startup.open(FPlatformTime::Seconds(),FShaderPipelineCache::NumPrecompilesRemaining());
     }
 }
 
@@ -939,8 +954,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.PeakPhysicalBytes=FMath::Max(D.PeakPhysicalBytes,D.CurrentPhysicalBytes);
     }
 
+#include "Drive/PreparationStep.inl"
     if (!D.TestMode.IsEmpty()) {
         if (D.TestFinished || !D.Run) return;
+        if(D.TestMode==TEXT("startup")) {
+            const bool Good=D.PrepLogged && D.Startup.completed()==ot::startup::Preparation::Steps &&
+                            D.Home.active() && D.Index==ot::game::ChibaSlot && D.Run->state().currentSnapshot().tick==0;
+            D.FinishTestAndExit(Good?TEXT("startup_report.json"):TEXT("startup_failed_report.json"));
+            return;
+        }
         ++D.TestTicks;
         D.MarkFrame(Now);
 
