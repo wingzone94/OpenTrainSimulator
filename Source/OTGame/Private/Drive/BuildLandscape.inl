@@ -7,7 +7,13 @@
                    float Sx=1.f,float Sy=1.f,float Sz=1.f) {
         const auto Frame=Line.at(TileStartM+X);
         const auto P=Frame.lateral(Y)-TileOrigin;
-        Slot.Instances[Ch].Emplace(FRotator(0,float(Frame.axis.degrees())+Yaw,0),
+        const bool Follow=Ch!=TC_Ground && Ch!=TC_Hill && Ch!=TC_HomeA && Ch!=TC_HomeB &&
+            Ch!=TC_HomeC && Ch!=TC_Office && Ch!=TC_Apart && Ch!=TC_Shed;
+        const double M=TileStartM+X;
+        if (Follow)Z+=float(Line.height(M));
+        const bool Rigid=Ch==TC_WayVerge || Ch==TC_WayLawn || Ch==TC_WayBank || Ch==TC_LeafBank || Ch==TC_Fence;
+        const float Pitch=Rigid?float(Line.pitch(M)*std::cos(Yaw*ot::rail::Rad)):0.f;
+        Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Frame.axis.degrees())+Yaw,0),
             FVector(float(P.x),float(P.y),Z)*100.f,FVector(Sx,Sy,Sz));
     };
     const auto& Path=Sim.resolvedPath();
@@ -43,7 +49,7 @@
         Text->SetWorldSize(FMath::Min(30.f,397.f/FMath::Max(1,Label.Len())));
         const auto Frame=Line.at(TileStartM+X);
         const auto P=Frame.lateral(Side*5.87)-TileOrigin;
-        Text->SetRelativeLocationAndRotation(FVector(P.x*100.,P.y*100.,352.f),
+        Text->SetRelativeLocationAndRotation(FVector(P.x*100.,P.y*100.,352.f+float(Line.height(TileStartM+X)*100.)),
                                             FRotator(0,float(Frame.axis.degrees())-90.f*Side,0));
         Text->SetHiddenInGame(false);
     };

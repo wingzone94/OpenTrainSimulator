@@ -50,6 +50,15 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
     C->SetCanEverAffectNavigation(false);
     const bool Display=IsDisplay(Id);
     C->SetCastShadow(Cast && !Display);
+    if (!Display && Id.StartsWith(TEXT("R")) && C->GetStaticMesh()) {
+        if (!MetalMID) MetalMID=C->CreateDynamicMaterialInstance(0);
+        else C->SetMaterial(0,MetalMID);
+        if (C->GetNumMaterials()>1) {
+            if (!GlassMID) GlassMID=C->CreateDynamicMaterialInstance(1);
+            else C->SetMaterial(1,GlassMID);
+        }
+        LastWet=-1.f;
+    }
     if (Display) {
         C->SetCullDistances(14000,18000);
         auto* DisplayMat=C->CreateDynamicMaterialInstance(0);
@@ -62,6 +71,17 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
     C->RegisterComponent();
     Groups.Add(Id,C);
     return C;
+}
+void FOTFleet::SetEnvironment(const FLinearColor& Light,float Wet,float Tunnel) {
+    // Single update across the whole consist when lighting actually changes.
+    const FLinearColor Probe=Light*(1.f-.96f*Tunnel);
+    if (LastWet==Wet && LastProbe.Equals(Probe,.001f))return;
+    LastWet=Wet;LastProbe=Probe;
+    if (GlassMID) GlassMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe);
+    if (MetalMID) {
+        MetalMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe);
+        MetalMID->SetScalarParameterValue(TEXT("Wetness"),Wet*.38f);
+    }
 }
 void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool First,bool Last) {
     using ot::game::CarKind;
@@ -162,8 +182,12 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
         if (Curved && A.Car!=Previous) {
             const auto Frame=Line.car(HeadM+A.Centre);
             const auto Relative=CabPose.relative(Frame.p);
-            const FRotator Yaw(0,float(Frame.axis.unrotate(CabPose.axis).degrees()),0);
-            Body=FTransform(Yaw,FVector(100.*Relative.x,100.*Relative.y,0)-Yaw.RotateVector(FVector(100.f*A.Centre,0,0)));
+            const auto CabRotation=FRotator(float(Line.carPitch(HeadM-10.)),0,0).Quaternion().Inverse();
+            const auto Rotation=CabRotation*FRotator(float(Line.carPitch(HeadM+A.Centre)),
+                float(Frame.axis.unrotate(CabPose.axis).degrees()),0).Quaternion();
+            const double Dz=Line.carHeight(HeadM+A.Centre)-Line.cabHeight(HeadM);
+            const auto Centre=CabRotation.RotateVector(FVector(100.*Relative.x,100.*Relative.y,100.*Dz));
+            Body=FTransform(Rotation,Centre-Rotation.RotateVector(FVector(100.f*A.Centre,0,0)));
             Previous=A.Car;
         }
         FTransform Local=A.Local;
@@ -173,6 +197,15 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
         Affected.Add(A.Batch);
     }
     for (auto* B:Affected) B->MarkRenderStateDirty();
+}
+void FOTFleet::SetHeadboard(int Page,bool Force) {
+    if (!Force && Page==HeadboardPage)return;
+    HeadboardPage=Page;
+    for (auto& Pair:Groups) {
+        if (!IsDisplay(Pair.Key) || !Pair.Value->GetInstanceCount())continue;
+        if (auto* Sign=::Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0)))
+            Sign->SetScalarParameterValue(TEXT("Page"),float(Page));
+    }
 }
 void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,
                       const FVector& Front,float Power,float Brake,bool Shadows,
@@ -190,13 +223,8 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         LeadingOnly=Only;
         Assemble(Sim,Gallery);
         const auto& Calls=Sim.service().calls;
-        HeadboardPage=ot::game::headboardPage(Calls.empty()?std::string_view{}:
-                                                std::string_view(Calls.back().nodeId),Gallery>=0);
-        for (auto& Pair:Groups) {
-            if (!IsDisplay(Pair.Key) || !Pair.Value->GetInstanceCount())continue;
-            if (auto* Sign=::Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0)))
-                Sign->SetScalarParameterValue(TEXT("Page"),float(HeadboardPage));
-        }
+        SetHeadboard(ot::game::headboardPage(Calls.empty()?std::string_view{}:
+                                                std::string_view(Calls.back().nodeId),Gallery>=0),true);
         Rebuild=true;
         DoorOpen=PriorOpen;
         LastSession=Session; LastGeneration=S.generation; LastGallery=Gallery;
@@ -215,7 +243,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const float M=float(FMath::Fmod(S.pathM,1000.0));
     Roll=Running*(.077f*FMath::Sin(M*.4775221f)+.043f*FMath::Sin(M*.7100f));
     Bounce=Running*(.181f*FMath::Sin(M*.644f)+.077f*FMath::Cos(M*1.307f));
-    Root->SetRelativeLocationAndRotation(Front+FVector(0,0,RailZ+Bounce),FRotator(0,float(CabPose.axis.degrees()),Roll));
+    Root->SetRelativeLocationAndRotation(Front+FVector(0,0,RailZ+Bounce),FRotator(float(Line.carPitch(S.pathM-10.)),float(CabPose.axis.degrees()),Roll));
     Needle->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(
         -2.33f+4.66f*FMath::Clamp(float(S.speedMps)*3.6f/140.f,0.f,1.f))));
     PowerHandle->SetRelativeRotation(FRotator(0,Power*74.f-15.f,0));
@@ -223,6 +251,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     Main->SetRelativeRotation(FRotator(35.f*Power-Brake*45.f,0,0));
 }
 void FOTFleet::Close() {
+    MetalMID=GlassMID=nullptr;LastWet=-1.f;
     Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;StationNumbers=nullptr;
     Needle=Main=PowerHandle=BrakeHandle=nullptr;
 }

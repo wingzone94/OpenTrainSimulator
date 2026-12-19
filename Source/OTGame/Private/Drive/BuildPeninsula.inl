@@ -13,8 +13,11 @@
             const auto U=Line.point(A,Y0),V=Line.point(B,Y1);
             const auto Delta=V-U;
             const auto P=(Center?(U+V)*.5:U-Delta.unit()*(Overlap*.5))-TileOrigin;
-            Slot.Instances[Ch].Emplace(FRotator(0,float(Delta.degrees())+Reverse,0),
-                FVector(float(P.x),float(P.y),Z)*100.f,FVector(float((Delta.length()+Overlap)/Length),1.f,1.f));
+            const double Rise=Line.height(B)-Line.height(A), Plan=Delta.length();
+            const float Pitch=float(std::atan2(Rise,Plan)/Rad)*(Reverse==180.f?-1.f:1.f);
+            Z+=float(Line.height(A)+Rise*(Center?.5:-.5*Overlap/Plan));
+            Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Delta.degrees())+Reverse,0),
+                FVector(float(P.x),float(P.y),Z)*100.f,FVector(float((std::hypot(Plan,Rise)+Overlap)/Length),1.f,1.f));
         };
         // A single ground sheet beneath the chords, plus local embankments.
         Place(TC_Ground,250,1,-.755f,0,763.f,824.f,1.f);
@@ -39,6 +42,19 @@
         };
         for (int n=0;n<80;++n) {
             const double A=Begin+n*6.25,B=A+6.25;
+            const double Elevation=Line.height((A+B)*.5);
+            if (Elevation>.002) {
+                // Keep the elevated permanent way supported down to the original datum.
+                // A thin graded crown covers the steps in the lower earth fill.
+                const double Outside=road2((A+B)*.5);
+                const double L=A<18162.5?-3.12:-16.2;
+                const double R=Outside+3.12;
+                const float Mid=float((L+R)*.5);
+                Span(TC_WayBed,A,B,Mid,Mid,6.25,.048,-.078f);
+                Slot.Instances[TC_WayBed].Last().SetScale3D(FVector(
+                    Slot.Instances[TC_WayBed].Last().GetScale3D().X,R-L,1.f));
+                Put(TC_Ground,(A+B)*.5,Mid,float(Elevation*.5-.537),0,6.73f,float(R-L-.3),float(Elevation+.18));
+            }
             Span(TC_WayTrack,A,B,0,0,6.25,.036);
             const double YA=road2(A),YB=road2(B);
             if ((YA || YB) && B!=YokosukaBuffer) {
@@ -90,7 +106,7 @@
                 }
             }
         }
-        auto PlaceTunnel=[&](const Tunnel& T) {
+        auto PlaceTunnel=[&](const ot::rail::Tunnel& T) {
             if (T.b<Begin || T.a>End)return;
             const bool Pair=doubleBore(T);
             const int Count=int(std::ceil((T.b-T.a)/12.5));

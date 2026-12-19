@@ -1,4 +1,5 @@
 #include "Sim/OTSimulation.h"
+#include "Sim/OfunaProfile.h"
 #include "Data/OTDataValidator.h"
 
 #include <algorithm>
@@ -273,6 +274,7 @@ void Simulation::stepFixedTick(const Command& cmd) {
 	double netForceN = 0.0;
 	computeTotalForces(speedMps_, cmd.throttle, cmd.brake, netForceN);
 	double accel = netForceN / resolvedFormation_.totalMassKg;
+	accel += ofuna::acceleration(resolvedPath_, resolvedFormation_, pathM_);
 	double newV = std::max(0.0, speedMps_ + accel * kFixedDt);
 	const double rawM = pathM_ + beyondEndM_ + 0.5 * (speedMps_ + newV) * kFixedDt;
 	double newS = std::min(resolvedPath_.totalLengthM, rawM);

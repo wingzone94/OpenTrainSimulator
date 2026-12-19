@@ -385,6 +385,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
             Time==EOTTimeOfDay::Evening?FLinearColor(1.01f,.623f,.487f):FLinearColor(1.05f,1.06f,1.07f);
         if (Weather==EOTWeather::Rain) Tint*=.54f;
         SkyMaterial->SetVectorParameterValue(TEXT("Tint"),Tint);
+        ProbeLight=Tint*(Weather==EOTWeather::Clear?1.f:.79f);
     }
     if (SkyLight) {
         SkyLight->SetLightColor(SkyCol);
@@ -575,7 +576,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     PreviousView=View;
     const auto& Consist=Sim.resolvedFormation().cars;
     const auto CabPose=Line.cab(HeadM,Consist.empty()?20.:Consist[0].lengthM);
-    const FVector FrontCm=Cm(CabPose.p-Origin);
+    const FVector FrontCm=Cm(CabPose.p-Origin)+FVector(0,0,100.*Line.cabHeight(HeadM));
     const bool ShowOther=bGallery && Traffic.Inspect>=0;
     const bool Tunnel=Line.coastal(HeadM)?Line.enclosed(HeadM):(!bGallery && IsTileTube(CurrentTileAsset));
     IsTunnel=Tunnel;
@@ -586,6 +587,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     }
     SetTunnelLight(Depth);
     Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
+    Fleet.SetEnvironment(ProbeLight,ActiveWeather==EOTWeather::Rain?.85f:0.f,Depth);
     auto Meet=bGallery?ot::traffic::Encounter{}:ot::traffic::at(Sim.resolvedPath(),HeadM,S.tick);
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
     Traffic.Update(Meet,FrontCm,Tunnel,float(CabPose.axis.degrees()));
@@ -636,6 +638,11 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Eye=FVector(-Radius*FMath::Cos(Angle),400.f+Radius*FMath::Sin(Angle),GalleryElevation);
         Aim=FVector(FMath::Cos(Angle)>.16f?-547.f:0.f,400.f,221.f);
         Fov=46.f;
+    }
+    if (TitleCamera && bGallery) {
+        Eye=FVector(2086.f,702.f,192.f);
+        Aim=FVector(584.f,0.f,230.f);
+        Fov=41.f;
     }
     if (BoardCamera>=0) {
         const float Nose=bGallery?1000.f:0.f;
@@ -688,13 +695,16 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     Lens->SetFieldOfView(Fov);
     // Interior sight lines stay rigidly attached to the occupied car.
     auto ViewPose=CabPose;
+    double ViewZ=Line.cabHeight(HeadM),ViewPitch=Line.carPitch(HeadM-10.);
     if (!bGallery && View>=2) {
         const double Centre=View>=3 && Fleet.HasUpper()?Fleet.Green4M:-10.;
         ViewPose=Line.car(HeadM+Centre);
+        ViewZ=Line.carHeight(HeadM+Centre);
+        ViewPitch=Line.carPitch(HeadM+Centre);
         Eye.X-=float(Centre*100.);
     }
-    const FRotator Bearing(0,float(ViewPose.axis.degrees()),0);
-    Facing.Yaw+=Bearing.Yaw;
-    Camera->SetActorLocationAndRotation(TrackDatum+Cm(ViewPose.p-Origin)+Bearing.RotateVector(Eye),Facing);
+    const FRotator Bearing(float(ViewPitch),float(ViewPose.axis.degrees()),0);
+    Facing=(Bearing.Quaternion()*Facing.Quaternion()).Rotator();
+    Camera->SetActorLocationAndRotation(TrackDatum+Cm(ViewPose.p-Origin)+FVector(0,0,100.*ViewZ)+Bearing.RotateVector(Eye),Facing);
     UpdateRain(FrontCm,FPlatformTime::Seconds());
 }

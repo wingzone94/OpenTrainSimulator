@@ -32,7 +32,7 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
         auto* Side=NewObject<UMaterialExpressionTwoSidedSign>(Mat);
         auto* Ray=NewObject<UMaterialExpressionReflectionVectorWS>(Mat);
         auto* Sky=NewObject<UMaterialExpressionTextureObjectParameter>(Mat);
-        Sky->Texture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkyClear.T_OT_SkyClear"));
+        Sky->Texture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_Fleet_Refl.T_OT_Fleet_Refl"));
         if (!Sky->Texture) return nullptr;
         Sky->ParameterName=TEXT("Environment");
         Sky->SamplerType=SAMPLERTYPE_Color;
@@ -50,24 +50,27 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
         Input(Alpha,TEXT("Outward"),Side);
         Input(Alpha,TEXT("Edge"),F);
         Alpha->OutputType=CMOT_Float1;
-        Alpha->Code=TEXT("return lerp(Outward>0.0?0.68:0.05,Outward>0.0?0.95:0.30,Edge);");
+        Alpha->Code=TEXT("return lerp(Outward>0.0?0.69:0.025,Outward>0.0?0.92:0.11,Edge);");
         Mat->Expressions.Add(Alpha);
         Mat->Opacity.Expression=Alpha;
-        // Reflect the same original panorama as the sky. Use subdued ground bounce below
-        // the horizon, and a different transmission from the driver's side of the window.
+        // The sin-elevation mapping preserves thin overhead wires near the
+        // horizon. Interior glass avoids projecting a second bright sky onto
+        // the track ahead of the driver.
         auto* Surface=NewObject<UMaterialExpressionCustom>(Mat);
         Surface->Inputs.Reset();
         Input(Surface,TEXT("ReflDir"),Ray);
         Input(Surface,TEXT("EnvMap"),Sky);
         Input(Surface,TEXT("Edge"),F);
-        Input(Surface,TEXT("GlassTint"),Tint);
+        Input(Surface,TEXT("ProbeLight"),Tint);
+        Input(Surface,TEXT("Outward"),Side);
         Surface->OutputType=CMOT_Float3;
-        Surface->Code=TEXT("float2 uv=float2(atan2(ReflDir.y,ReflDir.x)*0.15915494,")
-            TEXT("clamp((1.57-asin(clamp(ReflDir.z,-0.99,0.99)))/1.76,0.005,0.999));")
-            TEXT("float3 skyRGB=Texture2DSample(EnvMap,EnvMapSampler,uv).rgb;")
-            TEXT("float skyWeight=smoothstep(-0.08,0.18,ReflDir.z);")
-            TEXT("return GlassTint.rgb*(0.65+lerp(float3(0.12,0.15,0.13),skyRGB,skyWeight)*(1.15+5.0*Edge));");
-        Tint->DefaultValue=FLinearColor(.015f,.041f,.052f);
+        Surface->Code=TEXT("float2 uv=float2(atan2(ReflDir.y,ReflDir.x)*0.159154943,0.5-0.499*ReflDir.z);")
+            TEXT("float3 reflected=Texture2DSample(EnvMap,EnvMapSampler,uv).rgb;")
+            TEXT("float3 tint=float3(0.010,0.026,0.031);")
+            TEXT("float3 coat=reflected*float3(0.84,0.95,1.0)*(0.101+0.47*Edge);")
+            TEXT("return ProbeLight.rgb*(tint+coat*(Outward>0.0?1.0:0.14));");
+        Tint->ParameterName=TEXT("ProbeLight");
+        Tint->DefaultValue=FLinearColor::White;
         Mat->Expressions.Add(Surface);
         Mat->EmissiveColor.Expression=Surface;
     }
@@ -384,14 +387,18 @@ int32 ImportArt(const FString& Params) {
         UTexture2D* Normal = Tex(TEXT("Fleet_N"), true);
         UTexture2D* Mask = Tex(TEXT("Fleet_ORM"), false, true);
         UTexture2D* Clear = Tex(TEXT("SkyClear"));
+        UTexture2D* Reflected = Tex(TEXT("Fleet_Refl"));
+        if (!Reflected) return 1;
         if (!BC || !Normal || !Mask || !Clear || !Tex(TEXT("SkyOvercast")) || !Tex(TEXT("SkySunset"))) return 1;
         if (!CreatePbrMasterMaterial(BC, Normal, Mask, true) || !CreatePbrMasterMaterial(BC, Normal, Mask, true, true) ||
+            !CreatePbrMasterMaterial(BC, Normal, Mask, true, false, Reflected) ||
             !BuildSurface(TEXT("M_OT_Panorama"), Clear) || !BuildSurface(TEXT("M_OT_Glass"), nullptr)) return 1;
     }
     auto* Body = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_Enamel.M_OT_Enamel"));
     auto* Glass = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_Glass.M_OT_Glass"));
     auto* Sky = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_Panorama.M_OT_Panorama"));
-    if (!Body || !Glass || !Sky) return 1;
+    auto* Coachwork=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Coachwork.M_OT_Coachwork"));
+    if (!Body || !Glass || !Sky || !Coachwork) return 1;
     auto Folder = Root / TEXT("Export");
     FString Filter;
     FParse::Value(*Params, TEXT("OTFilter="), Filter);
@@ -403,6 +410,8 @@ int32 ImportArt(const FString& Params) {
         const FString Name = File.LeftChop(7);
         if (Filter.Len() && !Name.StartsWith(Filter)) continue;
         auto* Parent=Name==TEXT("Sky")?Sky:Body;
+        if (Name.StartsWith(TEXT("R113_")) || Name.StartsWith(TEXT("RE217_")) || Name.StartsWith(TEXT("RE235_")))
+            Parent=Coachwork;
         if (Name.StartsWith(TEXT("LandLeaf"))) {
             if(!Leaf) Leaf=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Leaf.M_OT_Leaf"));
             if (!Leaf)return 1;

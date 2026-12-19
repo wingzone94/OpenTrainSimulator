@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/OTDataTypes.h"
+#include "Sim/OfunaProfile.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -153,6 +154,13 @@ class Alignment {
     bool north=false;
     static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
 public:
+    double height(double m) const {return north?sim::ofuna::height(m):0.;}
+    double pitch(double m) const {return north?std::atan(sim::ofuna::slope(m))/Rad:0.;}
+    double carHeight(double m) const {return .5*(height(m-6.9)+height(m+6.9));}
+    double carPitch(double m) const {return std::atan2(height(m+6.9)-height(m-6.9),13.8)/Rad;}
+    double cabHeight(double m) const {
+        return carHeight(m-10.)+10.*std::sin(carPitch(m-10.)*Rad);
+    }
     bool active() const {return !table.empty();}
     bool coastal(double m) const {return active() && m<(north?20000.:12500.);}
     bool enclosed(double m) const {return coastal(m) && bore(m);}
@@ -166,10 +174,8 @@ public:
             if(path.vertexNodeIds[i]!=nodes[i] || std::abs(path.cumulativeM[i]-marks[i])>.01)return;
         XY p{};
         double previous=0;
-        north=path.vertexNodeIds.size()>=9 && path.cumulativeM.size()>=9 &&
-            path.vertexNodeIds[6]=="kamakura" && path.vertexNodeIds[7]=="kita_kamakura" &&
-            path.vertexNodeIds[8]=="ofuna" && std::abs(path.cumulativeM[6]-15500.)<.01 &&
-            std::abs(path.cumulativeM[7]-17210.)<.01 && std::abs(path.cumulativeM[8]-19500.)<.01;
+        north=sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&
+            std::abs(path.cumulativeM[6]-15500.)<.01;
         const int count=north?8200:5200;
         table.reserve(count+1);
         for(int i=0;i<=count;++i) {

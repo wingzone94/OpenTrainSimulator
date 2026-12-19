@@ -121,6 +121,39 @@ int main() {
         "tunnel entrances and exits clear of stations");
     check(line.at(19400.).axis.degrees()<line.at(19200.).axis.degrees() &&
         line.at(18900.).axis.degrees()>line.at(18700.).axis.degrees(),"right approach, left curve into Ofuna");
+    namespace grade=ot::sim::ofuna;
+    check(grade::matches(localPaths.back()) && !grade::matches(paths.front()) && !grade::matches(ofunaBranch),
+          "no grade on legacy or edited station chains");
+    check(unknown.height(18620.)==0 && unknown.pitch(18920.)==0,"no grade on unknown scenery");
+    check(line.height(grade::Begin)==0 && line.height(grade::Level)==0 && line.height(19500)==0,
+          "level at grade limits and terminal");
+    check(std::abs(line.height(grade::Crest)-10.56)<1e-8 && line.height(grade::Crest)==line.height(grade::Descent),
+          "constant-height crest");
+    bool elevationOk=true,eased=true;
+    for(int i=180000;i<=191300;++i) {
+        const double x=.1*i,g=grade::slope(x),h=grade::height(x);
+        const double measured=(grade::height(x+.001)-grade::height(x-.001))/.002;
+        elevationOk=elevationOk && h>=0. && h<=10.56000001 && g>=-.033 && g<=.020 &&
+            std::abs(measured-g)<2e-7 && std::abs(std::tan(line.pitch(x)*Rad)-g)<1e-10;
+        eased=eased && std::abs(grade::slope(x+.1)-g)<=.000041251;
+    }
+    check(elevationOk,"vertical position and tangent agree at every decimetre");
+    check(eased,"parabolic transitions on both sides of both ramps");
+    check(std::abs(std::tan(line.carPitch(19000.)*Rad)+.033)<1e-8 &&
+          std::abs(line.carHeight(19000.)-grade::height(19000.))<1e-9,
+          "bogies either side of the 19 km seam sit on the same grade");
+    ResolvedFormation consist;
+    consist.cars.resize(11);consist.totalLengthM=220.;consist.totalMassKg=385000.;
+    const auto accel=[&](double m){return grade::acceleration(localPaths.back(),consist,m);};
+    check(std::abs(accel(18450)+9.80665*.020)<1e-8 && std::abs(accel(19030)-9.80665*.033)<1e-8,
+          "uphill retards and downhill accelerates the full 11 car train");
+    check(accel(grade::Descent)<0 && accel(grade::Level)>0 && accel(grade::Level+219)>0 &&
+          accel(grade::Level+220)==0 && accel(19500.)==0,"end of train clears the ramp independently of the cab");
+    check(grade::acceleration(paths.front(),consist,19010.)==0. &&
+          grade::acceleration(localPaths.back(),{},19010.)==0.,"legacy and empty trains receive no force");
+    const double equal=accel(18780);
+    consist.cars[0].massKg+=60000;consist.totalMassKg+=60000;
+    check(accel(18780)>equal,"a heavier downhill car changes the integrated grade force");
     std::cout<<pass<<" passed, "<<fail<<" failed\n";
     return fail?1:0;
 }

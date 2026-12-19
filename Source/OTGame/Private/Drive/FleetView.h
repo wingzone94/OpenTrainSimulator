@@ -7,6 +7,7 @@
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 class UTexture2D;
+class UMaterialInstanceDynamic;
 
 // Scene owns all registered components. There is a single moving parent per train.
 // A formation change edits instance lists, a driving command only rotates existing controls.
@@ -16,6 +17,8 @@ public:
     void Init(AActor* InScene);
     void Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,const FVector& Front,
                 float Power,float Brake,bool Shadows,const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose);
+    void SetHeadboard(int Page,bool Force=false);
+    void SetEnvironment(const FLinearColor& Light,float Wet,float Tunnel);
     void Close();
     float Green4M=0, Green5M=0;
     int Series=1;
@@ -38,6 +41,11 @@ private:
     };
     TArray<FAttachment> Attachments;
     bool CurvedLast=false;
+    // Instances remain referenced by registered mesh components.
+    UMaterialInstanceDynamic* MetalMID=nullptr;
+    UMaterialInstanceDynamic* GlassMID=nullptr;
+    FLinearColor LastProbe=FLinearColor::Black;
+    float LastWet=-1.f;
     int32 PlatformSide=-1;
     void Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
                  int Side,float Fraction,int Cut,bool Rebuild);

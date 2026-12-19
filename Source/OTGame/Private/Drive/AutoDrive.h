@@ -1,5 +1,6 @@
 #pragma once
 #include "Sim/OTSimulation.h"
+#include "Sim/OfunaProfile.h"
 
 #include <algorithm>
 #include <cmath>
@@ -61,6 +62,7 @@ inline sim::Command automaticInput(const sim::Simulation& run,const sim::Command
     const double average=left/std::max(1.,time);
     const double slack=time-.5*std::max(v,std::min(ceiling,average))/.73-2.;
     const double cruise=std::min(ceiling,std::max(3.8,left/std::max(1.,slack)));
+    const double gravity=sim::ofuna::acceleration(route,run.resolvedFormation(),s.pathM);
     const double stopSpeed=std::sqrt(1.46*std::max(0.,left-.12));
     // Do not chatter between notches near cruise. Re-evaluate enforced limits
     // each tick. The final station approach and coupling always run at 60 Hz.
@@ -74,10 +76,12 @@ inline sim::Command automaticInput(const sim::Simulation& run,const sim::Command
     auto notch=[](double command) {return std::round(32.*std::clamp(command,0.,1.))/32.;};
     if (v>=stopSpeed-.08 && v>.12) {
         input.brake=notch(.625+1.32*(v-stopSpeed));
+    } else if (gravity>.035 && v>cruise-.08) {
+        input.brake=notch(std::max(0.,.82*(gravity-.032)+.74*(v-cruise)));
     } else if (v>ceiling+.03) {
         input.brake=notch(.12+.87*(v-ceiling));
     } else if (v<cruise-.10 && v<stopSpeed-.14) {
-        input.throttle=notch(.12+.44*std::min({cruise-v,stopSpeed-v,1.73}));
+        input.throttle=notch(.12+std::max(0.,-gravity)+.44*std::min({cruise-v,stopSpeed-v,1.73}));
     }
     return input;
 }

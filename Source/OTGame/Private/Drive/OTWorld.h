@@ -45,6 +45,7 @@ public:
     FOTRailAudio Audio;
     FOTTraffic Traffic;
     bool Quiet=false;
+    bool TitleCamera=false;
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
     int32 BoardCamera=-1;
@@ -155,6 +156,7 @@ private:
     UExponentialHeightFogComponent* FogComp = nullptr;
     UStaticMeshComponent* SkyDomeComp = nullptr;
     UMaterialInterface* PbrMaster = nullptr;
+    FLinearColor ProbeLight=FLinearColor::White;
     UMaterialInstanceDynamic* SkyMaterial = nullptr;
     UMaterialInstanceDynamic* Landscape = nullptr;
     UMaterialInstanceDynamic* PermanentWay = nullptr;
