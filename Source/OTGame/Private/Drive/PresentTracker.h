@@ -17,7 +17,15 @@ struct PresentSample {
     bool hasHardwareTimestamp = false; // True when MTLDrawable.presentedTime > 0
 };
 
+// Preserved in handler order even when a diagnostic cannot be scored.
+// Acquisition order and notification time are separate from presentation.
+struct RawCallback {
+    uint64_t acquired=0,drawable=0,callbackNs=0,presentNs=0;
+    double pathM=0;
+    int status=0; // 0 accepted, 1 no display, 2 tied, 3 reversed, 4 malformed
+};
 struct CaptureStats {
+    std::vector<RawCallback> callbacks;
     std::string source;          // e.g. "MTLDrawable.presentedTime" or "unavailable"
     uint64_t hwTimestampCount = 0;
     uint64_t callbackTimestampCount = 0;

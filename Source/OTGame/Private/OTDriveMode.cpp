@@ -130,6 +130,18 @@ ot::sim::Command ComputeAutopilot(const ot::sim::Simulation& Sim) {
     return Cmd;
 }
 
+bool WriteRawCallbacks(const FString& Folder,const ot::present::CaptureStats& Stats) {
+    if(Stats.callbacks.empty())return true;
+    FString Data=TEXT("acquired,drawable_id,callback_ns,present_ns,path_m,disposition\n");
+    Data.Reserve(int(Stats.callbacks.size()*78+100));
+    for(const auto& V:Stats.callbacks)
+        Data+=FString::Printf(TEXT("%llu,%llu,%llu,%llu,%.5f,%d\n"),
+            static_cast<unsigned long long>(V.acquired),static_cast<unsigned long long>(V.drawable),
+            static_cast<unsigned long long>(V.callbackNs),static_cast<unsigned long long>(V.presentNs),V.pathM,V.status);
+    return FFileHelper::SaveStringToFile(Data,*FPaths::Combine(Folder,TEXT("callbacks.csv")),
+        FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+}
+
 struct FPresentSummary {
     uint64 Count = 0;
     double AvgFps = 0.0;
@@ -608,6 +620,7 @@ struct FOTDrive {
             Stats.windowSamples,Stats.windowHidden,Stats.appInactive,Stats.backingScale100,int(Stats.outputChanged)));
         MarkFrame(FPlatformTime::Seconds(),true);
         const FPresentSummary Summary = WritePresentsCsv(TestOutDir, Presents);
+        WriteRawCallbacks(TestOutDir,Stats);
         const double ElapsedWall = FPlatformTime::Seconds() - TestStartSec;
 
         EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"assetCheck\",\"meshesMissing\":%d,\"wavesMissing\":%d,\"channelsPlaying\":%d,\"startupMs\":%.3f}"),
@@ -934,6 +947,12 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     Super::Tick(DeltaSeconds);
     if (!Drive) return;
     auto& D = *Drive;
+    // Pace AppKit inspection separately to preserve the real t.MaxFPS and
+    // output dimensions produced by each button. Never used for scoring.
+    if(D.TestMode==TEXT("touchbar")) {
+        const double Remaining=1./9.-(FPlatformTime::Seconds()-D.LastTime);
+        if(Remaining>0.)FPlatformProcess::Sleep(float(Remaining));
+    }
     const double Now = FPlatformTime::Seconds();
     const double Elapsed = Now - D.LastTime;
     D.LastTime = Now;

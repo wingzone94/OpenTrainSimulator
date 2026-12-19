@@ -34,7 +34,9 @@
                     const bool Exact=After==D.BenchSettings && D.BeforeBench==D.Run->save() &&
                         D.BenchOuter==D.OutputPx && !IFileManager::Get().FileExists(*D.GraphicsPath());
                     const bool Same=Exact && D.Run->automatic() && D.SettingsOpen && D.PauseOpen &&
-                        D.Index==ot::game::ChibaSlot+1 && !D.TestCaptureArmed && !D.Monitor.Installed();
+                        D.Index==ot::game::ChibaSlot+1 && !D.TestCaptureArmed && !D.Monitor.Installed() &&
+                        FMath::IsNearlyEqual(GEngine->GetMaxFPS(),float(D.Graphics.MaxFps),.001f) &&
+                        D.Graphics.MaxFps==9 && FMath::IsNearlyEqual(Bench.previousCap,9.f,.001f);
                     const bool Result=Bench.sampleChoice<0?(D.CheckIndex==1 && D.BenchFailed.IsEmpty()):
                         Bench.sampleLength>0?D.BenchFailed.StartsWith(TEXT("短時間")):
                         bool(Bench.passes[Bench.sampleChoice][0]);

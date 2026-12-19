@@ -20,6 +20,7 @@ struct FOTMenuBenchmark {
     std::array<uint8,ot::bench::Count> checked{};
     ot::bench::Evidence evidence;
     FOTGraphicsSettings previous;
+    float previousCap=0.f;
     ot::game::CabControl camera;
     bool quiet=false,title=false,protectedStop=false,baked=false,armed=false,saved=false;
     int inspect=-1,index=0,repetition=0,row=0,question=0;

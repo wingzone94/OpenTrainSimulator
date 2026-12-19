@@ -10,20 +10,22 @@
 #import <objc/runtime.h>
 
 #include <atomic>
+#include <cmath>
 #include <mutex>
 
 namespace {
 
 std::mutex gMutex;
 std::vector<ot::present::PresentSample> gSamples;
+std::vector<ot::present::RawCallback> gCallbacks;
 std::atomic<uint64_t> gEpoch{0};
 std::atomic<bool> gOutputChanged{false};
 std::atomic<bool> gCaptureActive{false};
 std::atomic<uint32_t> gAcquired{0}, gWindowSamples{0}, gHidden{0}, gInactive{0}, gScale{0};
 // Read AppKit state on its owner thread, never fence the Metal render loop.
-void ProbeWindow(CAMetalLayer* layer,uint64_t token)
+void ProbeWindow(CAMetalLayer* layer,uint64_t token,uint32_t acquired)
 {
-    if ((gAcquired.fetch_add(1)%8)!=0)return;
+    if (((acquired-1u)%8u)!=0)return;
     dispatch_async(dispatch_get_main_queue(), ^{
         if(token!=gEpoch.load() || !gCaptureActive.load())return;
         id owner=layer.delegate;
@@ -80,7 +82,8 @@ bool gHookInstalled = false;
     id<CAMetalDrawable> drawable = [self ot_trackedNextDrawable];
     if (drawable != nil && gCaptureActive.load(std::memory_order_acquire))
     {
-        ProbeWindow(self,epoch);
+        const uint32_t acquisition=gAcquired.fetch_add(1)+1u;
+        ProbeWindow(self,epoch,acquisition);
         const CGSize sz = self.drawableSize;
         if (sz.width > 0.0 && sz.height > 0.0)
         {
@@ -104,40 +107,23 @@ bool gHookInstalled = false;
                     return;
                 }
 
-                CFTimeInterval hwTime = 0.0;
-                uint64_t drawableId = 0;
-                if (@available(macOS 10.15.4, *))
-                {
-                    hwTime = presented.presentedTime;
-                    // A callback can acknowledge an unpresented drawable.
-                    // Its wall clock must never inflate FPS or make the next
-                    // hardware timestamp appear to run backwards.
-                    if (hwTime<=0.0)
-                    {
-                        gUnpresentedCount.fetch_add(1, std::memory_order_relaxed);
-                        return;
-                    }
-                    drawableId = static_cast<uint64_t>(presented.drawableID);
-                }
-
-                const bool isHw = (hwTime > 0.0);
-                const CFTimeInterval stampSec = isHw ? hwTime : CACurrentMediaTime();
-                if (stampSec <= 0.0)
-                {
-                    gDroppedCount.fetch_add(1, std::memory_order_relaxed);
-                    return;
-                }
-
-                const uint64_t presentNs = static_cast<uint64_t>(stampSec * 1e9 + 0.5);
+                const auto noticed=static_cast<uint64_t>(CACurrentMediaTime()*1.e9+0.5);
+                const auto hwTime=presented.presentedTime;
+                const auto drawableId=static_cast<uint64_t>(presented.drawableID);
+                const bool isHw=hwTime>0.0 && std::isfinite(hwTime) && hwTime<1.e10;
+                const uint64_t presentNs=isHw?static_cast<uint64_t>(hwTime*1.e9+0.5):0;
 
                 std::lock_guard<std::mutex> lock(gMutex);
-                if (epoch!=gEpoch.load() || !gCaptureActive.load(std::memory_order_relaxed))
-                {
-                    return;
-                }
-                if (!gSamples.empty() && presentNs <= gSamples.back().presentNs)
-                {
-                    gDroppedCount.fetch_add(1, std::memory_order_relaxed);
+                if (epoch!=gEpoch.load() || !gCaptureActive.load(std::memory_order_relaxed))return;
+                int disposition=0;
+                if(hwTime==0.)disposition=1;
+                else if(!isHw)disposition=4;
+                else if(!gSamples.empty() && presentNs<=gSamples.back().presentNs)
+                    disposition=presentNs==gSamples.back().presentNs?2:3;
+                gCallbacks.push_back({acquisition,drawableId,noticed,presentNs,pathM,disposition});
+                if(disposition) {
+                    if(disposition==1)gUnpresentedCount.fetch_add(1,std::memory_order_relaxed);
+                    else gDroppedCount.fetch_add(1,std::memory_order_relaxed);
                     return;
                 }
 
@@ -153,14 +139,7 @@ bool gHookInstalled = false;
                 gSamples.push_back(sample);
 
                 gPresentedCount.fetch_add(1, std::memory_order_release);
-                if (isHw)
-                {
-                    gHwTimestampCount.fetch_add(1, std::memory_order_relaxed);
-                }
-                else
-                {
-                    gCallbackTimestampCount.fetch_add(1, std::memory_order_relaxed);
-                }
+                gHwTimestampCount.fetch_add(1, std::memory_order_relaxed);
             }];
         }
     }
@@ -199,7 +178,9 @@ bool StartCapture()
     {
         std::lock_guard<std::mutex> lock(gMutex);
         gSamples.clear();
-        gSamples.reserve(4096);
+        gSamples.reserve(24000);
+        gCallbacks.clear();
+        gCallbacks.reserve(24000);
         gSeq = 0;
     }
     gEpoch.fetch_add(1);
@@ -240,6 +221,7 @@ std::vector<PresentSample> StopAndDrain(CaptureStats& OutStats)
     {
         std::lock_guard<std::mutex> lock(gMutex);
         drained.swap(gSamples);
+        OutStats.callbacks.swap(gCallbacks);
     }
 
     OutStats.outputChanged=gOutputChanged.load();

@@ -5,7 +5,7 @@
         const auto& Option=B.option();
         auto Cap=[](int Fps) {
             if(auto* C=IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS")))
-                C->Set(float(Fps),ECVF_SetByCode);
+                C->Set(float(Fps),ECVF_SetByGameSetting);
         };
         auto File=[](const FString& Folder,const TCHAR* Name,const FString& Text) {
             return FFileHelper::SaveStringToFile(Text,*FPaths::Combine(Folder,Name),
@@ -54,7 +54,7 @@
                 static_cast<unsigned long long>(Stats.hwTimestampCount),static_cast<unsigned long long>(Stats.callbackTimestampCount),
                 static_cast<unsigned long long>(Stats.droppedCount),static_cast<unsigned long long>(Stats.unpresentedCount),
                 Stats.windowSamples,Stats.windowHidden,Stats.appInactive,Stats.backingScale100,int(B.baked),int(D.World.DynamicShadows()));
-            const bool Written=File(B.folder,TEXT("measurement.csv"),Receipt) &&
+            const bool Written=File(B.folder,TEXT("measurement.csv"),Receipt) && WriteRawCallbacks(B.folder,Stats) &&
                 IFileManager::Get().FileSize(*FPaths::Combine(B.folder,TEXT("presents.csv")))>0 &&
                 D.Frames.Write(B.folder) && B.saveHealth();
             if(!Score || !Written)return false;
@@ -70,6 +70,8 @@
             D.World.TitleCamera=B.title;
             D.World.Quiet=B.quiet;
             D.World.ApplyQuality(B.previous);
+            if(auto* MaxFPS=IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS")))
+                MaxFPS->Set(B.previousCap,ECVF_SetByGameSetting);
             D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
             if(B.output.X>0 && B.output.Y>0 && (D.OutputPx!=B.output || Client->Viewport->GetWindowMode()!=B.window))
                 UGameUserSettings::RequestResolutionChange(B.output.X,B.output.Y,B.window,false);
@@ -115,6 +117,7 @@
             if(Cancel || SystemKey) {B.phase=Phase::Off;return;}
             if(!Confirm)return;
             B.previous=D.Graphics;
+            B.previousCap=GEngine->GetMaxFPS();
             B.output=D.OutputPx;
             B.window=Client->Viewport->GetWindowMode();
             B.camera=D.World.Cab;
@@ -154,12 +157,13 @@
             return;
         }
         if(B.phase==Phase::Restore) {
-            if(D.OutputPx==B.output && Client->Viewport->GetWindowMode()==B.window)++B.steady;
+            if(D.OutputPx==B.output && Client->Viewport->GetWindowMode()==B.window &&
+               FMath::IsNearlyEqual(GEngine->GetMaxFPS(),B.previousCap,.01f))++B.steady;
             else B.steady=0;
             if(B.steady>=2 || Now-B.changed>5.) {
                 if(B.steady<2) {
                     B.afterRestore=Phase::Invalid;
-                    B.reason=TEXT("元のウィンドウサイズへの復帰を確認できませんでした");
+                    B.reason=TEXT("元の出力サイズまたは上限への復帰を確認できませんでした");
                     B.board={};
                 }
                 B.phase=B.afterRestore;
