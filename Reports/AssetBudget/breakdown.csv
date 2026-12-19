@@ -54,11 +54,16 @@
 01,Shipping,series,N700A,6,3,1581241,0,,
 01,Shipping,series,N700S,6,3,1619753,0,,
 01,Shipping,series,京急1000形,6,3,4323437,0,,
+01,Shipping,series,京浜東北線 209系0番台,0,0,0,0,,
+01,Shipping,series,京浜東北線 209系500番台,0,0,0,0,,
+01,Shipping,series,京浜東北線 E233系1000番台,0,0,0,0,,
 01,Shipping,series,共通・対象外,1943,1503,413799505,5125722,,
 01,Shipping,series,東京メトロ05系,6,3,4561987,0,,
 01,Shipping,series,東京メトロ07系,6,3,4559747,0,,
 01,Shipping,series,東京メトロ15000系,6,3,4538073,0,,
 01,Shipping,series,東京メトロ5000系,6,3,5110111,0,,
+01,Shipping,series,横浜線 205系,0,0,0,0,,
+01,Shipping,series,横浜線 E233系6000番台,0,0,0,0,,
 01,Shipping,total,合計,2155,1609,564086828,5125722,12000000000,4.70072
 02,Shipping,category,エンジン・共通システム,1545,1321,340424773,5125722,500000000,68.08495
 02,Shipping,category,予備領域,0,0,0,0,500000000,0.0
@@ -115,11 +120,16 @@
 02,Shipping,series,N700A,6,3,1581241,0,,
 02,Shipping,series,N700S,6,3,1619753,0,,
 02,Shipping,series,京急1000形,6,3,4323437,0,,
+02,Shipping,series,京浜東北線 209系0番台,0,0,0,0,,
+02,Shipping,series,京浜東北線 209系500番台,0,0,0,0,,
+02,Shipping,series,京浜東北線 E233系1000番台,0,0,0,0,,
 02,Shipping,series,共通・対象外,1964,1514,415491258,5125722,,
 02,Shipping,series,東京メトロ05系,6,3,4561987,0,,
 02,Shipping,series,東京メトロ07系,6,3,4559747,0,,
 02,Shipping,series,東京メトロ15000系,6,3,4538073,0,,
 02,Shipping,series,東京メトロ5000系,6,3,5110111,0,,
+02,Shipping,series,横浜線 205系,0,0,0,0,,
+02,Shipping,series,横浜線 E233系6000番台,0,0,0,0,,
 02,Shipping,total,合計,2176,1620,565778581,5125722,12000000000,4.71482
 03,Shipping,category,エンジン・共通システム,1545,1321,340429373,5125722,500000000,68.08587
 03,Shipping,category,予備領域,0,0,0,0,500000000,0.0
@@ -176,11 +186,16 @@
 03,Shipping,series,N700A,6,3,1581241,0,,
 03,Shipping,series,N700S,6,3,1619753,0,,
 03,Shipping,series,京急1000形,6,3,4323437,0,,
+03,Shipping,series,京浜東北線 209系0番台,0,0,0,0,,
+03,Shipping,series,京浜東北線 209系500番台,0,0,0,0,,
+03,Shipping,series,京浜東北線 E233系1000番台,0,0,0,0,,
 03,Shipping,series,共通・対象外,1964,1514,415495858,5125722,,
 03,Shipping,series,東京メトロ05系,6,3,4561987,0,,
 03,Shipping,series,東京メトロ07系,6,3,4559747,0,,
 03,Shipping,series,東京メトロ15000系,6,3,4538073,0,,
 03,Shipping,series,東京メトロ5000系,6,3,5110111,0,,
+03,Shipping,series,横浜線 205系,0,0,0,0,,
+03,Shipping,series,横浜線 E233系6000番台,0,0,0,0,,
 03,Shipping,total,合計,2176,1620,565783181,5125722,12000000000,4.71486
 03,Cook,category,エンジン・共通システム,22,8,908907,0,,
 03,Cook,category,地形・地理情報,21,9,2183920,0,,
