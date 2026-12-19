@@ -83,6 +83,44 @@ int main() {
     bool clear=true;
     for(auto m:Crossings)clear=clear && !platform(m) && !nearBore(m,8);
     check(clear,"crossings lie outside platforms and tunnels");
+    std::ifstream lf(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
+    std::ostringstream localRaw;localRaw<<lf.rdbuf();ScenarioBundle local;
+    if (!loadScenarioBundleFromJson(localRaw.str(),local,diags))return 4;
+    auto localPaths=validateScenarioBundle(local).resolvedPaths;
+    bool allLocal=localPaths.size()==8;
+    for(const auto& path:localPaths) {
+        line.reset(path);
+        allLocal=allLocal && line.coastal(19500) && !line.coastal(20000);
+    }
+    check(allLocal,"separate all-stop geometry on all eight new routes");
+    auto ofunaBranch=localPaths.back();ofunaBranch.cumulativeM.at(7)-=12;
+    Alignment unknown;unknown.reset(ofunaBranch);
+    check(!unknown.coastal(15500),"no Ofuna overlay at a mismatched station");
+    bool northSmooth=true,adjacent=true,tileSeam=true;
+    maxChord=0.;maxGap=0.;
+    for (int i=12000*4;i<=20100*4;++i) {
+        const double m=.25*i;
+        const auto a=line.at(m),b=line.at(m+.25);
+        northSmooth=northSmooth && std::abs((b.p-a.p).length()-.25)<.00002 &&
+                    (a.axis-b.axis).length()<.0014;
+        adjacent=adjacent && road2(m)>=3.99 && std::abs(road2(m+.25)-road2(m))<=.03;
+        maxGap=std::max(maxGap,(line.car(m).local({-10,0})-line.car(m-20).local({10,0})).length());
+        maxChord=std::max(maxChord,((line.point(m-3.125)+line.point(m+3.125))*.5-a.p).length());
+        const double cell=std::floor(m/500.)*500.;
+        tileSeam=tileSeam && ((a.p-line.point(cell))+(line.point(cell)-line.point(cell+500.))-
+                 (a.p-line.point(cell+500.))).length()<1.e-6;
+    }
+    std::cout<<"Ofuna chord="<<maxChord<<" gap="<<maxGap<<"\n";
+    check(northSmooth && tileSeam && adjacent,"Kamakura double track and tile seams");
+    check(maxChord<.021 && maxGap<.05,"Ofuna chord error below 21 mm and coupler gap below 5 cm");
+    check(platformRightOfTravel("kamakura") && !platformRightOfTravel("kita_kamakura") &&
+        platformRightOfTravel("ofuna") && platform(15450.) && platform(17188.) && platform(19396.) &&
+        road2(15450.)>9.6 && road2(19396.)>11.8,"island, side and island platform arrangement");
+    check(!line.enclosed(15500.) && line.enclosed(16510.) && !line.enclosed(17210.) &&
+        !line.enclosed(19500.) && line.enclosed(13780.) && !line.enclosed(14000.),
+        "tunnel entrances and exits clear of stations");
+    check(line.at(19400.).axis.degrees()<line.at(19200.).axis.degrees() &&
+        line.at(18900.).axis.degrees()>line.at(18700.).axis.degrees(),"right approach, left curve into Ofuna");
     std::cout<<pass<<" passed, "<<fail<<" failed\n";
     return fail?1:0;
 }

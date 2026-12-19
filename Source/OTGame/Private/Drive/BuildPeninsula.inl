@@ -24,11 +24,18 @@
             if (M>=5225 && M<=5650 && Lane==1)return mix(M,5525,5650,-4.3,0);
             if (M>=10900 && M<=11575 && Lane<=3)
                 return mix(M,11250.+85.*(3-Lane),11575.-65.*(Lane-1),-4.3*Lane,0.);
-            if (M>=11575 && M<12500 && Lane==4)return mix(M,11575,11700,4.,13.72);
+            if (M>=11575 && M<=12375 && Lane==4)
+                return M<12175?mix(M,11575,11700,4.,13.72):mix(M,12175,12375,13.72,4.);
+            if (M>=18162.5 && M<=19087.5 && Lane<=3) {
+                const double Start=18162.5+(Lane-1)*100.;
+                if (M<Start)return 0.;
+                return mix(M,Start,Start+137.5,-4.35*(Lane-1),-4.35*Lane);
+            }
+            if (M>19087.5 && M<20000 && Lane<=3)return -4.35*Lane;
             return 0.;
         };
         auto ParallelYard=[&](double M) {
-            return M<125. || (M>=5225 && M<5650) || (M>=10900 && M<11575);
+            return M<125. || (M>=5225 && M<5650) || (M>=10900 && M<11575) || M>=18162.5;
         };
         for (int n=0;n<80;++n) {
             const double A=Begin+n*6.25,B=A+6.25;
@@ -47,7 +54,7 @@
             }
             for (int Lane=1;Lane<=4;++Lane) {
                 const auto U=Yard(A,Lane),V=Yard(B,Lane);
-                if (U && V)Span(TC_WayTrack,A,B,U,V,6.25,.047,-.009f);
+                if ((U && V) || (A==18162.5 && Lane==1))Span(TC_WayTrack,A,B,U,V,6.25,.047,-.009f);
             }
         }
         if (Own(YokosukaBuffer)) {
@@ -62,18 +69,18 @@
             if ((YA || YB) && B!=YokosukaBuffer)Span(TC_WayWire,A,B,YA,YB,12.5,.023);
             for(int Lane=1;Lane<=4;++Lane) {
                 const auto U=Yard(A,Lane),V=Yard(B,Lane);
-                if(U && V)Span(TC_WayWire,A,B,U,V,12.5,.039);
+                if((U && V) || (A==18162.5 && Lane==1))Span(TC_WayWire,A,B,U,V,12.5,.039);
             }
             if (n%3==1 && !nearBore(A,3) && !crossing(A,9) &&
                 std::abs(A-6948.)>8. && std::abs(A-9830.)>7. && std::abs(A-11900.)>7.) {
                 if (A<58. && A>=0) {
                     Put(TC_WayMast,A,0);
-                } else if (YA>=3.7 && YA<=4.15 && !platform(A) && !ParallelYard(A) && A<11575) {
+                } else if (YA>=3.7 && YA<=4.15 && !platform(A) && !ParallelYard(A) && (A<11575 || A>12375)) {
                     Put(TC_Gantry,A,0);
-                } else if (YA<0. || ParallelYard(A) || A>=11575.) {
+                } else if (YA<0. || ParallelYard(A) || (A>=11575. && A<=12375.) || (A>=12400. && platform(A))) {
                     // Truss spans the whole ladder, with no legs on the island.
-                    const double L=A<0?-21.84:A<126?-17.5:A<5700?-7.76:A<11575?-16.13:-8.59;
-                    const double R=A<126.?3.46:A<5700.?13.11:A<11575?7.41:17.32;
+                    const double L=A>=18162.?-16.4:A>=12400.?-8.88:A<0?-21.84:A<126?-17.5:A<5700?-7.76:A<11575?-16.13:-8.59;
+                    const double R=A>=18162.?17.84:A>=12400.?13.4:A<126.?3.46:A<5700.?13.11:A<11575?7.41:17.32;
                     const double Scale=(R-L)/10.652;
                     Put(TC_Gantry,A,L+3.326*Scale,0,0,1,float(Scale),1);
                 } else {
@@ -83,8 +90,8 @@
                 }
             }
         }
-        for (const auto& T:Tunnels) {
-            if (T.b<Begin || T.a>End)continue;
+        auto PlaceTunnel=[&](const Tunnel& T) {
+            if (T.b<Begin || T.a>End)return;
             const bool Pair=doubleBore(T);
             const int Count=int(std::ceil((T.b-T.a)/12.5));
             for (int i=0;i<Count;++i) {
@@ -134,7 +141,9 @@
                         Put(TC_LeafBank,M+Side*12.5,Y-e*2.41f,-.174f,e>0?0.f:180.f,1.13f,.74f,2.25f);
                 }
             }
-        }
+        };
+        for (const auto& T:Tunnels)PlaceTunnel(T);
+        for (const auto& T:NorthTunnels)PlaceTunnel(T);
         for (double M:Crossings) if (Own(M)) {
             const double D=std::max(0.,road2(M));
             Put(TC_WayDeck,M,0);
@@ -147,9 +156,9 @@
         }
         for (double M:Overpasses) if(Own(M))Put(TC_WayFlyover,M,0,0,M==935?-8.f:6.f);
         for (double M:{68.,320.,1134.,2054.,2440.,3052.,3455.,4260.,4790.,5120.,5557.,6310.,6645.,7117.,
-                        7650.,8400.,9320.,10037.,10774.,11517.,12038.}) if(Own(M)) {
+                        7650.,8400.,9320.,10037.,10774.,11517.,12038.,12666.,13411.,14022.,14822.,15563.,16242.,16777.,17265.,17953.,18666.,19148.,19545.}) if(Own(M)) {
             const bool Dark=bore(M)!=nullptr;
-            const bool Right=M==68 || M==6310 || M==6645 || M==12038;
+            const bool Right=M==68 || M==6310 || M==6645 || M==12038 || M==15563 || M==19545;
             Put(TC_Signal,M,Right?2.357:Dark?-2.04:-2.317,0,0,1,1,Dark?.74f:1.f);
         }
 
@@ -162,21 +171,25 @@
                 if (nearBore(M,8.))continue;
                 const bool Right=Side>0;
                 const bool Station=platform(M);
-                const bool YardSide=(!Right && ParallelYard(M)) || (Right && M>11550);
+                const bool YardSide=(!Right && ParallelYard(M)) || (Right && M>11550 && M<12388);
                 const bool Meadow=(Right && M<224) || (M>332 && M<716) ||
-                    (Right && M>5740 && M<6610) || (M>=7030 && M<7460);
+                    (Right && M>5740 && M<6610) || (M>=7030 && M<7460) ||
+                    (M>12705 && M<13080) || (M>17300 && M<17655) || (M>18135 && M<18505 && !Right);
                 const bool Cut=(!Right && M>2380 && M<3170) || (M>3540 && M<3738 && !Right) ||
                     (M>6625 && M<7140 && !Right) || (M>7730 && M<9150) ||
-                    (M>10100 && M<10950 && Right);
+                    (M>10100 && M<10950 && Right) || (M>13280 && M<14263) ||
+                    (M>16170 && M<16712) || (Right && M>17320 && M<17600);
                 const bool Asphalt=(Right && ((M>=225 && M<350) || (M>1480 && M<2125) ||
-                    (M>3335 && M<3615) || (M>10120 && M<10500))) || (!Right && M>7100 && M<7610);
+                    (M>3335 && M<3615) || (M>10120 && M<10500))) || (!Right && ((M>7100 && M<7610) || (M>15820 && M<16192)));
                 const bool Town=(M>295 && M<440) || (M>1875 && M<2520) ||
-                    (M>3150 && M<3560) || (M>5180 && M<5600) || M>11425;
+                    (M>3150 && M<3560) || (M>5180 && M<5600) || (M>11425 && M<12300) ||
+                    (M>14720 && M<15526) || (M>18644 && M<19540);
                 const bool Island=rightPlatform(M);
                 double Outer=Right?std::max(0.,road2(M)):std::min(0.,road2(M));
                 if (YardSide)Outer=Right?13.72:M<128?-18.45:M<5650?-4.3:-12.9;
                 if (Station && !Island && !Right)Outer=std::min(Outer,-6.);
-                if (Station && M>=9700 && M<10025 && Right)Outer=10.;
+                if (Station && ((M>=9700 && M<10025) || (M>=16910 && M<=17230)) && Right)Outer=10.;
+                if (M>19140 && M<19600)Outer=Right?20.5:-20.7;
                 auto Lat=[&](double D){return Outer+Side*D;};
                 const float Near=Cut?3.09f:Meadow?3.56f:Asphalt?3.92f:Station?4.47f:4.68f;
                 const bool RoadGap=crossing(M,13.);
@@ -272,7 +285,7 @@
             }
         }
 
-        for (size_t v=0;v<6u && v<Path.cumulativeM.size();++v) {
+        for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
             const double Mark=Path.cumulativeM[v];
             if (!Own(Mark))continue;
             const auto& Id=Path.vertexNodeIds[v];
@@ -282,24 +295,34 @@
             const int Length=Short?10:(v==0?18:16);
             const double Last=Mark+(Short?-10.:v==0?55.:20.);
             const double Footbridge=Short?6948.:v==4?9830.:v==5?11900.:Last-130;
-            const bool HasBridge=v!=2;
+            const bool HasBridge=v!=2 && Id!="kita_kamakura";
             for (int j=0;j<Length;++j) {
                 const double M=Last-10-j*20;
                 auto PlatformPart=[&](float Lateral) {
                     Span(TC_Platform,M-10,M+10,Lateral,Lateral,20,.212f,0,true);
-                    if ((j>=2 || (v==1 && j>=1)) && j<Length-1 &&
+                    if ((j>=2 || (v==1 && j>=1)) && (Id!="kita_kamakura" || (j>4 && j<11)) && j<Length-1 &&
                         (!HasBridge || std::abs(M-Footbridge)>=14)) {
                         Span(TC_Shelter,M-10,M+10,Lateral,Lateral,20,.205f,0,true);
                         if (j%3==1) Put(TC_Bench,M,Lateral-Side*.424,0,Side>0?180.f:0.f);
                     }
                 };
                 PlatformPart(Y);
-                if(v==4 || v==5)PlatformPart(8.86f);
+                if(v==4 || v==5 || Id=="kita_kamakura")PlatformPart(8.86f);
+                if(Id=="ofuna") {
+                    PlatformPart(-17.91f);
+                    PlatformPart(17.22f);
+                    if (j==8 || j==10)Put(TC_WayFlyover,M,0,.87f);
+                }
             }
-            if(HasBridge)Put(TC_Bridge,Footbridge,-Side*1.953,0,Side>0?180.f:0.f);
+            if(HasBridge && Id!="ofuna")Put(TC_Bridge,Footbridge,-Side*1.953,0,Side>0?180.f:0.f);
             Put(TC_Target,Mark+1.641,Side*1.944);
             const FString Name=UTF8_TO_TCHAR(Id.c_str());
             const auto Label=Name.Replace(TEXT("_"),TEXT(" ")).ToUpper();
+            if (Id=="kita_kamakura") {
+                // The platform tail beyond the thin canopy has a low fence,
+                // trees along the railway boundary and an open view ahead.
+                for (int j=0;j<24;++j)Put(TC_Fence,Last-6.25-12.5*j,-7.65);
+            }
             for(int j=0;j<3;++j) {
                 const double M=Last-24-j*(Short?66.:106.);
                 Put(TC_Board,M,Side*5.95f,0,Side>0?180.f:0.f);

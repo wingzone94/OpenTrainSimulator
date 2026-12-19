@@ -1,4 +1,4 @@
-        if (D.TestMode==TEXT("cabride") || D.TestMode==TEXT("sightlines") || D.TestMode==TEXT("plants")) {
+        if (D.TestMode==TEXT("cabride") || D.TestMode==TEXT("sightlines") || D.TestMode==TEXT("plants") || D.TestMode==TEXT("kamakura")) {
             // Drive through normal simulation commands. Accelerate only between
             // photographs, never in the frame-time measurement modes.
             struct FPlace {double M;const TCHAR* Key;int Camera;};
@@ -29,11 +29,27 @@
                 {7640,TEXT("valley"),1},{7977,TEXT("numama"),1},{9031,TEXT("ferns"),6},
                 {9050,TEXT("overlook"),2},{9309,TEXT("residential"),1}
             };
+            static const FPlace North[]={
+                {11930,TEXT("zushi_home"),0},{12041,TEXT("departure"),1},{12192,TEXT("ladder"),2},
+                {12472,TEXT("curve"),1},{12888,TEXT("houses"),1},{13225,TEXT("crossing"),1},
+                {13529,TEXT("portal"),1},{13745,TEXT("south_bore"),1},{13955,TEXT("slope"),1},
+                {14355,TEXT("village"),1},{14876,TEXT("town"),1},{15145,TEXT("approach"),1},
+                {15268,TEXT("kamakura_island"),1},{15442,TEXT("island_end"),2},{15508,TEXT("deck"),1},
+                {15790,TEXT("green"),1},{15948,TEXT("road"),1},{16342,TEXT("north_portal"),1},
+                {16565,TEXT("north_bore"),1},{16682,TEXT("trees"),1},{16952,TEXT("kita_kamakura"),1},
+                {17162,TEXT("platform_tail"),2},{17233,TEXT("gate"),1},{17610,TEXT("valley"),1},
+                {18039,TEXT("crossing_north"),1},{18338,TEXT("yard"),1},{18604,TEXT("tenements"),1},
+                {18874,TEXT("right_bend"),1},{19154,TEXT("ofuna"),1},{19344,TEXT("viaduct"),1},
+                {19429,TEXT("ofuna_home"),2},{19487,TEXT("terminal"),0}
+            };
+            const bool Northbound=D.TestMode==TEXT("kamakura");
             const bool Botanical=D.TestMode==TEXT("plants");
-            const FPlace* Points=Botanical?Flora:Journey;
-            const int Count=Botanical?int(UE_ARRAY_COUNT(Flora)):int(UE_ARRAY_COUNT(Journey));
+            const FPlace* Points=Botanical?Flora:Northbound?North:Journey;
+            const int Count=Botanical?int(UE_ARRAY_COUNT(Flora)):Northbound?int(UE_ARRAY_COUNT(North)):int(UE_ARRAY_COUNT(Journey));
             if (D.TestTicks==1) {
-                D.Switch(1);D.HudPref.load(1);D.World.Quiet=true;D.PassIndex=0;
+                if(!D.Switch(Northbound?8:1,!Northbound)) {D.FinishTestAndExit(TEXT("switch_failed_report.json"));return;}
+                if(Northbound)D.Run->setAutomatic(true);
+                D.HudPref.load(1);D.World.Quiet=true;D.PassIndex=0;
             }
             if (D.PassIndex>=Count && D.SettleFrames==0) {
                 D.FinishTestAndExit(Botanical?TEXT("plants_report.json"):TEXT("cabride_report.json"));return;
@@ -58,8 +74,8 @@
                         else if(V<20.)C.throttle=.85;
                         else if(V>21.)C.brake=.2;
                     }
-                    D.LastThrottle=float(C.throttle);D.LastBrake=float(C.brake);
-                    D.Run->advance(1./60.,C);
+                    D.Run->advance(1./60.,Northbound?ot::sim::Command{}:C);
+                    D.LastThrottle=float(D.Run->controls().throttle);D.LastBrake=float(D.Run->controls().brake);
                     if(Sim.currentSnapshot().activeDoorCut)D.DoorCutObserved=true;
                 }
                 const auto& S=Sim.currentSnapshot();

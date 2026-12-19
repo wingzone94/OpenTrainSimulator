@@ -49,6 +49,14 @@ inline constexpr Arc Peninsula[]={
     {10040,10255,8},{10630,10965,-18},{10980,11240,12},
     {11840,12200,36}
 };
+// Compressed, hand-authored sequence. The left hand platform at Kita-Kamakura
+// lies between the short tunnel and the service sidings west of Ofuna.
+inline constexpr Arc Kamakura[]={
+    {12235,12980,60},{13010,13488,-44},{13510,13710,6},{13740,14175,-18},
+    {14250,14800,31},{14860,15470,38},{15510,15640,5},{15655,16028,-36},
+    {16042,16375,31},{16480,16880,-43},{17470,17820,-26},{17995,18334,30},
+    {18590,19095,57},{19110,19615,-44},{19640,19960,19}
+};
 enum class Lining { Concrete,Brick,Mountain };
 struct Tunnel {double a,b;Lining lining;const char* name;};
 inline constexpr Tunnel Tunnels[]={
@@ -61,11 +69,17 @@ inline constexpr Tunnel Tunnels[]={
     {6990,7085,Lining::Brick,"taura"},
     {8025,8675,Lining::Mountain,"numama"}
 };
+inline constexpr Tunnel NorthTunnels[]={
+    {13625,14000,Lining::Mountain,"south_kamakura"},
+    {16400,16625,Lining::Mountain,"north_kamakura"}
+};
 inline const Tunnel* bore(double m) {
     for(const auto& t:Tunnels) if(m>=t.a && m<t.b)return &t;
+    for(const auto& t:NorthTunnels) if(m>=t.a && m<t.b)return &t;
     return nullptr;
 }
 inline bool nearBore(double m,double radius) {
+    for(const auto& t:NorthTunnels) if(m>=t.a-radius && m<t.b+radius)return true;
     for(const auto& t:Tunnels) if(m>=t.a-radius && m<t.b+radius)return true;
     return false;
 }
@@ -92,24 +106,42 @@ inline double road2(double m) {
     if(m<8025.)return mix(m,7850,8025,4.,8.5);
     if(m<8675.)return 8.5;
     if(m<8890.)return mix(m,8675,8890,8.5,4.);
+    if(m<13440.)return 4.;
+    if(m<13625.)return mix(m,13440,13625,4.,8.5);
+    if(m<14000.)return 8.5;
+    if(m<14200.)return mix(m,14000,14200,8.5,4.);
+    if(m<15000.)return 4.;
+    if(m<15200.)return mix(m,15000,15200,4.,9.72);
+    if(m<15570.)return 9.72;
+    if(m<15765.)return mix(m,15570,15765,9.72,4.);
+    if(m<16205.)return 4.;
+    if(m<16400.)return mix(m,16205,16400,4.,8.5);
+    if(m<16625.)return 8.5;
+    if(m<16880.)return mix(m,16625,16880,8.5,4.);
+    if(m<18600.)return 4.;
+    if(m<19175.)return mix(m,18600,19175,4.,12.36);
+    if(m<19558.)return 12.36;
+    if(m<19906.)return mix(m,19558,19906,12.36,4.);
     return 4.;
 }
 inline bool rightPlatform(double m) {
-    return (m>=2537.5 && m<=3162.5) || (m>=5200. && m<=5530.) || (m>=6775. && m<=7040.);
+    return (m>=2537.5 && m<=3162.5) || (m>=5200. && m<=5530.) || (m>=6775. && m<=7040.) ||
+        (m>=15200 && m<=15570) || (m>=19175 && m<=19558);
 }
 inline bool platform(double m) {
     return (m>=-305 && m<=55) || (m>=2700 && m<=3020) || (m>=5200 && m<=5520) ||
-        (m>=6790 && m<=6990) || (m>=9700 && m<=10020) || (m>=11700 && m<=12020);
+        (m>=6790 && m<=6990) || (m>=9700 && m<=10020) || (m>=11700 && m<=12020) ||
+        (m>=15200 && m<=15520) || (m>=16910 && m<=17230) || (m>=19200 && m<=19520);
 }
 inline bool doubleBore(const Tunnel& t) {return t.a>=5500;}
-inline constexpr double Crossings[]={910,1555,5920,6280,7170,7965,9375,10055,10825,11565};
-inline constexpr double Overpasses[]={935,8750,11615};
+inline constexpr double Crossings[]={910,1555,5920,6280,7170,7965,9375,10055,10825,11565,12630,13272,14425,15538,15888,16201,16737,17254,17770,18116};
+inline constexpr double Overpasses[]={935,8750,11615,18455};
 inline bool crossing(double m,double width=8) {
     for(auto d:Crossings) if(std::abs(m-d)<width) return true;
     return false;
 }
 inline bool platformRightOfTravel(const std::string& id) {
-    return id=="kinugasa" || id=="yokosuka" || id=="taura";
+    return id=="kinugasa" || id=="yokosuka" || id=="taura" || id=="kamakura" || id=="ofuna";
 }
 
 
@@ -118,13 +150,14 @@ class Alignment {
     // so bogie and camera motion do not step when a table entry changes.
     static constexpr double first=-500., step=2.5;
     std::vector<Pose> table;
+    bool north=false;
     static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
 public:
     bool active() const {return !table.empty();}
-    bool coastal(double m) const {return active() && m<12500.;}
+    bool coastal(double m) const {return active() && m<(north?20000.:12500.);}
     bool enclosed(double m) const {return coastal(m) && bore(m);}
     void reset(const data::ResolvedPath& path,bool gallery=false) {
-        table.clear();
+        table.clear();north=false;
         if (gallery || path.edgeIds.size()<5 || path.cumulativeM.size()<6 ||
             path.vertexNodeIds.size()<6)return;
         const char* nodes[]={"kurihama","kinugasa","yokosuka","taura","higashi_zushi","zushi"};
@@ -133,11 +166,20 @@ public:
             if(path.vertexNodeIds[i]!=nodes[i] || std::abs(path.cumulativeM[i]-marks[i])>.01)return;
         XY p{};
         double previous=0;
-        table.reserve(5201);
-        for(int i=0;i<=5200;++i) {
+        north=path.vertexNodeIds.size()>=9 && path.cumulativeM.size()>=9 &&
+            path.vertexNodeIds[6]=="kamakura" && path.vertexNodeIds[7]=="kita_kamakura" &&
+            path.vertexNodeIds[8]=="ofuna" && std::abs(path.cumulativeM[6]-15500.)<.01 &&
+            std::abs(path.cumulativeM[7]-17210.)<.01 && std::abs(path.cumulativeM[8]-19500.)<.01;
+        const int count=north?8200:5200;
+        table.reserve(count+1);
+        for(int i=0;i<=count;++i) {
             const double m=first+step*i;
             double degrees=0;
             for(const auto& a:Peninsula) {
+                if (m<a.begin)break;
+                degrees+=a.change*ramp((m-a.begin)/(a.end-a.begin));
+            }
+            if (north && m>=12235.)for (const auto& a:Kamakura) {
                 if (m<a.begin)break;
                 degrees+=a.change*ramp((m-a.begin)/(a.end-a.begin));
             }
