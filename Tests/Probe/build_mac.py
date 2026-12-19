@@ -14,6 +14,8 @@ def main():
     cli.add_argument('--ue-root', type=Path, default=Path('/Users/Shared/Epic Games/UE_4.27'))
     cli.add_argument('--out-dir', type=Path, required=True)
     cli.add_argument('--game', action='store_true')
+    cli.add_argument('--background',action='store_true',
+                     help='Constrain only UBT and its compilers to the macOS background QoS class.')
     cli.add_argument('--config', choices=['Development', 'Shipping'], default='Development')
     cli.add_argument('--bve', choices=['ON', 'OFF'], default='ON')
     args = cli.parse_args()
@@ -44,6 +46,8 @@ def main():
         cmd.append('-CompilerArguments=-fdelayed-template-parsing -Wno-error=deprecated-builtins '
                    '-Wno-error=deprecated-literal-operator -Wno-error=bitwise-instead-of-logical '
                    '-Wno-error=single-bit-bitfield-constant-conversion')
+    if args.background:
+        cmd=['/usr/sbin/taskpolicy','-b','-c','background',*cmd]
     args.out_dir.mkdir(parents=True, exist_ok=False)
     (args.out_dir / 'build.json').write_text(json.dumps(
         dict(version=version, clang=clang, target=target, config=args.config, bve=args.bve, args=cmd), indent=2))
