@@ -12,6 +12,7 @@
 #include "Drive/RouteGuide.h"
 #include "Drive/StationNames.h"
 #include "Drive/AreaDiagram.h"
+#include "Drive/CabNavigation.h"
 #include "Drive/Transfers.h"
 #include "Drive/DepartureBoard.h"
 #include "Drive/Headboard.h"
@@ -249,6 +250,7 @@ struct FOTDrive {
     FOTGraphicsSettings DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
     ot::game::HudPreference HudPref;
     ot::game::RouteGuide Guide;
+    bool ShowNavigation=true;
     ot::game::DepartureBoard Home;
     bool DeparturesLoaded=false;
     FKey ScriptKey;

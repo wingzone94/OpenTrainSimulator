@@ -128,6 +128,11 @@
         const bool Arrived=!Hud.nextStationName;
         const auto& Station=Arrived?(EndName==Sim.nodeNames().end()?End:EndName->second):*Hud.nextStationName;
         const FString Line=D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Station,End)));
+        const bool Navigator=D.ShowNavigation && !D.PauseOpen && !D.SettingsOpen && !D.ShowHelp &&
+            D.TimetablePage<0 && D.Gallery<0 && !S.joinPrompt && !Service.calls.empty() && S.callIndex<Service.calls.size();
+        if(Navigator) {
+#include "CabNavigationView.inl"
+        } else {
         Box(22,19,322,79,13,Pane);
         Box(36,28,49,19,5,Teal);
         Center(Arrived?TEXT("終着"):TEXT("停車"),60,37,Ink,1.01f);
@@ -138,6 +143,7 @@
         if (!Arrived) FitName(Destination+TEXT(" 行"),177,37,1.00f,79.f);
         Rect(37,90,292,2,Muted*.33f);
         Rect(37,90,float(Hud.legRatio)*292,2,Teal);
+        }
         if (const auto* Point=D.Guide.next(S.displayPathM)) {
             if (Point->kind!=ot::game::GuideKind::Stop && Hud.remainingM && Point->atM<S.displayPathM+*Hud.remainingM-.5) {
                 const bool Parallel=Point->kind==ot::game::GuideKind::Parallel;
@@ -185,7 +191,7 @@
         };
         ShowAxis(36,TEXT("マスコン"),TEXT("P"),TEXT("N"),Readout.power,HandleModel::PowerSteps,Teal);
         ShowAxis(197,TEXT("ブレーキ"),TEXT("B"),TEXT("緩解"),Readout.brake,HandleModel::BrakeSteps,Gold);
-        if (D.Run->automatic() || D.Run->replaying()) {
+        if (!Navigator && (D.Run->automatic() || D.Run->replaying())) {
             Box(22,TopHandle-37,112,30,9,FLinearColor(.006f,.12f,.14f,.95f));
             Center(D.Run->replaying()?TEXT("リプレイ"):TEXT("自動運転"),78,TopHandle-22,Teal,1.22f);
         }
@@ -344,7 +350,7 @@
                 D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
                               TEXT("U   消音する     A   ATC     Space   警笛"),
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
-                TEXT("P   ポーズ    P → M   広域路線図     O   設定     F2   HUD"),
+                TEXT("P   ポーズ    P → M   広域路線図    N   ナビ    O   設定    F2   HUD"),
 #if PLATFORM_MAC
                 TEXT("T / Y   時間帯・天候     F3   計測     Touch Bar / F4   画質"),
 #else

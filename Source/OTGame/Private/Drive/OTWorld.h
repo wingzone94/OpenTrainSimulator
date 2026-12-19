@@ -48,6 +48,7 @@ public:
     void ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather);
     void ApplyQuality(const FOTGraphicsSettings& Settings);
     bool UsesBakedShadows() const;
+    const ot::rail::Alignment& DisplayAlignment() const { return Line; }
     bool DynamicShadows() const { return ActiveQuality.Shadows; }
     void ApplyDiagnostic(int Shadows,float InstanceScale,float MeshScale,bool NoBloom);
     void Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,

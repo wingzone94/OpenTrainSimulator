@@ -79,13 +79,18 @@ public:
             path.edgeIds.size()+1!=path.cumulativeM.size()) return;
         for (size_t i=0;i<path.edgeIds.size();++i) {
             const auto& id=path.edgeIds[i];
-            const auto* leg=rapidLeg(id);
-            const std::string_view edge=leg?std::string_view(leg->source):std::string_view(id);
+            std::string_view source(id);
+            const bool reverse=source.substr(0,5)=="down_";
+            if(reverse)source.remove_prefix(5);
+            const auto* leg=rapidLeg(source);
+            const std::string_view edge=leg?std::string_view(leg->source):source;
+            const size_t first=points.size();
             for (const auto& p:kAnchors) {
                 const int local=p.metre-(leg?leg->offset:0);
                 if(edge==p.edge && local>0 && path.cumulativeM[i]+local<path.cumulativeM[i+1])
-                    points.push_back({path.cumulativeM[i]+local,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
+                    points.push_back({reverse?path.cumulativeM[i+1]-local:path.cumulativeM[i]+local,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
             }
+            if(reverse)std::reverse(points.begin()+first,points.end());
             auto name=names.find(path.vertexNodeIds[i+1]);
             if (name==names.end()) continue;
             const bool stop=std::any_of(service.calls.begin(),service.calls.end(),[&](const auto& c){return size_t(c.vertex)==i+1;});

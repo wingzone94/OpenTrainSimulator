@@ -100,6 +100,7 @@
         else FPlatformMisc::RequestExit(false);
         return;
     }
+    if (D.Gallery<0 && Press(EKeys::N))D.ShowNavigation=!D.ShowNavigation;
     if (Press(EKeys::T)) {
         D.TimeOfDay=static_cast<EOTTimeOfDay>((int(D.TimeOfDay)+1)%4);
         D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);

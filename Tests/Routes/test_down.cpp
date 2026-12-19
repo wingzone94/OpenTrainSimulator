@@ -1,6 +1,8 @@
 #include "DepartureBoard.h"
 #include "PassingServices.h"
 #include "TrafficPose.h"
+#include "CabNavigation.h"
+#include "RouteGuide.h"
 #include "AreaNetwork.h"
 #include "StationTravel.h"
 #include "Data/OTDigest.h"
@@ -55,6 +57,19 @@ int main(int argc,char** argv) {
         const auto& ref=before.resolvedPaths.back();
         require(geo.edgeIds==ref.edgeIds && geo.vertexNodeIds==ref.vertexNodeIds &&
                 geo.cumulativeM==ref.cumulativeM && geo.totalLengthM==60000,"shared scenery");
+        require(nav::supported(path),"geographic route");
+        game::RouteGuide guide;
+        guide.build(path,sim.service(),sim.nodeNames());
+        require(std::is_sorted(guide.points.begin(),guide.points.end(),
+            [](const auto& a,const auto& b){return a.atM<b.atM;}),"guide order");
+        const auto nishi=std::find_if(guide.points.begin(),guide.points.end(),
+            [](const auto& p){return p.name=="西船橋";});
+        require(nishi!=guide.points.end() && nishi->kind==game::GuideKind::Parallel,
+                "Nishi-Funabashi guide appears in both directions");
+        nav::Point a{-15.,60.},b{214.,60.};
+        require(nav::clip(a,b) && closeEnough(a.x,4.) && closeEnough(b.x,158.),"horizontal clipping");
+        a={-5.,0.};b={-5.,119.};
+        require(!nav::clip(a,b),"off-map line");
         game::area::Projection map(sim.service().calls);
         require(map.supports() && map.call(game::area::local[9])<0,"only permitted stops");
         for(int j=0;j<28;++j) {
@@ -62,6 +77,21 @@ int main(int argc,char** argv) {
             const double p=path.cumulativeM[j],m=line.location(p);
             require(map.throughCall(k+1)==j && geo.vertexNodeIds[k]==path.vertexNodeIds[j],"direction");
             require(closeEnough(m,geo.cumulativeM[k]-(down?245.:0.)),"platform offset");
+            const double goal=path.cumulativeM[std::min(27,j+1)];
+            nav::View view(line,p,path.totalLengthM,goal,true,p);
+            require(view.geographic && closeEnough(view.reference(p),geo.cumulativeM[k]),"same stop on both maps");
+            require((view.marker(p)-nav::Point{81.,84.}).length()<.0001 && closeEnough(view.scale,2.2),
+                    "train position and station scale");
+            int beforeCount=0,afterCount=0;
+            view.lines([&](nav::Point x,nav::Point y,nav::Stroke layer){
+                require(nav::inside(x,3.99) && nav::inside(y,3.99),"navigation viewport");
+                beforeCount+=layer==nav::Stroke::Passed;
+                afterCount+=layer==nav::Stroke::Ahead;
+            });
+            require((beforeCount>0)==(j>0) && (afterCount>0)==(j<27),"terminal and clipping");
+            if(j<27)require(view.marker(p+25).y<84.,"forward at top");
+            nav::View fallback(line,p,path.totalLengthM,goal,false,p);
+            require(!fallback.geographic && nav::inside(fallback.marker(p)),"non-route alignment fallback");
             const auto cab=line.cab(p);
             const auto axis=cab.axis.unrotate(line.at(m).axis);
             require(axis.x*(down?-1.:1.)>.958,"cab orientation");

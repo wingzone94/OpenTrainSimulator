@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>運転ナビ ｜ OpenTrain Simulator</title>
+<style>
+:root{color-scheme:dark;--ink:#071420;--panel:#0b2031;--rule:#274355;--text:#f3f8f7;--soft:#aec3d1;--green:#65ebd6;--stop:#ffc968}
+*{box-sizing:border-box}body{margin:0;color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;background:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:1150px;margin:auto;padding:28px 4%}header,footer,.rail,.sub,.tabs,.labels{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--rule);padding:0 0 17px;color:var(--soft);font-size:13px}h1,h2,p{margin:0}
+b.brand{font-size:16px;color:var(--text);letter-spacing:-.04em}b.brand:before{content:"";display:inline-block;width:6px;margin-right:16px;border-radius:2px;background:#4b94f8;box-shadow:9px 0 var(--stop);height:1.14em;vertical-align:-3px}
+button,select{appearance:none;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--text);border:1px solid #325268;border-radius:8px;background:#142d40;padding:10px 16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--stop);outline-offset:3px}button:hover,select:hover{border-color:var(--green)}button:disabled{opacity:.42;cursor:default}.sub{margin:24px 0 17px}.sub h1{font-size:clamp(24px,3.2vw,32px)}
+#invert{color:var(--green);background:transparent;border-color:var(--rule)}#mapbox{display:grid;grid-template-columns:minmax(340px,1.33fr) minmax(260px,1fr);border-radius:16px;border:1px solid var(--rule);overflow:hidden;background:var(--panel)}
+#scope{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;background:#102d41}
+svg{display:block;width:100%;height:auto;max-height:430px}#dim{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#122a3a;color:var(--soft);gap:14px}#dim[hidden]{display:none}.light{font-size:13px;color:var(--soft)}#switch{background:#071725e6;border:1px solid #316071;position:absolute;top:13px;left:13px;padding:5px 11px;font-size:12px}
+#direction{position:absolute;right:13px;top:14px;font-size:13px;color:var(--soft);background:#112d40da;padding:3px 8px;border-radius:4px}
+.info{display:flex;flex-direction:column;justify-content:center;padding:25px 9%;min-width:0}
+.cap{font-size:14px;font-weight:600;color:var(--green);letter-spacing:.1em}.station{font-size:clamp(30px,4.2vw,48px);letter-spacing:.02em;line-height:1.3;margin:8px 0 12px;overflow-wrap:anywhere}
+.meter{font-size:clamp(26px,4vw,43px);line-height:1.25;font-weight:700;letter-spacing:-.03em}
+small,#unit{color:var(--soft);font-size:14px}.bar{height:4px;background:#2d5063;border-radius:2px;margin:22px 0 10px}.bar span{display:block;height:100%;background:var(--green);border-radius:3px}
+.labels{font-size:14px;color:var(--soft)}#origin{color:white}.legend{display:flex;gap:17px;flex-wrap:wrap;border-top:1px solid var(--rule);margin-top:20px;padding-top:16px;color:var(--soft);font-size:13px}.legend i{display:inline-block;width:16px;height:4px;vertical-align:3px;background:var(--green);border-radius:5px;margin-right:6px}
+.legend .gold{height:11px;width:11px;border:3px solid var(--stop);background:none;border-radius:100%;vertical-align:0}.legend .gray{background:#658095;height:2px}
+.controls{margin:25px 0 20px}.rail{flex-wrap:nowrap}.right{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.tabs{gap:6px;flex-wrap:nowrap;min-width:0}.tabs select{max-width:13em;min-width:6em;background:#132c3e;padding-right:29px}.choose{display:inline-flex;position:relative}.choose:after{position:absolute;content:"⌄";right:12px;top:6px;pointer-events:none}
+#play{color:#073633;background:var(--green);border:1px solid var(--green);min-width:104px}
+.track{margin-top:20px}input{width:100%;height:20px;accent-color:var(--green);cursor:ew-resize;margin:8px 0}
+#scale{color:var(--soft);font-size:13px;margin:3px 0}.help{border-top:1px solid var(--rule);margin-top:26px;padding:16px 0 20px;color:var(--soft);font-size:14px}.help b{color:white}footer{border-top:1px solid var(--rule);padding:17px 0;color:#99b4c3;font-size:12px}a{color:#99d6e1}
+@media(max-width:750px){main{padding:18px}.rail{flex-wrap:wrap}#mapbox{grid-template-columns:1fr}svg{width:100%;max-height:330px}.info{display:grid;grid-template-columns:1fr auto;gap:3px;padding:17px 20px;align-items:center}.cap,.bar,.labels,.legend{grid-column:1/-1}.bar{margin:7px 0 5px}.station{font-size:27px;margin:5px 0 9px}.meter{font-size:26px}.legend{margin-top:10px;padding-top:12px}.right,.tabs{flex:1 1 100%;justify-content:space-between}.tabs select{max-width:42vw}.tabs button{padding:10px}.sub{margin:13px 0}.sub h1{font-size:22px}button,select{padding:9px 12px}}
+</style></head>
+<body><main>
+<header><b class="brand">OpenTrain Simulator</b><span>運転ナビ　／　操作見本</span></header>
+<section class="sub"><h1 id="title">久里浜 → 千葉</h1><button id="invert">上下を切り替え</button></section>
+<section id="mapbox">
+<div id="scope">
+<svg viewBox="0 0 162 120" role="img" aria-label="進行方向を上にした路線の拡大図" id="map">
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path id="river" stroke="#204e71" stroke-width="13"/>
+<path id="other" stroke="#45637a" stroke-width=".99"/>
+<path id="beyond" stroke="#a7c3d5" stroke-width="2"/>
+<path id="passed" stroke="#688fa1" stroke-width="3.1"/>
+<path id="ahead" stroke="#61ebd2" stroke-width="4.3"/>
+<circle id="prevPin" r="3.7" stroke="#a8c1ce" stroke-width="1.9" fill="#102d41"/>
+<circle id="nextPin" r="5" stroke="#ffca65" stroke-width="2.3" fill="#102d41"/>
+<path d="M74 90 L81 76 L88 90 L81 86 Z" stroke="#081724" stroke-width="6.5"/>
+<path d="M74 90 L81 76 L88 90 L81 86 Z" stroke="white" stroke-width="3.2" fill="#10344d"/>
+</g></svg>
+<span id="direction">進行方向 ↑</span>
+<div id="dim" hidden><b>ナビを非表示にしています</b><span>N キーで表示</span></div>
+<button id="switch" aria-pressed="true">N　ナビを隠す</button>
+</div>
+<div class="info">
+<p id="status" class="cap">次の停車駅</p>
+<h2 id="name" class="station" aria-live="polite">西大井</h2>
+<p><span id="remaining" class="meter"></span> <span id="unit">m</span></p>
+<div class="bar"><span id="done"></span></div>
+<div class="labels"><b id="origin"></b><span id="until"></span></div>
+<div class="legend"><span><i></i>走行経路</span><span><i class="gold"></i>次の駅</span><span><i class="gray"></i>周辺線路</span></div>
+</div>
+</section>
+<section class="controls">
+<div class="rail">
+<div class="tabs"><button id="back">前の駅</button>
+<label class="choose"><select aria-label="出発する駅へ移動" id="stations"></select></label>
+<button id="forward">次の駅</button></div>
+<div class="right"><button id="riverJump">多摩川へ</button><label class="choose"><select id="rate" aria-label="見本の再生速度"><option value="1">等速</option><option value="10">10倍速</option><option value="30" selected>30倍速</option><option value="90">90倍速</option></select></label><button id="play">▶　再生</button></div>
+</div>
+<div class="track"><div class="labels"><span id="start"></span><span id="scale"></span><span id="end"></span></div>
+<input id="scrub" type="range" value="30687" min="0" max="60000" step="1" aria-label="走行位置を移動"></div>
+</section>
+<div class="help"><b>駅が近づくと地図が拡大します。</b>　白い印が自分の列車です。緑の線をたどると、次の駅が黄色の輪で現れます。N で表示を切り替え、スペースで再生・停止できます。<br>
+この見本はゲーム内の距離と試作ダイヤの駅間時間を使います。停車時間は省き、駅間を一定の速さで進みます。実際の運転やセーブデータには影響しません。</div>
+<footer><span>個人利用限定　／　地形・線形と川の幅は表示用に簡略化しています。</span><span><a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html">国土交通省 国土数値情報（鉄道データ）2025年</a>を加工　<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></footer>
+</main><script>
+'use strict'
+const tables=__NAV_DATA__;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+function geographic(m){
+    const cm=clamp(m*100,0,6000000),route=tables.Route
+    let lo=1,hi=route.length-1
+    while(lo<hi){const mid=(lo+hi)>>1;if(route[mid][0]<cm)lo=mid+1;else hi=mid}
+    const a=route[lo-1],b=route[lo],t=(cm-a[0])/(b[0]-a[0])
+    return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
+}
+function state(at,down){
+    const m=clamp(at,0,60000),calls=tables.calls[+down],ref=down?60000-m:m
+    let i=0
+    while(i+1<calls.length && m>=calls[i+1][1])++i
+    const prev=calls[i],next=calls[Math.min(i+1,calls.length-1)]
+    const a=prev[1],b=next[1],terminal=i===calls.length-1
+    const t=clamp((Math.min(b-m,m-a)-40)/540,0,1),scale=2.2+6.1*t*t*(3-2*t)
+    const pos=u=>geographic(down?60000-u:u),focus=pos(m)
+    const before=pos(m-33),after=pos(m+33)
+    const angle=Math.atan2(after[0]-before[0],after[1]-before[1]),dx=Math.sin(angle),dy=Math.cos(angle)
+    function screen([x,y]){
+        const u=(x-focus[0])/scale,v=(y-focus[1])/scale
+        return [81+u*dy-v*dx,84-u*dx-v*dy]
+    }
+    const marker=u=>screen(pos(u)),inside=([x,y],p)=>x>=p&&x<=162-p&&y>=p&&y<=120-p
+    const strokes={river:'',other:'',ahead:'',passed:'',beyond:''}
+    function segment(p,q,k,pad=4){
+        const u=q[0]-p[0],v=q[1]-p[1]
+        let lo=0,hi=1
+        for(const [d,s] of [[-u,p[0]-pad],[u,162-pad-p[0]],[-v,p[1]-pad],[v,120-pad-p[1]]]){
+            if(Math.abs(d)<1e-8){if(s<0)return;continue}
+            if(d>0)hi=Math.min(hi,s/d);else lo=Math.max(lo,s/d)
+            if(lo>hi)return
+        }
+        if((hi-lo)*Math.hypot(u,v)<=.2)return
+        const coord=f=>(p[0]+f*u).toFixed(2)+' '+(p[1]+f*v).toFixed(2)
+        strokes[k]+='M'+coord(lo)+'L'+coord(hi)
+    }
+    const bridge=30725
+    if(Math.abs(ref-bridge)<1300){
+        const c=geographic(bridge),z=geographic(bridge-40),w=geographic(bridge+40)
+        const th=Math.atan2(w[1]-z[1],w[0]-z[0]),end=s=>screen([c[0]-s*1350*Math.sin(th),c[1]+s*1350*Math.cos(th)])
+        segment(end(-1),end(1),'river',8)
+    }
+    const bucket=clamp(Math.floor(ref/500),0,119)
+    for(let j=tables.Starts[bucket];j<tables.Starts[bucket+1];++j){
+        const [x,y,X,Y]=tables.Context[tables.Edges[j]]
+        segment(screen([x,y]),screen([X,Y]),'other')
+    }
+    for(const sign of [-1,1]){
+        let p=[81,84],cur=m
+        for(let n=0;n<25;n++){
+            let dest=clamp(cur+sign*scale*6,0,60000)
+            if(cur<b&&b<dest)dest=b
+            if(dest===cur)break
+            const q=marker(dest)
+            segment(p,q,sign<0?'passed':cur<b?'ahead':'beyond')
+            if(!inside(q,0))break
+            p=q;cur=dest
+        }
+    }
+    const pin=at=>{const p=marker(at);return inside(p,9)&&Math.hypot(p[0]-81,p[1]-84)>=13?p:null}
+    return {m,ref,i,prev,next,terminal,scale,focus,angle,remaining:b-m,ratio:b>a?(m-a)/(b-a):1,strokes,prevPin:pin(a),nextPin:terminal?null:pin(b)}
+}
+
+const el=id=>document.getElementById(id)
+let distance=30687,reverse=false,active=false,last=0,ticket=0
+const names=()=>tables.calls[+reverse]
+const output=(id,text)=>{if(el(id).textContent!==String(text))el(id).textContent=text}
+function setup(){
+    const first=names()[0][0],final=names().at(-1)[0]
+    output('title',first+' → '+final);output('start',first);output('end',final)
+    el('stations').replaceChildren(...names().map(([n,m])=>new Option(n,m)))
+}
+function update(){
+    const s=state(distance,reverse)
+    for(const [name,d] of Object.entries(s.strokes))el(name).setAttribute('d',d)
+    for(const id of ['prevPin','nextPin']){
+        const q=s[id];el(id).setAttribute('visibility',q?'visible':'hidden')
+        if(q){el(id).setAttribute('cx',q[0]);el(id).setAttribute('cy',q[1])}
+    }
+    output('status',s.terminal?'終着駅':'次の停車駅');output('name',s.next[0])
+    output('remaining',s.terminal?'到着':Math.round(s.remaining).toLocaleString('ja-JP'));output('unit',s.terminal?'':'m')
+    output('origin',s.terminal?'運転終了':s.prev[0]+' 発');output('until',s.terminal?'':Math.round(s.ratio*100)+' %')
+    el('done').style.width=(100*s.ratio)+'%'
+    el('scrub').value=Math.round(distance)
+    el('scrub').setAttribute('aria-valuetext',s.next[0]+'まで '+Math.round(s.remaining)+' m')
+    el('stations').selectedIndex=s.i
+    el('back').disabled=distance<=0;el('forward').disabled=s.terminal
+    output('scale','起点から '+(s.m/1000).toFixed(2)+' km')
+    el('map').setAttribute('aria-label','現在地 '+(s.m/1000).toFixed(2)+' km　'+s.next[0]+(s.terminal?' に到着':' 方面'))
+}
+function stop(){
+    active=false;cancelAnimationFrame(ticket);last=0
+    output('play',distance>=60000?'最初から':'▶　再生')
+}
+function move(to){distance=clamp(to,0,60000);stop();update()}
+function advance(t){
+    if(!active)return
+    if(!last)last=t
+    if(t-last>=40){
+        const rows=names()
+        let i=el('stations').selectedIndex,dt=Math.min(t-last,250)*Number(el('rate').value)/1000
+        last=t
+        while(dt>0&&i<rows.length-1){
+            const a=rows[i],b=rows[i+1],speed=(b[1]-a[1])/Math.max(1,b[2]-a[3])
+            const until=(b[1]-distance)/speed
+            if(dt>=until){distance=b[1];dt-=until;++i}
+            else{distance+=speed*dt;dt=0}
+        }
+        update()
+        if(distance>=60000){stop();return}
+    }
+    ticket=requestAnimationFrame(advance)
+}
+function toggle(){
+    if(active){stop();return}
+    if(distance>=60000)move(0)
+    active=true;output('play','Ⅱ　停止');ticket=requestAnimationFrame(advance)
+}
+function visible(){
+    const next=el('dim').hidden
+    el('dim').hidden=!next;el('switch').setAttribute('aria-pressed',!next)
+    output('switch',next?'N　ナビを表示':'N　ナビを隠す')
+}
+el('play').onclick=toggle;el('switch').onclick=visible
+el('back').onclick=()=>{const i=el('stations').selectedIndex;move(names()[Math.max(0,i-(distance-names()[i][1]<1?1:0))][1])}
+el('forward').onclick=()=>move(names()[Math.min(names().length-1,el('stations').selectedIndex+1)][1])
+el('scrub').oninput=e=>move(+e.target.value)
+el('stations').onchange=e=>move(+e.target.value)
+el('riverJump').onclick=()=>move(reverse?60000-30763:30687)
+el('invert').onclick=()=>{reverse=!reverse;setup();move(60000-distance)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+document.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.tagName==='SELECT')return
+    if(e.key.toLowerCase()==='n')visible()
+    if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+})
+setup();update()
+</script></body></html>
