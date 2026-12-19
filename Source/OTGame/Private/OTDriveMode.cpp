@@ -875,6 +875,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+#include "Drive/CheckLandmarks.inl"
 #include "Drive/CheckTokyo.inl"
 #include "Drive/CheckControls.inl"
 #include "Drive/CheckFront.inl"
