@@ -22,6 +22,32 @@
             DrawRect(C,X0+Cut,Y0+V-1-i,L-2*Cut,1);
         }
     };
+    auto NumberIcon=[&](const std::string& Name,float X,float Y,float Size) {
+        if (D.Index<0 || D.Gallery>=0)return false;
+        const int Slot=ot::game::stationIcon(Name);
+        if (Slot<0)return false;
+        if (!Mode->StationNumbers) {
+            // Independent typeset alternative for builds without the local art.
+            const FString Code=UTF8_TO_TCHAR(ot::game::kStationNumbers[Slot].code.data());
+            const auto Rim=Slot<37?FLinearColor(.04f,.28f,.7f):Slot<44?Blue:Gold;
+            Box(X,Y,Size,Size,4,Rim);
+            Box(X+2,Y+2,Size-4,Size-4,2,Paper);
+            Center(Code.Left(2),X+Size*.5f,Y+Size*.30f,Ink,.027f*Size);
+            Center(Code.Right(2),X+Size*.5f,Y+Size*.685f,Ink,.034f*Size);
+            return true;
+        }
+        const auto Part=ot::game::iconRect(Slot);
+        DrawTexture(Mode->StationNumbers,X*Scale,Y*Scale,Size*Scale,Size*Scale,
+                    Part.u/1024.f,Part.v/1024.f,Part.w/1024.f,Part.h/1024.f,
+                    FLinearColor::White,BLEND_Translucent);
+        return true;
+    };
+    auto FitName=[&](const FString& Name,float X,float Y,float Size,float MaxWidth) {
+        float A=0,B=0;
+        GetTextSize(Name,A,B,nullptr,Size);
+        if (A>MaxWidth)Size*=MaxWidth/A;
+        Center(Name,X+FMath::Min(A,MaxWidth)*.5f,Y,Paper,Size);
+    };
     if (!D.Run) {Box(20,20,420,56,12,Pane); Label(D.Status,40,36,Gold); return;}
     const auto& Sim=D.Run->state();
     const auto& S=Sim.currentSnapshot();
@@ -99,23 +125,33 @@
         Rect(X+219,Y+14,1,44,Muted*.44f);
         Center(TEXT("到着予定"),X+278,Y+19,Teal,1.02f);
         Center(Arrival,X+278,Y+45,Paper,1.5f);
-        Box(22,19,266,72,14,Pane);
-        Box(38,32,40,20,6,Teal);
-        Center(TEXT("停車"),58,42,Ink,1.05f);
-        Label(Hud.nextStationName?U(*Hud.nextStationName):TEXT("終着"),88,25,Paper,1.66f);
-        if (Hud.remainingM) Center(FString::Printf(TEXT("%.0f m"),*Hud.remainingM),237,43,Paper,1.18f);
+        // Left guide stays independent of the two speed cluster positions.
+        // Guide points can never select a transfer, brake target or arrival time.
         const int Now=ot::game::scheduledSeconds(Service.calls.front().depS+int64(S.tick/60),Service.calls.front().depS,int(D.TimeOfDay));
-        Label(Destination+TEXT(" 行"),39,59,Muted,1.07f);
-        Label(Clock(Now),202,59,Muted,1.06f);
-        Rect(37,84,236,2,Muted*.33f); Rect(37,84,float(Hud.legRatio)*236,2,Teal);
+        const bool Arrived=!Hud.nextStationName;
+        const auto& Station=Arrived?(EndName==Sim.nodeNames().end()?End:EndName->second):*Hud.nextStationName;
+        const FString Line=D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Station,End)));
+        Box(22,19,322,79,13,Pane);
+        Box(36,28,49,19,5,Teal);
+        Center(Arrived?TEXT("終着"):TEXT("停車"),60,37,Ink,1.01f);
+        Label(Line,94,28,Teal,1.06f);
+        Label(Clock(Now),263,28,Muted,1.10f);
+        const bool HasCode=NumberIcon(Station,36,52,32);
+        FitName(U(Station),HasCode?77.f:36.f,68,1.79f,HasCode?153.f:192.f);
+        if (Hud.remainingM)Center(FString::Printf(TEXT("%.0f m"),*Hud.remainingM),288,68,Paper,1.39f);
+        if (!Arrived) FitName(Destination+TEXT(" 行"),177,37,1.00f,79.f);
+        Rect(37,90,292,2,Muted*.33f);
+        Rect(37,90,float(Hud.legRatio)*292,2,Teal);
         if (const auto* Point=D.Guide.next(S.displayPathM)) {
             if (Point->kind!=ot::game::GuideKind::Stop && Hud.remainingM && Point->atM<S.displayPathM+*Hud.remainingM-.5) {
                 const bool Parallel=Point->kind==ot::game::GuideKind::Parallel;
-                Box(22,98,266,47,10,Pane);
-                Label(Parallel?TEXT("通過案内"):TEXT("通過"),36,103,Parallel?Blue:Gold,1.04f);
-                Label(U(Point->name),102,108,Paper,1.42f);
-                Label(FString::Printf(TEXT("%.0f m"),Point->atM-S.displayPathM),214,111,Muted,1.06f);
-                Label(Parallel?U(Point->line):Point->line.empty()?FString(TEXT("停車なし")):U(Point->line),36,123,Muted,.84f);
+                const FString PassLine=D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Point->name,End)));
+                Box(22,105,322,51,11,Pane);
+                Label(Parallel?TEXT("通過案内"):TEXT("通過"),36,110,Parallel?Blue:Gold,1.04f);
+                Label(PassLine,36,130,Muted,.96f);
+                const bool HasMarker=NumberIcon(Point->name,117,116,28);
+                FitName(U(Point->name),HasMarker?153.f:117.f,130,1.40f,HasMarker?91.f:127.f);
+                Center(FString::Printf(TEXT("%.0f m"),Point->atM-S.displayPathM),288,130,Muted,1.14f);
             }
         }
         if (Hud.showAtcBadge || Hud.showPreview) {
@@ -131,17 +167,56 @@
         Label(Text,35,B+9,Active,1.16f);
         Label(FString::Printf(TEXT("%.0f%%"),Effort*100),80,B+9,Paper,1.18f);
         Rect(35,B+33,83.f*Effort,2,Active);
+        if (D.Run->automatic()) {
+            Box(21,B-37,112,30,9,FLinearColor(.006f,.12f,.14f,.95f));
+            Center(TEXT("自動運転"),77,B-22,Teal,1.22f);
+        }
         if (!D.Status.IsEmpty() || D.Run->finished()) {
             Box(147,B,316,42,11,Pane);Label(D.Run->finished()?TEXT("再生終了"):D.Status,162,B+11,Paper,1.07f);
         }
-        if (D.World.Traffic.Current.family>=0 && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
+        ot::game::Interchange ChangeAt;
+        if (!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && S.callIndex+1<Service.calls.size() &&
+            ot::game::connectsSoon(D.Index>=0,S.phase==ot::sim::RunPhase::Running,Hud.remainingM.value_or(-1.))) {
+            ChangeAt=ot::game::connections(Service.calls[S.callIndex+1].nodeId,End);
+        }
+        if (ChangeAt.count>0) {
+            const uint64 Elapsed=Mode->Drive->TransferTime.elapsed(D.Generation,S.generation,S.callIndex,S.tick);
+            const auto Page=ot::game::transferPage(ChangeAt.count,Elapsed);
+            constexpr float Cell=253.f,PanelWidth=Cell+20.f;
+            const float Left=Width-22-PanelWidth;
+            const float PanelHeight=51.f+26.f*Page.capacity;
+            const float Top=Height-20-PanelHeight;
+            Box(Left,Top,PanelWidth,PanelHeight,13,FLinearColor(.005f,.014f,.029f,.94f));
+            Label(TEXT("乗換案内"),Left+14,Top+10,Teal,1.14f);
+            const bool HasIcon=NumberIcon(Station,Left+94,Top+7,25);
+            FitName(U(Station),Left+(HasIcon?126.f:94.f),Top+19,1.16f,Page.total>1?87.f:127.f);
+            if (Page.total>1) {
+                Center(FString::Printf(TEXT("%d/%d"),Page.number,Page.total),Left+PanelWidth-33.f,Top+18,Muted,1.12f);
+                for (int i=0;i<Page.total;++i)
+                    Rect(Left+PanelWidth-48+16*i,Top+30,13,2,i==Page.number-1?Teal:Muted*.37f);
+            }
+            Rect(Left+14,Top+37,PanelWidth-28,1,Muted*.32f);
+            for (int i=Page.first;i<Page.limit;++i) {
+                const auto& Link=ChangeAt.lines[i];
+                const float LX=Left+14;
+                const float LY=Top+54+26*(i-Page.first);
+                const auto Tint=FLinearColor::FromSRGBColor(FColor(uint8(Link.rgb>>16),uint8(Link.rgb>>8),uint8(Link.rgb)));
+                const bool HasId=Link.code[0]!=0;
+                if (HasId) {
+                    Box(LX,LY-9,44,19,4,Tint);
+                    Center(UTF8_TO_TCHAR(Link.code),LX+22,LY,Ink,1.11f);
+                } else Rect(LX+2,LY-7,4,15,Tint);
+                const float Gap=HasId?51.f:15.f;
+                FitName(UTF8_TO_TCHAR(Link.name),LX+Gap,LY,1.07f,Cell-Gap-9.f);
+            }
+        } else if (D.World.Traffic.Current.family>=0 && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
             const auto& Other=ot::traffic::Types[D.World.Traffic.Current.family];
             Box(Width-357,B,335,42,11,Pane);
             Center(FString::Printf(TEXT("架空    %s    %d両"),UTF8_TO_TCHAR(Other.name),Other.count),Width-190,B+21,Muted,1.07f);
         }
         if (S.phase==ot::sim::RunPhase::Ready) {
-            Box(Width-197,B,175,42,11,Pane);
-            Center(TEXT("H   操作案内    P   ポーズ"),Width-109,B+21,Muted,1.05f);
+            Box(Width-318,B,296,42,11,Pane);
+            Center(TEXT("D   自動運転     H   操作案内     P   ポーズ"),Width-170,B+21,Paper,1.05f);
         }
         Rect(0,Height-2,Width*float(Hud.routeRatio),2,Teal);
     }
@@ -149,10 +224,14 @@
     FString Prompt;
     if (S.phase==RunPhase::Failed) Prompt=TEXT("停止位置超過    R で再試行");
     else if (S.phase==RunPhase::Completed) Prompt=TEXT("運転終了");
+    else if (S.joinPrompt && D.Run->automatic()) Prompt=TEXT("自動連結中");
     else if (S.joinPrompt) Prompt=FString::Printf(TEXT("%s連結   Space   %d / %d   R で再試行"),
         S.joinPrompt->lastAttemptFailed?TEXT("再挑戦   "):TEXT(""),int(S.tick-S.joinPrompt->startTick),int(S.joinPrompt->targetTick));
     else if (S.activeDoorCut) Prompt=TEXT("田浦    先頭車ドアカット");
     else if (S.phase==RunPhase::Stopped) Prompt=TEXT("停車完了");
+    if (S.phase==RunPhase::Stopped && D.Run->automatic()) {
+        Prompt+=FString::Printf(TEXT("    発車まで %d 秒"),int(std::ceil(ot::game::waitForDeparture(Sim))));
+    }
     if (!Prompt.IsEmpty() && !D.PauseOpen && !D.SettingsOpen) {
         Box(Width*.5f-190,110,380,45,18,Pane); Center(Prompt,Width*.5f,132,Gold,1.36f);
     }
@@ -170,8 +249,8 @@
     if (D.SettingsOpen || D.PauseOpen || D.ShowHelp) {
         const bool Settings=D.SettingsOpen;
         const float X=Width*.5f-253;
-        const float Y=Settings?110:D.PauseOpen?194:145;
-        const float Size=Settings?510:D.PauseOpen?298:409;
+        const float Y=Settings?110:D.PauseOpen?173:130;
+        const float Size=Settings?510:D.PauseOpen?340:440;
         Box(X,Y,506,Size,21,Ink);
         Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
         Label(FString::Printf(TEXT("%s   %d 両    %s / %s"),Models[Series],int(S.carCount),Hours[int(D.TimeOfDay)],WeatherNames[int(D.Weather)]),X+251,Y+23,Teal,1.08f);
@@ -199,10 +278,12 @@
             Row(0,TEXT("運転に戻る"),TEXT(""),D.PauseRow==0);
             Row(1,TEXT("運転情報の配置"),Location,D.PauseRow==1);
             Row(2,TEXT("システム設定"),TEXT(""),D.PauseRow==2);
-            Row(3,TEXT("終了"),TEXT(""),D.PauseRow==3);
-            Center(TEXT("← → 配置を変更・保存     Enter 決定     P 再開"),Width*.5f,Y+264,Muted,1.17f);
+            Row(3,TEXT("自動運転"),D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ"),D.PauseRow==3);
+            Row(4,TEXT("終了"),TEXT(""),D.PauseRow==4);
+            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+305,Muted,1.17f);
         } else {
             const TCHAR* Rows[]={TEXT("W / S     力行・制動          RT / LT     アナログ操作"),
+                TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
                 TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
                 TEXT("V     車内・車外視点       G     車両展示室       Tab     便"),
                 TEXT("A     ATC       Space     連結       R     再試行"),
@@ -210,8 +291,8 @@
                 TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),
                 TEXT("H     案内を閉じる       Esc     終了")};
-            for (int i=0;i<8;++i) Label(Rows[i],X+29,Y+76+i*32,Paper,1.21f);
+            for (int i=0;i<int(UE_ARRAY_COUNT(Rows));++i) Label(Rows[i],X+29,Y+76+i*32,Paper,1.21f);
             Center(FString::Printf(TEXT("%s   %s    %s"),Views[FMath::Clamp(D.View,0,4)],Ranks[int(D.Graphics.Preset)],
-                Legacy?TEXT("架空運行・史料未照合"):TEXT("非公式・架空運行")),Width*.5f,Y+368,Teal,1.18f);
+                Legacy?TEXT("架空運行・史料未照合"):TEXT("非公式・架空運行")),Width*.5f,Y+402,Teal,1.18f);
         }
     }

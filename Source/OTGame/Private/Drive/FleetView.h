@@ -6,6 +6,7 @@
 
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
+class UTexture2D;
 
 // Scene owns all registered components. There is a single moving parent per train.
 // A formation change edits instance lists, a driving command only rotates existing controls.
@@ -21,6 +22,8 @@ public:
     float DoorOpen=0;
     int CutCar=-1;
     int Missing=0;
+    int HeadboardPage=-1;
+    UTexture2D* StationNumbers=nullptr; // owned by AOTDriveMode
     float Roll=0.f, Bounce=0.f;
     bool HasUpper() const { return Green4M!=0.f; }
     static UStaticMesh* Load(const FString& Id);

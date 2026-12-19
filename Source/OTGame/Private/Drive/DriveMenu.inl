@@ -56,17 +56,19 @@
             }
         } else if (Cancel || PauseKey || (D.PauseRow==0 && Confirm)) {
             D.PauseOpen=false;
-            if (!D.Run->replaying() && D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
+            if (D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
                 ot::sim::Command Command; Command.pauseToggle=true; D.Run->advance(0,Command);
             }
         } else {
-            if (Up()) D.PauseRow=(D.PauseRow+3)%4;
-            if (Down()) D.PauseRow=(D.PauseRow+1)%4;
+            if (Up()) D.PauseRow=(D.PauseRow+4)%5;
+            if (Down()) D.PauseRow=(D.PauseRow+1)%5;
             if (D.PauseRow==1 && (Left() || Right() || Confirm)) {
                 D.HudPref.open(); D.HudPref.toggle(); D.HudPref.apply();
                 D.Status=D.SaveGraphicsSettings()?TEXT(""):TEXT("設定の保存に失敗しました");
             }
-            if (D.PauseRow==3 && Confirm) { FPlatformMisc::RequestExit(false); return; }
+            if (D.PauseRow==3 && (Confirm || Left() || Right()))
+                D.Run->setAutomatic(!D.Run->automatic());
+            if (D.PauseRow==4 && Confirm) { FPlatformMisc::RequestExit(false); return; }
         }
         D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
         return;
@@ -90,4 +92,3 @@
         D.World.ApplyQuality(D.Graphics);
         D.ApplyResolution();D.SaveGraphicsSettings();
     }
-

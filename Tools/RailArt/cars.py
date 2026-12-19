@@ -2,8 +2,9 @@
 import json
 from pathlib import Path
 from mesh import Mesh, setup, save, pi, sin, cos
-from markings import mark
+import sign_layout
 import sections
+from faces import nose,lamps,side_colours
 from fittings import skin,plane,ring,pane,light,bogie,coupler,cable
 STOCK=json.loads(Path(__file__).with_name('stock.json').read_text())
 
@@ -24,7 +25,8 @@ def config(series,role):
     return d
 
 def bands(d,center=False):
-    if d['paint']:return [(1.806,3.25,'cream')]
+    if not d['green']:return side_colours(d['series'])
+    if d['paint']:return [(1.931,3.25,'cream')]
     if d['dd'] and center:
         if d['old']:return [(1.83,2.005,'navy'),(2.005,2.303,'ivory'),(2.303,2.479,'navy')]
         if d['weld']:return [(1.90,2.04,'azure'),(2.04,2.27,'ivory'),(2.27,2.41,'azure')]
@@ -229,9 +231,11 @@ def sides(m,d):
                 xs=[(mid,min(3.06,span-.287))]
             fenestration(m,d,s,l,u,f-.17,top,xs,1.962 if old else 1.989,2.906 if old else 2.977,
                           .051 if old else .093,3 if old else (1 if span>2.4 else 0))
-            if not m.lod and j==1:
-                skin(m,'y',s,(mid,s*(h+.008),3.128),.867,.181,'ink',.015)
-                skin(m,'y',s,(mid,s*(h+.010),3.123),.696,.093,'lcd',.009)
+            if not m.lod and j==1 and not green:
+                key,sw,sh = ('side113',.654,.174) if old else (
+                    ('rapid',.814,.136) if d['weld'] else ('side217',.788,.124))
+                skin(m,'y',s,(mid,s*(h+.008),3.128),sw+.052,sh+.046,'ink',.015)
+                sign_layout.mark(m,key,(mid,s*(h+.016),3.128),sw,sh,axis='y',sg=s)
             if not m.lod and old:
                 m.box(mid,s*(h+.008),1.91,span-.022,.021,.029,'trim')
     if not d['cab']:concertina(m,d,1,d['bx'])
@@ -480,226 +484,6 @@ def interior(m,d):
         skin(m,'x',-1,(7.174,0,f+1.42),.553,.777,'darkglass',.06)
 
 
-def nose(m,d):
-    old=d['old'];flat=d['weld'];h=d['half'];end=d['bx']
-    a=d['tip'];f=d['floor'];z=d['roof'];width=1.243 if old else 1.337 if flat else 1.264
-    # Screen rake and corner roll differ between each generation.
-    rake=-.045 if old else (-.029 if flat else -.174)
-    x=end-.057
-    def xx(zz):return x+rake*max(0.,zz-1.96)
-    y=width
-    lo,hi=(2.236,3.012) if old else ((2.068,3.172) if flat else (2.278,3.12))
-    bandTop=3.238 if old else 3.296
-    m.part='pressed cab mask'
-    def rect(yc,zz,w,ht,mat,off=.001,r=.0,slant=None):
-        slope=rake if slant is None and zz>1.96 else (slant or 0.)
-        skin(m,'x',1,(xx(zz)+off,yc,zz),w,ht,mat,r,slope)
-    for s in [-1,1]:
-        for low,high,col in ([(f-.17,1.806,'navy'),(1.806,1.96,'cream'),(1.96,bandTop,'cream')] if old else
-            [(f-.17,1.96,'azure'),(1.96,bandTop,'azure')] if flat else
-            [(f-.17,1.477,'white'),(1.477,1.621,'blue'),(1.621,1.836,'ivory'),(1.836,1.916,'blue'),
-             (1.916,1.96,'white'),(1.96,bandTop,'white')]):
-            def edge(t,zz):
-                return (a+(xx(zz)-a)*sin(t*pi*.5),s*(y+(h-y)*cos(t*pi*.5)),zz)
-            count=[22,9,4][m.lod]
-            for i in range(count):
-                p=i/count;q=(i+1)/count
-                pts=[edge(p,low),edge(q,low),edge(q,high),edge(p,high)]
-                m.face(pts[::-1] if s>0 else pts,col,smooth=True)
-                if not m.lod:
-                    m.face([(u-.014,v-s*.042,t) for u,v,t in (pts if s>0 else pts[::-1])],
-                            'console' if old else 'ink',ao=.67)
-    # The crown joins the arch behind to a shallower, rounded end profile.
-    n=[56,24,10][m.lod]
-    for j in range(n):
-        def c(j,k):
-            u=pi*(j/n-.5)
-            return ((a,h*sin(u),z-.307+.307*cos(u)) if k==0 else
-                    (xx(bandTop),y*sin(u),bandTop+(z-bandTop)*cos(u)**(.57 if flat else .85 if old else .98)))
-        m.face([c(j,0),c(j,1),c(j+1,1),c(j+1,0)],'navy' if old else ('azure' if flat else 'white'),smooth=True)
-    for s in [-1,1]:
-        p=(a,s*h,z-.307);q=(xx(bandTop),s*y,bandTop)
-        r=(a,s*h,bandTop)
-        m.face([p,q,r] if s>0 else [p,r,q],'navy' if old else ('azure' if flat else 'white'))
-    arch=[c(j,1) for j in range(n+1)]
-    m.face(arch[::-1],'navy' if old else ('azure' if flat else 'white'))
-    if not m.lod:
-        m.box(a-.073,0,3.275,.151,y*2-.106,.087,'console' if old else 'ink')
-    # Flat ends leave a real hole for the lower and upper cab glass.
-    bottom=f-.172
-    if old:
-        rect(0,(bottom+1.96)/2,2*y,1.96-bottom,'cream')
-        rect(0,(1.96+lo)/2,2*y,lo-1.96,'cream')
-        for e in [-1,1]:
-            pts=[(e*.411,bottom),(e*y,bottom),(e*y,1.806),(e*1.037,1.806),
-                 (e*.962,1.789),(e*.896,1.727),(e*.484,1.14)]
-            plane(m,'x',1,(x+.004,0,0),pts if e>0 else pts[::-1],'navy')
-            m.panel('x',(x+.009,e*.895,2.161),.716,.029,.014,.049,'cream',.009)
-            m.panel('x',(x+.006,e*.945,1.543),.168,.169,.079,.053,'navy',.012)
-            light(m,x+.012,e*.931,1.98,.116,'white',.093)
-            light(m,x+.012,e*.935,1.461,.082,'ink',.06)
-            light(m,x+.012,e*.578,1.294,.105,'grille')
-            if not m.lod:
-                for k in range(-3,4):
-                    zz=(.081**2-(k*.021)**2)**.5
-                    m.box(x+.051,e*.578+.021*k,1.294,.014,.008,2*zz,'trim')
-                m.box(x+.017,e*.867,1.235,.026,.562,.024,'navy')
-                for i in [-1,1]:
-                    m.rod((x+.029,e*.895+i*.315,2.162),(x+.046,e*.895+i*.315,2.162),.009,'frame',6)
-            if m.lod==0:
-                for j in range(4):
-                    m.box(x+.018,e*.991,1.097+j*.037,.013,.476,.016,'ink')
-        rect(0,(hi+bandTop)/2,y*2,bandTop-hi,'cream')
-    elif flat:
-        rect(0,(bottom+lo)/2,2*y,lo-bottom,'azure')
-        # Curved lower corners are inset under the surrounding blue frame.
-        m.panel('x',(x+.009,0,1.645),2.582,.711,.153,.084,'azure',.022)
-        skin(m,'x',1,(x+.052,0,1.668),2.575,.652,'dots',.139,n=10)
-        rect(0,2.009,2.593,.16,'ink',.055)
-        rect(0,2.071,2.57,.016,'frame',.057)
-        rect(0,(hi+bandTop)/2,2*y,bandTop-hi,'ink')
-        for s in [-1,1]:
-            rect(s*(y-.024),(hi+lo)/2,.048,hi-lo,'azure')
-    else:
-        rect(0,(bottom+1.96)*.5,y*2,1.96-bottom,'white')
-        for s in [-1,1]:
-            for l,u,mat in bands(d)[:3]:
-                rect(s*(.438+y)*.5,(l+u)*.5,y-.438,u-l,mat,.005)
-        rect(0,(lo+1.96)*.5,2*y,lo-1.96,'white')
-        # Flush lower frit follows the exact lower corner and windscreen rake.
-        rect(0,2.227,2*y-.004,.514,'ink',.024,.202)
-        rect(0,2.336,2*y-.003,.192,'ink',.025)
-        rect(0,2.424,2*y-.012,.034,'rubber',.019)
-        for e in (-1,1):
-            rect(e*.813,2.251,.787,.032,'rubber',.032)
-            rect(e*.943,2.138,.33,.034,'darkglass',.035,.012)
-        rect(0,(hi+bandTop)*.5,2*y,bandTop-hi,'ink')
-        # Arch-shaped black surround is flush rather than sitting on the glazing.
-        for k in range(-16,16):
-            yl=k*y/16;yr=(k+1)*y/16
-            def top(q):return 3.277+.253*(1-(q/y)**2)**.734
-            def surround(q,t):return (xx(min(t,bandTop))+.018,q,t)
-            m.face([surround(yl,3.085),surround(yr,3.085),surround(yr,top(yr)),surround(yl,top(yl))],'ink',smooth=True)
-    m.part='windscreen'
-    if flat:
-        pane(m,'x',1,(xx((lo+hi)/2)+.002,0,(lo+hi)/2),2*y-.096,hi-lo,.046,True,trim='ink',skew=rake)
-        for s in [-1,1]:
-            m.panel('x',(xx(2.581)+.009,s*(y-.048),2.581),.055,1.273,.022,.026,'ink',skew=rake)
-    else:
-        passage=.393 if old else .358
-        for s in [-1,1]:
-            yc=s*(passage+y)/2
-            pane(m,'x',1,(xx((lo+hi)/2)+.001,yc,(lo+hi)/2),y-passage,hi-lo,
-                 .108 if old else .075,True,trim='rubber',skew=rake)
-        base='cream' if old else 'ink'
-        # Centre gangway door and folded seal.
-        rect(0,(1.96+lo)*.5,passage*2,lo-1.96,base,.032)
-        if not old:
-            rect(0,2.035,passage*2,.124,'ink',.036)
-            rect(0,2.144,.553,.119,'darkglass',.036,.021)
-        elif not m.lod:
-            rect(0,1.346,.482,.367,'cream',.021,.039)
-            ring(m,'x',1,(x+.03,0,1.333),.488,.322,.049,.009,.004,'bronze')
-            for v in [1.138,1.517,1.834,2.109]:
-                for e in [-1,1]:
-                    m.rod((x+.011,e*.351,v),(x+.036,e*.351,v),.01,'alloy',6)
-        rect(0,(hi+bandTop)*.5,passage*2,bandTop-hi,base,.012)
-        for s in [-1,1]:
-            w=.083 if old else .119
-            rect(s*(passage-w*.5),(lo+hi)/2,w,hi-lo,base,.013)
-            m.panel('x',(x+.014,s*passage,1.547),.041 if old else .019,.866,.009,.039,'cream' if old else 'alloy',steps=3)
-            m.panel('x',(xx(2.58)+.021,s*passage,2.58),.051 if old else .036,1.261,.016,.044,'cream' if old else 'ink',skew=rake,steps=4)
-        pane(m,'x',1,(xx((lo+hi)*.5)+.017,0,(lo+hi)/2),2*(passage-w),hi-lo,.086,True,trim='ink',skew=rake)
-        m.panel('x',(xx(hi+.031)+.019,0,hi+.031),passage*2+.04,.049,.019,.034,'cream' if old else 'ink',skew=rake)
-        m.panel('x',(x+.012,0,1.129),passage*2,.033,.013,.063,'alloy',steps=3)
-        if not m.lod:
-            for zz in ((1.271,1.971) if old else (1.219,)):
-                m.box(xx(zz)+.038,.114,zz,.044,.209,.015,'alloy')
-            for s in [-1,1]:
-                m.box(x+.039,s*.292,1.187,.062,.042,.112,'frame')
-    # Recessed indicator, not a painted-on headlight. Live leading and trailing lamps are separate.
-    m.part='route box'
-    if old:
-        m.panel('x',(xx(3.326)+.017,0,3.354),.862,.3,.064,.204,'navy',.016)
-        m.panel('x',(xx(3.326)+.12,0,3.354),.72,.223,.029,.024,'alloy')
-        skin(m,'x',1,(xx(3.326)+.135,0,3.354),.679,.171,'ivory',.017)
-        if m.lod<2:
-            mark(m,'curtain',(xx(3.326)+.138,0,3.354),.648,.159)
-            m.panel('x',(xx(2.913)-.041,0,2.912),.511,.134,.021,.042,'ink')
-            mark(m,'chalk',(xx(2.913)-.017,0,2.912),.397,.11)
-    elif flat:
-        m.panel('x',(xx(3.346)+.033,0,3.328),2.55,.303,.147,.089,'ink',skew=rake,steps=8)
-        m.panel('x',(xx(3.393)+.029,0,3.476),2.247,.155,.077,.084,'ink',skew=rake,steps=6)
-        for s in [-1,1]:
-            m.panel('x',(xx(3.378)+.087,s*.908,3.378),.2,.177,.045,.033,'darkglass',skew=rake)
-            m.panel('x',(xx(3.378)+.087,s*.597,3.378),.131,.242,.027,.033,'frame',skew=rake)
-        if m.lod<2:
-            mark(m,'rapid',(xx(3.378)+.092,0,3.378),1.001,.201,rake=rake)
-            m.panel('x',(xx(3.011)-.054,.941,3.011),.508,.154,.014,.05,'ink')
-            mark(m,'run',(xx(3.011)-.021,.941,3.011),.429,.129)
-    else:
-        for s in [-1,1]:
-            rect(s*.786,3.233,.703,.165,'ink',.033,.031)
-        if m.lod<2:
-            mark(m,'rapid',(xx(3.233)+.051,-.789,3.233),.636,.123,rake=rake)
-            mark(m,'ledrun',(xx(3.233)+.051,.789,3.233),.462,.126,rake=rake)
-            mark(m,'unit',(xx(2.333)+.019,1.089,2.333),.18,.056,rake=rake)
-        rect(0,3.357,.667,.192,'rubber',.068,.063)
-        for j in [-1,0,1]:
-            rect(j*.191,3.357,.173,.132,'glass',.074,.047)
-    if not m.lod:
-        m.part='screen wipers'
-        for s in [-1,1]:
-            if flat:
-                ya=.223 if s<0 else .793;za=1.998;yb=ya-.396;zb=2.116
-                p,q=yb-.416, yb+.444;bot,top=2.143,2.093
-            elif old:
-                ya=s*.959;za=lo-.034;yb=s*1.026;zb=lo+.34
-                p,q=yb-.026*s,yb+.034*s;bot,top=lo+.022,hi-.026
-            else:
-                ya=s*.862;za=lo-.182;yb=s*.609;zb=lo+.146
-                p,q=s*.709,s*.461;bot,top=lo-.067,hi-.196
-            def point(v,t,dx):return (xx(t)+dx,v,t)
-            for off in [-.014,.014]:
-                m.rod(point(ya+off,za,.064),point(yb+off,zb,.073),.007,'rubber',6)
-            m.rod(point(p,bot,.061),point(q,top,.061),.012,'ink',6)
-            m.rod(point(ya,za,.007),point(ya,za,.083),.027,'frame',8)
-            m.rod(point(yb,zb,.061),point(yb,zb,.079),.021,'rubber',6)
-    m.part='pilot'
-    if old:
-        for s in [-1,1]:
-            # Cut-away centre for the coupler, rolled lower edge and return plates.
-            poly=[(s*u,z) for u,z in [(.197,.381),(1.014,.412),(1.098,.441),(1.157,.531),
-                  (1.24,.965),(1.065,1.016),(1.032,.741),(.506,.699),(.44,.549),(.197,.548)]]
-            m.prism('x',x-.385,x-.211,poly,'undercar',.685)
-            m.box(x-.403,s*.813,.878,.305,.173,.393,'ink')
-            if not m.lod:
-                m.box(x-.196,s*.919,.567,.04,.237,.179,'frame',.503)
-                for j in range(3):
-                    m.rod((x-.157,s*(.503+.154*j),.831),(x-.038,s*(.503+.154*j),.831),.047,'rubber',10)
-                cable(m,(x-.1,s*.523,.891),(x+.045,s*.584,.293),(x-.263,s*.367,.626),.034,'ink')
-    else:
-        sections.skirt(m,x,flat)
-    coupler(m,d['pitch']/2,1,True)
-
-def lamps(m,d,head):
-    x=d['bx']-.057
-    if d['old']:
-        for s in [-1,1]:
-            skin(m,'x',1,(x+.072 if head else x+.055,s*(.931 if head else .935),1.98 if head else 1.461),
-                 .184 if head else .129,.184 if head else .129,'led' if head else 'red',.111,n=6)
-    elif d['weld']:
-        for s in [-1,1]:
-            if head:
-                for i in range(3):
-                    for j in range(3):
-                        skin(m,'x',1,(x+.083,s*.908+(i-1)*.046,3.378+(j-1)*.039),.036,.029,'led',.011,skew=-.029)
-            else:skin(m,'x',1,(x+.086,s*.597,3.378),.108,.207,'red',.016,skew=-.029)
-    elif head:
-        for j in [-1,0,1]:skin(m,'x',1,(x-.174*1.397+.082,j*.191,3.357),.156,.115,'led',.047,-.174)
-    else:
-        for s in [-1,1]:skin(m,'x',1,(x+.011,s*.943,2.138),.239,.053,'red',.024,-.174)
-
 def generate(series):
     setup()
     for i,role in enumerate(['Front','Coach','Green4','Green5']):
@@ -712,6 +496,15 @@ def generate(series):
             interior(m,d)
             if d['cab']:nose(m,d)
             sections.shape(m,d)
+            if not lod and not d['green']:
+                # One extra instanced draw per coach type; no display text in
+                # the 2K body swatches or in the old static lower-detail faces.
+                boards=Mesh('R'+series+('_Signs' if d['cab'] else '_Side'))
+                boards.data=[f for f in m.data if f[2]=='Display']
+                m.data=[f for f in m.data if f[2]!='Display']
+                assert boards.data
+                board=boards.build()
+                board.location.y=-i*470
             obj=m.build()
             obj.location.y=-i*470
             obj['series']=series
@@ -737,4 +530,3 @@ def generate(series):
             elif role=='Tail':obj.hide_viewport=True;obj.hide_render=True
             elif role.startswith('Door'):obj.location=(-670+(int(role[-1]) if role[-1].isdigit() else 0)*110,430,0)
     save(series)
-

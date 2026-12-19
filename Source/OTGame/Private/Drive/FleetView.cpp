@@ -1,10 +1,16 @@
 #include "FleetView.h"
+#include "Headboard.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
 
 namespace {
+bool IsDisplay(const FString& Id) {
+    return Id.EndsWith(TEXT("_Signs")) || Id.EndsWith(TEXT("_Side"));
+}
 const TCHAR* Family(int I) {
     return I==0?TEXT("113"):I==1?TEXT("E217"):TEXT("E235");
 }
@@ -42,7 +48,17 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
     if (!C->GetStaticMesh()) {++Missing; UE_LOG(LogTemp,Error,TEXT("Missing stock asset %s"),*Id);}
     C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     C->SetCanEverAffectNavigation(false);
-    C->SetCastShadow(Cast);
+    const bool Display=IsDisplay(Id);
+    C->SetCastShadow(Cast && !Display);
+    if (Display) {
+        C->SetCullDistances(14000,18000);
+        auto* DisplayMat=C->CreateDynamicMaterialInstance(0);
+        if (!DisplayMat)++Missing;
+        else if (StationNumbers && Id.StartsWith(TEXT("RE235_"))) {
+            DisplayMat->SetTextureParameterValue(TEXT("StationNumbers"),StationNumbers);
+            DisplayMat->SetScalarParameterValue(TEXT("UseStationNumbers"),1.f);
+        }
+    }
     C->RegisterComponent();
     Groups.Add(Id,C);
     return C;
@@ -61,6 +77,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side});
     };
     Attach(Batch(Prefix+Names[int(P.kind)]),T);
+    if (P.kind==CarKind::Front || P.kind==CarKind::Coach)
+        Attach(Batch(Prefix+(P.kind==CarKind::Front?TEXT("Signs"):TEXT("Side"))),T);
     if (P.kind==CarKind::Green4) Green4M=Centre;
     if (P.kind==CarKind::Green5) Green5M=Centre;
     if (P.kind==CarKind::Front) {
@@ -163,7 +181,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const auto& S=Sim.currentSnapshot();
     if (Cast!=Shadows) {
         Cast=Shadows;
-        for (auto& Pair:Groups) Pair.Value->SetCastShadow(Cast);
+        for (auto& Pair:Groups) Pair.Value->SetCastShadow(Cast && !IsDisplay(Pair.Key));
     }
     const bool Only=Gallery<0 && View==0 && !Shadows;
     bool Rebuild=false;
@@ -171,6 +189,14 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         LeadingOnly=Only;
         Assemble(Sim,Gallery);
+        const auto& Calls=Sim.service().calls;
+        HeadboardPage=ot::game::headboardPage(Calls.empty()?std::string_view{}:
+                                                std::string_view(Calls.back().nodeId),Gallery>=0);
+        for (auto& Pair:Groups) {
+            if (!IsDisplay(Pair.Key) || !Pair.Value->GetInstanceCount())continue;
+            if (auto* Sign=::Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0)))
+                Sign->SetScalarParameterValue(TEXT("Page"),float(HeadboardPage));
+        }
         Rebuild=true;
         DoorOpen=PriorOpen;
         LastSession=Session; LastGeneration=S.generation; LastGallery=Gallery;
@@ -197,6 +223,6 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     Main->SetRelativeRotation(FRotator(35.f*Power-Brake*45.f,0,0));
 }
 void FOTFleet::Close() {
-    Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;
+    Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;StationNumbers=nullptr;
     Needle=Main=PowerHandle=BrakeHandle=nullptr;
 }

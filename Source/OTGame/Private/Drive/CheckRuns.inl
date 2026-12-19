@@ -1,12 +1,19 @@
-        if (D.TestMode==TEXT("runall") || D.TestMode==TEXT("guide")) {
+        if (D.TestMode==TEXT("runall") || D.TestMode==TEXT("guide") || D.TestMode==TEXT("transfers")) {
             // Full deterministic ticks, accelerated between photographic checks.
             // The benchmark modes never execute this branch.
             using ot::sim::RunPhase;
             const bool One=D.TestMode==TEXT("guide");
+            const bool Assist=One || D.TestMode==TEXT("transfers");
             const auto& StartSnap=D.Run->state().currentSnapshot();
             if (!D.CheckIndex || ((StartSnap.phase==RunPhase::Completed || StartSnap.phase==RunPhase::Failed) &&
                                   D.SettleFrames==0)) {
                 if (D.CheckIndex) {
+                    if (Assist) {
+                        double Worst=0.;
+                        for (const auto& Stop:D.Run->state().stopRecords())Worst=FMath::Max(Worst,FMath::Abs(Stop.errorM));
+                        D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"automatic\",\"route\":%d,\"overspeed\":%s,\"errorM\":%.4f,\"tick\":%llu}"),
+                            D.CheckIndex,D.AutoViolation?TEXT("true"):TEXT("false"),Worst,static_cast<unsigned long long>(StartSnap.tick)));
+                    }
                     D.ServiceLogJson.Add(FString::Printf(TEXT("{\"id\":\"%s\",\"success\":%s,\"distance\":%.2f,\"calls\":%d,\"cars\":%d,\"missing\":%d}"),
                         *JsonEscape(U(D.Run->state().service().id)),StartSnap.phase==RunPhase::Completed?TEXT("true"):TEXT("false"),
                         StartSnap.pathM,int(StartSnap.callIndex)+1,int(D.Run->state().resolvedFormation().cars.size()),D.World.Fleet.Missing));
@@ -16,6 +23,7 @@
                 D.HudPref.load(D.CheckIndex%2);
                 D.PreviousCut=D.PreviousJoin=D.PreviousDetach=false;
                 D.LastLoggedCallIndex=0;
+                if (Assist) { D.PassIndex=0;D.NextPageTick=0;D.AutoViolation=false;D.Run->setAutomatic(true); }
                 D.View=0;
                 D.SettleFrames=16;
                 D.PendingPhoto=FString::Printf(TEXT("route%02d_start.png"),D.CheckIndex);
@@ -33,10 +41,10 @@
             } else {
                 constexpr double Marks[]={25171.,27401.,31062.,37129.,38046.,39786.,42100.,44260.,46810.,49311.,53712.,56182.,60104.,62941.,64105.,67664.};
                 for (int i=0;i<1200 && !D.SettleFrames;++i) {
-                    ot::sim::Command C=ComputeAutopilot(Sim);
+                    ot::sim::Command C=Assist?ot::sim::Command{}:ComputeAutopilot(Sim);
                     const auto& Prev=Sim.currentSnapshot();
                     // Use the same conservative speed and stopping law as TestDriver.h.
-                    if (Prev.phase==RunPhase::Running && Prev.callIndex+1<Sim.service().calls.size()) {
+                    if (!Assist && Prev.phase==RunPhase::Running && Prev.callIndex+1<Sim.service().calls.size()) {
                         const double Left=Sim.resolvedPath().cumulativeM[Sim.service().calls[Prev.callIndex+1].vertex]-Prev.pathM;
                         C={};
                         if (Left<=1.2) C.brake=1.;
@@ -45,8 +53,9 @@
                         else if (Prev.speedMps<20.) C.throttle=.85;
                         else if (Prev.speedMps>21.) C.brake=.2;
                     }
-                    D.LastThrottle=float(C.throttle); D.LastBrake=float(C.brake);
                     D.Run->advance(1./60.,C);
+                    D.LastThrottle=float(D.Run->controls().throttle);
+                    D.LastBrake=float(D.Run->controls().brake);
                     const auto& S=Sim.currentSnapshot();
                     const bool Cut=bool(S.activeDoorCut), Join=bool(S.joinPrompt);
                     if (Cut && !D.PreviousCut) {D.DoorCutObserved=true;Capture(TEXT("taura_cut"));}
@@ -60,7 +69,31 @@
                         if (!D.SettleFrames && D.CheckIndex==1)
                             Capture(U(Sim.service().calls[S.callIndex].nodeId));
                     }
-                    if (D.CheckIndex==1 && D.PassIndex<int(UE_ARRAY_COUNT(Marks)) && S.pathM>=Marks[D.PassIndex])
+                    if (Assist) {
+                        if (S.limitMps && S.speedMps>*S.limitMps+.001) D.AutoViolation=true;
+                        if (D.NextPageTick && uint64(S.tick)>=D.NextPageTick) {
+                            Capture(FString::Printf(TEXT("more%02d"),D.PassIndex-1),10);
+                            D.NextPageTick=0;
+                        }
+                        if (!D.SettleFrames && size_t(D.PassIndex)<D.Guide.points.size()) {
+                            const auto& Pt=D.Guide.points[D.PassIndex];
+                            if (S.displayPathM>=Pt.atM-(Pt.kind==ot::game::GuideKind::Stop?399.9:175.)) {
+                                const auto Slot=ot::game::stationIcon(Pt.name);
+                                const bool Stop=Pt.kind==ot::game::GuideKind::Stop;
+                                const auto& Calls=Sim.service().calls;
+                                const int Changes=Stop && S.callIndex+1<Calls.size()?
+                                    ot::game::connections(Calls[S.callIndex+1].nodeId,Calls.back().nodeId).count:0;
+                                if (One || Stop) {
+                                    const FString Code=Slot<0?FString(TEXT("none")):FString(UTF8_TO_TCHAR(ot::game::kStationNumbers[Slot].code.data()));
+                                    D.HudPref.load(D.PassIndex%2);
+                                    if (Changes>4)D.NextPageTick=S.tick+240;
+                                    Capture(FString::Printf(TEXT("%s%02d_%s_x%02d"),Stop?TEXT("call"):TEXT("pass"),
+                                        D.PassIndex,*Code,Changes),10);
+                                }
+                                ++D.PassIndex;
+                            }
+                        }
+                    } else if (D.CheckIndex==1 && D.PassIndex<int(UE_ARRAY_COUNT(Marks)) && S.pathM>=Marks[D.PassIndex])
                         Capture(FString::Printf(TEXT("guide%02d"),D.PassIndex++),12);
                     if (S.phase==RunPhase::Completed || S.phase==RunPhase::Failed) {
                         Capture(S.phase==RunPhase::Completed?TEXT("end"):TEXT("failed"));

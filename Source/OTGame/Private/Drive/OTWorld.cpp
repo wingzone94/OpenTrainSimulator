@@ -125,12 +125,16 @@ void FOTWorld::Init(UWorld* World) {
 
     SunLight = NewObject<UDirectionalLightComponent>(Scene);
     SunLight->SetWorldRotation(FRotator(-44.f, 28.f, 0.f));
+    SunLight->SetMobility(EComponentMobility::Movable);
+    SunLight->LightSourceAngle=.82f;
+    SunLight->ShadowSharpen=.18f;
+    SunLight->SetShadowBias(.34f);
     SunLight->SetCastShadows(false);
     SunLight->SetIntensity(3.8f);
     SunLight->RegisterComponent();
 
     FillLight = NewObject<UDirectionalLightComponent>(Scene);
-    FillLight->SetWorldRotation(FRotator(-26.f, -145.f, 0.f));
+    FillLight->SetWorldRotation(FRotator(-39.f, -52.f, 0.f));
     FillLight->SetCastShadows(false);
     FillLight->SetIntensity(1.4f);
     FillLight->RegisterComponent();
@@ -228,7 +232,7 @@ void FOTWorld::Init(UWorld* World) {
         TEXT("WayTrack"),TEXT("WayWire"),TEXT("WayMast"),TEXT("WayBrick"),TEXT("WayStone"),TEXT("WayShaft"),
         TEXT("WayStop"),TEXT("WayBank"),TEXT("WayGrass"),TEXT("WayRoad"),TEXT("WayFlyover"),
         TEXT("WayDeck"),TEXT("WayGate"),TEXT("WayMotor"),
-        TEXT("WayCrest"),TEXT("WayWing"),TEXT("WayVerge"),TEXT("WayLawn"),
+        TEXT("WayCrest"),TEXT("WayWing"),TEXT("WayVerge"),TEXT("WayLawn"),TEXT("WayBed"),
         TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
         TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine")};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
@@ -238,6 +242,9 @@ void FOTWorld::Init(UWorld* World) {
         if (!Assets[c]) {++Fleet.Missing;UE_LOG(LogTemp,Error,TEXT("Missing scenery %s"),LandscapeNames[c-TC_Track]);}
     }
     if (Assets[TC_Track]) Landscape=UMaterialInstanceDynamic::Create(Assets[TC_Track]->GetMaterial(0),Scene);
+    if (auto* Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_TrackBed.M_OT_TrackBed")))
+        PermanentWay=UMaterialInstanceDynamic::Create(Surface,Scene);
+    else ++Fleet.Missing;
     for (auto& Slot:TilePool) {
         Slot.Root=NewObject<USceneComponent>(Scene);
         Slot.Root->SetupAttachment(Root);
@@ -257,6 +264,8 @@ void FOTWorld::Init(UWorld* World) {
             Comp->SetCastShadow(false);
             if (c==TC_Ground) Comp->SetMaterial(0,Materials[MatGround]);
             else if (c==TC_Calib1m) Comp->SetMaterial(0,Materials[MatTactile]);
+            else if (PermanentWay && (c==TC_Track || c==TC_WayTrack || c==TC_WayBed || c==TC_WayDeck))
+                Comp->SetMaterial(0,PermanentWay);
             else if (Landscape && c<TC_LeafOak) Comp->SetMaterial(0,Landscape);
             Comp->RegisterComponent();
             Slot.Channels.Add(Comp);
@@ -285,6 +294,7 @@ void FOTWorld::Close() {
     RainBatch = nullptr;
     SkyMaterial=nullptr;
     Landscape=nullptr;
+    PermanentWay=nullptr;
     Fleet.Close();
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].Channels.Empty();
@@ -297,15 +307,15 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     ActiveWeather = Weather;
     if (!SunLight || !FillLight || !FogComp) return;
 
-    FRotator SunRot(-44.f, 28.f, 0.f);
-    FLinearColor SunCol(1.0f, 0.97f, 0.92f);
-    float SunInt = 3.8f;
+    FRotator SunRot(-37.f, 131.f, 0.f);
+    FLinearColor SunCol(1.0f, 0.941f, 0.834f);
+    float SunInt = 3.42f;
     FLinearColor FillCol(0.72f, 0.84f, 1.0f);
-    float FillInt = 1.11f;
+    float FillInt = .73f;
     FLinearColor SkyCol(0.76f, 0.86f, 1.0f);
-    float SkyInt = 1.15f;
-    FLinearColor FogCol(0.46f, 0.67f, 0.88f);
-    float FogDens = 0.0142f;
+    float SkyInt = .93f;
+    FLinearColor FogCol(.422f,.546f,.674f);
+    float FogDens = .0116f;
 
     switch (Time) {
     case EOTTimeOfDay::Morning:
@@ -386,6 +396,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
 
     // PBR Wetness modulation in Rain (clamped roughness >= 0.18 inside M_OT_PBR_Master)
     const float Wet = (Weather == EOTWeather::Rain) ? 0.85f : 0.0f;
+    if (PermanentWay)PermanentWay->SetScalarParameterValue(TEXT("Wetness"),Wet);
     if (Landscape) {
         Landscape->SetScalarParameterValue(TEXT("Wetness"),Wet);
         Landscape->SetScalarParameterValue(TEXT("EmissiveStrength"),Time==EOTTimeOfDay::Night?2.05f:1.22f);
@@ -436,6 +447,13 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
         Slot.Channels[i]->SetCastShadow(Settings.Shadows && i!=TC_Track && i!=TC_Line && i!=TC_Hill && i!=TC_WayTrack && i!=TC_WayWire);
     }
     if (SunLight) {
+        const bool Ultra=Settings.Preset==EOTQualityPreset::Ultra;
+        const bool Near=Settings.Preset==EOTQualityPreset::Low || Settings.Preset==EOTQualityPreset::Medium;
+        SunLight->SetDynamicShadowDistanceMovableLight(Near?3400.f:Ultra?14500.f:8300.f);
+        SunLight->SetDynamicShadowCascades(Near?1:Ultra?3:2);
+        SunLight->SetCascadeDistributionExponent(2.35f);
+        SunLight->SetCascadeTransitionFraction(.155f);
+        SunLight->SetShadowDistanceFadeoutFraction(.22f);
         SunLight->SetCastShadows(Settings.Shadows);
     }
     SetCVarInt(TEXT("r.DefaultFeature.AntiAliasing"), FMath::Clamp(Settings.AntiAliasing, 0, 2));
@@ -576,6 +594,15 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     if (SkyDomeComp) SkyDomeComp->SetRelativeLocation(FrontCm);
 
     const int Group=Gallery<0?-1:Gallery/3;
+    if (PermanentWay) {
+        // Use the same track-space datum as the meshes even while rebasing.
+        const float Extent=bGallery?(Group==4?20.f:10.f):0.f;
+        const float Length=bGallery?Extent*2.f:(Line.coastal(HeadM)?32.f:FMath::Min(240.f,float(S.totalLengthM)));
+        const FVector Foot=TrackDatum+FrontCm+FVector(Extent*100.f,ShowOther?400.f:0.f,0);
+        PermanentWay->SetVectorParameterValue(TEXT("FrontCm"),FLinearColor(Foot.X,Foot.Y,Length));
+        PermanentWay->SetVectorParameterValue(TEXT("Axis"),
+            FLinearColor(float(CabPose.axis.x),float(CabPose.axis.y),ActiveQuality.Shadows?.62f:1.f));
+    }
     const bool bDriver=(!bGallery && View==0) || Group==6;
     const bool bZoom=bDriver && Cab.mode==ot::game::CabMode::Zoom;
     const bool bClear=bDriver && Cab.mode==ot::game::CabMode::Clear;
@@ -608,6 +635,22 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Aim=FVector(FMath::Cos(Angle)>.16f?-547.f:0.f,400.f,221.f);
         Fov=46.f;
     }
+    if (BoardCamera>=0) {
+        const float Nose=bGallery?1000.f:0.f;
+        const float Level=Rz+309.f;
+        Eye=FVector(Nose+755.f,0.f,Level);Aim=FVector(Nose-35.f,0.f,Level);Fov=21.f;
+        if (BoardCamera==1) {
+            Eye=FVector(Nose+1690.f,0.f,219.f);Aim=FVector(Nose-35.f,0.f,219.f);Fov=26.f;
+        } else if (BoardCamera==2) {
+            Eye=FVector(Nose+1450.f,465.f,141.f);Aim=FVector(Nose-45.f,0.f,216.f);Fov=31.f;
+        } else if (BoardCamera==3) {
+            Eye=FVector(Nose+560.f,-162.f,Rz+317.f);
+            Aim=FVector(Nose-42.f,-105.f,Rz+318.f);Fov=15.f;
+        } else if (BoardCamera==4) {
+            const float X=Fleet.Series==0?-1368.5f:Fleet.Series==1?-1507.f:-1503.f;
+            Eye=FVector(X,345.f,Rz+308.f);Aim=FVector(X,142.f,Rz+312.f);Fov=36.f;
+        }
+    }
     if (!bGallery && PlantCamera>=0) {
         struct FPlantView {FVector Eye,Aim;float Fov;};
         static const FPlantView Views[]={
@@ -630,6 +673,16 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     auto* Lens=Camera->GetCameraComponent();
     Lens->PostProcessSettings.bOverride_MotionBlurAmount=true;
     Lens->PostProcessSettings.MotionBlurAmount=0.f;
+    // Preserve neutral paint and backlit instruments under a warmer key.
+    auto& Grade=Lens->PostProcessSettings;
+    Grade.bOverride_ColorContrast=true;
+    Grade.ColorContrast=FVector4(1.f,1.f,1.f,Tunnel?1.008f:1.061f);
+    Grade.bOverride_ColorSaturation=true;
+    Grade.ColorSaturation=FVector4(1.f,1.f,1.f,ActiveWeather==EOTWeather::Clear?.94f:.87f);
+    Grade.bOverride_VignetteIntensity=true;
+    Grade.VignetteIntensity=bDriver?.20f:.27f;
+    Grade.bOverride_BloomIntensity=true;
+    Grade.BloomIntensity=ActiveTime==EOTTimeOfDay::Night?.42f:.15f;
     Lens->SetFieldOfView(Fov);
     // Interior sight lines stay rigidly attached to the occupied car.
     auto ViewPose=CabPose;

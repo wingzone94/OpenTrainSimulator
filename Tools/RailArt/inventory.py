@@ -14,8 +14,8 @@ def main():
     pending=[]
     for p in sorted((root/'Content/OT').rglob('*.uasset')):
         if p.parent.name in ('Fleet','Validation','Audio','Railway') or p.stem in (
-            'M_OT_Glass','M_OT_Leaf','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
-                ('T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_Railway')):
+            'M_OT_Glass','M_OT_TrackBed','M_OT_Headboard','M_OT_Leaf','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
+                ('T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
             pending.append(p.relative_to(root).as_posix())
     for path in [source]+pending:
         p=root/path; h=digest(p)
@@ -33,6 +33,8 @@ def main():
         entry.update(sha256=h,logo_check='pending',reviewer='',reviewed_at='',status='pending')
     with ledger.open('w',encoding='utf8',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=keys);writer.writeheader();writer.writerows(entries)
+    if (root/'Content/OT/Textures/T_OT_StationNumbers.uasset').is_file():
+        from station_art import record_inventory
+        record_inventory()
     print('Inventory:',len(entries),'including',len(pending),'RailArt assets')
 if __name__=='__main__':main()
-

@@ -16,3 +16,5 @@ Reports/G1/godot_*/
 Reports/G1/mac_*/
 *.blend[0-9]*
 Art/Staging/
+# Local station art is generated only on machines with the licensed pack.
+/Content/OT/Textures/T_OT_StationNumbers.uasset

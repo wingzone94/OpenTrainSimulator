@@ -47,6 +47,7 @@ public:
     bool Quiet=false;
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
+    int32 BoardCamera=-1;
     float GalleryElevation=320.f;
     bool Inspect=false;
     bool ShowRuler=false;
@@ -122,7 +123,7 @@ private:
         TC_Platform,TC_Shelter,TC_Bench,TC_Board,TC_Bridge,TC_Bore,TC_Portal,
         TC_WayTrack,TC_WayWire,TC_WayMast,TC_WayBrick,TC_WayStone,TC_WayShaft,
         TC_WayStop,TC_WayBank,TC_WayGrass,TC_WayRoad,TC_WayFlyover,TC_WayDeck,TC_WayGate,TC_WayMotor,
-        TC_WayCrest,TC_WayWing,TC_WayVerge,TC_WayLawn,
+        TC_WayCrest,TC_WayWing,TC_WayVerge,TC_WayLawn,TC_WayBed,
         TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         kNumTileChannels
     };
@@ -156,6 +157,7 @@ private:
     UMaterialInterface* PbrMaster = nullptr;
     UMaterialInstanceDynamic* SkyMaterial = nullptr;
     UMaterialInstanceDynamic* Landscape = nullptr;
+    UMaterialInstanceDynamic* PermanentWay = nullptr;
     bool LayoutDirty=true;
     ot::rail::Alignment Line;
     bool IsTunnel=false;

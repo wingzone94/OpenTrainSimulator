@@ -273,16 +273,108 @@ UMaterial* MakeLeafMaterial(UTexture2D* Map) {
     return SaveAssetPackage(Pkg,Mat)?Mat:nullptr;
 }
 
+// Shared 4096x2048 headboard texture. Pages select real destination IDs,
+// never a service list index. Fixed marker plates use the last quarter.
+UMaterial* MakeHeadboard(UTexture2D* Sheet) {
+    if (!Sheet || Sheet->Source.GetSizeX()!=4096 || Sheet->Source.GetSizeY()!=2048)return nullptr;
+    const FString Name=TEXT("M_OT_Headboard");
+    auto* Pkg=CreatePackage(*(TEXT("/Game/OT/Materials/")+Name));
+    auto* Mat=NewObject<UMaterial>(Pkg,*Name,RF_Public|RF_Standalone);
+    Mat->bUsedWithInstancedStaticMeshes=true;
+    Mat->bUsedWithStaticLighting=true;
+    Mat->SetShadingModel(MSM_Unlit);
+    auto* Coords=NewObject<UMaterialExpressionTextureCoordinate>(Mat);
+    auto* Page=NewObject<UMaterialExpressionScalarParameter>(Mat);
+    Page->ParameterName=TEXT("Page");
+    Page->DefaultValue=0.f;
+    Mat->Expressions.Add(Coords);
+    Mat->Expressions.Add(Page);
+    auto* Lookup=NewObject<UMaterialExpressionCustom>(Mat);
+    Lookup->Inputs.Reset();
+    auto Input=[](UMaterialExpressionCustom* Node,const TCHAR* Key,UMaterialExpression* Expr) {
+        FCustomInput Field;
+        Field.InputName=FName(Key);
+        Field.Input.Connect(0,Expr);
+        Node->Inputs.Add(Field);
+    };
+    Input(Lookup,TEXT("BoardUV"),Coords);
+    Input(Lookup,TEXT("SheetRow"),Page);
+    Lookup->OutputType=CMOT_Float2;
+    // Fixed 113 line plate on the nose. The two sides independently
+    // select the current destination or the Zushi exhibit / local.
+    Lookup->Code=TEXT("float2 q=BoardUV; float row=floor(SheetRow+0.5);")
+        TEXT("bool side=q.x>0.75 && q.y>0.50 && q.y<0.625;")
+        TEXT("if(q.x>0.75 && !side) return q;")
+        TEXT("if(row<0.0 || row>8.0) return float2(0.94,0.94);")
+        TEXT("if(row==8.0 || row==0.0)return q;")
+        TEXT("if(side)q-=float2(0.4375,0.5);")
+        TEXT("return q+float2(0.0,row*0.125);");
+    Mat->Expressions.Add(Lookup);
+    auto* Tex=NewObject<UMaterialExpressionTextureSampleParameter2D>(Mat);
+    Tex->ParameterName=TEXT("Headboard");
+    Tex->Texture=Sheet;
+    Tex->SamplerType=SAMPLERTYPE_Color;
+    Tex->Coordinates.Expression=Lookup;
+    Mat->Expressions.Add(Tex);
+    auto* Icons=NewObject<UMaterialExpressionTextureObjectParameter>(Mat);
+    Icons->ParameterName=TEXT("StationNumbers");
+    Icons->Texture=Sheet; // replaced in a MID only if the local pack is present
+    Icons->SamplerType=SAMPLERTYPE_Color;
+    Mat->Expressions.Add(Icons);
+    auto* Visible=NewObject<UMaterialExpressionScalarParameter>(Mat);
+    Visible->ParameterName=TEXT("UseStationNumbers");
+    Visible->DefaultValue=0.f;
+    Mat->Expressions.Add(Visible);
+    auto* Light=NewObject<UMaterialExpressionCustom>(Mat);
+    Light->Inputs.Reset();
+    Input(Light,TEXT("SourceRGB"),Tex);
+    Input(Light,TEXT("BoardUV"),Coords);
+    Input(Light,TEXT("NumberSheet"),Icons);
+    Input(Light,TEXT("IconEnabled"),Visible);
+    Input(Light,TEXT("SheetRow"),Page);
+    Light->OutputType=CMOT_Float3;
+    // The printed blinds and fixed ID plates should stay visible with the
+    // vehicle lights on, while the two LED groups have a brighter diode core.
+    // E235 has badge windows only for JO06 (exhibit) and JO37 (airport).
+    // Preserve its blue border, shape and exact numeral glyphs. The derivative
+    // aware sample is outside the varying branch, also on Mac Metal.
+    Light->Code=TEXT("float u=BoardUV.x;float3 base=SourceRGB*((u<0.313 || (u>0.516 && u<0.75)) ? 1.49 : 0.97);")
+        TEXT("if(IconEnabled<0.5 || SheetRow<0.0 || (SheetRow>1.0 && SheetRow!=8.0))return base;")
+        TEXT("float2 p=(BoardUV*float2(4096.0,2048.0)-float2(318.0,32.0))/float2(180.0,186.0);")
+        TEXT("float2 origin=SheetRow==1.0 ? float2(532.0,614.0) : float2(660.0,38.0);")
+        TEXT("float2 uv=(origin+p*87.0)/1024.0;")
+        TEXT("float4 marker=Texture2DSample(NumberSheet,NumberSheetSampler,uv);")
+        TEXT("if(any(p<0.0) || any(p>1.0))return base;")
+        TEXT("float2 xy=frac(p*float2(30.0,31.0))-0.5;")
+        TEXT("float leds=0.62+0.64*saturate((0.56-length(xy))*5.0);")
+        TEXT("float fade=saturate(1.0-max(fwidth(p.x),fwidth(p.y))*45.0);")
+        TEXT("return marker.rgb*marker.a*lerp(1.0,leds,fade);");
+    Mat->Expressions.Add(Light);
+    Mat->EmissiveColor.Expression=Light;
+    Mat->PreEditChange(nullptr);
+    Mat->PostEditChange();
+    return SaveAssetPackage(Pkg,Mat)?Mat:nullptr;
+}
+
 int32 ImportArt(const FString& Params) {
     const auto Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Art"));
     if (FParse::Param(*Params,TEXT("OTAudio"))) return ImportAudio(Root/TEXT("Staging"));
+    if (FParse::Param(*Params,TEXT("OTNumbers"))) {
+        UTexture2D* T=ImportPngTexture(Root/TEXT("Staging")/TEXT("StationNumbers.png"),TEXT("T_OT_StationNumbers"),false,false);
+        return T && T->Source.GetSizeX()==1024 && T->Source.GetSizeY()==1024 ? 0 : 1;
+    }
     auto Tex = [&](const FString& N, bool bNormal = false, bool bMask = false) {
         return ImportPngTexture(Root / TEXT("Textures") / (N + TEXT(".png")), TEXT("T_OT_") + N, bNormal, bMask);
     };
     UMaterialInterface* Leaf=nullptr;
+    UMaterialInterface* Headboard=nullptr;
     if (FParse::Param(*Params,TEXT("OTLeaf"))) {
         Leaf=MakeLeafMaterial(Tex(TEXT("RailwayFlora")));
         if (!Leaf)return 1;
+    }
+    if (FParse::Param(*Params,TEXT("OTBoards")) || FParse::Param(*Params,TEXT("OTSurfaces"))) {
+        Headboard=MakeHeadboard(Tex(TEXT("CarSigns")));
+        if (!Headboard)return 1;
     }
     if (FParse::Param(*Params, TEXT("OTSurfaces"))) {
         UTexture2D* BC = Tex(TEXT("Fleet_BC"));
@@ -290,7 +382,7 @@ int32 ImportArt(const FString& Params) {
         UTexture2D* Mask = Tex(TEXT("Fleet_ORM"), false, true);
         UTexture2D* Clear = Tex(TEXT("SkyClear"));
         if (!BC || !Normal || !Mask || !Clear || !Tex(TEXT("SkyOvercast")) || !Tex(TEXT("SkySunset"))) return 1;
-        if (!CreatePbrMasterMaterial(BC, Normal, Mask, true) ||
+        if (!CreatePbrMasterMaterial(BC, Normal, Mask, true) || !CreatePbrMasterMaterial(BC, Normal, Mask, true, true) ||
             !BuildSurface(TEXT("M_OT_Panorama"), Clear) || !BuildSurface(TEXT("M_OT_Glass"), nullptr)) return 1;
     }
     auto* Body = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_Enamel.M_OT_Enamel"));
@@ -312,6 +404,11 @@ int32 ImportArt(const FString& Params) {
             if(!Leaf) Leaf=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Leaf.M_OT_Leaf"));
             if (!Leaf)return 1;
             Parent=Leaf;
+        }
+        if (Name.StartsWith(TEXT("R")) && (Name.EndsWith(TEXT("_Signs")) || Name.EndsWith(TEXT("_Side")))) {
+            if (!Headboard)Headboard=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Headboard.M_OT_Headboard"));
+            if (!Headboard)return 1;
+            Parent=Headboard;
         }
         if (!ImportMesh(Folder,Name,Parent,Glass))return 1;
         ++Count;

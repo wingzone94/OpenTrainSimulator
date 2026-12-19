@@ -35,10 +35,10 @@ def sky():
     f=np.zeros_like(U)
     for k in range(8):
         f+=field(X,Y,16<<k,25<<k)*(.56**k)
-    edge=np.clip(pos*6,0,1)
-    t=np.clip(np.sin(pos)**.58*1.1,0,1)
+    edge=np.clip(pos*9,0,1)
+    t=np.clip(np.sin(pos)**.48*1.13,0,1)
     for name,horizon,zenith,cloud,threshold in [
-        ('SkyClear',[217,231,240],[46,111,184],[255,253,245],.56),
+        ('SkyClear',[216,226,231],[32,95,167],[255,252,239],.38),
         ('SkyOvercast',[188,201,204],[109,127,143],[201,207,212],-1.05),
         ('SkySunset',[255,167,103],[53,77,124],[251,183,145],.12)]:
         dusk=name=='SkySunset'
@@ -46,9 +46,14 @@ def sky():
         clouds=np.clip((f-threshold)*1.38,0,1)
         clouds=clouds*clouds*(3-2*clouds)*edge
         shade=np.clip(.865+.063*field(X+.006,Y-.004,38,45)+f*.048,.62,1.04)
+        # Shade the cloud bottom, catch light on the windward rim.
+        rim=np.clip((f-np.roll(f,3,axis=1))*.56,0,.23)
+        shadow=np.clip(np.roll(f,-5,axis=0)-threshold,0,1.)
+        wet=name=='SkyOvercast'
+        shade=np.clip(shade+rim*.74-shadow*(.067 if wet else .109),.53,1.07)
         col=base+(np.array(cloud)*shade[...,None]-base)*clouds[...,None]
         if name!='SkyOvercast':
-            cosdist=np.sin(alt)*np.sin(.14 if dusk else .68)+np.cos(alt)*np.cos(.14 if dusk else .68)*np.cos(s-.72)
+            cosdist=np.sin(alt)*np.sin(.14 if dusk else .68)+np.cos(alt)*np.cos(.14 if dusk else .68)*np.cos(s-(.72 if dusk else -.855))
             aura=(np.maximum(cosdist,0)**25*.4+np.maximum(cosdist,0)**850*.78)*(1-.77*clouds)
             col+=aura[...,None]*np.array([255,200,156] if dusk else [245,252,255])
         png(name,col)
@@ -63,7 +68,7 @@ def digits(c,x,y,val,colour,size=2):
             if a=='1':
                 X=int(x+(n*4+j%3-2*len(text))*size);Y=int(y+(j//3-2.5)*size)
                 c[Y:Y+size,X:X+size]=colour
-def atlas():
+def atlas(letters,font):
     N=256
     U,V=np.meshgrid((np.arange(N)+.5)/N,(np.arange(N)+.5)/N)
     bc=np.zeros((8*N,8*N,4),dtype=np.uint8)
@@ -92,8 +97,14 @@ def atlas():
             delta+=grain*7+12*small+10*broad+field(U,V,47,50)*9
             h+=grain*.05+small*.24
             if m=='gravel':
-                chips=field(U,V,28,45)
-                delta+=chips*26;h+=chips*.78
+                # Fractured faces, oxide dust, and occluded interstices.
+                # Build the height field from the two nearest irregular sites.
+                import stone
+                aggregate,form,occ=stone.ballast(U,V,rng)
+                delta=delta*.48+aggregate
+                ao*=occ
+                h+=form*.87
+                r+=.024*small
         if m=='grille':
             a=(np.sin(V*163.36)>.0)
             delta+=a*27.-20;h+=a*.8
@@ -111,9 +122,10 @@ def atlas():
         col=px+delta[...,None]
         if m=='dots':
             # Independently generated halftone fade from ivory to deep blue.
-            t=np.clip((y-.1)*1.22,0,1)
-            d=np.hypot((x*42+y*10)%1-.5,(y*10-x*42)%1-.5)
-            mix=np.clip((t*.755-d)*18+.32,0,1)*.65+.35*t
+            t=np.clip((y-.19)*1.343,0,1)
+            d=np.hypot((x*48+np.floor(y*12.5)*.5)%1-.5,(y*12.5)%1-.5)
+            mix=np.clip((t*.753-d)*17+.19,0,1)
+            mix=np.where(t<.02,0,mix)
             col=np.array([244,229,192])*(1-mix[...,None])+px*mix[...,None]
         if m in ('speed','pressure','analogue'):
             a=np.arctan2(x-.5,.5-y);d=np.hypot(x-.5,y-.5)
@@ -164,9 +176,12 @@ def atlas():
         dy,dx=np.gradient(h)
         n=np.stack((-dx,-dy,np.ones_like(dx)),axis=2)
         normal[sel]=np.clip((n/np.linalg.norm(n,axis=2,keepdims=True)+1)*127.5,0,255)
+    import instruments
+    bc=instruments.repaint(bc,letters,font)
     for name,a in [('BC',bc),('N',normal),('ORM',orm)]:png('Fleet_'+name,a)
 if __name__=='__main__':
-    atlas()
+    import sys
+    if len(sys.argv)!=3:raise SystemExit('surfaces.py /path/to/sign_letters /path/to/BIZUDGothic-Bold.ttf')
+    atlas(*sys.argv[1:])
     sky()
-    print("Wrote three 2048px atlas maps and three 2048 x 1024 panoramas.")
-
+    print("Wrote 4096px color map, two 2048px atlas maps and three 2048 x 1024 panoramas.")

@@ -89,8 +89,8 @@ def tree(m,kind):
         else:r.random()
         shade=R(.86,1.)*(.803+.093*band)
         if lod==2:
-            if j%3==1:continue
-            spray(m,CANOPY[kind],end-radial(a,.815,.973),a,4.92,3.931,.724,.391,shade,detail=0,weight=.1)
+            if j%5 in (1,3):continue
+            spray(m,CANOPY[kind],end-radial(a,.815,.973),a,4.221,3.594,.724,.391,shade,detail=0,weight=.1)
         elif lod==1:
             spray(m,CANOPY[kind],elbow-radial(a,.0,.359),a,4.241,3.264,.983,.294,shade,detail=1,weight=.36)
             spray(m,CANOPY[kind],end-radial(a,.494,.343),a+1.171,3.217,2.721,.412,.404,shade,detail=0,weight=.365)
@@ -156,50 +156,61 @@ def verge(m,kind=0):
     # Two different growing conditions: gravel-side dry clumps and denser
     # damp grass below the cutting. Tie positions to the same seed at all LODs.
     r=random.Random(9202+kind*727);R=r.uniform
-    count=(24,19,11)[m.lod]
+    count=(24,15,9)[m.lod]
     for i in range(count):
         m.part='grass_%02d'%i
-        x=12.5*((i+.5)/count-.5)
+        x=12.5*((i+.5)/count-.5)+R(-.073,.079)
         p=V(x+R(-.105,.123),R(-.371,.388),-.293)
         h=R(.484,.816)*(.81+.18*cos(x*2.439)+.123*sin(x*3.71))*(1.+kind*.21)
         a=(pi+.641 if i%2 else -.739)+R(-.331,.348)
-        typ=r.choice([0,0,1,2,1,0,3] if not kind else [0,1,0,1,3])
-        w=R(.963,1.253)*(1.,1.21,1.83)[m.lod]
-        spray(m,TUFTS[typ],p,a,w,h,.07,.087,R(.77,.982),.14,
+        typ=r.choice([0,0,1,2,1,0] if not kind else [0,1,0,1,0])
+        w=R(.681,.987)*(1.,1.364,1.789)[m.lod]
+        spray(m,TUFTS[typ],p,a,w,h,.07,.087,R(.57,.817),.12,
               (2,1,0)[m.lod],.94,R(-.067,.092))
         if m.lod<2:
             sp=V(x,R(-.392,.383),-.306)
             spray(m,TUFTS[r.choice([0,0,1,2])],sp,a+1.45,.986,h*.936,-.04,.277,R(.68,.907),
                   -.1,1 if not m.lod else 0,.895)
             if i%3==1:
-                spray(m,r.choice([FERN,PLUME,PLUME,BLOOM]),p,a-.73,h*.792,h*1.476,.012,.159,
+                spray(m,r.choice([FERN,PLUME,PLUME,FERN]),p,a-.73,h*.792,h*1.476,.012,.159,
                       .984,.072,2 if not m.lod else 0,1.)
+    # Along a well-drained shoulder occasional flowers are centimetre-scale
+    # accents. Keep any broad leaflets below the narrow-bladed seed heads.
+    if not m.lod:
+        for j in range(3 if kind else 1):
+            p=V(R(-5.93,5.93),R(-.227,.237),-.267)
+            spray(m,BLOOM,p,R(0.,pi),R(.093,.186),R(.274,.391),.09,.05,.724,.02,1,.75)
     # Individual sharp silhouettes nearest to the ballast.
-    for j in range((47,12,0)[m.lod]):
+    for j in range((39,7,0)[m.lod]):
         m.part='basal_blades_%02d'%j
         p=V(12.5*(r.random()-.5),R(-.628,.578),-.259)
         h=R(.233,.81)*(1.+kind*.182)
-        for k in range(9 if not m.lod else 4):
+        for k in range(7 if not m.lod else 3):
             a=k*2.399+R(-.121,.128)
             sel=r.choice([0,1,1,2,3,0])
-            blade(m,p+radial(a,R(.018,.093)),a,h*R(.451,1.257),R(.013,.041),
-                  BLADES[sel],R(.214,1.12),R(.761,.99),R(-.107,.099),not m.lod and k<3)
+            blade(m,p+radial(a,R(.018,.093)),a,h*R(.451,1.257),R(.009,.029),
+                  BLADES[sel],R(.214,1.12),R(.761,.99),R(-.107,.099),not m.lod and k<2)
 
 def bank(m):
     # Coordinates and grade follow peninsula.embankment. Where the surface
     # varies the stems start below it to avoid suspended plants.
     r=random.Random(877);R=r.uniform
-    for j in range((64,39,18)[m.lod]):
+    for j in range((89,46,18)[m.lod]):
         m.part='scarp_%02d'%j
         x=R(-12.67,12.67);y=R(1.94,7.81)
         z=.081+max(0.,min(3.2,y-1.7))*1.183+max(0.,min(2.6,y-4.9))*.638
-        a=-pi*.5+R(-.816,.786)
-        w=R(1.719,3.33)*(1.,1.44,2.014)[m.lod]
-        h=R(1.372,2.224)*(1.,1.23,1.56)[m.lod]
-        p=V(x,y,z-.598)
-        spray(m,CANOPY[j%2],p,a,w,h,.64,.047,R(.731,.94),.0,(1,1,0)[m.lod],.561)
+        a=-pi*.5+R(-1.471,1.422)
+        w=R(1.531,2.709)*(1.,1.43,2.061)[m.lod]
+        h=R(.941,1.628)*(1.,1.238,1.469)[m.lod]
+        p=V(x,y,z-.382)
+        spray(m,CANOPY[j%2],p,a,w,h,.138,.357,R(.62,.894),R(-.47,.44),(1,1,0)[m.lod],.561)
+        if m.lod<2:
+            # Project ground-hugging tangles *along* the slope. Roots are
+            # below the grade. Cross shoots keep the silhouette broken.
+            spray(m,SHOOTS[r.choice([0,0,2,1,2])],p+V(0,-.35,.371),R(1.161,1.991),
+                  R(1.162,2.638),R(.951,1.718),.716,-.14,R(.57,.844),.27,1,.367)
         if not m.lod:
-            spray(m,SHOOTS[j%4],p+V(0,-.24,.22),a-.316,w*.731,h,.73,.147,.931,.056,2,.778)
+            spray(m,SHOOTS[j%4],p+V(0,-.08,.12),a-.316,w*.634,h,.432,.117,.789,.059,2,.713)
     if m.lod<2:
         for j in range((38,14)[m.lod]):
             p=V(R(-12.34,12.34),R(.96,2.91),-.343)

@@ -148,15 +148,33 @@ class Mesh:
             if len(set(f))!=len(f):continue
             # Blender uses a reflected Y, so also reverse winding.
             faces.append(f[::-1])
-            tex.extend(uvs[::-1] if sky or m=='Leaf' else [uv(m if m!='Glass' else 'glass',*q) for q in uvs[::-1]])
+            tex.extend(uvs[::-1] if sky or m in ('Leaf','Display') else [uv(m if m!='Glass' else 'glass',*q) for q in uvs[::-1]])
             shade.extend(ao[::-1]);glasses.append(m=='Glass');smooth.append(sm)
         label=self.name+'_L'+str(self.lod)
+        if self.name in ('Cab113','CabE217','CabE235'):
+            from ambient import visibility
+            shade=visibility(vertices,faces,shade,reach=18.)
         mesh=bpy.data.meshes.new(label)
         mesh.from_pydata(vertices,[],faces)
         mesh.update()
         if mesh.validate(verbose=True):raise RuntimeError('invalid geometry '+label)
         obj=bpy.data.objects.new(label,mesh)
-        if self.name.startswith('LandLeaf'):
+        if self.name.endswith(('_Signs','_Side')):
+            assert all(row[2]=='Display' for row in self.data)
+            if 'Display' not in bpy.data.materials:
+                display=bpy.data.materials.new('Display')
+                display.use_nodes=True
+                nt=display.node_tree
+                bsdf=nt.nodes.get('Principled BSDF')
+                texnode=nt.nodes.new('ShaderNodeTexImage')
+                texnode.image=bpy.data.images.load(str(ROOT/'Textures'/'CarSigns.png'),check_existing=True)
+                nt.links.new(texnode.outputs['Color'],bsdf.inputs['Emission Color'])
+                bsdf.inputs['Emission Strength'].default_value=1.55
+                bsdf.inputs['Base Color'].default_value=(.001,.002,.005,1)
+                bsdf.inputs['Roughness'].default_value=.33
+                bsdf.inputs['Specular IOR Level'].default_value=.13
+            mesh.materials.append(bpy.data.materials['Display'])
+        elif self.name.startswith('LandLeaf'):
             if 'Leaf' not in bpy.data.materials:
                 foliage=bpy.data.materials.new('Leaf')
                 foliage.use_nodes=True
@@ -198,4 +216,3 @@ class Mesh:
         obj.select_set(False)
         obj.hide_viewport=bool(self.lod);obj.hide_render=bool(self.lod)
         return obj
-

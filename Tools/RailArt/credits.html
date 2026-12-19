@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>素材クレジット ｜ OpenTrain Simulator</title>
+<style>
+*{box-sizing:border-box}html{background:#f2f5f8;color:#122941;font:15px/1.65 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif}
+body,h1,h2,h3,p{margin:0}a{color:#0764af;text-underline-offset:3px}a:hover{color:#034377}
+header{background:#0b2036;color:#f9fbff;border-bottom:5px solid #0f6cba}
+header>div,main,footer{width:min(1250px,92%);margin:auto}header>div{padding:42px 0 35px}
+strong.brand{display:flex;align-items:center;gap:12px;text-transform:uppercase;letter-spacing:.17em;font-size:11.5px;color:#b6d8fb}
+.brand i{width:38px;height:16px;border-top:4px solid #4da7ee;border-bottom:4px solid #ecd6ae;transform:skewX(-23deg)}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.36;font-weight:650;margin:.45em 0 .25em}
+header p{color:#c2d1e2;max-width:61em;font-size:14px}h2{font-size:22px;line-height:1.6}h2 b{font-size:13px;color:#536a80;margin-left:10px;vertical-align:middle}
+main{padding:32px 0 0}.intro{max-width:83ch;font-size:14px;margin:7px 0;color:#41576c}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:19px 0}
+button,input{font:inherit;font-size:14px;padding:8px 16px;border:1px solid #cad5e1;border-radius:9px;color:#12324f;background:white}
+button{cursor:pointer}button[aria-pressed=true]{background:#123453;color:white;border-color:#123453}
+input{flex:1;max-width:410px;margin-left:auto;min-width:192px}
+:focus-visible{outline:3px solid #1383c7;outline-offset:3px}#result{color:#536b80;font-size:13px;min-width:5.1em;text-align:right}
+#list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(332px,100%),1fr))}
+article{display:flex;gap:19px;padding:19px 18px;background:white;border:1px solid #dbe3eb;border-radius:14px;break-inside:avoid}
+article[hidden]{display:none}.art{display:flex;align-items:flex-start;justify-content:center;flex-shrink:0;width:79px}
+img{display:block;object-fit:contain}.info{flex:1;min-width:0}.info p{font-size:12px;overflow-wrap:anywhere;color:#486176}
+.info h3{font-size:20px;font-weight:680;line-height:1.33;margin:1px 0 8px}
+.info .id{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.08em;color:#0c66ad}
+.info p:nth-last-child(2){margin-top:8px}.license{font-weight:640}.info time{margin-left:12px;font-variant-numeric:tabular-nums;color:#5b6c80}
+footer{padding:30px 0 48px}footer section{border-top:1px solid #c4d1dc;padding:19px 0;color:#374f63;font-size:13px}footer h2{font-size:17px;color:#1d364d}footer p{margin:.3em 0;max-width:83ch}
+@media(max-width:710px){input{flex-basis:100%;max-width:none;order:-1}button{padding:7px 11px}#result{margin-left:auto}header>div{padding:26px 0}.controls{gap:6px}}
+@media print{.controls{display:none}#list{grid-template-columns:repeat(2,1fr)}article[hidden]{display:flex}header,html{background:white;color:#111}header p,strong.brand{color:#243a50}a{color:#18324e}}
+</style></head>
+<body>
+<header><div><strong class="brand"><i></i>OpenTrain Simulator</strong>
+<h1>素材クレジット</h1>
+<p>横須賀・総武快速線と並走区間で使う駅ナンバリング画像と、文字の制作に使った書体の記録です。個人制作の非公式シミュレーターです。</p>
+</div></header>
+<main>
+<h2>駅ナンバリング<b>全<!-- COUNT -->駅</b></h2>
+<p class="intro">原画像、作者、出典は Wikimedia Commons の各ファイルの記載に基づきます。日付は使用したファイルの更新日です。画像と出典の一覧はオフラインでも閲覧できます。原典とライセンスへのリンクを開くには通信が必要です。</p>
+<div class="controls">
+<button type="button" aria-pressed="true" data-line="">すべて</button>
+<button type="button" aria-pressed="false" data-line="JO">JO</button>
+<button type="button" aria-pressed="false" data-line="JK">JK</button>
+<button type="button" aria-pressed="false" data-line="JB">JB</button>
+<input type="search" id="q" aria-label="駅名、駅番号、作者で検索" placeholder="駅名・駅番号・作者で検索">
+<output id="result" aria-live="polite"></output></div>
+<div id="list"><!-- CARDS --></div>
+<p id="none" hidden>該当する駅がありません。路線を「すべて」に戻すか、検索語を短くしてください。</p>
+</main>
+<footer>
+<section id="rights"><h2>駅番号画像の利用条件</h2>
+<p>掲載した駅別画像は <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">クリエイティブ・コモンズ 表示 – 継承 4.0 国際</a> です。作者の表示、変更箇所の明示、同一条件での継承などが求められます。詳しくは <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode.ja">ライセンスの全文</a> をご覧ください。</p>
+<p>ゲーム用には元画像を縮小して1枚にまとめ、番号を表示する箇所では角丸の記号部分を切り出し、画面の解像度に合わせて圧縮・拡縮しています。車両の表示器では発光表現も加えています。こうして加工した駅番号画像も CC BY-SA 4.0 で提供します。このページの各駅の画像は原本をそのまま収録しています。</p>
+<p>CrossHatch 名義の画像は作者が制作したものです。JR東日本名義の画像は Commons に記載された同社資料へのリンクを併記しました。Commons からの入手や出典の記載は、鉄道会社によるゲームの公認を意味しません。</p>
+</section>
+<section><h2>表示器の文字と書体</h2>
+<p>方向幕・列車番号・行先表示の文字制作に <a href="https://github.com/googlefonts/morisawa-biz-ud-gothic">BIZ UDGothic Bold</a> を使いました。Copyright 2022 The BIZ UDGothic Project Authors. <a href="https://github.com/google/fonts/blob/main/ofl/bizudgothic/OFL.txt">SIL Open Font License 1.1</a>。ゲームには描画した文字が含まれます。フォントファイルは同梱していません。</p>
+<p>駅名と番号は <a href="https://www.jreast.co.jp/press/2016/20160402.pdf">JR東日本の駅ナンバリング導入資料</a> と <a href="https://www.jreast.co.jp/chiba/news/pdf/pre1801_number.pdf">千葉支社の導入資料</a> を参照しています。</p>
+</section>
+</footer>
+<script>
+const input=document.getElementById('q'),result=document.getElementById('result');
+const buttons=[...document.querySelectorAll('button[data-line]')];
+const cards=[...document.querySelectorAll('article')];
+const fold=s=>s.normalize('NFKC').replace(/[\s-]/g,'').replaceAll('ヶ','ケ').toUpperCase();
+let line='';
+function show(){
+  const value=fold(input.value);
+  let n=0;
+  for(const node of cards){
+    node.hidden=!!((line&&node.dataset.line!==line)||!fold(node.dataset.key).includes(value));
+    if(!node.hidden)n++;
+  }
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.line===line));
+  result.textContent=n+' / '+cards.length+' 駅';
+  document.getElementById('none').hidden=n>0;
+}
+for(const button of buttons){
+  button.hidden=!!button.dataset.line&&!cards.some(x=>x.dataset.line===button.dataset.line);
+  button.onclick=()=>{line=button.dataset.line;show()};
+}
+input.oninput=show;
+show();
+</script></body></html>

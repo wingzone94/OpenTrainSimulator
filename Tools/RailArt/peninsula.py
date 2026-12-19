@@ -95,6 +95,17 @@ def masonry(m,stone=False):
             m.rod((-.399,*d),(-.399,*c),.056,'concrete',5)
     m.part='wing walls'
     for e in [-1,1]:
+        # Continuous masonry in the web between parallel arches. At the
+        # widest spacing (9.72 m) the backing still overlaps by 22 cm.
+        m.box(.871,4.424*e,3.451,1.812,1.126,7.56,'concrete',.496)
+        m.box(.79,4.408*e,7.316,2.19,1.219,.417,'asphalt',.615)
+        m.box(.975,4.431*e,7.516,2.86,1.278,.104,'hedge',.37)
+        if m.lod<2:
+            m.box(-.133,4.249*e,3.082,.252,.149,6.688,'concrete',.508)
+            for j in range(11):
+                m.box(-.046,4.461*e,.259+.614*j,.042,.75,.027,'ink',.628)
+            for j in range(3):
+                m.box(-.101,4.315*e,.316+.052*j,.161,.16,.017,'rust',.77)
         m.box(.055,3.37*e,3.51,.663,1.5,7.6,wall,.867)
         m.box(-.259,2.822*e,1.459,.214,.403,3.582,'concrete',.62)
         m.box(-.294,2.931*e,3.249,.322,.636,.171,'asphalt')
@@ -304,7 +315,9 @@ def crest(m):
 
 def wing(m):
     # One outside buttress. The adjoining bore starts outside its footprint.
-    m.prism('x',.045,17.41,[(-.15,-.592),(8.9,-.592),(8.9,9.533),(1.051,8.117),(-.15,7.305)],'hedge',.693)
+    bank=[(-.15,-.592),(8.9,-.592),(8.9,2.561),(7.99,4.371),(6.981,5.817),
+          (5.331,6.87),(2.533,7.933),(1.051,8.117),(-.15,7.305)]
+    m.prism('x',.045,17.41,bank,'hedge',.46)
     m.prism('y',.013,4.911,[(.052,-.57),(-4.391,-.57),(-4.39,2.14),(.052,7.348)],'concrete',.581)
     for y in [.073,2.287,4.908]:
         m.rod((-4.391,y,2.083),(.039,y,7.285),.145,'asphalt',5)
@@ -313,18 +326,43 @@ def wing(m):
     m.box(-4.433,2.462,2.173,.304,5.143,.159,'concrete')
 
 def strip(m):
-    # Mixed rough verge, drainage and sandy maintenance path. Placed
-    # between the ballast shoulder and the local road or property boundary.
+    # Coordinates share their origin and yaw with the matching 12.5 m stand
+    # of plants. Narrow shoulder, a dark return, and separate concrete lids.
     r=random.Random(98)
-    for k in range(8):
-        x=(k-3.5)*3.236
-        for y,w,z,mat in [(0,1.163,-.218,'gravel'),(1.202,1.26,-.21,'grass'),(2.816,2.116,-.213,'grass')]:
-            skin(m,'z',1,(x,y,z),3.239,w,mat,ao=r.uniform(.55,.824))
-    m.box(0,.634,-.159,25.904,.21,.116,'asphalt',.74)
-    m.box(0,.762,-.164,25.915,.094,.164,'concrete',.81)
+    n=(12,7,4)[m.lod]
+    for i in range(n):
+        pitch=12.742/n
+        x=(i-(n-1)*.5)*pitch
+        for y,w,z,mat in [(-.156,.867,-.218,'gravel'),(.417,.285,-.221,'grass'),
+                           (1.531,1.472,-.214,'grass'),(3.026,1.528,-.215,'leaf2')]:
+            skin(m,'z',1,(x,y,z),pitch+.003,w,mat,ao=r.uniform(.436,.667))
+    m.box(0,.796,-.159,12.902,.315,.116,'asphalt',.548)
+    m.box(0,.613,-.164,12.894,.087,.165,'concrete',.691)
+    m.box(0,.981,-.153,12.897,.087,.167,'concrete',.641)
     if not m.lod:
-        for i in range(12):
-            m.box(i*2.142-11.75,.564,-.071,2.116,.327,.056,'concrete',.681)
+        for i in range(13):
+            x=(i-6)*.993
+            m.box(x,.796,-.108,.977,.276,.054,'concrete',r.uniform(.58,.84))
+            if i%3:continue
+            for j in range(4):
+                skin(m,'z',1,(x+(j-1.5)*.103,.794,-.079),.026,.182,'ink',ao=.34)
+
+def bed(m):
+    # Inter-track maintenance path. Unit width scales to the actual gap;
+    # overlap with the buried edge of both ballast shoulders avoids cracks.
+    r=random.Random(1283);n=(5,3,2)[m.lod]
+    for k in range(n):
+        l=6.25*k/n;q=6.25*(k+1)/n
+        for a,b,mat,oc in [(-.5,-.30,'gravel',.474),(-.30,.063,'gravel',.792),
+                           (.063,.364,'gravel',.646),(.364,.5,'gravel',.391)]:
+            depth=-.231
+            m.face([(l,a,depth),(q,a,depth),(q,b,depth),(l,b,depth)],mat,
+                   ao=[oc*.813,oc*r.uniform(.762,.915),oc,oc*.87])
+    if m.lod==0:
+        # Low drainage channel, cable trunking and casting joints.
+        m.box(3.125,.273,-.187,6.25,.062,.117,'asphalt',.657)
+        for i in range(5):
+            m.box(.625+1.25*i,.273,-.114,1.231,.064,.053,'concrete',.618)
 
 def lawn(m):
     r=random.Random(1166)
@@ -339,4 +377,4 @@ def lawn(m):
 
 def relief_items():
     import botany
-    return botany.parts()+[('WayCrest',crest),('WayWing',wing),('WayVerge',strip),('WayLawn',lawn)]
+    return botany.parts()+[('WayCrest',crest),('WayWing',wing),('WayVerge',strip),('WayLawn',lawn),('WayBed',bed)]

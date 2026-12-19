@@ -3,6 +3,10 @@
 #include "Drive/OTWorld.h"
 #include "Drive/HudLayout.h"
 #include "Drive/RouteGuide.h"
+#include "Drive/StationNumbers.h"
+#include "Drive/Transfers.h"
+#include "Engine/Texture2D.h"
+#include "Misc/PackageName.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Engine.h"
 #include "Drive/PresentTracker.h"
@@ -12,6 +16,7 @@
 #include "Modules/ModuleManager.h"
 #endif
 #include "Drive/RunSession.h"
+#include "Drive/AutoDrive.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
 #include "Sim/OTHudModel.h"
@@ -191,6 +196,7 @@ struct FOTDrive {
     FOTGraphicsSettings DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
     ot::game::HudPreference HudPref;
     ot::game::RouteGuide Guide;
+    ot::game::TransferClock TransferTime;
     bool SettingsOpen=false, PauseOpen=false, ShowHelp=false, HideHud=false;
     int32 PauseRow=0;
     FOTFrameTrace Frames;
@@ -313,6 +319,8 @@ struct FOTDrive {
     size_t LastLoggedCallIndex = 0;
     int32 LastStationShot = -1;
     int32 CheckIndex=0,SettleFrames=0,PassIndex=0;
+    uint64 NextPageTick=0;
+    bool AutoViolation=false;
     FString PendingPhoto;
     bool PreviousCut=false, PreviousJoin=false, PreviousDetach=false;
     float MeasureSec=50.f;
@@ -459,6 +467,8 @@ struct FOTDrive {
 
         EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"assetCheck\",\"meshesMissing\":%d,\"wavesMissing\":%d,\"channelsPlaying\":%d,\"startupMs\":%.3f}"),
             World.Fleet.Missing,World.Audio.Missing,World.Audio.Playing(),LoadMs));
+        EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"stationNumbers\",\"loaded\":%s}"),
+            World.Fleet.StationNumbers?TEXT("true"):TEXT("false")));
         if (Frames.Rows.Num()) {
             const int32 Size=Frames.Rows.Num();
             const bool Ok=Frames.Write(TestOutDir);
@@ -586,9 +596,15 @@ void AOTDriveMode::BeginPlay() {
     const double Start=FPlatformTime::Seconds();
     Drive = MakeShared<FOTDrive>();
     Drive->Switch(0);
+    if (FPackageName::DoesPackageExist(TEXT("/Game/OT/Textures/T_OT_StationNumbers"))) {
+        StationNumbers=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_StationNumbers.T_OT_StationNumbers"));
+        if (StationNumbers && (StationNumbers->GetSizeX()!=1024 || StationNumbers->GetSizeY()!=1024))
+            StationNumbers=nullptr;
+    }
+    Drive->World.Fleet.StationNumbers=StationNumbers;
     Drive->World.Init(GetWorld());
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
-    Drive->World.Quiet=Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide");
+    Drive->World.Quiet=Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers");
     Drive->World.ShowRuler=Drive->TestMode==TEXT("m6gallery");
     if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
         Drive->World.ApplyQuality(Drive->Graphics);
@@ -616,6 +632,11 @@ void AOTDriveMode::BeginPlay() {
         }
         Drive->TestStartSec = FPlatformTime::Seconds();
         FParse::Value(FCommandLine::Get(),TEXT("OTMeasureSec="),Drive->MeasureSec);
+        int32 Preset=0;
+        if (FParse::Value(FCommandLine::Get(),TEXT("OTPreset="),Preset)) {
+            Drive->Graphics=FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>(FMath::Clamp(Preset,0,3)));
+            Drive->World.ApplyQuality(Drive->Graphics);
+        }
         int32 Size=0;
         if (FParse::Value(FCommandLine::Get(),TEXT("OTScale="),Size)) {
             Drive->Graphics.ScreenPercentage=FMath::Clamp(Size,50,100);
@@ -671,6 +692,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/PhotoDrive.inl"
 #include "Drive/CheckTraffic.inl"
 #include "Drive/CheckRuns.inl"
+#include "Drive/CheckBoards.inl"
 #include "Drive/CabRide.inl"
         if (D.TestMode == TEXT("launch")) {
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
@@ -1005,6 +1027,10 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                                PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY), DeltaSeconds);
         }
         if (Press(EKeys::R)) D.Run->retry();
+        if (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left)) {
+            D.Run->setAutomatic(!D.Run->automatic());
+            D.Status=D.Run->replaying()?TEXT("リプレイ中"):TEXT("");
+        }
         const auto& S = D.Run->state().currentSnapshot();
         if (Press(EKeys::A)) {
             if (S.mode == SignalMode::Normal) D.Run->signal(SignalMode::Atc, S.limitMps);
@@ -1021,9 +1047,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         if (Input.brake == 0.0) Input.brake = Trigger(EKeys::Gamepad_LeftTriggerAxis);
         Input.throttle = Input.brake > 0.0 ? 0.0 :
             ((Held(EKeys::W) || Held(EKeys::Up)) ? 1.0 : Trigger(EKeys::Gamepad_RightTriggerAxis));
-        D.LastThrottle = static_cast<float>(Input.throttle);
-        D.LastBrake = static_cast<float>(Input.brake);
         D.Run->advance(Elapsed, Input);
+        D.LastThrottle=static_cast<float>(D.Run->controls().throttle);
+        D.LastBrake=static_cast<float>(D.Run->controls().brake);
+        if (D.Run->state().currentSnapshot().phase==RunPhase::Paused) {
+            // A timing fault freezes the existing run until the player resumes it.
+            D.PauseOpen=true;
+            D.PauseRow=0;
+            D.HudPref.open();
+        }
     }
     D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 }

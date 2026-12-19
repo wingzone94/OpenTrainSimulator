@@ -14,6 +14,7 @@
 #include "Materials/MaterialExpressionTwoSidedSign.h"
 #include "Materials/MaterialExpressionAdd.h"
 #include "Materials/MaterialExpressionVertexColor.h"
+#include "Materials/MaterialExpressionWorldPosition.h"
 #include "StaticMeshResources.h"
 #include "Sound/SoundWave.h"
 #include "Engine/StaticMesh.h"
@@ -92,6 +93,22 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 		Tex->CompressionSettings = TC_Default;
 		Tex->LODGroup = TEXTUREGROUP_World;
 	}
+    if (AssetName==TEXT("T_OT_StationNumbers")) {
+        Tex->NeverStream=true;
+        Tex->MipGenSettings=TMGS_Sharpen1;
+        Tex->AddressX=TA_Clamp;
+        Tex->AddressY=TA_Clamp;
+    }
+    if (AssetName==TEXT("T_OT_CarSigns")) {
+        // Only one shared block-compressed sheet, including all destination rows.
+        // Retain all mips so distant headboards resolve to stable strokes.
+        Tex->MaxTextureSize=4096;
+        Tex->MipGenSettings=TMGS_Sharpen1;
+        Tex->NeverStream=true;
+        Tex->CompressionNoAlpha=true;
+        Tex->AddressX=TA_Clamp;
+        Tex->AddressY=TA_Clamp;
+    }
     if (AssetName==TEXT("T_OT_RailwayFlora")) {
         // Preserve the fraction of visible pixels when mips are built. The
         // artist's atlas already contains padding around each branch.
@@ -108,8 +125,8 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 	return Tex;
 }
 
-UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false) {
-	const FString Name = bFleet ? TEXT("M_OT_Enamel") : TEXT("M_OT_PBR_Master");
+UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false, bool bBed = false) {
+	const FString Name = bBed ? TEXT("M_OT_TrackBed") : bFleet ? TEXT("M_OT_Enamel") : TEXT("M_OT_PBR_Master");
     const FString PkgName = TEXT("/Game/OT/Materials/") + Name;
 	UPackage* Pkg = CreatePackage(*PkgName);
 	UMaterial* Mat = NewObject<UMaterial>(Pkg, *Name, RF_Public | RF_Standalone);
@@ -243,6 +260,33 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
         Shade->A.Expression = FinalBC;
         Shade->B.Expression = V;
         Mat->BaseColor.Expression = Shade;
+        if (bBed) {
+            // Screen-independent contact shadow, only on the permanent way.
+            // Coordinates are rebased with the 500 m tile pool. An analytic
+            // penumbra softens away from the rails. No full-screen depth pass.
+            auto* Pos=AddExpr(NewObject<UMaterialExpressionWorldPosition>(Mat));
+            auto* Frame=AddExpr(NewObject<UMaterialExpressionVectorParameter>(Mat));
+            Frame->ParameterName=TEXT("FrontCm");Frame->DefaultValue=FLinearColor::Black;
+            auto* Bearing=AddExpr(NewObject<UMaterialExpressionVectorParameter>(Mat));
+            Bearing->ParameterName=TEXT("Axis");Bearing->DefaultValue=FLinearColor::Black;
+            auto* Shadow=AddExpr(NewObject<UMaterialExpressionCustom>(Mat));
+            Shadow->Inputs.Reset();
+            auto Feed=[&](const TCHAR* Key,UMaterialExpression* E){
+                FCustomInput In;In.InputName=Key;In.Input.Expression=E;Shadow->Inputs.Add(In);
+            };
+            Feed(TEXT("Underpaint"),Shade);Feed(TEXT("WorldCm"),Pos);
+            Feed(TEXT("Train"),Frame);Feed(TEXT("Fore"),Bearing);
+            Shadow->OutputType=CMOT_Float3;
+            Shadow->Code=TEXT("float2 p=(WorldCm.xy-Train.xy)*.01;")
+                TEXT("float a=-dot(p,Fore.xy);float b=dot(p,float2(-Fore.y,Fore.x));")
+                TEXT("float l=min(a-.23,Train.z-a-.23);")
+                TEXT("float body=smoothstep(-.39,.85,l)*(1.-smoothstep(.91,1.91,abs(b)));")
+                TEXT("float wheel=(1.-smoothstep(.7,1.64,abs(abs(frac((a+10.)*.05)*20.-10.)-2.95)));")
+                TEXT("float soft=smoothstep(-1.1,1.25,l)*(1.-smoothstep(.46,2.28,abs(b-.29)));")
+                TEXT("float occ=saturate((.58*body+.24*soft+.087*body*wheel)*Fore.z);")
+                TEXT("return Underpaint.rgb*(1.-occ*float3(1.,.982,.933));");
+            Mat->BaseColor.Expression=Shadow;
+        }
         auto* Glow = AddExpr(NewObject<UMaterialExpressionMultiply>(Mat));
         Glow->A.Expression = BCTex;
         Glow->B.Connect(4, BCTex);

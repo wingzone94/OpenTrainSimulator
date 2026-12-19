@@ -7,6 +7,7 @@
 
 struct FOTDrive;
 class ACameraActor;
+class UTexture2D;
 
 UCLASS()
 class OTGAME_API AOTDriveMode : public AGameModeBase
@@ -20,6 +21,10 @@ public:
     TSharedPtr<FOTDrive> Drive;
     UPROPERTY()
     ACameraActor* Camera = nullptr;
+    // Optional, self-contained pack. Keep the HUD and the instanced rolling
+    // stock bound to the same texture throughout travel and gallery switches.
+    UPROPERTY(Transient)
+    UTexture2D* StationNumbers = nullptr;
 };
 
 UCLASS()

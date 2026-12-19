@@ -4,6 +4,15 @@ from fittings import skin,ring,cable
 from cars import config
 from markings import mark
 
+def printed(m,axis,center,w,h,x,y,a,b,skew=0.):
+    # Premultiplied UV crop in the cab paper swatch. Outward normal
+    # towards the driver (-x) or up (+z).
+    cx,cy,cz=center
+    def point(i,j):
+        return (cx+skew*j*h,cy+i*w,cz+j*h) if axis=='x' else (cx+j*h,cy+i*w,cz+.0001)
+    q=[(-.5,-.5),(-.5,.5),(.5,.5),(.5,-.5)]
+    m.face([point(i,j) for i,j in q],'schedule', [((x+(i+.5)*a)/428.,1-(y+(.5-j)*b)/428.) for i,j in q])
+
 def dial(m,y,z,r,face='speed',x=-.994):
     m.part='meter bezels'
     m.rod((x+.06,y,z),(x-.004,y,z),r*1.22,'rubber',36)
@@ -99,7 +108,7 @@ def cab(m,series):
             m.box(-1.054,y,1.997,.006,.005,.018,'trim')
         m.part='timetable clip'
         m.panel('x',(-.591,-.291,2.43),.208,.328,.013,.041,'frame',.006,skew=.061)
-        skin(m,'x',-1,(-.614,-.291,2.431),.183,.294,'schedule',skew=.061)
+        printed(m,'x',(-.614,-.291,2.431),.183,.294,0,0,428,250,.061)
         m.box(-.618,-.291,2.573,.021,.092,.016,'trim')
         m.rod((-.591,-.29,2.17),(-.591,-.29,2.371),.022,'frame',8)
     elif lcd:
@@ -121,8 +130,7 @@ def cab(m,series):
         for j in range(13):
             y=y0+.057*j
             m.panel('x',(-.989,y,2.221),.056,.04,.003,.025,'rubber',steps=1)
-            skin(m,'x',-1,(-1.003,y,2.221),.047,.027,'ivory' if j not in [3,8] else 'amber' if j==3 else 'pilot')
-            for i in range(3):skin(m,'x',-1,(-1.004,y-.012+.012*i,2.221),.007,.009,'ink')
+            printed(m,'x',(-1.004,y,2.221),.049,.030,j%5*85+4,262+j//5*55+3,77,49)
         mark(m,'plate',(-.994,-1.058,1.968),.101,.025,sg=-1)
         mark(m,'plate',(-.994,-.541,1.968),.101,.025,sg=-1)
         mark(m,'caution',(-1.005,-.795,1.947),.115,.019,sg=-1)
@@ -171,7 +179,7 @@ def cab(m,series):
     # Trains' right-hand service brake and controller are separate objects in the cab view.
     m.part='notepad and radio'
     m.panel('z',(-1.082,.28,1.937),.265,.261,.017,.016,'brown')
-    skin(m,'z',1,(-1.088,.281,1.947),.24,.225,'schedule')
+    printed(m,'z',(-1.088,.281,1.947),.24,.225,0,0,428,250)
     m.box(-.982,.281,1.952,.014,.095,.018,'trim')
     m.part='line radio'
     m.panel('z',(-1.189,.064,1.97),.311,.071,.029,.053,'frame',.009)
@@ -227,4 +235,3 @@ def generate():
         m.rod((0,sg*.174,.049),(0,sg*.188,.049),.026,'trim',14)
         o=m.build();o.location.y=sg*40
     save('Cabs')
-

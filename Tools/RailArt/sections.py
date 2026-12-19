@@ -57,6 +57,10 @@ def shape(m,d,leaf=False):
         f=ramp(q,.92,1.388)
         inset=profile(slope,z)*f
         dx=0
+        if cab and metro and z>3.08:
+            # Most of the blue upper return is in Face.outline already.
+            # Applying the coach roof roll again pinches the outer corners.
+            inset*=1.-ramp(x,end-.623,end-.216)*ramp(z,3.01,3.189)
         if cab and x>end-1.421:
             weight=ramp(x,end-1.412,end-.521)
             waist=max(0,1.788-z)
@@ -67,7 +71,7 @@ def shape(m,d,leaf=False):
                 cheek=(q/1.473)**2 if metro else ramp(q,.422,1.478)
                 lower=.085*(waist/.83)**2 if metro else (.015+.056*cheek)*min(.845,waist)
                 dx-=weight*(R*cheek+roof*(.055 if metro else .047)+lower)
-                inset+=weight*f*(.034 if metro else .029)*ramp(z,2.664,3.524)
+                if not metro:inset+=weight*f*.029*ramp(z,2.664,3.524)
             else:
                 dx-=weight*(R*(q/1.457)**2+roof*.096+.05*ramp(waist,.04,.815))
                 inset+=weight*f*.043*ramp(z,2.886,3.39)

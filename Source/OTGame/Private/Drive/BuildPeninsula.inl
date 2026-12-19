@@ -34,8 +34,17 @@
             const double A=Begin+n*6.25,B=A+6.25;
             Span(TC_WayTrack,A,B,0,0,6.25,.036);
             const double YA=road2(A),YB=road2(B);
-            if ((YA || YB) && B!=YokosukaBuffer)
+            if ((YA || YB) && B!=YokosukaBuffer) {
                 Span(TC_WayTrack,A,B,YA,YB,6.25,.04,-.003f);
+                const double Gap=.5*std::abs(YA+YB);
+                if (Gap>3.84 && !nearBore(A,6.25) && !nearBore(B,6.25)) {
+                    Span(TC_WayBed,A,B,YA*.5,YB*.5,6.25,.058);
+                    auto& Bed=Slot.Instances[TC_WayBed].Last();
+                    auto Scale=Bed.GetScale3D();
+                    Scale.Y=float(std::max(.257,Gap-3.71));
+                    Bed.SetScale3D(Scale);
+                }
+            }
             for (int Lane=1;Lane<=4;++Lane) {
                 const auto U=Yard(A,Lane),V=Yard(B,Lane);
                 if (U && V)Span(TC_WayTrack,A,B,U,V,6.25,.047,-.009f);
@@ -174,10 +183,11 @@
                 if (Meadow || Town || Cut || YardSide || Station || M<250.)
                     Put(TC_WayLawn,M,Lat(19.239),-.236f,Turn,1.147f,1.512f,1.f);
                 if (!RoadGap && !nearBore(M,16.)) {
-                    Put(TC_WayVerge,M,Lat(2.4),0,Turn,1.013f,1.051f,1.f);
+                    for (int k:{-1,1})
+                        Put(TC_WayVerge,M+k*6.25,Lat(2.407),0,Turn,1.044f,1.f,1.f);
                     if (Cut) {
-                        const float Rise=Rng.FRandRange(.93f,1.68f);
-                        const float Run=Rng.FRandRange(.811f,1.184f);
+                        const float Rise=1.093f+.12f*FMath::Sin(float(M)*.0071f);
+                        const float Run=1.071f+.094f*FMath::Cos(float(M)*.0064f);
                         Put(TC_WayBank,M,Lat(Near),-.02f,Turn,1.f,Run,Rise);
                         if (ActiveQuality.Foliage)
                             Put(TC_LeafBank,M,Lat(Near),-.02f,Turn,1.f,Run,Rise);
@@ -196,16 +206,16 @@
                             const bool Moist=Cut || (Meadow && (j+i)%3==0);
                             const float WeedsH=Rng.FRandRange(.832f,Moist?1.238f:1.169f);
                             // Keep the nearest tuft outside the sleeper ends.
-                            Put(Moist?TC_LeafSedge:TC_LeafGrass,A,Lat(2.74),0.f,Turn+(i<0?180.f:0.f),
-                                1.021f,.884f,WeedsH);
+                            Put(Moist?TC_LeafSedge:TC_LeafGrass,A,Lat(2.407),-.26f+.252f*WeedsH,
+                                Turn+(i<0?180.f:0.f),1.029f,.379f,WeedsH);
                             if (Meadow && M<250.) {
-                                Put(TC_LeafSedge,A+1.16,Lat(4.889),-.008f,Turn,1.131f,1.818f,1.381f);
-                                Put(TC_LeafGrass,A-.13,Lat(7.29),-.016f,Turn+180.f,1.149f,2.119f,1.631f);
+                                Put(TC_LeafSedge,A+1.16,Lat(4.941),-.01f,Turn,1.078f,.999f,1.313f);
+                                Put(TC_LeafGrass,A-.13,Lat(6.89),-.016f,Turn+180.f,1.108f,1.179f,1.467f);
                                 Put(TC_LeafBush,A,Lat(12.547),-.157f,31.f*j,2.229f,1.984f,Rng.FRandRange(.947f,1.156f));
                             }
-                            if ((Meadow || !Station) && (Dense || i==1 || j%3==0))
-                                Put(TC_LeafBush,A+Rng.FRandRange(-1.4f,1.4f),Lat(Meadow?5.64:3.312),
-                                    -.178f,Turn,Rng.FRandRange(.97f,1.669f),.576f,Rng.FRandRange(.342f,Meadow?1.05f:.68f));
+                            if (!Asphalt && (Meadow || !Station) && (Dense || i==1 || j%3==0))
+                                Put(TC_LeafBush,A+Rng.FRandRange(-1.4f,1.4f),Lat(Meadow?5.64:4.147),
+                                    -.178f,Turn,Rng.FRandRange(.84f,1.38f),.484f,Rng.FRandRange(.366f,Meadow?.912f:.581f));
                         }
                     }
                 }

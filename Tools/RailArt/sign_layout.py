@@ -1,0 +1,41 @@
+"""Normalized UV contract between the body generator and the UE4 headboard material.
+
+Top-origin pixels in the unpacked sign face. Leave a gutter for mip filtering.
+The right quarter holds fixed plates and the dedicated G1 local blinds.
+"""
+WIDTH, HEIGHT, STEP = 4096, 2048, 256
+RECTS = {
+    'rapid':    (  12,  20, 1260, 210),  # 210 x 35 physical emitters
+    'curtain':  (1292,  12,  812, 232),  # printed destination roll
+    'side217':  (2124,   8,  930, 135),
+    'train113': (2124, 156,  280,  88),
+    'ledrun':   (2424, 160,  324,  80),
+    'run':      (2768, 164,  288,  72),
+    'line217':  (3100,  20,  976, 208),
+    'unit':     (3100, 274,  372, 184),
+    'set235':   (3504, 272,  560, 200),
+    'set113':   (3100, 496,  464, 236),
+    'route113': (3084, 780,  812, 232),  # fixed Yokosuka-Sobu through service
+    'side113':  (3084,1036,  812, 232),  # UV tag for display on the side
+    'zushi':    (3084,1292,  812, 232),  # G1 side destination
+}
+
+def rect(key, page=0):
+    if not 0 <= page < HEIGHT // STEP:
+        raise ValueError('invalid page')
+    x, y, w, h = RECTS[key]
+    return x, y + (STEP*page if x < 3*WIDTH//4 else 0), w, h
+
+def mark(m, key, c, w, h, axis='x', sg=1, rake=0.):
+    x, y, z = c
+    l, t, a, b = rect(key)
+    u, v = l/WIDTH, (l+a)/WIDTH
+    lo, hi = 1-(t+b)/HEIGHT, 1-t/HEIGHT
+    def point(i, j):
+        if axis == 'x':
+            return x+rake*j*h, y-i*w*sg, z+j*h
+        if axis == 'y':
+            return x+i*w*sg, y+rake*j*h, z+j*h
+        raise ValueError(axis)
+    pts = [point(-.5,-.5), point(-.5,.5), point(.5,.5), point(.5,-.5)]
+    m.face(pts,'Display',[(u,lo),(u,hi),(v,hi),(v,lo)])
