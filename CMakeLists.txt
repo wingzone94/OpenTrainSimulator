@@ -145,3 +145,6 @@ target_include_directories(test_station_travel PRIVATE Source/OTGame/Private/Dri
 target_link_libraries(test_station_travel PRIVATE OTCore)
 target_compile_definitions(test_station_travel PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME P02_StationTravel COMMAND test_station_travel)
+add_executable(test_announcements Tests/Routes/test_announcements.cpp)
+target_include_directories(test_announcements PRIVATE Source/OTGame/Private/Drive)
+add_test(NAME P03_Announcements COMMAND test_announcements)

@@ -30,6 +30,13 @@ def main():
                        redistribution_scope='No public redistribution',
                        permission_evidence='Tools/RailArt + Source/OTGame/Private/Art (original, no imported photos)')
             entries.append(entry)
+        if p.stem.startswith("S_OT_OnceNext_"):
+            entry.update(pack_id='ot_voicevox_pilot',creator='VOICEVOX:玄野武宏',
+                rights_holder='VOICEVOX / VirVox Project (see individual terms)',
+                license='VOICEVOX terms + 玄野武宏 individual terms',
+                permission_evidence='docs/Revision2/Voice.md',
+                attribution='VOICEVOX:玄野武宏',modification_scope='Sentence synthesis, ducking, private playback',
+                redistribution_scope='Private build only. No engine or model redistribution')
         entry.update(sha256=h,logo_check='pending',reviewer='',reviewed_at='',status='pending')
     with ledger.open('w',encoding='utf8',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=keys);writer.writeheader();writer.writerows(entries)

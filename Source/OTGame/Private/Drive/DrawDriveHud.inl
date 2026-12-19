@@ -362,7 +362,7 @@
                 D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
                               TEXT("U   消音する     A   ATC     Space   警笛"),
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
-                TEXT("P     ポーズ       O     システム設定       F2     HUD"),
+                TEXT("P   ポーズ    P → M   路線図     O   設定     F2   HUD"),
 #if PLATFORM_MAC
                 TEXT("T / Y   時間帯・天候     F3   計測     Touch Bar / F4   画質"),
 #else
@@ -371,7 +371,8 @@
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),
                 TEXT("F1   運転時刻表      H   案内を閉じる      Esc   終了")};
             for (int i=0;i<int(UE_ARRAY_COUNT(Rows));++i) Label(Rows[i],X+29,Y+76+i*32,Paper,1.21f);
+            Center(TEXT("車内放送     VOICEVOX:玄野武宏"),Width*.5f,Y+406,Muted,1.05f);
             Center(FString::Printf(TEXT("%s   %s    %s"),Views[FMath::Clamp(D.View,0,4)],*QualityName(D.Graphics.Preset),
-                *(Destination+TEXT(" 行"))),Width*.5f,Y+402,Teal,1.18f);
+                *(Destination+TEXT(" 行"))),Width*.5f,Y+383,Teal,1.1f);
         }
     }

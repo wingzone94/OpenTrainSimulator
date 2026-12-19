@@ -577,6 +577,8 @@ struct FOTDrive {
             World.Fleet.Missing,World.Audio.Missing,World.Audio.Playing(),LoadMs));
         EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"stationNumbers\",\"loaded\":%s}"),
             World.Fleet.StationNumbers?TEXT("true"):TEXT("false")));
+        EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"announcements\",\"requests\":%d,\"loaded\":%d,\"issued\":%d,\"missing\":%d}"),
+            World.Audio.VoiceRequests,World.Audio.VoiceReady,World.Audio.VoiceStarts,World.Audio.VoiceMissing));
         if (Frames.Rows.Num()) {
             const int32 Size=Frames.Rows.Num();
             const bool Ok=Frames.Write(TestOutDir);
@@ -1186,6 +1188,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         if (D.HasFocus) PC->FlushPressedKeys();
         D.ReleaseControls();
+        D.World.Audio.StopSpeech();
         D.HasFocus = false;
         D.World.Cab.resetLook();
         D.LastThrottle = 0.f;
@@ -1211,6 +1214,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.World.Quiet=!D.World.Quiet;
         D.HornMuted=D.World.Quiet;
     }
+    if (D.PauseOpen || D.SettingsOpen || D.Home.active() || Press(EKeys::O) ||
+        Press(EKeys::Gamepad_Special_Left)) D.World.Audio.StopSpeech();
     if (D.Home.active() || D.PauseOpen || D.SettingsOpen || D.Gallery>=0 ||
         Press(EKeys::P) || Press(EKeys::O) || Press(EKeys::F1) || Press(EKeys::G) ||
         Press(EKeys::Gamepad_Special_Right) || Press(EKeys::Gamepad_Special_Left) ||
@@ -1250,7 +1255,11 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.Angle+=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds*1.9f;
         D.Radius = FMath::Clamp(D.Radius - 140.f * PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis), 1060.f, 4900.f);
     } else if (Press(EKeys::F5) || Press(EKeys::F9) || Press(EKeys::F6)) {
-        D.FileAction(Press(EKeys::F5), Press(EKeys::F6), Held(EKeys::LeftShift) || Held(EKeys::RightShift));
+        const bool Ok=D.FileAction(Press(EKeys::F5), Press(EKeys::F6), Held(EKeys::LeftShift) || Held(EKeys::RightShift));
+        if (D.TestMode==TEXT("maptest")) {
+            if (Press(EKeys::F5))D.SaveOk=Ok;
+            if (Press(EKeys::F9))D.LoadOk=Ok;
+        }
         D.LastTime = FPlatformTime::Seconds();
     } else {
         using namespace ot::sim;

@@ -1,4 +1,6 @@
 #include "RailAudio.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "TractionMix.h"
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWave.h"
@@ -31,6 +33,44 @@ void FOTRailAudio::Init(AActor* Scene) {
     for (auto& Chan:Channels) Chan=Make();
 }
 
+bool FOTRailAudio::Speaking() const {
+    return Channels[Announcement] && Channels[Announcement]->IsPlaying();
+}
+void FOTRailAudio::StopSpeech() {
+    if(Speaking())Channels[Announcement]->Stop();
+}
+void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Sentence* Row,
+                            double Distance,bool Moving,bool Audible) {
+    auto* C=Channels[Announcement];
+    if(!C)return;
+    if(Schedule.select(Generation,Call,Row,Distance)) {
+        StopSpeech();
+        C->SetSound(nullptr);
+        if(Preload)Preload->CancelHandle();
+        Preload.Reset();
+        VoiceResolved=false;
+        if(Row && Schedule.pending()) {
+            ++VoiceRequests;
+            const FString Asset=UTF8_TO_TCHAR(Row->asset);
+            const FSoftObjectPath Path(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset));
+            Preload=UAssetManager::GetStreamableManager().RequestAsyncLoad(Path);
+            if(!Preload)++VoiceMissing;
+        }
+    }
+    if(Preload && !VoiceResolved && Preload->HasLoadCompleted()) {
+        VoiceResolved=true;
+        if(auto* Wave=Cast<USoundWave>(Preload->GetLoadedAsset())) {
+            C->SetSound(Wave);++VoiceReady;
+        } else ++VoiceMissing;
+    }
+    if(!Audible)StopSpeech();
+    if(Schedule.take(Distance,Moving,Audible,VoiceResolved && C->Sound!=nullptr)) {
+        ++VoiceStarts;
+        C->SetVolumeMultiplier(.83f);
+        C->Play();
+    }
+}
+
 void FOTRailAudio::SetHorn(bool On) {
     auto* C=Channels[Horn];
     if (!C || !Sounds[HornLoop] || HornOn==On) return;
@@ -58,10 +98,14 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,int Family,bool Cabin,bo
     const float Motion=FMath::Clamp(V/1.2f,0.f,1.f);
     const float Level=Cabin?.68f:1.f;
     const float Echo=Tunnel?1.224f:1.f;
+    const bool Speech=Speaking();
     auto Loop=[&](Layer L,int Id,float Volume,float Pitch,float Smooth=13.f) {
         auto* C=Channels[L];
         if (!Sounds[Id]) return;
         if (Muted) { if(C->IsPlaying()) C->Stop(); Gains[L]=0;return; }
+        // Short attack during the recorded lead-in, slower release. Keep the
+        // driver horn and door sounds on independent channels.
+        if(Speech){Volume*=.337f;Smooth=39.f;}
         const float Gain=FMath::Lerp(Gains[L],Volume,1.f-FMath::Exp(-Smooth*Dt));
         Gains[L]=Gain;
         if (Gain<.0008f && Volume<.0008f) {if(C->IsPlaying()) C->Stop();return;}
@@ -105,6 +149,8 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,int Family,bool Cabin,bo
     PreviousDoors=Doors;
 }
 void FOTRailAudio::Close() {
+    if(Preload)Preload->CancelHandle();
+    Preload.Reset();
     for (auto*& C:Channels) {if(C) C->Stop();C=nullptr;}
     for (auto*& C:Bank) C=nullptr;
     for (auto*& S:Sounds) S=nullptr;

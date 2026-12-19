@@ -601,6 +601,13 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     CityLine.Update(CityTrains.local,FrontCm,Tunnel,TrainBearing);
     CrossLine.Update(CityTrains.crossing,FrontCm,Tunnel,TrainBearing);
     const auto& Other=Nearby();
+    const auto& Calls=Sim.service().calls;
+    const size_t Call=S.callIndex;
+    const auto* LineAudio=!TitleCamera && Call+1<Calls.size()?
+        ot::audio::sentence(Calls[Call].nodeId,Calls[Call+1].nodeId):nullptr;
+    const double SinceStop=LineAudio?S.pathM-Sim.resolvedPath().cumulativeM[size_t(Calls[Call].vertex)]:0.;
+    Audio.NextStop(Generation,Call,LineAudio,SinceStop,S.phase==ot::sim::RunPhase::Running,
+        !Quiet && !bGallery && !S.detachBlackout && S.phase==ot::sim::RunPhase::Running);
     Audio.Tick(float(S.speedMps),Throttle,Brake,Fleet.Series,View!=1,ActiveWeather==EOTWeather::Rain,
         Tunnel,Fleet.DoorOpen,Other.direction,Other.distance,Other.length,Other.speed,Other.tone,
         Quiet || bGallery || S.phase==ot::sim::RunPhase::Paused);
