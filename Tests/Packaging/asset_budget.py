@@ -40,6 +40,35 @@ def retired(name):
     s=name.lower()
     return ('t_ot_stationnumbers.' in s or s.endswith('.oticons') or '/transit/' in s)
 
+# Derived texture names survive a recook. These payloads belong to the
+# superseded Mac build even if someone removes its companion icon sheet.
+OBSOLETE_BOARDS=frozenset((
+    'd1decb7ad6ebf7011ed631335d62f6db6160f92b',
+    'cc0887d0e96813f81f4e5cc7ec17b9d7d9dc9873',
+    'f57213af862ba44e34cacc8a7aa5a9f48eb0ecc88b86239ad86f72235261aa29',
+    '27a9d713fd1743d8b1ee7daec740e88adcb0ada6ed010091dce53e95f6120dd7',
+    'be83f1e9bdac19124865871e9e7d741ec527663f77baf16799e6b0ed3afb4f8f',
+    'ce21a1f2db61274d39c0227a73bcab12214c9f417679f24c20dfcc71e8aeca36',
+))
+BOARD_TEXTURES=('t_ot_carsigns','t_ot_sobuboards','t_ot_platformpanels')
+def board_issues(rows):
+    names=set()
+    stale=[]
+    for r in rows:
+        fn=PurePosixPath(r['path'].lower())
+        if fn.stem not in BOARD_TEXTURES:continue
+        if fn.suffix in ('.uasset','.uexp','.ubulk') and r['logical_bytes']>0:
+            names.add(fn.name)
+            if r['digest'] in OBSOLETE_BOARDS:
+                r['note']='差替前の行先画像・出荷不可'
+                stale.append(r['path'])
+    if not names and not any('/ot/fleet/' in ('/'+r['path']).lower() for r in rows):
+        return [] # Engine-only or isolated asset diagnostics.
+    for name in BOARD_TEXTURES:
+        if name+'.uasset' not in names or not {name+'.uexp',name+'.ubulk'}&names:
+            stale.append('missing: '+name)
+    return sorted(stale)
+
 def classify(name):
     """Use ownership, never apportion a shared asset multiple times."""
     name=name.removeprefix('OpenTrainSimulator/')
@@ -139,7 +168,8 @@ def paths(rows,items):
     # colliding sizes bounds file I/O even for large uncompressed builds.
     sizes=Counter(st.st_size for p,n,st in items)
     for p,r,st in items:
-        if sizes[st.st_size]>1 and st.st_size>0:r.update(digest=sha(p),digest_type='SHA-256')
+        if (sizes[st.st_size]>1 or p.stem.lower() in BOARD_TEXTURES) and st.st_size>0:
+            r.update(digest=sha(p),digest_type='SHA-256')
         stable(p,st)
         rows.append(r)
 
@@ -209,7 +239,7 @@ def read_candidate(root,scope):
     label_duplicates(rows)
     if sum(r['logical_bytes'] for r in rows)!=raw:raise ValueError('payload does not reconcile')
     collisions=Counter(r['path'] for r in rows if r['package'])
-    summary=dict(**budget(scope,raw),allocated_bytes=disk,files=len(files),members=members,issues=problems,
+    summary=dict(**budget(scope,raw),board_issues=board_issues(rows),allocated_bytes=disk,files=len(files),members=members,issues=problems,
                  duplicate_paths=sorted(k for k,v in collisions.items() if v>1),old_files=sum(retired(r['path']) for r in rows),
                  vorbis_groups=len({r['group'] for r in rows if r['codec']=='Ogg Vorbis'}))
     return summary,rows,files
@@ -332,8 +362,8 @@ def audit(opts):
         print('OVER LIMIT: '+', '.join(r['build'] for r in summary if r['limit_exceeded']),file=sys.stderr)
         return 2
     if any(r['issues'] for r in summary):print('Partial catalogue',file=sys.stderr);return 3
-    if opts.candidate and (summary[-1]['old_files'] or summary[-1]['duplicate_paths']):
-        print('REJECT: legacy display resources or overlapping Pak entries',file=sys.stderr)
+    if opts.candidate and (summary[-1]['old_files'] or summary[-1]['duplicate_paths'] or summary[-1]['board_issues']):
+        print('REJECT: legacy or incomplete display resources or overlapping Pak entries',summary[-1]['board_issues'],file=sys.stderr)
         return 4
     return 0
 

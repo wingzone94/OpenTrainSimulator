@@ -47,10 +47,17 @@ class PlatformPanels(unittest.TestCase):
                     self.assertEqual(green(s,985,157),s>=32)
                 if r['shape']=='both':
                     self.assertFalse(green(s,6,157) or green(s,985,157))
-                # No small route shields or interchange tabs above the gutter.
-                for x in range(20,324,4):
-                    self.assertGreater(min(rgb(s,x,19)),205)
-                    self.assertGreater(min(rgb(s,991-x,19)),205)
+                # Inspect both full gutters above the translations, excluding
+                # only the typeset name. The long airport title begins at
+                # x=315, so treating x=320 as blank sampled the first kanji.
+                half_width={'airport':181,'terminal':136}.get(r['shape'])
+                if half_width is None:half_width={2:118,3:145,4:163}[len(r['ja'])]
+                margin=496-half_width
+                for y in range(7,45):
+                    _,line,_=self.row(s,y)
+                    self.assertGreater(min(line[:margin*3]),205,(r['ja'],s,y,'left'))
+                    edge=496+half_width+1
+                    self.assertGreater(min(line[edge*3:]),205,(r['ja'],s,y,'right'))
                 for y in (0,10,82,124,169,195,239):
                     a,b,c=self.row(s,y)
                     self.assertEqual(a,b[:3]*16)

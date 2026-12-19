@@ -181,14 +181,19 @@ def yokosuka_roll(f):
     f.light[92:112,401:463]=blue
     f.label(right[0],blue,(474,32,150,168),gain=1.16)
     f.label(right[1:],blue,(633,106,143,94),18,gain=1.13)
-    t=np.arange(232)[:,None,None]
-    f.light*=.54+.46*np.clip((t-1)/53,0.,1.)
+    if hasattr(f,'top_shade'):f.top_shade()
+    else:
+        t=np.arange(232)[:,None,None]
+        f.light*=.54+.46*np.clip((t-1)/53,0.,1.)
 
 
-def make(glyphs):
-    atlas = np.zeros((HEIGHT,WIDTH,3),dtype='u1')
+def make(glyphs,record=None):
+    atlas = None if record else np.zeros((HEIGHT,WIDTH,3),dtype='u1')
     def put(key,page,paint,pitch=1):
         x,y,w,h = rect(key,page)
+        if record:
+            paint(record(key,page,x,y,w,h,pitch))
+            return
         f = Face(glyphs,w,h,pitch=pitch)
         paint(f)
         panel = np.clip(np.rint(f.finish()),0,255).astype('u1')

@@ -2,7 +2,7 @@ import csv,hashlib,json,struct,unittest
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from asset_budget import (GB,PROFILES,CATEGORIES,parser,audit,read_candidate,logs,
-                          classify,budget,aggregate,retired)
+                          classify,budget,aggregate,retired,row,board_issues,OBSOLETE_BOARDS,BOARD_TEXTURES)
 from pak_catalog import catalog,MissingCatalog
 
 def pack(path,files):
@@ -65,6 +65,16 @@ class AssetAudit(unittest.TestCase):
             info,rows,_=read_candidate(d,'extended')
             self.assertTrue(info['issues'])
             self.assertEqual(info['logical_bytes'],report['logical_bytes'])
+    def test_old_payload_and_missing_companion(self):
+        signs=[row('Shipping','Content/OT/Textures/'+name+ext,128)
+               for name in BOARD_TEXTURES for ext in ('.uasset','.uexp')]
+        self.assertEqual(board_issues(signs),[])
+        self.assertEqual(len(board_issues(signs[:4])),1)
+        for old in OBSOLETE_BOARDS:
+            signs[1]['digest']=old
+            self.assertEqual(board_issues(signs),[signs[1]['path']])
+        for size in (1,10**6,12*GB-1):
+            self.assertEqual(budget('extended',size)['status'],'WITHIN')
     def test_retired(self):
         self.assertTrue(retired('Content/OT/Textures/T_OT_StationNumbers.ubulk'))
         self.assertTrue(retired('Data/Transit/transfer.oticons'))

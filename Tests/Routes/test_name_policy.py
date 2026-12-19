@@ -10,8 +10,8 @@ CODES=re.compile(r'(?<![a-zA-Z])(?:J[OBSKTYCNEU]|KK|TY|SO|MM|KS|SMR|EN|MG|CM|TR|
 class Names(unittest.TestCase):
     def test_passenger_strings(self):
         for root,suffixes in ((GAME,{'.h','.inl','.cpp','.mm','.cs'}),
-                    (ART,{'.py','.html','.csv'}),(ROOT/'Tools/Routes',{'.py','.html'}),
-                    (ROOT/'Tools/Revision2', {'.py'})):
+                    (ART,{'.py','.html','.csv','.cjs'}),(ROOT/'Tools/Routes',{'.py','.html'}),
+                    (ROOT/'Tools/Revision2', {'.py','.html','.cjs'})):
             for p in root.rglob('*'):
                 if p.suffix not in suffixes:continue
                 # Use literal word boundaries, not substrings in hashes.
@@ -28,6 +28,7 @@ class Names(unittest.TestCase):
                 p.name)
         for name in ('jo_sources.csv','number_atlas.cpp','station_art.py','transfer_art.py','transfer_atlas.cpp','transfer_sources.csv'):
             self.assertFalse((ART/name).exists())
+        self.assertNotIn('LocalImports/Numbering',(ROOT/'Tests/Packaging/check_assets.py').read_text())
         self.assertFalse((ROOT/'Data/Transit/transfer.oticons').exists())
         self.assertFalse((ROOT/'Content/OT/Textures/T_OT_StationNumbers.uasset').exists())
 

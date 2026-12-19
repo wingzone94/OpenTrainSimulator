@@ -63,12 +63,15 @@ def fonts(tool,font):
             '6bcb2a0703aa137e874fc2dffa85f6c21ba9a67fa329e81b8c801663af7e992a')
     }
 
-def render(faces):
+def render(faces,plan=None):
     @lru_cache(maxsize=1152)
     def mask(family,word,w,h,space):
         return coverage(faces[family],word,w,h,space)
     def typ(word,x,y,w,h,face='jp',ink=BLACK,space=0,gain=1.):
         assert x>=0 and y>=0 and x+w<=WIDTH and y+h<=HEIGHT,(word,x,y,w,h)
+        if plan:
+            sheet.label(word,ink,(x,y,w,h),space,gain,face)
+            return
         a=np.clip(mask(face,word,w,h,space)*gain,0,1)[:,:,None]
         target=sheet[y:y+h,x:x+w]
         target+=(np.asarray(ink,'f')-target)*a
@@ -104,7 +107,7 @@ def render(faces):
                height,'roman',BLACK,0,1.04)
 
     def strip(side,lo,hi,arrow,color=GREEN,offset=0):
-        y=np.arange(lo,hi)
+        y=range(lo,hi)
         mid=(lo+hi)*.5
         for k in y:
             tip=round(31+abs(k+.5-mid)*1.97) if arrow else 0
@@ -145,7 +148,7 @@ def render(faces):
             typ(en,inset if side<0 else WIDTH-w-inset,y,w,17,'small',BLACK)
     for reverse in (False,True):
         for index,r in enumerate(PANELS):
-            sheet=np.empty((HEIGHT,WIDTH,3),'f')
+            sheet=plan(WIDTH,HEIGHT) if plan else np.empty((HEIGHT,WIDTH,3),'f')
             sheet[:]=WHITE
             main(r)
             shape=r['shape']
@@ -174,6 +177,9 @@ def render(faces):
             if split:
                 if shape=='chiba':sheet[135:159,470:522]=YELLOW
                 else:sheet[159:184,470:522]=OTHER
+            if plan:
+                yield index+int(reverse)*len(PANELS),sheet
+                continue
             # Slight fall-off behind the gasket, without dark bars over the text.
             u=np.linspace(-1,1,WIDTH)[None,:]
             v=np.linspace(-1,1,HEIGHT)[:,None]

@@ -9,6 +9,11 @@
       "maximum_pct": 3.525543,
       "limit_exceeded": false,
       "status": "WITHIN",
+      "board_issues": [
+        "Content/OT/Textures/T_OT_CarSigns.uexp",
+        "Content/OT/Textures/T_OT_SobuBoards.uexp",
+        "missing: t_ot_platformpanels"
+      ],
       "allocated_bytes": 564133888,
       "files": 25,
       "members": 2130,
@@ -27,6 +32,11 @@
       "maximum_pct": 3.536116,
       "limit_exceeded": false,
       "status": "WITHIN",
+      "board_issues": [
+        "Content/OT/Textures/T_OT_CarSigns.uexp",
+        "Content/OT/Textures/T_OT_SobuBoards.uexp",
+        "missing: t_ot_platformpanels"
+      ],
       "allocated_bytes": 565825536,
       "files": 25,
       "members": 2151,
@@ -45,6 +55,11 @@
       "maximum_pct": 3.536145,
       "limit_exceeded": false,
       "status": "WITHIN",
+      "board_issues": [
+        "Content/OT/Textures/T_OT_CarSigns.uexp",
+        "Content/OT/Textures/T_OT_SobuBoards.uexp",
+        "missing: t_ot_platformpanels"
+      ],
       "allocated_bytes": 565829632,
       "files": 25,
       "members": 2151,

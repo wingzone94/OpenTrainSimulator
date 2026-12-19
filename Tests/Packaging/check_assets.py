@@ -13,12 +13,7 @@ def inspect(engine, strict):
     errors=[]
     with (PROJECT/'docs/asset_ledger.csv').open(encoding='utf8',newline='') as f:
         rows=list(csv.DictReader(f))
-    # External material is never classified as self-authored RailArt. The same
-    # review and hash rules apply when the optional local asset pack is present.
-    external=PROJECT/'LocalImports/Numbering/asset_ledger.csv'
-    if external.exists():
-        with external.open(encoding='utf8',newline='') as f:
-            rows.extend(csv.DictReader(f))
+    # Only the project ledger may supply required assets.
     known={r['asset_id'] for r in rows}
     if len(known)!=len(rows) or '' in known:
         errors.append('missing or duplicate id')
