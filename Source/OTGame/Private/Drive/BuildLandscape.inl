@@ -64,8 +64,8 @@
         if (ExitTunnel) Place(TC_Portal,500.f,2.f,0,180.f);
         if (Entrance || ExitTunnel) for (int i=0;i<8;++i) {
             const float X=Entrance?2.f:498.f,Y= -12.f+i*4.f;
-            Place(i%2?TC_Oak:TC_Elm,X+Rng.FRandRange(-1.f,1.f),Y,8.16f,Rng.FRand()*360.f,1.27f,1.27f,.98f);
-            if (i<2 || i>5) Place(TC_Oak,X,Y,-.24f,124.f,1.25f,1.24f,1.58f);
+            Place(i%2?TC_LeafOak:TC_LeafElm,X+Rng.FRandRange(-1.f,1.f),Y,8.16f,Rng.FRand()*360.f,1.27f,1.27f,.98f);
+            if (i<2 || i>5) Place(TC_LeafOak,X,Y,-.24f,124.f,1.25f,1.24f,1.58f);
         }
     }
     const auto Area=ot::traffic::area(Path,TileStartM+250.);
@@ -101,7 +101,7 @@
                 Place(TC_Margin,X,2.f+side*6.71f,-.034f,side>0?0:180);
                 Place(TC_Margin,X,2.f+side*18.74f,-.038f,side>0?0:180);
                 if (j%3==1) Place(TC_Shed,X,2.f+side*85.4f,-.174f,side>0?0:180,1.84f,1.41f,1.12f);
-                Place(TC_Elm,X+Rng.FRandRange(-8.f,8.f),2.f+side*68.4f,-.22f,Rng.FRandRange(0.f,360.f));
+                Place(TC_LeafElm,X+Rng.FRandRange(-8.f,8.f),2.f+side*68.4f,-.22f,Rng.FRandRange(0.f,360.f));
                 Place(TC_Fence,X-6.25f,2.f+side*61.4f);Place(TC_Fence,X+6.25f,2.f+side*61.4f);
             }
             for (int j=0;j<4;++j)
@@ -122,13 +122,17 @@
                 if (!bGallery || Side>0) Place(TC_Pole,j*25.f,Lateral(13.64f),0,Turn);
                 // Low foreground, layered lots, and a single grouped distant stand.
                 if (ActiveQuality.Foliage) {
-                    if (Rng.FRand()<.88f) Place(TC_Shrub,X-5,Lateral(8.265f),-.249f,Turn,1.09f,.549f,Rng.FRandRange(.497f,1.319f));
+                    for (int h:{-1,1}) {
+                        Place(!Urban && j%3==1?TC_LeafSedge:TC_LeafGrass,X+6.25f*h,Lateral(7.73f),-.017f,
+                              Turn,1.034f,.91f,Urban?.613f:1.079f);
+                    }
+                    if (Rng.FRand()<.88f) Place(TC_LeafBush,X-5,Lateral(8.265f),-.249f,Turn,1.09f,.549f,Rng.FRandRange(.497f,1.319f));
                     if (j%2==0 || Dense) {
                         const float H=Rng.FRandRange(.74f,1.63f);
-                        Place(Rng.FRand()<.5f?TC_Oak:TC_Elm,X+Rng.FRandRange(-7.f,6.f),
+                        Place(Rng.FRand()<.5f?TC_LeafOak:TC_LeafElm,X+Rng.FRandRange(-7.f,6.f),
                             Lateral(Rng.FRandRange(9.7f,13.77f)),-.261f,Rng.FRandRange(0,359),H,H,H);
                     }
-                    if (Dense && !Urban) Place(TC_Oak,X+9,Lateral(37.5f),-.25f,15.f,1.4f,1.2f,1.48f);
+                    if (Dense && !Urban) Place(TC_LeafOak,X+9,Lateral(37.5f),-.25f,15.f,1.4f,1.2f,1.48f);
                 }
                 if (Kurihama && Side>0 && j<6) continue;
                 if (Urban || (!Rural && j%6==3)) {

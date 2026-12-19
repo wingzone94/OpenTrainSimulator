@@ -174,7 +174,10 @@ class Mesh:
         layer=mesh.uv_layers.new(name='UV0')
         for i,v in enumerate(tex):layer.data[i].uv=v
         vc=mesh.color_attributes.new(name='AO',type='BYTE_COLOR',domain='CORNER')
-        for i,v in enumerate(shade):vc.data[i].color=(v,v,v,1)
+        for i,v in enumerate(shade):
+            # Rooted stems use alpha=0, flexible blade tips approach 1.
+            # Retain the opaque hard-surface AO convention for other meshes.
+            vc.data[i].color=v if isinstance(v,tuple) else (v,v,v,1)
         for poly,glass,sm in zip(mesh.polygons,glasses,smooth):
             poly.material_index=int(glass);poly.use_smooth=sm
         for group,ids in groups.items():obj.vertex_groups.new(name=group).add(ids,1.,'REPLACE')

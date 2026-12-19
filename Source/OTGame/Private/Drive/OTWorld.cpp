@@ -229,7 +229,8 @@ void FOTWorld::Init(UWorld* World) {
         TEXT("WayStop"),TEXT("WayBank"),TEXT("WayGrass"),TEXT("WayRoad"),TEXT("WayFlyover"),
         TEXT("WayDeck"),TEXT("WayGate"),TEXT("WayMotor"),
         TEXT("WayCrest"),TEXT("WayWing"),TEXT("WayVerge"),TEXT("WayLawn"),
-        TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass")};
+        TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
+        TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine")};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
     UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m]};
     for (int c=TC_Track;c<kNumTileChannels;++c) {
@@ -423,10 +424,12 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     SetCVarInt(TEXT("r.BloomQuality"),Settings.Preset==EOTQualityPreset::Low?0:3);
     SetCVarInt(TEXT("r.AllowOcclusionQueries"),1);
     for (auto& Slot:TilePool) for (int i=TC_Track;i<Slot.Channels.Num();++i) {
-        const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench || i==TC_WayGrass || i==TC_LeafGrass?144.f:i==TC_LeafBush?197.f:
+        const bool Blades=i==TC_WayGrass || i==TC_LeafGrass || i==TC_LeafSedge;
+        const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench || Blades?144.f:
+            i==TC_LeafVine?136.f:i==TC_LeafBush || i==TC_LeafBank?197.f:
             i==TC_Hill?1000.f:i==TC_WayTrack || i==TC_WayBrick || i==TC_WayShaft || i==TC_WayCrest || i==TC_WayStone || i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
             i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
-        const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin || i==TC_WayGrass || i==TC_LeafGrass || i==TC_WayVerge;
+        const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin || Blades || i==TC_WayVerge;
         const float Distance=Settings.Preset==EOTQualityPreset::Low ? Base*(Fine?.62f:i==TC_Hill?.61f:.81f):Base;
         const int32 End=int(100*Distance*(1.f+int(Settings.Preset)*.238f));
         Slot.Channels[i]->SetCullDistances(End*9/10,End);
@@ -604,6 +607,19 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Eye=FVector(-Radius*FMath::Cos(Angle),400.f+Radius*FMath::Sin(Angle),GalleryElevation);
         Aim=FVector(FMath::Cos(Angle)>.16f?-547.f:0.f,400.f,221.f);
         Fov=46.f;
+    }
+    if (!bGallery && PlantCamera>=0) {
+        struct FPlantView {FVector Eye,Aim;float Fov;};
+        static const FPlantView Views[]={
+            {{112.f,169.f,42.f},{319.f,298.f,17.f},56.f},
+            {{123.f,219.f,68.f},{395.f,536.f,61.f},61.f},
+            {{125.f,-157.f,103.f},{589.f,-465.f,168.f},62.f},
+            {{135.f,13.f,245.f},{1581.f,-721.f,512.f},58.f},
+            {{94.f,-79.f,273.f},{2512.f,84.f,611.f},50.f},
+            {{68.f,-65.f,279.f},{2751.f,-263.f,247.f},63.f}
+        };
+        const auto& V=Views[FMath::Clamp(PlantCamera,0,int32(UE_ARRAY_COUNT(Views))-1)];
+        Eye=V.Eye; Aim=V.Aim; Fov=V.Fov;
     }
     FRotator Facing=(Aim-Eye).Rotation();
     if (bDriver) Facing.Yaw+=Cab.yaw;

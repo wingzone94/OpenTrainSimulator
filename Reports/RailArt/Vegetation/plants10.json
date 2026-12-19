@@ -1,0 +1,14 @@
+{
+  "frames": 23,
+  "width": 1280,
+  "height": 720,
+  "gpu": "Intel(R) Iris(TM) Plus Graphics",
+  "rhi": "Metal",
+  "all_assets": true,
+  "pose_tick": 273,
+  "pose_m": 8.042,
+  "green_fraction": 0.42242,
+  "changed_green_fraction": 0.26879,
+  "changed_other_fraction": 0.07324,
+  "max_submit_ms": 1.796
+}

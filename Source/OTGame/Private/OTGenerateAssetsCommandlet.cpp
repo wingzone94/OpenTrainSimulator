@@ -7,6 +7,7 @@
 #include "Factories/FbxImportUI.h"
 #include "Factories/FbxStaticMeshImportData.h"
 #include "Materials/MaterialExpressionFresnel.h"
+#include "Materials/MaterialExpressionTime.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionReflectionVectorWS.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
@@ -91,6 +92,12 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 		Tex->CompressionSettings = TC_Default;
 		Tex->LODGroup = TEXTUREGROUP_World;
 	}
+    if (AssetName==TEXT("T_OT_RailwayFlora")) {
+        // Preserve the fraction of visible pixels when mips are built. The
+        // artist's atlas already contains padding around each branch.
+        Tex->AlphaCoverageThresholds=FVector4(0,0,0,.358f);
+        Tex->MipGenSettings=TMGS_Sharpen1;
+    }
 	Tex->UpdateResource();
 	Tex->PostEditChange();
 	if (!SaveAssetPackage(Pkg, Tex)) {

@@ -22,14 +22,13 @@ def png_info(path):
     return header[0],header[1],4 if header[3]==6 else 3,b''.join(parts)
 
 
-def windshield(png):
-    # Read only. UE screenshots use standard PNG row predictors. Sample the
-    # clear area below the pill and above the horizon in normal cab mode.
+def rows(png,limit):
+    """Decode standard RGB or RGBA row predictors. Never writes images."""
     w,h,b,packed=png
     n=w*b;data=zlib.decompress(packed)
     if len(data)!=h*(1+n):raise ValueError('corrupt raster')
-    row=bytearray(n);light=[]
-    for y in range(int(h*.307)):
+    row=bytearray(n)
+    for y in range(min(h,limit)):
         prev=row
         i=y*(n+1);k=data[i]
         row=bytearray(data[i+1:i+1+n])
@@ -48,6 +47,14 @@ def windshield(png):
                 u,v,z=abs(d-c),abs(a-c),abs(a+d-c-c)
                 row[x]=(row[x]+(a if u<=v and u<=z else d if v<=z else c))&255
         else:raise ValueError('bad row predictor')
+        yield row
+
+
+def windshield(png):
+    # Sample the area below the pill and above the horizon in normal cab mode.
+    w,h,b,_=png
+    light=[]
+    for y,row in enumerate(rows(png,int(h*.307))):
         if y>h*.216:
             for x in range(int(w*.391)*b,int(w*.566)*b,b):
                 light.append((54*row[x]+183*row[x+1]+19*row[x+2])/256.)

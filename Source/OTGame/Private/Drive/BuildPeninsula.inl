@@ -102,6 +102,12 @@
                 // Crowns sit on top of the retaining wall. Keep all boughs
                 // and the lower points of hill meshes clear of the bore.
                 const float Far=Third?18.18f:Pair?float(road2(M)):0.f;
+                if (ActiveQuality.Foliage) {
+                    // Creepers hang above the arch, clear of its overhead line.
+                    Put(TC_LeafVine,M-Side*.42,-2.72,7.466f,k?180.f:0.f,.89f,.931f,.689f);
+                    if (Pair) Put(TC_LeafVine,M-Side*.41,Far+2.61,7.483f,k?180.f:0.f,.9f,.972f,.848f);
+                    if (Pair) Put(TC_LeafVine,M-Side*.39,4.64,7.413f,k?180.f:0.f,.91f,.897f,.763f);
+                }
                 for (int i=-2;i<=2+int(Far/3);++i) {
                     const float Y=i*3.21f+Rng.FRandRange(-.61f,.61f);
                     Put(i%2?TC_LeafOak:TC_LeafElm,M+Side*Rng.FRandRange(3.5f,9.f),Y,8.87f,
@@ -115,6 +121,8 @@
                     Put(TC_LeafElm,M-Side*2.47,Y,-.025f,123.f,1.06f,1.01f,1.61f);
                     Put(TC_LeafBush,M-5.11*Side,Y,-.16f,76,1.47f,1.56f,2.51f);
                     Put(TC_WayBank,M+Side*12.5,Y-e*2.41f,-.174f,e>0?0.f:180.f,1.13f,.74f,2.25f);
+                    if (ActiveQuality.Foliage)
+                        Put(TC_LeafBank,M+Side*12.5,Y-e*2.41f,-.174f,e>0?0.f:180.f,1.13f,.74f,2.25f);
                 }
             }
         }
@@ -168,8 +176,11 @@
                 if (!RoadGap && !nearBore(M,16.)) {
                     Put(TC_WayVerge,M,Lat(2.4),0,Turn,1.013f,1.051f,1.f);
                     if (Cut) {
-                        Put(TC_WayBank,M,Lat(Near),-.02f,Turn,1.f,Rng.FRandRange(.811f,1.184f),
-                            Rng.FRandRange(.93f,1.68f));
+                        const float Rise=Rng.FRandRange(.93f,1.68f);
+                        const float Run=Rng.FRandRange(.811f,1.184f);
+                        Put(TC_WayBank,M,Lat(Near),-.02f,Turn,1.f,Run,Rise);
+                        if (ActiveQuality.Foliage)
+                            Put(TC_LeafBank,M,Lat(Near),-.02f,Turn,1.f,Run,Rise);
                     } else if(Asphalt) {
                         Span(TC_WayRoad,M-12.5,M+12.5,Lat(7.884),Lat(7.884),25.56,.54,-.05f,true,Turn);
                         if (j%4==1 || (Dense && j%3==1))
@@ -181,10 +192,15 @@
                         if (!Cut && (!Meadow || M<227 || j%4==0) && !crossing(A,10.)) {
                             Span(TC_Fence,A-6.25,A+6.25,Lat(Near),Lat(Near),12.5,.051,-.067f,true);
                         }
-                        if(ActiveQuality.Foliage && !YardSide) {
-                            Put(TC_LeafGrass,A,Lat(2.742),-.011f,Turn,1.034f,.878f,Rng.FRandRange(.88f,1.6f));
+                        if(ActiveQuality.Foliage && !YardSide && !crossing(A,10.5)) {
+                            const bool Moist=Cut || (Meadow && (j+i)%3==0);
+                            const float WeedsH=Rng.FRandRange(.832f,Moist?1.238f:1.169f);
+                            // Keep the nearest tuft outside the sleeper ends.
+                            Put(Moist?TC_LeafSedge:TC_LeafGrass,A,Lat(2.74),0.f,Turn+(i<0?180.f:0.f),
+                                1.021f,.884f,WeedsH);
                             if (Meadow && M<250.) {
-                                Put(TC_LeafGrass,A+1.16,Lat(5.721),-.019f,Turn,1.131f,2.596f,1.854f);
+                                Put(TC_LeafSedge,A+1.16,Lat(4.889),-.008f,Turn,1.131f,1.818f,1.381f);
+                                Put(TC_LeafGrass,A-.13,Lat(7.29),-.016f,Turn+180.f,1.149f,2.119f,1.631f);
                                 Put(TC_LeafBush,A,Lat(12.547),-.157f,31.f*j,2.229f,1.984f,Rng.FRandRange(.947f,1.156f));
                             }
                             if ((Meadow || !Station) && (Dense || i==1 || j%3==0))

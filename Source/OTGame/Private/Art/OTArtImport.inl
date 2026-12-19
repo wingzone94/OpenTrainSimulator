@@ -152,6 +152,13 @@ bool ImportMesh(const FString& Folder, const FString& Name, UMaterialInterface* 
         Src.BuildSettings.bGenerateLightmapUVs = false;
         Src.BuildSettings.bUseFullPrecisionUVs = false;
         Src.ScreenSize.Default = Lod == 0 ? 1.0f : (Lod == 1 ? .38f : .105f);
+        // Distant copies use compact canopies, while the foreground has
+        // folded leaves, tapered stems, and separate blades. HISM also
+        // applies the user-selected foliage.LODDistanceScale.
+        if (Lod && Name.StartsWith(TEXT("LandLeaf"))) {
+            const bool Border=Name.Contains(TEXT("Grass")) || Name.Contains(TEXT("Sedge"));
+            Src.ScreenSize.Default = Lod==1 ? (Border?.224f:.281f) : (Border?.079f:.089f);
+        }
         Src.SaveRawMesh(Raw);
         UE_LOG(LogTemp, Display, TEXT("OTArt FBX %s L%d faces=%d colors=%d materials=%s"),
             *Name, Lod, Raw.FaceMaterialIndices.Num(), Raw.WedgeColors.Num(), *FString::Join(Names, TEXT("|")));
@@ -210,10 +217,10 @@ UMaterial* MakeLeafMaterial(UTexture2D* Map) {
     Mat->bUsedWithInstancedStaticMeshes=true;
     Mat->bUsedWithStaticLighting=true;
     Mat->MaterialDomain=MD_Surface;
-    Mat->SetShadingModel(MSM_DefaultLit);
+    Mat->SetShadingModel(MSM_TwoSidedFoliage);
     Mat->BlendMode=BLEND_Masked;
     Mat->TwoSided=true;
-    Mat->OpacityMaskClipValue=.377f;
+    Mat->OpacityMaskClipValue=.358f;
     auto* Tex=NewObject<UMaterialExpressionTextureSampleParameter2D>(Mat);
     Tex->ParameterName=TEXT("Coverage");Tex->Texture=Map;Tex->SamplerType=SAMPLERTYPE_Color;
     Mat->Expressions.Add(Tex);
@@ -224,7 +231,42 @@ UMaterial* MakeLeafMaterial(UTexture2D* Map) {
     Mat->Expressions.Add(Shade);
     Mat->BaseColor.Expression=Shade;
     Mat->OpacityMask.Connect(4,Tex);
-    Mat->Roughness.UseConstant=true;Mat->Roughness.Constant=.89f;
+    // Keep the hue of the leaf in transmitted light, including the warm
+    // edge of backlit grass. The vertex alpha marks flexible shoots only.
+    auto* Transmission=NewObject<UMaterialExpressionMultiply>(Mat);
+    Transmission->A.Expression=Shade;Transmission->ConstB=.61f;
+    Mat->Expressions.Add(Transmission);
+    Mat->SubsurfaceColor.Expression=Transmission;
+    // This expression is registered but has no exported StaticClass
+    // symbol in the installed 4.27 Mac editor.
+    auto* RandomClass=FindObject<UClass>(nullptr,TEXT("/Script/Engine.MaterialExpressionPerInstanceRandom"));
+    if (!RandomClass || !RandomClass->IsChildOf(UMaterialExpression::StaticClass())) {
+        UE_LOG(LogTemp,Error,TEXT("Missing per-instance material expression"));
+        return nullptr;
+    }
+    auto* Random=NewObject<UMaterialExpression>(Mat,RandomClass);
+    auto* Clock=NewObject<UMaterialExpressionTime>(Mat);
+    auto* Motion=NewObject<UMaterialExpressionCustom>(Mat);
+    Mat->Expressions.Add(Random);
+    Mat->Expressions.Add(Clock);
+    Mat->Expressions.Add(Motion);
+    Motion->Inputs.Reset();
+    auto Input=[&](const TCHAR* Pin,UMaterialExpression* E,int32 Index) {
+        FCustomInput Entry;
+        Entry.InputName=FName(Pin);
+        Entry.Input.Connect(Index,E);
+        Motion->Inputs.Add(Entry);
+    };
+    Input(TEXT("Seconds"),Clock,0);
+    Input(TEXT("Phase"),Random,0);
+    Input(TEXT("Bend"),Occlusion,4);
+    // Centimetres. Instance phase survives the 500 m world rebase.
+    Motion->OutputType=CMOT_Float3;
+    Motion->Code=TEXT("float a=Phase*6.283185; float p=Seconds*2.21+a;")
+        TEXT("float w=sin(p)*1.61+sin(Seconds*4.17+a*1.7)*0.62;")
+        TEXT("return Bend*Bend*float3(w,w*0.54+0.43*cos(p),-0.083*w*w);");
+    Mat->WorldPositionOffset.Expression=Motion;
+    Mat->Roughness.UseConstant=true;Mat->Roughness.Constant=.83f;
     Mat->Specular.UseConstant=true;Mat->Specular.Constant=.11f;
     Mat->PreEditChange(nullptr);
     Mat->PostEditChange();

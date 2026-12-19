@@ -158,7 +158,6 @@ def buffer(m):
 def embankment(m):
     # Terrain lip follows the toe at y=0, top at y=7.5. Roughness repeats
     # at a much smaller wavelength than the 25 m span. No floating lot bases.
-    from scenery import crown
     r=random.Random(525)
     n=[24,13,8][m.lod];rows=[]
     for j,(y,z) in enumerate([(0,-.292),(.57,-.093),(1.7,.075),(4.9,3.86),(7.5,5.518),(13,5.74),(18,-.53)]):
@@ -174,12 +173,6 @@ def embankment(m):
             mat=['grass','grass','hedge','leaf','grass','leaf3'][j]
             v=r.uniform(.59,.75)
             m.face([a[i],a[i+1],b[i+1],b[i]],mat,ao=[v-.1,v-.05,v+.116,v+.213],smooth=True)
-    if m.lod==2:return
-    for j in range(14 if not m.lod else 7):
-        x=r.uniform(-12.,12.);y=r.uniform(1.88,7.4)
-        z=min(5.46,(y-1.7)*1.06)
-        crown(m,r,x,y,z,r.uniform(1.38,2.03),1.239,r.uniform(.77,1.571),
-              r.choice(['leaf','leaf3','hedge','leaf2']),5,3)
 
 def grit(m):
     # A strip of trackside grass and weeds. Far LOD keeps the drainage strip.
@@ -290,49 +283,8 @@ def items():
         ('Shaft',shaft),('Stop',buffer),('Bank',embankment),('Grass',grit),
         ('Road',road),('Flyover',viaduct),('Deck',crossing),('Gate',gate),('Motor',motor)]]
 
-def leaf_quad(m,x,y,z,w,h,angle,rect,bright=1.,bend=.0):
-    # UVs deliberately bypass the 64-colour opaque atlas.
-    l,t,a,b=rect
-    u0,u1=(l+2)/2048,(l+a-2)/2048
-    v0,v1=1-(t+b-2)/2048,1-(t+2)/2048
-    dx,dy=w*.5*cos(angle),w*.5*sin(angle)
-    ox,oy=-bend*sin(angle),bend*cos(angle)
-    m.face([(x-dx,y-dy,z),(x+dx,y+dy,z),(x+dx+ox,y+dy+oy,z+h),(x-dx+ox,y-dy+oy,z+h)],
-           'Leaf',[(u0,v0),(u1,v0),(u1,v1),(u0,v1)],ao=[.41*bright,.47*bright,.98*bright,bright])
-
-def leafy(m,typ):
-    species=[(0,0,1024,1024),(1024,0,1024,1024),(0,1024,512,512),(512,1024,512,512)]
-    n=[4,3,2][m.lod]
-    w,h=[(9.713,9.96),(8.311,11.18)][typ]
-    for i in range(n):
-        leaf_quad(m,0,0,-.321,w*(1-.056*(i%2)),h,pi*i/n,species[(typ+i*2)%4],.956 if i else .84)
-    if not m.lod:
-        # Offset secondary shoots to break up the intersection of the cards.
-        for j in range(3):
-            a=j*2.399
-            leaf_quad(m,1.254*cos(a),1.312*sin(a),2.692,4.736,2.941,a,(1024,1024,1024,512),.76,.931)
-
-def hedge(m):
-    n=[5,3,2][m.lod]
-    for j in range(n):
-        leaf_quad(m,0,.18*(-1)**j,-.233,6.543 if j<2 else 3.88,2.324,.333+j*pi/n,
-                  (1024,1024+512*(j%2),1024,512),1.-.071*j,.24)
-
-def weeds(m):
-    r=random.Random(217)
-    n=[9,6,4][m.lod]
-    for i in range(n):
-        x=12.5*((i+.5)/n-.5)
-        leaf_quad(m,x,r.uniform(-.393,.36),-.297,3.171 if m.lod else 2.544,r.uniform(.625,1.242),
-                  (-1 if i%2 else 1)*.607,(0,1536,1024,512),1.,r.uniform(-.29,.23))
-    if m.lod<2:
-        for i in range(5):
-            leaf_quad(m,i*2.5-4.84,r.uniform(-.48,.47),-.266,1.958,.735,r.uniform(-.39,.37)+pi*.5,
-                      (0,1536,1024,512),.751)
-
 def crest(m):
     """Solid cut, toe wings and scrub cap, sitting above a single portal."""
-    from scenery import crown
     r=random.Random(1117)
     n=(19,14,9)[m.lod]
     rows=[]
@@ -349,11 +301,6 @@ def crest(m):
             m.face([a[i],b[i],b[i+1],a[i+1]],'hedge' if i%3 else 'leaf3',ao=r.uniform(.58,.867),smooth=True)
     # Outer top has a return above the cap coarse enough to hide seams.
     m.box(11.5,0,6.994,23.042,15.986,1.357,'hedge',.45)
-    if m.lod==2:return
-    for i in range(n):
-        x,y,z=rows[2+i%4][i]
-        crown(m,r,x,y,z-.365,2.823,1.925,r.uniform(.71,1.747),
-              r.choice(['hedge','leaf3','leaf']),5,3)
 
 def wing(m):
     # One outside buttress. The adjoining bore starts outside its footprint.
@@ -391,6 +338,5 @@ def lawn(m):
                    ao=[shade*.75,shade*.83,shade,shade*.89])
 
 def relief_items():
-    return [('LeafOak',lambda m:leafy(m,0)),('LeafElm',lambda m:leafy(m,1)),
-            ('LeafBush',hedge),('LeafGrass',weeds),('WayCrest',crest),
-            ('WayWing',wing),('WayVerge',strip),('WayLawn',lawn)]
+    import botany
+    return botany.parts()+[('WayCrest',crest),('WayWing',wing),('WayVerge',strip),('WayLawn',lawn)]

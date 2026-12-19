@@ -1,148 +1,279 @@
-"""Leaf coverage for layered trackside root, branch and crown cards.
-All four species, road edge and canopy strips are drawn from seeded branch
-systems and directional leaf clusters. No photographs, fonts or external data.
+"""Procedural botanical atlas for railway cuttings. Never samples a photo.
+Coordinates in texels, y down. The lighting is local occlusion + pigment, with
+a light centre vein and dark basal fold. UE handles incident light and wind.
 """
-import math
 import random
+from math import cos, sin, atan2, hypot, pi
 import numpy as np
-from surfaces import png
-rng=random.Random(17891)
-noise=np.random.default_rng(2581)
+from surfaces import png,field
+from plant_regions import SIZE,SHOOTS,CANOPY,TUFTS,BARK,BLADES,FERN,PLUME,BLOOM,VINE
 
-class Sheet:
-    def __init__(self,w=1024,h=1024):
-        self.w=w;self.h=h
-        self.v=np.zeros((h,w,4),np.float32)
-        self.v[:,:,:3]=[54.,69.,31.]
-        self.x,self.y=np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32))
-        self.detail=noise.standard_normal((h,w),dtype=np.float32)
-        k=self.detail
-        for a in [3,5,11,23,41]:
-            q=noise.standard_normal((h//a+1,w//a+1),dtype=np.float32)
-            k=k+q.repeat(a,axis=0).repeat(a,axis=1)[:h,:w]*.45
-        self.blend=k
-    def shape(self,x,y,r,w,col,angle=0.,chop=False):
-        a=math.cos(angle);b=math.sin(angle)
-        dx,dy=abs(a)*r+abs(b)*w+1,abs(b)*r+abs(a)*w+1
-        l,t=max(0,int(x-dx)),max(0,int(y-dy));right,bottom=min(self.w,int(x+dx+1)),min(self.h,int(y+dy+1))
-        if right<=l or bottom<=t:return
-        z=np.s_[t:bottom,l:right]
-        X,Y=self.x[z]-x,self.y[z]-y
-        u=(a*X+b*Y)/r;v=(a*Y-b*X)/w
-        dist=u*u+v*v
-        if chop:
-            # Groups of shaded leaflets carry different highlights. The dense
-            # centre blocks light without producing an elliptical silhouette.
-            shade=self.blend[z]
-            mask=dist+.28*shade+.07*self.detail[z]<.86
-            if not mask.any():return
-            base=(1-.30*Y/max(w,dy)-.216*X/max(r,dx)-.239*dist+shade*.16)
-            dest=self.v[z]
-            dest[mask,:3]=np.maximum(.46,base[mask,None])*col
-            dest[mask,3]=255
+def rgb(r,g,b):
+    return np.array([r,g,b],dtype=np.float32)
+
+class Tile:
+    def __init__(self,rect,seed):
+        self.w,self.h=rect[2:]
+        self.img=np.zeros((self.h,self.w,4),np.float32)
+        self.r=random.Random(seed)
+        self.noise=np.random.default_rng(seed+13)
+        self.X,self.Y=np.meshgrid(np.arange(self.w,dtype='f')+.5,np.arange(self.h,dtype='f')+.5)
+
+    def stroke(self,a,b,w,c,end=0.,kind=None,curve=0.,fold=0.):
+        # Signed distance to a variable-width stem or curved, tapered blade.
+        x,y=a;u,v=b
+        d=max(.02,hypot(u-x,v-y))
+        L=(u-x)/d;M=(v-y)/d
+        ext=max(w,end)+abs(curve)+1.25
+        l=max(0,int(min(x,u)-ext));h=min(self.w,int(max(x,u)+ext+1))
+        t=max(0,int(min(y,v)-ext));k=min(self.h,int(max(y,v)+ext+1))
+        if h<=l or k<=t:return
+        s=np.s_[t:k,l:h]
+        A=self.X[s]-x;B=self.Y[s]-y
+        z=(A*L+B*M)/d
+        ok=(z>=-.015)&(z<=1.003)
+        z=np.clip(z,0,1)
+        q=(B*L-A*M)-4*z*(1-z)*curve
+        if kind:
+            wing=np.maximum(0.,4*z*(1.-z))
+            width=w*wing**(.735 if kind==2 else .648)
+            if kind!=2:
+                width*=1.+.02*np.sin(z*93.+q*.26)-.238*(z-.5)
+                if kind==3:width*=1.+.116*np.sin(29.*z)
+        else:width=w+(end-w)*z
+        mask=ok&(np.abs(q)<width+.24)
+        if not mask.any():return
+        dist=q[mask]/np.maximum(width[mask],.51)
+        tx=z[mask]
+        if kind:
+            # One half of a folded leaflet catches more skylight than the other.
+            illum=1.026-.226*dist**2+.196*tx+fold*dist-.387*(1-tx)**4
+            if w>3.1:
+                illum+=.203*np.exp(-dist*dist*w*w*1.36)
+                if kind!=2:illum+=.054*np.maximum(0,np.cos(44*tx-4.16*np.abs(dist)))**4
+            illum+=.075*(np.abs(dist)>.86)
         else:
-            mask=dist<1
-            dest=self.v[z]
-            dest[mask,:3]=col;dest[mask,3]=255
-    def branch(self,x,y,u,v,w,c):
-        d=math.hypot(u-x,v-y)
-        self.shape(.5*(x+u),.5*(y+v),.63*d+.1,w,c,math.atan2(v-y,u-x))
-    def leaves(self,x,y,r,base):
-        # Individually tilted highlights around a dark, broken silhouette.
-        R=rng.uniform
-        self.shape(x,y,r,r*.882,base*.711,.12,True)
-        for i in range(29):
-            a=i*2.39996
-            s=math.sqrt(R(0.,1.))
-            px,py=s*math.cos(a),s*.78*math.sin(a)
-            tint=(1.-.292*py-.153*px-.235*s*s)*R(.73,1.361)
-            col=base*tint
-            u=x+r*px;v=y+r*py
-            self.shape(u,v,r*R(.148,.367),r*R(.117,.283),col,R(-1.1,1.1),True)
-            for j in range(4):
-                self.shape(u+R(-.237,.214)*r,v+R(-.224,.169)*r,R(.025,.081)*r,
-                           R(.013,.053)*r,col*R(.801,1.58),R(-1.527,1.23))
-    def finish(self):
-        self.v[:,:,:3]*=np.clip((1.+self.detail*.078)[...,None],.64,1.35)
-        return self.v
+            illum=1.-.17*dist**2+.175*dist+fold*tx
+        area=self.img[s]
+        area[mask,:3]=c*illum[:,None]
+        area[mask,3]=255
 
-def broadleaf(w,h,seed):
-    r=random.Random(516+seed)
-    s=Sheet(w,h);D=w/1024
-    trunk=np.array([78,65,48])
-    foliage=np.array([[71,103,42],[52,90,51],[92,111,48],[60,83,33]][seed])
-    buds=[]
-    def offshoot(x,y,l,angle,w,level):
-        u=x+l*math.cos(angle);v=y+l*math.sin(angle)
-        col=trunk*r.uniform(.71,1.21)
-        s.branch(x,y,u,v,w,col)
-        if level>1:s.branch(x-w*.48,y,u-w*.41,v,w*.39,col*1.21)
-        if level==0:
-            if 62<u<s.w-62 and 47<v<s.h*.682:buds.append((u,v,r.uniform(25,74)*D))
-            return
-        for i in range(3):
-            theta=angle+r.uniform(-.278,.281)+.611*(i-1)
-            theta=theta*.91-.153
-            offshoot(u,v,l*r.uniform(.476,.798),theta,w*.565,level-1)
-    x=.492*w;y=.992*h
-    for k in range(6):
-        u=x+r.uniform(-.028,.03)*w;v=y-h*.108
-        s.branch(x,y,u,v,16*D*(1.-.098*k),trunk*.724)
-        if k>1:
-            for e in (-1,1):
-                offshoot(u,v,w*r.uniform(.102,.158),-.5*math.pi+e*r.uniform(.39,1.12),
-                         r.uniform(4.3,9.4)*D,3)
-        x,y=u,v
-    offshoot(x,y,.125*h,-1.56,7*D,3)
-    # Fill out the top and leave notches between grouped branches.
-    for i in range(15):
-        t=i*2.4;d=r.uniform(.042,.214)
-        buds.append(((.5+d*math.cos(t))*w,(.249+.73*d*math.sin(t))*h,r.uniform(42,83)*D))
-    for x,y,radius in buds:
-        z=min(1.,max(0.,(y/h-.06)/.62))
-        brightness=(1.337-z*.602-.299*x/w)*r.uniform(.793,1.36)
-        radius=min(radius,(w-x)*.654,x*.675,y*.691)
-        if radius>3:s.leaves(x,y,radius,foliage*brightness)
-    return s.finish()
+    def leaf(self,x,y,d,w,a,c,k=1):
+        self.stroke((x,y),(x+d*cos(a),y+d*sin(a)),w,c,kind=k,
+                    curve=self.r.uniform(-.61,.61)*w,fold=self.r.uniform(-.251,.251))
 
-def brush():
-    s=Sheet(1024,512)
-    for j in range(140):
-        x=rng.randrange(68,959);t=(x-512)/462
-        y=rng.uniform(139+215*t*t,442)
-        radius=rng.uniform(23,90)
-        s.leaves(x,y,radius,rng.choice([np.array([89.,118.,49.]),np.array([78.,103.,36.]),
-                                        np.array([77.,104.,64.])])*rng.uniform(.45,1.32)*(1.34-.0016*y))
-    return s.finish()
+    def merge(self,src,x,y,w,h,tint,twist=0.):
+        hx,hy=w//2,h//2
+        u,v=int(x)-hx,int(y)-hy
+        left,top=max(0,u),max(0,v)
+        right,bottom=min(u+w,self.w),min(v+h,self.h)
+        if right<=left or bottom<=top:return
+        s=np.s_[top:bottom,left:right]
+        I,J=self.X[s]-x,self.Y[s]-y
+        ix=((I*cos(twist)+J*sin(twist))/w+.5)*src.shape[1]
+        iy=((J*cos(twist)-I*sin(twist))/h+.5)*src.shape[0]
+        sx=ix.astype('i').clip(0,src.shape[1]-1)
+        sy=iy.astype('i').clip(0,src.shape[0]-1)
+        leaf=src[sy,sx]
+        ok=(ix>=0)&(iy>=0)&(ix<src.shape[1])&(iy<src.shape[0])&(leaf[:,:,3]>127)
+        dest=self.img[s]
+        dest[ok,:3]=leaf[ok,:3]*tint
+        dest[ok,3]=255
 
-def grasses():
-    s=Sheet(1024,512)
-    for j in range(134):
-        x=rng.uniform(47,977)
-        h=rng.uniform(71,289)*(1.4+.197*math.cos(x/79.))
-        base=np.array(rng.choice([[76,96,31],[115,130,54],[80,118,54],[157,139,68]]),dtype='f')
-        for i in range(21):
-            a=rng.uniform(-.57,.57)
-            length=h*rng.uniform(.431,1.01)
-            ox=x+rng.uniform(-21,21);oy=509.
-            size=rng.uniform(1.,3.84)
-            brightness=rng.uniform(.77,1.24)
-            for j in range(1,5):
-                t=j/4
-                u=ox+math.sin(a*t)*length*.31
-                v=509-t*length
-                s.branch(ox,oy,u,v,size*(1.14-t*.62),base*brightness*(.38+t*.739))
-                ox,oy=u,v
-            if rng.random()<.072:
-                s.shape(ox,oy,16,2.15,[189.,169.,95.],a-1.57)
-    return s.finish()
+    def finish(self,opaque=False):
+        dst=self.img
+        dst[:,:,:3]*=np.clip(1+self.noise.standard_normal(dst.shape[:2],dtype='f')*.048,.73,1.285)[:,:,None]
+        if not opaque:
+            # Bleed pigment, never alpha, through the padded tile edge.
+            for i in range(6):
+                dst[i,:,3]=dst[-1-i,:,3]=dst[:,i,3]=dst[:,-i,3]=0
+            y=dst[:,:,:3]
+            full=dst[:,:,3]>.5
+            for _ in range(5):
+                f=full.copy()
+                for axis,shift in ((1,1),(0,-1),(1,-1),(0,1)):
+                    hit=(~f)&np.roll(full,shift,axis)
+                    y[hit]=np.roll(y,shift,axis)[hit]
+                    f|=hit
+                full=f
+            y[~full]=[56,77,32]
+        return dst
 
-if __name__=='__main__':
-    out=np.empty((2048,2048,4),np.float32)
-    for i in range(2):out[:1024,i*1024:i*1024+1024]=broadleaf(1024,1024,i)
-    for i in range(2):out[1024:1536,i*512:i*512+512]=broadleaf(512,512,i+2)
-    out[1024:1536,1024:]=brush()
-    out[1536:,:1024]=grasses()
-    out[1536:,1024:]=brush()
+def spray(s,kind):
+    r=s.r;R=r.uniform
+    col=[rgb(63,92,42),rgb(99,121,50),rgb(56,98,55),rgb(102,120,49)][kind]
+    twig=rgb(93,75,44)
+    leaves=[]
+    def branch(x,y,a,L,d,depth):
+        a+=R(-.168,.162)
+        u,v=x+L*cos(a),y+L*sin(a)
+        s.stroke((x,y),(u,v),d,twig*R(.72,1.04),d*.619)
+        if depth:
+            for sg in (-1,1):
+                t=R(.31,.8)
+                branch(x+(u-x)*t,y+(v-y)*t,a*.803-.311+sg*R(.42,.981),
+                       L*R(.46,.646),d*.613,depth-1)
+            branch(u,v,a*.77-.35,L*R(.43,.599),d*.694,depth-1)
+        else:
+            for j in range(7):
+                t=(j+1)*.14
+                xx=x+t*(u-x);yy=y+t*(v-y)
+                length=R(.73,1.2)*[38,33,52,43][kind]
+                angle=a+(-1 if j%2 else 1)*R(.51,1.29)
+                if j==6:angle=a
+                if not (16<xx<496 and 16<yy<492):continue
+                length=min(length,(xx-7),(506-xx),(yy-8))
+                if length<6:continue
+                w=length*R(.112,.26)*[1.12,.944,1.34,1.18][kind]
+                c=col*R(.65,1.34)*(1.37-.714*yy/512-.17*xx/512)
+                leaves.append((xx,yy,length,w,angle,c,3 if kind==0 else 1))
+    for j in (0,-1,1):
+        branch(255,507,-pi/2+.596*j,[211.,157.][abs(j)],R(4.71,7.4),3)
+    r.shuffle(leaves)
+    for args in leaves:s.leaf(*args)
+
+def canopy(s,shoots,kind):
+    # An alternative crown for small screen sizes. Build the outline from
+    # several scales, keeping the lower branches jagged rather than spherical.
+    R=s.r.uniform
+    for j in range(6):
+        for k in range(19):
+            a=k*2.399+j*.391
+            d=R(.22,1.)**.58
+            w=R(110,282);h=R(92,226)
+            x=504+d*381*cos(a);y=255+d*140*sin(a)+R(-23,32)
+            tint=(1.167-.516*y/512-.071*x/1024)*R(.791,1.319)
+            s.merge(s.r.choice(shoots[kind:kind+2]),x,y,int(w),int(h),tint,R(-.48,.48))
+
+def grain(s,x,y,a,d,w,col):
+    R=s.r.uniform
+    u,v=x+d*cos(a),y+d*sin(a)
+    s.stroke((x,y),(u,v),w*.242,col,w*.181)
+    for j in range(43):
+        t=(j+.33)/44
+        px=x+t*(u-x);py=y+t*(v-y)
+        L=w*R(.72,1.867)*(1.06-.68*t)
+        dd=a+(-1 if j%2 else 1)*R(.38,1.29)
+        s.leaf(px,py,L,w*.134,dd,col*R(.74,1.22),2)
+
+def tuft(s,kind):
+    r=s.r;R=r.uniform
+    n=[23,14,17,19][kind]
+    for i in range(n):
+        x=R(32,480)
+        h=R(226,461)*(.902+.152*cos(x/43))*(1.-.349*((x-256)/256)**2)
+        base=rgb(*r.choice([[(69,90,34),(94,117,44),(102,116,55)],
+                            [(58,87,46),(90,106,46),(114,125,61)],
+                            [(119,118,52),(162,136,65),(126,131,72)],
+                            [(72,105,43),(104,128,68),(93,124,49)]][kind]))*R(.78,1.17)
+        for j in range(14):
+            k=R(.32,1.03);a=R(-1,1)*(.94-k*.45)
+            dx=h*sin(a)*k
+            w=R(1.54,[4.87,8.1,4.02,6.12][kind])
+            u=max(7,min(505,x+dx));v=max(24,510-h*k*cos(a))
+            c=base*R(.72,1.19)*(.691+.406*k)
+            s.stroke((x+R(-17,17),510),(u,v),w,c,kind=2,curve=-.251*dx,fold=R(-.28,.34))
+        if kind in (1,2) and i%2==0:
+            a=R(-.43,.43)-pi*.5
+            u=max(35,min(475,x+h*cos(a)));v=max(87,510+h*sin(a))
+            s.stroke((x,507),(u,v),2.16,base,1.12)
+            grain(s,u,v,a,74.,7.4,rgb(193,163,97)*R(.81,1.21))
+    if kind==3:
+        for j in range(8):flower(s,R(31,472),R(242,473))
+
+def flower(s,x,h):
+    R=s.r.uniform
+    u=max(24,min(s.w-23,x+R(-69,69)));v=515-h
+    green=rgb(84,119,51)*R(.79,1.11)
+    s.stroke((x,512),(u,v),2.29,green,1.348)
+    for j in range(9):
+        t=(j+1)*.093
+        p=x+t*(u-x);q=512-h*t
+        a=-pi*.5+(-1 if j%2 else 1)*R(.5,1.43)
+        s.leaf(p,q,R(26,91),R(6,14),a,green*R(.78,1.19),3)
+    for j in range(5):
+        px=max(20,min(s.w-20,u+R(-44,44)));py=max(22,v+R(-13,30))
+        s.stroke((u-.14*(u-x),v+.14*h),(px,py),1.13,green,.781)
+        for i in range(12):
+            s.leaf(px,py,R(7,14),2.871,i*pi/6+R(-.018,.018),rgb(230,225,203)*R(.74,1.058))
+        s.stroke((px-4,py),(px+4,py),4.232,rgb(218,158,35),4.211)
+
+def fern(s):
+    R=s.r.uniform
+    for j in (0,-1,1,-2,2,-3,3):
+        d=R(379,476)/(1+abs(j)*.241)
+        old=(256,509)
+        base=rgb(86,115,49)*R(.63,1.22)
+        for i in range(28):
+            t=(i+1)/28.
+            a=-pi/2+j*(.237+.191*t)
+            p,q=old[0]+cos(a)*d/28,old[1]+sin(a)*d/28
+            s.stroke(old,(p,q),3-t*2.13,base*1.43,2.75-t*2)
+            if i>3:
+                length=d*.151*(1.-.81*t*t)*R(.83,1.27)
+                for side in (-1,1):
+                    s.leaf(p,q,length,3.91,a+side*(1.366-.65*t),base*(.73+.53*t),3)
+            old=(p,q)
+
+def vine(s):
+    # Parthenocissus-like cascades. Top edge rooted under a coping stone.
+    R=s.r.uniform
+    for j in range(11):
+        x=R(31,474);y=1.
+        a=pi/2
+        base=s.r.choice([rgb(54,96,49),rgb(85,116,45),rgb(74,94,36)])*R(.65,1.24)
+        steps=s.r.randint(6,23)
+        for k in range(steps):
+            a=a*.71+.29*pi/2+R(-.498,.498)
+            u,v=x+23*cos(a),y+R(17,23)*sin(a)
+            s.stroke((x,y),(u,v),1.94,base*.79,1.36)
+            d=R(24,43)*(1.056-.397*k/steps)
+            for i in range(3):
+                b=a+R(.621,1.581)*(-1 if k%2 else 1)+(i-1)*.64
+                s.leaf(x,y,d,d*.36,b,base*R(.69,1.36),3)
+            x,y=u,v
+
+def paper(s,i):
+    # Opaque strips are used for solid stems and folded 3D blades.
+    u=s.X/s.w;v=s.Y/s.h
+    if i is None:
+        w=u+.045*field(u,v,5,3)
+        k=.973+.146*field(w,v,14,4)+.092*field(w,v,66,17)+.134*field(w,v,33,9)
+        s.img[:,:,:3]=rgb(79,67,53)*k[:,:,None]
+    else:
+        base=[rgb(107,125,55),rgb(74,103,57),rgb(163,141,72),rgb(136,146,62)][i]
+        k=(1.09-.429*v-.217*(u-.5)**2+.116*np.cos(u*7)+.084*field(u,v,23,4)
+           +.271*np.exp(-1156*(u-.51)**2))
+        s.img[:,:,:3]=base*k[:,:,None]
+    s.img[:,:,3]=255
+
+def bake():
+    out=np.zeros((SIZE,SIZE,4),np.float32)
+    def paint(rect,fn,*args,opaque=False):
+        x,y,w,h=rect
+        s=Tile(rect,928713+x+113*y)
+        fn(s,*args)
+        tile=s.finish(opaque)
+        cov=np.mean(tile[:,:,3]>0)
+        assert np.isfinite(tile).all() and cov>.013 and (opaque or cov<.946), (rect,cov)
+        out[y:y+h,x:x+w]=tile
+        print(fn.__name__,rect,round(cov,3),flush=True)
+        return tile
+    layers=[paint(rect,spray,i) for i,rect in enumerate(SHOOTS)]
+    for i,rect in enumerate(CANOPY):paint(rect,canopy,layers,i)
+    for i,rect in enumerate(TUFTS):paint(rect,tuft,i)
+    paint(BARK,paper,None,opaque=True)
+    for i,rect in enumerate(BLADES):paint(rect,paper,i,opaque=True)
+    paint(FERN,fern)
+    def plume(s):
+        for j in range(5):
+            x=124+(j-2)*47;y=s.r.uniform(103,286)
+            s.stroke((128,505),(x,y),2.14,rgb(135,131,61),1.7)
+            grain(s,x,y,-pi/2+(j-2)*.126,88,11,rgb(208,179,111))
+    paint(PLUME,plume)
+    def fleabane(s):
+        for j in range(5):flower(s,s.r.uniform(31,225),s.r.uniform(239,470))
+    paint(BLOOM,fleabane)
+    paint(VINE,vine)
     png('RailwayFlora',out)
-    print('coverage',round(float(np.mean(out[...,3]>100)),4))
+if __name__=='__main__':bake()

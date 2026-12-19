@@ -1,8 +1,8 @@
-        if (D.TestMode==TEXT("cabride") || D.TestMode==TEXT("sightlines")) {
+        if (D.TestMode==TEXT("cabride") || D.TestMode==TEXT("sightlines") || D.TestMode==TEXT("plants")) {
             // Drive through normal simulation commands. Accelerate only between
             // photographs, never in the frame-time measurement modes.
             struct FPlace {double M;const TCHAR* Key;int Camera;};
-            static const FPlace Points[]={
+            static const FPlace Journey[]={
                 {0,TEXT("kurihama"),0},{8,TEXT("left_platform"),2},{65,TEXT("meadow"),1},
                 {153,TEXT("merge"),1},{238,TEXT("turnout"),3},{485,TEXT("left_bend"),1},
                 {818,TEXT("overpass"),2},{884,TEXT("crossing"),1},{1104,TEXT("right_bend"),1},
@@ -19,11 +19,24 @@
                 {10444,TEXT("open_line"),3},{11170,TEXT("sidings"),1},{11515,TEXT("ladder"),1},
                 {11772,TEXT("zushi"),1},{11938,TEXT("station_curve"),2}
             };
+            static const FPlace Flora[]={
+                {0,TEXT("cab"),0},{8,TEXT("fence"),4},{8,TEXT("fence_again"),4},
+                {24,TEXT("sedge"),5},{65,TEXT("meadow"),1},{110,TEXT("gravel"),4},
+                {305,TEXT("lot"),9},{488,TEXT("field"),5},{1622,TEXT("street"),1},
+                {2413,TEXT("cutting"),6},{2748,TEXT("platform"),1},{2874,TEXT("forest"),7},
+                {3675,TEXT("portal"),1},{3711,TEXT("crown"),8},{5654,TEXT("ivy"),8},
+                {6651,TEXT("triple"),8},{6934,TEXT("taura"),2},{6967,TEXT("arch"),1},
+                {7640,TEXT("valley"),1},{7977,TEXT("numama"),1},{9031,TEXT("ferns"),6},
+                {9050,TEXT("overlook"),2},{9309,TEXT("residential"),1}
+            };
+            const bool Botanical=D.TestMode==TEXT("plants");
+            const FPlace* Points=Botanical?Flora:Journey;
+            const int Count=Botanical?int(UE_ARRAY_COUNT(Flora)):int(UE_ARRAY_COUNT(Journey));
             if (D.TestTicks==1) {
                 D.Switch(1);D.HudPref.load(1);D.World.Quiet=true;D.PassIndex=0;
             }
-            if (D.PassIndex>=int(UE_ARRAY_COUNT(Points)) && D.SettleFrames==0) {
-                D.FinishTestAndExit(TEXT("cabride_report.json"));return;
+            if (D.PassIndex>=Count && D.SettleFrames==0) {
+                D.FinishTestAndExit(Botanical?TEXT("plants_report.json"):TEXT("cabride_report.json"));return;
             }
             const auto& Sim=D.Run->state();
             if (D.SettleFrames>0) {
@@ -52,13 +65,14 @@
                 const auto& S=Sim.currentSnapshot();
                 if(S.pathM>=Point.M) {
                     D.HideHud=Point.Camera!=0 || D.TestMode==TEXT("sightlines");
-                    D.View=Point.Camera==3?1:0;
+                    D.World.PlantCamera=Point.Camera>=4?Point.Camera-4:-1;
+                    D.View=Point.Camera>=3?1:0;
                     D.World.Cab.mode=Point.Camera==2?ot::game::CabMode::Zoom:
                         Point.Camera==1?ot::game::CabMode::Clear:ot::game::CabMode::Normal;
                     D.PendingPhoto=FString::Printf(TEXT("%02d_%s.png"),D.PassIndex,Point.Key);
                     D.EventLogJson.Add(FString::Printf(TEXT("{\"shot\":\"%s\",\"pathM\":%.3f,\"tick\":%llu,\"camera\":%d}"),
                         *D.PendingPhoto,S.pathM,static_cast<unsigned long long>(S.tick),Point.Camera));
-                    D.SettleFrames=16;++D.PassIndex;
+                    D.SettleFrames=Botanical?23:16;++D.PassIndex;
                 }
             }
             ot::present::UpdateContext(Sim.currentSnapshot().pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
