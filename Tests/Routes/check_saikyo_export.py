@@ -61,7 +61,7 @@ def read_glb(path):
             tris[tuple(coords[k] for k in ids[j:j+3][::-1])]+=1
     return tris
 
-def check(path,parse,glb):
+def check(path,parse,glb,expected_cm=295.):
     raw,version=parse(str(path))
     assert version==7400
     geom=child(child(raw,'Objects'),'Geometry')
@@ -86,7 +86,7 @@ def check(path,parse,glb):
         if ch=='Color':assert len(d)>40
     assert min(v[::3])==-1000. and max(v[::3])==1000.
     width=max(v[1::3])-min(v[1::3])
-    assert abs(width-295.)<.00001
+    assert abs(width-expected_cm)<.00001,(path,width,expected_cm)
     assert abs(max(v[2::3])-401.15)<.00001
     if glb is not None:
         expected=read_glb(glb)

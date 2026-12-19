@@ -28,13 +28,15 @@ public:
     FOTPlatformView Platforms;
     int32 GateCamera=-1;
     FOTRailAudio Audio;
-    FOTTraffic Traffic,FastLine,CityLine,CrossLine;
+    FOTTraffic Traffic,FastLine,CityLine,CrossLine,CommuterLine;
     ot::traffic::Sightings Seen;
     const ot::traffic::Encounter& Nearby() const {
+        if (CommuterLine.Current.family>=0 && std::abs(CommuterLine.Current.distance)<85.f)
+            return CommuterLine.Current;
         if (CrossLine.Current.family>=0)return CrossLine.Current;
         if (FastLine.Current.family>=0)return FastLine.Current;
         if (CityLine.Current.family>=0)return CityLine.Current;
-        return Traffic.Current;
+        return CommuterLine.Current.family>=0 ? CommuterLine.Current : Traffic.Current;
     }
     bool Quiet=false;
     bool TitleCamera=false;

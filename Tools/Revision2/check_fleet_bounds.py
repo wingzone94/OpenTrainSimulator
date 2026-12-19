@@ -13,10 +13,10 @@ matches=re.findall(pattern,text)
 types=(Path(__file__).resolve().parents[2]/'Source/OTGame/Private/Drive/TrafficPlan.h').read_text()
 expected=dict(re.findall(r'\{"(\w+)","[^"]+",(\d+),',types.split('constexpr Series Types[]={',1)[1].split('};',1)[0]))
 gear=re.findall(r'OTArt built OppRoof_(\w+) min=.*? lods=(\d+)',text)
-if (len(matches)!=76 or len(set(x[:2] for x in matches))!=76 or
-        set(x[0] for x in matches)!=expected.keys() or len(expected)!=23 or
-        'OTArt imported 81 meshes' not in text):
-    raise SystemExit(f'Incomplete readback {len(matches)}/76 bodies, {len(gear)}/5 roof assemblies')
+if (len(matches)!=93 or len(set(x[:2] for x in matches))!=93 or
+        set(x[0] for x in matches)!=expected.keys() or len(expected)!=28 or
+        'OTArt imported 98 meshes' not in text):
+    raise SystemExit(f'Incomplete readback {len(matches)}/93 bodies, {len(gear)}/5 roof assemblies')
 if len(gear)!=5 or {name for name,n in gear if n=='3'}!={'Single','Diamond','FoldSingle','FoldDiamond','ExpressArm'}:
     raise SystemExit('Incomplete collector LODs')
 bad=[]
@@ -35,4 +35,4 @@ with a.csv.open('w',encoding='utf-8-sig',newline='') as f:
         if not valid:bad.append((train,part,left,right,size))
         w.writerow([train,part,size,left,right,round((float(y1)-float(y0))*10,2),round(float(z0)*10,2),round(float(z1)*10,2),lods,'PASS' if valid else 'FAIL'])
 if bad:raise SystemExit(str(bad))
-print('PASS 76 bodies and 5 roof assemblies x 3 LOD, 23 series, longitudinal envelope only')
+print('PASS 93 bodies and 5 roof assemblies x 3 LOD, 28 series, longitudinal envelope only')

@@ -136,6 +136,17 @@ def fbx(src,output,geometry,delay):
     assert len([n for n in obj.kids if n.name=='Geometry'])==1
     g=obj['Geometry']
     assert src.stem.encode() in g.props
+    if src.stem!=output.stem:
+        # Blender 7400 writes a 64-bit local ID and a length-prefixed
+        # name, followed by the FBX class suffix and attribute type.
+        for kind in ('Geometry','Model'):
+            node=obj[kind]
+            p=node.props
+            assert p[:1]==b'L' and p[9:10]==b'S'
+            end=14+U32.unpack_from(p,10)[0]
+            assert p[14:end].startswith(src.stem.encode())
+            name=output.stem.encode()+b'\x00\x01'+kind.encode()
+            node.props=p[:10]+U32.pack(len(name))+name+p[end:]
     assert tuple(g['LayerElementMaterial']['Materials'].floats())==(0,)
     vs,faces,_=geometry
     def mirror(p):return (p[0],-p[1],p[2])

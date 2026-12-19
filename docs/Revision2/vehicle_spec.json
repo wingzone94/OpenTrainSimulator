@@ -483,5 +483,86 @@
     "collectors_sources": [
       "https://itreni.net/jnrkeishikipage/ec/jrece259.html"
     ]
+  },
+  "2090K": {
+    "head": null,
+    "mid": null,
+    "width": null,
+    "height": null,
+    "ref": "",
+    "note": "幅2800 mmは形状原稿の仮置き。編成別の寸法資料を確認するまで未確認。",
+    "collectors": {
+      "3": "D",
+      "8": "D"
+    },
+    "collectors_note": "3・8号車に菱形。6号車のみ片側6扉。",
+    "collectors_sources": [
+      "https://4gousya.net/pu_e/jr_e/4122.php?f=10"
+    ]
+  },
+  "209500K": {
+    "head": null,
+    "mid": null,
+    "width": null,
+    "height": null,
+    "ref": "",
+    "note": "幅2950 mmは形状原稿の仮置き。編成別の寸法資料を確認するまで未確認。",
+    "collectors": {
+      "3": "S",
+      "8": "S"
+    },
+    "collectors_note": "3・8号車のシングルアームを仮配置。",
+    "collectors_sources": [
+      "https://4gousya.net/page/jr_e/4122.php?f=80"
+    ]
+  },
+  "E2331000": {
+    "head": null,
+    "mid": null,
+    "width": null,
+    "height": null,
+    "ref": "",
+    "note": "幅2950 mmは形状原稿の仮置き。編成別の寸法資料を確認するまで未確認。",
+    "collectors": {
+      "3": "S",
+      "5": "Ss",
+      "8": "S"
+    },
+    "collectors_note": "3・5・8号車。5号車に予備。",
+    "collectors_sources": [
+      "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_1000.html"
+    ]
+  },
+  "205Y": {
+    "head": null,
+    "mid": null,
+    "width": null,
+    "height": null,
+    "ref": "",
+    "note": "幅2800 mmは形状原稿の仮置き。編成別の寸法資料を確認するまで未確認。",
+    "collectors": {
+      "4": "S",
+      "7": "S"
+    },
+    "collectors_note": "4・7号車はPS33Eへの交換後。",
+    "collectors_sources": [
+      "https://ntmuseum.blog.fc2.com/blog-entry-472.html"
+    ]
+  },
+  "E2336000": {
+    "head": null,
+    "mid": null,
+    "width": null,
+    "height": null,
+    "ref": "",
+    "note": "幅2950 mmは形状原稿の仮置き。編成別の寸法資料を確認するまで未確認。",
+    "collectors": {
+      "4": "Ss",
+      "7": "S"
+    },
+    "collectors_note": "4・7号車。4号車に予備。",
+    "collectors_sources": [
+      "https://4gousya.net/jr_e/4016.php?class=73"
+    ]
   }
 }

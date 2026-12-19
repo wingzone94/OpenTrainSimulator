@@ -32,13 +32,14 @@ def part(id,i,n):
         if i in (7,8):return 'Link'
         return ['Front','Coach','Solo','Suite','Seats','Coach','Rear'][(i-1)%7]
     if id=='373' and i in (3,4):return 'Link'
+    if (id=='2090K' and i==6) or (id=='205Y' and i==2):return 'Six'
     if id in ('E2310','E231900') and i==5:return 'Six'
     return 'Front' if first else 'Rear' if last else 'Coach'
 
 def ide(id,i):
     if id in ('113','E217','E235'):
         return str(12-i) if i<=11 else '増'+str(16-i)
-    if id in ('285','373','E231s','N700S','N700A','E2337000'):return str(i)
+    if id in ('285','373','E231s','N700S','N700A','E2337000','2090K','209500K','E2331000','205Y','E2336000'):return str(i)
     if id in ('E233Boso','E259'):return str(7-i)
     return '資料順'+str(i)
 
@@ -60,14 +61,15 @@ def dimensions(id,i,n,body):
            (21670 if end else 21300) if id=='285' else 21300 if id=='373' else
            (21430 if end else 20500) if id=='E259' else
            {'Metro05':20270,'Metro07':20070,'Metro15000':20520}.get(id,20000) if end else 20000)
-    modelwidth={'115':2900,'215':2900,'209500':2950,'209900':2800,'2092000':2800,
+    modelwidth={'2090K':2800,'209500K':2950,'E2331000':2950,'205Y':2800,'E2336000':2950,
+        '115':2900,'215':2900,'209500':2950,'209900':2800,'2092000':2800,
         'E2310':2950,'E231900':2950,'E231s':2900 if green else 2950,
         'Metro05':2850,'Metro07':2850,'Metro15000':2850,'Metro5000':2800,
         'E257500':2946,'E1310':2950,'E1311000':2778,'E2337000':2950,'N700S':3360,
         'N700A':3360,'Keikyu1000':2830,'285':2935,'373':2947,'E233Boso':2950,'E259':2946}[id]
     centres=[]
     if id=='Keikyu1000':centres=[-6470,-430,5510] if end else [-6360,0,6360]
-    elif id=='E2337000':centres=[-7410,-2470,2470,6080] if end else [-7410,-2470,2470,7410]
+    elif id in ('E2337000','E2331000','E2336000'):centres=[-7410,-2470,2470,6080] if end else [-7410,-2470,2470,7410]
     elif id=='115':centres=[-7000,-260,6480] if end else [-7000,0,7000]
     elif id=='215' or green:centres=[-7770,6140 if end else 7770]
     elif body=='Six':centres=[-8000,-4800,-1600,1600,4800,8000]
@@ -81,7 +83,7 @@ def dimensions(id,i,n,body):
     return length,width,height,pitch,modelwidth,' '.join(map(str,centres))
 def first_body(body):return body=='Front'
 def record(path):
-    assert len(types)==26 and types.keys()==f.keys()==d.keys()
+    assert len(types)==31 and types.keys()==f.keys()==d.keys()
     assert layout()[0]==dest.read_text()
     path.mkdir(exist_ok=True,parents=True)
     fleet=[];cars=[];sources=[];review=[];candidate=[];shot=[]
@@ -90,7 +92,7 @@ def record(path):
         nknown=sum(x!='?' for x in item['ids'])
         origin=item['source']
         label='運転' if ix<3 else '対向・並走'
-        group='初期22枠' if ix<22 else '追加4枠'
+        group='初期22枠' if ix<22 else '追加4枠' if ix<26 else '神奈川追加5枠'
         paired=key in ('113','E217','E235','E231s','285','373')
         linked='同日の併結記録あり' if paired and key not in ('113','373') else '相手特定待ち' if paired else '単独ユニット'
         if not item['date']:photo='撮影年月未確定'
@@ -166,13 +168,13 @@ def record(path):
         for view in ['正面','後面','左側面','右側面','屋根','床下','車内','運転台']:
             shot.append({**base,'基準年月':item['epoch'],'編成':item['train'],'視点':view,'比較画像':'','焦点距離・基準点':'未記録',
                        '対応資料':photoID,'照合結果':unknown,'状態':'NOT TESTED'})
-    assert len(fleet)==26 and len(cars)==252 and len(review)==252 and len(shot)==208
+    assert len(fleet)==31 and len(cars)==298 and len(review)==298 and len(shot)==248
     assert all(r[k] in statuses for r in review for k in fields)
     assert all(r['非該当の根拠と注記'] for r in review if absent in r.values())
     for sheet,rows in [('01_形式別',fleet),('02_候補比較',candidate),('03_号車別',cars),
             ('04_照合状態',review),('05_資料と権利',sources),('06_撮影条件',shot)]:
         csv_out(path/(sheet+'.csv'),rows)
-    print(f'PASS 26 families, {len(cars)} vehicles, {len(sources)} evidence sources, 0 certified')
+    print(f'PASS 31 families, {len(cars)} vehicles, {len(sources)} evidence sources, 0 certified')
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('dir',type=Path);record(p.parse_args().dir)

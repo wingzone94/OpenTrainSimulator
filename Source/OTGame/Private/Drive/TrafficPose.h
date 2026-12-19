@@ -32,7 +32,9 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
             if(line.down)return 0.;
             if(line.Metro.cut(u) || line.Gates.nearShin(u))return line.opposite(u);
         }
-        return double(train.track())+(train.track()>=10.5f?line.Gates.widening(u):0.);
+        const double shift=train.track()>=10.5f && train.track()<=14.5f && line.coastal(u)?
+            rail::ofunaParallelShift(line.chainage(u)):0.;
+        return double(train.track())+shift+(train.track()>=10.5f?line.Gates.widening(u):0.);
     };
     auto elevation=[&](double u) {
         return line.height(u)+(fast && train.lateral!=0.f?City::deckZ(train.chain+u-head):double(train.height));

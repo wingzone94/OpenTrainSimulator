@@ -40,12 +40,18 @@ inline constexpr Series Types[]={
     {"285","285系 サンライズ瀬戸・出雲",14,3,0},
     {"373","373系 特急東海",6,3,0},
     {"E233Boso","E233系0番台 房総色",6,2,0},
-    {"E259","E259系",6,3,0}
+    {"E259","E259系",6,3,0},
+    {"2090K","京浜東北線 209系0番台",10,1,6},
+    {"209500K","京浜東北線 209系500番台",10,1,0},
+    {"E2331000","京浜東北線 E233系1000番台",10,2,0},
+    {"205Y","横浜線 205系",8,1,2},
+    {"E2336000","横浜線 E233系6000番台",8,2,0}
 };
 inline constexpr int Count=int(sizeof(Types)/sizeof(Types[0]));
 enum TokyoFamily { Boso209=11,Boso131=13,N700S=14,N700A,Sotetsu,Tsurumi,Keikyu,
-                   Sunrise,Tokai,Boso233,NaritaExpress };
-static_assert(NaritaExpress+1==Count && Count+stock::drivable==stock::total);
+                   Sunrise,Tokai,Boso233,NaritaExpress,
+                   Keihin209,KeihinWide,Keihin233,Yokohama205,Yokohama233 };
+static_assert(Yokohama233+1==Count && Count+stock::drivable==stock::total);
 inline constexpr bool validOrders() {
     for(int n=0;n<Count;++n) {
         const auto& record=stock::roster[stock::drivable+n];
@@ -123,6 +129,11 @@ inline Role role(int family,int index) {
 inline Role shell(int family,int index,bool down=false) {
     if((family==Sunrise && (index==6 || index==7)) ||
        (family==Tokai && (index==2 || index==3)))return Link;
+    // Numbering begins at the Ofuna end. Swap only intermediate
+    // shells when meeting the northbound consist, keeping the lamps.
+    if(down && family>=Keihin209 && family<=Yokohama233 &&
+       index>0 && index+1<Types[family].count)
+        return role(family,Types[family].count-1-index);
     if(down && family==Sunrise && (index%7==2 || index%7==4))
         return role(family,Types[family].count-1-index);
     return role(family,index);
@@ -144,7 +155,8 @@ template<class Visit> void visitRoof(int family,int index,bool down,Visit visit)
     const bool westFirst=family==Boso209 || family==Boso233 || family==NaritaExpress;
     // The Saikyo cab model carries car 10 at the lit end. The source
     // roster runs from Kawagoe (1) to Osaki (10), opposite the mesh order.
-    const bool reverseOrder=family==Sotetsu || (westFirst && !down) ||
+    const bool reverseOrder=(family>=Keihin209 && family<=Yokohama233 && down) ||
+        family==Sotetsu || (westFirst && !down) ||
         ((family==Tokai || family==Sunrise) && down);
     const int slot=reverseOrder?Types[family].count-1-index:index;
     const auto code=stock::equipment(stock::drivable+family,slot);

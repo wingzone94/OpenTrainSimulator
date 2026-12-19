@@ -292,7 +292,7 @@ def sidewall(m,s):
         for xx in (-9.32,9.32) if not m.cab else (-9.32,):
             for k in range(3):face(xx,1.232+k*.042,.163 if k else .104,.013,'frame',.022)
         flat(-8.243 if m.cab or s<0 else 8.243,2.866,.157,.156,'frame',.033,.01)
-        if m.cab:
+        if m.cab and not getattr(m,'variable_order',False):
             xx=-8.243
             # Car number on the end pillar, separate from route information.
             for k in ([0] if not m.front else [1,0]):
@@ -468,10 +468,12 @@ def mask(m):
                     panel(y,z,dx*(k-l)*.94,height/len(rows)*.92,key,depth)
     matrix('各駅',-.394,3.295,.228,.073,'polish',.042)
     matrix('停車',-.394,3.205,.228,.073,'polish',.042)
-    matrix('埼京線',.176,3.25,.673,.158,'ledwhite',.041)
+    route=getattr(m,'route_label','埼京線')
+    matrix(route,.192 if len(route)>3 else .176,3.25,.783 if len(route)>3 else .673,.158,'ledwhite',.041)
     if m.near:
-        matrix('110',-1.046,2.014,.154,.061,'polish',.037)
-        matrix('ID-110',.942,2.19,.224,.068,'hollow',.051)
+        number=getattr(m,'unit_label','110')
+        matrix(number,-1.046,2.014,.154,.061,'polish',.037)
+        matrix('ID-'+number,.942,2.19,.224,.068,'hollow',.051)
     m.part='notched valance, coupler shroud and anti-climber'
     # A recessed centre opening in the anti-climber, with side steps
     # under the brushed sill. The raised corners continue the white cheek.

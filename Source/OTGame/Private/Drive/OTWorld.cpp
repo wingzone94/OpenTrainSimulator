@@ -1,5 +1,6 @@
 #include "OTWorld.h"
 #include "PassingServices.h"
+#include "KanagawaTraffic.h"
 #include "RiverSpan.h"
 #include "Sobu.h"
 #include "ConsistDatums.h"
@@ -248,7 +249,7 @@ void FOTWorld::Init(UWorld* World) {
     Platforms.Init(Scene,Landscape);
     Fleet.Missing+=Platforms.Missing;
     Audio.Init(Scene);
-    Traffic.Init(Scene); FastLine.Init(Scene);CityLine.Init(Scene);CrossLine.Init(Scene);
+    Traffic.Init(Scene); FastLine.Init(Scene);CityLine.Init(Scene);CrossLine.Init(Scene);CommuterLine.Init(Scene);
     RainBatch = MakeISM(MeshCube, MatWhiteBand);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
@@ -257,7 +258,7 @@ void FOTWorld::Init(UWorld* World) {
 
 void FOTWorld::Close() {
     Audio.Close();
-    Traffic.Close();FastLine.Close();CityLine.Close();CrossLine.Close();
+    Traffic.Close();FastLine.Close();CityLine.Close();CrossLine.Close();CommuterLine.Close();
     if (Scene) Scene->Destroy();
     Scene = nullptr;
     SunLight = nullptr;
@@ -683,7 +684,10 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     FastLine.Update(CityTrains.fast,Line,Origin,HeadM,Tunnel);
     CityLine.Update(CityTrains.local,Line,Origin,HeadM,Tunnel);
     CrossLine.Update(CityTrains.crossing,Line,Origin,HeadM,Tunnel);
-    for(const auto* Stream:{&Traffic,&FastLine,&CityLine,&CrossLine}) {
+    const auto Additional=bGallery || Traffic.Inspect>=0?ot::traffic::Encounter{}:
+        ot::traffic::KanagawaTraffic(GeoPath,Line.down).train(HeadM);
+    CommuterLine.Update(Additional,Line,Origin,HeadM,Tunnel);
+    for(const auto* Stream:{&Traffic,&FastLine,&CityLine,&CrossLine,&CommuterLine}) {
         AsyncReadyMs=FMath::Max(AsyncReadyMs,Stream->LastReadyMs);
         AssetWaits+=Stream->Awaited?1:0;
     }

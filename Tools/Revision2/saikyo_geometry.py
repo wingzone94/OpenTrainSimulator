@@ -11,12 +11,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'RailArt'))
 from saikyo import Body,TINT
 from palette import PALETTE
 
-def export(dest):
+def export(dest,factory=Body):
     dest.mkdir(parents=True,exist_ok=True)
     swatches={}
     for filename,role,lod in [('Front','Front',0),('Coach','Coach',0),('Rear','Rear',0),('Mid','Front',1),('Far','Front',2)]:
         buf=bytearray()
-        mesh=Body(role,lod)
+        mesh=factory(role,lod)
         for part,vertices,key,ao,soft in mesh.faces:
             if key not in swatches:
                 base,tint=TINT.get(key,(key,(1.,)*3))

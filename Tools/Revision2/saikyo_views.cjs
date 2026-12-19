@@ -140,5 +140,5 @@ for(const [name,opt] of views){
     if(process.env.DRAFT) {opt.h=Math.round(opt.h*1150/opt.w);opt.w=1150;opt.ss=1}
     const body=opt.body||'Front'
     const b=render({[body]:read(body+'.bin'),Coach:read('Coach.bin')},materials,opt)
-    fs.writeFileSync(path.join(out,'E233_7000_'+name+'.png'),png(opt.w,opt.h,b))
+    fs.writeFileSync(path.join(out,(process.env.PROOF_CODE||'E233_7000')+'_'+name+'.png'),png(opt.w,opt.h,b))
 }

@@ -14,7 +14,7 @@
         };
         auto Missing=[&](){
             return D.World.Fleet.Missing+D.World.Traffic.Missing+D.World.FastLine.Missing+
-                D.World.CityLine.Missing+D.World.CrossLine.Missing;
+                D.World.CityLine.Missing+D.World.CrossLine.Missing+D.World.CommuterLine.Missing;
         };
         const auto Target=FOTMenuBenchmark::outer(B.index);
         const auto Internal=FOTMenuBenchmark::inner(B.index);

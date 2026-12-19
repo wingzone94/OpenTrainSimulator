@@ -1,6 +1,6 @@
 # 車両照合と埼京線E233系7000番台
 
-運転3系列と当初の対向・並走19枠に、285系、373系、房総色E233系、E259系を追加し、26枠を同じ工程で管理する。209系2000番台とE131系0番台の千葉側への出現は既存枠を使う。編成の原稿は [formations.json](formations.json)、寸法の根拠は [vehicle_spec.json](vehicle_spec.json)。比較年月、実際の編成・号車、向き、出典、未判定項目を分ける。営業上の実在と試作用ダイヤでの出現は別に扱う。
+運転3系列と当初の対向・並走19枠に、285系、373系、房総色E233系、E259系を追加し、さらに京浜東北線の209系0・500番台とE233系1000番台、横浜線の205系とE233系6000番台を含む31枠を同じ工程で管理する。209系2000番台とE131系0番台の千葉側への出現は既存枠を使う。編成の原稿は [formations.json](formations.json)、寸法の根拠は [vehicle_spec.json](vehicle_spec.json)。比較年月、実際の編成・号車、向き、出典、未判定項目を分ける。営業上の実在と試作用ダイヤでの出現は別に扱う。
 
 ## 埼京線の比較原稿
 
@@ -30,4 +30,24 @@ python3 -B Tests/Routes/check_saikyo_export.py "$WORK/fbx233" "$WORK/check.csv" 
 
 `python3 Tools/Revision2/saikyo_geometry.py "$WORK/geometry"`、続いて `node Tools/Revision2/saikyo_views.cjs "$WORK/geometry" "$PROOF"`。ゲーム用モデルと共通の面列を、比較用の仮照明で奥行き判定して描く。背景とレールは確認用。後続車は繰返しで、編成固有の機器配置やパンタグラフ、高精度の反射、走行時の影やLOD遷移は含まない。画面写真と区別する。
 
-`python3 Tools/Revision2/fleet_register.py "$PROOF/照合台帳"` は全26枠、252両の項目を再生成する。編成の完全準拠は0件で、未確認を「照合済」に繰り上げない。写真の記録は出典のリンクに限定し、第三者の配布許諾を推定しない。
+`python3 Tools/Revision2/fleet_register.py "$PROOF/照合台帳"` は全31枠、298両の項目を再生成する。編成の完全準拠は0件で、未確認を「照合済」に繰り上げない。写真の記録は出典のリンクに限定し、第三者の配布許諾を推定しない。
+
+## 神奈川の対向車
+
+久里浜発と千葉発のどちらも、地理上の同じ場所ですれ違う。保存した運行時間と停車パターンを保つため、他列車は運転車の位置に連動する。異なる時代の車両を並べた架空の運転で、停車中の自律走行や実際の運用表は再現していない。距離はゲーム内の圧縮した経路上の値。新子安は横浜から1,490 mの通過位置。種別、駅や路線の番号、実在事業者のロゴは追加しない。
+
+| 基準駅 | 交差位置 | 編成と特徴 |
+|---|---|---|
+| 大船 | 278 m、785 m、1,292 m | [ウラ10](https://4gousya.net/pu_e/jr_e/4122.php?f=10)、[ウラ80](https://railf.jp/special/209/500bandai/090909-ur80.html)、[サイ152](https://railfile.jp/east/formation/2024/08/e233-1052f.html)の順。各10両で、ウラ10の6号車は6扉。 |
+| 横浜 | 348 m、1,020 m | [クラH1](https://ntmuseum.blog.fc2.com/blog-entry-472.html)、[クラH001](https://4gousya.net/jr_e/4179.php?f=H001)の順。各8両で、クラH1の2号車は6扉。 |
+| 横浜 | 1,705 m、2,368 m、7,415 m | ウラ80、ウラ10、サイ152の順。既存の総武線色はそのまま。 |
+
+対向列車が大船方から進む場合、パンタグラフと中間車の号車順を反転する。初期モデルで車体幅2,800 mmまたは2,950 mm、連結面間20 mを仮置きした。205系と209系の機器類、E233系前頭部に共通の部品を使用。資料記載の全寸法、窓割り、帯の幅、内装、左右の機器差は未照合。塗色は近似。ゲームに取り込む際は既存の車両用マテリアルと号車別の集電装置を併用する。
+
+```sh
+python3 -B Tools/Revision2/kanagawa_export.py "$WORK/kanagawa/fbx" --glb "$WORK/kanagawa/glb"
+python3 -B Tests/Routes/check_kanagawa_export.py "$WORK/kanagawa/fbx" "$WORK/kanagawa/check.csv" --glb "$WORK/kanagawa/glb"
+python3 -B Tests/Routes/check_kanagawa.py "$WORK/kanagawa"
+```
+
+17形状の近中遠51点はファイル単位で読込検査済み。ランタイムでは対向・並走28形式の車体93形状と屋根5種を一括インポートし、98メッシュのログを check_fleet_bounds.py で照合する。未検証のUE取込みや表示、動作をこの検査の合格に含めない。

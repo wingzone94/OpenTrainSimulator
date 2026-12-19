@@ -2,6 +2,8 @@
         // Segment endpoints on both sides of a boundary use the same table.
         using namespace ot::rail;
         const double Offset=Line.chainage(0.),Begin=TileStartM+Offset,End=Begin+500.;
+        const bool OfunaPair=!bGallery && Begin>=19000. && Begin<20000. &&
+            ot::traffic::KanagawaTraffic(Path,Line.down).ofuna>=0.;
         auto Own=[&](double M){return M>=Begin && M<End;};
         auto Rel=[&](double M){return float(M-Begin);};
         auto Put=[&](int32 Id,double M,double Y,float Z=0.f,float Yaw=0.f,
@@ -48,7 +50,7 @@
                 // A thin graded crown covers the steps in the lower earth fill.
                 const double Outside=road2((A+B)*.5);
                 const double L=A<18162.5?-3.12:-16.2;
-                const double R=Outside+3.12;
+                const double R=OfunaPair?17.62+ofunaParallelShift((A+B)*.5):Outside+3.12;
                 const float Mid=float((L+R)*.5);
                 Span(TC_WayBed,A,B,Mid,Mid,6.25,.048,-.078f);
                 Slot.Instances[TC_WayBed].Last().SetScale3D(FVector(
@@ -56,6 +58,8 @@
                 Put(TC_Ground,(A+B)*.5,Mid,float(Elevation*.5-.537),0,6.73f,float(R-L-.3),float(Elevation+.18));
             }
             Span(TC_WayTrack,A,B,0,0,6.25,.036);
+            if(OfunaPair)for(double Road:{10.5,14.5})
+                Span(TC_WayTrack,A,B,Road+ofunaParallelShift(A),Road+ofunaParallelShift(B),6.25,.047);
             if(Line.down && A>=5525. && A<5675.)
                 Span(TC_WayTrack,A,B,Line.southTrack(A),Line.southTrack(B),6.25,.041,-.001f);
             const double YA=road2(A),YB=road2(B);
@@ -84,6 +88,10 @@
             const double A=Begin+n*12.5,B=A+12.5;
             const double YA=road2(A),YB=road2(B);
             Span(TC_WayWire,A,B,0,0,12.5,.022);
+            if(OfunaPair) {
+                for(double Road:{10.5,14.5})
+                    Span(TC_WayWire,A,B,Road+ofunaParallelShift(A),Road+ofunaParallelShift(B),12.5,.03);
+            }
             if(Line.down && A>=5525. && A<5675.)
                 Span(TC_WayWire,A,B,Line.southTrack(A),Line.southTrack(B),12.5,.023);
             if ((YA || YB) && B!=YokosukaBuffer)Span(TC_WayWire,A,B,YA,YB,12.5,.023);
@@ -100,7 +108,7 @@
                 } else if (YA<0. || ParallelYard(A) || (A>=11575. && A<=12375.) || (A>=12400. && platform(A))) {
                     // Truss spans the whole ladder, with no legs on the island.
                     const double L=A>=18162.?-16.4:A>=12400.?-8.88:A<0?-21.84:A<126?-17.5:A<5700?-7.76:A<11575?-16.13:-8.59;
-                    const double R=A>=18162.?17.84:A>=12400.?13.4:A<126.?3.46:A<5700.?13.11:A<11575?7.41:17.32;
+                    const double R=OfunaPair?17.84+ofunaParallelShift(A):A>=18162.?17.84:A>=12400.?13.4:A<126.?3.46:A<5700.?13.11:A<11575?7.41:17.32;
                     const double Scale=(R-L)/10.652;
                     Put(TC_Gantry,A,L+3.326*Scale,0,0,1,float(Scale),1);
                 } else {
@@ -213,6 +221,7 @@
                 if (Station && !Island && !Right)Outer=std::min(Outer,-6.);
                 if (Station && ((M>=9700 && M<10025) || (M>=16910 && M<=17230)) && Right)Outer=10.;
                 if (M>19140 && M<19600)Outer=Right?20.5:-20.7;
+                if(OfunaPair && Right)Outer=14.5+ofunaParallelShift(M);
                 auto Lat=[&](double D){return Outer+Side*D;};
                 const float Near=Cut?3.09f:Meadow?3.56f:Asphalt?3.92f:Station?4.47f:4.68f;
                 const bool RoadGap=crossing(M,13.);

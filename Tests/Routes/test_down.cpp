@@ -1,5 +1,6 @@
 #include "DepartureBoard.h"
 #include "PassingServices.h"
+#include "KanagawaTraffic.h"
 #include "TrafficPose.h"
 #include "CabNavigation.h"
 #include "RouteGuide.h"
@@ -120,12 +121,40 @@ int main(int argc,char** argv) {
         }
         using namespace traffic;
         PassingPlan plan(geo,entry.serviceId,down);
+        const KanagawaTraffic local(geo,down);
+        require(local.ofuna==19500. && local.yokohama==25500.,"commuter route anchors");
+        std::set<int> first,keihin,yokohama;
+        int meetings=0,prefetch=-1;
         require(plan.city.active() && plan.tsudanuma==53500.,"east bound");
         const int expected=i%3==0?-1:i%3==1?Sunrise:Tokai;
         std::set<int> east,rare;
         int encounters=0,last=-1;
         for(int j=0;j<=60000;++j) {
             double m=down?60000.-j:j;
+            const double head=line.location(j);
+            const auto commuter=local.train(head);
+            if(commuter.family>=0 && commuter.distance>480.f)prefetch=commuter.family;
+            if(commuter.visible()) {
+                require(commuter.direction==2 && commuter.track()==(down?10.5f:14.5f) &&
+                        commuter.family==prefetch,"independent road and advance loading");
+                const auto seek=KanagawaTraffic(geo,down).train(head);
+                require(seek.family==commuter.family && seek.distance==commuter.distance,"map seek stable");
+                if(m>=19500 && m<21070)first.insert(commuter.family);
+                else if(m>=25500 && m<26990)yokohama.insert(commuter.family);
+                else if(m>=26990 && m<33500)keihin.insert(commuter.family);
+                else require(false,"commuter outside requested segment");
+                require(!plan.rare(head).visible(),"special not displaced");
+                for(int n:{0,Types[commuter.family].count-1}) {
+                    const double x=head+(down?-1.:1.)*(commuter.distance+carCentre(commuter.family,n));
+                    require(local.usesTrack(std::floor(x/500.)*500.),"rails under whole consist");
+                }
+                if(std::abs(commuter.distance)<.01f) {
+                    ++meetings;
+                    const auto pose=carPose(line,head,commuter,0);
+                    require(std::cos((pose.yaw-line.at(head).axis.degrees())*rail::Rad)*
+                        (down?1.:-1.)>.96,"commuter opposing heading");
+                }
+            }
             auto a=plan.rare(m),b=plan.east(m);
             if(a.visible()) {
                 require(m>geo.cumulativeM[13] && m<geo.cumulativeM[15] && a.family==expected,"surprise area");
@@ -149,6 +178,9 @@ int main(int argc,char** argv) {
                 }
             }
         }
+        require(meetings==8 && first==std::set<int>{Keihin209,KeihinWide,Keihin233} &&
+                keihin==first && yokohama==std::set<int>{Yokohama205,Yokohama233},
+                "three Ofuna, two Yokohama, three Keihin");
         require(rare.size()==size_t(expected>=0) && encounters==(expected>=0?5:4),"count");
         require(east==std::set<int>{Boso209,Boso233,Boso131,NaritaExpress},"4 east types");
         require(closeEnough(trainLength(Sunrise),299.68) && closeEnough(trainLength(Tokai),127.8) &&

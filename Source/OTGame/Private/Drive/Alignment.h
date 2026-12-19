@@ -109,6 +109,11 @@ inline bool crossingLoop(double m) {return m>=2537.5 && m<=3162.5;}
 // Yokosuka has a terminal road beside a single-track tunnel approach.
 // Leave a real buffer stop, never run a connecting line across its platform.
 inline constexpr double YokosukaBuffer=5200.;
+// The east island at Ofuna has its own 17.22 m centre. Keep both
+// adjacent tracks outside the platform before joining the urban pair.
+inline double ofunaParallelShift(double m) {
+    return m>=19000. && m<20000.?mix(m,19558.,19970.,11.58,0.):0.;
+}
 inline double road2(double m) {
     if(m<=225.)return mix(m,57,225,-9.72,0.);
     if(m<2537.5)return 0.;

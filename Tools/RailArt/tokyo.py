@@ -126,6 +126,10 @@ def bullet(m, code, role):
             m.panel('y',(0,sg*.913,3.619),4.11,.196,.085,.108,'trim',.023)
 
 def commuter(m,code,role):
+    from kanagawa import CODES,Regional
+    if code in CODES:
+        Regional(code,role,m.lod).send(m)
+        return
     if code=='E2337000':
         from saikyo import Body
         Body(role,m.lod).send(m)
@@ -138,8 +142,9 @@ def commuter(m,code,role):
 
 def generate():
     setup()
-    for i,code in enumerate(['N700S','N700A','E2337000','E1311000','Keikyu1000']):
-        for j,role in enumerate(['Front','Rear','Coach']):
+    from kanagawa import CODES,roles
+    for i,code in enumerate(['N700S','N700A','E2337000','E1311000','Keikyu1000',*CODES]):
+        for j,role in enumerate(roles(code)):
             for lod in range(3):
                 m=Mesh('Opp'+code+'_'+role,lod)
                 if i<2:bullet(m,code,role)

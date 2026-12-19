@@ -1,4 +1,5 @@
 #include "TrafficPlan.h"
+#include "KanagawaTraffic.h"
 #include "Data/OTDataValidator.h"
 #include <algorithm>
 #include <cmath>
@@ -26,17 +27,48 @@ int main() {
         int cnt[Roles]={};
         for (int j=0;j<t.count;++j) ++cnt[role(i,j)];
         check(cnt[Front]==((!i || i==Sunrise || i==Tokai)?2:1) && cnt[Rear]==cnt[Front] &&
-              cnt[Double]==(i?0:2) && cnt[Six]==((i==3||i==6)?1:0),t.id);
+              cnt[Double]==(i?0:2) && cnt[Six]==((i==3||i==6||i==Keihin209||i==Yokohama205)?1:0),t.id);
     }
-    check(ids.size()==23,"unique passing families");
+    check(ids.size()==28,"unique passing families");
+    check(Types[Keihin209].count==10 && Types[KeihinWide].count==10 &&
+          Types[Keihin233].count==10 && Types[Yokohama205].count==8 &&
+          Types[Yokohama233].count==8,"Kanagawa consist sizes");
+    check(shell(Keihin209,5)==Six && shell(Keihin209,4,true)==Six &&
+          shell(Yokohama205,1)==Six && shell(Yokohama205,6,true)==Six &&
+          shell(KeihinWide,5)==Coach && shell(Keihin233,5)==Coach &&
+          shell(Yokohama233,1)==Coach,"specific six-door cars reverse with the train");
+    for(bool down:{false,true}) {
+        int gear=0,fold=0;
+        for(int id=Keihin209;id<=Yokohama233;++id) {
+            for(int n=0;n<Types[id].count;++n) {
+                int index=down?Types[id].count-1-n:n;
+                const auto equipment=ot::stock::equipment(ot::stock::drivable+id,index);
+                size_t parts=0;
+                visitRoof(id,n,down,[&](RoofPart item){
+                    if(parts>=equipment.size() || item.kind!=gearFor(equipment[parts]))gear=-1000;
+                    ++parts;++gear;fold+=int(item.kind==FoldSingle);
+                });
+                if(parts!=equipment.size())gear=-1000;
+            }
+        }
+        check(gear==13 && fold==2,"Kanagawa pantographs by physical car");
+    }
+    const KanagawaTraffic empty(ResolvedPath{},false);
+    check(empty.train(19778).family<0 && !empty.usesTrack(19500),"no trains on missing route");
+    if(!paths.empty()) {
+        const KanagawaTraffic legacy(paths.front(),false);
+        check(legacy.ofuna==19500. && legacy.yokohama==25500. &&
+              legacy.train(19778.).family==Keihin209 &&
+              legacy.train(25848.).family==Yokohama205,"old through route anchors");
+    }
     Sightings book;
-    check(book.total()==21 && book.step(Keikyu,true)==Boso233 && book.step(Boso233,false)==Keikyu,"hidden at launch");
+    check(book.total()==Count-2 && book.step(Keikyu,true)==Boso233 && book.step(Boso233,false)==Keikyu,"hidden at launch");
     book.pass(Sunrise,150);book.pass(Tokai,-161);
-    check(book.total()==21 && !book.allow(Sunrise) && !book.allow(Tokai),"no early reveal");
+    check(book.total()==Count-2 && !book.allow(Sunrise) && !book.allow(Tokai),"no early reveal");
     book.pass(Tokai,10);
-    check(book.total()==22 && book.step(Keikyu,true)==Tokai && book.ordinal(Tokai)==20,"express seen");
+    check(book.total()==Count-1 && book.step(Keikyu,true)==Tokai && book.ordinal(Tokai)==20,"express seen");
     book.pass(Sunrise,5);book.pass(Sunrise,0);
-    check(book.total()==23 && book.ordinal(NaritaExpress)==23 && book.step(Keikyu,true)==Sunrise,"both seen once");
+    check(book.total()==Count && book.ordinal(NaritaExpress)==23 && book.step(Keikyu,true)==Sunrise,"both seen once");
     check(role(0,3)==Double && role(0,4)==Double && role(0,9)==Rear && role(0,10)==Front,"E231 suburban 10+5");
     check(role(3,4)==Six && role(6,4)==Six && role(4,4)==Coach,"six door allocations");
     check(std::string(Types[5].id)=="209900" && std::string(Types[6].id)=="E231900","prototypes are independent");

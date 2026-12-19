@@ -1,7 +1,7 @@
 """Small hand-set LED matrix made from the project's licensed BIZ UDGothic."""
 import io,sys,hashlib,subprocess,json
 from pathlib import Path
-chars='各駅停車埼京線110ID-'
+chars='各駅停車埼京線10ID-浜東北横大船宮八王子H25384679'
 tool,font=map(Path,sys.argv[1:])
 from re import search
 ref=search(r"""FONT_SHA\s*=\s*['"]([0-9a-f]+)""",Path(__file__).with_name('headboards.py').read_text())

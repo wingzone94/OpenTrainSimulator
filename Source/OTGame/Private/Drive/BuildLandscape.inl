@@ -154,7 +154,8 @@
         }
     }
     const bool JR=City.active() && Yoko>=0 && Kosugi<2200.;
-    const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR);
+    const bool Commuter=ot::traffic::KanagawaTraffic(Path,Line.down).usesTrack(TileStartM);
+    const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR || Commuter);
 #include "BuildTokyo.inl"
     if (Parallel) {
         Tracks(10.5f);Tracks(14.5f);
