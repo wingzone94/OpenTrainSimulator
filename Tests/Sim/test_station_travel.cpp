@@ -44,6 +44,18 @@ int main(){
             StationTravel t;
             require(!t.start(*live,-1) && !t.start(*live,int(service.calls.size())),"bounds");
             Command pause;pause.pauseToggle=true;
+            if(id=="svc_zushi_tokyo_e235") {
+                auto slow=RunSession::start(pack,digest,id,"slow");
+                slow->advance(1./9.,{});slow->advance(1./9.,{});
+                slow->advance(0,pause);
+                const auto paused=slow->save();
+                require(slow->state().exportSaveState().accumulatorS>kFixedDt,"slow frame backlog");
+                auto nishi=jump(*slow,10);
+                require(paused==slow->save() && nishi->state().currentSnapshot().callIndex==10,"low fps branch");
+                auto kosugi=jump(*nishi,9);
+                auto loaded=RunSession::open(pack,digest,id,kosugi->save(),false);
+                require(loaded && loaded->state().currentSnapshot().pathM==kosugi->state().currentSnapshot().pathM,"backlog reload");
+            }
             live->advance(0,pause);
             auto before=live->save();
             require(t.start(*live,1) && t.step(20)==StationTravel::Step::Busy && !t.take(),"partial");

@@ -20,7 +20,7 @@ public:
     bool start(const RunSession& src,int call) {
         if (busy() || call<0 || size_t(call)>=src.state().service().calls.size())return false;
         const auto& sim=src.state();
-        const auto state=sim.exportSaveState();
+        auto state=sim.exportSaveState();
         auto next=RunSession::start(src.bundle,src.packHash,sim.service().id,state.runId);
         if (!next)return false;
         target=size_t(call);
@@ -45,6 +45,10 @@ public:
             begin=0.;finish=double(end);
         } else {
             std::vector<data::Diagnostic> errors;
+            // A slow draw can leave more than one pending wall-clock step.
+            // Seek from the last committed tick, independent of display cadence.
+            // The source keeps its full remainder if this transaction is cancelled.
+            state.accumulatorS=0.;
             if (!next->simulation.restoreSaveState(state,errors))return false;
             next->held=src.held;next->heldDistance=src.heldDistance;
             next->approach=src.approach;
