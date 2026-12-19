@@ -47,7 +47,7 @@ def main():
     args.out_dir.mkdir(parents=True, exist_ok=False)
     (args.out_dir / 'build.json').write_text(json.dumps(
         dict(version=version, clang=clang, target=target, config=args.config, bve=args.bve, args=cmd), indent=2))
-    code=guarded(cmd, env, args.out_dir, 900)
+    code=guarded(cmd, env, args.out_dir, 900, drive=True)
     # UE 4.27 Build.sh can mask Mono failures with a zero status.
     log=(args.out_dir/'console.log').read_text(errors='replace')
     if not code and ('FATAL UNHANDLED EXCEPTION' in log or 'Unhandled Exception:' in log):

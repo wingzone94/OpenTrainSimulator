@@ -56,7 +56,7 @@ def main():
         if args.filter:cmd+=['-OTFilter='+args.filter]
     directory.mkdir(parents=True,exist_ok=False)
     (directory/'command.json').write_text(json.dumps(cmd))
-    code=guarded(cmd,env,directory,1800)
+    code=guarded(cmd,env,directory,1800, drive=True)
     if code==0 and args.numbers:
         from station_art import record_inventory
         record_inventory()

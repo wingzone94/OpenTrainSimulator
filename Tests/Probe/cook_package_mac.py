@@ -78,7 +78,7 @@ def main():
 
     (out_dir / 'step.json').write_text(json.dumps(
         dict(version=version, mode=args.mode, config=args.config, cmd=cmd), indent=2))
-    return guarded(cmd, env, out_dir, args.timeout)
+    return guarded(cmd, env, out_dir, args.timeout, drive=True)
 
 
 if __name__ == '__main__':
