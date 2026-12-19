@@ -88,8 +88,21 @@
 #include "BuildUnderground.inl"
     } else {
     const bool Cutting=Line.Metro.corridor(TileStartM);
-    if(!Cutting)Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
-    else {
+    using Span=ot::rail::RiverSpan;
+    const auto Area=ot::traffic::area(Path,TileStartM+250.);
+    const ot::traffic::City City(Path);
+    const double Yoko=TileStartM-City.yokohama,Kosugi=TileStartM-City.kosugi;
+    const bool Main=!bGallery && City.active();
+    const double RiverM=City.kosugi+Span::center;
+    const bool RiverCell=Main && RiverM>=TileStartM && RiverM<TileStartM+500.;
+    const bool BankCell=Main && Span::near(Kosugi+250.);
+    const double UrbanM=Line.chainage(TileStartM);
+    const bool Skyline=Main && ((UrbanM>=24500. && UrbanM<27100.) ||
+        (UrbanM>=29500. && UrbanM<34000.) || (UrbanM>=42000. && UrbanM<43900.) ||
+        (UrbanM>=49100. && UrbanM<50900.) || (UrbanM>=59300. && UrbanM<=60500.));
+#include "BuildRiver.inl"
+    if(!Cutting && !BankCell)Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
+    else if(Cutting) {
         for(int n=0;n<40;++n) {
             const double A=TileStartM+n*12.5,B=A+12.5;
             const double Y0=Line.Metro.opposite(A),Y1=Line.Metro.opposite(B);
@@ -103,10 +116,16 @@
     auto Tracks=[&](float Y,int Count=20) {
         for (int n=0;n<Count;++n) {
             const double A=TileStartM+25.*n,B=A+25.;
-            auto Lane=[&](double M){return Cutting && Y==4.f?Line.Metro.opposite(M):double(Y);};
-            if(Cutting || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
+            const bool East=Main && Y>5.f && Kosugi>=-460 && Kosugi<675.;
+            if(East && A-City.kosugi<390.)continue;
+            auto Lane=[&](double M){
+                if(East)return double(Y)+Span::siding(M-City.kosugi);
+                return Cutting && Y==4.f?Line.Metro.opposite(M):double(Y);
+            };
+            if(East || RiverCell || Cutting || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
                 for(int k=0;k<4;++k) {
                     const double P=A+6.25*k;
+                    if(RiverCell && Y<5 && Span::crossing(P-City.kosugi))continue;
                     Chord(TC_WayTrack,P,P+6.25,Lane(P),Lane(P+6.25),6.25,.06);
                 }
             } else Chord(TC_Track,A,B,Y,Y,25.,.036);
@@ -126,21 +145,21 @@
             if (i<2 || i>5) Place(TC_LeafOak,X,Y,-.24f,124.f,1.25f,1.24f,1.58f);
         }
     }
-    const auto Area=ot::traffic::area(Path,TileStartM+250.);
-    const ot::traffic::City City(Path);
-    const double Yoko=TileStartM-City.yokohama,Kosugi=TileStartM-City.kosugi;
     const bool JR=City.active() && Yoko>=0 && Kosugi<2200.;
     const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR);
 #include "BuildTokyo.inl"
     if (Parallel) {
         Tracks(10.5f);Tracks(14.5f);
         for (int n=0;n<10;++n) {
-            Place(TC_Gantry,n*50.f+37.f,10.5f);
             const double EndM=TileStartM+n*50.;
-            if((Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
+            const bool East=Main && Kosugi>=-460 && Kosugi<675.;
+            if(East && EndM-City.kosugi<390.)continue;
+            auto Extra=[&](double M){return East?Span::siding(M-City.kosugi):0.;};
+            Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.)));
+            if(East || (Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
                 for(int k=0;k<4;++k)for(double Y:{10.5,14.5}) {
                     const double Begin=EndM+k*12.5;
-                    Chord(TC_WayWire,Begin,Begin+12.5,Y,Y,12.5,.028);
+                    Chord(TC_WayWire,Begin,Begin+12.5,Y+Extra(Begin),Y+Extra(Begin+12.5),12.5,.028);
                 }
             } else Place(TC_Line,n*50.f,10.5f);
         }
@@ -153,13 +172,14 @@
     }
     if (!bGallery) for (int n=0;n<10;++n) {
         const float X=n*50.f;
-        if(Cutting || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
+        const bool OnBridge=RiverCell && Span::crossing(Kosugi+X+14.);
+        if(OnBridge || Cutting || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
             for(int k=0;k<4;++k) {
                 const double A=TileStartM+X+12.5*k,B=A+12.5;
                 Chord(TC_WayWire,A,B,0,0,12.5,.025);
                 Chord(TC_WayWire,A,B,Line.Metro.opposite(A),Line.Metro.opposite(B),12.5,.025);
             }
-            if(!Tunnel)Place(TC_Gantry,X+14,0,0,0,1.f,float(Line.Metro.opposite(TileStartM+X+14)/4.),1.f);
+            if(!Tunnel && !OnBridge)Place(TC_Gantry,X+14,0,0,0,1.f,float(Line.Metro.opposite(TileStartM+X+14)/4.),1.f);
         } else {
             if (!Tunnel) Place(TC_Gantry,X+14,0);
             Place(TC_Line,X,0);
@@ -194,6 +214,8 @@
             for (int j=0;j<20;++j) {
                 const float X=12.5f+j*25;
                 if (JR && FMath::Abs(float(Yoko+X-2350.))<28.f)continue;
+                if (Main && Span::open(Kosugi+X))continue;
+                if (Side>0 && Main && Kosugi+X>=389. && Kosugi+X<675.)continue;
                 const float FenceY=Lateral(9.04f);
                 Place(TC_Fence,X-6.25f,FenceY);
                 Place(TC_Fence,X+6.25f,FenceY);
@@ -214,7 +236,21 @@
                     if (ActiveQuality.Foliage==2 && !Urban) Place(TC_LeafOak,X+9,Lateral(37.5f),-.25f,15.f,1.4f,1.2f,1.48f);
                 }
                 if (Kurihama && Side>0 && j<6) continue;
-                if (Urban || (!Rural && j%6==3)) {
+                if (Skyline) {
+                    // Near lots vary by street, setback and eave height. Medium
+                    // and far buildings share a single HLOD mesh per block.
+                    const float Front=Lateral(Rng.FRandRange(24.35f,29.f));
+                    const int Type=(j+Cell*37+Side*3+4)%8;
+                    if(Type==1 || Type==3) {
+                        for(int h:{-1,1})Place(TC_HomeA+Rng.RandRange(0,2),X+h*5.619f,Front,0,Turn,
+                            1.f,1.17f,1.037f);
+                    } else if(Type==2 || Type==7) {
+                        Place(TC_Shed,X,Front,0,Turn+2.f,1.36f,.96f,1.42f);
+                    } else {
+                        Place(Type==4?TC_Office:TC_Apart,X,Front,0,Turn+Rng.FRandRange(-4.1f,4.1f),
+                              Rng.FRandRange(.937f,1.16f),1.02f,Rng.FRandRange(.569f,1.351f));
+                    }
+                } else if (Urban || (!Rural && j%6==3)) {
                     const float Floors=Rng.FRandRange(.617f,Urban?1.668f:1.091f);
                     Place(Urban && j%3!=1?TC_Office:TC_Apart,X,Lateral(25.48f),0,Turn,1.19f,.976f,Floors);
                     if (Urban && j%2) Place(j%3?TC_Apart:TC_Office,X+5,Lateral(48.f),0,Turn+4.f,
@@ -231,7 +267,10 @@
                     if (j%2==0 && !Rural) Place(TC_Shed,X-3,Lateral(37),-.07f,Turn,1.f,1.332f,1.252f);
                 }
             }
-            if (Valley || bGallery) for (int j=0;j<5;++j) {
+            if(Skyline) {
+#include "BuildDistrict.inl"
+            }
+            if (!Skyline && !BankCell && (Valley || bGallery)) for (int j=0;j<5;++j) {
                 const float X=j*100.f+Rng.FRandRange(19.f,72.f);
                 Place(TC_Hill,X,Lateral(Rng.FRandRange(85.f,107.f)),-.42f,Turn,1.18f,1.2f,Rng.FRandRange(.84f,1.49f));
                 if (Dense) Place(TC_Hill,X+27,Lateral(175),-1.59f,Turn+179.f,1.85f,1.482f,Rng.FRandRange(1.86f,2.95f));
@@ -271,6 +310,8 @@
         Place(TC_Target,float(Rel)+1.64f,-1.894f);
         FString Label=UTF8_TO_TCHAR(Id.c_str());
         Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
+        if(!Short && StationIndex>=0 && StationIndex<28)
+            StationPlate(float(Rel)+12.5f,-4.588f,3.178f,StationIndex,-23.f);
         for (int n=0;n<3;++n) {
             const float X=End-23.f-n*(Short?68.f:109.f);
             if(StationIndex>=0 && StationIndex<28)

@@ -9,7 +9,50 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
     Tint->ParameterName = TEXT("Tint");
     Tint->DefaultValue = FLinearColor::White;
     Mat->Expressions.Add(Tint);
-    if (SkyTexture) {
+    if (Name==TEXT("M_OT_River")) {
+        if(!SkyTexture) return nullptr;
+        auto* Sky=NewObject<UMaterialExpressionTextureObjectParameter>(Mat);
+        Sky->Texture=SkyTexture;
+        Sky->ParameterName=TEXT("Sky");
+        Sky->SamplerType=SAMPLERTYPE_Color;
+        auto* Surface=NewObject<UMaterialExpressionCustom>(Mat);
+        Surface->Inputs.Reset();
+        auto Pin=[&](const TCHAR* Key,UMaterialExpression* Expression) {
+            FCustomInput E;
+            E.InputName=Key;
+            E.Input.Expression=Expression;
+            Surface->Inputs.Add(E);
+            Mat->Expressions.Add(Expression);
+        };
+        Pin(TEXT("Dome"),Sky);
+        Pin(TEXT("RayDir"),NewObject<UMaterialExpressionReflectionVectorWS>(Mat));
+        Pin(TEXT("LocalUV"),NewObject<UMaterialExpressionTextureCoordinate>(Mat));
+        Pin(TEXT("Seconds"),NewObject<UMaterialExpressionTime>(Mat));
+        FCustomInput Colour;
+        Colour.InputName=TEXT("DayLight");
+        Colour.Input.Expression=Tint;
+        Surface->Inputs.Add(Colour);
+        Surface->OutputType=CMOT_Float3;
+        // Sample the same spherical sky UVs as make.py. The waves are fixed
+        // to bridge-local metres and cannot jump when the map origin moves.
+        Surface->Code=TEXT("float2 p=(LocalUV-0.5)*float2(52.,-920.);")
+            TEXT("float2 footprint=fwidth(p);")
+            TEXT("float attenuation=rcp(1.0+dot(footprint,footprint)*3.);")
+            TEXT("float a=sin(1.31*p.x+0.95*p.y-Seconds*0.78);")
+            TEXT("float b=sin(6.1*p.x-1.27*p.y+Seconds*2.04+a*0.9);")
+            TEXT("float c=sin(13.4*p.x+4.16*p.y+Seconds*1.73+1.1*a);")
+            TEXT("float2 n=(float2(a*0.31,0.)+attenuation*float2(b*0.58+c*0.52,b*0.31-c*0.23))*0.044;")
+            TEXT("float3 r=normalize(RayDir+float3(n.x*0.41,n.y*0.67,n.x));")
+            TEXT("float2 st=float2(atan2(r.y,r.x)*0.159154943+1.,(1.57-asin(clamp(r.z,0.,0.9999)))/1.76);")
+            TEXT("float3 reflected=Texture2DSample(Dome,DomeSampler,st).rgb;")
+            TEXT("float f=0.095+0.71*pow(1.-saturate(r.z),4.);")
+            TEXT("float occlusion=0.52+0.48*smoothstep(4.,8.1,abs(p.y-1.));")
+            TEXT("occlusion*=0.65+0.35*smoothstep(5.,8.5,abs(p.y+16.));")
+            TEXT("float3 stream=float3(0.024,0.061,0.053)+0.008*n.x;")
+            TEXT("return DayLight.rgb*occlusion*lerp(stream,reflected*float3(0.82,0.92,0.94),f);");
+        Mat->Expressions.Add(Surface);
+        Mat->EmissiveColor.Expression=Surface;
+    } else if (SkyTexture) {
         // Inward-facing UV sphere, visible even with forward rendering.
         auto* Sky = NewObject<UMaterialExpressionTextureSampleParameter2D>(Mat);
         Sky->Texture = SkyTexture;
@@ -455,6 +498,11 @@ int32 ImportArt(const FString& Params) {
             if (!Headboard)Headboard=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Headboard.M_OT_Headboard"));
             if (!Headboard)return 1;
             Parent=Headboard;
+        }
+        if (Name==TEXT("LandTamaWater")) {
+            auto* Dome=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkyClear.T_OT_SkyClear"));
+            Parent=BuildSurface(TEXT("M_OT_River"),Dome);
+            if(!Parent)return 1;
         }
         if (Name==TEXT("LandStationName")) {
             if(!StationPanel) StationPanel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_StationPanel.M_OT_StationPanel"));

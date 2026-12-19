@@ -56,6 +56,40 @@ int main(int argc,char** argv) {
                 check((b.lateral(y)-a.lateral(y)).length()>.435,"offset fold");
         }
         check(maxRate<=.23 && turned>490,"curvature");
+        using Span=rail::RiverSpan;
+        const traffic::City corridor(path);
+        check(corridor.active() && corridor.kosugi==30460.,"Kosugi chainage");
+        int through=0,plate=0,piers=1;
+        double trackGap=0.,wallGap=0.;
+        for(int panel=0;panel<Span::sections;++panel) {
+            through+=Span::truss(panel);plate+=Span::girder(panel);piers+=Span::support(panel);
+            const auto start=corridor.kosugi+Span::at(panel);
+            const auto end=corridor.kosugi+Span::at(panel+1);
+            check(std::fmod(start,Span::deck)==0. && Span::crossing(Span::at(panel))
+                    && int(start/500.)==int(end/500.),"bridge grid");
+            const auto a=line.point(start),b=line.point(end);
+            const auto axis=(b-a).unit();
+            const rail::XY right{-axis.y,axis.x};
+            for(double t:{0.,.25,.5,.75,1.})for(double y:{0.,4.})
+                trackGap=std::max(trackGap,(a+(b-a)*t+right*y-line.point(start+Span::deck*t,y)).length());
+            if(Span::truss(panel)) {
+                const auto c=line.point(start+25.);
+                for(double t:{.25,.5,.75})wallGap=std::max(wallGap,(a+(c-a)*t-line.point(start+25.*t)).length());
+            }
+        }
+        check(through==4 && plate==11 && piers==16 && !Span::crossing(Span::finish),"4 + 11 spans");
+        std::cout<<"bridge chord errors m rail="<<trackGap<<" truss="<<wallGap<<'\n';
+        check(trackGap<.064 && wallGap<.342,"bridge envelope");
+        for(double k=0;k<1600;k+=1.) {
+            const auto local=traffic::cityTraffic(corridor,corridor.kosugi+k).local;
+            if(!local.visible() || local.track()!=10.5f)continue;
+            check(k+local.distance>390.,"no free floating parallel on river section");
+            for(int c=0;c<10;++c) {
+                auto pose=traffic::carPose(line,corridor.kosugi+k,local,c);
+                double u=k+local.distance+local.length-traffic::carCentre(local.family,c);
+                check((pose.p-line.point(u+corridor.kosugi,10.5+Span::siding(u))).length()<.222,"E233 parallel track");
+            }
+        }
         for(int f=0;f<traffic::Count;++f) {
             const int n=traffic::Types[f].count;
             double end=0;

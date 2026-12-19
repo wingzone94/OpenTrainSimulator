@@ -148,7 +148,7 @@ class Mesh:
             if len(set(f))!=len(f):continue
             # Blender uses a reflected Y, so also reverse winding.
             faces.append(f[::-1])
-            tex.extend(uvs[::-1] if sky or m in ('Leaf','Display') else [uv(m if m!='Glass' else 'glass',*q) for q in uvs[::-1]])
+            tex.extend(uvs[::-1] if sky or self.name=='LandTamaWater' or m in ('Leaf','Display') else [uv(m if m!='Glass' else 'glass',*q) for q in uvs[::-1]])
             shade.extend(ao[::-1]);glasses.append(m=='Glass');smooth.append(sm)
         label=self.name+'_L'+str(self.lod)
         if self.name in ('Cab113','CabE217','CabE235'):

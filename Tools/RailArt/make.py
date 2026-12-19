@@ -30,6 +30,9 @@ if __name__=='__main__':
         elif arg=='route':
             import scenery
             scenery.generate()
+        elif arg=='tama':
+            import tama
+            tama.generate()
         elif arg=='metro':
             import metro
             metro.generate()

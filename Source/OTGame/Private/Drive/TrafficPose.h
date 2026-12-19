@@ -1,6 +1,7 @@
 #pragma once
 #include "TrafficPlan.h"
 #include "Alignment.h"
+#include "RiverSpan.h"
 
 namespace ot::traffic {
 struct TrafficPose {
@@ -25,6 +26,8 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
     const double m=head+distance;
     auto lane=[&](double u) {
         if(fast && train.lateral!=0.f)return City::deckY(train.chain+u-head)+14.+double(train.track());
+        if(type==Sotetsu && train.lateral==10.5f && train.chain>715.f)
+            return double(train.track())+rail::RiverSpan::siding(train.chain+u-head);
         if(train.direction==1 && train.lateral==0.f && line.Metro.cut(u))return line.Metro.opposite(u);
         return double(train.track());
     };

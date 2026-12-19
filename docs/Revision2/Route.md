@@ -58,3 +58,12 @@
 | [Google Earth](https://earth.google.com/web/) | 周辺の視覚比較に限定する。[Google マップと Google Earth の追加利用規約](https://www.google.com/intl/ja_JP_JP/help/terms_maps/) を確認。衛星写真、建物モデル、地図の転載・トレースは行わない。地下階と線路の高さは駅資料を優先。 |
 | [Cesium for Unreal v1.24.0 UE4版](https://github.com/CesiumGS/cesium-unreal/releases/tag/v1.24.0-ue4) | [当該版の定義](https://raw.githubusercontent.com/CesiumGS/cesium-unreal/v1.24.0-ue4/CesiumForUnreal.uplugin) は4.27.0を指定し、MacとWin64を含む。SunPositionとWaterへの依存がある。地球座標での実寸のデータと区間別に圧縮した60 kmの軸の対応、Metalの動作、再現走行時の通信・キャッシュ負荷が未検証。今回は同梱を保留。将来は独立した検証プロジェクトでローカルの地形を先に試す。 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright/ja) | 建物外形、道路、高架・トンネル属性の補助資料候補。[ele](https://wiki.openstreetmap.org/wiki/Key:ele) は個別の標高の記録であり、連続した地形の用途にはDEMを選択。OSMのデータは今回取り込んでいない。採用時は出所ごとに原本・派生データを区別し、[ゲーム向け帰属表示指針](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Computer_games_and_simulations) とODbLの条件を確認する。 |
+
+## 多摩川橋梁と武蔵小杉
+
+[土木学会の品鶴線多摩川橋梁記録](https://www.library-jsce.jp/archives/jscelib/committee/2003/bridge/T5-093.htm) で確認した橋台前面間は392.71 m。第1〜6径間と第11〜15径間は並列の上路プレートガーダー、第7〜10径間は複線の下路ワーレントラス。写真の転載はせず、参考にした径間の順を独自の形状で実装した。
+
+* ゲームでは武蔵小杉停車位置から177.5〜346.25 m。線路床は6.25 mずつの27区画、トラスは25 mずつ4連、橋端を含む16箇所で支持する。実橋の各径間長、部品点数、塗膜色、桁の高さ、川幅、水深、橋脚の位置は未照合。
+* Tests/Routes/test_chiba.cpp はフル経路の3系列で軌道中心と剛体部材のずれを調べる。対向線を含む走行床の最大ずれ0.0363 m、主トラスの弦と線形のずれ0.2181 m。物理計算のレール位置や連結点は変えていない。比較対象は同じ仮想線形上の部材で、実橋との差は未計測。
+* 水面はスカイドームと同一の方位角、仰角、天候テクスチャを参照。波の位相は橋を原点としており、500 mの原点移動では変化しない。上流と下流の影は頂点と局所座標に焼き込んだ近似。車体や対岸の動的な鏡像は省略している。
+* 駅付近の高層住宅、駅間の小街区、屋上設備、河川敷の植生は様子を伝えるための手続き配置。個々の建物は実景との一対一照合を行っていない。

@@ -1,4 +1,5 @@
 #include "OTWorld.h"
+#include "RiverSpan.h"
 #include "Sobu.h"
 #include "ConsistDatums.h"
 #include "StationNumbers.h"
@@ -194,6 +195,8 @@ void FOTWorld::Init(UWorld* World) {
         TEXT("TokyoDeck"),TEXT("TokyoPier"),
         TEXT("SubTube"),TEXT("SubSlab"),TEXT("SubHall"),TEXT("SubTokyo"),TEXT("SubIsland"),TEXT("SubStair"),
         TEXT("SubCut"),TEXT("SubGate"),TEXT("SubEnd"),TEXT("SubBracket"),TEXT("StationName"),
+        TEXT("TamaTruss"),TEXT("TamaBed"),TEXT("TamaGirder"),TEXT("TamaPier"),TEXT("TamaWater"),
+        TEXT("TamaShore"),TEXT("TamaTower"),TEXT("TamaBlock"),TEXT("TamaRow"),
         TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
         TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine")};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
@@ -202,6 +205,8 @@ void FOTWorld::Init(UWorld* World) {
         Assets[c]=FOTFleet::Load(FString(TEXT("Land"))+LandscapeNames[c-TC_Track]);
         if (!Assets[c]) {++Fleet.Missing;UE_LOG(LogTemp,Error,TEXT("Missing scenery %s"),LandscapeNames[c-TC_Track]);}
     }
+    if (Assets[TC_TamaWater]) River=UMaterialInstanceDynamic::Create(Assets[TC_TamaWater]->GetMaterial(0),Scene);
+    if (!River)++Fleet.Missing;
     if (Assets[TC_Track]) Landscape=UMaterialInstanceDynamic::Create(Assets[TC_Track]->GetMaterial(0),Scene);
     if (auto* Surface=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_TrackBed.M_OT_TrackBed")))
         PermanentWay=UMaterialInstanceDynamic::Create(Surface,Scene);
@@ -227,6 +232,7 @@ void FOTWorld::Init(UWorld* World) {
             else if (c==TC_Calib1m) Comp->SetMaterial(0,Materials[MatTactile]);
             else if (PermanentWay && (c==TC_Track || c==TC_WayTrack || c==TC_WayBed || c==TC_WayDeck))
                 Comp->SetMaterial(0,PermanentWay);
+            else if(c==TC_TamaWater && River) Comp->SetMaterial(0,River);
             else if(c==TC_StationName) {
                 Slot.StationPanel=Comp->CreateDynamicMaterialInstance(0);
                 if(!Slot.StationPanel)++Fleet.Missing;
@@ -258,6 +264,7 @@ void FOTWorld::Close() {
     SkyDomeComp = nullptr;
     RainBatch = nullptr;
     SkyMaterial=nullptr;
+    River=nullptr;
     Landscape=nullptr;
     PermanentWay=nullptr;
     Fleet.Close();
@@ -344,13 +351,16 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     if (SkyMaterial) {
         FString Id=Weather!=EOTWeather::Clear?TEXT("SkyOvercast"):
             Time==EOTTimeOfDay::Evening || Time==EOTTimeOfDay::Morning?TEXT("SkySunset"):TEXT("SkyClear");
-        if (auto* Tex=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),*Id,*Id)))
+        if (auto* Tex=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),*Id,*Id))) {
             SkyMaterial->SetTextureParameterValue(TEXT("Sky"),Tex);
+            if(River)River->SetTextureParameterValue(TEXT("Sky"),Tex);
+        }
         auto Tint=Time==EOTTimeOfDay::Night?FLinearColor(.012f,.02f,.046f):
             Time==EOTTimeOfDay::Morning?FLinearColor(.78f,.843f,1.029f):
             Time==EOTTimeOfDay::Evening?FLinearColor(1.01f,.623f,.487f):FLinearColor(1.05f,1.06f,1.07f);
         if (Weather==EOTWeather::Rain) Tint*=.54f;
         SkyMaterial->SetVectorParameterValue(TEXT("Tint"),Tint);
+        if(River)River->SetVectorParameterValue(TEXT("Tint"),Tint);
         ProbeLight=Tint*(Weather==EOTWeather::Clear?1.f:.79f);
     }
     if (SkyLight) {
@@ -419,13 +429,14 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Request) {
         const float Base=i==TC_StationName || i==TC_SubBracket?134.f:
             i>=TC_SubTube && i<=TC_SubEnd?648.f:i==TC_Shrub || i==TC_Fence || i==TC_Bench || Blades?144.f:
             i==TC_LeafVine?136.f:i==TC_LeafBush || i==TC_LeafBank?197.f:
+            i>=TC_TamaTruss && i<=TC_TamaRow?(i==TC_TamaRow?493.f:i==TC_TamaBlock?717.f:1080.f):
             i==TC_Hill || i==TC_TokyoDeck || i==TC_TokyoPier?1000.f:i==TC_WayTrack || i==TC_WayBrick || i==TC_WayShaft || i==TC_WayCrest || i==TC_WayStone || i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
             i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
         const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin || Blades || i==TC_WayVerge;
         const float Distance=Settings.Preset==EOTQualityPreset::Low ? Base*(Fine?.62f:i==TC_Hill?.61f:.81f):Base;
         const int32 End=int(100*Distance*(1.f+int(Settings.Preset)*.238f));
         Slot.Channels[i]->SetCullDistances(End*9/10,End);
-        Slot.Channels[i]->SetCastShadow(Settings.Shadows && !(i>=TC_SubTube && i<=TC_StationName) && i!=TC_Track && i!=TC_Line && i!=TC_Hill && i!=TC_WayTrack && i!=TC_WayWire);
+        Slot.Channels[i]->SetCastShadow(Settings.Shadows && i!=TC_TamaWater && i!=TC_TamaShore && !(i>=TC_SubTube && i<=TC_StationName) && i!=TC_Track && i!=TC_Line && i!=TC_Hill && i!=TC_WayTrack && i!=TC_WayWire);
     }
     if (SunLight) {
         const bool Ultra=Settings.Preset==EOTQualityPreset::Ultra;

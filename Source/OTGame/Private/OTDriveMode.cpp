@@ -807,7 +807,7 @@ void AOTDriveMode::BeginPlay() {
         }
         IFileManager::Get().MakeDirectory(*Drive->TestOutDir, true);
         FParse::Value(FCommandLine::Get(), TEXT("OTBveTestDir="), Drive->BveTestDir);
-#if PLATFORM_MAC
+#if PLATFORM_MAC && !WITH_EDITOR
         // A direct test launch need not be active in macOS. Request normal
         // activation ONCE before warm-up, never reclaim focus during a run.
         if(FParse::Param(FCommandLine::Get(),TEXT("OTShowProbe")))

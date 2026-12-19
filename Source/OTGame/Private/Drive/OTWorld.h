@@ -121,6 +121,7 @@ private:
         TC_TokyoDeck,TC_TokyoPier,
         TC_SubTube,TC_SubSlab,TC_SubHall,TC_SubTokyo,TC_SubIsland,TC_SubStair,
         TC_SubCut,TC_SubGate,TC_SubEnd,TC_SubBracket,TC_StationName,
+        TC_TamaTruss,TC_TamaBed,TC_TamaGirder,TC_TamaPier,TC_TamaWater,TC_TamaShore,TC_TamaTower,TC_TamaBlock,TC_TamaRow,
         TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         kNumTileChannels
     };
@@ -158,6 +159,7 @@ private:
     UMaterialInterface* PbrMaster = nullptr;
     FLinearColor ProbeLight=FLinearColor::White;
     UMaterialInstanceDynamic* SkyMaterial = nullptr;
+    UMaterialInstanceDynamic* River = nullptr;
     UMaterialInstanceDynamic* Landscape = nullptr;
     UMaterialInstanceDynamic* PermanentWay = nullptr;
     bool LayoutDirty=true;

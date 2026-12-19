@@ -193,7 +193,7 @@ inline CityTraffic cityTraffic(const City& city,double head) {
         if (k>290.)r.crossing=cue(N700S,float((k-589.)*1.96-trainLength(N700S)),-48.f,-16.3f,1.5f,180);
         if (k>715.)r.local=cue(Sotetsu,float((k-975.)*1.34-200.),-23.f,10.5f,0,180);
     }
-    r.fast.chain=r.crossing.chain=float(k);
+    r.fast.chain=r.crossing.chain=r.local.chain=float(k);
     return r;
 }
 } // namespace ot::traffic
