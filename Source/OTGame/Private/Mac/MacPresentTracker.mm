@@ -15,6 +15,8 @@ namespace {
 
 std::mutex gMutex;
 std::vector<ot::present::PresentSample> gSamples;
+std::atomic<uint64_t> gEpoch{0};
+std::atomic<bool> gOutputChanged{false};
 std::atomic<bool> gCaptureActive{false};
 std::atomic<uint64_t> gPresentedCount{0};
 std::atomic<uint64_t> gHwTimestampCount{0};
@@ -40,12 +42,16 @@ bool gHookInstalled = false;
 
 - (id<CAMetalDrawable>)ot_trackedNextDrawable
 {
+    const auto epoch=gEpoch.load(std::memory_order_acquire);
     id<CAMetalDrawable> drawable = [self ot_trackedNextDrawable];
     if (drawable != nil && gCaptureActive.load(std::memory_order_acquire))
     {
         const CGSize sz = self.drawableSize;
         if (sz.width > 0.0 && sz.height > 0.0)
         {
+            const auto w=gLastWidth.load(),h=gLastHeight.load();
+            if ((w && w!=uint32_t(sz.width+.5)) || (h && h!=uint32_t(sz.height+.5)))
+                gOutputChanged.store(true);
             gLastWidth.store(static_cast<uint32_t>(sz.width + 0.5), std::memory_order_relaxed);
             gLastHeight.store(static_cast<uint32_t>(sz.height + 0.5), std::memory_order_relaxed);
         }
@@ -58,7 +64,7 @@ bool gHookInstalled = false;
             const double gpuMs = gCurrentGpuMs.load(std::memory_order_relaxed);
 
             [drawable addPresentedHandler:^(id<MTLDrawable> presented) {
-                if (!gCaptureActive.load(std::memory_order_acquire))
+                if (epoch!=gEpoch.load() || !gCaptureActive.load(std::memory_order_acquire))
                 {
                     return;
                 }
@@ -90,7 +96,7 @@ bool gHookInstalled = false;
                 const uint64_t presentNs = static_cast<uint64_t>(stampSec * 1e9 + 0.5);
 
                 std::lock_guard<std::mutex> lock(gMutex);
-                if (!gCaptureActive.load(std::memory_order_relaxed))
+                if (epoch!=gEpoch.load() || !gCaptureActive.load(std::memory_order_relaxed))
                 {
                     return;
                 }
@@ -130,6 +136,9 @@ bool gHookInstalled = false;
 
 namespace ot::present {
 
+void PollSwapChain(void*) {}
+int ThermalState() { return int([NSProcessInfo processInfo].thermalState); }
+
 bool StartCapture()
 {
     static dispatch_once_t onceToken;
@@ -158,6 +167,8 @@ bool StartCapture()
         gSamples.reserve(4096);
         gSeq = 0;
     }
+    gEpoch.fetch_add(1);
+    gOutputChanged.store(false);
     gPresentedCount.store(0, std::memory_order_relaxed);
     gHwTimestampCount.store(0, std::memory_order_relaxed);
     gCallbackTimestampCount.store(0, std::memory_order_relaxed);
@@ -195,6 +206,7 @@ std::vector<PresentSample> StopAndDrain(CaptureStats& OutStats)
         drained.swap(gSamples);
     }
 
+    OutStats.outputChanged=gOutputChanged.load();
     OutStats.hwTimestampCount = gHwTimestampCount.load(std::memory_order_relaxed);
     OutStats.callbackTimestampCount = gCallbackTimestampCount.load(std::memory_order_relaxed);
     OutStats.unpresentedCount = gUnpresentedCount.load(std::memory_order_relaxed);

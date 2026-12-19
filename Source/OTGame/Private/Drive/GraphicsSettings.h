@@ -30,9 +30,10 @@ struct FOTGraphicsSettings {
     EOTQualityPreset Preset = EOTQualityPreset::Low;
     int ViewDistanceTiles = 2;
     bool Shadows = false;
-    int AntiAliasing = 1; // 0 off, 1 FXAA, 2 TAA
+    int AntiAliasing = 2; // 0 off, 1 FXAA, 2 TAA
     int TextureQuality = 1;
     int ScreenPercentage = 100;
+    bool TemporalUpsampling=false;
     bool RainDrops = true;
     int Foliage = 1;
     bool VSync = false;
@@ -56,7 +57,11 @@ struct FOTGraphicsSettings {
             S.ViewDistanceTiles=4;
             S.TextureQuality=3;
             S.Reflections=2;
-            S.Shadows=true;
+            S.Shadows=P==EOTQualityPreset::Ultra;
+            if (P==EOTQualityPreset::High) {
+                S.ViewDistanceTiles=3;
+                S.Foliage=1;
+            }
         } else if (P==EOTQualityPreset::Medium) {
             // Historical benchmark profile, not a fourth selectable mode.
             S.Resolution=2;

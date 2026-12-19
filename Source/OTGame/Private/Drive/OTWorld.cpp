@@ -413,9 +413,17 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
         SunLight->SetShadowDistanceFadeoutFraction(.22f);
         SunLight->SetCastShadows(Settings.Shadows);
     }
-    SetCVarInt(TEXT("r.DefaultFeature.AntiAliasing"), FMath::Clamp(Settings.AntiAliasing, 0, 2));
+    // The project default is a higher-priority CVar than SetByGameSetting.
+    // Reapply an explicit per-player AA choice without altering the engine ini.
+    const bool Upsample=Settings.TemporalUpsampling && Settings.AntiAliasing==2 && Settings.ScreenPercentage==80;
+    if (auto* AA=IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AntiAliasing")))
+        AA->Set(FMath::Clamp(Settings.AntiAliasing,0,2), ECVF_SetByCode);
+    SetCVarInt(TEXT("r.PostProcessAAQuality"),Settings.AntiAliasing==2?4:Settings.AntiAliasing==1?2:0);
+    SetCVarInt(TEXT("r.TemporalAA.Algorithm"),0);
+    SetCVarInt(TEXT("r.TemporalAA.Upsampling"),Upsample?1:0);
+    SetCVarInt(TEXT("r.DynamicRes.OperationMode"),0);
     SetCVarInt(TEXT("sg.TextureQuality"), FMath::Clamp(Settings.TextureQuality, 0, 3));
-    SetCVarInt(TEXT("r.ScreenPercentage"), FMath::Clamp(Settings.ScreenPercentage, 50, 100));
+    SetCVarFloat(TEXT("r.ScreenPercentage"), float(FMath::Clamp(Settings.ScreenPercentage, 50, 100)));
     SetCVarInt(TEXT("r.VSync"), Settings.VSync ? 1 : 0);
     SetCVarFloat(TEXT("t.MaxFPS"), static_cast<float>(Settings.MaxFps));
     SetCVarInt(TEXT("r.ReflectionEnvironment"), Settings.Reflections>0?1:0);

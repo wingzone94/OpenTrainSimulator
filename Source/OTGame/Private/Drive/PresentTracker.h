@@ -23,6 +23,7 @@ struct CaptureStats {
     uint64_t callbackTimestampCount = 0;
     uint64_t droppedCount = 0; // Invalid or unordered observations
     uint64_t unpresentedCount = 0; // Metal acknowledged, presentedTime == 0
+    bool outputChanged=false;
     uint32_t lastDrawableWidth = 0;
     uint32_t lastDrawableHeight = 0;
 };
@@ -30,6 +31,10 @@ struct CaptureStats {
 // Arms real presentation capture on the active platform graphics layer.
 // Returns true if a real presentation hook is installed and active.
 bool StartCapture();
+// DXGI statistics are polled on the game thread. No swap chain is retained across a resize.
+void PollSwapChain(void* NativeSwapChain);
+int ThermalState(); // NSProcessInfo thermal state; -1 if unavailable
+
 
 // Updates the latest game-side context associated with newly acquired drawables.
 void UpdateContext(double PathM, double GameMs, double RenderMs, double GpuMs);
