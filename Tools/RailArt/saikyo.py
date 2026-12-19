@@ -19,9 +19,9 @@ TINT={
  'jade':('turq',(.14,.956,.572)), 'jadeEdge':('turq',(.017,.722,.368)),
  'blueglass':('glass',(.38,.788,1.)), 'skyglass':('cabglass',(.52,.889,1.)),
  'blackglass':('cabglass',(.27,.32,.415)), 'gasket':('ink',(.55,.53,.56)),
- 'polish':('trim',(.86,.947,1.)), 'inox':('trim',(.698,.761,.855)),
+ 'polish':('trim',(.86,.947,1.)), 'inox':('trim',(.637,.688,.744)),
  'dull':('trim',(.559,.615,.675)), 'matte':('alloy',(.71,.822,.932)),
- 'fibreglass':('white',(.998,.999,1.)), 'skirt':('white',(.786,.775,.695)),
+ 'fibreglass':('white',(1.,.998,.987)), 'skirt':('white',(.786,.775,.695)),
  'ledwhite':('lamp',(.87,.99,1.)), 'marker':('pilot',(.796,.965,1.)),
  'reflection':('metal',(.16,.312,.433)), 'seam':('frame',(.612,.69,.76)),
  'hollow':('ink',(.25,.24,.21)), 'umber':('undercar',(.73,.652,.598))
@@ -62,7 +62,7 @@ class Body:
         self.part='roll formed stainless panels'
         self.faces=[]
         self.tip=9.82 if self.cab else 9.75
-        self.b=9.235 if self.cab else 9.75
+        self.b=9.286 if self.cab else 9.75
         self.a=-9.75
         self.doors=portals(self.cab)
         self.build()
@@ -197,7 +197,7 @@ def sidewall(m,s):
     m.part='jade lintel, roof joint and waist band'
     doors=m.doors
     start=-9.672
-    end=9.219 if m.cab else 9.672
+    end=9.277 if m.cab else 9.672
     x=(start+end)/2;w=end-start
     band(x,w,3.052,3.205,'jade',.012)
     if m.near:
@@ -232,7 +232,7 @@ def sidewall(m,s):
             flat(x0,2.084,.631,1.844,'inox',.024,.015)
             waist(x0,.608,.046,True)
             pane(x0,2.514,.452,.838,'crew')
-            pane(8.837,2.719,.696,.558,'cab')
+            pane(8.856,2.719,.697,.564,'cab')
             if m.near:
                 flat(8.139,1.987,.108,.039,'hollow',.056,.009)
                 flat(8.132,1.994,.084,.02,'trim',.067,.005)
@@ -305,23 +305,30 @@ def sidewall(m,s):
             for v in [-1,1]:
                 flat(-8.264+v*.093 if m.cab or s<0 else 8.264+v*.093,2.703,.146,.138,'azure',.061,.011)
 
-# A rounded black mask narrowing below the windscreen. The white structural
-# surround is the outer shell itself, not a row of rectangular face decals.
-FACE=((.985,1.284),(1.112,1.385),(1.303,1.426),(1.694,1.452),(2.045,1.459),
-      (2.896,1.443),(3.133,1.42),(3.302,1.364),(3.407,1.224),(3.497,.992),
-      (3.556,.665),(3.589,.317),(3.597,.03))
-BLACK=((1.305,1.110),(1.677,1.147),(1.881,1.163),(2.24,1.192),(2.895,1.248),
-       (3.129,1.293),(3.284,1.223),(3.375,1.066),(3.446,.783),(3.505,.408),
-       (3.512,.021))
+# Horizontal sections of the front fairing. The inner opening widens at
+# the lamps. The rear boundary follows the stainless extruded side, while
+# the convex face has a separate continuously raked longitudinal profile.
+FRP_BOTTOM=1.446
+FRP_BROW=3.426
+FACE=((.991,1.298),(1.112,1.352),(1.303,1.406),(1.446,1.435),
+      (1.694,1.452),(2.045,1.455),(2.896,1.443),(3.133,1.429),
+      (3.268,1.408),(3.356,1.361),(3.426,1.267),(3.481,1.106),
+      (3.528,.901),(3.579,.619),(3.613,.286),(3.62,.058))
+BLACK=((.991,1.085),(1.446,1.106),(1.817,1.141),(2.148,1.174),
+       (2.654,1.229),(3.044,1.277),(3.145,1.286),(3.218,1.278),
+       (3.262,1.258),(3.304,1.217),(3.342,1.156),(3.381,1.049),
+       (3.426,.883),(3.465,.632),(3.498,.333),(3.507,.039),
+       (3.62,.011))
 def wind(y,z,depth=0.):
-    # Optically continuous windshield and side ramp, with wrap at the corners.
-    rake=.146*max(0.,z-1.68)+.203*max(0.,1.68-z)
-    crown=.131*(y/1.42)**2+.117*(y/1.42)**8
-    return (9.82-rake-crown+depth,y,z)
+    # Recessed glazing between FRP shoulders. No kink at the belt line.
+    upper=max(0.,z-1.59)
+    lower=max(0.,1.59-z)
+    rake=.098*upper*upper+.345*lower*lower
+    crown=.043*(y/1.32)**2+.018*(y/1.32)**6
+    return (9.816-rake-crown+depth,y,z)
 
 def mask(m):
-    m.part='contoured ivory cab surround'
-    across=16 if m.fine else 12 if m.near else 8
+    across=18 if m.fine else 12 if m.near else 8
     def strip(zs,style,width,depth=0.,ao=1.):
         for a,b in zip(zs,zs[1:]):
             for i in range(across):
@@ -330,32 +337,74 @@ def mask(m):
                      wind(q*width(b),b,depth),wind(p*width(b),b,depth)),style,ao,True)
     frame=lambda z:blend(FACE,z)
     rim=lambda z:blend(BLACK,z)
-    heights=sorted(set([z for z,v in FACE]+[z for z,v in PROFILE if z<3.4]+[1.23,1.305,3.621]))
-    def back(z):
-        if z<=3.393:return half(z)
-        return 1.358*sqrt(max(.0004,1.-((z-3.393)/.228)**2))
+    # Use the same crown vertices as the side extrusion at the joint.
+    roof_y=[1.242,1.07,.86,.56,.26] if m.near else [1.09,.63]
+    crown=[(3.393+.228*sqrt(max(0.,1-(y/1.358)**2)),y) for y in roof_y]
+    rear=list(PROFILE)+crown+[(3.621,0.)]
+    def back(z):return blend(rear,z)
+    heights=sorted(set([z for z,_ in FACE+BLACK]+[z for z,_ in rear if z<3.62]+
+                       [1.069,1.118,1.174,1.226,1.25,1.357,1.428,1.438,1.59,1.795,1.945,2.334,2.787]))
+    def surface(z):
+        if z<1.069:return 'seam'
+        if z<1.118:return 'matte'
+        if z<1.174:return 'dull'
+        if z<1.226:return 'inox'
+        if z<1.25:return 'polish'
+        if z<1.357:return 'dull'
+        if z<1.428:return 'inox'
+        if z<1.438:return 'polish'
+        if z<FRP_BOTTOM:return 'seam'
+        if z<FRP_BROW:return 'fibreglass'
+        if z<3.481:return 'dull'
+        return 'matte'
+    def join(z,t,side):
+        # A cubic cross-section with tangent continuity from the cab side
+        # into the raised edge of the glass, also below the green panel.
+        y0=back(z)
+        y3=rim(z)
+        relief=.014 if FRP_BOTTOM<=z<=FRP_BROW else .004
+        x3=wind(y3,z,relief)[0]
+        width=max(0.,min(y0,frame(z))-y3)
+        rear_x=m.b
+        x1=rear_x+(x3-rear_x)*(.69 if z<3.304 else .57)
+        x2=x3-.051*width
+        y1=y0
+        y2=y3+width*.58
+        p=1.-t
+        def bez(a,b,c,d):return p*p*p*a+3*p*p*t*b+3*p*t*t*c+t*t*t*d
+        return (bez(rear_x,x1,x2,x3),side*bez(y0,y1,y2,y3),z)
     for a,b in zip(heights,heights[1:]):
-        c='dull' if b<=1.23 else 'polish' if b<=1.305 else 'fibreglass'
-        strip((a,b),c,frame,-.018)
-        for s in [-1,1]:
-            def corner(z,k):
-                x,y,h=wind(frame(z)*s,z,-.018)
-                if k==1:return (x,y,h)
-                u=1.-(1.-k)**2
-                return (m.b+(x-m.b)*k,s*(back(z)+(frame(z)-back(z))*u+.013*sin(k*pi)),z)
-            segments=4 if m.fine else 2
-            for j in range(segments):
-                p=j/segments;q=(j+1)/segments
-                pts=[corner(a,p),corner(a,q),corner(b,q),corner(b,p)]
-                m.q(pts[::-1] if s>0 else pts,c,1.,True)
-    m.part='tapered jade front panel and polished sill'
-    strip([1.305,1.336,1.545,1.679],'jade',rim,.002)
-    strip([1.678,1.706],'jadeEdge',rim,.003)
+        key=surface((a+b)*.5)
+        m.part='contoured ivory cab surround' if key=='fibreglass' else 'rolled cab sill and roof brow'
+        if a<FRP_BOTTOM or a>=3.507:
+            strip([a,b],key,rim,.004)
+        elif a<1.817:
+            m.part='tapered jade front panel and polished sill'
+            strip([a,b],'jade' if a<1.795 else 'jadeEdge',rim,.004)
+        else:
+            m.part='continuous tinted glass and headlight visor'
+            strip([a,b],'gasket',rim,.002)
+        for s in (-1,1):
+            m.part='contoured ivory cab surround' if key=='fibreglass' else 'rolled cab sill and roof brow'
+            steps=9 if m.fine else 5 if m.near else 3
+            for j in range(steps):
+                p=j/steps;q=(j+1)/steps
+                points=[join(a,p,s),join(a,q,s),join(b,q,s),join(b,p,s)]
+                m.q(points[::-1] if s>0 else points,key,1.,True)
+            if a>=FRP_BOTTOM and a<3.507:
+                m.part='recessed seal on inner edge of FRP'
+                inside=[join(a,1.,s),wind(s*(rim(a)-.009),a,.003),
+                        wind(s*(rim(b)-.009),b,.003),join(b,1.,s)]
+                m.q(inside[::-1] if s>0 else inside,'gasket' if a>=1.817 else 'jadeEdge',.768)
+            if m.near and FRP_BOTTOM<=a and b<=3.393:
+                m.part='cab side joint at the edge of stainless'
+                points=[(m.b+xx,s*(back(z)+.0018),z) for xx,z in
+                        ((-.006,a),(.005,a),(.005,b),(-.006,b))]
+                m.q(points[::-1] if s>0 else points,'dull',.825)
     m.part='continuous tinted glass and headlight visor'
-    strip([1.706,1.881,2.24,2.895,3.129,3.284,3.375,3.446,3.505,3.512],'gasket',rim,.002)
-    strip([1.929,1.988,2.24,2.873,3.006],'skyglass',lambda z:rim(z)-.036,.009)
-    strip([2.464,2.646,2.881,3.001],'blueglass',lambda z:rim(z)-.042,.015,.86)
-    strip([1.932,2.026,2.11],'blackglass',lambda z:rim(z)-.043,.016)
+    strip([1.982,2.118,2.517,2.873,3.037],'skyglass',lambda z:rim(z)-.031,.009)
+    strip([2.477,2.687,2.881,3.033],'blueglass',lambda z:rim(z)-.036,.015,.86)
+    strip([1.98,2.026,2.11],'blackglass',lambda z:rim(z)-.043,.016)
     def panel(y,z,w,h,mat,d,r=0.,ao=1.):
         # Split at the centre to keep a wide plate on the convex datum.
         if w>.457 and not r:
@@ -379,8 +428,6 @@ def mask(m):
         panel(.972,2.219,.214,.05,'console',.039)
         if m.fine:
             for j in range(3):panel(-.985+.047*j,2.188,.028,.041,'reflection',.047)
-        for z in [1.12,1.17,1.247]:
-            panel(0,z,2.588,.014,'polish' if z!=1.17 else 'matte',.013)
         for s in [-1,1]:
             for j in range(5):
                 panel(.284*s,1.947+.019*j,.507,.009,'frame',.024)
@@ -426,7 +473,28 @@ def mask(m):
         matrix('110',-1.046,2.014,.154,.061,'polish',.037)
         matrix('ID-110',.942,2.19,.224,.068,'hollow',.051)
     m.part='notched valance, coupler shroud and anti-climber'
+    # A recessed centre opening in the anti-climber, with side steps
+    # under the brushed sill. The raised corners continue the white cheek.
     m.box(9.442,0,.826,.348,2.495,.403,'hollow',.711)
+    for s in (-1,1):
+        def cradle(y,z,d):
+            return (9.693-.126*(y/1.33)**2+d,s*y,z)
+        contour=[(.319,1.031),(.415,.862),(1.138,.862),(1.219,.892),(1.258,1.03)]
+        for j in range(len(contour)-1):
+            (u,v),(a,b)=contour[j:j+2]
+            plate=[cradle(u,v,0),cradle(a,b,0),cradle(a,b,-.155),cradle(u,v,-.155)]
+            m.q(plate if s==1 else plate[::-1],'undercar')
+            if j<3:
+                patch=[cradle(u,v,0),cradle(a,b,0),cradle(a,1.055,0),cradle(u,1.055,0)]
+                m.q(patch if s==1 else patch[::-1],'dull' if j!=2 else 'matte')
+        if m.near:
+            m.box(9.565,s*.896,.804,.217,.64,.035,'seam')
+            m.box(9.556,s*.873,.741,.143,.646,.098,'umber')
+            for x in (.474,1.188):m.box(9.532,s*x,.754,.175,.07,.309,'undercar')
+            if m.fine:
+                for j in range(4):m.box(9.647,s*(.599+.158*j),.755,.051,.113,.028,'frame')
+                m.rod((9.544,s*.477,.839),(9.715,s*.336,.61),.036,'gasket',7)
+                m.rod((9.715,s*.336,.61),(9.794,s*.302,.652),.041,'cast',7)
     m.box(9.256,0,.434,.377,2.211,.311,'umber',.845)
     m.box(9.377,0,.163,.368,1.746,.166,'undercar')
     for s in (-1,1):

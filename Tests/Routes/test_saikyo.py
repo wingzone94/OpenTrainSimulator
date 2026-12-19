@@ -59,6 +59,24 @@ class Saikyo(unittest.TestCase):
                             self.assertAlmostEqual(leaves[0][0]+leaves[1][1],2*x,places=3)
                 ac=[x for part,pts,*_ in m.faces if part=='rooftop climate unit' for x,y,z in pts]
                 self.assertAlmostEqual((max(ac)+min(ac))/2,-.804 if m.cab else 0.,delta=.01)
+    def test_cab_fairing(self):
+        from saikyo import FRP_BOTTOM,FRP_BROW
+        for role in ('Front','Rear','Coach'):
+            for lod in range(3):
+                m=Body(role,lod)
+                cheeks=[p for name,pts,k,_,smooth in m.faces if k=='fibreglass' and smooth for p in pts]
+                if not m.cab:
+                    self.assertFalse(cheeks)
+                    continue
+                self.assertAlmostEqual(min(z for x,y,z in cheeks),FRP_BOTTOM)
+                self.assertAlmostEqual(max(z for x,y,z in cheeks),FRP_BROW)
+                self.assertEqual(min(z for _,pts,k,*_ in m.faces if k=='jade' for x,y,z in pts if x>9.33),FRP_BOTTOM)
+                for sign in (-1,1):
+                    side=[(x,z) for x,y,z in cheeks if sign*y>0]
+                    self.assertAlmostEqual(min(x for x,z in side),m.b)
+                    self.assertGreater(max(x for x,z in side if z<1.81)-m.b,.46)
+                    self.assertLess(max(x for x,z in side if z>3.4)-m.b,.27)
+                    self.assertTrue(all(x>=m.b and x<=m.tip+.001 for x,z in side))
     def test_actual_actor_conversion(self):
         class Receiver:
             def __init__(self):self.records=[]

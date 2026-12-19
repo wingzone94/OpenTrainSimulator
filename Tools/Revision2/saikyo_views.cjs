@@ -17,7 +17,7 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],
 const norm=a=>a.map(x=>x/Math.sqrt(dot(a,a))),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 let look=sub(at,eye),dist=Math.sqrt(dot(look,look)),fwd=norm(look),right=norm(cross(fwd,[0,0,1])),up=cross(right,fwd),fs=W*dist/span
 function project(p){let q=sub(p,eye),z=1/dot(q,fwd);return [W/2+z*fs*dot(q,right),H/2-z*fs*dot(q,up),z]}
-function tri(a,b,c,r,g,B){
+function tri(a,b,c,r,g,B,shade){
 let x0=Math.max(Math.ceil(Math.min(a[0],b[0],c[0])),0),x1=Math.min(Math.floor(Math.max(a[0],b[0],c[0])),W-1),y0=Math.max(Math.ceil(Math.min(a[1],b[1],c[1])),0),y1=Math.min(Math.floor(Math.max(a[1],b[1],c[1])),H-1)
 if(x0>x1||y0>y1||a[2]<0||b[2]<0||c[2]<0)return
 const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-dy*ex;if(Math.abs(det)<1e-8)return
@@ -28,7 +28,11 @@ for(let x=x0;x<=x1;x++,t++,u+=du,v+=dv){
 if(u<-1e-5 || v<-1e-5 || u+v>1.00001)continue
 let z=a[2]+u*udz+v*vdz
 if(z<zbuf[t])continue
-zbuf[t]=z;buf[3*t]=r;buf[3*t+1]=g;buf[3*t+2]=B
+zbuf[t]=z
+if(shade){
+const k=shade[0]+u*(shade[1]-shade[0])+v*(shade[2]-shade[0])
+buf[3*t]=min(255,r*k);buf[3*t+1]=min(255,g*k);buf[3*t+2]=min(255,B*k)
+}else{buf[3*t]=r;buf[3*t+1]=g;buf[3*t+2]=B}
 }}}
 function face(p,r,g,b){let a=p.map(project);for(let j=1;j<a.length-1;j++)tri(a[0],a[j],a[j+1],r,g,b)}
 for(let j=0;j<H;j++){
@@ -54,6 +58,25 @@ face([[-96,a,z],[(Math.abs(eye[1])>40?36:min(eye[0]-.5,30)),a,z],[(Math.abs(eye[
 function car(b,offset){
 let f=new DataView(b.buffer,b.byteOffset,b.byteLength)
 let i=0,faceIndex=0;const sun=norm([.64,-.49,.88])
+// Smooth the FRP on its actual vertices, like the "soft" export group.
+// Other parts retain their hard material edges.
+const normals=new Map()
+for(let k=0;k<b.length;){
+  const index=b[k],len=b[k+2];k+=3
+  if(mat[index][0]==='fibreglass'){
+    const coords=[]
+    for(let j=0;j<len;j++){
+      const a=k+j*6
+      coords.push([f.getInt16(a,true)*.0005+offset,f.getInt16(a+2,true)*.0005,f.getInt16(a+4,true)*.0005])
+    }
+    const ns=norm(cross(sub(coords[1],coords[0]),sub(coords[len-1],coords[0])))
+    if(isFinite(ns[0]))for(let pt of coords){
+      const key=pt.join(','),sum=normals.get(key)||[0,0,0]
+      normals.set(key,[sum[0]+ns[0],sum[1]+ns[1],sum[2]+ns[2]])
+    }
+  }
+  k+=len*6
+}
 while(i<b.length){if(faceIndex++%750===0)pause();let m=b[i++],ao=b[i++]/180,n=b[i++],pts=[]
 for(let j=0;j<n;j++){pts.push([f.getInt16(i,true)*.0005+offset,f.getInt16(i+2,true)*.0005,f.getInt16(i+4,true)*.0005]);i+=6}
 let pivot=pts[0],no=norm(cross(sub(pts[1],pivot),sub(pts[n-1],pivot))),view=norm(sub(eye,pivot))
@@ -75,7 +98,15 @@ let back=min(.28,max(0,(offset/-20)*.041)),base=[r,g,bl]
 let shade=base.map((v,c)=>{
 let col=v*diffuse*(1.03-c*.026)+sky*[60,107,154][c]+shine*194+em*v*.58+glint*30
 return min(255,max(0,Math.round((col*punch-6)*(1-back)+back*(179+12*c))))})
-face(pts,shade[0],shade[1],shade[2])
+if(key==='fibreglass'){
+  const factors=pts.map(pt=>{
+    let v=norm(normals.get(pt.join(','))||no)
+    if(dot(v,view)<0)v=v.map(t=>-t)
+    return min(1.22,.768+.11*v[2]+.49*max(0,dot(v,sun))+.11*(1.-Math.abs(dot(v,view)))**2)
+  })
+  const p=pts.map(project)
+  for(let j=1;j<p.length-1;j++)tri(p[0],p[j],p[j+1],r,g,bl,[factors[0],factors[j],factors[j+1]])
+}else face(pts,shade[0],shade[1],shade[2])
 }}
 car(geometry[body],0)
 for(let j=1;j<=coaches;j++)car(geometry.Coach,-20*j)
@@ -97,6 +128,8 @@ const views=[
     ["前面",{w:990,h:1020,ss:2,eye:[41,0,2.49],at:[9.6,0,1.97],span:4.41,coaches:0}],
     ["後部",{w:1312,h:766,ss:2,eye:[38,11.7,4],at:[4.15,0,1.96],span:11.4,coaches:1,body:'Rear'}],
     ["先頭部",{w:1330,h:666,ss:2,eye:[12,-27,2.81],at:[5.8,0,1.98],span:10.5,coaches:0}],
+    ["正側面拡大",{w:1344,h:882,ss:2,eye:[6.99,-174,2.05],at:[6.99,0,2.05],span:7.03,coaches:0}],
+    ["前頭部拡大",{w:1200,h:1050,ss:2,eye:[24,-9.8,3.7],at:[8.97,0,1.955],span:5.42,coaches:0}],
     ["旧構図",{w:1890,h:540,ss:2,eye:[11,-84,4],at:[0.1,0,2.01],span:21.5,coaches:0}],
 ]
 const read=(s)=>fs.readFileSync(path.join(dir,s))
