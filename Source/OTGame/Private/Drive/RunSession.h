@@ -31,6 +31,7 @@ public:
     bool distanceMode() const { return heldDistance; }
     std::string save() const;
 private:
+    friend class StationTravel;
     RunSession(Pack pack, std::string digest);
     enum class Op { Controls, Signal, Pause, Retry, TimingFault };
     struct Entry {

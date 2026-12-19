@@ -25,6 +25,7 @@
 #include "Modules/ModuleManager.h"
 #endif
 #include "Drive/RunSession.h"
+#include "Drive/StationTravel.h"
 #include "Drive/AutoDrive.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
@@ -244,7 +245,7 @@ struct FOTDrive {
         if (!ReadDepartures())Status=TEXT("運転データを読み込めません");
         else Status.Empty();
         SettingsOpen=PauseOpen=ShowHelp=ShowTelemetry=HideHud=false;
-        TimetablePage=-1;
+        TimetablePage=-1;MapRow=-1;Travel.cancel();
         World.Traffic.Inspect=-1;
         World.TitleCamera=true;
     }
@@ -262,6 +263,9 @@ struct FOTDrive {
     ot::game::TransferClock TransferTime;
     bool SettingsOpen=false, PauseOpen=false, ShowHelp=false, HideHud=false;
     int32 PauseRow=0, TimetablePage=-1;
+    int MapRow=-1;
+    bool MapConfirm=false,MapError=false;
+    ot::game::StationTravel Travel;
     FOTFrameTrace Frames;
     double Fps=0, LowFps=0, FrameMs=0, LoadMs=0,P95Ms=0;
     FString ResourceText=TEXT("CPU —    GPU —");
@@ -758,7 +762,7 @@ void AOTDriveMode::BeginPlay() {
         PC->bAutoManageActiveCameraTarget = false;
         PC->SetViewTarget(Camera);
     }
-    if (Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front") || Drive->TestMode==TEXT("touchbar")) {
+    if (Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("touchbar")) {
         Drive->OpenTitle(false);
         Drive->DisplayTrain(Camera);
     }
@@ -790,7 +794,7 @@ void AOTDriveMode::BeginPlay() {
         }
         // Throttle the offline photographer, never a performance route.
         if (Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
-            Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("runall") ||
+            Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
             Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence")) {
             Drive->Graphics.MaxFps=9;
             Drive->World.ApplyQuality(Drive->Graphics);
@@ -883,6 +887,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         };
 
 #include "Drive/CheckLandmarks.inl"
+#include "Drive/CheckMap.inl"
 #include "Drive/CheckTokyo.inl"
 #include "Drive/CheckControls.inl"
 #include "Drive/CheckFront.inl"
@@ -1174,7 +1179,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         return;
     }
-    const bool Scripted=D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
+    const bool Scripted=D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
     if (!Client->Viewport->HasFocus() && !Scripted) {
 #if PLATFORM_MAC
         D.QualityBar.Hide();

@@ -96,6 +96,7 @@
     auto Clock=[](int T){return FString::Printf(TEXT("%02d:%02d:%02d"),T/3600,T/60%60,T%60);};
     const FString Arrival=Hud.nextArrivalS?Clock(ot::game::scheduledSeconds(*Hud.nextArrivalS,Service.calls.front().depS,int(D.TimeOfDay))):FString(TEXT("--:--:--"));
     const int Series=FMath::Clamp(D.World.Fleet.Series,0,2);
+#include "RouteMapView.inl"
     if (D.Gallery>=0 && !D.PauseOpen && !D.SettingsOpen) {
         if (D.World.Traffic.Inspect>=0) {
             const auto& Type=ot::traffic::Types[D.World.Traffic.Inspect];
@@ -317,8 +318,8 @@
         if (D.Home.active())Rect(0,0,Width,Height,FLinearColor(.002f,.006f,.016f,.68f));
         const bool Settings=D.SettingsOpen;
         const float X=Width*.5f-253;
-        const float Y=(Height-(Settings?510.f:D.PauseOpen?422.f:440.f))*.5f;
-        const float Size=Settings?510:D.PauseOpen?422:440;
+        const float Y=(Height-(Settings?510.f:D.PauseOpen?464.f:440.f))*.5f;
+        const float Size=Settings?510:D.PauseOpen?464:440;
         Box(X,Y,506,Size,21,Ink);
         Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
         if (D.Home.active())Label(TEXT("OPENTRAIN    /    SYSTEM"),X+282,Y+25,Teal,1.04f);
@@ -349,9 +350,10 @@
             Row(2,TEXT("システム設定"),TEXT(""),D.PauseRow==2);
             Row(3,TEXT("自動運転"),D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ"),D.PauseRow==3);
             Row(4,TEXT("運転時刻表"),TEXT("F1"),D.PauseRow==4);
-            Row(5,TEXT("タイトルへ戻る"),TEXT(""),D.PauseRow==5);
-            Row(6,TEXT("終了"),TEXT(""),D.PauseRow==6);
-            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+387,Muted,1.17f);
+            Row(5,TEXT("路線図"),TEXT("M    ファストトラベル"),D.PauseRow==5);
+            Row(6,TEXT("タイトルへ戻る"),TEXT(""),D.PauseRow==6);
+            Row(7,TEXT("終了"),TEXT(""),D.PauseRow==7);
+            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+429,Muted,1.17f);
         } else {
             const TCHAR* Rows[]={TEXT("↑ ↓   ノッチ  同時押しで中立     W / S   力行・制動"),
                 TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
