@@ -17,6 +17,8 @@ def main():
     cli.add_argument('--config', choices=['Development', 'Shipping'], default='Development')
     cli.add_argument('--archive-dir', type=Path, help='Required for --mode stage')
     cli.add_argument('--uncompressed', action='store_true', help='Stage a Pak without compression to reduce CPU load')
+    cli.add_argument('--serial-shaders',action='store_true',
+                     help='Cook locally in process and block on each shader map, with no polling worker')
     cli.add_argument('--timeout', type=int, default=900)
     args = cli.parse_args()
 
@@ -47,6 +49,11 @@ def main():
             '-FullStdOutLogOutput',
             '-ABSLog=' + str(out_dir / 'cook.log'),
         ]
+        if args.serial_shaders:
+            # These apply to this commandlet invocation only. Reduce the
+            # number of simultaneously busy threads while waiting on Metal.
+            cmd+=['-noshaderworker',
+                  '-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False']
     else:
         if not args.archive_dir:
             raise SystemExit('--archive-dir is required for --mode stage')
