@@ -42,6 +42,7 @@
                 }
                 if (Press(EKeys::BackSpace)) G=FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
                 if (Confirm) {
+                    G.TemporalUpsampling=G.TemporalUpsampling && ot::settings::temporalPair(G);
                     const bool Resize=D.Graphics.Resolution!=G.Resolution;
                     D.Graphics=G; D.HudPref.apply(); D.World.ApplyQuality(G);
                     if (Resize) D.ApplyResolution();

@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/OTDataTypes.h"
+#include "Sobu.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -41,6 +42,27 @@ enum TokyoFamily { N700S=14,N700A,Sotetsu,Tsurumi,Keikyu };
 inline float carLength(int family) {
     return family==N700S || family==N700A?25.f:family==Keikyu?18.f:20.f;
 }
+// These are presentation datums. The operational consist and its saved
+// braking, stopping and coupling state continue to use the original lengths.
+inline double carPitchM(int family,int index) {
+    const bool end=index==0 || index==Types[family].count-1;
+    if(end) {
+        if(family==N700S || family==N700A)return 27.350;
+        if(family==7)return 20.270; // Metro 05, series 13
+        if(family==8)return 20.070; // Metro 07, refurbished variant
+        if(family==9)return 20.520; // Metro 15000
+    }
+    return carLength(family);
+}
+inline double carCentre(int family,int index) {
+    const double middle=carLength(family);
+    const double front=index>0?carPitchM(family,0)-middle:0.;
+    return index*middle+front+.5*carPitchM(family,index);
+}
+inline double trainLength(int family) {
+    const int n=Types[family].count;
+    return carCentre(family,n-1)+.5*carPitchM(family,n-1);
+}
 enum Role : int { Front,Rear,Coach,Double,Six,Roles };
 inline constexpr const char* Portions[]={"Front","Rear","Coach","Double","Six"};
 inline Role role(int family,int index) {
@@ -57,8 +79,10 @@ inline Corridor area(const data::ResolvedPath& path,double pos) {
         pos<0 || pos>=path.cumulativeM.back())return Corridor::None;
     auto it=std::upper_bound(path.cumulativeM.begin(),path.cumulativeM.end(),pos);
     if (it==path.cumulativeM.begin())return Corridor::None;
-    const auto& edge=path.edgeIds[size_t(it-path.cumulativeM.begin()-1)];
-    const double local=pos-*(it-1);
+    const auto& id=path.edgeIds[size_t(it-path.cumulativeM.begin()-1)];
+    const auto* leg=game::rapidLeg(id);
+    const std::string_view edge=leg?std::string_view(leg->source):std::string_view(id);
+    const double local=pos-*(it-1)+(leg?leg->offset:0);
     if (edge.substr(0,4)=="e_08")return Corridor::Tokaido;
     if ((edge=="e_09a" && local<2500.) || (edge=="e_09d" && local>=450.))return Corridor::Keihin;
     if (edge=="e_09" && (local<2500. || local>=7000.))return Corridor::Keihin;
@@ -104,7 +128,7 @@ struct Encounter {
 };
 inline Encounter make(int id,int dir,float metres,float speed) {
     if (id<0 || id>=Count) return {};
-    return {id,dir,metres,speed,carLength(id)*Types[id].count,Types[id].tone};
+    return {id,dir,metres,speed,float(trainLength(id)),Types[id].tone};
 }
 // Same movement from the absolute tick on a replay, a seek or a new tile.
 // Each region has a fixed set of train paths, spaced 1.8 km apart. Require
@@ -164,7 +188,7 @@ inline CityTraffic cityTraffic(const City& city,double head) {
     if (k> -50. && k<1540.) {
         if (k<720.)r.local=cue(Sotetsu,float((324.-k)*2.45),18.f,4.f,0,0);
         if (k<680.)r.fast=cue(N700A,float((407.-k)*3.82),46.f,-11.7f,1.5f,0);
-        if (k>290.)r.crossing=cue(N700S,float((k-568.)*1.96-400.),-48.f,-16.3f,1.5f,180);
+        if (k>290.)r.crossing=cue(N700S,float((k-568.)*1.96-trainLength(N700S)),-48.f,-16.3f,1.5f,180);
         if (k>715.)r.local=cue(Sotetsu,float((k-975.)*1.34-200.),-23.f,10.5f,0,180);
     }
     r.fast.chain=r.crossing.chain=float(k);

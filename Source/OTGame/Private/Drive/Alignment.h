@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/OTDataTypes.h"
 #include "Sim/OfunaProfile.h"
+#include "Metropolitan.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -28,6 +29,23 @@ struct Pose {
     XY local(XY v) const {return p+v.rotate(axis);}
     XY relative(XY world) const {return (world-p).unrotate(axis);}
 };
+#include "Relief.inl"
+#include "SobuHeading.inl"
+// Monotone Hermite interpolation gives continuous curvature on the
+// sampled section, including the transition onto station tangents.
+inline double throughTurn(double chainage) {
+    const double f=std::clamp((chainage-20000.)/25.,0.,1600.);
+    const int i=std::min(int(f),1599);
+    const double p=f-i;
+    auto slope=[](int j) {
+        if(j<=0 || j>=1600)return 0.;
+        const double a=SobuHeading[j]-SobuHeading[j-1];
+        const double b=SobuHeading[j+1]-SobuHeading[j];
+        return a*b>0.?2.*a*b/(a+b):0.;
+    };
+    const double a=SobuHeading[i],b=SobuHeading[i+1];
+    return .01*(a+(b-a)*p*p*(3.-2.*p)+p*(1.-p)*((1.-p)*slope(i)-p*slope(i+1)));
+}
 struct Arc {double begin,end,change;};
 // Positive headings turn right in UE. Ease curvature over the outer fifth of
 // each turn. The centre arc has constant rate so a long bend reads smoothly.
@@ -155,9 +173,11 @@ class Alignment {
     double offset=0.;
     static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
 public:
+    Metropolitan Metro;
     double chainage(double m) const {return m+offset;}
-    double height(double m) const {return north?sim::ofuna::height(chainage(m)):0.;}
-    double pitch(double m) const {return north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
+    double height(double m) const {return (north?sim::ofuna::height(chainage(m)):0.)+Metro.height(m);}
+    double pitch(double m) const {return Metro.cut(m)?std::atan(Metro.height(m+.5)-Metro.height(m-.5))/Rad:
+        north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
     double carHeight(double m) const {return .5*(height(m-6.9)+height(m+6.9));}
     double carPitch(double m) const {return std::atan2(height(m+6.9)-height(m-6.9),13.8)/Rad;}
     double cabHeight(double m) const {
@@ -165,9 +185,16 @@ public:
     }
     bool active() const {return !table.empty();}
     bool coastal(double m) const {return active() && chainage(m)<(north?20000.:12500.);}
-    bool enclosed(double m) const {return coastal(m) && bore(chainage(m));}
+    double slopeRelief(double m,double lateral) const {
+        const double x=chainage(m);
+        if (!north || x<0. || x>60000. || (!Metro.active() && x>20000.))return -1.;
+        const double sample=x/125.;
+        const int i=std::min(479,int(sample)),side=lateral<0.?0:1;
+        return Relief[i][side]+(sample-i)*(Relief[i+1][side]-Relief[i][side]);
+    }
+    bool enclosed(double m) const {return (coastal(m) && bore(chainage(m))) || Metro.below(m);}
     void reset(const data::ResolvedPath& path,bool gallery=false) {
-        table.clear();north=false;offset=0.;
+        table.clear();north=false;offset=0.;Metro={};
         if (gallery || path.edgeIds.size()<5 || path.cumulativeM.size()<6 ||
             path.vertexNodeIds.size()<6)return;
         const char* nodes[]={"kurihama","kinugasa","yokosuka","taura","higashi_zushi","zushi"};
@@ -175,14 +202,24 @@ public:
         if (sim::ofuna::fromZushi(path)) offset=12000.;
         else for (int i=0;i<6;++i)
             if(path.vertexNodeIds[i]!=nodes[i] || std::abs(path.cumulativeM[i]-marks[i])>.01)return;
+        Metro.reset(path);
         XY p{};
         double previous=0;
         north=offset>0. || (sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&
             std::abs(path.cumulativeM[6]-15500.)<.01);
-        const int count=north?8200:5200;
+        const bool through=north && Metro.active();
+        const int count=through?24200:north?8200:5200;
+        double anchor=0.;
         table.reserve(count+1);
         for(int i=0;i<=count;++i) {
             const double m=first+step*i;
+            if(through && m>20000.) {
+                const double degrees=anchor+throughTurn(m);
+                p=p+axis(.5*(previous+degrees))*step;
+                table.push_back({p,axis(degrees)});
+                previous=degrees;
+                continue;
+            }
             double degrees=0;
             for(const auto& a:Peninsula) {
                 if (m<a.begin)break;
@@ -192,6 +229,7 @@ public:
                 if (m<a.begin)break;
                 degrees+=a.change*ramp((m-a.begin)/(a.end-a.begin));
             }
+            if(through && m==20000.)anchor=degrees;
             if(i)p=p+axis(.5*(previous+degrees))*step;
             table.push_back({p,axis(degrees)});
             previous=degrees;

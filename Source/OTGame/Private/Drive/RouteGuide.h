@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/OTDataTypes.h"
+#include "Sobu.h"
 #include <algorithm>
 #include <map>
 #include <string>
@@ -77,9 +78,14 @@ public:
         if (path.vertexNodeIds.size()!=path.cumulativeM.size() ||
             path.edgeIds.size()+1!=path.cumulativeM.size()) return;
         for (size_t i=0;i<path.edgeIds.size();++i) {
-            const auto& edge=path.edgeIds[i];
-            for (const auto& p:kAnchors) if (edge==p.edge && path.cumulativeM[i]+p.metre<path.cumulativeM[i+1])
-                points.push_back({path.cumulativeM[i]+p.metre,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
+            const auto& id=path.edgeIds[i];
+            const auto* leg=rapidLeg(id);
+            const std::string_view edge=leg?std::string_view(leg->source):std::string_view(id);
+            for (const auto& p:kAnchors) {
+                const int local=p.metre-(leg?leg->offset:0);
+                if(edge==p.edge && local>0 && path.cumulativeM[i]+local<path.cumulativeM[i+1])
+                    points.push_back({path.cumulativeM[i]+local,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
+            }
             auto name=names.find(path.vertexNodeIds[i+1]);
             if (name==names.end()) continue;
             const bool stop=std::any_of(service.calls.begin(),service.calls.end(),[&](const auto& c){return size_t(c.vertex)==i+1;});

@@ -1,5 +1,7 @@
 #include "OTDriveMode.h"
 #include "Drive/FrameTrace.h"
+#include "Drive/GraphicsFile.h"
+#include "Drive/DisplayProbe.h"
 #include "Drive/MasterController.h"
 #include "Drive/OTWorld.h"
 #include "Drive/HudLayout.h"
@@ -235,7 +237,7 @@ struct FOTDrive {
             std::vector<ot::data::Diagnostic> Errors;
             if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
                 !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
-                (!Branch && !ot::game::appendTokyo(Bundle)) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
+                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
         }
         DeparturesLoaded=true;
         return true;
@@ -267,6 +269,8 @@ struct FOTDrive {
     bool MapConfirm=false,MapError=false;
     ot::game::StationTravel Travel;
     FOTFrameTrace Frames;
+    FOTDisplayProbe Monitor;
+    FIntPoint OutputPx=FIntPoint::ZeroValue;
     double Fps=0, LowFps=0, FrameMs=0, LoadMs=0,P95Ms=0;
     FString ResourceText=TEXT("CPU —    GPU —");
     TArray<float> FrameTimes;
@@ -334,45 +338,45 @@ struct FOTDrive {
     uint64 PeakPhysicalBytes = 0, CurrentPhysicalBytes = 0;
     double MemorySampleSec=0.;
 
+    void RecordFrame(double Seconds,double M) {
+        const auto Inner=Monitor.Inner();
+        Frames.Add({Seconds,M,float(FrameMs),float(LastGtMs),float(LastRtMs),float(LastGpuMs),
+            float(CurrentPhysicalBytes/1048576.),float(World.LastTileSwapMs()),LastDrawCalls,LastPrimitives,
+            World.ActiveCell(),World.TileSwapCount(),World.Nearby().family,
+            Inner.X,Inner.Y,OutputPx.X,OutputPx.Y,Monitor.Thermal,
+            float(World.PlacementMs),float(World.SubmissionMs),float(World.AsyncReadyMs),float(Monitor.ConsumeGC()),
+            World.RegistrationCount,World.AssetWaits,Monitor.GCCount});
+    }
+
     FString GraphicsPath() const {
         return FPaths::Combine(TestMode.IsEmpty() ? FPaths::ProjectSavedDir() : TestOutDir, TEXT("OTGraphicsSettings.txt"));
     }
 
-    bool SaveGraphicsSettings() const {
-        const FString Body = FString::Printf(
-            TEXT("target_version=1\npreset=%d\nview_tiles=%d\nshadows=%d\naa=%d\ntexture=%d\nscreen_pct=%d\nrain=%d\nfoliage=%d\nvsync=%d\nmax_fps=%d\nresolution=%d\nreflection=%d\nhud=%d\n"),
-            int(Graphics.Preset), Graphics.ViewDistanceTiles, Graphics.Shadows ? 1 : 0,
-            Graphics.AntiAliasing, Graphics.TextureQuality, Graphics.ScreenPercentage,
-            Graphics.RainDrops ? 1 : 0, Graphics.Foliage, Graphics.VSync ? 1 : 0, Graphics.MaxFps, Graphics.Resolution, Graphics.Reflections, int(HudPref.active));
-        return FFileHelper::SaveStringToFile(Body, *GraphicsPath());
+    bool WriteSettings(const FOTGraphicsSettings& Candidate,int Hud) const {
+        const ot::settings::Record Record{Candidate,Hud};
+        const auto Path=GraphicsPath(),Temp=Path+TEXT(".pending");
+        if(!FFileHelper::SaveStringToFile(U(Record.encode()),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+            return false;
+        if(IFileManager::Get().Move(*Path,*Temp,true))return true;
+        IFileManager::Get().Delete(*Temp,false);
+        return false;
     }
+    bool SaveGraphicsSettings() const {return WriteSettings(Graphics,int(HudPref.active));}
 
     bool LoadGraphicsSettings() {
         FString Body;
-        if (!FFileHelper::LoadFileToString(Body, *GraphicsPath())) return false;
-        TArray<FString> Lines;
-        Body.ParseIntoArrayLines(Lines);
-        bool Versioned=false,HasResolution=false,HasCap=false;
-        for (const FString& Line : Lines) {
-            FString K, V;
-            if (!Line.Split(TEXT("="), &K, &V)) continue;
-            const int32 Val = FCString::Atoi(*V);
-            if (K == TEXT("target_version")) Versioned=Val>=1;
-            else if (K == TEXT("preset")) Graphics.Preset = static_cast<EOTQualityPreset>(FMath::Clamp(Val, 0, 3));
-            else if (K == TEXT("view_tiles")) Graphics.ViewDistanceTiles = FMath::Clamp(Val, 2, 4);
-            else if (K == TEXT("shadows")) Graphics.Shadows = (Val != 0);
-            else if (K == TEXT("aa")) Graphics.AntiAliasing = FMath::Clamp(Val, 0, 2);
-            else if (K == TEXT("texture")) Graphics.TextureQuality = FMath::Clamp(Val, 0, 3);
-            else if (K == TEXT("screen_pct")) Graphics.ScreenPercentage = FMath::Clamp(Val, 50, 100);
-            else if (K == TEXT("rain")) Graphics.RainDrops = (Val != 0);
-            else if (K == TEXT("foliage")) Graphics.Foliage = FMath::Clamp(Val,0,2);
-            else if (K == TEXT("vsync")) Graphics.VSync = (Val != 0);
-            else if (K == TEXT("hud")) HudPref.load(Val);
-            else if (K == TEXT("resolution")) { HasResolution=true; Graphics.Resolution=FMath::Clamp(Val,0,4); }
-            else if (K == TEXT("reflection")) Graphics.Reflections=FMath::Clamp(Val,0,2);
-            else if (K == TEXT("max_fps")) { HasCap=true; Graphics.MaxFps=FMath::Clamp(Val,0,240); }
+        const auto Path=GraphicsPath();
+        if(!FFileHelper::LoadFileToString(Body,*Path))return false;
+        ot::settings::Record Record;
+        if(!Record.load(TCHAR_TO_UTF8(*Body)))return false;
+        Graphics=Record.graphics;
+        HudPref.load(Record.hud);
+        if(Record.version<ot::settings::CurrentVersion) {
+            auto Backup=Path+FString::Printf(TEXT(".v%d.bak"),Record.version);
+            auto& Files=IFileManager::Get();
+            if((!Files.FileExists(*Backup) && Files.Copy(*Backup,*Path,false)!=COPY_OK) || !SaveGraphicsSettings())
+                Status=TEXT("以前の設定を読み込みました。移行結果は保存できませんでした");
         }
-        if (!Versioned) Graphics.UpgradeLegacyTargets(HasResolution,HasCap);
         return true;
     }
 
@@ -424,9 +428,13 @@ struct FOTDrive {
         std::vector<Diagnostic> Errors;
         auto Json = Bytes(File);
         if (!loadScenarioBundleFromJson(Json, *Pack, Errors)) return false;
-        if (Next==ot::game::TokyoSlot) {
+        if (Next>=ot::game::TokyoSlot) {
             if (Legacy || !ot::game::appendTokyo(*Pack))return false;
             Json+=ot::game::TokyoRevision;
+            if(Next>=ot::game::ChibaSlot) {
+                if(!ot::game::appendChiba(*Pack))return false;
+                Json+=ot::game::ChibaRevision;
+            }
         }
         if (!validateScenarioBundle(*Pack).ok)return false;
         const size_t Slot = Next ? Next - 1 : 0;
@@ -794,8 +802,12 @@ void AOTDriveMode::BeginPlay() {
             Drive->Graphics.ScreenPercentage=FMath::Clamp(Size,50,100);
             Drive->World.ApplyQuality(Drive->Graphics);
         }
+        if (FParse::Param(FCommandLine::Get(),TEXT("OTTAAU"))) {
+            Drive->Graphics.TemporalUpsampling=ot::settings::temporalPair(Drive->Graphics);
+            Drive->World.ApplyQuality(Drive->Graphics);
+        }
         // Throttle the offline photographer, never a performance route.
-        if (Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
+        if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
             Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence")) {
             Drive->Graphics.MaxFps=9;
@@ -807,6 +819,7 @@ void AOTDriveMode::BeginPlay() {
             Drive->World.Quiet=true;
             Drive->TestCaptureArmed=ot::present::StartCapture();
         } else if (Drive->TestMode==TEXT("descent")) {
+            Drive->Monitor.Open();
             if (!Drive->Switch(8) || !Drive->Run->setAutomatic(true)) {
                 Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));
                 return;
@@ -826,7 +839,8 @@ void AOTDriveMode::BeginPlay() {
             FParse::Value(FCommandLine::Get(),TEXT("OTTime="),Time);
             FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),Weather);
             FParse::Value(FCommandLine::Get(),TEXT("OTCeiling="),Ceiling);
-            if (!Drive->Switch(FMath::Clamp(Route,1,7))) {
+            Drive->Monitor.Open();
+            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::ChibaSlot+2))) {
                 Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));return;
             }
             Drive->View=FMath::Clamp(View,0,2);
@@ -853,6 +867,7 @@ void AOTDriveMode::EndPlay(const EEndPlayReason::Type Reason) {
 #if PLATFORM_MAC
         Drive->QualityBar.Hide();
 #endif
+        Drive->Monitor.Close();
         Drive->World.Close();
     }
     Drive.Reset();
@@ -868,6 +883,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     D.LastTime = Now;
     D.SamplePerf(Elapsed,Now);
 
+    if (auto* Client=GetWorld()->GetGameViewport()) {
+        if (Client->Viewport) {
+            D.OutputPx=Client->Viewport->GetSizeXY();
+#if PLATFORM_WINDOWS
+            if(D.TestCaptureArmed && Client->Viewport->GetViewportRHI().IsValid())
+                ot::present::PollSwapChain(Client->Viewport->GetViewportRHI()->GetNativeSwapChain());
+#endif
+        }
+    }
     D.LastGtMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
     D.LastRtMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
     D.LastGpuMs = GDynamicRHI ? FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) : 0.0;
@@ -876,6 +900,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     // macOS memory probes involve OS calls. Share a 4 Hz sample with trace/HUD.
     if (Now-D.MemorySampleSec>=.25 || !D.CurrentPhysicalBytes) {
         D.MemorySampleSec=Now;
+        if(D.Monitor.Installed())D.Monitor.Thermal=ot::present::ThermalState();
         D.CurrentPhysicalBytes=FPlatformMemory::GetStats().UsedPhysical;
         D.PeakPhysicalBytes=FMath::Max(D.PeakPhysicalBytes,D.CurrentPhysicalBytes);
     }
@@ -888,6 +913,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+#include "Drive/CheckChiba.inl"
 #include "Drive/CheckLandmarks.inl"
 #include "Drive/CheckMap.inl"
 #include "Drive/CheckTokyo.inl"
@@ -1153,9 +1179,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             }
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
-            D.Frames.Add({ElapsedSinceStart,Snap.pathM,float(D.FrameMs),float(D.LastGtMs),float(D.LastRtMs),
-                          float(D.LastGpuMs),float(D.CurrentPhysicalBytes/1048576.),float(D.World.LastTileSwapMs()),
-                          D.LastDrawCalls,D.LastPrimitives,D.World.ActiveCell(),D.World.TileSwapCount(),D.World.Traffic.Current.family});
+            D.RecordFrame(ElapsedSinceStart,Snap.pathM);
             if (D.TestMode==TEXT("benchshort") && ElapsedSinceStart>=D.WarmupSec+D.MeasureSec) {
                 D.FinishTestAndExit(TEXT("benchshort_report.json"));
                 return;

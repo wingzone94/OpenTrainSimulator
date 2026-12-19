@@ -341,7 +341,13 @@
             }
             for(int j=0;j<3;++j) {
                 const double M=Last-24-j*(Short?66.:106.);
-                Put(TC_Board,M,Side*5.95f,0,Side>0?180.f:0.f);
-                Sign(Rel(M),Label,Side);
+                const auto Found=Sim.nodeNames().find(Id);
+                const int StationIndex=Found==Sim.nodeNames().end()?-1:ot::game::stationIcon(Found->second);
+                if(StationIndex>=0 && StationIndex<28)
+                    StationPlate(Rel(M),Side*3.827f,3.27f,StationIndex);
+                else {
+                    Put(TC_Board,M,Side*5.95f,0,Side>0?180.f:0.f);
+                    Sign(Rel(M),Label,Side);
+                }
             }
         }

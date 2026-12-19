@@ -167,7 +167,7 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
 }
 void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
                        int Side,float Fraction,int Cut,bool Rebuild) {
-    const bool Curved=!LeadingOnly && Line.coastal(HeadM-350.);
+    const bool Curved=!LeadingOnly && Line.active() && (Line.coastal(HeadM-350.) || Line.Metro.active());
     const bool Repose=Curved || CurvedLast;
     CurvedLast=Curved;
     const bool DoorChanged=Rebuild || !FMath::IsNearlyEqual(DoorOpen,Fraction) || Cut!=CutCar || Side!=PlatformSide;
@@ -201,10 +201,15 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
 void FOTFleet::SetHeadboard(int Page,bool Force) {
     if (!Force && Page==HeadboardPage)return;
     HeadboardPage=Page;
+    const TCHAR* Name=Page==11?TEXT("SobuBoards"):TEXT("CarSigns");
+    auto* Atlas=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),Name,Name));
+    if(!Atlas)++Missing;
     for (auto& Pair:Groups) {
         if (!IsDisplay(Pair.Key) || !Pair.Value->GetInstanceCount())continue;
-        if (auto* Sign=::Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0)))
-            Sign->SetScalarParameterValue(TEXT("Page"),float(Page));
+        if (auto* Sign=::Cast<UMaterialInstanceDynamic>(Pair.Value->GetMaterial(0))) {
+            if(Atlas)Sign->SetTextureParameterValue(TEXT("Headboard"),Atlas);
+            Sign->SetScalarParameterValue(TEXT("Page"),float(Atlas?Page:-1));
+        }
     }
 }
 void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,
@@ -235,8 +240,11 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     if (Gallery<0) {
         const bool Open=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
         const int Cut=S.activeDoorCut?int(S.activeDoorCut->carIndex):-1;
-        const int Side=Line.active() && ot::rail::rightPlatform(Line.chainage(S.pathM))?1:-1;
-        const float Fraction=S.phase==RunPhase::Paused?DoorOpen:FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
+        const auto* Hall=Line.Metro.hall(S.pathM);
+        const int Side=(Hall && Hall->platform(S.pathM-Line.Metro.tokyo)) ||
+            (Line.active() && ot::rail::rightPlatform(Line.chainage(S.pathM)))?1:-1;
+        // At a completed terminus no further simulation ticks arrive.
+        const float Fraction=S.phase==RunPhase::Completed?1.f:S.phase==RunPhase::Paused?DoorOpen:FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
         Conform(Line,CabPose,S.pathM,Side,Fraction,Cut,Rebuild);
     }
     const float Running=Gallery<0?FMath::Clamp(float(S.speedMps)*.055f,0.f,1.f):0.f;

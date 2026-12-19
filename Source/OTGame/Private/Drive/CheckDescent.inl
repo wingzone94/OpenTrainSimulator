@@ -38,9 +38,7 @@
             D.MaxPathRecorded=State.pathM;
             ot::present::UpdateContext(State.pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
             D.World.Update(Camera,RunState,D.Run->pack().get(),D.Generation,0,-1,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
-            D.Frames.Add({Now-D.TestStartSec,State.pathM,float(D.FrameMs),float(D.LastGtMs),float(D.LastRtMs),
-                          float(D.LastGpuMs),float(D.CurrentPhysicalBytes/1048576.),float(D.World.LastTileSwapMs()),
-                          D.LastDrawCalls,D.LastPrimitives,D.World.ActiveCell(),D.World.TileSwapCount(),D.World.Traffic.Current.family});
+            D.RecordFrame(Now-D.TestStartSec,State.pathM);
             for (double Mark:{ot::sim::ofuna::Descent,19000.,ot::sim::ofuna::Level,RunOut}) {
                 if (Before<Mark && State.pathM>=Mark)D.EventLogJson.Add(FString::Printf(
                     TEXT("{\"event\":\"descentMarker\",\"targetM\":%.0f,\"tick\":%llu,\"pathM\":%.3f,\"elapsed\":%.6f,\"speed\":%.3f}"),

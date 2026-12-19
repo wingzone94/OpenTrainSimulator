@@ -1,4 +1,5 @@
 #include "Drive/Benchmark.h"
+#include "Drive/GraphicsFile.h"
 #include <cassert>
 #include <cstdio>
 #include <limits>
@@ -26,6 +27,29 @@ int main() {
         auto a=c.settings(true),b=c.settings(false);
         assert(!a.MaxFps && !a.VSync && b.MaxFps==c.fps() && b.TemporalUpsampling==c.temporal);
         assert(a.AntiAliasing==2 && a.ScreenPercentage==(c.temporal?80:100));
+    }
+    {
+        ot::settings::Record file;
+        assert(file.load("preset=3\r\nresolution=4\r\nmax_fps=0\r\nshadows=0\nhud=1\n"));
+        assert(file.version==0 && file.graphics.MaxFps==60 && file.graphics.Resolution==2 &&
+               !file.graphics.Shadows && file.hud==1);
+        auto upgraded=file.encode();
+        assert(file.load(upgraded) && file.version==2 && file.encode()==upgraded);
+        file.graphics.MaxFps=0;
+        assert(file.load(file.encode()) && !file.graphics.MaxFps);
+        assert(file.load("target_version=1\npreset=2\nmax_fps=0\nresolution=3\ntexture=1\n"));
+        assert(!file.graphics.MaxFps && file.graphics.Resolution==3 && file.graphics.TextureQuality==1);
+        assert(file.load("preset=1\nmax_fps=0\n") && file.graphics.MaxFps==30 && file.graphics.Preset==P::Low);
+        assert(file.load("preset=3\nmax_fps=75\nresolution=1\n") && file.graphics.MaxFps==75 &&
+               file.graphics.Resolution==1);
+        file.graphics=Choices[4].settings(false);
+        assert(file.load(file.encode()) && file.graphics.TemporalUpsampling && file.graphics.MaxFps==60 &&
+               file.graphics.ScreenPercentage==80 && file.graphics.Resolution==2);
+        auto prior=file.encode();
+        assert(!file.load("target_version=400\npreset=2") && !file.load("preset=q\n") && !file.load("") &&
+               !file.load("preset=2\nmax_fps=123456789012") && file.encode()==prior);
+        file.graphics.Resolution=0;
+        assert(file.load(file.encode()) && !file.graphics.TemporalUpsampling);
     }
     using namespace ot::present;
     CaptureStats stats;

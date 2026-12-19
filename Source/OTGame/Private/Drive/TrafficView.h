@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "TrafficPlan.h"
+#include "TrafficPose.h"
 class UInstancedStaticMeshComponent;
 class USceneComponent;
 class AActor;
@@ -11,17 +11,20 @@ struct FStreamableHandle;
 class FOTTraffic {
 public:
     void Init(AActor* Scene);
-    void Update(const ot::traffic::Encounter& Next,const FVector& FrontCm,bool Tunnel,float Heading);
+    void Update(const ot::traffic::Encounter& Next,const ot::rail::Alignment& Line,const ot::rail::XY& Origin,double Head,bool Tunnel);
     void Close();
     ot::traffic::Encounter Current;
     int Inspect=-1;
     float InspectM=18;
     int Missing=0;
     int Builds=0;
+    double LastReadyMs=0.;
+    bool Awaited=false; // a visible consist was still loading this frame
 private:
     USceneComponent* Root=nullptr;
     UInstancedStaticMeshComponent* Parts[ot::traffic::Roles]={};
     int Active=-1, Requested=-1;
+    double RequestedAt=0.;
     TSharedPtr<FStreamableHandle> Request;
     bool Visible=false;
     void Show(bool Value);

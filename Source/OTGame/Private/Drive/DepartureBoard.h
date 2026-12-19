@@ -1,5 +1,6 @@
 #pragma once
-#include "TokyoService.h"
+#include "ChibaService.h"
+#include <vector>
 #include <array>
 #include <algorithm>
 #include <string>
@@ -13,6 +14,7 @@ struct Departure {
     bool mixed=false;
     std::string serviceId,origin,end,node;
     const char* corridor() const {
+        if (node=="chiba")return "総武快速";
         if (node=="narita_airport")return "成田線";
         if (node=="kashima_jingu")return "鹿島線";
         if (node=="kimitsu" || node=="tateyama")return "内房線";
@@ -23,7 +25,11 @@ struct Departure {
 struct DepartureBoard {
     enum class Page { Drive, Title, Routes };
     Page page=Page::Drive;
-    std::array<Departure,TokyoSlot+1> services{};
+    std::vector<Departure> services=std::vector<Departure>(TokyoSlot+1);
+    int rowFor(int slot) const {
+        for(size_t i=0;i<services.size();++i)if(services[i].slot==slot)return int(i);
+        return 0;
+    }
     int choice=0,selection=0;
     bool resume=false;
     int count() const {return resume?4:3;}
@@ -39,7 +45,9 @@ struct DepartureBoard {
     void routesPage(){page=Page::Routes;}
     void leave(){page=Page::Drive;resume=false;}
     bool read(const data::ScenarioBundle& bundle,bool branch) {
-        if(bundle.services.size()!=(branch?1u:9u)) return false;
+        const auto n=bundle.services.size();
+        if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount))return false;
+        if (!branch) {services.resize(n+1);selection=std::min(selection,int(n));}
         for (size_t i=0;i<bundle.services.size();++i) {
             const auto& service=bundle.services[i];
             if (service.calls.empty())return false;
@@ -49,9 +57,9 @@ struct DepartureBoard {
             d.stops=int(service.calls.size());
             d.seconds=int(service.calls.back().arrS-service.calls.front().depS);
             d.node=service.calls.back().nodeId;
-            for (const auto& n:bundle.nodes) {
-                if (n.id==service.calls.front().nodeId)d.origin=n.name;
-                if (n.id==d.node)d.end=n.name;
+            for (const auto& node:bundle.nodes) {
+                if (node.id==service.calls.front().nodeId)d.origin=node.name;
+                if (node.id==d.node)d.end=node.name;
             }
             for (const auto& group:bundle.formations) if (group.id==service.formationId) {
                 for (const auto& ref:group.units) {
@@ -64,7 +72,10 @@ struct DepartureBoard {
                 }
             }
             if (!d.cars || d.seconds<=0 || d.origin.empty() || d.end.empty() || d.series<0 || d.series>2)return false;
-            services[branch?8:d.slot==8?0:d.slot]=d;
+            // Keep the slice at 8 and Tokyo last so Up from Ofuna stays Tokyo.
+            const int row=branch?8:d.slot==8?0:d.slot==TokyoSlot?int(n):
+                          d.slot>=ChibaSlot?d.slot-1:d.slot;
+            services[row]=d;
         }
         return true;
     }

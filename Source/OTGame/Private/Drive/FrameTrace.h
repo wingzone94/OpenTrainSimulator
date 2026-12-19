@@ -13,12 +13,16 @@ struct FOTFrameTrace {
         double Seconds, PathM;
         float FrameMs,GameMs,RenderMs,GpuMs,PrivateMiB,CellMs;
         int32 Draws,Tris,Cell,Swaps,Opposing;
+        int32 InnerX,InnerY,OutputX,OutputY,Thermal;
+        float PlacementMs,SubmissionMs,AsyncReadyMs,GCMs;
+        int32 Channels,AssetWaits,RecordGC;
     };
     TArray<FSample> Rows;
     int32 Omitted=0;
     int32 PreviousSwaps=0;
     void Begin(int32 Swaps) {
-        Rows.Reserve(180000);
+        Rows.Reset(); Omitted=0;
+        Rows.Reserve(24000);
         PreviousSwaps=Swaps;
     }
     void Add(FSample Value) {
@@ -36,10 +40,12 @@ struct FOTFrameTrace {
             FTCHARToUTF8 Str(*Line);
             Writer->Serialize(const_cast<ANSICHAR*>(Str.Get()),Str.Length());
         };
-        WriteLine(TEXT("elapsed_s,path_m,frame_ms,gt_ms,rt_ms,gpu_ms,physical_mib,draw_calls,triangles,cell,swaps,last_swap_ms,opposing\n"));
+        WriteLine(TEXT("elapsed_s,path_m,frame_ms,gt_ms,rt_ms,gpu_ms,physical_mib,draw_calls,triangles,cell,swaps,last_swap_ms,opposing,internal_x,internal_y,output_x,output_y,thermal,placement_ms,submit_ms,async_ready_ms,gc_ms,channels,traffic_late,gc_count\n"));
         for (const auto& A:Rows) {
-            WriteLine(FString::Printf(TEXT("%.6f,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%d,%d,%d,%d,%.5f,%d\n"),
-                A.Seconds,A.PathM,A.FrameMs,A.GameMs,A.RenderMs,A.GpuMs,A.PrivateMiB,A.Draws,A.Tris,A.Cell,A.Swaps,A.CellMs,A.Opposing));
+            WriteLine(FString::Printf(TEXT("%.6f,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%d,%d,%d,%d,%.5f,%d,%d,%d,%d,%d,%d,%.5f,%.5f,%.5f,%.5f,%d,%d,%d\n"),
+                A.Seconds,A.PathM,A.FrameMs,A.GameMs,A.RenderMs,A.GpuMs,A.PrivateMiB,A.Draws,A.Tris,A.Cell,A.Swaps,A.CellMs,A.Opposing,
+                A.InnerX,A.InnerY,A.OutputX,A.OutputY,A.Thermal,A.PlacementMs,A.SubmissionMs,A.AsyncReadyMs,A.GCMs,
+                A.Channels,A.AssetWaits,A.RecordGC));
         }
         const bool Ok=Writer->Close() && !Writer->IsError();
         Rows.Empty();

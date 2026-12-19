@@ -1,4 +1,6 @@
 #include "OTWorld.h"
+#include "Sobu.h"
+#include "StationNumbers.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -187,7 +189,10 @@ void FOTWorld::Init(UWorld* World) {
         TEXT("WayStop"),TEXT("WayBank"),TEXT("WayGrass"),TEXT("WayRoad"),TEXT("WayFlyover"),
         TEXT("WayDeck"),TEXT("WayGate"),TEXT("WayMotor"),
         TEXT("WayCrest"),TEXT("WayWing"),TEXT("WayVerge"),TEXT("WayLawn"),TEXT("WayBed"),
-        TEXT("TokyoDeck"),TEXT("TokyoPier"),TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
+        TEXT("TokyoDeck"),TEXT("TokyoPier"),
+        TEXT("SubTube"),TEXT("SubSlab"),TEXT("SubHall"),TEXT("SubTokyo"),TEXT("SubIsland"),TEXT("SubStair"),
+        TEXT("SubCut"),TEXT("SubGate"),TEXT("SubEnd"),TEXT("SubBracket"),TEXT("StationName"),
+        TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
         TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine")};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
     UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m]};
@@ -220,6 +225,10 @@ void FOTWorld::Init(UWorld* World) {
             else if (c==TC_Calib1m) Comp->SetMaterial(0,Materials[MatTactile]);
             else if (PermanentWay && (c==TC_Track || c==TC_WayTrack || c==TC_WayBed || c==TC_WayDeck))
                 Comp->SetMaterial(0,PermanentWay);
+            else if(c==TC_StationName) {
+                Slot.StationPanel=Comp->CreateDynamicMaterialInstance(0);
+                if(!Slot.StationPanel)++Fleet.Missing;
+            }
             else if (Landscape && c<TC_LeafOak) Comp->SetMaterial(0,Landscape);
             Comp->RegisterComponent();
             Slot.Channels.Add(Comp);
@@ -257,6 +266,7 @@ void FOTWorld::Close() {
 }
 
 void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
+    if(SkyInitialized && ActiveTime==Time && ActiveWeather==Weather)return;
     ActiveTime = Time;
     ActiveWeather = Weather;
     if (!SunLight || !FillLight || !FogComp) return;
@@ -344,7 +354,10 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     if (SkyLight) {
         SkyLight->SetLightColor(SkyCol);
         SkyLight->SetIntensity(SkyInt);
+        // The dome texture changes only on an explicit time/weather change.
+        // No capture at a tile swap or on entering an underground platform.
         SkyLight->RecaptureSky();
+        SkyInitialized=true;
     }
     FogComp->SetFogInscatteringColor(FogCol);
     FogComp->SetFogDensity(FogDens);
@@ -374,12 +387,13 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     }
 }
 
-void FOTWorld::SetTunnelLight(float Depth) {
-    if (FMath::IsNearlyEqual(DarkAdaptation,Depth,.001f))return;
-    DarkAdaptation=Depth;
-    if (SunLight)SunLight->SetIntensity(SunDay*(1.f-.984f*Depth));
-    if (FillLight)FillLight->SetIntensity(FillDay*(1.f-.91f*Depth));
-    if (SkyLight)SkyLight->SetIntensity(SkyDay*(1.f-.969f*Depth));
+void FOTWorld::SetTunnelLight(float Depth,float Station) {
+    if (FMath::IsNearlyEqual(DarkAdaptation,Depth,.001f) &&
+        FMath::IsNearlyEqual(PlatformLight,Station,.001f))return;
+    DarkAdaptation=Depth;PlatformLight=Station;
+    if (SunLight)SunLight->SetIntensity(FMath::Lerp(SunDay,.053f+.21f*Station,Depth));
+    if (FillLight)FillLight->SetIntensity(FMath::Lerp(FillDay,.124f+.622f*Station,Depth));
+    if (SkyLight)SkyLight->SetIntensity(FMath::Lerp(SkyDay,.112f+.38f*Station,Depth));
 }
 
 void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
@@ -393,7 +407,8 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     SetCVarInt(TEXT("r.AllowOcclusionQueries"),1);
     for (auto& Slot:TilePool) for (int i=TC_Track;i<Slot.Channels.Num();++i) {
         const bool Blades=i==TC_WayGrass || i==TC_LeafGrass || i==TC_LeafSedge;
-        const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench || Blades?144.f:
+        const float Base=i==TC_StationName || i==TC_SubBracket?134.f:
+            i>=TC_SubTube && i<=TC_SubEnd?648.f:i==TC_Shrub || i==TC_Fence || i==TC_Bench || Blades?144.f:
             i==TC_LeafVine?136.f:i==TC_LeafBush || i==TC_LeafBank?197.f:
             i==TC_Hill || i==TC_TokyoDeck || i==TC_TokyoPier?1000.f:i==TC_WayTrack || i==TC_WayBrick || i==TC_WayShaft || i==TC_WayCrest || i==TC_WayStone || i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
             i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
@@ -401,7 +416,7 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
         const float Distance=Settings.Preset==EOTQualityPreset::Low ? Base*(Fine?.62f:i==TC_Hill?.61f:.81f):Base;
         const int32 End=int(100*Distance*(1.f+int(Settings.Preset)*.238f));
         Slot.Channels[i]->SetCullDistances(End*9/10,End);
-        Slot.Channels[i]->SetCastShadow(Settings.Shadows && i!=TC_Track && i!=TC_Line && i!=TC_Hill && i!=TC_WayTrack && i!=TC_WayWire);
+        Slot.Channels[i]->SetCastShadow(Settings.Shadows && !(i>=TC_SubTube && i<=TC_StationName) && i!=TC_Track && i!=TC_Line && i!=TC_Hill && i!=TC_WayTrack && i!=TC_WayWire);
     }
     if (SunLight) {
         const bool Ultra=Settings.Preset==EOTQualityPreset::Ultra;
@@ -455,8 +470,9 @@ FString FOTWorld::ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim,
         const double EStart = RP.cumulativeM[e];
         const double EEnd = RP.cumulativeM[e + 1];
         if (SampleM >= EStart && SampleM < EEnd) {
-            const std::string& EdgeId = RP.edgeIds[e];
-            const double LocalM=SampleM-EStart;
+            const auto* Leg=ot::game::rapidLeg(RP.edgeIds[e]);
+            const std::string_view EdgeId=Leg?std::string_view(Leg->source):std::string_view(RP.edgeIds[e]);
+            const double LocalM=SampleM-EStart+(Leg?Leg->offset:0);
             for (const auto& Edge : Bundle->edges) {
                 if (Edge.id!=EdgeId) continue;
                 for (const auto& Tid:Edge.tileIds) {
@@ -475,23 +491,27 @@ FString FOTWorld::ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim,
 }
 
 void FOTWorld::SubmitChannels(FTileSlot& Slot,int32 Budget) {
+    const double SubmissionStart=FPlatformTime::Seconds();
     while (Slot.NextChannel<kNumTileChannels && Budget>0) {
         const int i=Slot.NextChannel++;
         auto* Batch=Slot.Channels[i];
         const auto& Instances=Slot.Instances[i];
         if (!Instances.Num() && !Batch->GetInstanceCount()) continue;
         --Budget;
+        ++RegistrationCount;
         if (Batch->GetInstanceCount()) Batch->ClearInstances();
         if (Instances.Num()) Batch->AddInstances(Instances,false);
         if (auto* Tree=Cast<UHierarchicalInstancedStaticMeshComponent>(Batch)) {
             if (Instances.Num()) Tree->BuildTreeIfOutdated(true,false);
         }
     }
+    SubmissionMs+=(FPlatformTime::Seconds()-SubmissionStart)*1000.;
 }
 
 void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery, bool Stage) {
     const double StartSec = FPlatformTime::Seconds();
 #include "BuildLandscape.inl"
+    PlacementMs+=(FPlatformTime::Seconds()-StartSec)*1000.;
     Slot.NextChannel=0;
     if (!Stage) SubmitChannels(Slot,kNumTileChannels);
     Slot.AssignedCell = Cell;
@@ -524,6 +544,8 @@ void FOTWorld::UpdateRain(const FVector& AnchorCm, double NowSec) {
 
 void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
                       uint64 Generation, int View, int Gallery, float Angle, float Radius, float Throttle, float Brake) {
+    PlacementMs=SubmissionMs=AsyncReadyMs=0.;
+    AssetWaits=RegistrationCount=0;
     if (!Scene || !Camera) return;
     const auto& S = Sim.currentSnapshot();
     const double HeadM = (Gallery < 0) ? S.pathM : 0.0;
@@ -577,7 +599,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const auto CabPose=Line.cab(HeadM,Consist.empty()?20.:Consist[0].lengthM);
     const FVector FrontCm=Cm(CabPose.p-Origin)+FVector(0,0,100.*Line.cabHeight(HeadM));
     const bool ShowOther=bGallery && Traffic.Inspect>=0;
-    const bool Tunnel=Line.coastal(HeadM)?Line.enclosed(HeadM):(!bGallery && IsTileTube(CurrentTileAsset));
+    const auto& Metro=Line.Metro;
+    const bool Tunnel=Line.coastal(HeadM) || Metro.corridor(HeadM)?Line.enclosed(HeadM):
+        (!bGallery && IsTileTube(CurrentTileAsset));
     IsTunnel=Tunnel;
     float Depth=Tunnel?1.f:0.f;
     if (Line.coastal(HeadM)) {
@@ -585,21 +609,27 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         if (const auto* T=ot::rail::bore(M))
             Depth=FMath::Clamp(float(std::min(M-T->a,T->b-M)/14.),0.f,1.f);
     }
-    SetTunnelLight(Depth);
+    if(Metro.corridor(HeadM))Depth=float(Metro.darkness(HeadM));
+    const float Station=float(Metro.light(HeadM));
+    SetTunnelLight(Depth,Station);
     Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
-    Fleet.SetEnvironment(ProbeLight,ActiveWeather==EOTWeather::Rain?.85f:0.f,Depth);
+    Fleet.SetEnvironment(FMath::Lerp(ProbeLight,FLinearColor(.83f,.89f,.955f),Station),
+        ActiveWeather==EOTWeather::Rain?.85f*(1.f-Depth):0.f,Depth*(1.f-.65f*Station));
     auto Meet=bGallery?ot::traffic::Encounter{}:ot::traffic::at(Sim.resolvedPath(),HeadM,S.tick);
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
     const ot::traffic::City CityPlan(Sim.resolvedPath());
     if (!bGallery && Traffic.Inspect<0 && CityPlan.active() && HeadM>=CityPlan.yokohama+2450. &&
         HeadM<CityPlan.kosugi+2050.)Meet={};
-    Traffic.Update(Meet,FrontCm,Tunnel,float(CabPose.axis.degrees()));
+    Traffic.Update(Meet,Line,Origin,HeadM,Tunnel);
     const auto CityTrains=bGallery || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
         ot::traffic::cityTraffic(CityPlan,HeadM);
-    const float TrainBearing=float(CabPose.axis.degrees());
-    FastLine.Update(CityTrains.fast,FrontCm,Tunnel,TrainBearing);
-    CityLine.Update(CityTrains.local,FrontCm,Tunnel,TrainBearing);
-    CrossLine.Update(CityTrains.crossing,FrontCm,Tunnel,TrainBearing);
+    FastLine.Update(CityTrains.fast,Line,Origin,HeadM,Tunnel);
+    CityLine.Update(CityTrains.local,Line,Origin,HeadM,Tunnel);
+    CrossLine.Update(CityTrains.crossing,Line,Origin,HeadM,Tunnel);
+    for(const auto* Stream:{&Traffic,&FastLine,&CityLine,&CrossLine}) {
+        AsyncReadyMs=FMath::Max(AsyncReadyMs,Stream->LastReadyMs);
+        AssetWaits+=Stream->Awaited?1:0;
+    }
     const auto& Other=Nearby();
     const auto& Calls=Sim.service().calls;
     const size_t Call=S.callIndex;
@@ -638,7 +668,10 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         if (bZoom) {Fov=52.f;Aim=Eye+FVector(8000,0,-392);}
         if (Group==6) { Eye.X+=1000.f; Aim.X+=1000.f; }
     } else if (View==1) {
-        Eye=FVector(915.f,-723.f,382.f);Aim=FVector(-538.f,0,211.f);Fov=58.f;
+        const float T=FMath::Max(Depth,float(Metro.confined(HeadM)));
+        Eye=FMath::Lerp(FVector(915.f,-723.f,382.f),FVector(865.f,-193.f,312.f),T);
+        Aim=FMath::Lerp(FVector(-538.f,0,211.f),FVector(-223.f,0,226.f),T);
+        Fov=58.f;
     }
     if ((!bGallery && View>=2) || Group>=7) {
         const bool Green=Group>=7 || (View>=3 && Fleet.HasUpper());
@@ -701,7 +734,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     // Preserve neutral paint and backlit instruments under a warmer key.
     auto& Grade=Lens->PostProcessSettings;
     Grade.bOverride_ColorContrast=true;
-    Grade.ColorContrast=FVector4(1.f,1.f,1.f,Tunnel?1.008f:1.061f);
+    Grade.ColorContrast=FVector4(1.f,1.f,1.f,FMath::Lerp(1.054f,1.008f,Depth));
     Grade.bOverride_ColorSaturation=true;
     Grade.ColorSaturation=FVector4(1.f,1.f,1.f,ActiveWeather==EOTWeather::Clear?.94f:.87f);
     Grade.bOverride_VignetteIntensity=true;

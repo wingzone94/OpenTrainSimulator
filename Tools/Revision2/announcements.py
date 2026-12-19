@@ -28,6 +28,7 @@ def main():
     ap.add_argument('--port',type=int,default=50021)
     ap.add_argument('--out',type=Path,required=True)
     ap.add_argument('--pilot',action='store_true')
+    ap.add_argument('--only',nargs='+',help='regenerate specified station keys')
     args=ap.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     opener=build_opener(ProxyHandler({}))
@@ -43,6 +44,7 @@ def main():
     speaker_id=style['id']
     settings=dict(version=version,speaker_uuid=speaker['speaker_uuid'],style=style,credit='VOICEVOX:玄野武宏',records=[])
     for key,data in script().items():
+        if args.only and key not in args.only:continue
         if args.pilot and key!='nishi_oi':continue
         variants=[('OnceNext_'+key,float(data['speed']),float(data['pause_s']),int(data['accent']))]
         if args.pilot:variants=[('A',1.,.12,0),('B',.945,.235,3),('C',.925,.27,4)]

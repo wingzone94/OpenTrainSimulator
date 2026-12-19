@@ -11,6 +11,16 @@
             Ch!=TC_HomeC && Ch!=TC_Office && Ch!=TC_Apart && Ch!=TC_Shed;
         const double M=TileStartM+X;
         if (Follow)Z+=float(Line.height(M));
+        if (Ch==TC_Hill && !bGallery) {
+            const float H=float(Line.slopeRelief(M,Y));
+            if(H>=0.f) {
+                // One wood ridge model rises approx. 14 m before scaling.
+                // Keep a low tree line even on level floodplains.
+                const float Prominence=FMath::Abs(Y)>136.f?H:H*.741f;
+                Sz=FMath::Clamp((Prominence+3.4f)/14.f,.22f,5.9f)*
+                   FMath::Clamp(.794f+Sz*.116f,.87f,1.18f);
+            }
+        }
         const bool Rigid=Ch==TC_WayVerge || Ch==TC_WayLawn || Ch==TC_WayBank || Ch==TC_LeafBank || Ch==TC_Fence;
         const float Pitch=Rigid?float(Line.pitch(M)*std::cos(Yaw*ot::rail::Rad)):0.f;
         Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Frame.axis.degrees())+Yaw,0),
@@ -24,7 +34,7 @@
     const bool Rural=TileAsset.Contains(TEXT("rural")) || TileAsset.Contains(TEXT("hills"));
     const bool Coast=TileAsset.Contains(TEXT("coast")) || TileAsset.Contains(TEXT("river"));
     const bool Kurihama=!bGallery && TileAsset.Contains(TEXT("kurihama"));
-    const bool Tunnel=!bGallery && IsTileTube(TileAsset);
+    const bool Tunnel=!bGallery && !Line.Metro.corridor(TileStartM) && IsTileTube(TileAsset);
     const bool Entrance=Tunnel && !IsTileTube(ResolveTileAssetId(Cell-1,Sim,Bundle));
     const bool ExitTunnel=Tunnel && !IsTileTube(ResolveTileAssetId(Cell+1,Sim,Bundle));
     const bool Taura=TileAsset.Contains(TEXT("slice_tunnel_04"));
@@ -54,12 +64,53 @@
         Text->SetVisibility(Slot.Visible);
         Text->SetHiddenInGame(false);
     };
+    // A rigid section follows the chord between the SAME two sampled
+    // endpoints on either side of a cell boundary. No per-cell yaw resets.
+    auto Chord=[&](int Ch,double A,double B,double Y0,double Y1,double Len,double Overlap,
+                   float Z=0.f,bool Center=false,bool Reverse=false,float Height=1.f) {
+        const auto U=Line.point(A,Y0),V=Line.point(B,Y1),D=V-U;
+        const auto P=(Center?(U+V)*.5:Reverse?V+D.unit()*(Overlap*.5):U-D.unit()*(Overlap*.5))-TileOrigin;
+        const double Rise=Line.height(B)-Line.height(A),Plan=D.length();
+        const float Pitch=float(std::atan2(Rise,Plan)/ot::rail::Rad)*(Reverse?-1.f:1.f);
+        Z+=float(Line.height(A)+Rise*(Center?.5:Reverse?1.+.5*Overlap/Plan:-.5*Overlap/Plan));
+        Slot.Instances[Ch].Emplace(FRotator(Pitch,float(D.degrees())+(Reverse?180.f:0.f),0),
+            FVector(float(P.x),float(P.y),Z)*100.f,FVector(float((std::hypot(Plan,Rise)+Overlap)/Len),1.f,Height));
+    };
+    auto StationPlate=[&](float X,float Y,float Z,int Id,float Yaw=0.f) {
+        if(!Slot.StationPanel || Id<0 || Id>=28)return;
+        Slot.StationPanel->SetScalarParameterValue(TEXT("StationIndex"),float(Id));
+        Place(TC_StationName,X,Y,Z,Yaw);
+        Place(TC_SubBracket,X,Y,Z,Yaw);
+    };
     if (Line.coastal(TileStartM)) {
 #include "BuildPeninsula.inl"
+    } else if(Line.Metro.below(TileStartM)) {
+#include "BuildUnderground.inl"
     } else {
-    Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
+    const bool Cutting=Line.Metro.corridor(TileStartM);
+    if(!Cutting)Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
+    else {
+        for(int n=0;n<40;++n) {
+            const double A=TileStartM+n*12.5,B=A+12.5;
+            const double Y0=Line.Metro.opposite(A),Y1=Line.Metro.opposite(B);
+            const float H=(1.26f-float(Line.height((A+B)*.5)))/8.93f;
+            Chord(TC_SubCut,A,B,0,0,12.5,.176,0,false,false,H);
+            Chord(TC_SubCut,A,B,Y0,Y1,12.5,.176,0,false,true,H);
+            Place(TC_Ground,float(A+6.25-TileStartM),-48.75f,-.748f,0,18.f,90.f,1.f);
+            Place(TC_Ground,float(A+6.25-TileStartM),48.75f+float((Y0+Y1)*.5),-.748f,0,18.f,90.f,1.f);
+        }
+    }
     auto Tracks=[&](float Y,int Count=20) {
-        for (int n=0;n<Count;++n) Place(TC_Track,25.f*n,Y);
+        for (int n=0;n<Count;++n) {
+            const double A=TileStartM+25.*n,B=A+25.;
+            auto Lane=[&](double M){return Cutting && Y==4.f?Line.Metro.opposite(M):double(Y);};
+            if(Cutting || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
+                for(int k=0;k<4;++k) {
+                    const double P=A+6.25*k;
+                    Chord(TC_WayTrack,P,P+6.25,Lane(P),Lane(P+6.25),6.25,.06);
+                }
+            } else Chord(TC_Track,A,B,Y,Y,25.,.036);
+        }
     };
     Tracks(0.f);Tracks(4.f);
     if (Tunnel) {
@@ -85,7 +136,13 @@
         Tracks(10.5f);Tracks(14.5f);
         for (int n=0;n<10;++n) {
             Place(TC_Gantry,n*50.f+37.f,10.5f);
-            Place(TC_Line,n*50.f,10.5f);
+            const double EndM=TileStartM+n*50.;
+            if((Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
+                for(int k=0;k<4;++k)for(double Y:{10.5,14.5}) {
+                    const double Begin=EndM+k*12.5;
+                    Chord(TC_WayWire,Begin,Begin+12.5,Y,Y,12.5,.028);
+                }
+            } else Place(TC_Line,n*50.f,10.5f);
         }
     }
     if (Kurihama) {
@@ -96,8 +153,17 @@
     }
     if (!bGallery) for (int n=0;n<10;++n) {
         const float X=n*50.f;
-        if (!Tunnel) Place(TC_Gantry,X+14,0);
-        Place(TC_Line,X,0);
+        if(Cutting || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
+            for(int k=0;k<4;++k) {
+                const double A=TileStartM+X+12.5*k,B=A+12.5;
+                Chord(TC_WayWire,A,B,0,0,12.5,.025);
+                Chord(TC_WayWire,A,B,Line.Metro.opposite(A),Line.Metro.opposite(B),12.5,.025);
+            }
+            if(!Tunnel)Place(TC_Gantry,X+14,0,0,0,1.f,float(Line.Metro.opposite(TileStartM+X+14)/4.),1.f);
+        } else {
+            if (!Tunnel) Place(TC_Gantry,X+14,0);
+            Place(TC_Line,X,0);
+        }
     }
     if (!bGallery) {
         Place(TC_Signal,68,-2.331f,0);
@@ -177,15 +243,17 @@
         if (Rel<0. || Rel>=500.) continue;
         const auto& Id=Path.vertexNodeIds[v];
         const bool Short=Id=="taura",Terminal=Id=="kurihama",Central=Id=="tokyo";
+        const auto StationName=Sim.nodeNames().find(Id);
+        const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIcon(StationName->second);
         const float End=float(Rel)+(Short?-10.f:Terminal?55.f:23.f);
         const int Length=Short?10:Terminal?18:16;
         // Avoid a canopy over a tunnel mouth. Station meshes are owned exactly
         // once even where the platform extends into the previous cell.
         for (int j=0;j<Length;++j) {
             const float X=End-10-j*20;
-            Place(TC_Platform,X,-4.836f);
+            Chord(TC_Platform,TileStartM+X-10,TileStartM+X+10,-4.836,-4.836,20,.19,0,true);
             if (j>=2 && j<Length-1 && j!=Length/2) {
-                Place(TC_Shelter,X,-4.836f);
+                Chord(TC_Shelter,TileStartM+X-10,TileStartM+X+10,-4.836,-4.836,20,.18,0,true);
                 if (j%3==0 && j!=Length/2-1) Place(TC_Bench,X,-4.417f);
             }
             if (Central) {
@@ -204,8 +272,12 @@
         Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
         for (int n=0;n<3;++n) {
             const float X=End-23.f-n*(Short?68.f:109.f);
-            Place(TC_Board,X,-5.95f);
-            Sign(X,Label);
+            if(StationIndex>=0 && StationIndex<28)
+                StationPlate(X,-3.814f,3.291f,StationIndex);
+            else {
+                Place(TC_Board,X,-5.95f);
+                Sign(X,Label);
+            }
         }
     }
     }

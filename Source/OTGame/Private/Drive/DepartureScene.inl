@@ -68,10 +68,11 @@
             Label(TEXT("出発駅    /    路線"),X+1,Y+136,Sea,1.16f);
             Label(TEXT("行先"),X+158,Y+136,Secondary,1.16f);
             Label(TEXT("車両"),X+310,Y+136,Secondary,1.16f);
-            for (int i=0;i<int(Board.services.size());++i) {
+            const int First=FMath::Clamp(Board.selection-5,0,FMath::Max(0,int(Board.services.size())-10));
+            for (int i=First;i<FMath::Min(int(Board.services.size()),First+10);++i) {
                 const auto& Trip=Board.services[i];
                 const bool Chosen=i==Board.selection;
-                const float Top=Y+162+i*44;
+                const float Top=Y+162+(i-First)*44;
                 if (Chosen)Box(X-10,Top,447.f,41.f,8.f,Sea);
                 else Rect(X,Top+42,423,1,FLinearColor(.365f,.53f,.66f,.155f));
                 Label(U(Trip.origin)+TEXT(" 発"),X+2,Top+10,Chosen?Midnight:Paper,1.15f);
@@ -80,12 +81,14 @@
                 Label(Trip.mixed?TEXT("113＋E217"):Families[Trip.series],X+310,Top+13,Chosen?Lead:Secondary,1.04f);
             }
             const auto& Trip=Board.current();
+            if(First>0)Center(TEXT("↑"),X+429,Y+145,Sea,1.28f);
+            if(First+10<int(Board.services.size()))Center(TEXT("↓"),X+429,Y+618,Sea,1.28f);
             Label(FString::Printf(TEXT("%d両   /   %d駅   /   約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60),
                   X,Y+613,Sea,1.16f);
         }
         if (!D.Status.IsEmpty())Label(D.Status,X,Y+(Routes?642.f:606.f),Gold,1.12f);
         Rect(0,Height-53,Width,53,FLinearColor(.0026f,.009f,.019f,.94f));
-        Label(Routes?TEXT("↑ ↓   選択       Enter   運転開始       Esc   戻る       0   逗子発・東京行"):
-                     TEXT("↑ ↓   選択       Enter   決定       O   設定       0   逗子発・東京行"),X,Height-36,Paper,1.13f);
+        Label(Routes?TEXT("↑ ↓  選択     Enter  開始     Esc  戻る     1 / 2 / 3  千葉行     0  東京行"):
+                     TEXT("↑ ↓  選択    Enter  決定    O  設定    1  久里浜 → 千葉    0  逗子 → 東京"),X,Height-36,Paper,1.13f);
         const FString Tag=Routes?FString::Printf(TEXT("%02d   /   %02d"),Board.selection+1,int(Board.services.size())):TEXT("E235系1000番台");
         Center(Tag,Width-X-63,Height-26,Sea,1.15f);

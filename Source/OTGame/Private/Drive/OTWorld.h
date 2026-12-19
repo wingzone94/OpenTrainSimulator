@@ -52,6 +52,8 @@ public:
     double LastTileSwapMs() const { return LastSwapMs; }
     double MaxTileSwapMs() const { return MaxSwapMs; }
     int32 ActiveCell() const { return CurrentCell; }
+    double PlacementMs=0.,SubmissionMs=0.,AsyncReadyMs=0.;
+    int32 AssetWaits=0,RegistrationCount=0;
     const FString& ActiveTileAssetId() const { return CurrentTileAsset; }
 
 private:
@@ -113,7 +115,10 @@ private:
         TC_WayTrack,TC_WayWire,TC_WayMast,TC_WayBrick,TC_WayStone,TC_WayShaft,
         TC_WayStop,TC_WayBank,TC_WayGrass,TC_WayRoad,TC_WayFlyover,TC_WayDeck,TC_WayGate,TC_WayMotor,
         TC_WayCrest,TC_WayWing,TC_WayVerge,TC_WayLawn,TC_WayBed,
-        TC_TokyoDeck,TC_TokyoPier,TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
+        TC_TokyoDeck,TC_TokyoPier,
+        TC_SubTube,TC_SubSlab,TC_SubHall,TC_SubTokyo,TC_SubIsland,TC_SubStair,
+        TC_SubCut,TC_SubGate,TC_SubEnd,TC_SubBracket,TC_StationName,
+        TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         kNumTileChannels
     };
 
@@ -125,6 +130,7 @@ private:
         USceneComponent* Root=nullptr;
         TArray<FTransform> Instances[kNumTileChannels];
         TArray<class UTextRenderComponent*> Signs;
+        UMaterialInstanceDynamic* StationPanel=nullptr;
         bool Visible=false;
         int32 NextChannel=kNumTileChannels;
     };
@@ -155,7 +161,9 @@ private:
     ot::rail::Alignment Line;
     bool IsTunnel=false;
     float SunDay=0.f,FillDay=0.f,SkyDay=0.f,DarkAdaptation=-1.f;
-    void SetTunnelLight(float Depth);
+    float PlatformLight=-1.f;
+    bool SkyInitialized=false;
+    void SetTunnelLight(float Depth,float Station);
 
     UStaticMesh* Meshes[kNumMeshes] = {};
     UMaterialInstanceDynamic* Materials[kNumMats] = {};
