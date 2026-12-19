@@ -1,0 +1,192 @@
+{
+  "source": "efa13756b5e386290a47189547acb1cb371219f5",
+  "packager": "b992efffe41af1515f91885e339af5ab1160c7b6",
+  "build": "UE 4.27.2 Mac Shipping Metal Forward 1280x720",
+  "mac": {
+    "TokyoEditor": {
+      "exit": 0,
+      "guard_stop": false,
+      "samples": 25,
+      "cpu_speed_min_pct": 68,
+      "thermal_max": 1,
+      "pressure_max": 1
+    },
+    "TokyoImport": {
+      "exit": 0,
+      "guard_stop": false,
+      "samples": 43,
+      "cpu_speed_min_pct": 63,
+      "thermal_max": 1,
+      "pressure_max": 1
+    },
+    "TokyoGame": {
+      "exit": 0,
+      "guard_stop": false,
+      "samples": 83,
+      "cpu_speed_min_pct": 63,
+      "thermal_max": 1,
+      "pressure_max": 1
+    },
+    "TokyoCook": {
+      "exit": 0,
+      "guard_stop": false,
+      "samples": 75,
+      "cpu_speed_min_pct": 53,
+      "thermal_max": 1,
+      "pressure_max": 1
+    },
+    "TokyoCompressedStop": {
+      "exit": 143,
+      "guard_stop": true,
+      "samples": 30,
+      "cpu_speed_min_pct": 41,
+      "thermal_max": 1,
+      "pressure_max": 1
+    },
+    "TokyoStage": {
+      "exit": 0,
+      "guard_stop": false,
+      "samples": 8,
+      "cpu_speed_min_pct": 100,
+      "thermal_max": 1,
+      "pressure_max": 1
+    },
+    "TokyoControl": {
+      "exit": 0,
+      "guard_stop": false,
+      "samples": 15,
+      "cpu_speed_min_pct": 100,
+      "thermal_max": 1,
+      "pressure_max": 1
+    }
+  },
+  "standard_logical_bytes": 554601468,
+  "files_bytes_sha256": {
+    "OpenTrainSimulator-Mac-Shipping": [
+      145039008,
+      "ba25795b3786d14138db95ab53086c725f2a1f6947d6347a756486c7c106e27d"
+    ],
+    "OpenTrainSimulator-MacNoEditor.pak": [
+      290139222,
+      "3a7f841662d2c107d7129e627f9366c084b7f9441c4451a3fe6f2bf6bb62efc8"
+    ]
+  },
+  "tests": {
+    "cpp17-on": {
+      "id": "cpp17-on",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "N08_BveImporter": 30,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M5_BveLimits": 22,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 38,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 27,
+        "Tokyo_Local": 16
+      },
+      "original": 221,
+      "extra": 453,
+      "ctest_exit": 0
+    },
+    "cpp20-on": {
+      "id": "cpp20-on",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "N08_BveImporter": 30,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M5_BveLimits": 22,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 38,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 27,
+        "Tokyo_Local": 16
+      },
+      "original": 221,
+      "extra": 453,
+      "ctest_exit": 0
+    },
+    "cpp17-off": {
+      "id": "cpp17-off",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 38,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 27,
+        "Tokyo_Local": 16
+      },
+      "original": 191,
+      "extra": 431,
+      "ctest_exit": 0
+    },
+    "cpp20-off": {
+      "id": "cpp20-off",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 38,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 27,
+        "Tokyo_Local": 16
+      },
+      "original": 191,
+      "extra": 431,
+      "ctest_exit": 0
+    }
+  },
+  "python": {
+    "Benchmark": 22,
+    "Routes": 14,
+    "Probe": 5,
+    "Packaging": 3
+  },
+  "captures_sha256": {
+    "tsurumi.png": "d9a01ad995400167e86ce3bc3448bc36870caacdabd9bcd480b0ce6745c29b5b",
+    "selection.png": "636fab03c0bb79aa889e8e82a199e40108fb735e9742cfc2e3f001ddd4a9d4ac",
+    "e233.png": "dbc214e240768d3fdb25ea461a08eafc589cabb9698992718f8816beecd41636",
+    "nishioi.png": "96622581a3083ced7993a132a9d65f9f219a42d53fe3f2e7d4e6aa7a681dcb62",
+    "shinkawasaki.png": "6e8897cac70236fc169c0ee4aae67e7f4f55467214a395cb0ad5145c9f504dc6",
+    "keikyu.png": "14db4386fee82b102ed7caac71b21bd2461030d27b7843b6795f52929169282a",
+    "tokyo.png": "fd825b505c50bc07a82719574ae9e5c15bc3f953d8749d8d9c282a45183355cf",
+    "zushi.png": "ed62bffa9cc18a4176443da4008ca1f5fe3557280cb146dbd04b81042a1ca9d9",
+    "n700a.png": "5560d094e075f78d322b990693e6ecfce3f2ed97de5bd85f9a02fa01e847d2c5",
+    "n700s.png": "fdf1e63b23e5a2035b6534cb666d457f0403ee6167a25534991002d545373dee",
+    "parallel.png": "932b034091ffb337b1366ebcbf17446b5bba54bd8a42687846b6e643829bd5a3"
+  },
+  "performance": "NOT TESTED. TokyoControl contains accelerated fixed-step simulation and screenshots. Never include it in native frame-time results."
+}
