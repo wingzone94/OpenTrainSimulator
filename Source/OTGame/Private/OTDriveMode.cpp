@@ -1,5 +1,6 @@
 #include "OTDriveMode.h"
 #include "Drive/FrameTrace.h"
+#include "Drive/MasterController.h"
 #include "Drive/OTWorld.h"
 #include "Drive/HudLayout.h"
 #include "Drive/RouteGuide.h"
@@ -190,6 +191,12 @@ struct FOTDrive {
     std::unique_ptr<ot::game::RunSession> Run;
     FOTWorld World;
     uint64 Generation = 0;
+    ot::game::MasterController Handle;
+    bool HornMuted=false;
+    void ReleaseControls() {
+        Handle.notch=0;
+        World.Audio.SetHorn(false);
+    }
     int Index = 0, View = 0, Gallery = -1;
     float Angle = -.75f, Radius = 1730;
     FString Status;
@@ -254,8 +261,8 @@ struct FOTDrive {
     int32 FrameIndex=0;
     double ResourceTime=0;
     static FIntPoint Pixels(int Index) {
-        const FIntPoint Dims[]={{1280,720},{1600,900},{1920,1080},{2560,1440}};
-        return Dims[FMath::Clamp(Index,0,3)];
+        const FIntPoint Dims[]={{1280,720},{1600,900},{1920,1080},{2560,1440},{3840,2160}};
+        return Dims[FMath::Clamp(Index,0,4)];
     }
     static FString ResolutionName(int Index) {
         const auto R=Pixels(Index);
@@ -297,7 +304,8 @@ struct FOTDrive {
     bool GraphicsSaveRestoreOk = false;
     int32 LastDrawCalls = 0;
     int32 LastPrimitives = 0;
-    uint64 PeakPhysicalBytes = 0;
+    uint64 PeakPhysicalBytes = 0, CurrentPhysicalBytes = 0;
+    double MemorySampleSec=0.;
 
     FString GraphicsPath() const {
         return FPaths::Combine(TestMode.IsEmpty() ? FPaths::ProjectSavedDir() : TestOutDir, TEXT("OTGraphicsSettings.txt"));
@@ -308,7 +316,7 @@ struct FOTDrive {
             TEXT("preset=%d\nview_tiles=%d\nshadows=%d\naa=%d\ntexture=%d\nscreen_pct=%d\nrain=%d\nfoliage=%d\nvsync=%d\nmax_fps=%d\nresolution=%d\nreflection=%d\nhud=%d\n"),
             int(Graphics.Preset), Graphics.ViewDistanceTiles, Graphics.Shadows ? 1 : 0,
             Graphics.AntiAliasing, Graphics.TextureQuality, Graphics.ScreenPercentage,
-            Graphics.RainDrops ? 1 : 0, Graphics.Foliage ? 1 : 0, Graphics.VSync ? 1 : 0, Graphics.MaxFps, Graphics.Resolution, Graphics.Reflections, int(HudPref.active));
+            Graphics.RainDrops ? 1 : 0, Graphics.Foliage, Graphics.VSync ? 1 : 0, Graphics.MaxFps, Graphics.Resolution, Graphics.Reflections, int(HudPref.active));
         return FFileHelper::SaveStringToFile(Body, *GraphicsPath());
     }
 
@@ -328,10 +336,10 @@ struct FOTDrive {
             else if (K == TEXT("texture")) Graphics.TextureQuality = FMath::Clamp(Val, 0, 3);
             else if (K == TEXT("screen_pct")) Graphics.ScreenPercentage = FMath::Clamp(Val, 50, 100);
             else if (K == TEXT("rain")) Graphics.RainDrops = (Val != 0);
-            else if (K == TEXT("foliage")) Graphics.Foliage = (Val != 0);
+            else if (K == TEXT("foliage")) Graphics.Foliage = FMath::Clamp(Val,0,2);
             else if (K == TEXT("vsync")) Graphics.VSync = (Val != 0);
             else if (K == TEXT("hud")) HudPref.load(Val);
-            else if (K == TEXT("resolution")) Graphics.Resolution=FMath::Clamp(Val,0,3);
+            else if (K == TEXT("resolution")) Graphics.Resolution=FMath::Clamp(Val,0,4);
             else if (K == TEXT("reflection")) Graphics.Reflections=FMath::Clamp(Val,0,2);
             else if (K == TEXT("max_fps")) Graphics.MaxFps = FMath::Clamp(Val, 0, 240);
         }
@@ -393,6 +401,7 @@ struct FOTDrive {
             ot::game::RunSession::start(Pack, sha256Hex(Json), Pack->services[Slot].id,
             TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
         if (!Candidate) return false;
+        ReleaseControls();
         Run.swap(Candidate);
         Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
         ++Generation;
@@ -461,6 +470,7 @@ struct FOTDrive {
         auto Candidate = ot::game::RunSession::start(Pack, Result.parserVersion + "-" + Result.sourceHash,
             "local_service", TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
         if (!Candidate) return;
+        ReleaseControls();
         Run.swap(Candidate);
         Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
         ++Generation;
@@ -504,6 +514,7 @@ struct FOTDrive {
         }
         auto Candidate = ot::game::RunSession::open(Run->pack(), Run->hash(), Id, Bytes(File), Play);
         if (!Candidate) return false;
+        ReleaseControls();
         Run.swap(Candidate);
         Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
         ++Generation;
@@ -537,6 +548,14 @@ struct FOTDrive {
             EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"renderFrames\",\"written\":%s,\"rows\":%d,\"omitted\":%d,\"scale\":%d,\"viewCells\":%d}"),
                 Ok?TEXT("true"):TEXT("false"),Size,Frames.Omitted,Graphics.ScreenPercentage,Graphics.ViewDistanceTiles));
         }
+        auto Setting=[](const TCHAR* Name) {
+            auto* Var=IConsoleManager::Get().FindConsoleVariable(Name);
+            return Var?Var->GetInt():-1;
+        };
+        EventLogJson.Add(FString::Printf(
+            TEXT("{\"event\":\"presentationSettings\",\"ceiling\":%d,\"vsync\":%d,\"scale\":%d,\"view\":%d,\"time\":%d,\"weather\":%d,\"foliage\":%d}"),
+            Setting(TEXT("t.MaxFPS")),Setting(TEXT("r.VSync")),Setting(TEXT("r.ScreenPercentage")),
+            View,int(TimeOfDay),int(Weather),Graphics.Foliage));
         FString ServicesArr = FString::Join(ServiceLogJson, TEXT(","));
         FString EventsArr = FString::Join(EventLogJson, TEXT(","));
         FString BveArr = FString::Join(BveLogJson, TEXT(","));
@@ -754,9 +773,23 @@ void AOTDriveMode::BeginPlay() {
                 Drive->Graphics.MaxFps=FMath::Clamp(Limit,0,120);
                 Drive->World.ApplyQuality(Drive->Graphics);
             }
-        } else if (Drive->TestMode == TEXT("bench6") || Drive->TestMode==TEXT("benchshort")) {
-            Drive->Switch(1); // svc_narita_airport_e217
-            Drive->ShowTelemetry = true;
+        } else if (Drive->TestMode==TEXT("bench12") || Drive->TestMode == TEXT("bench6") || Drive->TestMode==TEXT("benchshort")) {
+            int32 Route=1,View=0,Time=1,Weather=0,Ceiling=0;
+            FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),Route);
+            FParse::Value(FCommandLine::Get(),TEXT("OTView="),View);
+            FParse::Value(FCommandLine::Get(),TEXT("OTTime="),Time);
+            FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),Weather);
+            FParse::Value(FCommandLine::Get(),TEXT("OTCeiling="),Ceiling);
+            if (!Drive->Switch(FMath::Clamp(Route,1,7))) {
+                Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));return;
+            }
+            Drive->View=FMath::Clamp(View,0,2);
+            Drive->TimeOfDay=static_cast<EOTTimeOfDay>(FMath::Clamp(Time,0,3));
+            Drive->Weather=static_cast<EOTWeather>(FMath::Clamp(Weather,0,2));
+            Drive->Graphics.MaxFps=FMath::Clamp(Ceiling,0,120);
+            Drive->World.ApplyQuality(Drive->Graphics);
+            Drive->World.ApplyEnvironment(Drive->TimeOfDay,Drive->Weather);
+            Drive->ShowTelemetry=!FParse::Param(FCommandLine::Get(),TEXT("OTCompact"));
         } else {
             Drive->Switch(0); // g1_local_113_mix
             Drive->TestCaptureArmed = ot::present::StartCapture();
@@ -791,7 +824,12 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     D.LastGpuMs = GDynamicRHI ? FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) : 0.0;
     D.LastDrawCalls = GNumDrawCallsRHI[0];
     D.LastPrimitives = GNumPrimitivesDrawnRHI[0];
-    D.PeakPhysicalBytes = FMath::Max<uint64>(D.PeakPhysicalBytes, FPlatformMemory::GetStats().UsedPhysical);
+    // macOS memory probes involve OS calls. Share a 4 Hz sample with trace/HUD.
+    if (Now-D.MemorySampleSec>=.25 || !D.CurrentPhysicalBytes) {
+        D.MemorySampleSec=Now;
+        D.CurrentPhysicalBytes=FPlatformMemory::GetStats().UsedPhysical;
+        D.PeakPhysicalBytes=FMath::Max(D.PeakPhysicalBytes,D.CurrentPhysicalBytes);
+    }
 
     if (!D.TestMode.IsEmpty()) {
         if (D.TestFinished || !D.Run) return;
@@ -801,6 +839,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+#include "Drive/CheckControls.inl"
 #include "Drive/CheckFront.inl"
 #include "Drive/CheckDescent.inl"
 #include "Drive/PhotoDrive.inl"
@@ -1007,7 +1046,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             return;
         }
 
-        if (D.TestMode == TEXT("bench6") || D.TestMode==TEXT("benchshort")) {
+        if (D.TestMode==TEXT("bench12") || D.TestMode == TEXT("bench6") || D.TestMode==TEXT("benchshort")) {
             const bool bCaptureShots = FParse::Param(FCommandLine::Get(), TEXT("OTBenchShots"));
             const double ElapsedSinceStart = Now - D.TestStartSec;
             if (!D.WarmupDone) {
@@ -1063,11 +1102,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
             D.Frames.Add({ElapsedSinceStart,Snap.pathM,float(D.FrameMs),float(D.LastGtMs),float(D.LastRtMs),
-                          float(D.LastGpuMs),float(FPlatformMemory::GetStats().UsedPhysical/1048576.),float(D.World.LastTileSwapMs()),
+                          float(D.LastGpuMs),float(D.CurrentPhysicalBytes/1048576.),float(D.World.LastTileSwapMs()),
                           D.LastDrawCalls,D.LastPrimitives,D.World.ActiveCell(),D.World.TileSwapCount(),D.World.Traffic.Current.family});
             if (D.TestMode==TEXT("benchshort") && ElapsedSinceStart>=D.WarmupSec+D.MeasureSec) {
                 D.FinishTestAndExit(TEXT("benchshort_report.json"));
                 return;
+            }
+            if (D.TestMode==TEXT("bench12") &&
+                (D.Run->state().service().calls.at(Snap.callIndex).nodeId=="zushi" || Snap.phase==ot::sim::RunPhase::Failed)) {
+                D.FinishTestAndExit(TEXT("bench12_report.json"));return;
             }
             // The all-stops revision changes call indices. Stop at the same Chiba vertex.
             if (D.Run->state().service().calls.at(Snap.callIndex).nodeId=="chiba" || Snap.phase == ot::sim::RunPhase::Failed) {
@@ -1081,8 +1124,10 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Client = GetWorld()->GetGameViewport();
     if (!PC || !Client || !Client->Viewport) return;
-    if (!Client->Viewport->HasFocus() && D.TestMode!=TEXT("front")) {
+    const bool Scripted=D.TestMode==TEXT("front") || D.TestMode==TEXT("controls");
+    if (!Client->Viewport->HasFocus() && !Scripted) {
         if (D.HasFocus) PC->FlushPressedKeys();
+        D.ReleaseControls();
         D.HasFocus = false;
         D.World.Cab.resetLook();
         D.LastThrottle = 0.f;
@@ -1090,10 +1135,18 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         return;
     }
     D.HasFocus = true;
-    auto Press = [PC,&D](FKey K) { return D.TestMode==TEXT("front")?D.ScriptKey==K:PC->WasInputKeyJustPressed(K); };
+    auto Press = [PC,&D,Scripted](FKey K) { return Scripted?D.ScriptKey==K:PC->WasInputKeyJustPressed(K); };
     auto Held = [PC,&D](FKey K) { return D.TestMode.IsEmpty() && PC->IsInputKeyDown(K); };
     // Silent on every launch. This local switch never adjusts system output.
-    if (Press(EKeys::U)) D.World.Quiet=!D.World.Quiet;
+    if (Press(EKeys::U)) {
+        D.World.Quiet=!D.World.Quiet;
+        D.HornMuted=D.World.Quiet;
+    }
+    if (D.Home.active() || D.PauseOpen || D.SettingsOpen || D.Gallery>=0 ||
+        Press(EKeys::P) || Press(EKeys::O) || Press(EKeys::F1) || Press(EKeys::G) ||
+        Press(EKeys::Gamepad_Special_Right) || Press(EKeys::Gamepad_Special_Left) ||
+        Press(EKeys::B) || Press(EKeys::F9) || Press(EKeys::F6) || Press(EKeys::Escape)) D.ReleaseControls();
+    if (!Held(EKeys::SpaceBar) || D.HornMuted) D.World.Audio.SetHorn(false);
 #include "Drive/DriveMenu.inl"
     if (Press(EKeys::B)) {
         D.Import();
@@ -1145,6 +1198,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         }
         if (Press(EKeys::R)) D.Run->retry();
         if (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left)) {
+            D.Handle.notch=0;
             D.Run->setAutomatic(!D.Run->automatic());
             D.Status=D.Run->replaying()?TEXT("リプレイ中"):TEXT("");
         }
@@ -1155,19 +1209,39 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         }
         Command Input;
         Input.pauseToggle = Press(EKeys::P);
-        Input.joinInput = Press(EKeys::SpaceBar) || Press(EKeys::Gamepad_FaceButton_Bottom);
-        Input.retryJoin = Press(EKeys::R) && S.phase == RunPhase::Joining;
-        Input.brake = (Held(EKeys::S) || Held(EKeys::Down)) ? 1.0 : 0.0;
-        auto Trigger = [PC](FKey Key) {
+        auto Trigger = [PC,Scripted](FKey Key) {
+            if (Scripted) return 0.f;
             return FMath::Clamp((PC->GetInputAnalogKeyState(Key) - .08f)/.92f, 0.f, 1.f);
         };
-        if (Input.brake == 0.0) Input.brake = Trigger(EKeys::Gamepad_LeftTriggerAxis);
-        Input.throttle = Input.brake > 0.0 ? 0.0 :
-            ((Held(EKeys::W) || Held(EKeys::Up)) ? 1.0 : Trigger(EKeys::Gamepad_RightTriggerAxis));
-        D.Run->advance(Elapsed, Input);
+        const bool Live=!D.Run->replaying() && !S.detachBlackout && S.phase!=RunPhase::Paused &&
+                        S.phase!=RunPhase::Failed && S.phase!=RunPhase::Completed;
+        if (Live) {
+            const bool Joining=S.phase==RunPhase::Joining && S.joinPrompt.has_value();
+            const auto Action=D.Handle.input(Press(EKeys::Up),Press(EKeys::Down),
+                Joining,
+                Held(EKeys::W)?1.:Trigger(EKeys::Gamepad_RightTriggerAxis),
+                Held(EKeys::S)?1.:Trigger(EKeys::Gamepad_LeftTriggerAxis));
+            Input.joinInput=Action.join;
+            Input.retryJoin=Action.retry;
+            Input.throttle=Action.power;
+            Input.brake=Action.brake;
+            if (!Joining && Press(EKeys::Up) && Press(EKeys::Down)) D.Run->setAutomatic(false);
+            // The horn is a deliberate local sound, independent of traction
+            // ambience at startup. Explicit mute, focus and menus take priority.
+            D.World.Audio.SetHorn(!D.HornMuted && (Held(EKeys::SpaceBar) || Press(EKeys::SpaceBar)));
+        } else D.ReleaseControls();
+        const bool Check=D.TestMode==TEXT("controls");
+        D.Run->advance(Check?1./60.:Elapsed, Input);
+        if (Check && (D.ScriptKey!=EKeys::Invalid || D.TestTicks<=12)) {
+            D.EventLogJson.Add(FString::Printf(
+                TEXT("{\"event\":\"control\",\"frame\":%d,\"step\":%d,\"key\":\"%s\",\"join\":%d,\"retry\":%d,\"horn\":%d}"),
+                D.TestTicks,D.Handle.notch,*D.ScriptKey.ToString(),int(Input.joinInput),int(Input.retryJoin),int(D.World.Audio.HornRequested())));
+        }
         D.LastThrottle=static_cast<float>(D.Run->controls().throttle);
         D.LastBrake=static_cast<float>(D.Run->controls().brake);
-        if (D.Run->state().currentSnapshot().phase==RunPhase::Paused) {
+        const auto Phase=D.Run->state().currentSnapshot().phase;
+        if (Phase==RunPhase::Paused || Phase==RunPhase::Failed || Phase==RunPhase::Completed) D.ReleaseControls();
+        if (Phase==RunPhase::Paused) {
             // A timing fault freezes the existing run until the player resumes it.
             D.PauseOpen=true;
             D.PauseRow=0;

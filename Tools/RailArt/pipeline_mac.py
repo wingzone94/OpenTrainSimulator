@@ -15,6 +15,7 @@ def main():
     p.add_argument('--boards',action='store_true')
     p.add_argument('--surfaces',action='store_true')
     p.add_argument('--sounds',action='store_true')
+    p.add_argument('--coat',action='store_true')
     p.add_argument('--filter')
     p.add_argument('--letters',type=Path)
     p.add_argument('--font',type=Path)
@@ -50,6 +51,7 @@ def main():
         if args.leaf:cmd+=['-OTLeaf']
         if args.numbers:cmd+=['-OTNumbers']
         if args.boards:cmd+=['-OTBoards']
+        if args.coat:cmd+=['-OTCoat']
         if args.surfaces:cmd+=['-OTSurfaces']
         if args.filter:cmd+=['-OTFilter='+args.filter]
     directory.mkdir(parents=True,exist_ok=False)

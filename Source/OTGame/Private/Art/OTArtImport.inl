@@ -394,6 +394,17 @@ int32 ImportArt(const FString& Params) {
             !CreatePbrMasterMaterial(BC, Normal, Mask, true, false, Reflected) ||
             !BuildSurface(TEXT("M_OT_Panorama"), Clear) || !BuildSurface(TEXT("M_OT_Glass"), nullptr)) return 1;
     }
+    if (FParse::Param(*Params,TEXT("OTCoat"))) {
+        auto Existing=[](const TCHAR* Id) {
+            return LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/OT/Textures/T_OT_Fleet_%s.T_OT_Fleet_%s"),Id,Id));
+        };
+        auto* BC=Existing(TEXT("BC"));
+        auto* Normal=Existing(TEXT("N"));
+        auto* Mask=Existing(TEXT("ORM"));
+        auto* Reflection=Existing(TEXT("Refl"));
+        if (!BC || !Normal || !Mask || !Reflection ||
+            !CreatePbrMasterMaterial(BC,Normal,Mask,true,false,Reflection)) return 1;
+    }
     auto* Body = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_Enamel.M_OT_Enamel"));
     auto* Glass = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_Glass.M_OT_Glass"));
     auto* Sky = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/OT/Materials/M_OT_Panorama.M_OT_Panorama"));
@@ -401,14 +412,17 @@ int32 ImportArt(const FString& Params) {
     if (!Body || !Glass || !Sky || !Coachwork) return 1;
     auto Folder = Root / TEXT("Export");
     FString Filter;
-    FParse::Value(*Params, TEXT("OTFilter="), Filter);
+    FParse::Value(*Params, TEXT("OTFilter="), Filter, false);
+    TArray<FString> Prefixes;
+    Filter.ParseIntoArray(Prefixes,TEXT(","),true);
     TArray<FString> MeshFiles;
     IFileManager::Get().FindFiles(MeshFiles, *(Folder / TEXT("*_L0.fbx")), true, false);
     MeshFiles.Sort();
+    TSet<FString> Matched;
     int32 Count = 0;
     for (const auto& File : MeshFiles) {
         const FString Name = File.LeftChop(7);
-        if (Filter.Len() && !Name.StartsWith(Filter)) continue;
+        if (Prefixes.Num() && !Prefixes.ContainsByPredicate([&](const FString& P){return Name.StartsWith(P);})) continue;
         auto* Parent=Name==TEXT("Sky")?Sky:Body;
         if (Name.StartsWith(TEXT("R113_")) || Name.StartsWith(TEXT("RE217_")) || Name.StartsWith(TEXT("RE235_")))
             Parent=Coachwork;
@@ -423,8 +437,10 @@ int32 ImportArt(const FString& Params) {
             Parent=Headboard;
         }
         if (!ImportMesh(Folder,Name,Parent,Glass))return 1;
+        for (const auto& Prefix:Prefixes) if (Name.StartsWith(Prefix)) Matched.Add(Prefix);
         ++Count;
     }
+    if (Matched.Num()!=Prefixes.Num()) return 1;
     UE_LOG(LogTemp, Display, TEXT("OTArt imported %d meshes"), Count);
     return Count > 0 ? 0 : 1;
 }

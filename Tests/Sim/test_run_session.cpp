@@ -1,4 +1,5 @@
 #include "RunSession.h"
+#include "MasterController.h"
 #include "TestDriver.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
@@ -71,9 +72,25 @@ int main() {
             roundtrip("paused in join");
             live->advance(0,pause);
             roundtrip("join");
+            MasterController handle;
+            auto tryJoin=[&](bool up,bool down) {
+                const auto out=handle.input(up,down,true,0.,0.);
+                Command c;
+                c.joinInput=out.join; c.retryJoin=out.retry;
+                live->advance(kFixedDt,c);
+            };
+            tryJoin(true,false);
+            check(s.joinPrompt && s.joinPrompt->lastAttemptFailed && s.carCount==11,"early up rejected");
+            tryJoin(false,true);
+            check(s.joinPrompt && !s.joinPrompt->lastAttemptFailed && s.tick==s.joinPrompt->startTick,"down resets window");
+            roundtrip("retry restores gauge");
         }
         auto cmd=computeAutopilotCommand(live->state());
         if(cmd.joinInput) {
+            auto& j=*s.joinPrompt;
+            auto gauge=CouplingGauge::at(s.tick-j.startTick,j.targetTick,j.halfWindowTicks);
+            check(gauge.ready && gauge.metres==0,"coupler contact matches command tick");
+            cmd.joinInput=MasterController{}.input(true,false,true,0.,0.).join;
             live->advance(.002,cmd);
             roundtrip("pending edge at zero steps");
             live->advance(kFixedDt-.002,{});

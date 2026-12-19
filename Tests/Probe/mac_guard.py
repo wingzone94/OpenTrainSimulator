@@ -44,7 +44,8 @@ def _gpu_usage(stats):
     return raw, current, 'unavailable', None
 
 
-def _sample(pid, thermal, log, low_limit_streak):
+def _sample(pid, thermal, log, low_limit_streak, drive=False):
+    started = time.monotonic()
     level = thermal()
     power = _read('pmset', '-g', 'therm')
     limit = int(re.search(r'CPU_Speed_Limit\s*=\s*(\d+)', power)[1])
@@ -87,26 +88,31 @@ def _sample(pid, thermal, log, low_limit_streak):
         tmp = f.with_suffix('.tmp')
         tmp.write_text(f'CPU {cpu/cap:.1f}%    GPU {percent}    RSS {rss/1024:.0f} MiB')
         tmp.replace(f)
+    if drive and (limit < 100 or time.monotonic() - started >= 2):
+        raise RuntimeError('Drive halted: CPU limit or delayed OS response: ' + str(row))
     if len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12 or limit < 35 or low_limit_streak >= 10:
         raise RuntimeError('Host load threshold reached: ' + str(row))
     return low_limit_streak
 
 
-def guarded(cmd, env, directory, timeout):
+def guarded(cmd, env, directory, timeout, *, drive=False):
     root = Path(directory)
     thermal = _thermal_reader()
     low_limit_streak = 0
     with (root / 'health.jsonl').open('x') as log, (root / 'console.log').open('x') as console:
-        low_limit_streak = _sample(-1, thermal, log, low_limit_streak)
+        low_limit_streak = _sample(-1, thermal, log, low_limit_streak, drive)
         end = time.monotonic() + timeout
         process = subprocess.Popen(cmd, env=env, start_new_session=True,
                                    stdout=console, stderr=subprocess.STDOUT)
+        last_poll = time.monotonic()
         try:
             while process.poll() is None:
                 if time.monotonic() >= end:
                     raise TimeoutError('Wall time limit reached')
-                started = time.monotonic()
-                low_limit_streak = _sample(process.pid, thermal, log, low_limit_streak)
+                if drive and time.monotonic() - last_poll >= 3:
+                    raise RuntimeError('Drive halted: guard polling delayed')
+                started = last_poll = time.monotonic()
+                low_limit_streak = _sample(process.pid, thermal, log, low_limit_streak, drive)
                 # Include the duration of the sample itself in the 1 s period.
                 remaining = min(started + 1, end) - time.monotonic()
                 if remaining > 0:

@@ -277,6 +277,40 @@ def cooler(m,x,z,length,width,ht,modern):
             for i in range(5):
                 t=pi*2*i/5
                 m.rod((a,0,z+ht+.019),(a+.495*dia*cos(t),.495*dia*sin(t),z+ht+.019),.008,'frame',4)
+def leading_equipment(m,d):
+    # Interpretive detailing of the three driving cars. Share the body atlas.
+    if m.lod:return
+    z=d['roof']
+    m.part='antenna conduit and isolators'
+    for side in ([-1,1] if d['weld'] else [0]):
+        y=side*.585
+        x=d['tip']-1.135
+        m.tube([(x-.11,y,z+.071),(x-.30,y,z+.071),(x-.42,y,z+.023),(x-.47,y,z-.07)],.018,'rubber',7)
+        for a in [-1,1]:
+            for b in [-1,1]:
+                pos=(x+a*.103,y+b*.081)
+                m.rod((*pos,z+.145),(*pos,z+.167),.014,'bronze' if d['old'] else 'alloy',6)
+    mid=(d['ax']+d['tip'])/2-.34
+    length=4.95 if d['weld'] else 4.57
+    width=1.86 if d['old'] else 1.823
+    for side in [-1,1]:
+        m.part='roof intake louvres'
+        for i in range(4 if d['old'] else 6):
+            level=z+.086+i*(.04 if d['old'] else .025)
+            m.prism('x',mid-.40*length,mid+.40*length,[(side*(width/2+u),level+v)
+                    for u,v in [(0,.012),(.024,0),(.024,.006),(0,.018)]],'alloy',.8)
+        m.part='underframe conduit clamps'
+        for x,h in [(-3.91,.893),(-.48,.928),(1.821,.827),(3.189,.836)]:
+            y=side*(1.21 if x>0 else 1.245)
+            m.rod((x-.023,y,h),(x+.023,y,h),.037,'alloy',8)
+            m.rod((x,y,h),(x,y,d['floor']-.192),.015,'frame',6)
+        m.part='equipment box cooling fins'
+        x=-2.734 if d['old'] else 4.165 if d['weld'] else 2.26
+        y=side*(1.09 if x==2.26 else 1.16)
+        for k in range(8 if d['old'] else 12):
+            a=x+.20+k*.024
+            m.rod((a,y,d['floor']-.634),(a,y,d['floor']-.346),.009,'rail',4)
+
 def roof(m,d):
     m.part='roof'
     old=d['old'];h=d['half'];f=d['floor'];a=d['ax'];b=d['tip'];z=d['roof'];x=(a+b)/2
@@ -514,7 +548,9 @@ def generate(series):
             roof(m,d)
             sides(m,d)
             interior(m,d)
-            if d['cab']:nose(m,d)
+            if d['cab']:
+                leading_equipment(m,d)
+                nose(m,d)
             sections.shape(m,d)
             if not lod and not d['green']:
                 # One extra instanced draw per coach type; no display text in

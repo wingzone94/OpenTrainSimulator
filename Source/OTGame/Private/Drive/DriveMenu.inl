@@ -26,7 +26,7 @@
                     switch (D.SettingsRow) {
                     case 0: D.HudPref.toggle();break;
                     case 1: G=FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(G.Preset)+Delta+4)%4));break;
-                    case 2: G.Resolution=(G.Resolution+4+Delta)%4;break;
+                    case 2: G.Resolution=(G.Resolution+5+Delta)%5;break;
                     case 3: G.ScreenPercentage=FMath::Clamp(G.ScreenPercentage+Delta*10,50,100);break;
                     case 4: G.ViewDistanceTiles=FMath::Clamp(G.ViewDistanceTiles+Delta,2,4);break;
                     case 5: G.Shadows=!G.Shadows;break;
@@ -34,7 +34,7 @@
                     case 7: G.AntiAliasing=(G.AntiAliasing+3+Delta)%3;break;
                     case 8: G.TextureQuality=FMath::Clamp(G.TextureQuality+Delta,0,3);break;
                     case 9: G.RainDrops=!G.RainDrops;break;
-                    case 10: G.Foliage=!G.Foliage;break;
+                    case 10: G.Foliage=(G.Foliage+3+Delta)%3;break;
                     case 11: G.VSync=!G.VSync;break;
                     case 12: G.MaxFps=((G.MaxFps/30+Delta+3)%3)*30;break;
                     }

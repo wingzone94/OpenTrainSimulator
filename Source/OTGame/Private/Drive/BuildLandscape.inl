@@ -51,6 +51,7 @@
         const auto P=Frame.lateral(Side*5.87)-TileOrigin;
         Text->SetRelativeLocationAndRotation(FVector(P.x*100.,P.y*100.,352.f+float(Line.height(TileStartM+X)*100.)),
                                             FRotator(0,float(Frame.axis.degrees())-90.f*Side,0));
+        Text->SetVisibility(Slot.Visible);
         Text->SetHiddenInGame(false);
     };
     if (Line.coastal(TileStartM)) {
@@ -133,12 +134,12 @@
                               Turn,1.034f,.91f,Urban?.613f:1.079f);
                     }
                     if (Rng.FRand()<.88f) Place(TC_LeafBush,X-5,Lateral(8.265f),-.249f,Turn,1.09f,.549f,Rng.FRandRange(.497f,1.319f));
-                    if (j%2==0 || Dense) {
+                    if (j%2==0 || ActiveQuality.Foliage==2) {
                         const float H=Rng.FRandRange(.74f,1.63f);
                         Place(Rng.FRand()<.5f?TC_LeafOak:TC_LeafElm,X+Rng.FRandRange(-7.f,6.f),
                             Lateral(Rng.FRandRange(9.7f,13.77f)),-.261f,Rng.FRandRange(0,359),H,H,H);
                     }
-                    if (Dense && !Urban) Place(TC_LeafOak,X+9,Lateral(37.5f),-.25f,15.f,1.4f,1.2f,1.48f);
+                    if (ActiveQuality.Foliage==2 && !Urban) Place(TC_LeafOak,X+9,Lateral(37.5f),-.25f,15.f,1.4f,1.2f,1.48f);
                 }
                 if (Kurihama && Side>0 && j<6) continue;
                 if (Urban || (!Rural && j%6==3)) {
@@ -204,12 +205,3 @@
     }
     for (int i=SignsUsed;i<Slot.Signs.Num();++i) Slot.Signs[i]->SetHiddenInGame(true);
     if (bGallery && ShowRuler && Cell==0) Place(TC_Calib1m,14.812f,6.5f,.091f);
-    for (int i=0;i<kNumTileChannels;++i) {
-        auto* Batch=Slot.Channels[i];
-        const auto& Instances=Slot.Instances[i];
-        if (Batch->GetInstanceCount()) Batch->ClearInstances();
-        if (Instances.Num()) Batch->AddInstances(Instances,false);
-        if (auto* Tree=Cast<UHierarchicalInstancedStaticMeshComponent>(Batch)) {
-            if (Instances.Num()) Tree->BuildTreeIfOutdated(true,false);
-        }
-    }

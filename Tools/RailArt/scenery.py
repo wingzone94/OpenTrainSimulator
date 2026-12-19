@@ -313,6 +313,18 @@ def city(m,kind=0):
             elif j%2==0:m.box(x,s*7.855,h/2,.135,1.581,h,'render')
         for j in range(9):
             m.box(s*9.158,-6.875+j*1.717,h/2,.139,.072,h,'alloy')
+    m.part='occupied bays'
+    for s in [-1,1]:
+        for i in range(n):
+            z=2.051+i*3.2
+            for j in range(6):
+                x=-7.237+j*2.891
+                pattern=(i*13+j*7+s*3)%11
+                if not kind and pattern<4:
+                    m.box(x,s*7.59,z-1.081,.819,.50,.605,'render')
+                    skin(m,'y',s,(x,s*7.848,z-1.081),.474,.474,'grille',.231,n=3)
+                if pattern in (2,6,8):
+                    skin(m,'y',s,(x,s*7.244,z+.41),2.248,1.23,'lamp' if pattern==2 else 'sage')
     m.part='plant'
     for k in range(6):
         x=k*2.537-6.041
@@ -486,7 +498,23 @@ def canopy(m):
                 for e in [-1,1]:
                     m.box(-8+j*4+e*.882,s*1.909,4.989,.032,.043,.332,'frame')
                 m.rod((-8+j*4,.054*s,4.874),(-8+j*4,3.188*s,5.343),.052,'metal',4)
+    if not m.lod:
+        m.part='canopy service conduit'
+        for side in (-1,1):
+            m.rod((-10,side*.64,4.86),(10,side*.64,4.86),.029,'frame',6)
+            for j in range(5):
+                x=-8+j*4
+                m.tube([(x,side*.64,4.86),(x,side*1.91,5.04),(x,side*1.91,4.79)],.016,'trim',5)
     column=Mesh('Prefab_Pillar',m.lod)
+    if not m.lod:
+        column.part='drain and stainless collars'
+        column.tube([(.28,0,1.36),(.28,0,1.69),(.18,0,1.89),(.18,0,4.87)],.054,'roof',8)
+        for z in [2.16,3.04,4.22]:
+            column.rod((.18,0,z-.024),(.18,0,z+.024),.066,'trim',8)
+        for s in (-1,1):
+            column.box(0,s*.197,1.84,.393,.013,.194,'yellow')
+            for j in range(3):
+                column.rod((-.179+j*.128,s*.205,1.75),(-.078+j*.128,s*.205,1.93),.023,'ink',4)
     column.box(0,0,3.075,.215,.259,3.547,'trim')
     if m.lod<2:
         column.box(0,0,1.68,.396,.385,.636,'concrete')

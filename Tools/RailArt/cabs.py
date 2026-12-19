@@ -35,6 +35,11 @@ def monitor(m,y,z,w,h,gauge=False,aux=False):
     for i in range(9):
         m.panel('x',(-1.011,y+w*(i-4)*.102,z-h*.5-.014),w*.073,.011,.002,.006,'frame',steps=1)
         skin(m,'x',-1,(-1.015,y+w*(i-4)*.102,z-h*.5-.014),.008,.002,'white')
+    for sign in [-1,1]:
+        for side in [-1,1]:
+            q=y+sign*(w/2+.014)
+            r=z+side*(h/2-.009)
+            m.rod((-1.008,q,r),(-1.013,q,r),.0045,'alloy',6)
     if gauge:
         skin(m,'x',-1,(-1.016,y-.065,z),.187,.187,'speed',.093,n=10)
         for k in range(3):
@@ -90,6 +95,14 @@ def cab(m,series):
         y=.39+.067*j
         m.panel('x',(-.897,y,2.057),.058,.103,.006,.011,'frame',steps=2)
         for k in range(3):skin(m,'x',-1,(-.905,y,2.092-.036*k),.039,.012,'amber' if j==0 and k==2 else 'glass')
+    m.part='instrument hood'
+    depth=.067 if old else .092 if lcd else .081
+    m.prism('y',-1.335,.258,[(-1.03,2.255),(-1.03-depth,2.241),
+                             (-1.03-depth,2.254),(-1.03,2.271),(-.99,2.271),(-.99,2.255)],desk)
+    m.rod((-1.03-depth,-1.335,2.248),(-1.03-depth,.258,2.248),.009,'rubber',8)
+    for y in [-1.274,-.891,-.482,.162]:
+        m.rod((-.969,y,2.276),(-.969,y,2.281),.008,'alloy',8)
+        m.box(-.969,y,2.281,.003,.011,.0015,'ink')
     m.part='instrument fascia'
     if old:
         dial(m,-.795,2.086,.109,'analogue')

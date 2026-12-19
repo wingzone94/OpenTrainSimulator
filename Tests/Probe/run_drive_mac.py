@@ -34,7 +34,7 @@ def main():
     if opt.bve:args+=['-OTBveTestDir='+str(opt.bve.resolve())]
     args+=opt.arg
     (dest/'command.json').write_text(json.dumps(args))
-    code=guarded(args,env,dest,opt.timeout)
+    code=guarded(args,env,dest,opt.timeout,drive=True)
     reports=sorted(dest.glob('*report.json'))
     for file in reports:
         t=json.loads(file.read_text(encoding='utf-8-sig'))

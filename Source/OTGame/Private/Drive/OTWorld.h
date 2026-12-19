@@ -28,16 +28,16 @@ struct FOTGraphicsSettings {
     int32 TextureQuality = 1;    // 0..3
     int32 ScreenPercentage = 100;
     bool RainDrops = true;
-    bool Foliage = true;
+    int32 Foliage = 1; // 0 off, 1 standard, 2 dense
     bool VSync = false;
-    int32 Resolution = 0; // 720p, 900p, 1080p, 1440p
+    int32 Resolution = 0; // 720p, 900p, 1080p, 1440p, 2160p
     int32 Reflections = 1; // off, environment, detailed
     int32 MaxFps = 0;            // 0 = uncapped
 
     static FOTGraphicsSettings FromPreset(EOTQualityPreset P);
 };
 
-// Original PBR right of way, 330 routed tile IDs and a six-slot ring.
+// Original PBR right of way, 330 routed tile IDs and a seven-slot ring.
 class FOTWorld {
 public:
     ot::game::CabControl Cab;
@@ -67,7 +67,7 @@ public:
     const FString& ActiveTileAssetId() const { return CurrentTileAsset; }
 
 private:
-    static constexpr int32 kTilePoolSlots = 6; // Resident window [Cell-1 .. Cell+4]
+    static constexpr int32 kTilePoolSlots = 7; // [Cell-1 .. Cell+4] plus one hidden staging slot
 
     enum EMatSlot : int32 {
         MatGround = 0,
@@ -138,6 +138,7 @@ private:
         TArray<FTransform> Instances[kNumTileChannels];
         TArray<class UTextRenderComponent*> Signs;
         bool Visible=false;
+        int32 NextChannel=kNumTileChannels;
     };
 
     UMaterialInstanceDynamic* CreatePbrMat(UObject* Outer, const TCHAR* Family, FLinearColor Tint,
@@ -146,7 +147,9 @@ private:
                                            float EmissiveStr = 0.f);
     void AddInst(TArray<UInstancedStaticMeshComponent*>& Target, int32 Channel, FVector CenterM, FVector Scale, FRotator Rot = FRotator::ZeroRotator);
     FString ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle) const;
-    void BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery);
+    void BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery, bool Stage=false);
+    void SubmitChannels(FTileSlot& Slot,int32 Budget);
+    TArray<FTransform> RainTransforms;
     void UpdateRain(const FVector& AnchorCm, double NowSec);
 
     AActor* Scene = nullptr;

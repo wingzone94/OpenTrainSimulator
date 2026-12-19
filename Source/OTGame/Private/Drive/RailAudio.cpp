@@ -10,7 +10,7 @@ void FOTRailAudio::Init(AActor* Scene) {
         TEXT("Brake"),TEXT("Rain"),TEXT("PassDc"),TEXT("PassInduction"),TEXT("PassModern"),
         TEXT("PassExpress"),TEXT("OnceOpen"),TEXT("OnceClose"),
         TEXT("Crawl113"),TEXT("CrawlE217"),TEXT("CrawlE235"),
-        TEXT("Drive113"),TEXT("DriveE217"),TEXT("DriveE235")};
+        TEXT("Drive113"),TEXT("DriveE217"),TEXT("DriveE235"),TEXT("Horn")};
     static_assert(UE_ARRAY_COUNT(Names)==Num,"sound bank");
     auto Make=[&](){
         auto* C=NewObject<UAudioComponent>(Scene);
@@ -29,6 +29,17 @@ void FOTRailAudio::Init(AActor* Scene) {
         Bank[Index]->SetSound(Sounds[Index]);
     }
     for (auto& Chan:Channels) Chan=Make();
+}
+
+void FOTRailAudio::SetHorn(bool On) {
+    auto* C=Channels[Horn];
+    if (!C || !Sounds[HornLoop] || HornOn==On) return;
+    HornOn=On;
+    if (!On) { C->FadeOut(.075f,0.f); return; }
+    C->Stop();
+    C->SetSound(Sounds[HornLoop]);
+    C->SetVolumeMultiplier(.30f);
+    C->FadeIn(.032f,1.f);
 }
 
 int FOTRailAudio::Playing() const {

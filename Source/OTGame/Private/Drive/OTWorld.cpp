@@ -47,7 +47,7 @@ UStaticMesh* LoadMeshOrCube(const TCHAR* Path, UStaticMesh* Fallback) {
 FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
     FOTGraphicsSettings S;
     S.Preset = P;
-    S.Resolution = P==EOTQualityPreset::Low?0:P==EOTQualityPreset::Ultra?3:2;
+    S.Resolution = P==EOTQualityPreset::Low?0:P==EOTQualityPreset::Ultra?4:2;
     S.Reflections = int(P)>=2?2:1;
     switch (P) {
     case EOTQualityPreset::Low:
@@ -57,7 +57,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 1;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = true;
+        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     case EOTQualityPreset::Medium:
         S.ViewDistanceTiles = 3;
@@ -66,7 +66,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 2;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = true;
+        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     case EOTQualityPreset::High:
         S.ViewDistanceTiles = 4;
@@ -75,7 +75,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 3;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = true;
+        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     case EOTQualityPreset::Ultra:
         S.ViewDistanceTiles = 4;
@@ -84,7 +84,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 3;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = true;
+        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     }
     return S;
@@ -416,7 +416,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     }
 
     if (RainBatch && Weather != EOTWeather::Rain) {
-        RainBatch->ClearInstances();
+        RainBatch->SetVisibility(false);
     }
 }
 
@@ -429,6 +429,8 @@ void FOTWorld::SetTunnelLight(float Depth) {
 }
 
 void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
+    const bool Replant=ActiveQuality.Foliage!=Settings.Foliage ||
+        (ActiveQuality.Preset==EOTQualityPreset::Low)!=(Settings.Preset==EOTQualityPreset::Low);
     ActiveQuality = Settings;
     LayoutDirty=true;
     SetCVarInt(TEXT("r.MotionBlurQuality"),0);
@@ -471,7 +473,7 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
                  Settings.Preset==EOTQualityPreset::Medium?.67f:Settings.Preset==EOTQualityPreset::High?.87f:1.11f);
     SetCVarFloat(TEXT("r.StaticMeshLODDistanceScale"), Settings.Preset==EOTQualityPreset::Low?1.15f:
                  Settings.Preset==EOTQualityPreset::Ultra?.54f:Settings.Preset==EOTQualityPreset::High?.79f:1.f);
-    for (int s = 0; s < kTilePoolSlots; ++s) {
+    if (Replant) for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].AssignedCell = -999999;
     }
 }
@@ -510,9 +512,26 @@ FString FOTWorld::ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim,
     return TEXT("zone_tail_ext");
 }
 
-void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery) {
+void FOTWorld::SubmitChannels(FTileSlot& Slot,int32 Budget) {
+    while (Slot.NextChannel<kNumTileChannels && Budget>0) {
+        const int i=Slot.NextChannel++;
+        auto* Batch=Slot.Channels[i];
+        const auto& Instances=Slot.Instances[i];
+        if (!Instances.Num() && !Batch->GetInstanceCount()) continue;
+        --Budget;
+        if (Batch->GetInstanceCount()) Batch->ClearInstances();
+        if (Instances.Num()) Batch->AddInstances(Instances,false);
+        if (auto* Tree=Cast<UHierarchicalInstancedStaticMeshComponent>(Batch)) {
+            if (Instances.Num()) Tree->BuildTreeIfOutdated(true,false);
+        }
+    }
+}
+
+void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery, bool Stage) {
     const double StartSec = FPlatformTime::Seconds();
 #include "BuildLandscape.inl"
+    Slot.NextChannel=0;
+    if (!Stage) SubmitChannels(Slot,kNumTileChannels);
     Slot.AssignedCell = Cell;
     Slot.AssignedSession = Session;
     Slot.bGalleryMode = bGallery;
@@ -525,18 +544,20 @@ void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulat
 
 void FOTWorld::UpdateRain(const FVector& AnchorCm, double NowSec) {
     if (!RainBatch) return;
-    if (IsTunnel || ActiveWeather != EOTWeather::Rain || !ActiveQuality.RainDrops) {
-        if (RainBatch->GetInstanceCount() > 0) RainBatch->ClearInstances();
-        return;
+    const bool Show=!IsTunnel && ActiveWeather==EOTWeather::Rain && ActiveQuality.RainDrops;
+    RainBatch->SetVisibility(Show);
+    if (!Show) return;
+    // Keep one 90-instance allocation across frames, tunnels and weather changes.
+    RainTransforms.Reset(90);
+    const float Phase=float(std::fmod(NowSec*1800.,1100.));
+    for (int i=0;i<90;++i) {
+        const float X=350.f+float((i*197)%2400);
+        const float Y=-900.f+float((i*313)%1800);
+        const float Z=100.f+FMath::Fmod(1100.f-Phase+float((i*89)%1100),1100.f);
+        RainTransforms.Emplace(FRotator(10.f,0.f,0.f),AnchorCm+FVector(X,Y,Z),FVector(.015f,.015f,.85f));
     }
-    RainBatch->ClearInstances();
-    const float Phase = static_cast<float>(std::fmod(NowSec * 18.0, 12.0));
-    for (int i = 0; i < 90; ++i) {
-        const float X = 350.f + float((i * 197) % 2400);
-        const float Y = -900.f + float((i * 313) % 1800);
-        const float Z = 100.f + std::fmod(1200.f - Phase * 100.f + float((i * 89) % 1100), 1100.f);
-        RainBatch->AddInstance(FTransform(FRotator(10.f, 0.f, 0.f), AnchorCm + FVector(X, Y, Z), FVector(0.015f, 0.015f, 0.85f)));
-    }
+    if (!RainBatch->GetInstanceCount()) RainBatch->AddInstances(RainTransforms,false);
+    else RainBatch->BatchUpdateInstancesTransforms(0,RainTransforms,false,true,true);
 }
 
 void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
@@ -562,6 +583,8 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
             auto& Slot=TilePool[(TargetCell%kTilePoolSlots+kTilePoolSlots)%kTilePoolSlots];
             if (Slot.AssignedCell!=TargetCell || Slot.AssignedSession!=Session || Slot.bGalleryMode!=bGallery)
                 BuildTileSlot(Slot,TargetCell,Sim,Bundle,bGallery);
+            // A seek can skip the entire prefetch interval. Never show a partial tile.
+            if (Slot.NextChannel<kNumTileChannels) SubmitChannels(Slot,kNumTileChannels);
             Slot.Root->SetRelativeLocation(Cm(Line.point(500.*TargetCell)-Origin));
         }
         for (auto& Slot:TilePool) {
@@ -571,6 +594,20 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         CurrentCell=Cell;
         CurrentTileAsset=ResolveTileAssetId(Cell,Sim,Bundle);
         LayoutDirty=false;
+    }
+    // Prepare one hidden tile halfway through the current 500 m cell.
+    // Spread the HISM submissions over successive updates, never touching the
+    // active ring. Generation, gallery and density changes invalidate staging.
+    if (!bGallery && HeadM-OriginM>=250.) {
+        const int32 Next=MaxCell+1;
+        auto& Slot=TilePool[(Next%kTilePoolSlots+kTilePoolSlots)%kTilePoolSlots];
+        if (Slot.AssignedCell!=Next || Slot.AssignedSession!=Session || Slot.bGalleryMode) {
+            Slot.Visible=false;
+            Slot.Root->SetVisibility(false,true);
+            BuildTileSlot(Slot,Next,Sim,Bundle,false,true);
+        } else if (Slot.NextChannel<kNumTileChannels) {
+            SubmitChannels(Slot,2);
+        }
     }
     PreviousGallery=Gallery;
     PreviousView=View;

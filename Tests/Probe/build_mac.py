@@ -25,6 +25,12 @@ def main():
         raise SystemExit('Editor target is only built in Development')
     env = os.environ.copy()
     env.setdefault('DEVELOPER_DIR', '/Applications/Xcode.app/Contents/Developer')
+    # Mono UBT treats Git's octal escapes in non-ASCII paths as invalid
+    # separators. Apply only to Git subprocesses of this build.
+    key=int(env.get('GIT_CONFIG_COUNT','0'))
+    env['GIT_CONFIG_COUNT']=str(key+1)
+    env['GIT_CONFIG_KEY_'+str(key)]='core.quotePath'
+    env['GIT_CONFIG_VALUE_'+str(key)]='false'
     env['OT_ENABLE_BVE_PLUGIN'] = args.bve
     root = Path(__file__).resolve().parents[2]
     target = 'OpenTrainSimulator' if args.game else 'OpenTrainSimulatorEditor'
@@ -41,7 +47,12 @@ def main():
     args.out_dir.mkdir(parents=True, exist_ok=False)
     (args.out_dir / 'build.json').write_text(json.dumps(
         dict(version=version, clang=clang, target=target, config=args.config, bve=args.bve, args=cmd), indent=2))
-    return guarded(cmd, env, args.out_dir, 900)
+    code=guarded(cmd, env, args.out_dir, 900)
+    # UE 4.27 Build.sh can mask Mono failures with a zero status.
+    log=(args.out_dir/'console.log').read_text(errors='replace')
+    if not code and ('FATAL UNHANDLED EXCEPTION' in log or 'Unhandled Exception:' in log):
+        raise SystemExit('UBT terminated exceptionally despite shell exit 0')
+    return code
 
 
 if __name__ == '__main__':

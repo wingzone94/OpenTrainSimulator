@@ -179,7 +179,9 @@
         const auto Text=D.LastBrake>.01f?TEXT("制動"):D.LastThrottle>.01f?TEXT("力行"):TEXT("惰行");
         const float Effort=FMath::Max(D.LastThrottle,D.LastBrake);
         Label(Text,35,B+9,Active,1.16f);
-        Label(FString::Printf(TEXT("%.0f%%"),Effort*100),80,B+9,Paper,1.18f);
+        const int Step=D.Handle.notch;
+        Label(Step?FString::Printf(TEXT("%s%d"),Step>0?TEXT("P"):TEXT("B"),FMath::Abs(Step)):
+              FString::Printf(TEXT("%.0f%%"),Effort*100),80,B+9,Paper,1.18f);
         Rect(35,B+33,83.f*Effort,2,Active);
         if (D.Run->automatic()) {
             Box(21,B-37,112,30,9,FLinearColor(.006f,.12f,.14f,.95f));
@@ -253,9 +255,31 @@
     FString Prompt;
     if (S.phase==RunPhase::Failed) Prompt=TEXT("停止位置超過    R で再試行");
     else if (S.phase==RunPhase::Completed) Prompt=TEXT("運転終了");
-    else if (S.joinPrompt && D.Run->automatic()) Prompt=TEXT("自動連結中");
-    else if (S.joinPrompt) Prompt=FString::Printf(TEXT("%s連結   Space   %d / %d   R で再試行"),
-        S.joinPrompt->lastAttemptFailed?TEXT("再挑戦   "):TEXT(""),int(S.tick-S.joinPrompt->startTick),int(S.joinPrompt->targetTick));
+    else if (S.joinPrompt) {
+        if (!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && D.Gallery<0) {
+            const auto& J=*S.joinPrompt;
+            const auto Gauge=ot::game::CouplingGauge::at(S.tick-J.startTick,J.targetTick,J.halfWindowTicks);
+            const float X=Width*.5f,Y=Height*.5f;
+            const auto Accent=Gauge.ready?Teal:Gold;
+            Box(X-240,Y-83,480,166,16,FLinearColor(.005f,.015f,.032f,.96f));
+            Label(J.lastAttemptFailed?TEXT("再挑戦  /  連結距離"):TEXT("連結距離"),X-210,Y-61,Paper,1.38f);
+            Center(FString::Printf(TEXT("%.2f m"),Gauge.metres),X,Y-45,Accent,2.35f);
+            Label(TEXT("換算値"),X+160,Y-58,Muted,1.08f);
+            // Two coupler faces converge on the central contact mark.
+            const float Gap=198.f*float(Gauge.fraction);
+            const float Zone=FMath::Max(2.f,198.f*float(Gauge.zone));
+            Rect(X-210,Y-3,420,6,Muted*.37f);
+            Rect(X-Zone,Y-13,2*Zone,26,FLinearColor(.01f,.28f,.26f));
+            for (int K=-10;K<=10;++K)
+                Rect(X+K*19.8f-1,Y+9,2,K%5==0?10:5,Muted);
+            Rect(X-210,Y-3,210-Gap,6,Accent);
+            Rect(X+Gap,Y-3,210-Gap,6,Accent);
+            for (int Side:{-1,1}) Rect(X+Side*Gap-3,Y-11,6,22,Paper);
+            const auto Hint=D.Run->replaying()?TEXT("リプレイ"):D.Run->automatic()?TEXT("自動連結中"):
+                Gauge.ready?TEXT("今です   ↑ 連結"):TEXT("中央の緑の範囲で ↑ 連結     ↓ 再試行");
+            Center(Hint,X,Y+49,Accent,1.4f);
+        }
+    }
     else if (S.activeDoorCut) Prompt=TEXT("田浦    先頭車ドアカット");
     else if (S.phase==RunPhase::Stopped) Prompt=TEXT("停車完了");
     if (S.phase==RunPhase::Stopped && D.Run->automatic()) {
@@ -268,7 +292,7 @@
         const float X=Width-354;
         Box(X,144,332,177,12,Pane);
         Label(FString::Printf(TEXT("%s   %s   %s"),GDynamicRHI?GDynamicRHI->GetName():TEXT("—"),BuildConfigName(),Ranks[int(D.Graphics.Preset)]),X+16,154,Blue);
-        Label(FString::Printf(TEXT("%.1f FPS   1%% %.1f   %.1f ms   p95 %.1f"),D.Fps,D.LowFps,D.FrameMs,D.P95Ms),X+16,180,Paper,1.06f);
+        Label(FString::Printf(TEXT("更新 %.1f Hz   1%% %.1f   %.1f ms   p95 %.1f"),D.Fps,D.LowFps,D.FrameMs,D.P95Ms),X+16,180,Paper,1.06f);
         Label(FString::Printf(TEXT("GT %.1f    RT %.1f    GPU %.1f ms"),D.LastGtMs,D.LastRtMs,D.LastGpuMs),X+16,201,Paper,1.1f);
         Label(FString::Printf(TEXT("Draw %d    Tris %d    %.0f MiB"),D.LastDrawCalls,D.LastPrimitives,double(D.PeakPhysicalBytes)/1048576.),X+16,222,Paper,1.1f);
         Label(FString::Printf(TEXT("区間 %d    %.2f ms    最大 %.2f ms"),D.World.ActiveCell(),D.World.LastTileSwapMs(),D.World.MaxTileSwapMs()),X+16,243,Gold,1.1f);
@@ -306,7 +330,7 @@
                 TEXT("影"),TEXT("反射"),TEXT("アンチエイリアス"),TEXT("テクスチャ"),TEXT("雨粒"),TEXT("植生"),TEXT("垂直同期"),TEXT("フレーム上限")};
             FString Values[]={Location,Ranks[int(G.Preset)],D.ResolutionName(G.Resolution),
                 FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),Yes(G.Shadows),Ref[G.Reflections],
-                AAs[G.AntiAliasing],Ranks[G.TextureQuality],Yes(G.RainDrops),Yes(G.Foliage),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
+                AAs[G.AntiAliasing],Ranks[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
             Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 保存     Esc 取消     BS 画質リセット"),Width*.5f,Y+474,Muted,1.08f);
         } else if (D.PauseOpen) {
@@ -319,12 +343,13 @@
             Row(6,TEXT("終了"),TEXT(""),D.PauseRow==6);
             Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+387,Muted,1.17f);
         } else {
-            const TCHAR* Rows[]={TEXT("W / S     力行・制動          RT / LT     アナログ操作"),
+            const TCHAR* Rows[]={TEXT("↑ ↓   ノッチ  同時押しで中立     W / S   力行・制動"),
                 TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
                 TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
                 TEXT("V   視点     G   車両展示室     Tab   便     9   大船行"),
-                D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   連結     R   再試行"):
-                              TEXT("U   消音する     A   ATC     Space   連結     R   再試行"),
+                D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
+                              TEXT("U   消音する     A   ATC     Space   警笛"),
+                TEXT("連結時   ↑ 決定   ↓ 再試行     R   停止位置再試行"),
                 TEXT("P     ポーズ       O     システム設定       F2     HUD"),
                 TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),

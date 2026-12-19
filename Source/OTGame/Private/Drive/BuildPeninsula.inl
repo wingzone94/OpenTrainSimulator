@@ -179,7 +179,7 @@
         }
 
         // Individual sight lines instead of one neighbourhood per 500 m.
-        const bool Dense=ActiveQuality.Preset!=EOTQualityPreset::Low;
+        const bool Dense=ActiveQuality.Foliage==2;
         for (int Side:{-1,1}) {
             const float Turn=Side<0?180.f:0.f;
             for(int j=0;j<20;++j) {
@@ -296,7 +296,7 @@
                             Rng.FRandRange(0.f,360.f),Scale*1.432f,Scale*1.538f,Scale*.831f);
                     }
                 }
-                if (Dense || (j%2==0 && !nearBore(M,24.)))
+                if (ActiveQuality.Preset!=EOTQualityPreset::Low || (j%2==0 && !nearBore(M,24.)))
                     Put(TC_Hill,M+17,Side*183.,-.915f,Turn+177.f,2.18f,1.484f,3.5f-H*.212f);
             }
         }
