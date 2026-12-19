@@ -9,6 +9,14 @@ namespace ot::sim::ofuna {
 constexpr double Begin=18050., Crest=18658., Descent=18720., Level=19120.;
 constexpr double Ease=80., Rise=.020, Fall=.033, Top=10.56;
 
+inline bool fromZushi(const data::ResolvedPath& p) {
+    return p.vertexNodeIds.size()>=4 && p.cumulativeM.size()>=4 && p.edgeIds.size()>=3 &&
+           p.vertexNodeIds[0]=="zushi" && p.vertexNodeIds[1]=="kamakura" &&
+           p.vertexNodeIds[2]=="kita_kamakura" && p.vertexNodeIds[3]=="ofuna" &&
+           p.edgeIds[0]=="e_06" && p.edgeIds[1]=="e_07a" && p.edgeIds[2]=="e_07b" &&
+           std::abs(p.cumulativeM[1]-3500.)<.01 && std::abs(p.cumulativeM[2]-5210.)<.01 &&
+           std::abs(p.cumulativeM[3]-7500.)<.01;
+}
 inline bool matches(const data::ResolvedPath& p) {
     return p.vertexNodeIds.size()>=9 && p.cumulativeM.size()>=9 && p.edgeIds.size()>=8 &&
            p.edgeIds[7]=="e_07b" && p.vertexNodeIds[0]=="kurihama" &&
@@ -38,7 +46,10 @@ inline double slope(double m) {
 // Integrate each car over its own length. A train straddling the crest
 // sees opposing forces and a level platform cannot inherit a stale gradient.
 inline double acceleration(const data::ResolvedPath& path,const data::ResolvedFormation& consist,double head) {
-    if (head<=Begin || head>=Level+consist.totalLengthM || !matches(path) ||
+    if (head<Begin-12000. || head>=Level+consist.totalLengthM)return 0.;
+    const bool zushi=fromZushi(path);
+    if (zushi) head+=12000.;
+    if (head<=Begin || head>=Level+consist.totalLengthM || (!zushi && !matches(path)) ||
         consist.totalMassKg<=0.)return 0.;
     double front=height(head),force=0.;
     for (const auto& car:consist.cars) {

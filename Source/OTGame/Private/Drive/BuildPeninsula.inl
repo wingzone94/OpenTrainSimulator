@@ -1,7 +1,7 @@
         // Place in chainage, never in a per-tile approximation of the heading.
         // Segment endpoints on both sides of a boundary use the same table.
         using namespace ot::rail;
-        const double Begin=TileStartM,End=Begin+500.;
+        const double Offset=Line.chainage(0.),Begin=TileStartM+Offset,End=Begin+500.;
         auto Own=[&](double M){return M>=Begin && M<End;};
         auto Rel=[&](double M){return float(M-Begin);};
         auto Put=[&](int32 Id,double M,double Y,float Z=0.f,float Yaw=0.f,
@@ -10,12 +10,12 @@
         };
         auto Span=[&](int32 Ch,double A,double B,double Y0,double Y1,double Length,
                       double Overlap,float Z=0.f,bool Center=false,float Reverse=0.f) {
-            const auto U=Line.point(A,Y0),V=Line.point(B,Y1);
+            const auto U=Line.point(A-Offset,Y0),V=Line.point(B-Offset,Y1);
             const auto Delta=V-U;
             const auto P=(Center?(U+V)*.5:U-Delta.unit()*(Overlap*.5))-TileOrigin;
-            const double Rise=Line.height(B)-Line.height(A), Plan=Delta.length();
+            const double Rise=Line.height(B-Offset)-Line.height(A-Offset), Plan=Delta.length();
             const float Pitch=float(std::atan2(Rise,Plan)/Rad)*(Reverse==180.f?-1.f:1.f);
-            Z+=float(Line.height(A)+Rise*(Center?.5:-.5*Overlap/Plan));
+            Z+=float(Line.height(A-Offset)+Rise*(Center?.5:-.5*Overlap/Plan));
             Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Delta.degrees())+Reverse,0),
                 FVector(float(P.x),float(P.y),Z)*100.f,FVector(float((std::hypot(Plan,Rise)+Overlap)/Length),1.f,1.f));
         };
@@ -42,7 +42,7 @@
         };
         for (int n=0;n<80;++n) {
             const double A=Begin+n*6.25,B=A+6.25;
-            const double Elevation=Line.height((A+B)*.5);
+            const double Elevation=Line.height((A+B)*.5-Offset);
             if (Elevation>.002) {
                 // Keep the elevated permanent way supported down to the original datum.
                 // A thin graded crown covers the steps in the lower earth fill.
@@ -302,28 +302,28 @@
         }
 
         for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
-            const double Mark=Path.cumulativeM[v];
+            const double Mark=Line.chainage(Path.cumulativeM[v]);
             if (!Own(Mark))continue;
             const auto& Id=Path.vertexNodeIds[v];
             const bool Short=Id=="taura";
             const int Side=platformRightOfTravel(Id)?1:-1;
             const float Y=Side*4.86f;
-            const int Length=Short?10:(v==0?18:16);
-            const double Last=Mark+(Short?-10.:v==0?55.:20.);
-            const double Footbridge=Short?6948.:v==4?9830.:v==5?11900.:Last-130;
-            const bool HasBridge=v!=2 && Id!="kita_kamakura";
+            const int Length=Short?10:(Id=="kurihama"?18:16);
+            const double Last=Mark+(Short?-10.:Id=="kurihama"?55.:20.);
+            const double Footbridge=Short?6948.:Id=="higashi_zushi"?9830.:Id=="zushi"?11900.:Last-130;
+            const bool HasBridge=Id!="yokosuka" && Id!="kita_kamakura";
             for (int j=0;j<Length;++j) {
                 const double M=Last-10-j*20;
                 auto PlatformPart=[&](float Lateral) {
                     Span(TC_Platform,M-10,M+10,Lateral,Lateral,20,.212f,0,true);
-                    if ((j>=2 || (v==1 && j>=1)) && (Id!="kita_kamakura" || (j>4 && j<11)) && j<Length-1 &&
+                    if ((j>=2 || (Id=="kinugasa" && j>=1)) && (Id!="kita_kamakura" || (j>4 && j<11)) && j<Length-1 &&
                         (!HasBridge || std::abs(M-Footbridge)>=14)) {
                         Span(TC_Shelter,M-10,M+10,Lateral,Lateral,20,.205f,0,true);
                         if (j%3==1) Put(TC_Bench,M,Lateral-Side*.424,0,Side>0?180.f:0.f);
                     }
                 };
                 PlatformPart(Y);
-                if(v==4 || v==5 || Id=="kita_kamakura")PlatformPart(8.86f);
+                if(Id=="higashi_zushi" || Id=="zushi" || Id=="kita_kamakura")PlatformPart(8.86f);
                 if(Id=="ofuna") {
                     PlatformPart(-17.91f);
                     PlatformPart(17.22f);

@@ -24,6 +24,8 @@ int main() {
     ScenarioBundle local,slice;
     if(!load(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json",local) ||
        !load(OT_REPO_ROOT "/Data/Slice/kurihama_zushi_slice.json",slice))return 2;
+    check(appendTokyo(local) && validateScenarioBundle(local).ok,"validated Zushi to Tokyo service");
+    check(!appendTokyo(local),"avoid duplicate service");
     DepartureBoard board;
     check(board.read(local,false) && board.read(slice,true),"read both packaged timetables");
     check(!board.active(),"benchmarks bypass title");
@@ -49,7 +51,13 @@ int main() {
               order[row]);
         board.move(1);
     }
-    check(board.selection==0 && seen.size()==9,"all nine choices wrap without aliasing");
+    const auto& tokyo=board.current();
+    check(tokyo.slot==TokyoSlot && tokyo.origin=="逗子" && tokyo.node=="tokyo" &&
+          tokyo.series==2 && tokyo.cars==15 && tokyo.stops==14 && tokyo.seconds==3525 &&
+          seen.insert(tokyo.slot).second,"Tokyo local service");
+    board.move(1);
+    check(board.selection==0 && seen.size()==10,"all ten choices wrap without aliasing");
+    board.move(-1);
     board.move(-1);
     check(board.current().series==0 && board.current().slot==0 && board.current().seconds==1140,"113 slice");
     board.move(-4);

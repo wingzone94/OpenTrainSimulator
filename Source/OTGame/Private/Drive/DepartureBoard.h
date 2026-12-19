@@ -1,5 +1,5 @@
 #pragma once
-#include "Data/OTDataTypes.h"
+#include "TokyoService.h"
 #include <array>
 #include <algorithm>
 #include <string>
@@ -16,14 +16,14 @@ struct Departure {
         if (node=="narita_airport")return "成田線";
         if (node=="kashima_jingu")return "鹿島線";
         if (node=="kimitsu" || node=="tateyama")return "内房線";
-        if (node=="ofuna" || node=="zushi")return "横須賀線";
+        if (node=="ofuna" || node=="zushi" || node=="tokyo")return "横須賀線";
         return "外房線";
     }
 };
 struct DepartureBoard {
     enum class Page { Drive, Title, Routes };
     Page page=Page::Drive;
-    std::array<Departure,9> services{};
+    std::array<Departure,TokyoSlot+1> services{};
     int choice=0,selection=0;
     bool resume=false;
     int count() const {return resume?4:3;}
@@ -39,7 +39,7 @@ struct DepartureBoard {
     void routesPage(){page=Page::Routes;}
     void leave(){page=Page::Drive;resume=false;}
     bool read(const data::ScenarioBundle& bundle,bool branch) {
-        if(bundle.services.size()!=(branch?1u:8u)) return false;
+        if(bundle.services.size()!=(branch?1u:9u)) return false;
         for (size_t i=0;i<bundle.services.size();++i) {
             const auto& service=bundle.services[i];
             if (service.calls.empty())return false;

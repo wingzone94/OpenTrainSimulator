@@ -28,7 +28,7 @@ int main() {
         check(cnt[Front]==(i?1:2) && cnt[Rear]==cnt[Front] &&
               cnt[Double]==(i?0:2) && cnt[Six]==((i==3||i==6)?1:0),t.id);
     }
-    check(ids.size()==14,"unique passing families");
+    check(ids.size()==19,"unique passing families");
     check(role(0,3)==Double && role(0,4)==Double && role(0,9)==Rear && role(0,10)==Front,"E231 suburban 10+5");
     check(role(3,4)==Six && role(6,4)==Six && role(4,4)==Coach,"six door allocations");
     check(std::string(Types[5].id)=="209900" && std::string(Types[6].id)=="E231900","prototypes are independent");
@@ -55,7 +55,7 @@ int main() {
             }
         }
     }
-    check(seen.size()==14 && valid,"every prototype reachable on at least one stock path");
+    check(seen.size()==14 && valid,"original 14 through-service prototypes reachable");
     auto a=at(p,22100,0);
     check(a.visible() && a.direction==2,"east corridor opposite track");
     auto b=at(p,22100,60);

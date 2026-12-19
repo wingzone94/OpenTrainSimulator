@@ -83,9 +83,9 @@
     const auto& End=Service.calls.back().nodeId;
     const auto EndName=Sim.nodeNames().find(End);
     const auto Destination=U(EndName==Sim.nodeNames().end()?End:EndName->second);
-    const bool Legacy=Service.era.find("legacy")!=std::string::npos;
     const TCHAR* Models[]={TEXT("113系"),TEXT("E217系"),TEXT("E235系1000番台")};
-    const TCHAR* Ranks[]={TEXT("Low"),TEXT("Medium"),TEXT("High"),TEXT("Ultra")};
+    const TCHAR* Ranks[]={TEXT("スタンダード"),TEXT("スタンダード"),TEXT("ウルトラ"),TEXT("プライム")};
+    const TCHAR* Textures[]={TEXT("低"),TEXT("標準"),TEXT("高"),TEXT("最高")};
     const TCHAR* Views[]={TEXT("運転台"),TEXT("車外"),TEXT("普通車"),TEXT("グリーン車  2階"),TEXT("グリーン車  1階")};
     const TCHAR* WeatherNames[]={TEXT("晴"),TEXT("曇"),TEXT("雨")};
     const TCHAR* Hours[]={TEXT("朝"),TEXT("昼"),TEXT("夕方"),TEXT("夜")};
@@ -99,9 +99,9 @@
     if (D.Gallery>=0 && !D.PauseOpen && !D.SettingsOpen) {
         if (D.World.Traffic.Inspect>=0) {
             const auto& Type=ot::traffic::Types[D.World.Traffic.Inspect];
-            const bool Loaded=D.World.Traffic.Current.family==D.World.Traffic.Inspect;
+            const bool Loaded=D.World.Nearby().family==D.World.Traffic.Inspect;
             Box(21,18,435,65,14,Pane);
-            Label(FString::Printf(TEXT("すれ違い車両    %02d / %d     %d両    架空ダイヤ"),D.World.Traffic.Inspect+1,ot::traffic::Count,Type.count),40,26,Teal,1.1f);
+            Label(FString::Printf(TEXT("すれ違い車両    %02d / %d     %d両"),D.World.Traffic.Inspect+1,ot::traffic::Count,Type.count),40,26,Teal,1.1f);
             Label(Loaded?FString(UTF8_TO_TCHAR(Type.name)):FString(TEXT("読み込み中")),40,46,Paper,1.41f);
             Box(Width*.5f-297,Height-61,594,41,20,Pane);
             Center(TEXT("← →  系列     ドラッグ  回転     ホイール  拡縮     M  運転車両     G  戻る"),Width*.5f,Height-41,Paper,1.16f);
@@ -240,10 +240,10 @@
                 const float Gap=HasId?51.f:17.f;
                 FitName(UTF8_TO_TCHAR(Link.name),LX+Gap,LY,1.19f,Cell-Gap-9.f);
             }
-        } else if (D.World.Traffic.Current.family>=0 && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
-            const auto& Other=ot::traffic::Types[D.World.Traffic.Current.family];
+        } else if (D.World.Nearby().family>=0 && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
+            const auto& Other=ot::traffic::Types[D.World.Nearby().family];
             Box(Width-357,B,335,42,11,Pane);
-            Center(FString::Printf(TEXT("架空    %s    %d両"),UTF8_TO_TCHAR(Other.name),Other.count),Width-190,B+21,Muted,1.07f);
+            Center(FString::Printf(TEXT("%s    %d両"),UTF8_TO_TCHAR(Other.name),Other.count),Width-190,B+21,Muted,1.07f);
         }
         if (S.phase==ot::sim::RunPhase::Ready) {
             Box(Width-318,B,296,42,11,Pane);
@@ -336,11 +336,11 @@
             const TCHAR* AAs[]={TEXT("オフ"),TEXT("FXAA"),TEXT("TAA")};
             const TCHAR* Ref[]={TEXT("オフ"),TEXT("環境"),TEXT("高精細")};
             auto Yes=[](bool B){return B?TEXT("オン"):TEXT("オフ");};
-            const TCHAR* Names[]={TEXT("運転情報の配置"),TEXT("画質"),TEXT("解像度"),TEXT("内部解像度"),TEXT("描画距離"),
+            const TCHAR* Names[]={TEXT("運転情報の配置"),TEXT("クオリティモード"),TEXT("解像度"),TEXT("内部解像度"),TEXT("描画距離"),
                 TEXT("影"),TEXT("反射"),TEXT("アンチエイリアス"),TEXT("テクスチャ"),TEXT("雨粒"),TEXT("植生"),TEXT("垂直同期"),TEXT("フレーム上限")};
             FString Values[]={Location,Ranks[int(G.Preset)],D.ResolutionName(G.Resolution),
                 FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),Yes(G.Shadows),Ref[G.Reflections],
-                AAs[G.AntiAliasing],Ranks[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
+                AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
             Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 保存     Esc 取消     BS 画質リセット"),Width*.5f,Y+474,Muted,1.08f);
         } else if (D.PauseOpen) {
@@ -356,7 +356,7 @@
             const TCHAR* Rows[]={TEXT("↑ ↓   ノッチ  同時押しで中立     W / S   力行・制動"),
                 TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
                 TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
-                TEXT("V   視点     G   車両展示室     Tab   便     9   大船行"),
+                TEXT("V   視点     G   車両展示室     Tab   便     9   大船行    0   逗子発・東京行"),
                 D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
                               TEXT("U   消音する     A   ATC     Space   警笛"),
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
@@ -366,6 +366,6 @@
                 TEXT("F1   運転時刻表      H   案内を閉じる      Esc   終了")};
             for (int i=0;i<int(UE_ARRAY_COUNT(Rows));++i) Label(Rows[i],X+29,Y+76+i*32,Paper,1.21f);
             Center(FString::Printf(TEXT("%s   %s    %s"),Views[FMath::Clamp(D.View,0,4)],Ranks[int(D.Graphics.Preset)],
-                Legacy?TEXT("架空運行・史料未照合"):TEXT("非公式・架空運行")),Width*.5f,Y+402,Teal,1.18f);
+                *(Destination+TEXT(" 行"))),Width*.5f,Y+402,Teal,1.18f);
         }
     }

@@ -29,9 +29,18 @@ inline constexpr Series Types[]={
     {"Metro5000","東京メトロ5000系",10,0,0},
     {"2092000","209系2000番台",4,1,0},
     {"E257500","E257系500番台",5,3,0},
-    {"E1310","E131系0番台",2,2,0}
+    {"E1310","E131系0番台",2,2,0},
+    {"N700S","東海道新幹線 N700S",16,3,0},
+    {"N700A","東海道新幹線 N700A",16,3,0},
+    {"E2337000","相鉄・JR直通 E233系7000番台",10,2,0},
+    {"E1311000","鶴見線 E131系1000番台",3,2,0},
+    {"Keikyu1000","京急 1000形",8,1,0}
 };
 inline constexpr int Count=int(sizeof(Types)/sizeof(Types[0]));
+enum TokyoFamily { N700S=14,N700A,Sotetsu,Tsurumi,Keikyu };
+inline float carLength(int family) {
+    return family==N700S || family==N700A?25.f:family==Keikyu?18.f:20.f;
+}
 enum Role : int { Front,Rear,Coach,Double,Six,Roles };
 inline constexpr const char* Portions[]={"Front","Rear","Coach","Double","Six"};
 inline Role role(int family,int index) {
@@ -89,12 +98,13 @@ struct Encounter {
     float speed=0;
     float length=0;
     int tone=0;
+    float lateral=0.f,height=0.f,yaw=0.f,chain=0.f;
     bool visible() const { return family>=0 && distance<=480.f && distance+length>=-185.f; }
-    float track() const {return direction==2?10.5f:4.f;}
+    float track() const {return yaw==90.f || lateral!=0.f?lateral:direction==2?10.5f:4.f;}
 };
 inline Encounter make(int id,int dir,float metres,float speed) {
     if (id<0 || id>=Count) return {};
-    return {id,dir,metres,speed,20.f*Types[id].count,Types[id].tone};
+    return {id,dir,metres,speed,carLength(id)*Types[id].count,Types[id].tone};
 }
 // Same movement from the absolute tick on a replay, a seek or a new tile.
 // Each region has a fixed set of train paths, spaced 1.8 km apart. Require
@@ -113,5 +123,51 @@ inline Encounter at(const data::ResolvedPath& path,double head,uint64_t tick) {
     const auto end=area(path,head+distance+train.length);
     if (end==Corridor::None || parallel(end)!=parallel(corridor))return {};
     return train;
+}
+// Authored on the two all-stop edges only. BVE and the old express graph
+// have no matching anchors. Keeping the cues in path space makes them
+// independent of how long the player waits at the preceding station.
+struct City {
+    double yokohama=-1.,kosugi=-1.;
+    explicit City(const data::ResolvedPath& path) {
+        if (path.edgeIds.size()+1!=path.cumulativeM.size())return;
+        for (size_t i=0;i<path.edgeIds.size();++i) {
+            if (path.edgeIds[i]=="e_09a")yokohama=path.cumulativeM[i];
+            if (path.edgeIds[i]=="e_09c")kosugi=path.cumulativeM[i];
+        }
+    }
+    bool active() const {return yokohama>=0 && kosugi>yokohama;}
+    static double deckY(double x) {return -14.+std::clamp((x-1300.)*.071,0.,36.);}
+    static double deckZ(double x) {return 1.5+std::clamp((x-975.)*.021,0.,8.4);}
+};
+struct CityTraffic {Encounter fast,local,crossing;};
+inline CityTraffic cityTraffic(const City& city,double head) {
+    CityTraffic r;
+    if (!city.active())return r;
+    const double y=head-city.yokohama,k=head-city.kosugi;
+    auto cue=[](int id,float gap,float speed,float track,float z,float yaw) {
+        Encounter a=make(id,2,gap,speed);
+        a.lateral=track;a.height=z;a.yaw=yaw;
+        return a;
+    };
+    if (y>0 && y<2050.) {
+        // Opposite direction on a separate pair of tracks.
+        r.fast=cue(Keikyu,float((680.-y)*2.08),21.f,22.6f,0,0);
+        if (y>860.)r.local=cue(Keikyu,float((y-1460.)*.91-144.),-28.f,18.f,0,180);
+    }
+    if (y>1640. && y<2420.) {
+        const float side=float((2185.-y)*.89)+2.3f;
+        if (side<138 && side> -194)
+            r.crossing=cue(Tsurumi,float(2350.-y),15.f,side,9.f,90);
+    }
+    if (y>2730. && y<4140.)r.local=cue(Sotetsu,float((y-3300.)*.68-200.),-19.f,10.5f,0,180);
+    if (k> -50. && k<1540.) {
+        if (k<720.)r.local=cue(Sotetsu,float((324.-k)*2.45),18.f,4.f,0,0);
+        if (k<680.)r.fast=cue(N700A,float((407.-k)*3.82),46.f,-11.7f,1.5f,0);
+        if (k>290.)r.crossing=cue(N700S,float((k-568.)*1.96-400.),-48.f,-16.3f,1.5f,180);
+        if (k>715.)r.local=cue(Sotetsu,float((k-975.)*1.34-200.),-23.f,10.5f,0,180);
+    }
+    r.fast.chain=r.crossing.chain=float(k);
+    return r;
 }
 } // namespace ot::traffic

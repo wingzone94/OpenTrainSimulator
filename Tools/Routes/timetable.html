@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>横須賀線　久里浜発 大船行｜OpenTrain Simulator</title>
+<title>横須賀線　{start}発 {end}行｜OpenTrain Simulator</title>
 <style>
 :root{--navy:#122c42;--line:#16629d;--accent:#006d65;--grey:#52697b;--rule:#d9e3eb}
 *{box-sizing:border-box}body{background:#f1f5f8;color:var(--navy);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;margin:0;font-variant-numeric:tabular-nums}
 main{max-width:925px;margin:clamp(12px,4vw,46px) auto;padding:0 15px}
 header{padding:24px 32px 25px;background:var(--navy);color:white;border-radius:18px 18px 0 0;position:relative;overflow:hidden}
 header:after{content:"";display:block;position:absolute;bottom:0;left:0;right:0;height:9px;background:linear-gradient(#3f9ede 35%,#f7e4ba 35% 65%,#3f9ede 65%)}
-small{font-weight:600;letter-spacing:.13em;color:#b7d8eb;font-size:12px}small b{float:right;color:#9bf1d8}
+small{font-weight:600;letter-spacing:.13em;color:#b7d8eb;font-size:12px}
 h1{font-size:clamp(24px,4.2vw,42px);margin:15px 0 10px;letter-spacing:.03em}em{background:#abf2df;color:#103e3d;border-radius:6px;font-size:.42em;vertical-align:middle;font-style:normal;display:inline-block;padding:6px 10px}
 header p{color:#d9e6ee;font-size:14px;margin:10px 0}section{background:white;border:1px solid var(--rule);border-top:none;padding:20px 30px 16px;border-radius:0 0 18px 18px}
 nav{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:18px}nav strong{font-size:14px;margin-right:auto}button{font:inherit;cursor:pointer;font-size:14px;border:1px solid var(--rule);background:white;color:var(--navy);border-radius:8px;padding:8px 14px}
@@ -20,17 +20,16 @@ td span,td:nth-child(n+4){font-size:13px;color:var(--grey)}td:nth-child(5){color
 footer{font-size:14px;line-height:1.85;padding:8px 10px;color:#435c6e}footer b{color:var(--navy)}a{color:var(--line)}kbd{background:white;border:1px solid #c7d5df;border-bottom-width:2px;border-radius:4px;padding:2px 5px}
 @media(max-width:720px){td:last-child,th:last-child{display:none}section{padding:12px}header{padding:16px}td,th{padding:11px 4px;font-size:14px}thead th{font-size:12px}nav strong{display:none}button{padding:8px 3px;flex:1;font-size:12px}th i{width:35px;margin-right:5px;font-size:10px}main{padding:0 7px}small{letter-spacing:0;font-size:11px}}
 @media(max-width:380px){td:nth-child(4),th:nth-child(4){display:none}}
-@media print{body,section{background:white}main{margin:0 auto}nav button[aria-pressed=false]{display:none}header,button[aria-pressed=true],small,small b,header p{background:white;color:#122c42}tr{break-inside:avoid}footer p:first-child{display:none}}
+@media print{body,section{background:white}main{margin:0 auto}nav button[aria-pressed=false]{display:none}header,button[aria-pressed=true],small,header p{background:white;color:#122c42}tr{break-inside:avoid}footer p:first-child{display:none}}
 </style>
-<main><header><small>OPEN TRAIN SIMULATOR　/　横須賀線 <b>架空ダイヤ</b></small>
-<h1>久里浜 発　大船 行　<em>各駅停車</em></h1>
-<p>E235系1000番台　11両　｜　9駅　所要{mins}分</p></header>
-<section><nav aria-label="時間帯"><strong>久里浜 発車時刻</strong>{buttons}</nav>
+<main><header><small>OPEN TRAIN SIMULATOR　/　横須賀線</small>
+<h1>{start} 発　{end} 行　<em>各駅停車</em></h1>
+<p>E235系1000番台　{cars}両　｜　{count}駅　所要{duration}</p></header>
+<section><nav aria-label="時間帯"><strong>{start} 発車時刻</strong>{buttons}</nav>
 <table aria-label="横須賀線運転時刻表"><thead><tr><th>駅番号・駅名</th><th>到着</th><th>発車</th><th>停車時間</th><th>案内</th></tr></thead>
 <tbody aria-live="polite">{calls}</tbody></table></section>
-<footer><p><kbd>9</kbd> 大船行を選択　 <kbd>D</kbd> 自動運転　 <kbd>F1</kbd> 運転時刻表　 <kbd>T</kbd> 時間帯</p>
-<p><b>田浦</b>では先頭車の一部のドアを閉めたままにします。<b>逗子</b>では5分間停車します。<b>大船</b>では東海道線・根岸線・湘南新宿ライン・湘南モノレールに接続します。</p>
-<p>ゲーム内専用です。駅の順序は<a href="https://timetables.jreast.co.jp/2612/train/160/164021.html">JR東日本の停車駅一覧</a>を参考にしました。運転時刻と距離は試作用の設定です。</p></footer></main>
+<footer><p><kbd>{key}</kbd> {end}行を選択　 <kbd>D</kbd> 自動運転　 <kbd>F1</kbd> 運転時刻表　 <kbd>T</kbd> 時間帯</p>
+<p>{notes}</p></footer></main>
 <script>
 const buttons=document.querySelectorAll('button[data-h]');
 const digits=n=>String(n).padStart(2,'0');

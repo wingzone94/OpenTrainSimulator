@@ -17,6 +17,8 @@ RECTS = {
     'set113':   (3100, 496,  464, 236),
     'route113': (3084, 780,  812, 232),  # fixed Yokosuka-Sobu through service
     'side113':  (3084,1036,  812, 232),  # UV tag for display on the side
+    'tokyo':    (3084,1810,  840, 140),
+    'tokyo_run':(3450,1712,  288,  72),
     'ofuna':    (3084,1548,  840, 140),  # 210 x 35 emitters on the JO09 local
     'ofuna_run':(3084,1712,  288,  72),
     'zushi':    (3084,1292,  812, 232),  # G1 side destination

@@ -130,3 +130,9 @@ target_include_directories(test_departure_board PRIVATE Source/OTGame/Private/Dr
 target_link_libraries(test_departure_board PRIVATE OTCore)
 target_compile_definitions(test_departure_board PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME M6_DepartureBoard COMMAND test_departure_board)
+
+add_executable(test_tokyo Tests/Routes/test_tokyo.cpp Source/OTGame/Private/Drive/RunSession.cpp)
+target_include_directories(test_tokyo PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_tokyo PRIVATE OTCore)
+target_compile_definitions(test_tokyo PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME Tokyo_Local COMMAND test_tokyo)

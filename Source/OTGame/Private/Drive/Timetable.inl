@@ -3,14 +3,14 @@
         const auto& Calls=Service.calls;
         const int Count=int(Calls.size()), First=9*D.TimetablePage, Pages=(Count+8)/9;
         const float X=Width*.5f-308.f, Y=Height*.5f-287.f;
-        const bool Ofuna=Service.id=="svc_ofuna_e235";
+        const bool Local=Service.serviceClass=="local_yokosuka";
         auto At=[&](int64 Offset) {
             return Clock(ot::game::scheduledSeconds(Offset,Calls.front().depS,int(D.TimeOfDay)));
         };
         Rect(0,0,Width,Height,FLinearColor(0.f,.004f,.013f,.47f));
         Box(X,Y,616,574,18,Ink);
         Box(X+23,Y+22,81,28,7,Teal);
-        Center(Ofuna?TEXT("各駅停車"):D.Index<0?TEXT("BVE"):TEXT("運転時刻表"),X+63,Y+36,Ink,1.06f);
+        Center(Local?TEXT("各駅停車"):D.Index<0?TEXT("BVE"):TEXT("運転時刻表"),X+63,Y+36,Ink,1.06f);
         FitName(Destination+TEXT(" 行"),X+120,Y+35,1.73f,220.f);
         Center(FString::Printf(TEXT("%s   %d 両"),Models[Series],int(S.carCount)),X+430,Y+35,Paper,1.13f);
         Center(FString::Printf(TEXT("%d / %d"),D.TimetablePage+1,Pages),X+563,Y+35,Teal,1.22f);
@@ -38,5 +38,5 @@
             Center(WaitText,X+544,Cy,Here?Teal:Muted,1.10f);
         }
         Rect(X+24,Y+516,568,1,Muted*.35f);
-        Label(D.Index<0?TEXT("ローカル運転"):Ofuna?TEXT("横須賀線    9駅    架空ダイヤ"):TEXT("架空ダイヤ"),X+27,Y+533,Teal,1.09f);
+        Label(D.Index<0?TEXT("ローカル運転"):Local?FString::Printf(TEXT("横須賀線    %d駅"),Count):FString::Printf(TEXT("%d駅"),Count),X+27,Y+533,Teal,1.09f);
         Center(Pages==1?TEXT("F1 / 決定   戻る"):TEXT("← →   ページ      F1 / 決定   戻る"),X+458,Y+545,Muted,1.08f);

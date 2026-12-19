@@ -29,7 +29,7 @@
     const bool ExitTunnel=Tunnel && !IsTileTube(ResolveTileAssetId(Cell+1,Sim,Bundle));
     const bool Taura=TileAsset.Contains(TEXT("slice_tunnel_04"));
     const bool Valley=!Urban && (!Coast || Rural);
-    FRandomStream Rng(Cell*13567+107711);
+    FRandomStream Rng((Cell+int(Line.chainage(0.)/500.))*13567+107711);
     int32 SignsUsed=0;
     auto Sign=[&](float X,const FString& Label,float Side=-1.f){
         if (!Slot.Signs.IsValidIndex(SignsUsed)) {
@@ -76,7 +76,11 @@
         }
     }
     const auto Area=ot::traffic::area(Path,TileStartM+250.);
-    const bool Parallel=!bGallery && !Tunnel && ot::traffic::parallel(Area);
+    const ot::traffic::City City(Path);
+    const double Yoko=TileStartM-City.yokohama,Kosugi=TileStartM-City.kosugi;
+    const bool JR=City.active() && Yoko>=0 && Kosugi<2200.;
+    const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR);
+#include "BuildTokyo.inl"
     if (Parallel) {
         Tracks(10.5f);Tracks(14.5f);
         for (int n=0;n<10;++n) {
@@ -118,10 +122,12 @@
         const bool Dense=ActiveQuality.Preset!=EOTQualityPreset::Low;
         for (int Side:{-1,1}) {
             const float Turn=Side>0?0.f:180.f;
-            const float Origin=Side>0?(Kurihama || Parallel?14.5f:4.f):0.f;
+            const float Origin=Side>0?(JR?(Yoko<2500.?22.6f:Yoko<4500.?44.f:Kosugi>900.?23.f:14.5f):
+                Kurihama || Parallel?14.5f:4.f):City.active() && Kosugi>=-1100. && Kosugi<2300.?-19.5f:0.f;
             auto Lateral=[&](float Distance) {return Origin+Side*Distance;};
             for (int j=0;j<20;++j) {
                 const float X=12.5f+j*25;
+                if (JR && FMath::Abs(float(Yoko+X-2350.))<28.f)continue;
                 const float FenceY=Lateral(9.04f);
                 Place(TC_Fence,X-6.25f,FenceY);
                 Place(TC_Fence,X+6.25f,FenceY);

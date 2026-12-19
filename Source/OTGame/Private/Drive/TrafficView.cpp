@@ -57,7 +57,7 @@ bool FOTTraffic::Build(int Id) {
             UE_LOG(LogTemp,Error,TEXT("Missing traffic mesh %s"),*TrafficAsset(Id,R).ToString());
             Request.Reset(); ++Missing;return false;
         }
-        Placement[R].Emplace(FRotator(0,R==Rear?0.f:180.f,0),FVector(1000.f+I*2000.f,0,0));
+        Placement[R].Emplace(FRotator(0,R==Rear?0.f:180.f,0),FVector((.5f+I)*100.f*carLength(Id),0,0));
     }
     for (int R=0;R<Roles;++R) {
         Parts[R]->ClearInstances();
@@ -77,8 +77,30 @@ void FOTTraffic::Update(const ot::traffic::Encounter& Next,const FVector& FrontC
     }
     Current=Next;
     const FRotator Facing(0,Heading,0);
+    // Same-direction trains are stored tail-first. Reverse the assembled
+    // consist about the lead face, without mirroring any mesh or its normals.
+    const bool Along=Next.yaw==180.f;
+    const float Nose=Next.distance+(Along?Next.length:0.f);
     Root->SetRelativeLocationAndRotation(FrontCm+Facing.RotateVector(FVector(
-        100.f*Next.distance,100.f*Next.track(),FOTFleet::RailZ)),Facing);
+        100.f*Nose,100.f*Next.track(),FOTFleet::RailZ+100.f*Next.height)),FRotator(0,Heading+Next.yaw,0));
+    if (Next.family==ot::traffic::N700S || Next.family==ot::traffic::N700A) {
+        // Each rigid body follows the same ramp and crossing as the deck.
+        using namespace ot::traffic;
+        int Indices[Roles]={};
+        for(int i=0;i<Types[Next.family].count;++i) {
+            const auto R=role(Next.family,i);
+            const float L=(i+.5f)*carLength(Next.family),Sign=Along?-1.f:1.f;
+            const double M=Next.chain+Nose+Sign*L;
+            const float Rise=float(City::deckZ(M+12.5)-City::deckZ(M-12.5));
+            const float Turn=float(City::deckY(M+12.5)-City::deckY(M-12.5));
+            const float Pitch=FMath::RadiansToDegrees(FMath::Atan2(Rise,25.f));
+            const float Rot=FMath::RadiansToDegrees(FMath::Atan2(Turn,25.f));
+            const FTransform T(FRotator(R==Rear?-Pitch:Pitch,Rot+(R==Rear?0.f:180.f),0),
+                FVector(L,Sign*float(City::deckY(M)+14.),float(City::deckZ(M)-1.5))*100.f);
+            Parts[R]->UpdateInstanceTransform(Indices[R]++,T,false,false,true);
+        }
+        for (int j=0;j<Roles;++j)if (Indices[j])Parts[j]->MarkRenderStateDirty();
+    }
     Show(true);
 }
 

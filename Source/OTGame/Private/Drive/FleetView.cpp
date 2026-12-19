@@ -235,7 +235,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     if (Gallery<0) {
         const bool Open=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
         const int Cut=S.activeDoorCut?int(S.activeDoorCut->carIndex):-1;
-        const int Side=Line.active() && ot::rail::rightPlatform(S.pathM)?1:-1;
+        const int Side=Line.active() && ot::rail::rightPlatform(Line.chainage(S.pathM))?1:-1;
         const float Fraction=S.phase==RunPhase::Paused?DoorOpen:FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
         Conform(Line,CabPose,S.pathM,Side,Fraction,Cut,Rebuild);
     }

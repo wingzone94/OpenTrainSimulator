@@ -152,30 +152,33 @@ class Alignment {
     static constexpr double first=-500., step=2.5;
     std::vector<Pose> table;
     bool north=false;
+    double offset=0.;
     static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
 public:
-    double height(double m) const {return north?sim::ofuna::height(m):0.;}
-    double pitch(double m) const {return north?std::atan(sim::ofuna::slope(m))/Rad:0.;}
+    double chainage(double m) const {return m+offset;}
+    double height(double m) const {return north?sim::ofuna::height(chainage(m)):0.;}
+    double pitch(double m) const {return north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
     double carHeight(double m) const {return .5*(height(m-6.9)+height(m+6.9));}
     double carPitch(double m) const {return std::atan2(height(m+6.9)-height(m-6.9),13.8)/Rad;}
     double cabHeight(double m) const {
         return carHeight(m-10.)+10.*std::sin(carPitch(m-10.)*Rad);
     }
     bool active() const {return !table.empty();}
-    bool coastal(double m) const {return active() && m<(north?20000.:12500.);}
-    bool enclosed(double m) const {return coastal(m) && bore(m);}
+    bool coastal(double m) const {return active() && chainage(m)<(north?20000.:12500.);}
+    bool enclosed(double m) const {return coastal(m) && bore(chainage(m));}
     void reset(const data::ResolvedPath& path,bool gallery=false) {
-        table.clear();north=false;
+        table.clear();north=false;offset=0.;
         if (gallery || path.edgeIds.size()<5 || path.cumulativeM.size()<6 ||
             path.vertexNodeIds.size()<6)return;
         const char* nodes[]={"kurihama","kinugasa","yokosuka","taura","higashi_zushi","zushi"};
         constexpr double marks[]={0,3000,5500,7000,10000,12000};
-        for (int i=0;i<6;++i)
+        if (sim::ofuna::fromZushi(path)) offset=12000.;
+        else for (int i=0;i<6;++i)
             if(path.vertexNodeIds[i]!=nodes[i] || std::abs(path.cumulativeM[i]-marks[i])>.01)return;
         XY p{};
         double previous=0;
-        north=sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&
-            std::abs(path.cumulativeM[6]-15500.)<.01;
+        north=offset>0. || (sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&
+            std::abs(path.cumulativeM[6]-15500.)<.01);
         const int count=north?8200:5200;
         table.reserve(count+1);
         for(int i=0;i<=count;++i) {
@@ -196,6 +199,7 @@ public:
     }
     Pose at(double m) const {
         if(!active())return {{m,0.},{1.,0.}};
+        m=chainage(m);
         const double q=(m-first)/step;
         if(q<=0)return {table.front().p+table.front().axis*(m-first),table.front().axis};
         if(q>=double(table.size()-1)) {

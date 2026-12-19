@@ -226,7 +226,7 @@ struct FOTDrive {
             std::vector<ot::data::Diagnostic> Errors;
             if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
                 !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
-                !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
+                (!Branch && !ot::game::appendTokyo(Bundle)) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
         }
         DeparturesLoaded=true;
         return true;
@@ -392,8 +392,13 @@ struct FOTDrive {
         if (!FFileHelper::LoadFileToArray(File, *FPaths::Combine(FPaths::ProjectDir(), Name))) return false;
         auto Pack = std::make_shared<ScenarioBundle>();
         std::vector<Diagnostic> Errors;
-        const auto Json = Bytes(File);
-        if (!loadScenarioBundleFromJson(Json, *Pack, Errors) || !validateScenarioBundle(*Pack).ok) return false;
+        auto Json = Bytes(File);
+        if (!loadScenarioBundleFromJson(Json, *Pack, Errors)) return false;
+        if (Next==ot::game::TokyoSlot) {
+            if (Legacy || !ot::game::appendTokyo(*Pack))return false;
+            Json+=ot::game::TokyoRevision;
+        }
+        if (!validateScenarioBundle(*Pack).ok)return false;
         const size_t Slot = Next ? Next - 1 : 0;
         if (Slot >= Pack->services.size()) return false;
         auto Candidate = Tape ?
@@ -839,6 +844,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+#include "Drive/CheckTokyo.inl"
 #include "Drive/CheckControls.inl"
 #include "Drive/CheckFront.inl"
 #include "Drive/CheckDescent.inl"
@@ -1124,7 +1130,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Client = GetWorld()->GetGameViewport();
     if (!PC || !Client || !Client->Viewport) return;
-    const bool Scripted=D.TestMode==TEXT("front") || D.TestMode==TEXT("controls");
+    const bool Scripted=D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo");
     if (!Client->Viewport->HasFocus() && !Scripted) {
         if (D.HasFocus) PC->FlushPressedKeys();
         D.ReleaseControls();
@@ -1154,8 +1160,9 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.LastTime = FPlatformTime::Seconds();
         return;
     }
-    if (Press(EKeys::Nine)) D.Switch(8);
-    else if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % 9);
+    if (Press(EKeys::Zero)) D.Switch(ot::game::TokyoSlot);
+    else if (Press(EKeys::Nine)) D.Switch(8);
+    else if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % int(D.Home.services.size()));
     if (!D.Run) return;
     if (!D.Run->state().currentSnapshot().detachBlackout && Press(EKeys::G)) D.Gallery = D.Gallery < 0 ? 0 : -1;
     if (D.Gallery<0) D.World.Traffic.Inspect=-1;

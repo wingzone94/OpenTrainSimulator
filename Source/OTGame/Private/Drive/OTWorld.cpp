@@ -49,6 +49,7 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
     S.Preset = P;
     S.Resolution = P==EOTQualityPreset::Low?0:P==EOTQualityPreset::Ultra?4:2;
     S.Reflections = int(P)>=2?2:1;
+    S.Foliage = P==EOTQualityPreset::Low?1:2;
     switch (P) {
     case EOTQualityPreset::Low:
         S.ViewDistanceTiles = 2;
@@ -57,7 +58,6 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 1;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     case EOTQualityPreset::Medium:
         S.ViewDistanceTiles = 3;
@@ -66,7 +66,6 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 2;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     case EOTQualityPreset::High:
         S.ViewDistanceTiles = 4;
@@ -75,7 +74,6 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 3;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     case EOTQualityPreset::Ultra:
         S.ViewDistanceTiles = 4;
@@ -84,7 +82,6 @@ FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
         S.TextureQuality = 3;
         S.ScreenPercentage = 100;
         S.RainDrops = true;
-        S.Foliage = P==EOTQualityPreset::Low?1:2;
         break;
     }
     return S;
@@ -233,7 +230,7 @@ void FOTWorld::Init(UWorld* World) {
         TEXT("WayStop"),TEXT("WayBank"),TEXT("WayGrass"),TEXT("WayRoad"),TEXT("WayFlyover"),
         TEXT("WayDeck"),TEXT("WayGate"),TEXT("WayMotor"),
         TEXT("WayCrest"),TEXT("WayWing"),TEXT("WayVerge"),TEXT("WayLawn"),TEXT("WayBed"),
-        TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
+        TEXT("TokyoDeck"),TEXT("TokyoPier"),TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
         TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine")};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
     UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m]};
@@ -274,7 +271,7 @@ void FOTWorld::Init(UWorld* World) {
 
     Fleet.Init(Scene);
     Audio.Init(Scene);
-    Traffic.Init(Scene);
+    Traffic.Init(Scene); FastLine.Init(Scene);CityLine.Init(Scene);CrossLine.Init(Scene);
     RainBatch = MakeISM(MeshCube, MatWhiteBand);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
@@ -283,7 +280,7 @@ void FOTWorld::Init(UWorld* World) {
 
 void FOTWorld::Close() {
     Audio.Close();
-    Traffic.Close();
+    Traffic.Close();FastLine.Close();CityLine.Close();CrossLine.Close();
     if (Scene) Scene->Destroy();
     Scene = nullptr;
     SunLight = nullptr;
@@ -441,7 +438,7 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
         const bool Blades=i==TC_WayGrass || i==TC_LeafGrass || i==TC_LeafSedge;
         const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench || Blades?144.f:
             i==TC_LeafVine?136.f:i==TC_LeafBush || i==TC_LeafBank?197.f:
-            i==TC_Hill?1000.f:i==TC_WayTrack || i==TC_WayBrick || i==TC_WayShaft || i==TC_WayCrest || i==TC_WayStone || i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
+            i==TC_Hill || i==TC_TokyoDeck || i==TC_TokyoPier?1000.f:i==TC_WayTrack || i==TC_WayBrick || i==TC_WayShaft || i==TC_WayCrest || i==TC_WayStone || i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
             i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
         const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin || Blades || i==TC_WayVerge;
         const float Distance=Settings.Preset==EOTQualityPreset::Low ? Base*(Fine?.62f:i==TC_Hill?.61f:.81f):Base;
@@ -619,16 +616,26 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     IsTunnel=Tunnel;
     float Depth=Tunnel?1.f:0.f;
     if (Line.coastal(HeadM)) {
-        if (const auto* T=ot::rail::bore(HeadM))
-            Depth=FMath::Clamp(float(std::min(HeadM-T->a,T->b-HeadM)/14.),0.f,1.f);
+        const double M=Line.chainage(HeadM);
+        if (const auto* T=ot::rail::bore(M))
+            Depth=FMath::Clamp(float(std::min(M-T->a,T->b-M)/14.),0.f,1.f);
     }
     SetTunnelLight(Depth);
     Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
     Fleet.SetEnvironment(ProbeLight,ActiveWeather==EOTWeather::Rain?.85f:0.f,Depth);
     auto Meet=bGallery?ot::traffic::Encounter{}:ot::traffic::at(Sim.resolvedPath(),HeadM,S.tick);
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
+    const ot::traffic::City CityPlan(Sim.resolvedPath());
+    if (!bGallery && Traffic.Inspect<0 && CityPlan.active() && HeadM>=CityPlan.yokohama+2450. &&
+        HeadM<CityPlan.kosugi+2050.)Meet={};
     Traffic.Update(Meet,FrontCm,Tunnel,float(CabPose.axis.degrees()));
-    const auto& Other=Traffic.Current;
+    const auto CityTrains=bGallery || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
+        ot::traffic::cityTraffic(CityPlan,HeadM);
+    const float TrainBearing=float(CabPose.axis.degrees());
+    FastLine.Update(CityTrains.fast,FrontCm,Tunnel,TrainBearing);
+    CityLine.Update(CityTrains.local,FrontCm,Tunnel,TrainBearing);
+    CrossLine.Update(CityTrains.crossing,FrontCm,Tunnel,TrainBearing);
+    const auto& Other=Nearby();
     Audio.Tick(float(S.speedMps),Throttle,Brake,Fleet.Series,View!=1,ActiveWeather==EOTWeather::Rain,
         Tunnel,Fleet.DoorOpen,Other.direction,Other.distance,Other.length,Other.speed,Other.tone,
         Quiet || bGallery || S.phase==ot::sim::RunPhase::Paused);

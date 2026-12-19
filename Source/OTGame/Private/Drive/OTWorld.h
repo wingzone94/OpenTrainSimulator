@@ -20,6 +20,13 @@ enum class EOTTimeOfDay : int32 { Morning = 0, Day = 1, Evening = 2, Night = 3 }
 enum class EOTWeather : int32 { Clear = 0, Cloudy = 1, Rain = 2 };
 enum class EOTQualityPreset : int32 { Low = 0, Medium = 1, High = 2, Ultra = 3 };
 
+// Preserve UE benchmark and saved IDs. The interactive picker exposes three choices.
+inline EOTQualityPreset NextQuality(EOTQualityPreset Current,int Delta) {
+    constexpr EOTQualityPreset Modes[]={EOTQualityPreset::Low,EOTQualityPreset::High,EOTQualityPreset::Ultra};
+    const int Index=Current==EOTQualityPreset::Ultra?2:Current==EOTQualityPreset::High?1:0;
+    return Modes[(Index+Delta+3)%3];
+}
+
 struct FOTGraphicsSettings {
     EOTQualityPreset Preset = EOTQualityPreset::Low;
     int32 ViewDistanceTiles = 3; // Ahead tiles (2..4)
@@ -43,7 +50,13 @@ public:
     ot::game::CabControl Cab;
     FOTFleet Fleet;
     FOTRailAudio Audio;
-    FOTTraffic Traffic;
+    FOTTraffic Traffic,FastLine,CityLine,CrossLine;
+    const ot::traffic::Encounter& Nearby() const {
+        if (CrossLine.Current.family>=0)return CrossLine.Current;
+        if (FastLine.Current.family>=0)return FastLine.Current;
+        if (CityLine.Current.family>=0)return CityLine.Current;
+        return Traffic.Current;
+    }
     bool Quiet=false;
     bool TitleCamera=false;
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
@@ -125,7 +138,7 @@ private:
         TC_WayTrack,TC_WayWire,TC_WayMast,TC_WayBrick,TC_WayStone,TC_WayShaft,
         TC_WayStop,TC_WayBank,TC_WayGrass,TC_WayRoad,TC_WayFlyover,TC_WayDeck,TC_WayGate,TC_WayMotor,
         TC_WayCrest,TC_WayWing,TC_WayVerge,TC_WayLawn,TC_WayBed,
-        TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
+        TC_TokyoDeck,TC_TokyoPier,TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         kNumTileChannels
     };
 

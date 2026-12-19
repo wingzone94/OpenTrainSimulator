@@ -43,7 +43,7 @@ def load_glyphs(exe, font, extra=""):
         raise ValueError('Use the documented BIZ UDGothic Bold font version')
     letters = {c for row in SERVICES for c in ''.join(row)}
     letters.update(''.join(row[2] for row in SERVICES).upper()+'LOCAL')
-    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWA106J-10Y-7971027SJO064412FZushi KIMITSU大船Ofuna1201S')
+    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWA106J-10Y-7971027SJO064412FZushi KIMITSU大船Ofuna1201S東京Tokyo1243S')
     letters.update(extra)
     codes = [str(ord(c)) for c in sorted(letters)]
     buf = io.BytesIO(subprocess.check_output([exe, font, *codes]))
@@ -228,6 +228,8 @@ def make(glyphs):
         f.light[:] = (221,219,201)
         f.label(jp,INK,(157,28,498,128),192)
         f.label(en,INK,(276,173,260,37),48)
+    put('tokyo',0,lambda f: destination(f,'東京','Tokyo','19',True),4)
+    put('tokyo_run',0,lambda f: f.label('1243S',ICE,(5,2,62,14),31,1.03),4)
     put('ofuna',0,lambda f: destination(f,'大船','Ofuna','09',True),4)
     put('ofuna_run',0,lambda f: f.label('1201S',ICE,(5,2,62,14),31,1.03),4)
     put('route113',0,yokosuka_roll)

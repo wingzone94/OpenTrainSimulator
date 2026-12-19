@@ -1,7 +1,8 @@
     if (D.Home.active() && !D.SettingsOpen) {
         auto& Menu=D.Home;
         const bool WasRoutes=Menu.routes();
-        const bool StartOver=Press(EKeys::Nine);
+        const bool Tokyo=Press(EKeys::Zero);
+        const bool StartOver=Press(EKeys::Nine) || Tokyo;
         if (Cancel) {
             if (WasRoutes) Menu.home(Menu.resume);
             else Menu.choice=Menu.count()-1;
@@ -10,7 +11,7 @@
             if (Down())Menu.move(1);
             const int Action=Menu.choice-(Menu.resume?1:0);
             if (StartOver || (WasRoutes && Confirm)) {
-                if (StartOver) Menu.selection=0;
+                if (StartOver) Menu.selection=Tokyo?ot::game::TokyoSlot:0;
                 const auto& Selected=Menu.current();
                 if (D.DeparturesLoaded && D.Switch(Selected.slot)) {
                     Menu.leave();

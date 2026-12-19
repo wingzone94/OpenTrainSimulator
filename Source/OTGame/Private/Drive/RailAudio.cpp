@@ -84,7 +84,7 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,int Family,bool Cabin,bo
     const float Nearest=Distance+Along;
     const float Radius=Direction==1?4.f:8.f;
     const float Range=FMath::Sqrt(Nearest*Nearest+Radius*Radius);
-    const float Relative=V+OtherSpeed;
+    const float Relative=FMath::Abs(V+OtherSpeed);
     const float Rate=Relative*Nearest/Range;
     const float Doppler=343.f/FMath::Clamp(343.f-Rate,249.f,433.f);
     const float Wake=Direction && Relative>.05f?FMath::Min(1.f,6.5f/Range):0.f;

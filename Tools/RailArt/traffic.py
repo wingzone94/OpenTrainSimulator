@@ -22,6 +22,9 @@ FAMILIES={
     'Metro5000':(1.4,'alloy','metal',('skystripe',)),
     '2092000':(1.4,'metal','white',('skyblue','yellow')),
     'E257500':(1.473,'white','white',('blue','yellow')),
+    'Keikyu1000':(1.415,'red','red',('white',)),
+    'E2337000':(1.475,'metal','white',('green',)),
+    'E1311000':(1.39,'alloy','skystripe',('yellow','skyblue','skystripe')),
     'E1310':(1.475,'metal','skyblue',('yellow','skystripe'))
 }
 def spec(code,role):
@@ -31,6 +34,7 @@ def spec(code,role):
                 old=code in ('115','Metro5000'),exp=code=='E257500',
                 metro=code.startswith('Metro'),wide=code=='Metro15000')
 def door_centres(d):
+    if d['code']=='Keikyu1000':return [-7.11,-.42,6.09] if d['cab'] else [-7.,0.,7.]
     if d['exp']:return [-8.02,6.09] if d['role']=='Front' else [-8.02]
     if d['dd']:return [-7.77,6.14 if d['cab'] else 7.77]
     if d['code']=='115':return [-7.,-.26,6.48] if d['cab'] else [-7.,0,7.]
@@ -74,7 +78,9 @@ def sides(m,d,sg):
     def plate(x,z,b,h,mat,t=.012,r=.0):
         skin(m,'y',sg,(x,sg*(w+t),z),b,h,mat,0 if low else r)
     m.part='colour breaks'
-    if code=='115':
+    if code=='Keikyu1000':
+        plate(-.083,2.401,19.05,1.155,'white',.005,.06)
+    elif code=='115':
         plate(-.083,2.424,19.05,1.31,'cream',.005,.06)
     elif d['dd']:
         plate(-.081,2.093,19.06,.156,d['paint'][0],.014)
@@ -146,6 +152,9 @@ def sides(m,d,sg):
         for j in range(count):
             tx=door+dw*((j+.5)/count-.5)
             plate(tx,2.114,dw/count-.015,1.967,face,.043,.022)
+            if code=='Keikyu1000':
+                plate(tx,1.433,dw/count-.018,.747,'red',.045)
+                plate(tx,2.392,dw/count-.018,1.148,'white',.045)
             if code=='115':plate(tx,1.45,dw/count-.018,.64,'navy',.045)
             if d['exp']:plate(tx,1.394,dw/count-.018,.486,'blue',.045)
             if code in ('Metro07','Metro05','Metro15000','E1310'):
@@ -176,8 +185,8 @@ def sides(m,d,sg):
 
 def nose(m,d,rake):
     code=d['code'];width=d['w']*2-.044;end=9.837
-    old=d['old'];modern=code in ('E1310','Metro15000')
-    portal=old or modern or d['metro'] or d['exp'] or code=='215'
+    old=d['old'];modern=code in ('E1310','Metro15000','E1311000')
+    portal=code=='Keikyu1000' or old or modern or d['metro'] or d['exp'] or code=='215'
     def xx(z,off=0):return end+off-rake*max(0,z-1.79)
     def face(y,z,b,h,mat,t=.01,r=.01,slant=True):
         skin(m,'x',1,(xx(z,t),y,z),b,h,mat,r,-rake if slant else 0,n=[5,3,1][m.lod])
@@ -207,7 +216,7 @@ def nose(m,d,rake):
                 dz=.307 if len(d['paint'])==1 else .099 if len(d['paint'])==3 else .151
                 face(0,acc+dz/2,width-.229,dz,band,.076,.016)
                 acc+=dz
-    if code=='E1310':
+    if code in ('E1310','E1311000'):
         for s in (-1,1):
             for j in range(9):
                 for k in range(3):
@@ -258,7 +267,7 @@ def nose(m,d,rake):
                 z=1.712+k*.21
                 light(m,xx(z,.196),s*y,z,.082,lightmat if k else 'wine',skew=-rake)
         else:
-            z=3.21 if code=='E231s' else 1.897 if not modern else 2.032
+            z=3.21 if code in ('E231s','E2337000','Keikyu1000') else 1.897 if not modern else 2.032
             y=.968 if not modern else 1.041
             face(s*y,z,.452 if not modern else .287,.193 if not modern else .393,'ink',.153,.072)
             if modern:
@@ -300,6 +309,7 @@ def running(m,d):
 def generate():
     setup()
     for i,code in enumerate(FAMILIES):
+        if code in ('E1311000','E2337000','Keikyu1000'):continue
         roles=['Front','Rear']
         if code!='E1310':roles+=['Coach']
         if code in ('E2310','E231900'):roles+=['Six']

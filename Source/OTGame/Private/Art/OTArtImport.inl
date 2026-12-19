@@ -308,9 +308,9 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
     Lookup->Code=TEXT("float2 q=BoardUV; float row=floor(SheetRow+0.5);")
         TEXT("bool side=q.x>0.75 && q.y>0.50 && q.y<0.625;")
         TEXT("if(q.x>0.75 && !side) return q;")
-        TEXT("if(row==9.0){float2 pix=q*float2(4096.0,2048.0);")
-        TEXT("if(q.x<0.313)return (float2(3084.0,1548.0)+(pix-float2(12.0,20.0))*(2.0/3.0))/float2(4096.0,2048.0);")
-        TEXT("if(pix.x>=2760.0)return (float2(3084.0,1712.0)+pix-float2(2768.0,164.0))/float2(4096.0,2048.0);return q;}")
+        TEXT("if(row==9.0 || row==10.0){float2 pix=q*float2(4096.0,2048.0);")
+        TEXT("if(q.x<0.313)return (float2(3084.0,row==10.0?1810.0:1548.0)+(pix-float2(12.0,20.0))*(2.0/3.0))/float2(4096.0,2048.0);")
+        TEXT("if(pix.x>=2760.0)return (float2(row==10.0?3450.0:3084.0,1712.0)+pix-float2(2768.0,164.0))/float2(4096.0,2048.0);return q;}")
         TEXT("if(row<0.0 || row>8.0) return float2(0.94,0.94);")
         TEXT("if(row==8.0 || row==0.0)return q;")
         TEXT("if(side)q-=float2(0.4375,0.5);")
@@ -341,13 +341,13 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
     Light->OutputType=CMOT_Float3;
     // The printed blinds and fixed ID plates should stay visible with the
     // vehicle lights on, while the two LED groups have a brighter diode core.
-    // E235 has badge windows only for JO06 (exhibit) and JO37 (airport).
+    // E235 badge windows for JO06, JO09, JO19 and JO37.
     // Preserve its blue border, shape and exact numeral glyphs. The derivative
     // aware sample is outside the varying branch, also on Mac Metal.
     Light->Code=TEXT("float u=BoardUV.x;float3 base=SourceRGB*((u<0.313 || (u>0.516 && u<0.75)) ? 1.49 : 0.97);")
-        TEXT("if(IconEnabled<0.5 || SheetRow<0.0 || (SheetRow>1.0 && SheetRow!=8.0 && SheetRow!=9.0))return base;")
+        TEXT("if(IconEnabled<0.5 || SheetRow<0.0 || (SheetRow>1.0 && SheetRow!=8.0 && SheetRow!=9.0 && SheetRow!=10.0))return base;")
         TEXT("float2 p=(BoardUV*float2(4096.0,2048.0)-float2(318.0,32.0))/float2(180.0,186.0);")
-        TEXT("float2 origin=SheetRow==9.0 ? float2(20.0,182.0) : SheetRow==1.0 ? float2(532.0,614.0) : float2(660.0,38.0);")
+        TEXT("float2 origin=SheetRow==10.0 ? float2(276.0,326.0) : SheetRow==9.0 ? float2(20.0,182.0) : SheetRow==1.0 ? float2(532.0,614.0) : float2(660.0,38.0);")
         TEXT("float2 uv=(origin+p*87.0)/1024.0;")
         TEXT("float4 marker=Texture2DSample(NumberSheet,NumberSheetSampler,uv);")
         TEXT("if(any(p<0.0) || any(p>1.0))return base;")

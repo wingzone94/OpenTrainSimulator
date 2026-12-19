@@ -25,7 +25,7 @@
                 if (Delta) {
                     switch (D.SettingsRow) {
                     case 0: D.HudPref.toggle();break;
-                    case 1: G=FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(G.Preset)+Delta+4)%4));break;
+                    case 1: G=FOTGraphicsSettings::FromPreset(NextQuality(G.Preset,Delta));break;
                     case 2: G.Resolution=(G.Resolution+5+Delta)%5;break;
                     case 3: G.ScreenPercentage=FMath::Clamp(G.ScreenPercentage+Delta*10,50,100);break;
                     case 4: G.ViewDistanceTiles=FMath::Clamp(G.ViewDistanceTiles+Delta,2,4);break;
@@ -101,7 +101,7 @@
         D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
     }
     if (Press(EKeys::F4)) {
-        D.Graphics=FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>((int(D.Graphics.Preset)+1)%4));
+        D.Graphics=FOTGraphicsSettings::FromPreset(NextQuality(D.Graphics.Preset,1));
         D.World.ApplyQuality(D.Graphics);
         D.ApplyResolution();D.SaveGraphicsSettings();
     }

@@ -10,7 +10,7 @@ project=Path(__file__).resolve().parents[1]
 base='e5b3a0f72ed6e2dacccbaf30b9463a163c559524'
 original={'N02_DataContract':61,'N03_SimDeterminismAndEvents':54,'N03_HudContract':58,
           'M4_RouteNetwork':18,'N08_BveImporter':30}
-extra={'M5_ThroughRunsAndReplay':7,'M5_RunSession':24,'M5_BveLimits':22,'M8_KisarazuDetach':13,'M5_CabControls':33,'M6_FleetAndHud':84,'M6_AutoDrive':135,'M6_OpposingTraffic':33,'M6_CabRideAlignment':36,'M6_TractionAudio':18,'M6_DepartureBoard':24}
+extra={'M5_ThroughRunsAndReplay':7,'M5_RunSession':24,'M5_BveLimits':22,'M8_KisarazuDetach':13,'M5_CabControls':33,'M6_FleetAndHud':84,'M6_AutoDrive':135,'M6_OpposingTraffic':38,'M6_CabRideAlignment':36,'M6_TractionAudio':18,'M6_DepartureBoard':27,'Tokyo_Local':16}
 
 
 def parse(log,enabled,reference=False):
