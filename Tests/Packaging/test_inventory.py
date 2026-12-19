@@ -12,9 +12,13 @@ class InventoryTest(unittest.TestCase):
                 (root/name).write_bytes(b'123')
             result=inventory(root,'standard')
             self.assertEqual(result['logical_bytes'],6)
-            self.assertEqual(result['logical_minus_limit'],6-8*10**9)
+            self.assertEqual(result['logical_minus_limit'],6-12*10**9)
             self.assertEqual(list(result['duplicates'].values()),[['a','b']])
-            self.assertEqual(inventory(root,'extended')['logical_minus_target'],6-10**10)
+            self.assertEqual(inventory(root,'extended')['logical_minus_target'],6-12*10**9)
+            self.assertEqual(inventory(root,'short')['logical_minus_limit'],6-5*10**9)
+            self.assertEqual(inventory(root,'extended')['maximum_bytes'],16*10**9)
+            self.assertEqual(result['recommended_bytes'],8*10**9)
+            self.assertFalse(result['limit_exceeded'])
 
     def test_hardlinks(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -1,0 +1,61 @@
+{
+  "builds": [
+    {
+      "scope": "extended",
+      "logical_bytes": 564086828,
+      "recommended_bytes": 12000000000,
+      "maximum_bytes": 16000000000,
+      "recommended_pct": 4.700724,
+      "maximum_pct": 3.525543,
+      "limit_exceeded": false,
+      "status": "WITHIN",
+      "allocated_bytes": 564133888,
+      "files": 25,
+      "members": 2130,
+      "issues": [],
+      "duplicate_paths": [],
+      "old_files": 3,
+      "vorbis_groups": 60,
+      "build": "01"
+    },
+    {
+      "scope": "extended",
+      "logical_bytes": 565778581,
+      "recommended_bytes": 12000000000,
+      "maximum_bytes": 16000000000,
+      "recommended_pct": 4.714822,
+      "maximum_pct": 3.536116,
+      "limit_exceeded": false,
+      "status": "WITHIN",
+      "allocated_bytes": 565825536,
+      "files": 25,
+      "members": 2151,
+      "issues": [],
+      "duplicate_paths": [],
+      "old_files": 3,
+      "vorbis_groups": 60,
+      "build": "02"
+    },
+    {
+      "scope": "extended",
+      "logical_bytes": 565783181,
+      "recommended_bytes": 12000000000,
+      "maximum_bytes": 16000000000,
+      "recommended_pct": 4.71486,
+      "maximum_pct": 3.536145,
+      "limit_exceeded": false,
+      "status": "WITHIN",
+      "allocated_bytes": 565829632,
+      "files": 25,
+      "members": 2151,
+      "issues": [],
+      "duplicate_paths": [],
+      "old_files": 3,
+      "vorbis_groups": 60,
+      "build": "03"
+    }
+  ],
+  "inventory_build": "03",
+  "runtime_runs": 6,
+  "memory_status": "OBSERVED"
+}

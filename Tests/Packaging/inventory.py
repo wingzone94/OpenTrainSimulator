@@ -7,6 +7,9 @@ import os
 from pathlib import Path
 
 
+# Decimal GB, applied to the entire installed Shipping tree, not to the ZIP.
+BUDGET_GB={'short':(3,5),'standard':(8,12),'extended':(12,16)}
+
 def allocated(path, stat):
     if os.name != 'nt':
         return stat.st_blocks*512
@@ -62,8 +65,11 @@ def inventory(root, scope):
         raise ValueError('external hard link or unstable link count')
     if not files:
         raise ValueError('empty candidate')
-    target,limit={'standard':(5,8),'extended':(10,16)}[scope]
+    target,limit=BUDGET_GB[scope]
     return dict(scope=scope,logical_bytes=logical,allocated_bytes=disk,
+                recommended_bytes=target*10**9,maximum_bytes=limit*10**9,
+                recommended_fraction=logical/(target*10**9),maximum_fraction=logical/(limit*10**9),
+                limit_exceeded=logical>limit*10**9,
                 logical_minus_target=logical-target*10**9,logical_minus_limit=logical-limit*10**9,
                 allocated_minus_target=disk-target*10**9,allocated_minus_limit=disk-limit*10**9,
                 duplicates={k:n for k,n in digests.items() if len(n)>1},files=files)
@@ -72,6 +78,8 @@ def inventory(root, scope):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('root',type=Path)
-    parser.add_argument('--scope',choices=['standard','extended'],required=True)
+    parser.add_argument('--scope',choices=list(BUDGET_GB),required=True)
     args=parser.parse_args()
-    print(json.dumps(inventory(args.root,args.scope),ensure_ascii=False,indent=2))
+    report=inventory(args.root,args.scope)
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    if report['limit_exceeded']:raise SystemExit(2)

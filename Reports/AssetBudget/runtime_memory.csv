@@ -1,0 +1,7 @@
+﻿run,exit,guard_samples,memory_samples,group_rss_median_mib,group_rss_peak_mib,min_speed_pct,min_free_pct,max_pressure,max_thermal,status
+ChibaRoute01,0,39,38,421.348,447.711,100,57,1,1,OBSERVED
+RiverFull01,0,34,33,443.723,464.172,100,64,1,1,OBSERVED
+Observe113,0,39,38,449.988,477.07,100,58,1,1,OBSERVED
+ObserveE217,0,40,39,453.461,488.25,100,57,1,1,OBSERVED
+KosugiNative01,0,17,15,400.004,419.777,100,57,1,1,OBSERVED
+KosugiTemporal01,0,16,15,407.641,438.938,100,57,1,1,OBSERVED

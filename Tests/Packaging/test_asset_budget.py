@@ -1,0 +1,105 @@
+import csv,hashlib,json,struct,unittest
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from asset_budget import (GB,PROFILES,CATEGORIES,parser,audit,read_candidate,logs,
+                          classify,budget,aggregate,retired)
+from pak_catalog import catalog,MissingCatalog
+
+def pack(path,files):
+    """Tiny UE4.27-style plain fixture with full directory index."""
+    def s(s):
+        b=s.encode()+b'\0'
+        return struct.pack('<i',len(b))+b
+    payload=b''
+    blob=b''
+    by={}
+    for name,v in files.items():
+        root,file=name.rsplit('/',1)
+        by.setdefault(root+'/',[]).append((file,len(blob)))
+        blob+=struct.pack('<III',0xe0000000,len(payload),len(v))
+        payload+=struct.pack('<qqqI20sBI',0,len(v),len(v),0,hashlib.sha1(v).digest(),0,0)+v
+    dirs=struct.pack('<i',len(by))
+    for name,items in by.items():
+        dirs+=s(name)+struct.pack('<I',len(items))
+        for file,pos in items:dirs+=s(file)+struct.pack('<i',pos)
+    root=s('../../../')+struct.pack('<iqii',len(files),0,0,1)
+    tail=struct.pack('<i',len(blob))+blob+struct.pack('<i',0)
+    root+=struct.pack('<qq20s',len(payload)+len(root)+36+len(tail),len(dirs),hashlib.sha1(dirs).digest())+tail
+    info=bytes(17)+struct.pack('<IIqq20s',0x5a6f12e1,11,len(payload),len(root),hashlib.sha1(root).digest())+bytes(160)
+    path.write_bytes(payload+root+dirs+info)
+
+class AssetAudit(unittest.TestCase):
+    def test_caps(self):
+        for scope,rec,mx in [('short',3,5),('standard',8,12),('extended',12,16)]:
+            self.assertEqual(budget(scope,rec*GB)['status'],'WITHIN')
+            self.assertEqual(budget(scope,mx*GB)['status'],'REVIEW')
+            self.assertTrue(budget(scope,mx*GB+1)['limit_exceeded'])
+            if scope in PROFILES:self.assertEqual(sum(PROFILES[scope]),rec)
+    def test_owners(self):
+        for path,cat,kind,series in [
+            ('Audio/S_OT_Crawl113.uexp',5,'音源','113系'),
+            ('Fleet/SM_OT_OppE2337000_Front.uasset',1,'メッシュ','E233系7000番台'),
+            ('Fleet/SM_OT_RE235_Green5.uexp',1,'メッシュ','E235系1000番台'),
+            ('Textures/T_OT_PlatformPanels.ubulk',3,'テクスチャ','共通'),
+            ('Fleet/SM_OT_LandTamaTower.uexp',2,'メッシュ','共通'),
+            ('Fleet/SM_OT_LandHill.uexp',4,'メッシュ','共通')]:
+            c,r,f,k,n=classify('OpenTrainSimulator/Content/OT/'+path)
+            self.assertEqual((c,k,f),(CATEGORIES[cat],kind,series))
+    def test_payload(self):
+        with TemporaryDirectory() as temp:
+            d=Path(temp);p=d/'game.pak'
+            pack(p,{'OpenTrainSimulator/Content/OT/Audio/S_OT_Rain.uexp':b'OggS\0\1vorbis',
+                    'OpenTrainSimulator/Data/Fonts/x.ttf':b'abc','Engine/Content/fonts/y.ttf':b'abc'})
+            (d/'MacOS').write_bytes(b'exe')
+            report,rows,files=read_candidate(d,'extended')
+            self.assertEqual(report['members'],3)
+            self.assertEqual(report['vorbis_groups'],1)
+            self.assertEqual(report['logical_bytes'],p.stat().st_size+3)
+            self.assertEqual(sum(bool(r['duplicate_of']) for r in rows),1)
+            for dim in ('category','route','series','kind','common','total'):
+                self.assertEqual(sum(x['logical_bytes'] for x in aggregate(rows,'extended') if x['dimension']==dim),report['logical_bytes'])
+            corrupted=bytearray(p.read_bytes())
+            corrupted[-223]^=1
+            p.write_bytes(corrupted)
+            with self.assertRaises(MissingCatalog):catalog(p)
+            info,rows,_=read_candidate(d,'extended')
+            self.assertTrue(info['issues'])
+            self.assertEqual(info['logical_bytes'],report['logical_bytes'])
+    def test_retired(self):
+        self.assertTrue(retired('Content/OT/Textures/T_OT_StationNumbers.ubulk'))
+        self.assertTrue(retired('Data/Transit/transfer.oticons'))
+        self.assertFalse(retired('Content/OT/Textures/T_OT_PlatformPanels.ubulk'))
+    def test_audit_codes_and_sparse_overflow(self):
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            a=root/'App';e=root/'Editor';c=root/'Cook';o=root/'Audit'
+            for p in (a,e,c):p.mkdir()
+            for p in (e,c):(p/'SM_OT_Bogie.uasset').write_bytes(b'yes')
+            cmd=['--build','test='+str(a),'--scope','short','--content',str(e),'--cooked',str(c),'--out',str(o),'--candidate']
+            pak=a/'game.pak'
+            pack(pak,{'OpenTrainSimulator/Data/Transit/transfer.oticons':b'old'})
+            self.assertEqual(audit(parser().parse_args(cmd)),4)
+            pack(pak,{'OpenTrainSimulator/Content/OT/SM_OT_Bogie.uasset':b'yes'})
+            self.assertEqual(audit(parser().parse_args(cmd)),0)
+            with (a/'oversize').open('wb') as f:f.truncate(5*GB+1)
+            self.assertEqual(audit(parser().parse_args(cmd)),2)
+            self.assertTrue(json.loads((o/'budget.json').read_text())['builds'][0]['limit_exceeded'])
+            self.assertIn('NOT TESTED',(o/'runtime_memory.csv').read_text())
+    def test_unsupported(self):
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/'legacy.pak').write_bytes(b'unsupported')
+            info,rows,_=read_candidate(root,'standard')
+            self.assertEqual(len(info['issues']),1)
+            self.assertEqual(rows[0]['logical_bytes'],11)
+            (root/'LocalImports').mkdir()
+            with self.assertRaises(ValueError):read_candidate(root,'standard')
+    def test_memory(self):
+        with TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/'health.jsonl').write_text('\n'.join(json.dumps({'group_rss_kib':n,'thermal':1}) for n in (0,1024,3072)))
+            self.assertEqual(logs(root)['group_rss_peak_mib'],3)
+            self.assertEqual(logs(root)['group_rss_median_mib'],2)
+            self.assertEqual(logs(root)['memory_samples'],2)
+
+if __name__=='__main__':unittest.main()
