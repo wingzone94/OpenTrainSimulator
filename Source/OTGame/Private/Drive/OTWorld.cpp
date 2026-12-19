@@ -456,6 +456,28 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     }
 }
 
+// Only the instrumented drive uses these independent A/B switches. They
+// never write settings or alter the number of vehicles or occupied cells.
+void FOTWorld::ApplyDiagnostic(int Shadows,float InstanceScale,float MeshScale,bool NoBloom) {
+    if (SunLight && Shadows>=2 && Shadows<=4 && ActiveQuality.Shadows) {
+        const bool Far=Shadows==3;
+        SunLight->SetDynamicShadowDistanceMovableLight(Far?9600.f:5600.f);
+        SunLight->SetDynamicShadowCascades(Far?2:1);
+        SetCVarInt(TEXT("r.Shadow.MaxResolution"),1024);
+        SetCVarInt(TEXT("r.Shadow.MaxCSMResolution"),1024);
+        if (Shadows==4) for (auto& Slot:TilePool) for (int i=TC_Track;i<Slot.Channels.Num();++i) {
+            // Distant static occlusion and fine wires have authored shading.
+            const bool Cast=(i>=TC_HomeA && i<=TC_Elm) || (i>=TC_Shelter && i<=TC_Bridge) ||
+                i==TC_WayFlyover || i==TC_WayDeck || i==TC_TokyoDeck || i==TC_Gantry ||
+                i==TC_LeafOak || i==TC_LeafElm || i==TC_WayMast;
+            Slot.Channels[i]->SetCastShadow(Cast);
+        }
+    }
+    if(InstanceScale>0)SetCVarFloat(TEXT("foliage.LODDistanceScale"),FMath::Clamp(InstanceScale,.32f,1.4f));
+    if(MeshScale>0)SetCVarFloat(TEXT("r.StaticMeshLODDistanceScale"),FMath::Clamp(MeshScale,.50f,1.5f));
+    if(NoBloom)SetCVarInt(TEXT("r.BloomQuality"),0);
+}
+
 void FOTWorld::AddInst(TArray<UInstancedStaticMeshComponent*>& Target, int32 Channel, FVector CenterM, FVector Scale, FRotator Rot) {
     if (Channel < 0 || Channel >= Target.Num() || !Target[Channel]) return;
     Target[Channel]->AddInstance(FTransform(Rot, CenterM * 100.f, Scale));

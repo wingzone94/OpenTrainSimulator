@@ -43,6 +43,7 @@ public:
     void Init(UWorld* World);
     void ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather);
     void ApplyQuality(const FOTGraphicsSettings& Settings);
+    void ApplyDiagnostic(int Shadows,float InstanceScale,float MeshScale,bool NoBloom);
     void Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
                 uint64 Generation, int View, int Gallery, float Angle, float Radius,
                 float Throttle = 0.f, float Brake = 0.f);

@@ -18,6 +18,7 @@
 #include "Drive/PresentTracker.h"
 #if PLATFORM_MAC
 #include "Drive/QualityBar.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "GenericPlatform/GenericWindow.h"
 #include "Widgets/SWindow.h"
 #endif
@@ -604,6 +605,11 @@ struct FOTDrive {
             TEXT("{\"event\":\"presentationSettings\",\"ceiling\":%d,\"vsync\":%d,\"scale\":%d,\"view\":%d,\"time\":%d,\"weather\":%d,\"foliage\":%d}"),
             Setting(TEXT("t.MaxFPS")),Setting(TEXT("r.VSync")),Setting(TEXT("r.ScreenPercentage")),
             View,int(TimeOfDay),int(Weather),Graphics.Foliage));
+        EventLogJson.Add(FString::Printf(
+            TEXT("{\"event\":\"aaSettings\",\"aa\":%d,\"quality\":%d,\"algorithm\":%d,\"taau\":%d,\"bloom\":%d,\"shadows\":%d,\"maxCSM\":%d}"),
+            Setting(TEXT("r.DefaultFeature.AntiAliasing")),Setting(TEXT("r.PostProcessAAQuality")),
+            Setting(TEXT("r.TemporalAA.Algorithm")),Setting(TEXT("r.TemporalAA.Upsampling")),
+            Setting(TEXT("r.BloomQuality")),int(Graphics.Shadows),Setting(TEXT("r.Shadow.MaxCSMResolution"))));
         FString ServicesArr = FString::Join(ServiceLogJson, TEXT(","));
         FString EventsArr = FString::Join(EventLogJson, TEXT(","));
         FString BveArr = FString::Join(BveLogJson, TEXT(","));
@@ -789,6 +795,12 @@ void AOTDriveMode::BeginPlay() {
         }
         IFileManager::Get().MakeDirectory(*Drive->TestOutDir, true);
         FParse::Value(FCommandLine::Get(), TEXT("OTBveTestDir="), Drive->BveTestDir);
+#if PLATFORM_MAC
+        // A direct test launch need not be active in macOS. Request normal
+        // activation ONCE before warm-up, never reclaim focus during a run.
+        if(FParse::Param(FCommandLine::Get(),TEXT("OTShowProbe")))
+            FPlatformApplicationMisc::ActivateApplication();
+#endif
         float ParsedWarmup = 60.0f;
         if (FParse::Value(FCommandLine::Get(), TEXT("OTWarmupSec="), ParsedWarmup)) {
             Drive->WarmupSec = FMath::Max(0.0, static_cast<double>(ParsedWarmup));
@@ -849,8 +861,15 @@ void AOTDriveMode::BeginPlay() {
             Drive->View=FMath::Clamp(View,0,2);
             Drive->TimeOfDay=static_cast<EOTTimeOfDay>(FMath::Clamp(Time,0,3));
             Drive->Weather=static_cast<EOTWeather>(FMath::Clamp(Weather,0,2));
+            int32 Study=0;
+            float Detail=0.f,MeshDetail=0.f;
+            FParse::Value(FCommandLine::Get(),TEXT("OTShadowStudy="),Study);
+            FParse::Value(FCommandLine::Get(),TEXT("OTInstanceScale="),Detail);
+            FParse::Value(FCommandLine::Get(),TEXT("OTMeshScale="),MeshDetail);
+            if(Study==1)Drive->Graphics.Shadows=false;
             Drive->Graphics.MaxFps=FMath::Clamp(Ceiling,0,120);
             Drive->World.ApplyQuality(Drive->Graphics);
+            Drive->World.ApplyDiagnostic(Study,Detail,MeshDetail,FParse::Param(FCommandLine::Get(),TEXT("OTWithoutBloom")));
             Drive->World.ApplyEnvironment(Drive->TimeOfDay,Drive->Weather);
             Drive->ShowTelemetry=!FParse::Param(FCommandLine::Get(),TEXT("OTCompact"));
         } else {
