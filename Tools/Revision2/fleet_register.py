@@ -66,6 +66,7 @@ def dimensions(id,i,n,body):
         'N700A':3360,'Keikyu1000':2830,'285':2935,'373':2947,'E233Boso':2950,'E259':2946}[id]
     centres=[]
     if id=='Keikyu1000':centres=[-6470,-430,5510] if end else [-6360,0,6360]
+    elif id=='E2337000':centres=[-7230,-2810,1610,6030] if end else [-7200,-2400,2400,7200]
     elif id=='115':centres=[-7000,-260,6480] if end else [-7000,0,7000]
     elif id=='215' or green:centres=[-7770,6140 if end else 7770]
     elif body=='Six':centres=[-8000,-4800,-1600,1600,4800,8000]

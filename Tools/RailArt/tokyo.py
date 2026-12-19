@@ -126,6 +126,10 @@ def bullet(m, code, role):
             m.panel('y',(0,sg*.913,3.619),4.11,.196,.085,.108,'trim',.023)
 
 def commuter(m,code,role):
+    if code=='E2337000':
+        from saikyo import Body
+        Body(role,m.lod).send(m)
+        return
     d=traffic.spec(code,role)
     rake=traffic.body(m,d)
     for s in (-1,1):traffic.sides(m,d,s)
