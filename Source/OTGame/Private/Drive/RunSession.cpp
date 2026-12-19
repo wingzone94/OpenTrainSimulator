@@ -1,4 +1,5 @@
 #include "RunSession.h"
+#include "AutoDrive.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
 #include <cmath>
@@ -36,6 +37,13 @@ void RunSession::retry() {
         append(Op::Retry);
         simulation.retryFromLastStop();
     }
+}
+
+bool RunSession::setAutomatic(bool on) {
+    const auto phase=simulation.currentSnapshot().phase;
+    refreshAssist=on;
+    assistance=on && !playing && phase!=RunPhase::Failed && phase!=RunPhase::Completed;
+    return assistance;
 }
 
 bool RunSession::finished() const {
@@ -100,11 +108,17 @@ int RunSession::advance(double dt, Command input) {
         return simulation.advanceFrame(dt, input);
     }
     if (simulation.currentSnapshot().phase == RunPhase::Paused) return 0;
+    // Driving input takes priority even when this frame has no full tick.
+    if (input.throttle>0. || input.brake>0. || input.joinInput || input.retryJoin)assistance=false;
     pending.throttle = input.throttle;
     pending.brake = input.brake;
     pending.joinInput |= input.joinInput;
     pending.retryJoin |= input.retryJoin;
     return simulation.advanceTicks(dt, [this](uint64_t tick) {
+        if (assistance) {
+            pending=automaticInput(simulation,refreshAssist?nullptr:&held);
+            refreshAssist=false;
+        }
         pending.targetTick = tick;
         if (held.throttle != pending.throttle || held.brake != pending.brake ||
             pending.joinInput || pending.retryJoin)
@@ -113,6 +127,8 @@ int RunSession::advance(double dt, Command input) {
         simulation.stepFixedTick(pending);
         pending.joinInput = pending.retryJoin = false;
         held = pending;
+        if (assistance && (simulation.currentSnapshot().phase==RunPhase::Completed ||
+                           simulation.currentSnapshot().phase==RunPhase::Failed))assistance=false;
         return true;
     });
 }
@@ -125,9 +141,13 @@ std::string RunSession::save() const {
     out.imbue(std::locale::classic());
     const auto& svc = simulation.service();
     const auto s = simulation.exportSaveState();
+    // Repeated subtraction of 1/60 from a four-step frame can leave
+    // 2.08e-17 s. Only canonicalize sub-femtosecond roundoff in the save
+    // header. No time is discarded in the live physics accumulator.
+    const double remainder=s.accumulatorS<1.e-15?0.:s.accumulatorS;
     out << std::setprecision(17) << "OTRUN 1 physics2 " << packHash << ' ' << svc.id << ' '
         << s.runId << ' ' << svc.seed << ' ' << svc.formationId << ' ' << s.tick << ' '
-        << s.accumulatorS << ' ' << int(pending.joinInput) + 2*int(pending.retryJoin)
+        << remainder << ' ' << int(pending.joinInput) + 2*int(pending.retryJoin)
         << ' ' << log.size() << '\n';
     size_t seq = 0;
     for (const auto& e : log)

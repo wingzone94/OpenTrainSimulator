@@ -86,6 +86,12 @@ target_link_libraries(test_run_session PRIVATE OTCore)
 target_compile_definitions(test_run_session PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME M5_RunSession COMMAND test_run_session)
 
+add_executable(test_auto_drive Tests/Sim/test_auto_drive.cpp Source/OTGame/Private/Drive/RunSession.cpp)
+target_include_directories(test_auto_drive PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_auto_drive PRIVATE OTCore)
+target_compile_definitions(test_auto_drive PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME M6_AutoDrive COMMAND test_auto_drive)
+
 if(OT_ENABLE_BVE_PLUGIN)
     add_executable(test_bve_limits Tests/Bve/test_limits.cpp)
     target_link_libraries(test_bve_limits PRIVATE OTBve)

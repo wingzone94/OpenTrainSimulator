@@ -20,6 +20,9 @@ public:
     const std::string& hash() const { return packHash; }
     bool replaying() const { return playing; }
     bool finished() const;
+    bool automatic() const { return assistance; }
+    bool setAutomatic(bool on);
+    const sim::Command& controls() const { return held; }
     void signal(sim::SignalMode mode, std::optional<double> speed);
     void retry();
     int advance(double dt, sim::Command controls);
@@ -43,7 +46,7 @@ private:
     size_t cursor = 0;
     uint64_t endTick = 0;
     sim::Command held, pending;
-    bool playing = false;
+    bool playing = false, assistance = false, refreshAssist = false;
 };
 
 } // namespace ot::game

@@ -1,4 +1,7 @@
 #include "CarLayout.h"
+#include "Headboard.h"
+#include "StationNumbers.h"
+#include "Transfers.h"
 #include "HudLayout.h"
 #include "RouteGuide.h"
 #include "Data/OTDataValidator.h"
@@ -19,6 +22,85 @@ int main(){
     std::ifstream f(OT_REPO_ROOT "/Data/Routes/yokosuka_sobu_network.json");
     std::ostringstream raw;raw<<f.rdbuf();ScenarioBundle data;std::vector<Diagnostic> diags;
     if (!loadScenarioBundleFromJson(raw.str(),data,diags))return 2;
+    check(headboardPage("",true)==0 && headboardPage("kimitsu",true)==0,"exhibit defaults independent of service");
+    check(headboardPage("",false)==-1 && headboardPage("bve_import",false)==-1,"unassigned headboards stay dark");
+    check(headboardPage("zushi",false)==8,"113 local has separate service and destination rolls");
+    int destination=1;
+    for (const auto& train:data.services) {
+        check(!train.calls.empty() && headboardPage(train.calls.back().nodeId,false)==destination,
+              "destination resolves the correct bilingual atlas page");
+        ++destination;
+    }
+    check(stationIcon("逗子")==5 && stationIcon("成田空港")==36,"terminal icon slots match both headboards");
+    check(stationIcon("空港第２ビル")==35 && stationIcon("保土ヶ谷")==11,"variant spellings point to one icon");
+    check(stationIcon("君津")==-1 && stationIcon("架空")==-1,"no invented station codes");
+    check(kStationNumbers[stationIcon("東神奈川")].code=="JK13" &&
+          kStationNumbers[stationIcon("亀戸")].code=="JB23","parallel services use the correct line");
+    bool unpacked=true;
+    for(int i=0;i<numStations;++i) {
+        const auto r=iconRect(i,true);
+        unpacked=unpacked && r.u>=0 && r.v>=0 && r.u+r.w<=1024 && r.v+r.h<=1024 &&
+                 stationIcon(kStationNumbers[i].name)==i;
+    }
+    check(unpacked,"station number atlas within bounds and names unique");
+    check(stationIcon("空港第2ビル")==35,"halfwidth and fullwidth airport digit");
+    bool lineNames=true;
+    for (const auto& n:data.nodes) lineNames=lineNames && stationLine(n.name,"narita_airport")[0]!=0;
+    for (const auto& a:kAnchors) lineNames=lineNames && std::string_view(stationLine(a.name,"narita_airport"))==a.line;
+    check(lineNames && !stationLine("架空","")[0],"all guide anchors and vertices have the correct line");
+    check(std::string_view(stationLine("蘇我","kimitsu"))=="内房線" &&
+          std::string_view(stationLine("蘇我","ohara"))=="外房線","shared approach follows destination");
+    check(connectsSoon(true,true,400.) && connectsSoon(true,true,0.) && !connectsSoon(true,true,400.1) &&
+         !connectsSoon(true,true,-.001),"transfer only in final 400m");
+    check(!connectsSoon(true,false,180.) && !connectsSoon(false,true,180.),"no transfer in BVE, dwell or pause");
+    const auto y=connections("yokohama","narita_airport");
+    const auto t=connections("tokyo","narita_airport");
+    check(y.count==8 && std::string_view(y.lines[1].code)=="JK12" && std::string_view(y.lines[7].code)=="B20",
+          "Yokohama transfer includes JR and non-JR platforms");
+    check(t.count==10 && std::string_view(t.lines[0].code)=="JY01" && !t.lines[9].code[0],
+          "Tokyo fits on two pages and does not invent a Shinkansen number");
+    check(connections("taura","zushi").count==0 && connections("kimitsu","kimitsu").count==0 &&
+          connections("sodegaura","katsuura").count==0,"no panel for stations without changes");
+    check(std::string_view(connections("zushi","zushi").lines[1].code)=="KK53" &&
+          std::string_view(connections("narita_airport","narita_airport").lines[0].code)=="KS42",
+          "last station still offers transfers");
+    check(std::string_view(connections("soga","kimitsu").lines[1].name)=="外房線" &&
+          std::string_view(connections("soga","kazusa_ichinomiya").lines[1].name)=="内房線",
+          "Soga omits through direction");
+    check(std::string_view(connections("narita","kashima_jingu").lines[1].name)=="成田線  空港方面" &&
+          std::string_view(connections("narita","narita_airport").lines[1].name)=="成田線  佐原方面",
+          "Narita offers only the other branch");
+    bool withinPanel=true;
+    for(const auto& train:data.services)for(const auto& call:train.calls) {
+        const auto links=connections(call.nodeId,train.calls.back().nodeId);
+        withinPanel=withinPanel && links.count>=0 && size_t(links.count)<=links.lines.size();
+        for (int j=0;j<links.count;++j) {
+            const auto& link=links.lines[j];
+            const auto l=std::string_view(link.code).size();
+            withinPanel=withinPanel && link.name[0] && (!l || l==3 || l==4) && link.rgb!=0;
+        }
+    }
+    check(withinPanel,"all transfer labels fit ten rows, four code characters");
+    const auto first=transferPage(8,239),last=transferPage(8,240);
+    check(first.number==1 && first.first==0 && first.limit==4 && last.number==2 && last.first==4 &&
+          last.limit==8 && transferPage(8,480).number==1,"Yokohama pages turn at four simulated seconds");
+    check(transferPage(10,240).capacity==5 && transferPage(10,240).first==5 &&
+          transferPage(10,240).limit==10,"five transfers on each Tokyo page");
+    check(transferPage(5,0).capacity==3 && transferPage(5,240).capacity==3 &&
+          transferPage(5,240).limit==5 && transferPage(5,240).first==3,"Chiba keeps the same box without a blank link");
+    check(transferPage(3,481).number==1 && transferPage(3,481).total==1,"one page without an extra counter");
+    bool slices=true;
+    for (int count=0;count<=10;++count) {
+        const auto a=transferPage(count,0),b=transferPage(count,240);
+        slices=slices && a.first==0 && a.limit<=5 && a.capacity==b.capacity && b.limit==count &&
+            ((count<=4 && a.limit==count && b.first==0) || (count>4 && b.first==a.limit && b.total==2));
+    }
+    check(slices,"each transfer appears on one and only one page");
+    TransferClock clock;
+    check(clock.elapsed(1,0,3,100)==0 && clock.elapsed(1,0,3,340)==240 &&
+          clock.elapsed(1,0,3,340)==240,"pause and repeated draws do not turn pages");
+    check(clock.elapsed(1,0,4,760)==0 && clock.elapsed(1,1,4,200)==0 &&
+          clock.elapsed(2,1,4,1200)==0 && clock.elapsed(2,1,4,80)==0,"reset page on next call, restart, load and rewind");
     auto lookup=[&](const char* name){return *std::find_if(data.formations.begin(),data.formations.end(),[&](auto& x){return x.id==name;});};
     auto solve=[&](Formation form){
         ResolvedFormation out;
