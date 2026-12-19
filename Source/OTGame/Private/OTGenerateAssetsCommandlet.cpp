@@ -99,7 +99,7 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
         Tex->AddressX=TA_Clamp;
         Tex->AddressY=TA_Clamp;
     }
-    if (AssetName==TEXT("T_OT_CarSigns")) {
+    if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards")) {
         // Only one shared block-compressed sheet, including all destination rows.
         // Retain all mips so distant headboards resolve to stable strokes.
         Tex->MaxTextureSize=4096;
@@ -295,6 +295,23 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
         Power->B.Expression = EmissiveStr;
         Mat->EmissiveColor.Expression = Power;
         EmissiveStr->DefaultValue = 1.24f;
+        if (!Reflection && !bBed) {
+            // Bake direct and bounced fixture light on fixed infrastructure.
+            // Untouched enamel meshes have opaque white alpha. No extra texture
+            // samples or movable light lists in the forward pass.
+            auto* Practical=AddExpr(NewObject<UMaterialExpressionCustom>(Mat));
+            Practical->Inputs.Reset();
+            FCustomInput P; P.InputName=TEXT("Lamp");P.Input.Expression=Power;
+            Practical->Inputs.Add(P);
+            FCustomInput B; B.InputName=TEXT("Paint");B.Input.Expression=Shade;
+            Practical->Inputs.Add(B);
+            FCustomInput A; A.InputName=TEXT("UnlitFraction");A.Input.Connect(4,V);
+            Practical->Inputs.Add(A);
+            Practical->OutputType=CMOT_Float3;
+            Practical->Code=TEXT("return Lamp.rgb + Paint.rgb * float3(0.87,0.92,0.97) * (1.-saturate(UnlitFraction));");
+            Mat->Expressions.AddUnique(Practical);
+            Mat->EmissiveColor.Expression=Practical;
+        }
         if (Reflection) {
             // Only the principal stock uses this lobe. Platform, scenery and
             // instruments still use the plain atlas without a probe fetch.

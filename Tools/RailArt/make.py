@@ -30,6 +30,9 @@ if __name__=='__main__':
         elif arg=='route':
             import scenery
             scenery.generate()
+        elif arg=='metro':
+            import metro
+            metro.generate()
         elif arg=='tokyoway':
             import tokyo_way
             tokyo_way.generate()

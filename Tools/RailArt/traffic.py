@@ -16,25 +16,50 @@ FAMILIES={
     '209500':(1.475,'metal','white',('yellow',)),
     '209900':(1.4,'alloy','white',('skystripe',)),
     'E231900':(1.475,'metal','alloy',('yellow',)),
-    'Metro05':(1.4,'alloy','metal',('blue','white','skystripe')),
-    'Metro07':(1.4,'metal','trim',('blue','white','skystripe')),
-    'Metro15000':(1.4,'metal','skystripe',('blue','white','turq')),
+    'Metro05':(1.425,'alloy','metal',('blue','white','skystripe')),
+    'Metro07':(1.425,'metal','trim',('blue','white','skystripe')),
+    'Metro15000':(1.425,'metal','skystripe',('blue','white','turq')),
     'Metro5000':(1.4,'alloy','metal',('skystripe',)),
     '2092000':(1.4,'metal','white',('skyblue','yellow')),
     'E257500':(1.473,'white','white',('blue','yellow')),
     'Keikyu1000':(1.415,'red','red',('white',)),
     'E2337000':(1.475,'metal','white',('green',)),
-    'E1311000':(1.39,'alloy','skystripe',('yellow','skyblue','skystripe')),
+    'E1311000':(1.389,'alloy','skystripe',('yellow','skyblue','skystripe')),
     'E1310':(1.475,'metal','skyblue',('yellow','skystripe'))
 }
+def datums(obj,length,code,role):
+    # Authored end positions travel with each body in the source file.
+    # A reference empty is never emitted into an FBX mesh or textured.
+    import bpy
+    xs=[float(v.co.x)*.01 for v in obj.data.vertices]
+    if min(xs)<-length*.5-.122 or max(xs)>length*.5+.122:
+        raise ValueError((code,role,'car envelope',min(xs),max(xs),length))
+    obj['body_datum_m']=float(length)
+    obj['coupler_front_m']=float(length/2)
+    obj['coupler_rear_m']=float(-length/2)
+    obj['reference']='docs/Revision2/Fleet.md'
+    if not obj.name.endswith('_L0'):return
+    for sign in [-1,1]:
+        label=code+'_'+role+('_front' if sign>0 else '_rear')
+        marker=bpy.data.objects.new(label,None)
+        obj.users_collection[0].objects.link(marker)
+        marker.empty_display_type='ARROWS'
+        marker.empty_display_size=32.
+        marker.parent=obj
+        marker.location=(sign*50*length,0,0)
+        marker['role']='consist origin' if sign>0 else 'next car'
+
 def spec(code,role):
     w,shell,frame,paint=FAMILIES[code]
-    return dict(code=code,role=role,w=w,shell=shell,frame=frame,paint=paint,
+    lead=role in ('Front','Rear')
+    length=18. if code=='Keikyu1000' else 20.
+    if lead:length={'Metro05':20.27,'Metro07':20.07,'Metro15000':20.52}.get(code,length)
+    return dict(length=length,half=length/2,code=code,role=role,w=w,shell=shell,frame=frame,paint=paint,
                 cab=role in ('Front','Rear'),dd=code=='215' or role=='Double',
                 old=code in ('115','Metro5000'),exp=code=='E257500',
                 metro=code.startswith('Metro'),wide=code=='Metro15000')
 def door_centres(d):
-    if d['code']=='Keikyu1000':return [-7.11,-.42,6.09] if d['cab'] else [-7.,0.,7.]
+    if d['code']=='Keikyu1000':return [-6.47,-.43,5.51] if d['cab'] else [-6.36,0.,6.36]
     if d['exp']:return [-8.02,6.09] if d['role']=='Front' else [-8.02]
     if d['dd']:return [-7.77,6.14 if d['cab'] else 7.77]
     if d['code']=='115':return [-7.,-.26,6.48] if d['cab'] else [-7.,0,7.]
@@ -44,7 +69,7 @@ def door_centres(d):
     if d['wide']:return [-7.74,-3.08,1.58,6.24]
     return [-7.68,-2.97,1.74,6.45]
 def body(m,d):
-    h=d['w'];double=d['dd'];cab=d['cab'];code=d['code']
+    h=d['w'];double=d['dd'];cab=d['cab'];code=d['code'];extra=d['half']-10
     m.part='formed body'
     base=3.53 if double else 3.23
     roof=3.96 if double else 3.625
@@ -56,30 +81,31 @@ def body(m,d):
             y=h*(cos(a)**.64)
             side.append((y,base+(roof-base)*sin(a)**.94))
         pts=side+[(0,roof)]+[(-y,z) for y,z in side[::-1]]
-        return [(x-rake*max(0,z-1.79) if x>9.39 else x,y*(1-cut),z) for y,z in pts]
+        return [(x-rake*max(0,z-1.79) if x>9.39+extra else x,y*(1-cut),z) for y,z in pts]
     rake=(.24 if d['exp'] else .145 if code in ('Metro05','Metro07','215') else .018 if d['old'] else .066) if cab else 0
-    m.shell([cross(-9.77,.038),cross(-9.645),cross(9.365 if cab else 9.645),
-             cross(9.64,.015),cross(9.756,.056 if cab else .038)],d['shell'],smooth=True)
+    m.shell([cross(-9.77-extra,.038),cross(-9.645-extra),cross((9.365 if cab else 9.645)+extra),
+             cross(9.64+extra,.015),cross(9.756+extra,.056 if cab else .038)],d['shell'],smooth=True)
     if double:
         for sg in [-1,1]:
             m.box(0,sg*(h-.016),2.125,11.25,.053,.113,'frame')
     if not m.lod:
         for sg in [-1,1]:
-            m.rod((-9.62,sg*h,base),(9.39,sg*h,base),.026,'trim',6)
+            m.rod((-9.62-extra,sg*h,base),(9.39+extra,sg*h,base),.026,'trim',6)
             for i in range(4):
                 y=sg*(.136+i*.212)
-                m.rod((-9.55,y,roof-.075*y*y),(9.32,y,roof-.075*y*y),.023,'alloy',5)
+                m.rod((-9.55-extra,y,roof-.075*y*y),(9.32+extra,y,roof-.075*y*y),.023,'alloy',5)
     return rake
 
 
 def sides(m,d,sg):
     w=d['w'];code=d['code'];low=m.lod==2;cab=d['cab'];old=d['old']
-    end=9.35 if cab else 9.61
+    extra=d['half']-10
+    end=(9.35 if cab else 9.61)+extra
     def plate(x,z,b,h,mat,t=.012,r=.0):
         skin(m,'y',sg,(x,sg*(w+t),z),b,h,mat,0 if low else r)
     m.part='colour breaks'
     if code=='Keikyu1000':
-        plate(-.083,2.401,19.05,1.155,'white',.005,.06)
+        plate(-.083,2.401,17.05,1.155,'white',.005,.06)
     elif code=='115':
         plate(-.083,2.424,19.05,1.31,'cream',.005,.06)
     elif d['dd']:
@@ -97,9 +123,9 @@ def sides(m,d,sg):
         z=1.482
         for j,color in enumerate(colors):
             height=[.23] if n==1 else [.094,.133] if n==2 else [.043,.037,.17]
-            plate(-.107,z+height[j]/2,18.99,height[j],color,.011)
+            plate(-.107,z+height[j]/2,18.99+2*extra,height[j],color,.011)
             z+=height[j]
-        if not same:plate(-.107,3.14,19.01,.081,colors[-1],.008)
+        if not same:plate(-.107,3.14,19.01+2*extra,.081,colors[-1],.008)
     m.part='windows'
     def window(x,z,b,h,split=False,across=False):
         if b<.2:return
@@ -116,8 +142,8 @@ def sides(m,d,sg):
                 plate(x,z-h*.418,b*.89,.076,'cloth' if code=='2092000' and cab else 'frame',.041)
     centers=door_centres(d)
     dw=1.8 if d['wide'] else .843 if d['exp'] else 1.006 if d['dd'] else 1.3
-    start=-9.62
-    for i,door in enumerate(centers+[7.472+dw/2 if cab else 9.62+dw/2]):
+    start=-9.62-extra
+    for i,door in enumerate(centers+[(7.472 if cab else 9.62)+extra+dw/2]):
         a=start;b=door-dw*.5;mid=(a+b)*.5
         m.part='windows'
         if d['dd'] and i==1:
@@ -169,22 +195,22 @@ def sides(m,d,sg):
             if i==1:plate(door+.72,3.215,.048,.106,'red',.045,.01)
     if cab:
         m.part='crew'
-        x=8.09 if code!='Metro07' else 7.935
+        x=(8.09 if code!='Metro07' else 7.935)+extra
         plate(x,2.122,.674,1.969,'ink',.013,.035)
         plate(x,2.122,.63,1.922,'cream' if code=='115' else d['shell'],.017,.018)
         window(x,2.49,.454,.802)
-        window(8.954 if code!='Metro07' else 8.837,2.522,.688 if code!='Metro07' else .849,.927)
+        window((8.954 if code!='Metro07' else 8.837)+extra,2.522,.688 if code!='Metro07' else .849,.927)
         if not m.lod:
             m.rod((x-.371,sg*(w+.056),1.39),(x-.371,sg*(w+.056),2.228),.019,'trim',6)
             plate(x-.203,1.831,.139,.042,'ink',.048)
     if sg==-1:return
     m.part='end bellows'
-    if not cab:skin(m,'x',1,(9.814,0,2.129),1.228,2.324,'rubber',.097)
-    skin(m,'x',-1,(-9.815,0,2.129),1.23,2.327,'rubber',.097)
+    if not cab:skin(m,'x',1,(9.814+extra,0,2.129),1.228,2.324,'rubber',.097)
+    skin(m,'x',-1,(-9.815-extra,0,2.129),1.23,2.327,'rubber',.097)
 
 
 def nose(m,d,rake):
-    code=d['code'];width=d['w']*2-.044;end=9.837
+    code=d['code'];width=d['w']*2-.044;end=d['half']-(.331 if d['exp'] else .163)
     old=d['old'];modern=code in ('E1310','Metro15000','E1311000')
     portal=code=='Keikyu1000' or old or modern or d['metro'] or d['exp'] or code=='215'
     def xx(z,off=0):return end+off-rake*max(0,z-1.79)
@@ -200,7 +226,16 @@ def nose(m,d,rake):
     for t,e in [(-.512,.01),(-.171,0),(-.084,.014),(-.026,.045),(0,.106)]:
         p=rounded(width-e*2,H-e*2,corner-e*.5,6 if not m.lod else 3)
         rows.append([(xx(z+v,t),u,z+v) for u,v in p])
-    m.shell(rows,d['frame'],True,True)
+    if d['exp']:
+        # The strongly raked end mask folds at the sill. Project the caps
+        # across the whole YZ plane, independently of the edge tangents.
+        for cap in (rows[0][::-1],rows[-1]):
+            m.face(cap,d['frame'],[(.5+y/width,.5+(h-z)/H) for _,y,h in cap])
+        for a,b in zip(rows,rows[1:]):
+            for j in range(len(a)):
+                k=(j+1)%len(a)
+                m.face([a[j],a[k],b[k],b[j]],d['frame'],[(0,0),(1,0),(1,1),(0,1)],smooth=True)
+    else:m.shell(rows,d['frame'],True,True)
     if old:
         if code=='115':
             face(0,1.433,width-.089,.707,'navy',.021,.036)
@@ -276,13 +311,57 @@ def nose(m,d,rake):
                 face(s*(y-.032),z,.264,.113,lightmat,.173,.037)
                 face(s*(y+.147),z,.057,.106,'wine',.173,.027)
         m.part='fairing'
-        m.panel('x',(9.537,.891*s,.729),.864,.641,.168,.427,'frame' if old else 'alloy',.079)
-    coupler(m,10,front=True)
+        m.panel('x',(d['half']-.463,.891*s,.729),.864,.641,.168,.427,'frame' if old else 'alloy',.079)
+    coupler(m,d['half'],front=True)
+def detail(m,d):
+    if m.lod==2:return
+    # Fine, dark reveals avoid flat window and end transitions. Shared
+    # mechanical fasteners are independent of the door and body datums.
+    L=d['half'];w=d['w']
+    m.part='drip rail and end cap'
+    for side in (-1,1):
+        offsets=(-1,1) if not d['cab'] else (-1,)
+        for e in offsets:
+            m.box(e*(L-.59),side*(w+.018),2.16,.046,.021,1.937,'roof',.83)
+            if not m.lod:
+                m.box(e*(L-.58),side*(w+.035),2.16,.015,.019,1.951,'alloy',.96)
+        if not d['dd']:
+            m.box(-.158,side*(w+.027),3.184,2*L-1.147,.034,.032,'alloy',.89)
+            m.box(-.178,side*(w-.084),1.073,2*L-1.037,.038,.041,'frame',.69)
+        else:
+            m.box(0.,side*(w+.009),2.084,10.835,.026,.047,'frame',.794)
+        if not m.lod:
+            m.part='door telltales and thresholds'
+            for k,x in enumerate(door_centres(d)):
+                half=.9 if d['wide'] else .428 if d['exp'] else .508 if d['dd'] else .65
+                if not d['dd'] and not d['exp']:
+                    m.box(x,side*(w+.056),2.072,.016,.017,1.917,'rubber',.666)
+                for j in (-1,1):
+                    m.box(x+half*j,side*(w+.05),2.112,.013,.011,1.912,'roof',.85)
+                m.box(x,side*(w+.032),1.108,half*2,.086,.021,'frame',.79)
+                m.box(x-.071+half,side*(w+.048),3.11,.127,.017,.046,'ink')
+                m.box(x-.071+half,side*(w+.06),3.111,.086,.01,.018,'wine')
+            m.part='end hoses and insulation'
+            for j in (-1,1):
+                m.rod((-L+.165,side*.644,1.201),(-L+.085,side*.692,1.251+.064*j),.012,'rubber',5)
+    if not d['dd'] and not m.lod:
+        m.part='roof harness'
+        for s in (-1,1):
+            for k in (-1,1):
+                m.rod((s*1.684,k*.779,3.573),(s*(L-1.133),k*.779,3.597),.031,'frame',6)
+                for x in (2.82,4.32,5.88,7.449):
+                    m.box(s*x,k*.779,3.594,.072,.191,.05,'alloy')
+    if not d['cab']:
+        coupler(m,L)
+    coupler(m,-L,-1)
+
 def running(m,d):
+    detail(m,d)
     m.part='equipment'
-    m.box(0,0,1.008,19.414,2.536,.179,'undercar',.669)
+    m.box(0,0,1.008,d['length']-.586,2.536,.179,'undercar',.669)
     for s in [-1,1]:
-        bogie(m,6.919*s,2.1,.43,not d['old'])
+        short=d['code']=='Keikyu1000'
+        bogie(m,(6. if short else 6.9)*s,2.1,.43,not d['old'],1.435 if short else 1.067)
         if not d['dd']:
             for j in range(5 if not m.lod else 2):
                 x=(-4.232+j*2.07) if not m.lod else (-2.44+j*4.82)
@@ -327,5 +406,5 @@ def generate():
                 obj['prototype']=code
                 obj['door_centres_m']=door_centres(d)
                 obj['door_width_m']=1.8 if d['wide'] else .843 if d['exp'] else 1.006 if d['dd'] else 1.3
-                obj['reference']='docs/AstraTrafficPlan.md'
+                datums(obj,d['length'],code,role)
     save('Traffic')

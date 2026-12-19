@@ -14,10 +14,11 @@ def main():
     pending=[]
     for p in sorted((root/'Content/OT').rglob('*.uasset')):
         if p.parent.name in ('Fleet','Validation','Audio','Railway') or p.stem in (
-            'M_OT_Glass','M_OT_Coachwork','M_OT_TrackBed','M_OT_Headboard','M_OT_Leaf','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
-                ('T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
+            'M_OT_StationPanel','M_OT_Glass','M_OT_Coachwork','M_OT_TrackBed','M_OT_Headboard','M_OT_Leaf','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
+                ('T_OT_SobuBoards','T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
             pending.append(p.relative_to(root).as_posix())
-    for path in [source]+pending:
+    profiles=['Source/OTGame/Private/Drive/SobuHeading.inl','Source/OTGame/Private/Drive/Relief.inl']
+    for path in [source]+pending+profiles:
         p=root/path; h=digest(p)
         if path in existing and existing[path]['sha256']==h:
             continue
@@ -30,6 +31,23 @@ def main():
                        redistribution_scope='No public redistribution',
                        permission_evidence='Tools/RailArt + Source/OTGame/Private/Art (original, no imported photos)')
             entries.append(entry)
+        if p.name=='SobuHeading.inl':
+            entry.update(pack_id='ot_geography',creator='国土交通省 / OpenTrainSimulator',
+                rights_holder='国土交通省',license='CC BY 4.0',
+                permission_evidence='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html',
+                attribution='国土交通省 国土数値情報（鉄道データ）2025年を加工して作成',
+                modification_scope='Resampled station directions, smoothed compressed travel, docs/Revision2/Route.md')
+        if p.name=='Relief.inl':
+            entry.update(pack_id='ot_geography',creator='国土地理院 / OpenTrainSimulator',
+                rights_holder='国土地理院',license='GSI data terms, private use',
+                permission_evidence='https://maps.gsi.go.jp/help/intro/general/tetuduki.html',
+                attribution='国土地理院 地理院タイル（標高タイル）を加工して作成',
+                modification_scope='Relative cross sections, docs/Revision2/Route.md')
+        if p.stem=='T_OT_SobuBoards':
+            entry.update(creator='OpenTrainSimulator, original lettering and graphics',
+                license='Private graphics with BIZ UDGothic Bold (SIL OFL) text',
+                permission_evidence='Tools/RailArt/headboards.py + Tools/RailArt/sobu_boards.py',
+                attribution='BIZ UDGothic Bold (Morisawa), text rasterized, no source font in this sheet')
         if p.stem.startswith("S_OT_OnceNext_"):
             entry.update(pack_id='ot_voicevox_pilot',creator='VOICEVOX:玄野武宏',
                 rights_holder='VOICEVOX / VirVox Project (see individual terms)',

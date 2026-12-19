@@ -72,7 +72,9 @@ def cable(m,a,b,c,r,mat,count=8,n=6):
     def p(t):return tuple((1-t)**2*i+2*(1-t)*t*j+t*t*k for i,j,k in zip(a,b,c))
     m.tube([p(j/count) for j in range(count+1)],r,mat,n)
 
-def bogie(m,x,axle=2.1,rad=.43,modern=False):
+def bogie(m,x,axle=2.1,rad=.43,modern=False,gauge=1.067):
+    offset=.5*(gauge-1.067)
+    start=len(m.data)
     m.part='running gear'
     if m.lod==2:
         m.box(x,0,.59,3.02,2.04,.84,'undercar',.64)
@@ -117,6 +119,13 @@ def bogie(m,x,axle=2.1,rad=.43,modern=False):
                     m.rod((x+j*.222,s*.96,.355),(x+j*.222,s*.96,.64),.126,'undercar',8)
                     for i in range(5):
                         m.rod((x+j*.222,s*.96,.38+i*.053),(x+j*.222,s*.96,.404+i*.053),.143,'frame',8)
+
+    if offset:
+        # Translate each sideframe and wheel outward. Keep disc diameter,
+        # bearing width and thickness unchanged. Extend only the axle.
+        def remap(points):
+            return [(lx,ly+(offset if ly>0 else -offset if ly<0 else 0),lz) for lx,ly,lz in points]
+        m.data[start:]=[(part,remap(pts),mat,u,a,sm) for part,pts,mat,u,a,sm in m.data[start:]]
 
 def coupler(m,x,sg=1,front=False):
     m.part='tightlock'

@@ -244,6 +244,9 @@ def make(glyphs):
 if __name__=='__main__':
     if len(sys.argv) != 3:
         raise SystemExit('headboards.py /path/to/sign_letters /path/to/BIZUDGothic-Bold.ttf')
-    sheet = make(load_glyphs(*sys.argv[1:]))
+    import sobu_boards
+    glyphs=load_glyphs(*sys.argv[1:],sobu_boards.alphabet())
+    sheet = make(glyphs)
+    sobu_boards.paint(glyphs,sheet)
     png('CarSigns',sheet)
     print('CarSigns',sheet.shape,hashlib.sha256(sheet).hexdigest())
