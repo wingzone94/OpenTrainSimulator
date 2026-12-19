@@ -11,7 +11,6 @@ def main():
     p.add_argument('out',type=Path)
     p.add_argument('--parts',nargs='+')
     p.add_argument('--leaf',action='store_true')
-    p.add_argument('--numbers',action='store_true')
     p.add_argument('--boards',action='store_true')
     p.add_argument('--surfaces',action='store_true')
     p.add_argument('--sounds',action='store_true')
@@ -50,7 +49,6 @@ def main():
              '-ABSLog='+str(directory/'editor.log')]
         if args.sounds:cmd+=['-OTAudio']
         if args.leaf:cmd+=['-OTLeaf']
-        if args.numbers:cmd+=['-OTNumbers']
         if args.boards:cmd+=['-OTBoards']
         if args.coat:cmd+=['-OTCoat']
         if args.surfaces:cmd+=['-OTSurfaces']
@@ -58,9 +56,6 @@ def main():
     directory.mkdir(parents=True,exist_ok=False)
     (directory/'command.json').write_text(json.dumps(cmd))
     code=guarded(cmd,env,directory,1800, drive=True)
-    if code==0 and args.numbers:
-        from station_art import record_inventory
-        record_inventory()
     print((directory/'console.log').read_text(errors='replace')[-1200:])
     return code
 if __name__=='__main__':sys.exit(main())

@@ -1,5 +1,5 @@
 #pragma once
-#include "StationNumbers.h"
+#include "StationNames.h"
 #include <string_view>
 
 namespace ot::game::area {
@@ -19,14 +19,14 @@ inline constexpr Point through[]={
     {"佐倉","sakura"},{"酒々井","shisui"},{"成田","narita"},{"空港第２ビル","narita_terminal2"},
     {"成田空港","narita_airport"}
 };
-// JB21..39. A connector joins two platforms, it does not authorize a stop.
+// A connector joins two platforms, it does not authorize a stop.
 inline constexpr Point local[]={
     {"両国"},{"錦糸町"},{"亀戸"},{"平井"},{"新小岩"},{"小岩"},{"市川"},{"本八幡"},{"下総中山"},
     {"西船橋"},{"船橋"},{"東船橋"},{"津田沼"},{"幕張本郷"},{"幕張"},{"新検見川"},{"稲毛"},{"西千葉"},{"千葉"}
 };
 inline constexpr int rapidAtLocal[]={0,22,0,0,23,0,24,0,0,0,25,0,26,0,0,0,27,0,28};
 // Only the junction is shown. There is no selectable subway itinerary.
-inline constexpr int tozaiJunction=30;
+inline constexpr int tozaiJunction=9;
 inline constexpr Point mainEast[]={
     through[32],{"南酒々井"},{"榎戸"},{"八街"},{"日向"},{"成東"},{"松尾"},{"横芝"},
     {"飯倉"},{"八日市場"},{"干潟"},{"旭"},{"飯岡"},{"倉橋"},{"猿田"},{"松岸"},{"銚子"}
@@ -67,7 +67,7 @@ public:
             if(calls[k].nodeId==point.id)return int(k);
         return -1;
     }
-    int jo(int number) const {
+    int throughCall(int number) const {
         return number>=1 && number<=sizeOf(through)?call(through[number-1]):-1;
     }
     template<size_t N> bool contains(const Point (&points)[N],std::string_view id) const {

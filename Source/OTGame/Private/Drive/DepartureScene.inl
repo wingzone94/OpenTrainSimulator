@@ -75,11 +75,9 @@
                 const float Top=Y+162+(i-First)*44;
                 if (Chosen)Box(X-10,Top,472.f,41.f,8.f,Sea);
                 else Rect(X,Top+42,453,1,FLinearColor(.365f,.53f,.66f,.155f));
-                const bool OrigId=NumberIcon(Trip.origin,X,Top+7,27,true);
-                const bool EndId=NumberIcon(Trip.end,X+179,Top+6,29,true);
-                Label(U(Trip.origin),X+(OrigId?34.f:2.f),Top+10,Chosen?Midnight:Paper,1.15f);
+                Label(U(Trip.origin),X+2.f,Top+10,Chosen?Midnight:Paper,1.15f);
                 Label(Trip.slot==0?TEXT("試作"):U(Trip.corridor()),X+101,Top+12,Chosen?Lead:Secondary,.96f);
-                Label(U(Trip.end),X+(EndId?215.f:179.f),Top+9,Chosen?Midnight:Paper,1.48f);
+                Label(U(Trip.end),X+179.f,Top+9,Chosen?Midnight:Paper,1.48f);
                 Label(Trip.mixed?TEXT("113＋E217"):Families[Trip.series],X+333,Top+13,Chosen?Lead:Secondary,1.04f);
             }
             const auto& Trip=Board.current();

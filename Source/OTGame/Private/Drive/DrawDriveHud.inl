@@ -36,38 +36,6 @@
             DrawRect(C,X0+Cut,Y0+V-1-i,L-2*Cut,1);
         }
     };
-    const FLinearColor CodeInk(.002f,.003f,.004f);
-    auto NumberIcon=[&](const std::string& Name,float X,float Y,float Size,bool InRouteList=false) {
-        if (!InRouteList && (D.Index<0 || D.Gallery>=0))return false;
-        const int Slot=ot::game::stationIcon(Name);
-        if (Slot<0)return false;
-        const auto Part=ot::game::iconRect(Slot);
-        const float Tall=Size*float(Part.h)/float(Part.w);
-        const float Top=Y+(Size-Tall)*.5f;
-        if (!Mode->StationNumbers) {
-            // Independent typeset alternative for builds without the local art.
-            const FString Code=UTF8_TO_TCHAR(ot::game::kStationNumbers[Slot].code.data());
-            const auto Rim=Slot<37?FLinearColor(.04f,.28f,.7f):Slot<44?Blue:Gold;
-            const auto Hub=ot::game::stationHub(Name);
-            if(!Hub.empty()) {
-                Box(X,Top,Size,Tall,4,CodeInk);
-                Center(UTF8_TO_TCHAR(Hub.data()),X+Size*.5f,Top+Tall*.13f,Paper,Size*.022f);
-                Y=Top+Tall*.26f;
-                X+=Size*.08f;
-                Size*=.84f;
-            }
-            Box(X,Y,Size,Size,4,Rim);
-            Box(X+2,Y+2,Size-4,Size-4,2,Paper);
-            Center(Code.Left(2),X+Size*.5f,Y+Size*.30f,Ink,.027f*Size);
-            Center(Code.Right(2),X+Size*.5f,Y+Size*.685f,Ink,.034f*Size);
-            return true;
-        }
-        DrawTexture(Mode->StationNumbers,FMath::RoundToFloat(X*Scale),FMath::RoundToFloat(Top*Scale),
-                    FMath::RoundToFloat(Size*Scale),FMath::RoundToFloat(Tall*Scale),
-                    Part.u/1024.f,Part.v/1024.f,Part.w/1024.f,Part.h/1024.f,
-                    FLinearColor::White,BLEND_Translucent);
-        return true;
-    };
     auto FitName=[&](const FString& Name,float X,float Y,float Size,float MaxWidth) {
         auto Info=Face(Size,Mode->BodyFont);
         auto Bounds=Measure->Measure(Name,Info,Dpi);
@@ -165,8 +133,7 @@
         Center(Arrived?TEXT("終着"):TEXT("停車"),60,37,Ink,1.01f);
         Label(Line,94,28,Teal,1.06f);
         Label(Clock(Now),263,28,Muted,1.10f);
-        const bool HasCode=NumberIcon(Station,36,52,32);
-        FitName(U(Station),HasCode?77.f:36.f,68,1.79f,HasCode?153.f:192.f);
+        FitName(U(Station),36.f,68,1.86f,194.f);
         if (Hud.remainingM)Center(FString::Printf(TEXT("%.0f m"),*Hud.remainingM),288,68,Paper,1.39f);
         if (!Arrived) FitName(Destination+TEXT(" 行"),177,37,1.00f,79.f);
         Rect(37,90,292,2,Muted*.33f);
@@ -178,8 +145,7 @@
                 Box(22,105,322,51,11,Pane);
                 Label(Parallel?TEXT("通過案内"):TEXT("通過"),36,110,Parallel?Blue:Gold,1.04f);
                 Label(PassLine,36,130,Muted,.96f);
-                const bool HasMarker=NumberIcon(Point->name,117,116,28);
-                FitName(U(Point->name),HasMarker?153.f:117.f,130,1.40f,HasMarker?91.f:127.f);
+                FitName(U(Point->name),117.f,130,1.45f,128.f);
                 Center(FString::Printf(TEXT("%.0f m"),Point->atM-S.displayPathM),288,130,Muted,1.14f);
             }
         }
@@ -240,8 +206,7 @@
             const float Top=Height-20-PanelHeight;
             Box(Left,Top,PanelWidth,PanelHeight,13,FLinearColor(.005f,.014f,.029f,.94f));
             Label(TEXT("乗換案内"),Left+14,Top+10,Teal,1.14f);
-            const bool HasIcon=NumberIcon(Station,Left+94,Top+7,25);
-            FitName(U(Station),Left+(HasIcon?126.f:94.f),Top+19,1.16f,Page.total>1?87.f:127.f);
+            FitName(U(Station),Left+94,Top+19,1.21f,Page.total>1?116.f:154.f);
             if (Page.total>1) {
                 Center(FString::Printf(TEXT("%d/%d"),Page.number,Page.total),Left+PanelWidth-33.f,Top+18,Muted,1.12f);
                 for (int i=0;i<Page.total;++i)
@@ -253,38 +218,8 @@
                 const float LX=Left+14;
                 const float LY=Top+60+36*(i-Page.first);
                 const auto Tint=FLinearColor::FromSRGBColor(FColor(uint8(Link.rgb>>16),uint8(Link.rgb>>8),uint8(Link.rgb)));
-                const bool HasId=Link.code[0]!=0;
-                const FString Code=UTF8_TO_TCHAR(Link.code);
-                const int32* Slot=D.TransferSlots.Find(Code);
-                bool Pictured=false;
-                const auto Hub=ot::game::transferHub(Station,Link.code);
-                const bool Tab=!Hub.empty();
-                if (Tab) {
-                    Box(LX+5,LY-17,30,34,4,CodeInk);
-                    Center(UTF8_TO_TCHAR(Hub.data()),LX+20,LY-12,Paper,.68f);
-                }
-                if (HasId && Mode->TransferNumbers && Slot) {
-                    DrawTexture(Mode->TransferNumbers,
-                        FMath::RoundToFloat((LX+(Tab?8:5))*Scale),FMath::RoundToFloat((LY-(Tab?8:15))*Scale),
-                        FMath::RoundToFloat((Tab?24:30)*Scale),FMath::RoundToFloat((Tab?24:30)*Scale),
-                        ((*Slot%8)*64+8)/512.f,((*Slot/8)*64+8)/512.f,48/512.f,48/512.f,
-                        FLinearColor::White,BLEND_Translucent);
-                    Pictured=true;
-                } else if (HasId && Code.StartsWith(TEXT("JO"))) {
-                    const int Jo=FCString::Atoi(*Code.Mid(2))-1;
-                    if (Jo>=0 && Jo<37)
-                        Pictured=NumberIcon(std::string(ot::game::kStationNumbers[Jo].name),LX+5,LY-15,30);
-                }
-                if (HasId && !Pictured && Tab) {
-                    Box(LX+8,LY-8,24,24,3,Tint);
-                    Box(LX+10,LY-6,20,20,2,Paper);
-                    Center(Code.Left(2),LX+20,LY-1,CodeInk,.69f);
-                    Center(Code.Right(2),LX+20,LY+8,CodeInk,.81f);
-                } else if (HasId && !Pictured) {
-                    Box(LX,LY-10,44,21,4,Tint);
-                    Center(Code,LX+22,LY,Ink,1.11f);
-                } else if (!HasId) Rect(LX+6,LY-9,4,18,Tint);
-                const float Gap=HasId?51.f:17.f;
+                Box(LX+2,LY-10,5,20,2,Tint);
+                constexpr float Gap=17.f;
                 FitName(UTF8_TO_TCHAR(Link.name),LX+Gap,LY,1.19f,Cell-Gap-9.f);
             }
         } else if (D.World.Nearby().family>=0 && D.World.Seen.allow(D.World.Nearby().family) && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {

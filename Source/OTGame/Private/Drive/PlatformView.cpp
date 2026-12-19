@@ -120,12 +120,12 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
 void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alignment& Line,
                              uint64 Id,double Head,int32 Cell,ot::rail::XY Origin,float DoorOpen) {
     const auto& S=Sim.currentSnapshot();
-    JO=Slots=Active=Fixed=0;Fraction=0.f;Misaligned=false;
+    Kind=Slots=Active=Fixed=0;Fraction=0.f;Misaligned=false;
     const ot::rail::GateSite Sites[]={Line.Gates.shin,Line.Gates.second,Line.Gates.airport};
     for(int I=0;I<3;++I) {
         auto& Section=Sections[I];
         const auto Site=Sites[I];
-        const bool Visible=Site.jo && Head>Site.mark-815. && Head<Site.mark+535.;
+        const bool Visible=Site.kind && Head>Site.mark-815. && Head<Site.mark+535.;
         if(Section.Visible!=Visible) {
             Section.Visible=Visible;
             Section.Root->SetVisibility(Visible,true);
@@ -146,7 +146,7 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
             Section.Last=Open;
         }
         if(Site.platform(Head) || At) {
-            JO=Site.jo;Slots=Section.Slots;Active=Section.Active;Fixed=Section.Fixed;Fraction=Open;
+            Kind=Site.kind;Slots=Section.Slots;Active=Section.Active;Fixed=Section.Fixed;Fraction=Open;
             Misaligned=At && !ot::game::doors::aligned(Site,Line.down,Head) && S.phase==ot::sim::RunPhase::Stopped;
         }
     }
@@ -156,12 +156,12 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
 // request or a stale transform without measuring this in a normal run.
 bool FOTPlatformView::Inspect(int32& Moved)const {
     Moved=0;
-    if(!JO || Missing)return false;
-    const auto& Section=Sections[JO==23?0:JO==36?1:2];
-    const auto& Part=Section.Bank[JO==23?Leaf:Ropes];
+    if(!Kind || Missing)return false;
+    const auto& Section=Sections[Kind==ot::rail::GateSite::SlidingIsland?0:Kind==ot::rail::GateSite::RopeSide?1:2];
+    const auto& Part=Section.Bank[Kind==ot::rail::GateSite::SlidingIsland?Leaf:Ropes];
     if(!Section.Visible || !Part.Mesh || Part.Mesh->GetInstanceCount()!=Part.Poses.Num())return false;
-    const int Panels=JO==23?4:1;
-    if(Part.Poses.Num()!=Slots*Panels*(JO==36?1:2) || Part.Motion.Num()!=Active*Panels)return false;
+    const int Panels=Kind==ot::rail::GateSite::SlidingIsland?4:1;
+    if(Part.Poses.Num()!=Slots*Panels*(Kind==ot::rail::GateSite::RopeSide?1:2) || Part.Motion.Num()!=Active*Panels)return false;
     for(int32 I=0;I<Part.Poses.Num();++I) {
         FTransform Actual;
         if(!Part.Mesh->GetInstanceTransform(I,Actual,false) || !Actual.Equals(Part.Poses[I],.01f))return false;

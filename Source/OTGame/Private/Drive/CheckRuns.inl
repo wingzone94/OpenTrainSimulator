@@ -87,17 +87,15 @@
                         if (!D.SettleFrames && size_t(D.PassIndex)<D.Guide.points.size()) {
                             const auto& Pt=D.Guide.points[D.PassIndex];
                             if (S.displayPathM>=Pt.atM-(Pt.kind==ot::game::GuideKind::Stop?399.9:175.)) {
-                                const auto Slot=ot::game::stationIcon(Pt.name);
                                 const bool Stop=Pt.kind==ot::game::GuideKind::Stop;
                                 const auto& Calls=Sim.service().calls;
                                 const int Changes=Stop && S.callIndex+1<Calls.size()?
                                     ot::game::connections(Calls[S.callIndex+1].nodeId,Calls.back().nodeId).count:0;
                                 if (One || Stop) {
-                                    const FString Code=Slot<0?FString(TEXT("none")):FString(UTF8_TO_TCHAR(ot::game::kStationNumbers[Slot].code.data()));
                                     D.HudPref.load(D.PassIndex%2);
                                     if (Changes>4)D.NextPageTick=S.tick+240;
                                     Capture(FString::Printf(TEXT("%s%02d_%s_x%02d"),Stop?TEXT("call"):TEXT("pass"),
-                                        D.PassIndex,*Code,Changes),10);
+                                        D.PassIndex,*U(Pt.name),Changes),10);
                                 }
                                 ++D.PassIndex;
                             }

@@ -17,7 +17,6 @@ Reports/G1/mac_*/
 *.blend[0-9]*
 Art/Staging/
 # Local station art is generated only on machines with the licensed pack.
-/Content/OT/Textures/T_OT_StationNumbers.uasset
 
 # Official OFL fonts staged by Tools/RailArt/game_fonts.py
 /Data/Fonts/

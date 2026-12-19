@@ -1,7 +1,7 @@
 #include "RunSession.h"
 #include "AutoDrive.h"
 #include "RouteGuide.h"
-#include "StationNumbers.h"
+#include "StationNames.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
 #include <fstream>
@@ -36,17 +36,17 @@ int main() {
                 RouteGuide g;
                 g.build(sim.resolvedPath(),service,sim.nodeNames());
                 int stops=0, adjacent=0;
-                bool order=stationIcon(sim.nodeNames().at(service.calls.front().nodeId))==0;
+                bool order=stationIndex(sim.nodeNames().at(service.calls.front().nodeId))==0;
                 for (const auto& pt:g.points) {
                     if (pt.kind==GuideKind::Parallel) { ++adjacent;continue; }
-                    const int slot=stationIcon(pt.name);
+                    const int slot=stationIndex(pt.name);
                     if (slot>=0 && slot<=18) {
                         order=order && pt.kind==GuideKind::Stop && slot==++stops;
                     }
                     if (slot==18)break;
                 }
                 check(order && stops==(ofuna?8:18) && adjacent==(ofuna?0:7),
-                      "JO stations call in order, JK points remain parallel");
+                      "stations called in order, neighbouring tracks remain parallel");
                 check(service.calls.at(8).nodeId=="ofuna" && service.calls.at(8).arrS==2340 &&
                       (!ofuna || (service.calls.size()==9 && service.calls.back().depS==2340 &&
                        sim.resolvedPath().cumulativeM.back()==19500 && sim.resolvedFormation().cars.size()==11)),

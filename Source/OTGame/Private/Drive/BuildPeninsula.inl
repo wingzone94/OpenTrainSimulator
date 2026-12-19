@@ -352,7 +352,7 @@
                 for (int j=0;j<24;++j)Put(TC_Fence,Last-6.25-12.5*j,-7.65);
             }
             const auto Found=Sim.nodeNames().find(Id);
-            const int StationIndex=Found==Sim.nodeNames().end()?-1:ot::game::stationIcon(Found->second);
+            const int StationIndex=Found==Sim.nodeNames().end()?-1:ot::game::stationIndex(Found->second);
             if(Line.down && !Short && StationIndex>=0 && StationIndex<28) {
                 StationPlate(Rel(DownStart-16.),float(DownY+DownSide*3.742),StationIndex,TC_SubStanding,float(-DownSide*13.));
                 if(Id=="higashi_zushi" || Id=="zushi" || Id=="kita_kamakura" || Id=="ofuna")

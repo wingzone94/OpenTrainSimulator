@@ -1,4 +1,4 @@
-"""Raster and station semantics of the two-direction JO platform atlas."""
+"""Raster and station semantics of the two-direction platform atlas."""
 from pathlib import Path
 import csv
 import re
@@ -14,7 +14,7 @@ class PlatformPanels(unittest.TestCase):
         if png[:3]!=(4096,4096,3):
             raise ValueError('Expected a 4K opaque atlas')
         cls.data=list(rows(png,4096))
-        with (ROOT/'Tools/RailArt/jo_panels.csv').open(encoding='utf8') as f:
+        with (ROOT/'Tools/RailArt/station_panels.csv').open(encoding='utf8') as f:
             cls.stations=list(csv.DictReader(f))
 
     def row(self,slot,y):
@@ -24,18 +24,14 @@ class PlatformPanels(unittest.TestCase):
 
     def test_register(self):
         self.assertEqual(len(self.stations),32)
-        numbers=(ROOT/'Source/OTGame/Private/Drive/StationNumbers.h').read_text()
-        tabs=dict(re.findall(r'\{"([^"]+)","([A-Z]{3})"\}',numbers))
-        self.assertEqual(len(tabs),8)
-        self.assertEqual(tabs.get('川崎'),'KWS')
-        for n,r in zip([*range(1,29),33,35,36,37],self.stations):
-            self.assertEqual(r['code'],f'JO{n:02d}')
-            self.assertTrue(all(r[key] for key in ('ja','kana','en','zh','ko','photo')))
-            self.assertEqual(r['js']=='1',6<=n<=16)
-            self.assertEqual(tabs.get(r['ja'],''),r['hub'])
-            self.assertIn('{"%s","%s"}'%(r['code'],r['ja']),numbers)
+        names=(ROOT/'Source/OTGame/Private/Drive/StationNames.h').read_text()
+        stops=re.findall(r'^    "([^"]+)",$',names,re.M)
+        self.assertEqual(set(self.stations[0]),{'ja','kana','en','zh','ko','shape','photo'})
+        for i,r in zip([*range(28),32,34,35,36],self.stations):
+            self.assertEqual(r['ja'],stops[i])
+            self.assertTrue(all(r.values()))
 
-    def test_arrows_and_hubs(self):
+    def test_arrows_and_text(self):
         def rgb(i,x,y):return tuple(self.row(i,y)[1][x*3:x*3+3])
         def green(i,x,y):
             r,g,b=rgb(i,x,y)
@@ -51,10 +47,10 @@ class PlatformPanels(unittest.TestCase):
                     self.assertEqual(green(s,985,157),s>=32)
                 if r['shape']=='both':
                     self.assertFalse(green(s,6,157) or green(s,985,157))
-                # Hub tabs have a dark field above the route patch, fully
-                # inside the face and unaffected by the direction of travel.
-                black=sum(max(rgb(s,x,16))<90 for x in range(25,337))
-                self.assertEqual(black>22,bool(r['hub']),(s,black))
+                # No small route shields or interchange tabs above the gutter.
+                for x in range(20,324,4):
+                    self.assertGreater(min(rgb(s,x,19)),205)
+                    self.assertGreater(min(rgb(s,991-x,19)),205)
                 for y in (0,10,82,124,169,195,239):
                     a,b,c=self.row(s,y)
                     self.assertEqual(a,b[:3]*16)

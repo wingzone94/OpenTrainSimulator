@@ -20,7 +20,7 @@ EXPECTED={
     '11_resume':  (0,0,0,0,0,2,9)
 }
 
-def inspect(folder,width,height,icon_count):
+def inspect(folder,width,height):
     def read(file):
         return json.loads((folder/file).read_text(encoding='utf-8-sig'))
     doc=read("front_report.json")
@@ -31,11 +31,9 @@ def inspect(folder,width,height,icon_count):
         raise ValueError('wrong back buffer')
     faces,=records('typefaces')
     assets,=records('assetCheck')
-    atlas,=records('transferIcons')
-    numbers,=records('stationNumbers')
     if not all(faces[k] for k in ('body','caption','speed')) or assets['meshesMissing'] or assets['wavesMissing']:
         raise ValueError('missing resources')
-    if assets['channelsPlaying'] or not numbers['loaded'] or atlas['count']!=icon_count:
+    if assets['channelsPlaying'] or records('transferIcons') or records('stationNumbers'):
         raise ValueError('unexpected audio or artwork')
     nav=records('navigation')
     if [e['shot'] for e in nav]!=list(EXPECTED):raise ValueError('incorrect sequence')
@@ -55,7 +53,7 @@ def inspect(folder,width,height,icon_count):
         raise ValueError('time advanced while selecting routes, or failed to resume')
     settings=dict(x.split('=',1) for x in (folder/'OTGraphicsSettings.txt').read_text(encoding='utf-8-sig').splitlines())
     if settings.get('hud')!='1':raise ValueError('HUD selection did not persist')
-    return dict(size=[width,height],frames=photos,icons=icon_count,ticks=ticks,rhi=doc['rhi'],gpu=doc['gpu'],
+    return dict(size=[width,height],frames=photos,ticks=ticks,rhi=doc['rhi'],gpu=doc['gpu'],
                 scripted_input=True,hardware_controller_tested=False)
 
 if __name__=='__main__':
@@ -63,10 +61,9 @@ if __name__=='__main__':
     cli.add_argument('folder',type=Path)
     cli.add_argument('--width',type=int,default=1280)
     cli.add_argument('--height',type=int,default=720)
-    cli.add_argument('--icons',type=int,required=True)
     cli.add_argument('--out',type=Path)
     a=cli.parse_args()
-    data=inspect(a.folder,a.width,a.height,a.icons)
+    data=inspect(a.folder,a.width,a.height)
     if a.out:
         with a.out.open('x') as stream:json.dump(data,stream,indent=2,ensure_ascii=False)
-    print('Navigation verified',len(data['frames']),data['size'],'transfer icons',data['icons'])
+    print('Navigation verified',len(data['frames']),data['size'])

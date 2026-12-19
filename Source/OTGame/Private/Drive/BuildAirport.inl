@@ -1,5 +1,5 @@
         // JR side of the airport branch. The distance zero is the existing
-        // terminal board. JO36 remains a pass point in the current timetable.
+        // terminal board. Terminal 2 remains a pass point in the current timetable.
         // A separate end wall closes off the far side of this single platform.
         const auto& Sites=Line.Gates;
         for(int n=0;n<40;++n) {
@@ -7,20 +7,20 @@
             const float X=float(A-TileStartM);
             if(A>=Sites.airport.mark+50.)break;
             const auto H=Sites.airportHall(C),Last=Sites.airportHall(C-12.5);
-            if(H.jo!=Last.jo || A==Sites.airport.mark-2000.)Place(TC_SubGate,X,0);
+            if(H.kind!=Last.kind || A==Sites.airport.mark-2000.)Place(TC_SubGate,X,0);
             if(A==Sites.airport.mark+37.5) {
                 Place(TC_SubEnd,X+12.f,2.f);
                 Place(TC_SubEnd,X+12.f,10.37f);
             }
             Chord(TC_SubSlab,A,C,0,0,6.25,.062);
             Chord(TC_SubSlab,C,B,0,0,6.25,.062);
-            if(!H.jo) {
+            if(!H.kind) {
                 Chord(TC_SubTube,A,B,0,0,12.5,.216);
                 if(n==14)Place(TC_Signal,X,-1.96f);
                 continue;
             }
             Chord(TC_SubHall,A,B,0,0,12.5,.235);
-            if(H.jo==37) {
+            if(H.kind==ot::rail::GateSite::RopeIsland) {
                 Chord(TC_SubSlab,A,C,11.6,11.6,6.25,.062);
                 Chord(TC_SubSlab,C,B,11.6,11.6,6.25,.062);
                 if(A==H.mark) {
@@ -38,8 +38,8 @@
             const int Phase=int(std::floor((C-H.mark+305.)/12.5));
             if(Phase==6 || Phase==18)Place(TC_SubStair,X+3.84f,5.8f);
             if(Phase%3==1) {
-                StationPlate(X+6.25f,3.63f,H.jo-1,TC_SubCeiling);
-                if(H.jo==37)StationPlate(X+6.25f,7.97f,H.jo-1,TC_SubCeiling);
+                StationPlate(X+6.25f,3.63f,ot::game::stationIndex(H.kind==ot::rail::GateSite::RopeIsland?"成田空港":"空港第２ビル"),TC_SubCeiling);
+                if(H.kind==ot::rail::GateSite::RopeIsland)StationPlate(X+6.25f,7.97f,ot::game::stationIndex(H.kind==ot::rail::GateSite::RopeIsland?"成田空港":"空港第２ビル"),TC_SubCeiling);
             }
             if(Phase%5==3)Place(TC_Bench,X+4.96f,6.78f,0,180);
         }

@@ -98,13 +98,13 @@ def verify(directory):
         airport='-OTAirport' in args
         down='-OTDown' in args
         gates=[v for v in events if v['event']=='gate']
-        expected=[23,36,37,37] if airport else [23]*6
-        require([x['jo'] for x in gates]==expected and [x['step'] for x in gates]==list(range(len(expected))),'gates')
+        expected=[1,2,3,3] if airport else [1]*6
+        require([x['kind'] for x in gates]==expected and [x['step'] for x in gates]==list(range(len(expected))),'gates')
         if not airport:
             require(gates[1]['tick']==gates[2]['tick'] and gates[2]['paused'] and
                     gates[1]['fraction']==gates[2]['fraction'] and 0<gates[1]['fraction']<1,'pause gate drift')
         for i,x in enumerate(gates):
-            require(x['valid']==1 and x['down']==int(down) and x['slots']==(56 if x['jo']==23 else 15),'readback')
+            require(x['valid']==1 and x['down']==int(down) and x['slots']==(56 if x['kind']==1 else 15),'readback')
             old=not airport and x['train']==0
             count=(0 if i<2 else 15) if airport else (31 if old else 40 if down else 56)
             moving=i==3 if airport else i in (1,2,3,4)
@@ -112,7 +112,7 @@ def verify(directory):
             require(x['moved']==(count if moving else 0),'unexpected gate movement')
             require((x['fraction']==1 if i in (3,4) else x['fraction']==0) if not moving or i in (3,4) else True,'gate travel')
             if '-OTNoPhotos' not in args:
-                require((directory/f"Gate{i:02}_JO{x['jo']:02}.png").is_file(),'gate photo')
+                require((directory/f"Gate{i:02}.png").is_file(),'gate photo')
         return 'airport single and island, two passes and terminal' if airport else 'island, matched bays, pause, departure'
     if report['test_mode']=='chiba':
         stations=[v for v in events if v['event']=='station']
@@ -129,9 +129,8 @@ def verify(directory):
         train=number('OTTrain',0)
         for x in stations:
             require(x['series']==train,'series')
-            jo=28-x['index'] if down else x['index']+1
             if x['index']>=number('OTFirst',0) and '-OTNoPhotos' not in args and '-OTMeetsOnly' not in args:
-                require((directory/f"JO{jo:02}_{x['name']}.png").is_file(),'station photo')
+                require((directory/f"Station_{x['name']}.png").is_file(),'station photo')
         if '-OTMeets' in args or '-OTMeetsOnly' in args:
             meeting=[v for v in events if v['event']=='meeting']
             chain=[29872,54300,55660,57060,58920]

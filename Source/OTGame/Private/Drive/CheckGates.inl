@@ -51,21 +51,22 @@ if(D.TestMode==TEXT("gates")) {
     D.World.Update(Camera,Sim,D.Run->pack().get(),D.Generation,D.World.GateCamera<0?0:1,-1,D.Angle,D.Radius);
     if(!Reached || ++D.SettleFrames<6)return;
     const auto& G=D.World.Platforms;
-    const int WantJO=Airport?(N==0?23:N==1?36:37):23;
+    using GateKind=ot::rail::GateSite;
+    const int Expected=!Airport || N==0?GateKind::SlidingIsland:N==1?GateKind::RopeSide:GateKind::RopeIsland;
     const int Active=Airport?(N<2?0:int(Snap.carCount)):Series==2?31:DownRun?40:56;
     const int Fixed=!Airport && Series==2?9:0;
     int32 Moved=0;
     const bool Full=N==3 || N==4;
     const bool Partial=!Airport && (N==1 || N==2);
-    const bool Valid=G.JO==WantJO && G.Slots==(WantJO==23?56:15) &&
+    const bool Valid=G.Kind==Expected && G.Slots==(Expected==GateKind::SlidingIsland?56:15) &&
         G.Active==Active && G.Fixed==Fixed && G.Inspect(Moved) && !D.World.Fleet.Missing &&
         (Full?G.Fraction>.9999f:Partial?(G.Fraction>.001f && G.Fraction<.95f):G.Fraction<.001f);
-    D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"gate\",\"step\":%d,\"jo\":%d,\"slots\":%d,\"active\":%d,\"fixed\":%d,\"moved\":%d,\"fraction\":%.6f,\"train\":%d,\"down\":%d,\"paused\":%d,\"m\":%.3f,\"tick\":%llu,\"valid\":%d}"),
-        N,G.JO,G.Slots,G.Active,G.Fixed,Moved,G.Fraction,D.World.Fleet.Series,int(DownRun),
+    D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"gate\",\"step\":%d,\"kind\":%d,\"slots\":%d,\"active\":%d,\"fixed\":%d,\"moved\":%d,\"fraction\":%.6f,\"train\":%d,\"down\":%d,\"paused\":%d,\"m\":%.3f,\"tick\":%llu,\"valid\":%d}"),
+        N,G.Kind,G.Slots,G.Active,G.Fixed,Moved,G.Fraction,D.World.Fleet.Series,int(DownRun),
         int(Snap.phase==RunPhase::Paused),Snap.pathM,static_cast<unsigned long long>(Snap.tick),int(Valid)));
     if(!Valid) {D.FinishTestAndExit(TEXT("gates_visual_failed_report.json"));return;}
     if(!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))
-        RequestShot(*FString::Printf(TEXT("Gate%02d_JO%02d.png"),N,G.JO));
+        RequestShot(*FString::Printf(TEXT("Gate%02d.png"),N));
     D.SettleFrames=0;++D.CheckIndex;
     return;
 }

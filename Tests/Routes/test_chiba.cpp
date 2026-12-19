@@ -1,6 +1,6 @@
 #include "ChibaService.h"
 #include "Alignment.h"
-#include "StationNumbers.h"
+#include "StationNames.h"
 #include "DepartureBoard.h"
 #include "RouteGuide.h"
 #include "TrafficPose.h"
@@ -118,7 +118,7 @@ int main(int argc,char** argv) {
         }
         for(int j=0;j<28;++j) {
             const auto& id=path.vertexNodeIds.at(j);
-            check(id==sim.service().calls[j].nodeId && game::stationIcon(sim.nodeNames().at(id))==j,"station "+id);
+            check(id==sim.service().calls[j].nodeId && game::stationIndex(sim.nodeNames().at(id))==j,"station "+id);
             const double stop=path.cumulativeM.at(j);
             if(j>=17 && j<=20) {
                 const auto* hall=line.Metro.hall(stop);

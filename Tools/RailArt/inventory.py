@@ -45,10 +45,10 @@ def main():
                 modification_scope='Relative cross sections, docs/Revision2/Route.md')
         if p.stem=='T_OT_PlatformPanels':
             entry.update(creator='OpenTrainSimulator, independently typeset station information',
-                rights_holder='Individual letterforms and station marks retained by their respective owners',
+                rights_holder='Individual letterforms retained by their respective owners',
                 license='Personal only / OFL typefaces. No operator endorsement or release clearance.',
-                permission_evidence='docs/Revision2/Stations.md, Tools/RailArt/jo_panels.csv',
-                attribution='BIZ UDGothic Bold, Inter, Noto Sans CJK. JR East station codes. Images inspected only.')
+                permission_evidence='docs/Revision2/Stations.md, Tools/RailArt/station_panels.csv',
+                attribution='BIZ UDGothic Bold, Inter, Noto Sans CJK. Images inspected only.')
         if p.stem=='T_OT_SobuBoards':
             entry.update(creator='OpenTrainSimulator, original lettering and graphics',
                 license='Private graphics with BIZ UDGothic Bold (SIL OFL) text',
@@ -64,8 +64,5 @@ def main():
         entry.update(sha256=h,logo_check='pending',reviewer='',reviewed_at='',status='pending')
     with ledger.open('w',encoding='utf8',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=keys);writer.writeheader();writer.writerows(entries)
-    if (root/'Content/OT/Textures/T_OT_StationNumbers.uasset').is_file():
-        from station_art import record_inventory
-        record_inventory()
     print('Inventory:',len(entries),'including',len(pending),'RailArt assets')
 if __name__=='__main__':main()

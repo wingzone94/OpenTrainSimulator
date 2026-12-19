@@ -35,12 +35,12 @@ int main(int argc,char** argv){
     require(argc==1 || through || old,"expected chiba or legacy");
     namespace ar=ot::game::area;
     int services=0,stops=0,joins=0,cuts=0,splits=0;
-    for(int i=0;i<37;++i)require(ot::game::stationIcon(ar::through[i].name)==i,"JO index");
+    for(int i=0;i<37;++i)require(ot::game::stationIndex(ar::through[i].name)==i,"station sequence");
     for(int i=0;i<ar::sizeOf(ar::local);++i) {
-        const int jo=ar::rapidAtLocal[i];
-        if(jo)require(std::string(ar::local[i].name)==ar::through[jo-1].name,"JB/JO interchange");
+        const int rapid=ar::rapidAtLocal[i];
+        if(rapid)require(std::string(ar::local[i].name)==ar::through[rapid-1].name,"local/rapid interchange");
     }
-    require(ar::tozaiJunction==30 && std::string(ar::local[ar::tozaiJunction-21].name)=="西船橋","Tozai junction");
+    require(ar::tozaiJunction==9 && std::string(ar::local[ar::tozaiJunction].name)=="西船橋","Tozai junction");
     require(std::string(ar::mainEast[15].name)==ar::naritaEast[13].name,"Matsugishi");
     for(const std::string file:{"Slice/kurihama_zushi_slice","Routes/yokosuka_local","Routes/yokosuka_sobu_network"}) {
         std::ifstream f(std::string(OT_REPO_ROOT)+"/Data/"+file+".json");
@@ -74,8 +74,8 @@ int main(int argc,char** argv){
             checkLine(ar::naritaEast);checkLine(ar::abiko);checkLine(ar::mainEast);checkLine(ar::kashima);
             checkLine(ar::boso);checkLine(ar::uchibo);checkLine(ar::sotobo);
             require(enabled.size()==service.calls.size(),id+" every and only live stop");
-            if(toChiba)require(network.jo(1)==0 && network.jo(19)==18 && network.jo(28)==27 &&
-                network.jo(29)<0 && network.call(ar::local[9])<0,id+" highlight");
+            if(toChiba)require(network.throughCall(1)==0 && network.throughCall(19)==18 && network.throughCall(28)==27 &&
+                network.throughCall(29)<0 && network.call(ar::local[9])<0,id+" highlight");
             auto live=RunSession::start(pack,digest,id,"travel");
             auto ref=RunSession::start(pack,digest,id,"travel");
             require(live && ref && ref->setAutomatic(true),"sessions");

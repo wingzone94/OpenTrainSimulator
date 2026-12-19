@@ -60,31 +60,14 @@
             Marker(N,Cx,Cy);
             Center(UTF8_TO_TCHAR(P.name),X+Cx,Y+Cy+Offset,InkAt(N),1.07f);
         };
-        auto Badge=[&](int Jo,float Cx,float Cy) {
-            const auto P=ar::through[Jo-1];
-            if(Network.jo(Jo)>=0) {
-                NumberIcon(std::string(P.name),X+Cx-13,Y+Cy-13,26);
-            } else {
-                const auto Hub=ot::game::stationHub(P.name);
-                if(!Hub.empty()) {
-                    Center(UTF8_TO_TCHAR(Hub.data()),X+Cx,Y+Cy-7,Dim,.88f);
-                    Cy+=6;
-                }
-                Center(UTF8_TO_TCHAR(ot::game::kStationNumbers[Jo-1].code.data()),X+Cx,Y+Cy,Dim,.91f);
-            }
-        };
         auto LowText=[&](const char* Word,float Cx,float Cy) {
             Center(UTF8_TO_TCHAR(Word),X+Cx,Y+Cy,Dim,1.01f);
         };
-        auto JbBadge=[&](int Number,float Cx,float Cy) {
-            Center(FString::Printf(TEXT("JB%02d"),Number),X+Cx,Y+Cy,Dim,.91f);
-        };
-        ar::draw(Network,Track,Upright,Marker,LowText,Badge,JbBadge,PlaceName,Flat);
+        ar::draw(Network,Track,Upright,Marker,LowText,PlaceName,Flat);
         Rect(0,Y+584,Width,92,Bottom);
-        const bool Code=NumberIcon(Station(Pick),X+34,Y+605,49);
-        const float LO=X+(Code?99.f:36.f);
-        FitName(U(Station(Pick)),LO,Y+617,2.03f,197.f);
-        Label(FString::Printf(TEXT("停車駅 %d / %d     %.2f km"),Pick+1,Last+1,M(Pick)/1000.),LO,Y+638,Muted,1.07f);
+        const float LO=X+36.f;
+        FitName(U(Station(Pick)),LO,Y+617,2.15f,256.f);
+        Label(FString::Printf(TEXT("始発から   %.2f km"),M(Pick)/1000.),LO,Y+638,Muted,1.07f);
         Rect(X+306,Y+601,1,56,Quiet);
         FitName(Pick?U(Station(Pick-1))+TEXT("  →  ")+U(Station(Pick)):TEXT("始発駅から運転をやり直します"),
             X+335,Y+612,1.21f,279.f);

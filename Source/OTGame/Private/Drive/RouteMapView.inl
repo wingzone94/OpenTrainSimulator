@@ -36,15 +36,13 @@
             Box(NodeX-9,Cy-9,18,18,9,Selected?Gold:i==Here?Teal:Paper);
             if (!Selected)Box(NodeX-5,Cy-5,10,10,5,i==Here?Teal:Dark);
             const auto St=Station(i);
-            if(!NumberIcon(St,X+87,Cy-15,30))Center(FString::FromInt(i+1),X+102,Cy,Muted);
-            FitName(U(St),X+132,Cy,Selected?1.54f:1.34f,156);
+            FitName(U(St),X+86,Cy,Selected?1.54f:1.34f,201);
             if (i==Here)Center(TEXT("現在"),X+310,Cy,Teal,1.08f);
             Center(i==0?TEXT("始発"):TimeText(Stops[i].arrS),X+387,Cy,Selected?Gold:Muted,1.18f);
         }
         const float A=X+503;
         Label(TEXT("移動"),A,Y+103,Teal,1.31f);
-        const bool HasStationCode=NumberIcon(Station(Pick),A,Y+148,46);
-        FitName(U(Station(Pick)),A+(HasStationCode?60.f:0.f),Y+171,2.63f,HasStationCode?269.f:329.f);
+        FitName(U(Station(Pick)),A,Y+171,2.63f,329.f);
         const auto Rail=ot::game::stationLine(Station(Pick),End);
         Label(D.Index<0?TEXT("ローカル運転"):UTF8_TO_TCHAR(Rail),A,Y+207,Muted,1.25f);
         if (Pick>0) {

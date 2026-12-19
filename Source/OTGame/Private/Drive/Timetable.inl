@@ -15,7 +15,7 @@
         Center(FString::Printf(TEXT("%s   %d 両"),Models[Series],int(S.carCount)),X+430,Y+35,Paper,1.13f);
         Center(FString::Printf(TEXT("%d / %d"),D.TimetablePage+1,Pages),X+563,Y+35,Teal,1.22f);
         Rect(X+24,Y+66,568,1,Muted*.35f);
-        Label(TEXT("停車駅"),X+75,Y+79,Muted,1.05f);
+        Label(TEXT("停車駅"),X+56,Y+79,Muted,1.05f);
         Center(TEXT("到着予定"),X+314,Y+90,Muted,1.06f);
         Center(TEXT("発車予定"),X+429,Y+90,Muted,1.06f);
         Center(TEXT("停車時間"),X+544,Y+90,Muted,1.06f);
@@ -28,9 +28,8 @@
             const auto Tint=Here?Teal:n<int(S.callIndex)?Muted:Paper;
             if (Here)Box(X+15,Cy-21,586,42,8,FLinearColor(.018f,.127f,.162f));
             else if (n>First)Rect(X+26,Cy-22,564,1,Muted*.15f);
-            if (!NumberIcon(Text,X+28,Cy-15,30))
-                Center(FString::Printf(TEXT("%02d"),n+1),X+44,Cy,Muted,1.08f);
-            FitName(U(Text),X+75,Cy,1.38f,167.f);
+            Box(X+34,Cy-4,8,8,4,Here?Teal:Muted);
+            FitName(U(Text),X+56,Cy,1.38f,189.f);
             Center(n==0?FString(TEXT("始発")):At(Entry.arrS),X+314,Cy,Tint,1.36f);
             Center(n==Count-1?FString(TEXT("終着")):At(Entry.depS),X+429,Cy,Tint,1.36f);
             const int Hold=int(Entry.depS-Entry.arrS);

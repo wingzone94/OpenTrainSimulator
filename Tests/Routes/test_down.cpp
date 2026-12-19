@@ -60,7 +60,7 @@ int main(int argc,char** argv) {
         for(int j=0;j<28;++j) {
             int k=down?27-j:j;
             const double p=path.cumulativeM[j],m=line.location(p);
-            require(map.jo(k+1)==j && geo.vertexNodeIds[k]==path.vertexNodeIds[j],"direction");
+            require(map.throughCall(k+1)==j && geo.vertexNodeIds[k]==path.vertexNodeIds[j],"direction");
             require(closeEnough(m,geo.cumulativeM[k]-(down?245.:0.)),"platform offset");
             const auto cab=line.cab(p);
             const auto axis=cab.axis.unrotate(line.at(m).axis);

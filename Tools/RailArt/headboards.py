@@ -18,14 +18,14 @@ FONT_SHA = '98a528b6b638463041968783cc0f63adaf4cdc26f5398afed68bab712d1113f3'
 # Service mapping; keep in sync with Headboard.h. Row zero is an exhibit.
 # three gallery views use separate numbers and destinations.
 SERVICES = [
-    ('', '逗子', 'Zushi', '4412F', '06'),
-    ('narita_airport', '成田空港', 'Narita Airport', '1261S', '37'),
-    ('kashima_jingu', '鹿島神宮', 'Kashimajingu', '1355S', ''),
-    ('kimitsu', '君津', 'Kimitsu', '1537S', ''),
-    ('tateyama', '館山', 'Tateyama', '1581S', ''),
-    ('kazusa_ichinomiya', '上総一ノ宮', 'Kazusa-Ichinomiya', '1717S', ''),
-    ('ohara', '大原', 'Ohara', '1843S', ''),
-    ('katsuura', '勝浦', 'Katsuura', '1961S', ''),
+    ('', '逗子', 'Zushi', '4412F'),
+    ('narita_airport', '成田空港', 'Narita Airport', '1261S'),
+    ('kashima_jingu', '鹿島神宮', 'Kashimajingu', '1355S'),
+    ('kimitsu', '君津', 'Kimitsu', '1537S'),
+    ('tateyama', '館山', 'Tateyama', '1581S'),
+    ('kazusa_ichinomiya', '上総一ノ宮', 'Kazusa-Ichinomiya', '1717S'),
+    ('ohara', '大原', 'Ohara', '1843S'),
+    ('katsuura', '勝浦', 'Katsuura', '1961S'),
 ]
 
 PORCELAIN = (255,249,222)
@@ -43,7 +43,7 @@ def load_glyphs(exe, font, extra=""):
         raise ValueError('Use the documented BIZ UDGothic Bold font version')
     letters = {c for row in SERVICES for c in ''.join(row)}
     letters.update(''.join(row[2] for row in SERVICES).upper()+'LOCAL')
-    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWAY35F-01J-15Y-47Y-144971027SJO064412FZushi KIMITSU大船Ofuna1201S東京Tokyo1243S')
+    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWAY35F-01J-15Y-47Y-144971027S4412FZushi KIMITSU大船Ofuna1201S東京Tokyo1243S')
     letters.update(extra)
     codes = [str(ord(c)) for c in sorted(letters)]
     buf = io.BytesIO(subprocess.check_output([exe, font, *codes]))
@@ -123,20 +123,15 @@ class Face:
         value = a[:,None,:,None,:]*pattern[None,:,None,:,None]+halo[:,None,:,None,:]*.16
         return value.reshape(a.shape[0]*pitch,a.shape[1]*pitch,3)
 
-def destination(f, jp, en, station, local=False):
-    # Independent red service badge, blue JO station square and bilingual name.
+def destination(f, jp, en, local=False):
+    # Separate service category and bilingual destination.
     f.light[2:33,4:47] = (38,65,86) if local else (102,42,35)
     f.label('普通' if local else '快速',PORCELAIN,(8,5,34,14),21,1.1)
     f.label('Local' if local else 'Rapid',PORCELAIN,(10,22,31,9),8,1.06)
     x = 51
-    if station:
-        f.light[2:33,51:81] = (29,64,126)
-        f.label('JO',ICE,(57,5,18,10),10,1.04)
-        f.label(station,ICE,(57,18,18,12),15,1.06)
-        x = 86
     w = 207-x
     mid = x+w//2
-    jp_w = min(w-7, len(jp)*23+(32 if len(jp)==2 else 10))
+    jp_w = min(w-7, len(jp)*25+(45 if len(jp)==2 else 12))
     f.label(jp,LED_WHITE,(mid-jp_w//2,2,jp_w,18),245 if len(jp)==2 else 27,1.15)
     en_w = min(w-5,len(en)*9+8)
     f.label(en,ICE,(mid-en_w//2,22,en_w,11),23,1.09)
@@ -198,8 +193,8 @@ def make(glyphs):
         paint(f)
         panel = np.clip(np.rint(f.finish()),0,255).astype('u1')
         atlas[y-6:y+h+6,x-6:x+w+6] = np.pad(panel,((6,6),(6,6),(0,0)),mode='edge')
-    for page,(_,jp,en,number,station) in enumerate(SERVICES):
-        put('rapid',page,lambda f: destination(f,jp,en,station),6)
+    for page,(_,jp,en,number) in enumerate(SERVICES):
+        put('rapid',page,lambda f: destination(f,jp,en),6)
         put('curtain',page,lambda f: curtain(f,page,jp,en),1)
         def side(f):
             # Keep both rows inside the 788 x 124 mm recess. The Latin
@@ -228,9 +223,9 @@ def make(glyphs):
         f.light[:] = (221,219,201)
         f.label(jp,INK,(157,28,498,128),192)
         f.label(en,INK,(276,173,260,37),48)
-    put('tokyo',0,lambda f: destination(f,'東京','Tokyo','19',True),4)
+    put('tokyo',0,lambda f: destination(f,'東京','Tokyo',True),4)
     put('tokyo_run',0,lambda f: f.label('1243S',ICE,(5,2,62,14),31,1.03),4)
-    put('ofuna',0,lambda f: destination(f,'大船','Ofuna','09',True),4)
+    put('ofuna',0,lambda f: destination(f,'大船','Ofuna',True),4)
     put('ofuna_run',0,lambda f: f.label('1201S',ICE,(5,2,62,14),31,1.03),4)
     put('route113',0,yokosuka_roll)
     put('side113',0,lambda f: white(f,'逗子','ZUSHI'))

@@ -176,7 +176,7 @@ class Alignment {
 public:
     Metropolitan Metro;
     PlatformSites Gates;
-    // Cell and structure ownership is in the original increasing JO axis.
+    // Cell and structure ownership is in the original increasing route axis.
     // Only the driver's frame and longitudinal car positions run in reverse.
     bool down=false;
     data::ResolvedPath scenery;
@@ -194,7 +194,7 @@ public:
     }
     bool rightAtStop(double m)const {
         const double x=location(m);
-        if(Gates.here(x).jo)return true;
+        if(Gates.here(x).kind)return true;
         const auto* h=Metro.hall(x);
         if(h && h->platform(x-Metro.tokyo))return true;
         if(!active())return false;

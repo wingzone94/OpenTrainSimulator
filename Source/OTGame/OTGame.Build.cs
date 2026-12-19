@@ -24,9 +24,6 @@ public class OTGame : ModuleRules
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Slice/kurihama_zushi_slice.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_sobu_network.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_local.json", StagedFileType.UFS);
-        // This pack is produced locally from attributed Commons files only.
-        if (System.IO.File.Exists(System.IO.Path.Combine(ModuleDirectory, "../../Data/Transit/transfer.oticons")))
-            RuntimeDependencies.Add("$(ProjectDir)/Data/Transit/transfer.oticons", StagedFileType.UFS);
 		// Local, pinned OFL originals. Include the licenses with every staged package.
 		foreach (var Face in new [] { "Inter-Bold.ttf", "Inter-SemiBold.ttf", "Inter-OFL.txt",
 				"NotoSansJP-Medium.otf", "NotoSansJP-OFL.txt", "MPLUS1p-Bold.ttf", "MPLUS1p-OFL.txt" })

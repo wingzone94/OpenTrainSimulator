@@ -1,6 +1,6 @@
 #include "ConsistDatums.h"
 #include "Headboard.h"
-#include "StationNumbers.h"
+#include "StationNames.h"
 #include "Transfers.h"
 #include "HudLayout.h"
 #include "RouteGuide.h"
@@ -32,33 +32,12 @@ int main(){
               "destination resolves the correct bilingual atlas page");
         ++destination;
     }
-    check(stationIcon("逗子")==5 && stationIcon("成田空港")==36,"terminal icon slots match both headboards");
-    check(stationIcon("空港第２ビル")==35 && stationIcon("保土ヶ谷")==11,"variant spellings point to one icon");
-    check(stationIcon("君津")==-1 && stationIcon("架空")==-1,"no invented station codes");
-    check(kStationNumbers[stationIcon("東神奈川")].code=="JK13" &&
-          kStationNumbers[stationIcon("亀戸")].code=="JB23","parallel services use the correct line");
-    bool unpacked=true;
-    for(int i=0;i<numStations;++i) {
-        const auto r=iconRect(i,true);
-        unpacked=unpacked && r.u>=0 && r.v>=0 && r.u+r.w<=1024 && r.v+r.h<=1024 &&
-                 stationIcon(kStationNumbers[i].name)==i;
-    }
-    check(unpacked,"station number atlas within bounds and names unique");
-    int tabs=0;
-    for(int i=0;i<numStations;++i) {
-        const auto& station=kStationNumbers[i];
-        auto hub=stationHub(station.name);
-        const bool tall=iconRect(i).h==124;
-        check(tall==(!hub.empty()) && (!tall || hub.size()==3),"tab visible exactly at interchanges");
-        if(tall)++tabs;
-    }
-    check(tabs==8 && stationHub("武蔵小杉")=="MKG" && stationHub("新橋")=="SMB" &&
-          stationHub("戸塚")=="TTK" && stationHub("横浜")=="YHM" && stationHub("川崎")=="KWS" &&
-          stationHub("大船")=="OFN" && stationHub("品川")=="SGW" && stationHub("東京")=="TYO",
-          "seven JO interchanges and parallel Kawasaki");
-    check(transferHub("横浜","JT05")=="YHM" && transferHub("横浜","KK37").empty() &&
-          transferHub("新橋","A10").empty() && stationHub("千葉").empty(),"JR station tab scope");
-    check(stationIcon("空港第2ビル")==35,"halfwidth and fullwidth airport digit");
+    check(stationIndex("逗子")==5 && stationIndex("成田空港")==36,"terminal names match station order");
+    check(stationIndex("空港第２ビル")==35 && stationIndex("保土ヶ谷")==11,"variant spellings point to one station");
+    check(stationIndex("君津")==-1 && stationIndex("架空")==-1,"no invented stations");
+    for(int i=0;i<numStations;++i)
+        check(stationIndex(kStationNames[i])==i,"station names are unique");
+    check(stationIndex("空港第2ビル")==35,"halfwidth and fullwidth airport digit");
     bool lineNames=true;
     for (const auto& n:data.nodes) lineNames=lineNames && stationLine(n.name,"narita_airport")[0]!=0;
     for (const auto& a:kAnchors) lineNames=lineNames && std::string_view(stationLine(a.name,"narita_airport"))==a.line;
@@ -70,14 +49,14 @@ int main(){
     check(!connectsSoon(true,false,180.) && !connectsSoon(false,true,180.),"no transfer in BVE, dwell or pause");
     const auto y=connections("yokohama","narita_airport");
     const auto t=connections("tokyo","narita_airport");
-    check(y.count==8 && std::string_view(y.lines[1].code)=="JK12" && std::string_view(y.lines[7].code)=="B20",
+    check(y.count==8 && std::string_view(y.lines[1].name)=="京浜東北・根岸線" && std::string_view(y.lines[7].name)=="ブルーライン",
           "Yokohama transfer includes JR and non-JR platforms");
-    check(t.count==10 && std::string_view(t.lines[0].code)=="JY01" && !t.lines[9].code[0],
-          "Tokyo fits on two pages and does not invent a Shinkansen number");
+    check(t.count==10 && std::string_view(t.lines[0].name)=="山手線" && std::string_view(t.lines[9].name)=="上越・北陸新幹線",
+          "Tokyo fits on two pages including Shinkansen connections");
     check(connections("taura","zushi").count==0 && connections("kimitsu","kimitsu").count==0 &&
           connections("sodegaura","katsuura").count==0,"no panel for stations without changes");
-    check(std::string_view(connections("zushi","zushi").lines[1].code)=="KK53" &&
-          std::string_view(connections("narita_airport","narita_airport").lines[0].code)=="KS42",
+    check(std::string_view(connections("zushi","zushi").lines[1].name)=="京急逗子線  逗子・葉山" &&
+          std::string_view(connections("narita_airport","narita_airport").lines[0].name)=="京成本線",
           "last station still offers transfers");
     check(std::string_view(connections("soga","kimitsu").lines[1].name)=="外房線" &&
           std::string_view(connections("soga","kazusa_ichinomiya").lines[1].name)=="内房線",
@@ -91,11 +70,11 @@ int main(){
         withinPanel=withinPanel && links.count>=0 && size_t(links.count)<=links.lines.size();
         for (int j=0;j<links.count;++j) {
             const auto& link=links.lines[j];
-            const auto l=std::string_view(link.code).size();
-            withinPanel=withinPanel && link.name[0] && (!l || l==3 || l==4) && link.rgb!=0;
+            withinPanel=withinPanel && link.name[0] && link.rgb!=0 &&
+                std::string_view(link.name).find_first_of("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")==std::string_view::npos;
         }
     }
-    check(withinPanel,"all transfer labels fit ten rows, four code characters");
+    check(withinPanel,"all transfer labels fit ten rows and contain only names");
     const auto first=transferPage(8,239),last=transferPage(8,240);
     check(first.number==1 && first.first==0 && first.limit==4 && last.number==2 && last.first==4 &&
           last.limit==8 && transferPage(8,480).number==1,"Yokohama pages turn at four simulated seconds");

@@ -77,7 +77,7 @@
             FVector(float(P.x),float(P.y),Z)*100.f,FVector(float((std::hypot(Plan,Rise)+Overlap)/Len),1.f,Height));
     };
     auto StationPlate=[&](float X,float Y,int Id,int Mount,float Yaw=0.f) {
-        // Faces are aligned along the increasing JO axis in both directions.
+        // Faces are aligned along the increasing route axis in both directions.
         // Position the face and the housing from the same transform.
         const float Z=Mount==TC_SubStanding?2.415f:Mount==TC_SubCeiling?3.48f:3.457f;
         Id=ot::game::platformSlot(Id);
@@ -286,7 +286,7 @@
             }
         }
     }
-    if(!bGallery && Line.Gates.shin.jo && Line.Gates.shin.mark>=TileStartM &&
+    if(!bGallery && Line.Gates.shin.kind && Line.Gates.shin.mark>=TileStartM &&
        Line.Gates.shin.mark<TileStartM+500.) {
         // The island is owned by a single tile even on legacy through services.
         // The platforms themselves stay put when the player changes direction.
@@ -313,10 +313,10 @@
         const double Rel=Path.cumulativeM[v]-TileStartM;
         if (Rel<0. || Rel>=500.) continue;
         const auto& Id=Path.vertexNodeIds[v];
-        if(Id=="shin_koiwa" && Line.Gates.shin.jo)continue;
+        if(Id=="shin_koiwa" && Line.Gates.shin.kind)continue;
         const bool Short=Id=="taura",Terminal=Id=="kurihama",Central=Id=="tokyo";
         const auto StationName=Sim.nodeNames().find(Id);
-        const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIcon(StationName->second);
+        const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIndex(StationName->second);
         const float End=float(Rel)+(Short?ot::game::tauraEnd:Terminal?55.f:20.f);
         const int Length=Short?10:Terminal?18:16;
         // Avoid a canopy over a tunnel mouth. Station meshes are owned exactly

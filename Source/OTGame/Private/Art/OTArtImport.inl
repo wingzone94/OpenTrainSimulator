@@ -395,42 +395,14 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
     Tex->SamplerType=SAMPLERTYPE_Color;
     Tex->Coordinates.Expression=Lookup;
     Mat->Expressions.Add(Tex);
-    auto* Icons=NewObject<UMaterialExpressionTextureObjectParameter>(Mat);
-    Icons->ParameterName=TEXT("StationNumbers");
-    Icons->Texture=Sheet; // replaced in a MID only if the local pack is present
-    Icons->SamplerType=SAMPLERTYPE_Color;
-    Mat->Expressions.Add(Icons);
-    auto* Visible=NewObject<UMaterialExpressionScalarParameter>(Mat);
-    Visible->ParameterName=TEXT("UseStationNumbers");
-    Visible->DefaultValue=0.f;
-    Mat->Expressions.Add(Visible);
     auto* Light=NewObject<UMaterialExpressionCustom>(Mat);
     Light->Inputs.Reset();
     Input(Light,TEXT("SourceRGB"),Tex);
     Input(Light,TEXT("BoardUV"),Coords);
-    Input(Light,TEXT("NumberSheet"),Icons);
-    Input(Light,TEXT("IconEnabled"),Visible);
-    Input(Light,TEXT("SheetRow"),Page);
     Light->OutputType=CMOT_Float3;
     // The printed blinds and fixed ID plates should stay visible with the
     // vehicle lights on, while the two LED groups have a brighter diode core.
-    // E235 badge windows for JO01, JO06, JO09, JO19, JO28 and JO37.
-    // Preserve its blue border, shape and exact numeral glyphs. The derivative
-    // aware sample is outside the varying branch, also on Mac Metal.
-    Light->Code=TEXT("float u=BoardUV.x;float3 base=SourceRGB*((u<0.313 || (u>0.516 && u<0.75)) ? 1.49 : 0.97);")
-        TEXT("if(IconEnabled<0.5 || SheetRow<0.0 || (SheetRow>1.0 && SheetRow!=8.0 && SheetRow!=9.0 && SheetRow!=10.0 && SheetRow!=11.0 && SheetRow!=12.0))return base;")
-        TEXT("float2 p=(BoardUV*float2(4096.0,2048.0)-float2(318.0,32.0))/float2(180.0,186.0);")
-        TEXT("float2 origin=SheetRow==12.0 ? float2(20.0,38.0) : SheetRow==11.0 ? float2(404.0,470.0) : SheetRow==10.0 ? float2(276.0,326.0) : SheetRow==9.0 ? float2(20.0,182.0) : SheetRow==1.0 ? float2(532.0,614.0) : float2(660.0,38.0);")
-        TEXT("float2 slotUV=p; bool hub=SheetRow==9.0 || SheetRow==10.0;")
-        TEXT("if(hub){origin-=float2(8.0,28.0);p.x=(p.x-0.5)*1.165+0.5;}")
-        TEXT("float2 uv=(origin+p*(hub?float2(103.0,124.0):float2(87.0,87.0)))/1024.0;")
-        TEXT("float4 marker=Texture2DSample(NumberSheet,NumberSheetSampler,uv);")
-        TEXT("if(any(slotUV<0.0) || any(slotUV>1.0))return base;")
-        TEXT("if(p.x<0.0 || p.x>1.0)return float3(0.,0.,0.);")
-        TEXT("float2 xy=frac(p*float2(30.0,31.0))-0.5;")
-        TEXT("float leds=0.62+0.64*saturate((0.56-length(xy))*5.0);")
-        TEXT("float fade=saturate(1.0-max(fwidth(p.x),fwidth(p.y))*45.0);")
-        TEXT("return marker.rgb*marker.a*lerp(1.0,leds,fade);");
+    Light->Code=TEXT("float u=BoardUV.x;return SourceRGB*((u<0.313 || (u>0.516 && u<0.75)) ? 1.49 : 0.97);");
     Mat->Expressions.Add(Light);
     Mat->EmissiveColor.Expression=Light;
     Mat->PreEditChange(nullptr);
@@ -441,10 +413,6 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
 int32 ImportArt(const FString& Params) {
     const auto Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Art"));
     if (FParse::Param(*Params,TEXT("OTAudio"))) return ImportAudio(Root/TEXT("Staging"));
-    if (FParse::Param(*Params,TEXT("OTNumbers"))) {
-        UTexture2D* T=ImportPngTexture(Root/TEXT("Staging")/TEXT("StationNumbers.png"),TEXT("T_OT_StationNumbers"),false,false);
-        return T && T->Source.GetSizeX()==1024 && T->Source.GetSizeY()==1024 ? 0 : 1;
-    }
     auto Tex = [&](const FString& N, bool bNormal = false, bool bMask = false) {
         return ImportPngTexture(Root / TEXT("Textures") / (N + TEXT(".png")), TEXT("T_OT_") + N, bNormal, bMask);
     };

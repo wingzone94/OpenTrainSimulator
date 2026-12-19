@@ -1,6 +1,6 @@
 #include "PlatformDoors.h"
 #include "Alignment.h"
-#include "StationNumbers.h"
+#include "StationNames.h"
 #include "DownService.h"
 #include "Data/OTDataValidator.h"
 #include <fstream>
@@ -93,8 +93,8 @@ int main(){
             check(path!=valid.resolvedPaths.end(),"path");
             line.reset(*path);
             const auto& g=line.Gates;
-            if(g.shin.jo) {
-                check(g.shin.jo==23 && g.shin.faces()==2 && g.shin.mark==45015,"island position");
+            if(g.shin.kind) {
+                check(g.shin.kind==ot::rail::GateSite::SlidingIsland && g.shin.faces()==2 && g.shin.mark==45015,"island position");
                 const double stop=g.shin.stop(line.down);
                 check(line.rightAtStop(line.location(stop)) && line.opposite(stop)==9.68,"door side");
                 for(double delta:{-.75,-.74,0.,.75,.751,1.99,-1.2})
@@ -107,17 +107,17 @@ int main(){
                     if(g.shin.platform(x))check(line.opposite(x)==9.68,"no platform intrusion");
                 }
             }
-            if(g.airport.jo) {
+            if(g.airport.kind) {
                 ++airports;
                 check(!g.second.sliding() && g.second.faces()==1 && g.airport.faces()==2 &&
                       g.second.mark==77660. && g.airport.mark==78500.,"airport locations");
                 check(!game::doors::callAt(g.second,train) && game::doors::callAt(g.airport,train),"pass and terminate");
-                check(g.airportBore(78500) && g.airportHall(77650).jo==36 &&
-                      g.airportHall(77950).jo==0 && g.airportHall(78500).jo==37,"concourse");
+                check(g.airportBore(78500) && g.airportHall(77650).kind==ot::rail::GateSite::RopeSide &&
+                      g.airportHall(77950).kind==0 && g.airportHall(78500).kind==ot::rail::GateSite::RopeIsland,"concourse");
                 check(line.rightAtStop(78500) && line.enclosed(78500),"airport side");
             }
             line.reset(*path,true);
-            check(!line.Gates.shin.jo && !line.Gates.second.jo && !line.Gates.airport.jo,"clear on gallery");
+            check(!line.Gates.shin.kind && !line.Gates.second.kind && !line.Gates.airport.kind,"clear on gallery");
         }
     }
     check(visits==6 && passes==14 && airports==2,"existing timetables");

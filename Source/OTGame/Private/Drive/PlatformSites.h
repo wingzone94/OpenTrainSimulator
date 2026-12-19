@@ -4,16 +4,17 @@
 #include <cmath>
 
 namespace ot::rail {
-// Station offsets in the game's compressed, increasing JO axis. The same
+// Station offsets in the game's compressed, increasing route axis. The same
 // platform is present on a service which passes it without a timetable call.
 struct GateSite {
-    int jo=0;
+    enum Kind { Absent, SlidingIsland, RopeSide, RopeIsland };
+    Kind kind=Absent;
     double mark=0.;
-    bool sliding()const {return jo==23;}
-    int faces()const {return !jo?0:jo==36?1:2;}
+    bool sliding()const {return kind==SlidingIsland;}
+    int faces()const {return !kind?0:kind==RopeSide?1:2;}
     double spacing()const {return sliding()?9.68:11.6;}
     double edge(int side)const {return side==0?1.97:spacing()-1.97;}
-    bool platform(double m)const {return jo && m>=mark-301. && m<=mark+21.;}
+    bool platform(double m)const {return kind && m>=mark-301. && m<=mark+21.;}
     double stop(bool down)const {return mark-(down?245.:0.);}
 };
 struct PlatformSites {
@@ -28,38 +29,38 @@ struct PlatformSites {
             if(path.vertexNodeIds[i]=="kinshicho" &&
                ((e=="e_12a" && path.vertexNodeIds[i+1]=="shin_koiwa" && end-begin==2015.) ||
                 (e=="e_12" && path.vertexNodeIds[i+1]=="funabashi" && end-begin==7000.)))
-                shin={23,begin+2015.};
+                shin={GateSite::SlidingIsland,begin+2015.};
             if(e=="e_ap_3" && path.vertexNodeIds[i]=="narita" &&
                path.vertexNodeIds[i+1]=="narita_airport" && end-begin==5500.) {
-                second={36,begin+4660.};
-                airport={37,end};
+                second={GateSite::RopeSide,begin+4660.};
+                airport={GateSite::RopeIsland,end};
             }
         }
     }
     bool airportBore(double m)const {
-        return airport.jo && m>=airport.mark-2000. && m<airport.mark+500.;
+        return airport.kind && m>=airport.mark-2000. && m<airport.mark+500.;
     }
     // The platform lies between the two roads. Keep the parallel local
     // lines displaced by exactly the same amount as the outer rapid road.
     double widening(double m)const {
-        if(!shin.jo)return 0.;
+        if(!shin.kind)return 0.;
         const double d=m-shin.mark;
         const double f=std::clamp(std::min(d+640.,340.-d)/300.,0.,1.);
         return (shin.spacing()-4.)*(f*f*(3.-2.*f));
     }
     bool nearShin(double m)const {
-        return shin.jo && m>=shin.mark-890. && m<=shin.mark+590.;
+        return shin.kind && m>=shin.mark-890. && m<=shin.mark+590.;
     }
     GateSite here(double m)const {
         for(const auto& site:{shin,second,airport})if(site.platform(m))return site;
         return {};
     }
     GateSite airportHall(double m)const {
-        for(const auto& s:{second,airport})if(s.jo && m>=s.mark-350. && m<s.mark+75.)return s;
+        for(const auto& s:{second,airport})if(s.kind && m>=s.mark-350. && m<s.mark+75.)return s;
         return {};
     }
     double light(double m)const {
-        if(!airport.jo)return 0.;
+        if(!airport.kind)return 0.;
         for(const auto& s:{second,airport}) {
             const double d=m-s.mark;
             const double u=std::clamp(std::min(d+390.,114.-d)/96.,0.,1.);

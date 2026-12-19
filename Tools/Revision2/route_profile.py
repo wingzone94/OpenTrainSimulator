@@ -36,7 +36,7 @@ def collect(archive):
     return curves,stations,coords
 
 def extract_stops(all_points):
-    names=re.findall(r'\{"JO\d+","([^"]+)"\}',(DIR/'StationNumbers.h').read_text())[:28]
+    names=re.findall(r'^    "([^"]+)",$',(DIR/'StationNames.h').read_text(),re.M)[:28]
     stops=[p for p in all_points if p[1].replace('ヶ','ケ') in names]
     assert [s[1].replace('ヶ','ケ') for s in stops]==names
     return stops
@@ -103,12 +103,12 @@ def outputs(curves,all_points,coords,save,report):
     report.mkdir(parents=True,exist_ok=True)
     with (report/'route_stations.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f)
-        w.writerow(['駅番号','駅名','ゲーム累積m','N02折線累積m','ゲーム駅間m','N02折線駅間m','距離比','東経目安','北緯目安','駅付近方位角°','描画方位角目安°','地下描画'])
+        w.writerow(['駅名','ゲーム累積m','N02折線累積m','ゲーム駅間m','N02折線駅間m','距離比','東経目安','北緯目安','駅付近方位角°','描画方位角目安°','地下描画'])
         for i,(x,name,d,lon,lat) in enumerate(stops):
             dx=x-stops[i-1][0] if i else 0
             dd=d-stops[i-1][2] if i else 0
             angle=lead+table[round((x-20000)/STEP)]*.01 if x>=20000 else None
-            w.writerow([f'JO{i+1:02}',name,round(x),round(d),round(dx),round(dd),round(dx/dd,4) if dd else '',lon,lat,round(smooth(x),2),round(angle,2) if angle is not None else '既存曲線','地下' if 17<=i<=20 else '地上'])
+            w.writerow([name,round(x),round(d),round(dx),round(dd),round(dx/dd,4) if dd else '',lon,lat,round(smooth(x),2),round(angle,2) if angle is not None else '既存曲線','地下' if 17<=i<=20 else '地上'])
     deviations=[abs(smooth(20000+i*STEP)-lead-q*.01) for i,q in enumerate(table)]
     old=[abs(smooth(20000+i*STEP)-lead) for i,q in enumerate(table)]
     metrics=dict(length_m=d,projected_m=x,n02_vertices=len(coords),ofuna_heading=lead,

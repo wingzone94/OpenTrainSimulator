@@ -16,12 +16,12 @@ def paint(glyphs,base):
     def put(key,paint,pitch=1):
         x,y,w,h=RECTS[key];f=Face(glyphs,w,h,pitch=pitch)
         paint(f);patch(x,y+row*256,f)
-    for row,(jp,en,jo,number) in enumerate([
-        ('千葉','Chiba','28','1297S'),('久里浜','Kurihama','01','1298S')]):
+    for row,(jp,en,number) in enumerate([
+        ('千葉','Chiba','1297S'),('久里浜','Kurihama','1298S')]):
         def side(f):
             f.label(jp,AMBER,(104,2,102,24),154 if not row else 52,1.07)
             f.label(en,(253,168,77),(101,28,108,14),14,1.06)
-        put('rapid',lambda f:destination(f,jp,en,jo),6)
+        put('rapid',lambda f:destination(f,jp,en),6)
         put('side217',side,3)
         put('curtain',lambda f:curtain(f,3,jp,en))
         put('side113',lambda f:curtain(f,3,jp,en))

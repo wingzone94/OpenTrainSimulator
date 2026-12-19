@@ -76,7 +76,7 @@ if (D.TestMode==TEXT("chiba")) {
         D.CheckIndex,UTF8_TO_TCHAR(Path.vertexNodeIds[D.CheckIndex].c_str()),
         static_cast<unsigned long long>(S.tick),S.pathM,S.displayPathM,int(S.carCount),Series,int(Valid)));
     if (!Valid) {D.FinishTestAndExit(TEXT("chiba_stop_failed_report.json"));return;}
-    if (Capture) RequestShot(*FString::Printf(TEXT("JO%02d_%s.png"),DownRun?28-D.CheckIndex:D.CheckIndex+1,UTF8_TO_TCHAR(Path.vertexNodeIds[D.CheckIndex].c_str())));
+    if (Capture) RequestShot(*FString::Printf(TEXT("Station_%s.png"),UTF8_TO_TCHAR(Path.vertexNodeIds[D.CheckIndex].c_str())));
     ++D.CheckIndex;
     D.SettleFrames=0;
     return;

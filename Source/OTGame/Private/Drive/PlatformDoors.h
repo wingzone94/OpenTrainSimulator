@@ -25,10 +25,10 @@ inline double smooth(double f) {
     return f*f*(3.-2.*f);
 }
 inline bool aligned(rail::GateSite site,bool down,double head) {
-    return !site.jo || std::abs(head-site.stop(down))<=(site.sliding()?.75:2.001);
+    return !site.kind || std::abs(head-site.stop(down))<=(site.sliding()?.75:2.001);
 }
 inline bool callAt(rail::GateSite site,const data::Service& svc) {
-    if(!site.jo || site.jo==36)return false;
+    if(!site.kind || site.kind==ot::rail::GateSite::RopeSide)return false;
     for(const auto& c:svc.calls)
         if(c.nodeId==(site.sliding()?"shin_koiwa":"narita_airport"))return true;
     return false;

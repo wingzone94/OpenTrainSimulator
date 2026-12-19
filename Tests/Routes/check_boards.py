@@ -1,6 +1,5 @@
 """Validate an actual packaged run of the 28 headboard shots.
-Tests the assembly, scheduled page, visible ink, light colors and the optional
-number pack. The small color samples are not text recognition or artistic review.
+Tests the assembly, scheduled page, visible ink, light colors and destination layout. The small color samples are not text recognition or artistic review.
 """
 from pathlib import Path
 import argparse
@@ -28,7 +27,7 @@ def sample(png, box):
                 blue=fraction(lambda r,g,b:b>107 and b>r+45 and b>g+20),
                 red=fraction(lambda r,g,b:r>120 and r>b+60 and r>g+51))
 
-def inspect(folder, numbers=True):
+def inspect(folder):
     def read(name):
         return json.loads((folder/name).read_text(encoding='utf-8-sig'))
     report=read('headboards_report.json')
@@ -37,9 +36,8 @@ def inspect(folder, numbers=True):
     assets=[e for e in report['events'] if e.get('event')=='assetCheck']
     if len(assets)!=1 or assets[0]['meshesMissing'] or assets[0]['wavesMissing']:
         raise ValueError('missing meshes or sounds')
-    pack=[e['loaded'] for e in report['events'] if e.get('event')=='stationNumbers']
-    if pack!=[numbers]:
-        raise ValueError('unexpected station number pack state '+repr(pack))
+    if any(e.get('event') in ('stationNumbers','transferIcons') for e in report['events']):
+        raise ValueError('unexpected old icon pack')
     views=[e for e in report['events'] if 'shot' in e]
     if len(views)!=30 or len({e['shot'] for e in views})!=30:
         raise ValueError('incomplete shot list')
@@ -77,12 +75,8 @@ def inspect(folder, numbers=True):
                 number=sample(png,(.058,.50,.225,.579))
                 if panel['light']<.04 or (panel['red']<.016 if pick!=8 else panel['red']>.008) or number['light']<.04:
                     raise ValueError((path.name,panel,number))
-                badge=sample(png,(.386,.27,.452,.377))
-                proof['badge']=badge
-                if numbers and (pick<0 or pick==8) and min(badge['light'],badge['blue'],badge['ink'])<.065:
-                    raise ValueError(('missing original numeral or border',badge))
-                if pick in (3,6) and badge['blue']>.085:
-                    raise ValueError('invented station number')
+                if sample(png,(.386,.27,.452,.377))['blue']>.085:
+                    raise ValueError('unexpected station badge')
             proof.update(panel=panel,number=number)
         elif camera==4:
             side=sample(png,(.24,.388,.76,.592))
@@ -99,15 +93,14 @@ def inspect(folder, numbers=True):
                 proof.update(latin=latin,jp=kana)
             proof['side']=side
         results.append(proof)
-    return dict(size=list(size),presented=report['presented_frames'],station_icons=pack[0],views=results)
+    return dict(size=list(size),presented=report['presented_frames'],views=results)
 
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('folder',type=Path)
     cli.add_argument('--out',type=Path)
-    cli.add_argument('--no-numbers',action='store_true',help='explicit check of an installation with no local CC pack')
     opt=cli.parse_args()
-    result=inspect(opt.folder,not opt.no_numbers)
+    result=inspect(opt.folder)
     if opt.out:opt.out.write_text(json.dumps(result,indent=2)+'\n')
-    print('PASS',len(result['views']),result['size'],'station icons',result['station_icons'])
+    print('PASS',len(result['views']),result['size'])

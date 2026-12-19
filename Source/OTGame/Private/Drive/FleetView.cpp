@@ -66,10 +66,6 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
         auto* DisplayMat=C->CreateDynamicMaterialInstance(0);
         if(DisplayMat && Id.EndsWith(TEXT("_Aux_Signs")))DisplayMat->SetScalarParameterValue(TEXT("UseAuxiliaryId"),1.f);
         if (!DisplayMat)++Missing;
-        else if (StationNumbers && Id.StartsWith(TEXT("RE235_"))) {
-            DisplayMat->SetTextureParameterValue(TEXT("StationNumbers"),StationNumbers);
-            DisplayMat->SetScalarParameterValue(TEXT("UseStationNumbers"),1.f);
-        }
     }
     C->RegisterComponent();
     Groups.Add(Id,C);
@@ -244,7 +240,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         const bool AtStop=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
         const double Head=Line.location(S.pathM);
         const auto Site=Line.Gates.here(Head);
-        const bool Open=AtStop && (!Site.jo ||
+        const bool Open=AtStop && (!Site.kind ||
             (ot::game::doors::callAt(Site,Sim.service()) && ot::game::doors::aligned(Site,Line.down,Head)));
         const int Cut=S.activeDoorCut?int(S.activeDoorCut->carIndex):-1;
         const int Side=Line.rightAtStop(S.pathM)?1:-1;
@@ -267,6 +263,6 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
 }
 void FOTFleet::Close() {
     MetalMID=GlassMID=nullptr;LastWet=-1.f;
-    Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;StationNumbers=nullptr;
+    Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;
     Needle=Main=PowerHandle=BrakeHandle=nullptr;
 }

@@ -36,7 +36,7 @@ def render(tokyo=False):
         arrival = '<span>始発</span>' if start else cell(a)
         departure = '<span>終着</span>' if end else cell(d)
         hold = '—' if start or end else f'{(d-a)//60}分{(d-a)%60:02}秒'
-        return (f'<tr><th scope="row"><i>JO{i+(6 if tokyo else 1):02}</i>{escape(names[c["nodeId"]])}</th>'
+        return (f'<tr><th scope="row">{escape(names[c["nodeId"]])}</th>'
                 f'<td>{arrival}</td><td>{departure}</td><td>{hold}</td>'
                 f'<td>{notes.get(c["nodeId"],"")}</td></tr>')
     rows = '\n'.join(row(i,c) for i,c in enumerate(calls))

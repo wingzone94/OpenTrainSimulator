@@ -93,12 +93,6 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 		Tex->CompressionSettings = TC_Default;
 		Tex->LODGroup = TEXTUREGROUP_World;
 	}
-    if (AssetName==TEXT("T_OT_StationNumbers")) {
-        Tex->NeverStream=true;
-        Tex->MipGenSettings=TMGS_Sharpen1;
-        Tex->AddressX=TA_Clamp;
-        Tex->AddressY=TA_Clamp;
-    }
     if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards") || AssetName==TEXT("T_OT_PlatformPanels")) {
         // One block-compressed atlas per sign family. Each is shared by all instances.
         // Retain all mips so distant headboards resolve to stable strokes.

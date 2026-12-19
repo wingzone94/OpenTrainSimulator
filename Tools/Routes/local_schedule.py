@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / 'Data/Routes'
 # All times are simulation offsets, not operating data. The abbreviated distance
 # axis stays compatible with the prototype scenery, speed bands and camera marks.
-# JO01–19 in order, (arrival, departure) in seconds after Kurihama.
+# Kurihama to Tokyo in order, (arrival, departure) in seconds after Kurihama.
 TIMES = [
     (0, 0), (270, 300), (565, 600), (750, 780), (990, 1020),
     (1215, 1515), (1785, 1815), (1995, 2025), (2340, 2400),

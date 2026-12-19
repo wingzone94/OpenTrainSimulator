@@ -31,7 +31,7 @@ int main(int argc,char** argv){
             const auto& id=service.id;
             const area::Projection network(service.calls);
             require(network.supports(),id+" not on map");
-            std::set<int> calls,jo,jb;
+            std::set<int> calls;
             std::set<std::string> named;
             int branches=0,lines=0,activeLines=0;
             auto mark=[&](const char* type,const char* label,int call,float x,float y,float a,float b,float c,bool active){
@@ -65,28 +65,19 @@ int main(int argc,char** argv){
                 label("short",p,network.call(p),x,y,1.07f,false,offset);
             };
             auto tag=[&](const char* str,float x,float y){
-                if(std::strstr(str,"東西線")){++branches;require(std::strstr(str,"T23")!=nullptr,"Tozai number");}
+                if(std::strstr(str,"東西線")){++branches;require(std::strcmp(str,"東西線")==0,"branch name");}
                 mark("caption",str,-1,x,y,0,0,0,false);
             };
-            auto badge=[&](int j,float x,float y){
-                require(j>0 && j<=37 && jo.insert(j).second,"duplicate JO icon");
-                int n=network.jo(j);
-                mark("JO",ot::game::kStationNumbers[j-1].code.data(),n,x,y,0,0,0,n>=0);
-            };
-            auto local=[&](int j,float x,float y){
-                require(j>=21 && j<=39 && jb.insert(j).second,"duplicate JB icon");
-                mark("JB",("JB"+std::to_string(j)).c_str(),-1,x,y,0,0,0,false);
-            };
-            area::draw(network,rail,upright,dot,tag,badge,local,place,flat);
-            require(jo.size()==37 && jb.size()==19 && branches==1,"bad layout");
+            area::draw(network,rail,upright,dot,tag,place,flat);
+            require(branches==1,"bad layout");
             require(named.count("中野")==0 && named.count("西船橋")==1 && named.count("原木中山")==0,"subway list");
             auto complete=[&](const auto& ps){for(auto p:ps)require(named.count(p.name)==1,id+" missing "+p.name);};
             complete(area::through);complete(area::local);complete(area::mainEast);
             complete(area::naritaEast);complete(area::abiko);complete(area::kashima);
             require(calls.size()==service.calls.size() && lines>activeLines && activeLines>0,id+" lost stops");
             require(network.call(area::local[9])<0 && network.call(area::abiko[5])<0,"reference selectable");
-            if(service.id=="svc_chiba_e235")require(network.jo(28)==27 && network.jo(29)==-1,"Chiba terminus");
-            if(service.id.substr(0,9)=="svc_down_")require(network.jo(1)==27 && network.jo(28)==0 && network.jo(29)==-1,"reverse service");
+            if(service.id=="svc_chiba_e235")require(network.throughCall(28)==27 && network.throughCall(29)==-1,"Chiba terminus");
+            if(service.id.substr(0,9)=="svc_down_")require(network.throughCall(1)==27 && network.throughCall(28)==0 && network.throughCall(29)==-1,"reverse service");
             targets+=int(calls.size());++services;
             std::cout<<"PASS "<<id<<" targets="<<calls.size()<<" inactive="<<named.size()-calls.size()<<" labels="<<named.size()<<"\n";
         }

@@ -32,7 +32,7 @@ class FOTPlatformView {
     };
     FSection Sections[3];
 public:
-    int32 JO=0,Slots=0,Active=0,Fixed=0,Missing=0;
+    int32 Kind=0,Slots=0,Active=0,Fixed=0,Missing=0;
     float Fraction=0.f;
     bool Misaligned=false;
     void Init(AActor* Scene,UMaterialInstanceDynamic* Surface);

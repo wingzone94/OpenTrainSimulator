@@ -10,13 +10,12 @@
 #include "Drive/OTWorld.h"
 #include "Drive/HudLayout.h"
 #include "Drive/RouteGuide.h"
-#include "Drive/StationNumbers.h"
+#include "Drive/StationNames.h"
 #include "Drive/AreaDiagram.h"
 #include "Drive/Transfers.h"
 #include "Drive/DepartureBoard.h"
 #include "Drive/Headboard.h"
 #include "RenderUtils.h"
-#include "Engine/Texture2D.h"
 #include "Misc/PackageName.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Engine.h"
@@ -210,10 +209,8 @@ const TCHAR* BuildConfigName() {
 
 } // namespace
 
-#include "Drive/TransferTexture.inl"
 
 struct FOTDrive {
-    TMap<FString,int32> TransferSlots;
     std::unique_ptr<ot::game::RunSession> Run;
     FOTWorld World;
 #if PLATFORM_MAC
@@ -639,8 +636,6 @@ struct FOTDrive {
 
         EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"assetCheck\",\"meshesMissing\":%d,\"wavesMissing\":%d,\"channelsPlaying\":%d,\"startupMs\":%.3f}"),
             World.Fleet.Missing,World.Audio.Missing,World.Audio.Playing(),LoadMs));
-        EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"stationNumbers\",\"loaded\":%s}"),
-            World.Fleet.StationNumbers?TEXT("true"):TEXT("false")));
         EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"announcements\",\"requests\":%d,\"loaded\":%d,\"issued\":%d,\"missing\":%d}"),
             World.Audio.VoiceRequests,World.Audio.VoiceReady,World.Audio.VoiceStarts,World.Audio.VoiceMissing));
         if (Frames.Rows.Num()) {
@@ -813,15 +808,6 @@ void AOTDriveMode::BeginPlay() {
     if (!Drive->TestMode.IsEmpty())Drive->EventLogJson.Add(FString::Printf(
         TEXT("{\"event\":\"typefaces\",\"body\":%s,\"caption\":%s,\"speed\":%s}"),
         BodyFont?TEXT("true"):TEXT("false"),CaptionFont?TEXT("true"):TEXT("false"),SpeedFont?TEXT("true"):TEXT("false")));
-    if (FPackageName::DoesPackageExist(TEXT("/Game/OT/Textures/T_OT_StationNumbers"))) {
-        StationNumbers=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_StationNumbers.T_OT_StationNumbers"));
-        if (StationNumbers && (StationNumbers->GetSizeX()!=1024 || StationNumbers->GetSizeY()!=1024))
-            StationNumbers=nullptr;
-    }
-    TransferNumbers=LoadTransferSheet(Drive->TransferSlots);
-    if (!Drive->TestMode.IsEmpty())Drive->EventLogJson.Add(FString::Printf(
-        TEXT("{\"event\":\"transferIcons\",\"count\":%d}"),Drive->TransferSlots.Num()));
-    Drive->World.Fleet.StationNumbers=StationNumbers;
     Drive->World.Init(GetWorld());
     Drive->World.Quiet=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers") || Drive->TestMode==TEXT("ofuna");
     Drive->World.ShowRuler=Drive->TestMode==TEXT("m6gallery");
