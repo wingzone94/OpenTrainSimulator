@@ -1,5 +1,6 @@
 #include "CabControl.h"
 #include "MasterController.h"
+#include "Sim/CouplingApproach.h"
 #include <iostream>
 using namespace ot::game;
 int main() {
@@ -50,16 +51,35 @@ int main() {
     key(true);
     auto pedal=handle.input(false,false,false,.85,.23);
     check(!pedal.power && pedal.brake==.23 && !handle.notch,"analog braking takes priority");
-    key(true);
-    auto action=key(true,false,true);
-    check(action.join && !action.retry && !action.power && !handle.notch,"up couples without power");
-    action=key(false,true,true);
-    check(!action.join && action.retry && !action.brake,"down retries without brake");
-    check(!key(false,false,true).join && !key(true,true,true).retry && !key(true,true,true).join,"no unrelated join");
-    check(!CouplingGauge::at(112,120,6).ready && CouplingGauge::at(113,120,6).ready,"leading acceptance edge");
-    check(CouplingGauge::at(125,120,6).ready && !CouplingGauge::at(126,120,6).ready,"trailing acceptance edge");
-    check(CouplingGauge::at(119,120,6).metres==0 && CouplingGauge::at(59,120,6).metres==.5,"scaled gap");
-    check(CouplingGauge::at(0,0,0).fraction==0 && !CouplingGauge::at(0,0,0).ready,"zero-duration event");
+    check(handle.input(true,false,true,1.,1.).power==.2,"arrows only during coupling");
+    check(key(false,true,true).power==0 && key(false,true,true).brake==.125,"down through neutral to brake");
+    using A=ot::sim::CouplingApproach;
+    using R=A::Result;
+    A still;
+    for(int i=0;i<899;++i) still.step(0,0);
+    check(still.metres()==8. && still.result==R::Closing,"one tick left");
+    still.step(0,0);
+    still.step(1,0);
+    check(still.ticks==900 && still.result==R::Timeout && !still.score(),"timeout locks controls");
+    A rush;
+    while (!rush.failed() && rush.gap) rush.step(1,0);
+    check(!rush.gap && rush.result==R::TooFast && !rush.score(),"high impact");
+    A slow;
+    for(int i=0;i<60;++i) slow.step(.2,0);
+    for(int i=0;i<60;++i) slow.step(0,1);
+    check(!slow.speed && slow.metres()>7 && slow.metres()<8,"stops short without reversing");
+    for(int i=0;i<300;++i) slow.step(.2,0);
+    while(slow.result==R::Closing) slow.step(0,0);
+    check(slow.score()>0 && !slow.gap && slow.ticks<900,"restart and coast");
+    A last;
+    last.ticks=899;last.gap=66666;last.speed=66686;
+    last.step(0,0);
+    check(last.ticks==900 && last.result==R::Joined && last.score()==1,"last tick below threshold");
+    check(slow.score()>last.score(),"smaller impact improves score");
+    A above;
+    above.gap=66667;above.speed=66687;
+    above.step(0,0);
+    check(above.result==R::TooFast,"first speed above threshold");
     std::cout<<passed<<" passed, "<<failed<<" failed\n";
     return failed?1:0;
 }

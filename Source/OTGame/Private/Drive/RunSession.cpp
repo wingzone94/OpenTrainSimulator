@@ -59,6 +59,8 @@ bool RunSession::apply() {
         case Op::Controls:
             if (s.tick >= endTick || e.a > 1 || e.b > 1 || s.phase == RunPhase::Paused ||
                 s.phase == RunPhase::Failed || s.phase == RunPhase::Completed) return false;
+            heldDistance = (e.flags&4)!=0;
+            if (heldDistance && (s.phase!=RunPhase::Joining || (e.flags&1))) return false;
             held = {s.tick+1, e.a, e.b, bool(e.flags&1), false, bool(e.flags&2)};
             break;
         case Op::Signal:
@@ -87,12 +89,12 @@ bool RunSession::consume() {
     const auto t = simulation.currentSnapshot().tick;
     if (t >= endTick) return false;
     held.targetTick = t+1;
-    simulation.stepFixedTick(held);
+    simulation.stepFixedTick(held,heldDistance?&approach:nullptr);
     held.joinInput = held.retryJoin = false;
     return simulation.currentSnapshot().tick == t+1 && apply();
 }
 
-int RunSession::advance(double dt, Command input) {
+int RunSession::advance(double dt, Command input, bool manualJoin) {
     if (playing) {
         if (finished()) return 0;
         // Only permit resuming a local playback timing fault.
@@ -114,17 +116,22 @@ int RunSession::advance(double dt, Command input) {
     pending.brake = input.brake;
     pending.joinInput |= input.joinInput;
     pending.retryJoin |= input.retryJoin;
-    return simulation.advanceTicks(dt, [this](uint64_t tick) {
+    return simulation.advanceTicks(dt, [this,manualJoin](uint64_t tick) {
         if (assistance) {
             pending=automaticInput(simulation,refreshAssist?nullptr:&held);
             refreshAssist=false;
         }
+        const bool distance=manualJoin && !assistance &&
+            simulation.currentSnapshot().phase==RunPhase::Joining;
+        // Do not let a final coupling notch depart on the next substep.
+        if (manualJoin && !distance && !assistance) pending={};
         pending.targetTick = tick;
-        if (held.throttle != pending.throttle || held.brake != pending.brake ||
+        if (heldDistance!=distance || held.throttle != pending.throttle || held.brake != pending.brake ||
             pending.joinInput || pending.retryJoin)
             append(Op::Controls, pending.throttle, pending.brake,
-                int(pending.joinInput) | (pending.retryJoin ? 2 : 0));
-        simulation.stepFixedTick(pending);
+                int(pending.joinInput) | (pending.retryJoin ? 2 : 0) | (distance ? 4 : 0));
+        heldDistance=distance;
+        simulation.stepFixedTick(pending,distance?&approach:nullptr);
         pending.joinInput = pending.retryJoin = false;
         held = pending;
         if (assistance && (simulation.currentSnapshot().phase==RunPhase::Completed ||
@@ -145,7 +152,8 @@ std::string RunSession::save() const {
     // 2.08e-17 s. Only canonicalize sub-femtosecond roundoff in the save
     // header. No time is discarded in the live physics accumulator.
     const double remainder=s.accumulatorS<1.e-15?0.:s.accumulatorS;
-    out << std::setprecision(17) << "OTRUN 1 physics2 " << packHash << ' ' << svc.id << ' '
+    const bool extended = std::any_of(log.begin(),log.end(),[](const Entry& e){return (e.flags&4)!=0;});
+    out << std::setprecision(17) << (extended?"OTRUN 1 physics3 ":"OTRUN 1 physics2 ") << packHash << ' ' << svc.id << ' '
         << s.runId << ' ' << svc.seed << ' ' << svc.formationId << ' ' << s.tick << ' '
         << remainder << ' ' << int(pending.joinInput) + 2*int(pending.retryJoin)
         << ' ' << log.size() << '\n';
@@ -169,7 +177,7 @@ std::unique_ptr<RunSession> RunSession::open(Pack pack, const std::string& diges
     double remainder;
     if (!(in >> tag >> version >> physics >> hash >> id >> run >> seed >> formation
           >> ticks >> remainder >> edges >> count) || tag != "OTRUN" || version != 1 ||
-        physics != "physics2" || hash != digest || id != service || ticks > 4000000 ||
+        (physics != "physics2" && physics != "physics3") || hash != digest || id != service || ticks > 4000000 ||
         count > 2000000 || edges < 0 || edges > 3 || !std::isfinite(remainder) || remainder < 0) return {};
     auto result = start(pack, digest, service, run);
     if (!result || result->simulation.service().seed != seed ||
@@ -182,7 +190,7 @@ std::unique_ptr<RunSession> RunSession::open(Pack pack, const std::string& diges
         if (!(in >> seq >> e.tick >> op >> e.a >> e.b >> e.flags) || seq != i ||
             e.tick > ticks || (i && e.tick < result->log.back().tick) ||
             op < 0 || op > int(Op::TimingFault) || !std::isfinite(e.a) || !std::isfinite(e.b) ||
-            e.a < 0 || e.b < 0 || e.flags < 0 || e.flags > 3) return {};
+            e.a < 0 || e.b < 0 || e.flags < 0 || e.flags > ((op==int(Op::Controls) && physics=="physics3")?7:3)) return {};
         e.op = Op(op);
         result->log.push_back(e);
     }

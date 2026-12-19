@@ -31,7 +31,7 @@ python3 Tests/Probe/run_drive_mac.py Saved/Mac benchshort Saved/Short --arg=-OTP
 python3 Tests/Benchmark/stable60.py Saved/Short
 ```
 
-controlsは最初にP1・P2・P1・中立・B1・中立と操作する。次に自動運転の固定ステップで逗子まで進め、連結案内で手動に戻す。Space、右、Enter、パッド決定で連結が起きないこと、↓の再試行、↑の連結と15両化を検査する。スクリプト入力による機能確認のため、実キーボードの遅延や音の聴感、性能の評価に使わない。
+controlsは最初にP1・P2・P1・中立・B1・中立と操作する。次に自動運転の固定ステップで逗子まで進め、連結案内で手動に戻す。Space、右、Enter、パッド決定で連結が起きないこと、↑でP1、↓で中立、惰行で接触して15両化することを検査する。連結中は1更新につき固定4ステップ進める。スクリプト入力による機能確認のため、実キーボードの遅延や音の聴感、性能の評価に使わない。
 
 benchshortは短時間の診断用。bench12は逗子、bench6は千葉まで。長距離では実走行に合わせて--timeoutを指定する。OTRouteは1〜7、OTViewは運転席0・車外1・客室2、OTTimeは朝0から夜3、OTWeatherは晴れ0から雨2。OTCeiling=60は上限あり、OTScale=75は縮小描画の診断用。動的解像度を追加していない。scaleはCVarの値で、GPU内部の実ピクセル計測ではない。
 

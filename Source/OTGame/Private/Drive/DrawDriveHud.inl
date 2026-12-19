@@ -254,30 +254,40 @@
     using ot::sim::RunPhase;
     FString Prompt;
     if (S.phase==RunPhase::Failed) Prompt=TEXT("停止位置超過    R で再試行");
+    else if (D.Run->coupling().score() && !S.joinPrompt &&
+             (S.phase==RunPhase::Completed || S.phase==RunPhase::Stopped) &&
+             !Sim.stopRecords().empty() && Sim.stopRecords().back().tick==D.Run->coupling().startTick) {
+        const auto& Contact=D.Run->coupling();
+        Prompt=FString::Printf(TEXT("連結成功    %.2f km/h    %d 点"),Contact.kmh(),Contact.score());
+    }
     else if (S.phase==RunPhase::Completed) Prompt=TEXT("運転終了");
     else if (S.joinPrompt) {
-        if (!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && D.Gallery<0) {
-            const auto& J=*S.joinPrompt;
-            const auto Gauge=ot::game::CouplingGauge::at(S.tick-J.startTick,J.targetTick,J.halfWindowTicks);
+        if (D.Run->automatic() || (D.Run->replaying() && !D.Run->distanceMode())) {
+            Prompt=D.Run->replaying()?TEXT("連結リプレイ"):TEXT("自動連結中");
+        } else if (!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && D.Gallery<0) {
+            using Approach=ot::sim::CouplingApproach;
+            const auto& A=D.Run->coupling();
             const float X=Width*.5f,Y=Height*.5f;
-            const auto Accent=Gauge.ready?Teal:Gold;
-            Box(X-240,Y-83,480,166,16,FLinearColor(.005f,.015f,.032f,.96f));
-            Label(J.lastAttemptFailed?TEXT("再挑戦  /  連結距離"):TEXT("連結距離"),X-210,Y-61,Paper,1.38f);
-            Center(FString::Printf(TEXT("%.2f m"),Gauge.metres),X,Y-45,Accent,2.35f);
-            Label(TEXT("換算値"),X+160,Y-58,Muted,1.08f);
-            // Two coupler faces converge on the central contact mark.
-            const float Gap=198.f*float(Gauge.fraction);
-            const float Zone=FMath::Max(2.f,198.f*float(Gauge.zone));
+            const auto Accent=A.failed() || A.tooFast()?Red:A.speed?Teal:Gold;
+            Box(X-246,Y-101,492,202,16,FLinearColor(.005f,.015f,.032f,.96f));
+            Center(TEXT("連結距離"),X-165,Y-61,Paper,1.32f);
+            Center(FString::Printf(TEXT("%.2f m"),A.metres()),X,Y-61,Paper,2.25f);
+            Center(FString::Printf(TEXT("残り %.1f 秒"),(Approach::duration-A.ticks)/60.),X+158,Y-61,Gold,1.23f);
+            const float Gap=198.f*float(A.gap)/Approach::initialGap;
             Rect(X-210,Y-3,420,6,Muted*.37f);
-            Rect(X-Zone,Y-13,2*Zone,26,FLinearColor(.01f,.28f,.26f));
-            for (int K=-10;K<=10;++K)
-                Rect(X+K*19.8f-1,Y+9,2,K%5==0?10:5,Muted);
+            Rect(X-2,Y-15,4,30,Teal);
+            for (int K=-8;K<=8;++K)
+                Rect(X+K*24.75f-1,Y+9,2,K%4==0?10:5,Muted);
             Rect(X-210,Y-3,210-Gap,6,Accent);
             Rect(X+Gap,Y-3,210-Gap,6,Accent);
             for (int Side:{-1,1}) Rect(X+Side*Gap-3,Y-11,6,22,Paper);
-            const auto Hint=D.Run->replaying()?TEXT("リプレイ"):D.Run->automatic()?TEXT("自動連結中"):
-                Gauge.ready?TEXT("今です   ↑ 連結"):TEXT("中央の緑の範囲で ↑ 連結     ↓ 再試行");
-            Center(Hint,X,Y+49,Accent,1.4f);
+            Center(FString::Printf(TEXT("接近 %.2f km/h    接触は %d km/h 以下"),A.kmh(),Approach::limitKmh),X,Y+40,Accent,1.32f);
+            const auto Hint=D.Run->replaying()?TEXT("リプレイ"):
+                A.result==Approach::Result::Timeout?TEXT("時間切れ    ↑ で再挑戦"):
+                A.result==Approach::Result::TooFast?TEXT("衝撃過大    ↑ で再挑戦"):
+                A.failed()?TEXT("編成エラー    ↑ で再挑戦"):
+                TEXT("↑ 力行    ↓ 制動     ゆっくり接触で高得点");
+            Center(Hint,X,Y+74,Paper,1.23f);
         }
     }
     else if (S.activeDoorCut) Prompt=TEXT("田浦    先頭車ドアカット");
@@ -349,7 +359,7 @@
                 TEXT("V   視点     G   車両展示室     Tab   便     9   大船行"),
                 D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
                               TEXT("U   消音する     A   ATC     Space   警笛"),
-                TEXT("連結時   ↑ 決定   ↓ 再試行     R   停止位置再試行"),
+                TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
                 TEXT("P     ポーズ       O     システム設定       F2     HUD"),
                 TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),

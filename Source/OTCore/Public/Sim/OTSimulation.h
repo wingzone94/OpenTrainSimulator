@@ -12,6 +12,8 @@
 
 namespace ot::sim {
 
+struct CouplingApproach;
+
 class OTCORE_API Simulation {
 public:
 	// Initialize from a validated ScenarioBundle and a chosen serviceId.
@@ -29,7 +31,7 @@ public:
 	int advanceTicks(double frameDtS, const std::function<bool(uint64_t)>& step);
 
 	// Execute exactly one fixed 60Hz tick.
-	void stepFixedTick(const Command& cmd);
+	void stepFixedTick(const Command& cmd, CouplingApproach* approach=nullptr);
 
 	// External ATC / command speed injection (independent of track SpeedBand).
 	void setSignalMode(SignalMode mode, std::optional<double> commandMps);
@@ -59,7 +61,7 @@ private:
 	void triggerArrivalEvents(size_t arrivedCallIndex);
 	void triggerStoppedEvents(size_t stoppedCallIndex);
 	const data::ServiceEvent* pendingDetach() const;
-	void handleJoinInput(const Command& cmd);
+	void handleJoinInput(const Command& cmd, CouplingApproach* approach);
 	void rebuildSnapshot();
 
 	const data::ScenarioBundle* bundle_ = nullptr;

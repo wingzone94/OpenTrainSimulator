@@ -1,3 +1,4 @@
+#include "Sim/CouplingApproach.h"
 #include "Sim/OTSimulation.h"
 #include "Sim/OfunaProfile.h"
 #include "Data/OTDataValidator.h"
@@ -214,7 +215,7 @@ int Simulation::advanceTicks(double frameDtS, const std::function<bool(uint64_t)
 	return steps;
 }
 
-void Simulation::stepFixedTick(const Command& cmd) {
+void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 	prevSnapshot_ = snapshot_;
 
 	if (phase_ == RunPhase::Paused || phase_ == RunPhase::Completed || phase_ == RunPhase::Failed) {
@@ -224,7 +225,7 @@ void Simulation::stepFixedTick(const Command& cmd) {
 	++tick_;
 
 	if (phase_ == RunPhase::Joining) {
-		handleJoinInput(cmd);
+		handleJoinInput(cmd,approach);
 		rebuildSnapshot();
 		return;
 	}
@@ -392,7 +393,7 @@ void Simulation::triggerStoppedEvents(size_t stoppedCallIndex) {
 	}
 }
 
-void Simulation::handleJoinInput(const Command& cmd) {
+void Simulation::handleJoinInput(const Command& cmd, CouplingApproach* approach) {
 	if (!joinPrompt_.has_value()) {
 		phase_ = RunPhase::Stopped;
 		return;
@@ -400,16 +401,29 @@ void Simulation::handleJoinInput(const Command& cmd) {
 	auto& jp = *joinPrompt_;
 	int64_t elapsed = static_cast<int64_t>(tick_ - jp.startTick);
 
-	if (cmd.retryJoin) {
+	if (approach) {
+		if (approach->startTick!=jp.startTick || (approach->failed() && cmd.retryJoin)) {
+			*approach = CouplingApproach{};
+			approach->startTick = jp.startTick;
+			jp.lastAttemptFailed = false;
+		}
+		if (approach->failed()) return;
+		approach->step(cmd.throttle,cmd.brake);
+		if (approach->failed()) {
+			++jp.attempts;
+			jp.lastAttemptFailed = true;
+		}
+		if (approach->result!=CouplingApproach::Result::Joined) return;
+	} else if (cmd.retryJoin) {
 		jp.startTick = tick_;
 		jp.lastAttemptFailed = false;
 		return;
 	}
 
-	if (cmd.joinInput) {
+	if (approach || cmd.joinInput) {
 		++jp.attempts;
 		int64_t diff = std::abs(elapsed - jp.targetTick);
-		if (diff <= jp.halfWindowTicks) {
+		if (approach || diff <= jp.halfWindowTicks) {
 			// Build candidate formation without mutating existing snapshot until validated
 			data::Formation candidateForm = currentFormation_;
 			candidateForm.id = currentFormation_.id + "_joined_" + jp.eventId;
@@ -436,6 +450,11 @@ void Simulation::handleJoinInput(const Command& cmd) {
 			}
 		}
 		// Failed attempt: keep old formation and allow retry
+		if (approach) {
+			approach->result=CouplingApproach::Result::InvalidFormation;
+			jp.lastAttemptFailed=true;
+			return;
+		}
 		jp.lastAttemptFailed = true;
 		jp.startTick = tick_;
 		return;

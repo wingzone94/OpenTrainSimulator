@@ -68,7 +68,8 @@ def graph(times, label, path):
 def run(folder):
     read=lambda p:json.loads(p.read_text(encoding='utf-8-sig'))
     rep,=folder.glob('bench*_report.json')
-    if read(folder/'exit.json')['code']!=0: raise ValueError('unclean exit')
+    status=read(folder/'exit.json')
+    if status['code']!=0 or 'stop' in status: raise ValueError('unclean exit')
     def records(name):
         with (folder/name).open(encoding='utf-8-sig') as stream:return list(csv.DictReader(stream))
     health=[json.loads(s) for s in (folder/'health.jsonl').read_text().splitlines()]

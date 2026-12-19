@@ -29,8 +29,12 @@
                     return;
                 }
                 ++D.CheckIndex;
-                if (!State.joinPrompt || D.CheckIndex>150) {
-                    D.JoinSucceeded=State.phase==ot::sim::RunPhase::Completed && State.carCount==15;
+                if (!State.joinPrompt || D.CheckIndex>235) {
+                    const auto& Contact=D.Run->coupling();
+                    D.JoinSucceeded=State.phase==ot::sim::RunPhase::Completed && State.carCount==15 && Contact.score()>0;
+                    D.EventLogJson.Add(FString::Printf(
+                        TEXT("{\"event\":\"contact\",\"ticks\":%d,\"kmh\":%.5f,\"gap\":%d,\"score\":%d}"),
+                        Contact.ticks,Contact.kmh(),Contact.gap,Contact.score()));
                     D.FinishTestAndExit(TEXT("controls_report.json"));return;
                 }
                 switch (D.CheckIndex) {
@@ -38,10 +42,10 @@
                 case 4:D.ScriptKey=EKeys::Right;break;
                 case 5:D.ScriptKey=EKeys::Enter;break;
                 case 6:D.ScriptKey=EKeys::Gamepad_FaceButton_Bottom;break;
-                case 7:D.ScriptKey=EKeys::Down;break;
+                case 7:D.ScriptKey=EKeys::Up;break;
                 case 25:RequestShot(TEXT("coupling.png"));break;
-                case 122:RequestShot(TEXT("ready.png"));break;
-                case 127:D.ScriptKey=EKeys::Up;break;
+                case 82:D.ScriptKey=EKeys::Down;break;
+                case 165:RequestShot(TEXT("approach.png"));break;
                 default:break;
                 }
             } else {

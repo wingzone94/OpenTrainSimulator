@@ -72,29 +72,49 @@ int main() {
             roundtrip("paused in join");
             live->advance(0,pause);
             roundtrip("join");
+            auto old=open(live->save());
+            if(!old) return 6;
+            Command edge;
+            edge.joinInput=true;
+            old->advance(.002,edge);
+            auto oldResume=open(old->save());
+            check(oldResume && oldResume->save()==old->save() && old->save().find("physics2")!=std::string::npos,
+                  "legacy pending edge at zero steps");
+            for(int j=0;j<900;++j) live->advance(kFixedDt,{},true);
+            check(s.joinPrompt && s.carCount==11 && live->coupling().result==CouplingApproach::Result::Timeout,
+                  "no input no coupling");
+            Command fast;
+            fast.throttle=1.; fast.retryJoin=true;
+            live->advance(.002,fast,true);
+            roundtrip("pending retry at zero steps");
+            live->advance(kFixedDt-.002,{},true);
+            fast.retryJoin=false;
+            for(int j=0;j<300;++j) live->advance(kFixedDt,fast,true);
+            check(s.joinPrompt && s.carCount==11 && s.joinPrompt->attempts==2 &&
+                  live->coupling().result==CouplingApproach::Result::TooFast,"impact leaves formation intact");
+            roundtrip("failed contact");
             MasterController handle;
-            auto tryJoin=[&](bool up,bool down) {
-                const auto out=handle.input(up,down,true,0.,0.);
-                Command c;
-                c.joinInput=out.join; c.retryJoin=out.retry;
-                live->advance(kFixedDt,c);
-            };
-            tryJoin(true,false);
-            check(s.joinPrompt && s.joinPrompt->lastAttemptFailed && s.carCount==11,"early up rejected");
-            tryJoin(false,true);
-            check(s.joinPrompt && !s.joinPrompt->lastAttemptFailed && s.tick==s.joinPrompt->startTick,"down resets window");
-            roundtrip("retry restores gauge");
+            Command power;
+            power.throttle=handle.input(true,false,true,0.,0.).power;
+            power.retryJoin=true;
+            live->advance(kFixedDt,power,true);
+            power.retryJoin=false;
+            for(int j=1;j<300;++j) live->advance(kFixedDt,power,true);
+            auto mid=open(live->save());
+            check(mid && mid->coupling().gap==live->coupling().gap &&
+                  mid->coupling().speed==live->coupling().speed && mid->coupling().ticks==300,
+                  "resumed motion");
+            live->advance(0,pause);
+            live->advance(kFixedDt,{},true);
+            live->advance(0,pause);
+            check(live->coupling().ticks==300,"pause freezes timer");
+            power.throttle=handle.input(false,true,true,0.,0.).power;
+            for(int j=0;j<600 && s.joinPrompt;++j) live->advance(kFixedDt,power,true);
+            check(live->coupling().score()==53 && live->coupling().ticks==715 &&
+                  live->state().rhythmJoinSuccessCount()==1,"automatic contact, one composition");
+            break;
         }
-        auto cmd=computeAutopilotCommand(live->state());
-        if(cmd.joinInput) {
-            auto& j=*s.joinPrompt;
-            auto gauge=CouplingGauge::at(s.tick-j.startTick,j.targetTick,j.halfWindowTicks);
-            check(gauge.ready && gauge.metres==0,"coupler contact matches command tick");
-            cmd.joinInput=MasterController{}.input(true,false,true,0.,0.).join;
-            live->advance(.002,cmd);
-            roundtrip("pending edge at zero steps");
-            live->advance(kFixedDt-.002,{});
-        } else live->advance(kFixedDt,cmd);
+        live->advance(kFixedDt,computeAutopilotCommand(live->state()));
     }
     check(door && join && before && live->state().currentSnapshot().phase==RunPhase::Completed &&
         live->state().currentSnapshot().carCount==15,"completed mixed 15");
@@ -113,10 +133,10 @@ int main() {
         const int steps=uneven->advance(intervals[i%7],intruder);
         if(steps>4) equal=false;
         for(int j=0;j<steps;++j) at60->advance(kFixedDt,{});
-        if(!same(at60->state(),uneven->state())) equal=false;
+        if(!same(at60->state(),uneven->state()) || at60->coupling().gap!=uneven->coupling().gap) equal=false;
         at30->advance(2*kFixedDt,go);
     }
-    check(equal && at30->finished() && uneven->finished() && same(live->state(),at30->state()) &&
+    check(equal && at30->coupling().score()==live->coupling().score() && at30->finished() && uneven->finished() && same(live->state(),at30->state()) &&
         same(live->state(),uneven->state()),"30/60/uneven playback + live input isolation");
     Simulation sim;
     if(!sim.initialize(*pack,id,"target",d)) return 4;

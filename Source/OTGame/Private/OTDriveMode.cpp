@@ -1197,7 +1197,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                                PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY), DeltaSeconds);
         }
         if (Press(EKeys::R)) D.Run->retry();
-        if (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left)) {
+        if (!D.Run->state().currentSnapshot().joinPrompt &&
+            (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left))) {
             D.Handle.notch=0;
             D.Run->setAutomatic(!D.Run->automatic());
             D.Status=D.Run->replaying()?TEXT("リプレイ中"):TEXT("");
@@ -1215,23 +1216,25 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         };
         const bool Live=!D.Run->replaying() && !S.detachBlackout && S.phase!=RunPhase::Paused &&
                         S.phase!=RunPhase::Failed && S.phase!=RunPhase::Completed;
+        const bool Joining=S.phase==RunPhase::Joining && S.joinPrompt.has_value();
         if (Live) {
-            const bool Joining=S.phase==RunPhase::Joining && S.joinPrompt.has_value();
-            const auto Action=D.Handle.input(Press(EKeys::Up),Press(EKeys::Down),
-                Joining,
+            const bool ArrowUp=Press(EKeys::Up),ArrowDown=Press(EKeys::Down);
+            const bool FailedJoin=Joining && D.Run->coupling().failed();
+            Input.retryJoin=FailedJoin && ArrowUp && !ArrowDown;
+            const auto Action=D.Handle.input(ArrowUp && (!FailedJoin || Input.retryJoin),ArrowDown && !FailedJoin,Joining,
                 Held(EKeys::W)?1.:Trigger(EKeys::Gamepad_RightTriggerAxis),
                 Held(EKeys::S)?1.:Trigger(EKeys::Gamepad_LeftTriggerAxis));
-            Input.joinInput=Action.join;
-            Input.retryJoin=Action.retry;
             Input.throttle=Action.power;
             Input.brake=Action.brake;
-            if (!Joining && Press(EKeys::Up) && Press(EKeys::Down)) D.Run->setAutomatic(false);
+            if (ArrowUp && ArrowDown) D.Run->setAutomatic(false);
             // The horn is a deliberate local sound, independent of traction
             // ambience at startup. Explicit mute, focus and menus take priority.
             D.World.Audio.SetHorn(!D.HornMuted && (Held(EKeys::SpaceBar) || Press(EKeys::SpaceBar)));
         } else D.ReleaseControls();
         const bool Check=D.TestMode==TEXT("controls");
-        D.Run->advance(Check?1./60.:Elapsed, Input);
+        D.Run->advance(Check?(Joining?4.:1.)/60.:Elapsed, Input, Joining);
+        if (Joining!=(S.phase==RunPhase::Joining) || (Joining && D.Run->coupling().failed()))
+            D.Handle.notch=0;
         if (Check && (D.ScriptKey!=EKeys::Invalid || D.TestTicks<=12)) {
             D.EventLogJson.Add(FString::Printf(
                 TEXT("{\"event\":\"control\",\"frame\":%d,\"step\":%d,\"key\":\"%s\",\"join\":%d,\"retry\":%d,\"horn\":%d}"),

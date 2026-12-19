@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Sim/OTSimulation.h"
+#include "Sim/CouplingApproach.h"
 #include <memory>
 
 namespace ot::game {
@@ -25,7 +26,9 @@ public:
     const sim::Command& controls() const { return held; }
     void signal(sim::SignalMode mode, std::optional<double> speed);
     void retry();
-    int advance(double dt, sim::Command controls);
+    int advance(double dt, sim::Command controls, bool manualJoin=false);
+    const sim::CouplingApproach& coupling() const { return approach; }
+    bool distanceMode() const { return heldDistance; }
     std::string save() const;
 private:
     RunSession(Pack pack, std::string digest);
@@ -46,6 +49,8 @@ private:
     size_t cursor = 0;
     uint64_t endTick = 0;
     sim::Command held, pending;
+    sim::CouplingApproach approach;
+    bool heldDistance = false;
     bool playing = false, assistance = false, refreshAssist = false;
 };
 
