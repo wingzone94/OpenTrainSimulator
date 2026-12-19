@@ -25,6 +25,28 @@ def verify(directory):
         require(h[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',h[16:24])==(
           report['drawable_width'],report['drawable_height']),str(photo))
     events=report['events']
+    if report['test_mode']=='touchbar':
+        observed=[e for e in events if e['event']=='bar']
+        expected=[
+            # stage, segment, sent, preset id, output limit, size
+            ('title',-1,0,0,30,1280,720),
+            ('standard',0,1,0,30,1280,720),
+            ('ultra',1,1,2,60,1280,720),
+            ('prime',2,1,3,60,1920,1080),
+            ('back',0,0,0,30,1280,720),
+            ('keyboard',1,0,2,60,1280,720),
+            ('pause',-1,0,2,60,1280,720),
+            ('settings',-1,0,2,60,1280,720),
+            ('resumed',0,0,0,30,1280,720)]
+        require(len(observed)==len(expected),'bar observations missing')
+        for found,want in zip(observed,expected):
+            require(tuple(found[k] for k in ('stage','selected','sent','preset','cap','width','height'))==want,
+                    f'bar selection/viewport mismatch {want[0]}')
+            require(found['key'] and found['attached']==found['visible']==int(want[1]>=0),
+                    f'bar visibility mismatch {want[0]}')
+            require(found['paused']==int(want[0] in ('pause','settings')),'bar pause state')
+        require(report['graphics_save_restore_ok'],'menu setting reload')
+        return 'AppKit visible during driving, selections, F4, pause, settings, restore. No physical tap.'
     if report['test_mode']=='maptest':
         e={v['stage']:v for v in events if v['event']=='map'}
         require(e['pause']['paused']==1 and e['open']['row']==10,'map selection')
