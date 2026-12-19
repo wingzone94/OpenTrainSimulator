@@ -3,7 +3,7 @@
         using Travel=ot::game::StationTravel;
         if (Cancel || PauseKey || Press(EKeys::M)) {
             if (D.Travel.busy()) D.Travel.cancel();
-            else if (!D.MapConfirm) D.MapRow=-1;
+            else if (!D.MapConfirm) {D.MapRow=-1;Client->bDisableWorldRendering=false;}
             D.MapConfirm=false;D.MapError=false;
         } else if (D.Travel.busy()) {
             const auto Result=D.Travel.step(3800);
@@ -17,6 +17,7 @@
                 D.TransferTime={};D.LastThrottle=D.LastBrake=0;
                 D.World.Cab.resetLook();
                 D.Gallery=-1;D.World.Traffic.Inspect=-1;
+                Client->bDisableWorldRendering=false;
                 D.PauseOpen=false;D.MapRow=-1;D.PauseRow=0;
                 D.Status=TEXT("ファストトラベル完了");
                 PC->FlushPressedKeys();
@@ -33,7 +34,7 @@
             if (Delta || Press(EKeys::Home) || Press(EKeys::End))D.MapError=false;
             D.MapRow=Press(EKeys::Home)?0:Press(EKeys::End)?Last:FMath::Clamp(D.MapRow+Delta,0,Last);
         }
-        // Retain the original frozen background until the transaction commits.
+        // Recreate the scene only after committing the destination.
         if (!D.PauseOpen) {
             D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius);
             D.LastTime=FPlatformTime::Seconds();
@@ -42,6 +43,9 @@
     }
     if (D.PauseOpen && !D.SettingsOpen && D.TimetablePage<0 && D.Run &&
         (Press(EKeys::M) || (D.PauseRow==5 && Confirm))) {
+        // Canvas is rendered independently of the 3D view. Do not redraw
+        // the paused train behind a full-screen modal map.
+        Client->bDisableWorldRendering=true;
         D.MapRow=FMath::Min(int(D.Run->state().currentSnapshot().callIndex)+1,int(D.Run->state().service().calls.size())-1);
         D.MapConfirm=D.MapError=false;
         D.PauseRow=5;

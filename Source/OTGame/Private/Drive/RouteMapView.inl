@@ -14,7 +14,7 @@
         };
         const float X=(Width-894)*.5f,Y=(Height-594)*.5f;
         const FLinearColor Dark(.005f,.014f,.029f,.99f),Track(.033f,.36f,.64f);
-        Rect(0,0,Width,Height,FLinearColor(.001f,.006f,.015f,.64f));
+        Rect(0,0,Width,Height,FLinearColor(.002f,.005f,.011f,1.f));
         Box(X,Y,894,594,20,Dark);
         Label(TEXT("路線図"),X+33,Y+19,Paper,2.12f);
         FitName(U(Station(0))+TEXT("  →  ")+Destination,X+157,Y+39,1.42f,399.f);

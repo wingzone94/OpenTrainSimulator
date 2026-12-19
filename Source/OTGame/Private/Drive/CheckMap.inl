@@ -9,6 +9,9 @@
             if (D.TestTicks>640 || D.MapError) {
                 Event(TEXT("failed"));D.FinishTestAndExit(TEXT("map_failed_report.json"));return;
             }
+            if (D.TestTicks==15 && FParse::Param(FCommandLine::Get(),TEXT("OTMapShort"))) {
+                D.FinishTestAndExit(TEXT("map_short_report.json"));return;
+            }
             if (D.TestTicks<25) {
                 switch(D.TestTicks) {
                 case 2:D.ScriptKey=EKeys::Zero;break;
