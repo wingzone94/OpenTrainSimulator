@@ -291,7 +291,7 @@
             Center(Hint,X,Y+74,Paper,1.23f);
         }
     }
-    else if (S.activeDoorCut) Prompt=TEXT("田浦    先頭車ドアカット");
+    else if (S.activeDoorCut) Prompt=S.carCount>11?TEXT("田浦    ホーム外の扉は開きません"):TEXT("田浦    先頭車・2両目の一番前は開きません");
     else if (S.phase==RunPhase::Stopped) Prompt=TEXT("停車完了");
     if (S.phase==RunPhase::Stopped && D.Run->automatic()) {
         Prompt+=FString::Printf(TEXT("    発車まで %d 秒"),int(std::ceil(ot::game::waitForDeparture(Sim))));

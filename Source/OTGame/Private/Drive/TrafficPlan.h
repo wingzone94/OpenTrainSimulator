@@ -187,8 +187,10 @@ inline CityTraffic cityTraffic(const City& city,double head) {
     if (y>2730. && y<4140.)r.local=cue(Sotetsu,float((y-3300.)*.68-200.),-19.f,10.5f,0,180);
     if (k> -50. && k<1540.) {
         if (k<720.)r.local=cue(Sotetsu,float((324.-k)*2.45),18.f,4.f,0,0);
-        if (k<680.)r.fast=cue(N700A,float((407.-k)*3.82),46.f,-11.7f,1.5f,0);
-        if (k>290.)r.crossing=cue(N700S,float((k-568.)*1.96-trainLength(N700S)),-48.f,-16.3f,1.5f,180);
+        // Place both leading couplers inside the cab's forward windscreen
+        // at the existing 18,832 and 19,104 m camera marks on the curve.
+        if (k<680.)r.fast=cue(N700A,float((384.-k)*3.82),46.f,-11.7f,1.5f,0);
+        if (k>290.)r.crossing=cue(N700S,float((k-589.)*1.96-trainLength(N700S)),-48.f,-16.3f,1.5f,180);
         if (k>715.)r.local=cue(Sotetsu,float((k-975.)*1.34-200.),-23.f,10.5f,0,180);
     }
     r.fast.chain=r.crossing.chain=float(k);

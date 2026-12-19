@@ -6,7 +6,7 @@
 namespace ot::game {
 enum class CarKind : uint8_t { Front, Coach, Green4, Green5 };
 struct CarGeometry {
-    float pitch, halfWidth, leaf;
+    float pitch, halfWidth, leaf, bogieCentres;
     int portals;
     std::array<float,4> doors;
 };

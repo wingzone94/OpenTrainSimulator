@@ -309,16 +309,17 @@
             const int Side=platformRightOfTravel(Id)?1:-1;
             const float Y=Side*4.86f;
             const int Length=Short?10:(Id=="kurihama"?18:16);
-            const double Last=Mark+(Short?-10.:Id=="kurihama"?55.:20.);
+            const double Last=Mark+(Short?ot::game::tauraEnd:Id=="kurihama"?55.:20.);
+            const double PanelLength=Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.;
             const double Footbridge=Short?6948.:Id=="higashi_zushi"?9830.:Id=="zushi"?11900.:Last-130;
             const bool HasBridge=Id!="yokosuka" && Id!="kita_kamakura";
             for (int j=0;j<Length;++j) {
-                const double M=Last-10-j*20;
+                const double M=Last-(.5+j)*PanelLength;
                 auto PlatformPart=[&](float Lateral) {
-                    Span(TC_Platform,M-10,M+10,Lateral,Lateral,20,.212f,0,true);
+                    Span(TC_Platform,M-PanelLength*.5,M+PanelLength*.5,Lateral,Lateral,20,.212f,0,true);
                     if ((j>=2 || (Id=="kinugasa" && j>=1)) && (Id!="kita_kamakura" || (j>4 && j<11)) && j<Length-1 &&
                         (!HasBridge || std::abs(M-Footbridge)>=14)) {
-                        Span(TC_Shelter,M-10,M+10,Lateral,Lateral,20,.205f,0,true);
+                        Span(TC_Shelter,M-PanelLength*.5,M+PanelLength*.5,Lateral,Lateral,20,.205f,0,true);
                         if (j%3==1) Put(TC_Bench,M,Lateral-Side*.424,0,Side>0?180.f:0.f);
                     }
                 };

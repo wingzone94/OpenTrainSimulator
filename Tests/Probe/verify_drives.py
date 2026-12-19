@@ -1,0 +1,62 @@
+"""Mac Shipping smoke and station-drive evidence. Paced captures are never benchmarks."""
+from pathlib import Path
+import json, argparse, struct
+
+def read(p):
+    return json.loads(p.read_text(encoding='utf-8-sig'))
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def verify(directory):
+    reports=list(directory.glob('*report.json'))
+    require(len(reports)==1 and 'failed' not in reports[0].name,'one successful report required')
+    report=read(reports[0])
+    require(read(directory/'exit.json')['code']==0,'process or protection stop')
+    require(report['build_config']=='Shipping' and report['rhi']=='Metal','shipping Metal')
+    samples=[json.loads(line) for line in (directory/'health.jsonl').read_text().splitlines()]
+    require(samples and all(row.get('cpu_speed_limit')==100 and row.get('pressure')==1 and
+            row.get('memory_free_pct',0)>=12 and row.get('thermal') in (0,1)
+            for row in samples),'guard history incomplete or unstable')
+    for photo in sorted(directory.glob('*.png')):
+        with photo.open('rb') as f:
+            h=f.read(24)
+        require(h[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',h[16:24])==(
+          report['drawable_width'],report['drawable_height']),str(photo))
+    events=report['events']
+    if report['test_mode']=='maptest':
+        e={v['stage']:v for v in events if v['event']=='map'}
+        require(e['pause']['paused']==1 and e['open']['row']==10,'map selection')
+        if reports[0].name=='map_short_report.json':
+            require(len(list(directory.glob('*.png')))==2,'short capture')
+            return 'paused train, route and next station list'
+        require(e['busy']['busy']==1 and e['cancel']['busy']==0,'cancel disabled')
+        require(all(e['open'][k]==e['cancel'][k] for k in ('m','tick','call','cars','paused')),'cancel changed the journey')
+        require(e['arrived']['call']==10 and e['west']['row']==9 and e['rewound']['call']==9,'out and back')
+        require(e['rewound']['tick']<e['arrived']['tick'],'no backwards movement')
+        require(report['save_ok'] and report['load_ok'] and all(e['rewound'][k]==e['restored'][k]
+            for k in ('m','tick','call','cars')),'reloaded state differs')
+        require(len(list(directory.glob('*.png')))==5,'missing screenshot')
+        return 'pause, navigation, cancel, Nishi-Oi, Musashi-Kosugi, save, reload'
+    if report['test_mode']=='chiba':
+        stations=[v for v in events if v['event']=='station']
+        require(stations and [x['index'] for x in stations]==list(range(len(stations))),'missing calls')
+        require(all(x['valid']==1 and abs(x['m']-x['display_m'])<1.0 for x in stations),'station not reached')
+        require(all(b['tick']>a['tick'] and b['m']>a['m'] for a,b in zip(stations,stations[1:])),'distance or tick reversed')
+        require(all(x['cars']==(11 if x['index']<=5 or x['series']==2 else 15) for x in stations),'formation')
+        args=read(directory/'command.json')
+        def number(key,default):
+            return next((int(a.split('=')[1]) for a in args if a.startswith('-'+key+'=')),default)
+        require(len(stations)==number('OTLast',27)+1,'last stop')
+        for x in stations:
+            if x['index']>=number('OTFirst',0) and '-OTNoPhotos' not in args:
+                require((directory/f"JO{x['index']+1:02}_{x['name']}.png").is_file(),'station photo')
+        return f"{report['final_service']} {len(stations)} stops, {stations[-1]['display_m']} m"
+    raise ValueError('unknown drive')
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('directory',type=Path,nargs='+')
+    for directory in parser.parse_args().directory:
+        print('PASS',directory.name,verify(directory))

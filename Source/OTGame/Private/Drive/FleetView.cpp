@@ -89,12 +89,11 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     const float Dir=P.reverse?-1.f:1.f;
     const auto Prefix=FString::Printf(TEXT("R%s_"),Family(P.series));
     const TCHAR* Names[]={TEXT("Front"),TEXT("Coach"),TEXT("Green4"),TEXT("Green5")};
-    const float Ratio=Pitch/G.pitch; // Existing 20 m save files keep their coupler positions.
     const FRotator Yaw(0.f,P.reverse?180.f:0.f,0.f);
-    const FTransform T(Yaw,FVector(Centre*100.f,0,0),FVector(Ratio,1,1));
-    auto Attach=[&](UInstancedStaticMeshComponent* Instance,const FTransform& Local,float Travel=0.f,int32 Side=0) {
+    const FTransform T(Yaw,FVector(Centre*100.f,0,0));
+    auto Attach=[&](UInstancedStaticMeshComponent* Instance,const FTransform& Local,float Travel=0.f,int32 Side=0,bool WithinTaura=true) {
         const int32 Index=Instance->AddInstance(Local);
-        Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side});
+        Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side,.5f*G.bogieCentres,WithinTaura});
     };
     Attach(Batch(Prefix+Names[int(P.kind)]),T);
     if (P.kind==CarKind::Front || P.kind==CarKind::Coach)
@@ -126,9 +125,10 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         for (const int Side:{1,-1}) for (const int Sign:{-1,1}) {
             if (P.green() && Sign!=(k==0?-1:1)) continue;
             const float Local=ot::game::leafCenter(G,k,Sign,0);
-            const FVector Q((Centre+Dir*Local*Ratio)*100,Side*(G.halfWidth-.013f)*100,0);
+            const FVector Q((Centre+Dir*Local)*100,Side*(G.halfWidth-.013f)*100,0);
             FRotator R(0,Side>0?0.f:180.f,0);
-            Attach(Panel,FTransform(R,Q,FVector(Ratio,1,1)),Dir*Sign*G.leaf*100*Ratio,Side);
+            Attach(Panel,FTransform(R,Q),Dir*Sign*G.leaf*100,Side,
+                ot::game::tauraHasPlatform(Centre+Dir*G.doors[k],G.leaf));
         }
     }
 }
@@ -154,15 +154,13 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         }
         return;
     }
-    const auto& Cars=Sim.resolvedFormation().cars;
-    float Distance=0;
+    const auto Cars=renderConsist(Sim.resolvedFormation().cars);
     // During forward driving the camera can yaw at most 46 degrees. Even at
     // the default horizontal FOV, trailing coaches are outside the frustum.
     // Do not submit an entire ISM containing the far cab and its instruments.
     for (size_t i=0;i<Cars.size() && (!LeadingOnly || i==0);++i) {
-        const float Length=float(Cars[i].lengthM);
-        AddCar(carLayout(Cars[i]),-Distance-.5f*Length,Length,int(i),i==0,i+1==Cars.size());
-        Distance+=Length;
+        const auto& Car=Cars[i];
+        AddCar(Car.layout,Car.centre,Car.nose-Car.tail,int(i),i==0,i+1==Cars.size());
     }
 }
 void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
@@ -180,18 +178,18 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
     for (const auto& A:Attachments) {
         if (!Repose && !A.Side)continue;
         if (Curved && A.Car!=Previous) {
-            const auto Frame=Line.car(HeadM+A.Centre);
+            const auto Frame=Line.car(HeadM+A.Centre,0,A.HalfBase);
             const auto Relative=CabPose.relative(Frame.p);
             const auto CabRotation=FRotator(float(Line.carPitch(HeadM-10.)),0,0).Quaternion().Inverse();
-            const auto Rotation=CabRotation*FRotator(float(Line.carPitch(HeadM+A.Centre)),
+            const auto Rotation=CabRotation*FRotator(float(Line.carPitch(HeadM+A.Centre,A.HalfBase)),
                 float(Frame.axis.unrotate(CabPose.axis).degrees()),0).Quaternion();
-            const double Dz=Line.carHeight(HeadM+A.Centre)-Line.cabHeight(HeadM);
+            const double Dz=Line.carHeight(HeadM+A.Centre,A.HalfBase)-Line.cabHeight(HeadM);
             const auto Centre=CabRotation.RotateVector(FVector(100.*Relative.x,100.*Relative.y,100.*Dz));
             Body=FTransform(Rotation,Centre-Rotation.RotateVector(FVector(100.f*A.Centre,0,0)));
             Previous=A.Car;
         }
         FTransform Local=A.Local;
-        if (A.Side==Side && A.Car!=Cut)
+        if (A.Side==Side && A.Car!=Cut && (Cut<0 || A.WithinTaura))
             Local.AddToTranslation(FVector(A.Travel*Smooth,-.5f*Smooth*A.Side,0));
         A.Batch->UpdateInstanceTransform(A.Index,Local*Body,false,false,true);
         Affected.Add(A.Batch);
@@ -245,7 +243,9 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
             (Line.active() && ot::rail::rightPlatform(Line.chainage(S.pathM)))?1:-1;
         // At a completed terminus no further simulation ticks arrive.
         const float Fraction=S.phase==RunPhase::Completed?1.f:S.phase==RunPhase::Paused?DoorOpen:FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
-        Conform(Line,CabPose,S.pathM,Side,Fraction,Cut,Rebuild);
+        // Do not release blocked leaves until the allowed doors are shut.
+        Conform(Line,CabPose,S.pathM,Side,Fraction,
+                Cut<0 && !Open && Fraction>0.f?CutCar:Cut,Rebuild);
     }
     const float Running=Gallery<0?FMath::Clamp(float(S.speedMps)*.055f,0.f,1.f):0.f;
     const float M=float(FMath::Fmod(S.pathM,1000.0));

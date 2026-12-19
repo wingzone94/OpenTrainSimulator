@@ -149,7 +149,7 @@ inline bool rightPlatform(double m) {
 }
 inline bool platform(double m) {
     return (m>=-305 && m<=55) || (m>=2700 && m<=3020) || (m>=5200 && m<=5520) ||
-        (m>=6790 && m<=6990) || (m>=9700 && m<=10020) || (m>=11700 && m<=12020) ||
+        (m>=6780 && m<=6975) || (m>=9700 && m<=10020) || (m>=11700 && m<=12020) ||
         (m>=15200 && m<=15520) || (m>=16910 && m<=17230) || (m>=19200 && m<=19520);
 }
 inline bool doubleBore(const Tunnel& t) {return t.a>=5500;}
@@ -178,8 +178,8 @@ public:
     double height(double m) const {return (north?sim::ofuna::height(chainage(m)):0.)+Metro.height(m);}
     double pitch(double m) const {return Metro.cut(m)?std::atan(Metro.height(m+.5)-Metro.height(m-.5))/Rad:
         north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
-    double carHeight(double m) const {return .5*(height(m-6.9)+height(m+6.9));}
-    double carPitch(double m) const {return std::atan2(height(m+6.9)-height(m-6.9),13.8)/Rad;}
+    double carHeight(double m,double halfBase=6.9) const {return .5*(height(m-halfBase)+height(m+halfBase));}
+    double carPitch(double m,double halfBase=6.9) const {return std::atan2(height(m+halfBase)-height(m-halfBase),2*halfBase)/Rad;}
     double cabHeight(double m) const {
         return carHeight(m-10.)+10.*std::sin(carPitch(m-10.)*Rad);
     }

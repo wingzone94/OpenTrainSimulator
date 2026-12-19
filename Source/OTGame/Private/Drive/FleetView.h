@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Sim/OTSimulation.h"
-#include "CarLayout.h"
+#include "ConsistDatums.h"
 #include "Alignment.h"
 
 class UInstancedStaticMeshComponent;
@@ -38,6 +38,8 @@ private:
         float Centre=0.f;
         float Travel=0.f;
         int32 Side=0;
+        float HalfBase=6.9f;
+        bool WithinTaura=true;
     };
     TArray<FAttachment> Attachments;
     bool CurvedLast=false;

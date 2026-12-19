@@ -245,15 +245,16 @@
         const bool Short=Id=="taura",Terminal=Id=="kurihama",Central=Id=="tokyo";
         const auto StationName=Sim.nodeNames().find(Id);
         const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIcon(StationName->second);
-        const float End=float(Rel)+(Short?-10.f:Terminal?55.f:23.f);
+        const float End=float(Rel)+(Short?ot::game::tauraEnd:Terminal?55.f:20.f);
         const int Length=Short?10:Terminal?18:16;
         // Avoid a canopy over a tunnel mouth. Station meshes are owned exactly
         // once even where the platform extends into the previous cell.
         for (int j=0;j<Length;++j) {
-            const float X=End-10-j*20;
-            Chord(TC_Platform,TileStartM+X-10,TileStartM+X+10,-4.836,-4.836,20,.19,0,true);
+            const float PanelLength=Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f;
+            const float X=End-(.5f+j)*PanelLength;
+            Chord(TC_Platform,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,-4.836,-4.836,20,.19,0,true);
             if (j>=2 && j<Length-1 && j!=Length/2) {
-                Chord(TC_Shelter,TileStartM+X-10,TileStartM+X+10,-4.836,-4.836,20,.18,0,true);
+                Chord(TC_Shelter,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,-4.836,-4.836,20,.18,0,true);
                 if (j%3==0 && j!=Length/2-1) Place(TC_Bench,X,-4.417f);
             }
             if (Central) {

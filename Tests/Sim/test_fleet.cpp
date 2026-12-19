@@ -1,4 +1,4 @@
-#include "CarLayout.h"
+#include "ConsistDatums.h"
 #include "Headboard.h"
 #include "StationNumbers.h"
 #include "Transfers.h"
@@ -110,9 +110,37 @@ int main(){
     auto count=[](const ResolvedFormation& r){
         return std::count_if(r.cars.begin(),r.cars.end(),[](const auto& c){return carLayout(c).green();});
     };
+    auto verifyDatums=[&](const ResolvedFormation& r){
+        const auto view=renderConsist(r.cars);
+        const auto n=view.size();
+        check(n==r.cars.size() && view.front().nose==0 && r.totalLengthM==n*20.,"old physical odometer and stop plane");
+        const bool stretchedGreen=std::any_of(view.begin(),view.end(),[](const RenderCar& a){
+            return a.layout.green() && a.layout.series!=0;
+        });
+        check(-view.back().tail==r.totalLengthM+(stretchedGreen?1.:0.),"visual coupler length");
+        bool continuity=true,access=true,mask=true;
+        for(size_t i=0;i<n;++i) {
+            const auto& car=view[i];
+            const auto& g=car.layout.geometry();
+            continuity=continuity && (!i || view[i-1].tail==car.nose) && car.nose-car.tail==g.pitch &&
+                car.centre+car.halfBase()<car.nose && car.centre-car.halfBase()>car.tail;
+            int blocked=0;
+            for(int k=0;k<g.portals;++k){
+                const float x=car.door(k);
+                // All standard and subterranean platforms cover [-300,20].
+                // Allow a metre of stop error at the ends.
+                access=access && x-g.leaf>=-299.f && x+g.leaf<=19.f;
+                if(!tauraHasPlatform(x,g.leaf))++blocked;
+                else mask=mask && x-g.leaf-1>=tauraBegin && x+g.leaf+1<=tauraEnd;
+            }
+            if(n>=11)mask=mask && blocked==(i==0 || i>=11?g.portals:i==1?1:0);
+        }
+        check(continuity && access && mask,"couplers, passenger openings and Taura partial cut");
+    };
     for (auto name:{"f_113_11","f_e217_11","f_e235_11"}){
         auto unit=lookup(name);
         auto r=solve(unit);
+        verifyDatums(r);
         check(count(r)==2,"two Green coaches in main");
         check(carLayout(r.cars.at(6)).kind==CarKind::Green5 && carLayout(r.cars.at(7)).kind==CarKind::Green4,"cars 5 and 4");
         check(carLayout(r.cars[7]).twoDecks() && carLayout(r.cars[6]).twoDecks()==(r.cars[0].series!=TrainSeries::Series113),"Green 4/5 deck profiles");
@@ -121,6 +149,7 @@ int main(){
         check(!carLayout(r.cars.front()).reverse && carLayout(r.cars.back()).reverse,"outward cab ends");
         unit.units[0].reverse=true;
         auto rev=solve(unit);
+        verifyDatums(rev);
         check(carLayout(rev.cars[3]).kind==CarKind::Green4 && carLayout(rev.cars[4]).kind==CarKind::Green5,"numbers survive reversal");
         check(!carLayout(rev.cars.front()).reverse && carLayout(rev.cars.back()).reverse,"reversed cab orientation");
     }
@@ -131,6 +160,14 @@ int main(){
     check(carLayout(mixed.cars[11]).series==1 && carLayout(mixed.cars[10]).series==0,"separate series in mixed consist");
     pair.units.erase(pair.units.begin());const auto cut=solve(pair);
     check(cut.cars.size()==4 && count(cut)==0,"Kisarazu extension only");
+    verifyDatums(cut);
+    verifyDatums(mixed);
+    for(auto name:{"f_e217_15","f_e235_15"}) {
+        auto f=lookup(name);
+        verifyDatums(solve(f));
+        f.units.erase(f.units.begin());
+        verifyDatums(solve(f));
+    }
     auto g=carLayout(mixed.cars.front()).geometry();
     check(std::abs(leafCenter(g,1,1,0)-leafCenter(g,1,-1,0)-g.leaf)<.001,"closed door");
     check(std::abs(leafCenter(g,1,1,1)-leafCenter(g,1,-1,1)-g.leaf*3)<.001,"open door");

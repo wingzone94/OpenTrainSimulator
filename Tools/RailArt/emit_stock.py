@@ -14,7 +14,7 @@ def emit():
         for role in ('cabDoors','ordinaryDoors','green4','green5'):
             car=d[role] if role.startswith('green') else d
             doors=car['doors'] if 'doors' in car else car[role]
-            vals=[number(car['pitch']),number(car['width']/2),number(car['leaf']),str(len(doors))]
+            vals=[number(car['pitch']),number(car['width']/2),number(car['leaf']),number(car['bogies']),str(len(doors))]
             yield '        {'+', '.join(vals)+', {'+', '.join(map(number,doors))+'}},'
         yield '    },'
     yield '};'
