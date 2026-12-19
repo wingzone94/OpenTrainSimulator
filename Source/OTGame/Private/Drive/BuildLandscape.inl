@@ -108,6 +108,22 @@
         (UrbanM>=29500. && UrbanM<34000.) || (UrbanM>=42000. && UrbanM<43900.) ||
         (UrbanM>=49100. && UrbanM<50900.) || (UrbanM>=59300. && UrbanM<=60500.));
 #include "BuildRiver.inl"
+    // Attach these seven skyline silhouettes once to the station tile.
+    // They share a fixed frame even where the compressed track bends.
+    if(Main && Kosugi<=0. && Kosugi+500.>0.) {
+        struct FKosugiSite { double X,Y; float Length,Width,Height,Yaw; };
+        static constexpr FKosugiSite Sites[]={
+#include "KosugiBlocks.inl"
+        };
+        const auto Base=Line.at(City.kosugi);
+        for(const auto& Site:Sites) {
+            const auto Pos=Base.lateral(Site.Y)+Base.axis*Site.X-TileOrigin;
+            Slot.Instances[TC_TamaTower].Emplace(
+                FRotator(0.f,float(Base.axis.degrees())+Site.Yaw,0.f),
+                FVector(float(Pos.x),float(Pos.y),-.127f)*100.f,
+                FVector(Site.Length/34.774f,Site.Width/32.297f,Site.Height/141.952f));
+        }
+    }
     if(!Cutting && !BankCell)Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
     else if(Cutting) {
         for(int n=0;n<40;++n) {

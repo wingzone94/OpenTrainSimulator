@@ -17,7 +17,8 @@ def main():
             'M_OT_River','M_OT_StationPanel','M_OT_Glass','M_OT_Coachwork','M_OT_TrackBed','M_OT_Headboard','M_OT_Leaf','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
                 ('T_OT_PlatformPanels','T_OT_SobuBoards','T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
             pending.append(p.relative_to(root).as_posix())
-    profiles=['Source/OTGame/Private/Drive/SobuHeading.inl','Source/OTGame/Private/Drive/Relief.inl']
+    profiles=['Source/OTGame/Private/Drive/'+name+'.inl'
+              for name in ('SobuHeading','Relief','RailMapData','KosugiBlocks')]
     for path in [source]+pending+profiles:
         p=root/path; h=digest(p)
         if path in existing and existing[path]['sha256']==h:
@@ -31,7 +32,13 @@ def main():
                        redistribution_scope='No public redistribution',
                        permission_evidence='Tools/RailArt + Source/OTGame/Private/Art (original, no imported photos)')
             entries.append(entry)
-        if p.name=='SobuHeading.inl':
+        if p.name=='KosugiBlocks.inl':
+            entry.update(pack_id='ot_geography',creator='国土交通省 / OpenTrainSimulator',
+                rights_holder='国土交通省ほか',license='PLATEAU Site Policy 3 / PDL 1.0, pending review',
+                permission_evidence='https://www.mlit.go.jp/plateau/site-policy/',
+                attribution='国土交通省「3D都市モデル（Project PLATEAU）川崎市（2022年度）」を加工して作成 https://www.geospatial.jp/ckan/dataset/plateau-14130-kawasaki-shi-2022',
+                modification_scope='Offline LOD1 station-local placement of seven proxy buildings. docs/Revision2/Route.md')
+        if p.name in ('SobuHeading.inl','RailMapData.inl'):
             entry.update(pack_id='ot_geography',creator='国土交通省 / OpenTrainSimulator',
                 rights_holder='国土交通省',license='CC BY 4.0',
                 permission_evidence='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html',
