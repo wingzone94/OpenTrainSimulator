@@ -148,7 +148,7 @@ class Mesh:
             if len(set(f))!=len(f):continue
             # Blender uses a reflected Y, so also reverse winding.
             faces.append(f[::-1])
-            tex.extend(uvs[::-1] if sky else [uv(m if m!='Glass' else 'glass',*q) for q in uvs[::-1]])
+            tex.extend(uvs[::-1] if sky or m=='Leaf' else [uv(m if m!='Glass' else 'glass',*q) for q in uvs[::-1]])
             shade.extend(ao[::-1]);glasses.append(m=='Glass');smooth.append(sm)
         label=self.name+'_L'+str(self.lod)
         mesh=bpy.data.meshes.new(label)
@@ -156,7 +156,20 @@ class Mesh:
         mesh.update()
         if mesh.validate(verbose=True):raise RuntimeError('invalid geometry '+label)
         obj=bpy.data.objects.new(label,mesh)
-        mesh.materials.append(bpy.data.materials['Sky' if sky else 'Body'])
+        if self.name.startswith('LandLeaf'):
+            if 'Leaf' not in bpy.data.materials:
+                foliage=bpy.data.materials.new('Leaf')
+                foliage.use_nodes=True
+                nt=foliage.node_tree;bsdf=nt.nodes.get('Principled BSDF')
+                texnode=nt.nodes.new('ShaderNodeTexImage')
+                texnode.image=bpy.data.images.load(str(ROOT/'Textures'/'RailwayFlora.png'),check_existing=True)
+                nt.links.new(texnode.outputs['Color'],bsdf.inputs['Base Color'])
+                nt.links.new(texnode.outputs['Alpha'],bsdf.inputs['Alpha'])
+                bsdf.inputs['Roughness'].default_value=.91
+                texnode.location=(-451,324)
+            mesh.materials.append(bpy.data.materials['Leaf'])
+        else:
+            mesh.materials.append(bpy.data.materials['Sky' if sky else 'Body'])
         if any(glasses):mesh.materials.append(bpy.data.materials['Glass'])
         layer=mesh.uv_layers.new(name='UV0')
         for i,v in enumerate(tex):layer.data[i].uv=v

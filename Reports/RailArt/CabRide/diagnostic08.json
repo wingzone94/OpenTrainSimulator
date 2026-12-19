@@ -1,0 +1,20 @@
+{
+  "gpu": "Intel(R) Iris(TM) Plus Graphics",
+  "rhi": "Metal",
+  "mode": "cabride",
+  "frames": 44,
+  "size": [
+    1280,
+    720
+  ],
+  "last_m": 11938.059,
+  "median_luma_8bit": {
+    "00_kurihama.png": 173.285,
+    "16_inside.png": 29.547
+  },
+  "enclosed": true,
+  "missing_meshes": 0,
+  "missing_sounds": 0,
+  "door_cut_event": true,
+  "max_submit_ms": 1.215
+}

@@ -558,7 +558,7 @@ def tunnel(m):
     arc=[(-5.19,-.33)]+[(5.19*sin((j/n-.5)*pi),2.304+4.815*cos((j/n-.5)*pi)) for j in range(n+1)]+[(5.19,-.33)]
     for (y,z),(v,w) in zip(arc,arc[1:]):
         # Winding faces the track.
-        m.face([(0,y,z),(25,y,z),(25,v,w),(0,v,w)],'asphalt',ao=.313)
+        m.face([(0,v,w),(25,v,w),(25,y,z),(0,y,z)],'asphalt',ao=.234)
         if not m.lod:
             for x in [.4,12.9]:
                 m.rod((x,y*.986,z*.993),(x,v*.986,w*.993),.069,'frame',4,ao=.502)
@@ -607,6 +607,9 @@ def generate():
            ('HomeC',lambda m:house(m,2)),('Apart',city),('Office',lambda m:city(m,1)),('Shed',shed),
            ('Oak',tree),('Elm',lambda m:tree(m,1)),('Shrub',bushes),('Hill',wood),('Platform',platform),
            ('Shelter',canopy),('Bench',furniture),('Board',board),('Bridge',bridge),('Bore',tunnel),('Portal',portal)]
+    import peninsula
+    items.extend(peninsula.items())
+    items.extend(peninsula.relief_items())
     for j,(name,fn) in enumerate(items):
         for lod in range(1 if name in ('Target','Board') else 3):
             m=Mesh('Land'+name,lod)

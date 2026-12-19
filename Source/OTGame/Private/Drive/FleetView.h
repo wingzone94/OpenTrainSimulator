@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Sim/OTSimulation.h"
 #include "CarLayout.h"
+#include "Alignment.h"
 
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
@@ -13,7 +14,7 @@ public:
     static constexpr float RailZ=24.2f;
     void Init(AActor* InScene);
     void Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,const FVector& Front,
-                float Power,float Brake,bool Shadows);
+                float Power,float Brake,bool Shadows,const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose);
     void Close();
     float Green4M=0, Green5M=0;
     int Series=1;
@@ -24,14 +25,19 @@ public:
     bool HasUpper() const { return Green4M!=0.f; }
     static UStaticMesh* Load(const FString& Id);
 private:
-    struct FLeaf {
+    struct FAttachment {
         UInstancedStaticMeshComponent* Batch=nullptr;
         int32 Index=0, Car=0;
-        FVector Closed;
-        float Travel=0;
-        FRotator Rot;
+        FTransform Local;
+        float Centre=0.f;
+        float Travel=0.f;
+        int32 Side=0;
     };
-    TArray<FLeaf> Leaves;
+    TArray<FAttachment> Attachments;
+    bool CurvedLast=false;
+    int32 PlatformSide=-1;
+    void Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
+                 int Side,float Fraction,int Cut,bool Rebuild);
     AActor* Scene=nullptr;
     USceneComponent* Root=nullptr;
     TMap<FString,UInstancedStaticMeshComponent*> Groups;
@@ -39,7 +45,6 @@ private:
     UInstancedStaticMeshComponent* Batch(const FString& Id);
     void AddCar(ot::game::CarLayout Plan,float Centre,float Pitch,int Index,bool First,bool Last);
     void Assemble(const ot::sim::Simulation& Sim,int Gallery);
-    void Slide(float Fraction,int Cut);
     float NeedleBase=0.f;
     bool Cast=false, LeadingOnly=false;
     uint64 LastSession=0,LastTick=0;

@@ -1,0 +1,68 @@
+        if (D.TestMode==TEXT("cabride") || D.TestMode==TEXT("sightlines")) {
+            // Drive through normal simulation commands. Accelerate only between
+            // photographs, never in the frame-time measurement modes.
+            struct FPlace {double M;const TCHAR* Key;int Camera;};
+            static const FPlace Points[]={
+                {0,TEXT("kurihama"),0},{8,TEXT("left_platform"),2},{65,TEXT("meadow"),1},
+                {153,TEXT("merge"),1},{238,TEXT("turnout"),3},{485,TEXT("left_bend"),1},
+                {818,TEXT("overpass"),2},{884,TEXT("crossing"),1},{1104,TEXT("right_bend"),1},
+                {1622,TEXT("road"),1},{2187,TEXT("homes"),2},{2475,TEXT("loop"),1},
+                {2748,TEXT("kinugasa"),1},{2951,TEXT("island"),0},{3322,TEXT("apartments"),1},
+                {3675,TEXT("long_bore"),1},{4127,TEXT("inside"),0},{4952,TEXT("outlet"),1},
+                {5061,TEXT("hemi"),2},{5294,TEXT("yokosuka"),1},{5485,TEXT("yokosuka_curve"),2},
+                {5622,TEXT("yoshikura"),1},{5857,TEXT("houses"),1},{5980,TEXT("tanoura"),1},
+                {6262,TEXT("nagaura"),1},{6612,TEXT("shikkama"),2},{6761,TEXT("station_light"),1},
+                {6810,TEXT("taura_platform"),1},{6934,TEXT("taura_bridge"),2},{6967,TEXT("taura_brick"),1},
+                {6999.9,TEXT("door_cut"),0},{7113,TEXT("out_of_taura"),1},{7640,TEXT("valley"),1},
+                {7977,TEXT("numama"),1},{8709,TEXT("blue_bridge"),1},{9050,TEXT("cutting"),2},
+                {9309,TEXT("residential"),1},{9779,TEXT("higashi_zushi"),1},{10008,TEXT("street"),1},
+                {10444,TEXT("open_line"),3},{11170,TEXT("sidings"),1},{11515,TEXT("ladder"),1},
+                {11772,TEXT("zushi"),1},{11938,TEXT("station_curve"),2}
+            };
+            if (D.TestTicks==1) {
+                D.Switch(1);D.HudPref.load(1);D.World.Quiet=true;D.PassIndex=0;
+            }
+            if (D.PassIndex>=int(UE_ARRAY_COUNT(Points)) && D.SettleFrames==0) {
+                D.FinishTestAndExit(TEXT("cabride_report.json"));return;
+            }
+            const auto& Sim=D.Run->state();
+            if (D.SettleFrames>0) {
+                if (--D.SettleFrames==3)RequestShot(*D.PendingPhoto);
+            } else {
+                const auto& Point=Points[D.PassIndex];
+                for (int i=0;i<810 && Sim.currentSnapshot().pathM<Point.M;++i) {
+                    auto C=ComputeAutopilot(Sim);
+                    const auto& Prev=Sim.currentSnapshot();
+                    if (Prev.phase==ot::sim::RunPhase::Failed || D.TestTicks>5000) {
+                        D.FinishTestAndExit(TEXT("cabride_failed_report.json"));return;
+                    }
+                    if (Prev.phase==ot::sim::RunPhase::Running && Prev.callIndex+1<Sim.service().calls.size()) {
+                        const double Rem=Sim.resolvedPath().cumulativeM[Sim.service().calls[Prev.callIndex+1].vertex]-Prev.pathM;
+                        const double V=Prev.speedMps;
+                        C={};
+                        if(Rem<=1.2)C.brake=1.;
+                        else if(Rem<=V*V/1.90+15.)C.brake=std::clamp(V*V/(2.1*Rem),.15,1.);
+                        else if(V<20.)C.throttle=.85;
+                        else if(V>21.)C.brake=.2;
+                    }
+                    D.LastThrottle=float(C.throttle);D.LastBrake=float(C.brake);
+                    D.Run->advance(1./60.,C);
+                    if(Sim.currentSnapshot().activeDoorCut)D.DoorCutObserved=true;
+                }
+                const auto& S=Sim.currentSnapshot();
+                if(S.pathM>=Point.M) {
+                    D.HideHud=Point.Camera!=0 || D.TestMode==TEXT("sightlines");
+                    D.View=Point.Camera==3?1:0;
+                    D.World.Cab.mode=Point.Camera==2?ot::game::CabMode::Zoom:
+                        Point.Camera==1?ot::game::CabMode::Clear:ot::game::CabMode::Normal;
+                    D.PendingPhoto=FString::Printf(TEXT("%02d_%s.png"),D.PassIndex,Point.Key);
+                    D.EventLogJson.Add(FString::Printf(TEXT("{\"shot\":\"%s\",\"pathM\":%.3f,\"tick\":%llu,\"camera\":%d}"),
+                        *D.PendingPhoto,S.pathM,static_cast<unsigned long long>(S.tick),Point.Camera));
+                    D.SettleFrames=16;++D.PassIndex;
+                }
+            }
+            ot::present::UpdateContext(Sim.currentSnapshot().pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
+            D.World.Update(Camera,Sim,D.Run->pack().get(),D.Generation,D.View,D.Gallery,
+                           D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
+            return;
+        }

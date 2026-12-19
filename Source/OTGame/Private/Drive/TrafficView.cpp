@@ -69,14 +69,16 @@ bool FOTTraffic::Build(int Id) {
     return true;
 }
 
-void FOTTraffic::Update(const ot::traffic::Encounter& Next,const FVector& FrontCm,bool Tunnel) {
+void FOTTraffic::Update(const ot::traffic::Encounter& Next,const FVector& FrontCm,bool Tunnel,float Heading) {
     Current={};
     if (!Root)return;
     if (Next.family<0 || (Tunnel && Next.direction==2) || !Build(Next.family) || !Next.visible()) {
         Show(false);return;
     }
     Current=Next;
-    Root->SetRelativeLocation(FrontCm+FVector(100.f*Next.distance,100.f*Next.track(),FOTFleet::RailZ));
+    const FRotator Facing(0,Heading,0);
+    Root->SetRelativeLocationAndRotation(FrontCm+Facing.RotateVector(FVector(
+        100.f*Next.distance,100.f*Next.track(),FOTFleet::RailZ)),Facing);
     Show(true);
 }
 

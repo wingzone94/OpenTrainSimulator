@@ -56,13 +56,17 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     const float Ratio=Pitch/G.pitch; // Existing 20 m save files keep their coupler positions.
     const FRotator Yaw(0.f,P.reverse?180.f:0.f,0.f);
     const FTransform T(Yaw,FVector(Centre*100.f,0,0),FVector(Ratio,1,1));
-    Batch(Prefix+Names[int(P.kind)])->AddInstance(T);
+    auto Attach=[&](UInstancedStaticMeshComponent* Instance,const FTransform& Local,float Travel=0.f,int32 Side=0) {
+        const int32 Index=Instance->AddInstance(Local);
+        Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side});
+    };
+    Attach(Batch(Prefix+Names[int(P.kind)]),T);
     if (P.kind==CarKind::Green4) Green4M=Centre;
     if (P.kind==CarKind::Green5) Green5M=Centre;
     if (P.kind==CarKind::Front) {
-        if (First || Last) Batch(Prefix+(First?TEXT("Head"):TEXT("Tail")))->AddInstance(T);
+        if (First || Last) Attach(Batch(Prefix+(First?TEXT("Head"):TEXT("Tail"))),T);
         const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,0);
-        Batch(FString(TEXT("Cab"))+Family(P.series))->AddInstance(FTransform(Yaw,Face));
+        Attach(Batch(FString(TEXT("Cab"))+Family(P.series)),FTransform(Yaw,Face));
         if (First) {
             Series=P.series;
             const bool Lcd=Series==2, Old=Series==0;
@@ -77,7 +81,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             Needle->SetVisibility(true);
         }
     }
-    if (P.collector) Batch(Prefix+TEXT("Pan"))->AddInstance(FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
+    if (P.collector) Attach(Batch(Prefix+TEXT("Pan")),FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
     const auto LeafId=Prefix+(P.green()?(P.series==0 && P.kind==CarKind::Green5?TEXT("Door5"):TEXT("Door4")):TEXT("Door"));
     auto* Panel=Batch(LeafId);
     for (int k=0;k<G.portals;++k) {
@@ -86,9 +90,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             const float Local=ot::game::leafCenter(G,k,Sign,0);
             const FVector Q((Centre+Dir*Local*Ratio)*100,Side*(G.halfWidth-.013f)*100,0);
             FRotator R(0,Side>0?0.f:180.f,0);
-            const int idx=Panel->AddInstance(FTransform(R,Q,FVector(Ratio,1,1)));
-            // Only the platform side opens. Fixed doors remain in their original batch.
-            if (Side<0) Leaves.Add(FLeaf{Panel,idx,I,Q,Dir*Sign*G.leaf*100*Ratio,R});
+            Attach(Panel,FTransform(R,Q,FVector(Ratio,1,1)),Dir*Sign*G.leaf*100*Ratio,Side);
         }
     }
 }
@@ -98,7 +100,7 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle}) Part->SetVisibility(false);
     Green4M=Green5M=DoorOpen=0.f;
     CutCar=-1;
-    Leaves.Reset();
+    Attachments.Reset();
     if (Gallery>=0) {
         Series=Gallery%3;
         const int Group=Gallery/3;
@@ -125,23 +127,38 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         Distance+=Length;
     }
 }
-void FOTFleet::Slide(float Fraction,int Cut) {
-    if (FMath::IsNearlyEqual(DoorOpen,Fraction) && Cut==CutCar) return;
-    DoorOpen=Fraction; CutCar=Cut;
+void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
+                       int Side,float Fraction,int Cut,bool Rebuild) {
+    const bool Curved=!LeadingOnly && Line.coastal(HeadM-350.);
+    const bool Repose=Curved || CurvedLast;
+    CurvedLast=Curved;
+    const bool DoorChanged=Rebuild || !FMath::IsNearlyEqual(DoorOpen,Fraction) || Cut!=CutCar || Side!=PlatformSide;
+    if (!Repose && !DoorChanged) return;
+    DoorOpen=Fraction; CutCar=Cut; PlatformSide=Side;
     const float Smooth=Fraction*Fraction*(3.f-2.f*Fraction);
     TSet<UInstancedStaticMeshComponent*> Affected;
-    for (auto& Leaf:Leaves) {
-        FTransform T;
-        if (!Leaf.Batch->GetInstanceTransform(Leaf.Index,T,false)) continue;
-        const float Value=Leaf.Car==Cut?0.f:Smooth;
-        T.SetLocation(Leaf.Closed+FVector(Value*Leaf.Travel,.5f*Value,0));
-        Leaf.Batch->UpdateInstanceTransform(Leaf.Index,T,false,false,true);
-        Affected.Add(Leaf.Batch);
+    int32 Previous=-1;
+    FTransform Body=FTransform::Identity;
+    for (const auto& A:Attachments) {
+        if (!Repose && !A.Side)continue;
+        if (Curved && A.Car!=Previous) {
+            const auto Frame=Line.car(HeadM+A.Centre);
+            const auto Relative=CabPose.relative(Frame.p);
+            const FRotator Yaw(0,float(Frame.axis.unrotate(CabPose.axis).degrees()),0);
+            Body=FTransform(Yaw,FVector(100.*Relative.x,100.*Relative.y,0)-Yaw.RotateVector(FVector(100.f*A.Centre,0,0)));
+            Previous=A.Car;
+        }
+        FTransform Local=A.Local;
+        if (A.Side==Side && A.Car!=Cut)
+            Local.AddToTranslation(FVector(A.Travel*Smooth,-.5f*Smooth*A.Side,0));
+        A.Batch->UpdateInstanceTransform(A.Index,Local*Body,false,false,true);
+        Affected.Add(A.Batch);
     }
     for (auto* B:Affected) B->MarkRenderStateDirty();
 }
 void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,
-                      const FVector& Front,float Power,float Brake,bool Shadows) {
+                      const FVector& Front,float Power,float Brake,bool Shadows,
+                      const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose) {
     using ot::sim::RunPhase;
     const auto& S=Sim.currentSnapshot();
     if (Cast!=Shadows) {
@@ -149,26 +166,30 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         for (auto& Pair:Groups) Pair.Value->SetCastShadow(Cast);
     }
     const bool Only=Gallery<0 && View==0 && !Shadows;
+    bool Rebuild=false;
     if (LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         LeadingOnly=Only;
         Assemble(Sim,Gallery);
-        if (PriorOpen>0.f) Slide(PriorOpen,S.activeDoorCut?int(S.activeDoorCut->carIndex):-1);
+        Rebuild=true;
+        DoorOpen=PriorOpen;
         LastSession=Session; LastGeneration=S.generation; LastGallery=Gallery;
         LastTick=S.tick;
     }
     const float Dt=FMath::Min(float(S.tick-LastTick)/60.f,.25f);
     LastTick=S.tick;
-    if (Gallery<0 && S.phase!=RunPhase::Paused) {
+    if (Gallery<0) {
         const bool Open=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
         const int Cut=S.activeDoorCut?int(S.activeDoorCut->carIndex):-1;
-        Slide(FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f),Cut);
+        const int Side=Line.active() && ot::rail::rightPlatform(S.pathM)?1:-1;
+        const float Fraction=S.phase==RunPhase::Paused?DoorOpen:FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
+        Conform(Line,CabPose,S.pathM,Side,Fraction,Cut,Rebuild);
     }
     const float Running=Gallery<0?FMath::Clamp(float(S.speedMps)*.055f,0.f,1.f):0.f;
     const float M=float(FMath::Fmod(S.pathM,1000.0));
     Roll=Running*(.077f*FMath::Sin(M*.4775221f)+.043f*FMath::Sin(M*.7100f));
     Bounce=Running*(.181f*FMath::Sin(M*.644f)+.077f*FMath::Cos(M*1.307f));
-    Root->SetRelativeLocationAndRotation(Front+FVector(0,0,RailZ+Bounce),FRotator(0,0,Roll));
+    Root->SetRelativeLocationAndRotation(Front+FVector(0,0,RailZ+Bounce),FRotator(0,float(CabPose.axis.degrees()),Roll));
     Needle->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(
         -2.33f+4.66f*FMath::Clamp(float(S.speedMps)*3.6f/140.f,0.f,1.f))));
     PowerHandle->SetRelativeRotation(FRotator(0,Power*74.f-15.f,0));
@@ -176,6 +197,6 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     Main->SetRelativeRotation(FRotator(35.f*Power-Brake*45.f,0,0));
 }
 void FOTFleet::Close() {
-    Groups.Empty(); Leaves.Empty(); Scene=nullptr;Root=nullptr;
+    Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;
     Needle=Main=PowerHandle=BrakeHandle=nullptr;
 }

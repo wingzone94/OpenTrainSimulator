@@ -2,9 +2,13 @@
     // rebuild after every item. The rolling origin moves one parent per slot.
     const double TileStartM=double(Cell)*500.;
     for (auto& List: Slot.Instances) List.Reset();
+    const auto TileOrigin=Line.point(TileStartM);
     auto Place=[&](int32 Ch,float X,float Y,float Z=0.f,float Yaw=0.f,
                    float Sx=1.f,float Sy=1.f,float Sz=1.f) {
-        Slot.Instances[Ch].Emplace(FRotator(0,Yaw,0),FVector(X,Y,Z)*100.f,FVector(Sx,Sy,Sz));
+        const auto Frame=Line.at(TileStartM+X);
+        const auto P=Frame.lateral(Y)-TileOrigin;
+        Slot.Instances[Ch].Emplace(FRotator(0,float(Frame.axis.degrees())+Yaw,0),
+            FVector(float(P.x),float(P.y),Z)*100.f,FVector(Sx,Sy,Sz));
     };
     const auto& Path=Sim.resolvedPath();
     const FString TileAsset=ResolveTileAssetId(Cell,Sim,Bundle);
@@ -14,17 +18,38 @@
     const bool Rural=TileAsset.Contains(TEXT("rural")) || TileAsset.Contains(TEXT("hills"));
     const bool Coast=TileAsset.Contains(TEXT("coast")) || TileAsset.Contains(TEXT("river"));
     const bool Kurihama=!bGallery && TileAsset.Contains(TEXT("kurihama"));
-    auto Tube=[&](const FString& Asset) {
-        return Asset.Contains(TEXT("tunnel")) && !Asset.EndsWith(TEXT("_station")) &&
-               (!Asset.Contains(TEXT("urban_tunnel")) || Asset.Contains(TEXT("_tunnel_tunnel"))) &&
-               (!Asset.Contains(TEXT("airport_")) || Asset.Contains(TEXT("_tunnel_tunnel")));
-    };
-    const bool Tunnel=!bGallery && Tube(TileAsset);
-    const bool Entrance=Tunnel && !Tube(ResolveTileAssetId(Cell-1,Sim,Bundle));
-    const bool ExitTunnel=Tunnel && !Tube(ResolveTileAssetId(Cell+1,Sim,Bundle));
+    const bool Tunnel=!bGallery && IsTileTube(TileAsset);
+    const bool Entrance=Tunnel && !IsTileTube(ResolveTileAssetId(Cell-1,Sim,Bundle));
+    const bool ExitTunnel=Tunnel && !IsTileTube(ResolveTileAssetId(Cell+1,Sim,Bundle));
     const bool Taura=TileAsset.Contains(TEXT("slice_tunnel_04"));
     const bool Valley=!Urban && (!Coast || Rural);
     FRandomStream Rng(Cell*13567+107711);
+    int32 SignsUsed=0;
+    auto Sign=[&](float X,const FString& Label,float Side=-1.f){
+        if (!Slot.Signs.IsValidIndex(SignsUsed)) {
+            auto* Text=NewObject<UTextRenderComponent>(Scene);
+            Text->SetupAttachment(Slot.Root);
+            Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Text->SetHorizontalAlignment(EHTA_Center);
+            Text->SetVerticalAlignment(EVRTA_TextCenter);
+            Text->SetTextRenderColor(FColor(14,32,53));
+            Text->SetCastShadow(false);
+            Text->SetCullDistance(12000.f);
+            Text->RegisterComponent();
+            Slot.Signs.Add(Text);
+        }
+        auto* Text=Slot.Signs[SignsUsed++];
+        Text->SetText(FText::FromString(Label));
+        Text->SetWorldSize(FMath::Min(30.f,397.f/FMath::Max(1,Label.Len())));
+        const auto Frame=Line.at(TileStartM+X);
+        const auto P=Frame.lateral(Side*5.87)-TileOrigin;
+        Text->SetRelativeLocationAndRotation(FVector(P.x*100.,P.y*100.,352.f),
+                                            FRotator(0,float(Frame.axis.degrees())-90.f*Side,0));
+        Text->SetHiddenInGame(false);
+    };
+    if (Line.coastal(TileStartM)) {
+#include "BuildPeninsula.inl"
+    } else {
     Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
     auto Tracks=[&](float Y,int Count=20) {
         for (int n=0;n<Count;++n) Place(TC_Track,25.f*n,Y);
@@ -130,26 +155,6 @@
             }
         }
     }
-    int32 SignsUsed=0;
-    auto Sign=[&](float X,const FString& Label){
-        if (!Slot.Signs.IsValidIndex(SignsUsed)) {
-            auto* Text=NewObject<UTextRenderComponent>(Scene);
-            Text->SetupAttachment(Slot.Root);
-            Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Text->SetHorizontalAlignment(EHTA_Center);
-            Text->SetVerticalAlignment(EVRTA_TextCenter);
-            Text->SetTextRenderColor(FColor(14,32,53));
-            Text->SetCastShadow(false);
-            Text->SetCullDistance(12000.f);
-            Text->RegisterComponent();
-            Slot.Signs.Add(Text);
-        }
-        auto* Text=Slot.Signs[SignsUsed++];
-        Text->SetText(FText::FromString(Label));
-        Text->SetWorldSize(FMath::Min(30.f,397.f/FMath::Max(1,Label.Len())));
-        Text->SetRelativeLocationAndRotation(FVector(X*100.f,-587.f,352.f),FRotator(0,90,0));
-        Text->SetHiddenInGame(false);
-    };
     if (!bGallery) for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
         const double Rel=Path.cumulativeM[v]-TileStartM;
         if (Rel<0. || Rel>=500.) continue;
@@ -185,6 +190,7 @@
             Place(TC_Board,X,-5.95f);
             Sign(X,Label);
         }
+    }
     }
     for (int i=SignsUsed;i<Slot.Signs.Num();++i) Slot.Signs[i]->SetHiddenInGame(true);
     if (bGallery && ShowRuler && Cell==0) Place(TC_Calib1m,14.812f,6.5f,.091f);

@@ -1,0 +1,175 @@
+#pragma once
+#include "Data/OTDataTypes.h"
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+// Route-relative presentation only. Physics and replay retain their original
+// chainage. Reference points and the distance compression are in CabRide.md.
+namespace ot::rail {
+constexpr double Rad=0.01745329251994329577;
+struct XY {
+    double x=0,y=0;
+    XY operator+(XY b) const {return {x+b.x,y+b.y};}
+    XY operator-(XY b) const {return {x-b.x,y-b.y};}
+    XY operator*(double k) const {return {x*k,y*k};}
+    double length() const {return std::hypot(x,y);}
+    double degrees() const {return std::atan2(y,x)/Rad;}
+    XY normal() const {return {-y,x};}
+    XY unit() const {const double n=length();return n<1.e-10?XY{1,0}:*this*(1./n);}
+    XY rotate(XY basis) const {return basis*x+basis.normal()*y;}
+    XY unrotate(XY basis) const {return {x*basis.x+y*basis.y,y*basis.x-x*basis.y};}
+};
+struct Pose {
+    XY p;
+    XY axis{1,0};
+    XY lateral(double m) const {return p+axis.normal()*m;}
+    XY local(XY v) const {return p+v.rotate(axis);}
+    XY relative(XY world) const {return (world-p).unrotate(axis);}
+};
+struct Arc {double begin,end,change;};
+// Positive headings turn right in UE. Ease curvature over the outer fifth of
+// each turn. The centre arc has constant rate so a long bend reads smoothly.
+inline double ramp(double t) {
+    if (t<=0.)return 0.;
+    if (t>=1.)return 1.;
+    if (t<.2)return 3.125*t*t;
+    if (t>.8)return 1.-3.125*(1.-t)*(1.-t);
+    return 1.25*(t-.1);
+}
+inline double mix(double m,double a,double b,double from,double to) {
+    return from+(to-from)*ramp((m-a)/(b-a));
+}
+inline constexpr Arc Peninsula[]={
+    {-116,172,-31},{179,305,13},{350,585,-21},{843,1338,54},
+    {1410,1940,-49},{2150,2350,12},{2485,2700,9},{2710,2820,-7},
+    {2905,3055,10},{3090,3610,53},{3880,4080,-11},{4270,4560,13},
+    {4680,5265,-64},{5290,5660,38},{5820,6100,-28},{6100,6260,9},
+    {6550,6740,-14},{7100,7460,-22},{7850,8150,21},{8710,9190,-33},
+    {10040,10255,8},{10630,10965,-18},{10980,11240,12},
+    {11840,12200,36}
+};
+enum class Lining { Concrete,Brick,Mountain };
+struct Tunnel {double a,b;Lining lining;const char* name;};
+inline constexpr Tunnel Tunnels[]={
+    {3740,5040,Lining::Concrete,"yokosuka"},
+    {5080,5180,Lining::Concrete,"hemi"},
+    {5680,5780,Lining::Brick,"yoshikura"},
+    {6020,6210,Lining::Brick,"tanoura"},
+    {6350,6510,Lining::Brick,"nagaura"},
+    {6680,6780,Lining::Brick,"shikkama"},
+    {6990,7085,Lining::Brick,"taura"},
+    {8025,8675,Lining::Mountain,"numama"}
+};
+inline const Tunnel* bore(double m) {
+    for(const auto& t:Tunnels) if(m>=t.a && m<t.b)return &t;
+    return nullptr;
+}
+inline bool nearBore(double m,double radius) {
+    for(const auto& t:Tunnels) if(m>=t.a-radius && m<t.b+radius)return true;
+    return false;
+}
+// The travel direction is Kurihama -> Zushi. Only axle routes with actual
+// rail beneath them are emitted. Null endpoints are joined at a turnout.
+inline bool crossingLoop(double m) {return m>=2537.5 && m<=3162.5;}
+// Yokosuka has a terminal road beside a single-track tunnel approach.
+// Leave a real buffer stop, never run a connecting line across its platform.
+inline constexpr double YokosukaBuffer=5200.;
+inline double road2(double m) {
+    if(m<=225.)return mix(m,57,225,-9.72,0.);
+    if(m<2537.5)return 0.;
+    if(m<2662.5)return mix(m,2537.5,2662.5,0,9.72);
+    if(m<3037.5)return 9.72;
+    if(m<3162.5)return mix(m,3037.5,3162.5,9.72,0);
+    if(m<YokosukaBuffer)return 0.;
+    if(m<5530.)return 9.72;
+    if(m<5680.)return mix(m,5530,5680,9.72,8.5);
+    if(m<6510.)return 8.5;
+    if(m<6680.)return mix(m,6510,6680,8.5,9.72);
+    if(m<7110.)return 9.72;
+    if(m<7570.)return mix(m,7110,7570,9.72,4.);
+    if(m<7850.)return 4.;
+    if(m<8025.)return mix(m,7850,8025,4.,8.5);
+    if(m<8675.)return 8.5;
+    if(m<8890.)return mix(m,8675,8890,8.5,4.);
+    return 4.;
+}
+inline bool rightPlatform(double m) {
+    return (m>=2537.5 && m<=3162.5) || (m>=5200. && m<=5530.) || (m>=6775. && m<=7040.);
+}
+inline bool platform(double m) {
+    return (m>=-305 && m<=55) || (m>=2700 && m<=3020) || (m>=5200 && m<=5520) ||
+        (m>=6790 && m<=6990) || (m>=9700 && m<=10020) || (m>=11700 && m<=12020);
+}
+inline bool doubleBore(const Tunnel& t) {return t.a>=5500;}
+inline constexpr double Crossings[]={910,1555,5920,6280,7170,7965,9375,10055,10825,11565};
+inline constexpr double Overpasses[]={935,8750,11615};
+inline bool crossing(double m,double width=8) {
+    for(auto d:Crossings) if(std::abs(m-d)<width) return true;
+    return false;
+}
+inline bool platformRightOfTravel(const std::string& id) {
+    return id=="kinugasa" || id=="yokosuka" || id=="taura";
+}
+
+
+class Alignment {
+    // 2.5 m arc integration. Interpolate heading independently from the chord
+    // so bogie and camera motion do not step when a table entry changes.
+    static constexpr double first=-500., step=2.5;
+    std::vector<Pose> table;
+    static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
+public:
+    bool active() const {return !table.empty();}
+    bool coastal(double m) const {return active() && m<12500.;}
+    bool enclosed(double m) const {return coastal(m) && bore(m);}
+    void reset(const data::ResolvedPath& path,bool gallery=false) {
+        table.clear();
+        if (gallery || path.edgeIds.size()<5 || path.cumulativeM.size()<6 ||
+            path.vertexNodeIds.size()<6)return;
+        const char* nodes[]={"kurihama","kinugasa","yokosuka","taura","higashi_zushi","zushi"};
+        constexpr double marks[]={0,3000,5500,7000,10000,12000};
+        for (int i=0;i<6;++i)
+            if(path.vertexNodeIds[i]!=nodes[i] || std::abs(path.cumulativeM[i]-marks[i])>.01)return;
+        XY p{};
+        double previous=0;
+        table.reserve(5201);
+        for(int i=0;i<=5200;++i) {
+            const double m=first+step*i;
+            double degrees=0;
+            for(const auto& a:Peninsula) {
+                if (m<a.begin)break;
+                degrees+=a.change*ramp((m-a.begin)/(a.end-a.begin));
+            }
+            if(i)p=p+axis(.5*(previous+degrees))*step;
+            table.push_back({p,axis(degrees)});
+            previous=degrees;
+        }
+    }
+    Pose at(double m) const {
+        if(!active())return {{m,0.},{1.,0.}};
+        const double q=(m-first)/step;
+        if(q<=0)return {table.front().p+table.front().axis*(m-first),table.front().axis};
+        if(q>=double(table.size()-1)) {
+            const Pose& end=table.back();
+            return {end.p+end.axis*((q-double(table.size()-1))*step),end.axis};
+        }
+        const auto i=static_cast<size_t>(q);
+        const Pose& a=table[i];const Pose& b=table[i+1];
+        const double f=q-i;
+        return {a.p+(b.p-a.p)*f,(a.axis+(b.axis-a.axis)*f).unit()};
+    }
+    XY point(double m,double y=0) const {return at(m).lateral(y);}
+    // The two truck centres follow the rails, even on a transition curve.
+    // The rigid driver's station shares this frame with its instruments.
+    Pose car(double m,double y=0,double halfBase=6.9) const {
+        const XY a=point(m-halfBase,y),b=point(m+halfBase,y);
+        return {(a+b)*.5,(b-a).unit()};
+    }
+    Pose cab(double m,double length=20.) const {
+        auto a=car(m-.5*length);
+        a.p=a.local({length*.5,0});
+        return a;
+    }
+};
+} // namespace ot::rail

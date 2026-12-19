@@ -20,6 +20,11 @@ namespace {
 // and the train share this translation, independent of rolling x origin.
 const FVector TrackDatum(0.f,100000.f,0.f);
 
+bool IsTileTube(const FString& Asset) {
+    return Asset.Contains(TEXT("tunnel")) && !Asset.EndsWith(TEXT("_station")) &&
+        (!Asset.Contains(TEXT("urban_tunnel")) || Asset.Contains(TEXT("_tunnel_tunnel"))) &&
+        (!Asset.Contains(TEXT("airport_")) || Asset.Contains(TEXT("_tunnel_tunnel")));
+}
 void SetCVarInt(const TCHAR* Name, int32 Value) {
     if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name)) {
         Var->Set(Value, ECVF_SetByGameSetting);
@@ -219,7 +224,12 @@ void FOTWorld::Init(UWorld* World) {
         TEXT("Track"),TEXT("Gantry"),TEXT("Line"),TEXT("Signal"),TEXT("Target"),
         TEXT("Fence"),TEXT("Margin"),TEXT("Pole"),TEXT("HomeA"),TEXT("HomeB"),TEXT("HomeC"),
         TEXT("Apart"),TEXT("Office"),TEXT("Shed"),TEXT("Oak"),TEXT("Elm"),TEXT("Shrub"),TEXT("Hill"),
-        TEXT("Platform"),TEXT("Shelter"),TEXT("Bench"),TEXT("Board"),TEXT("Bridge"),TEXT("Bore"),TEXT("Portal")};
+        TEXT("Platform"),TEXT("Shelter"),TEXT("Bench"),TEXT("Board"),TEXT("Bridge"),TEXT("Bore"),TEXT("Portal"),
+        TEXT("WayTrack"),TEXT("WayWire"),TEXT("WayMast"),TEXT("WayBrick"),TEXT("WayStone"),TEXT("WayShaft"),
+        TEXT("WayStop"),TEXT("WayBank"),TEXT("WayGrass"),TEXT("WayRoad"),TEXT("WayFlyover"),
+        TEXT("WayDeck"),TEXT("WayGate"),TEXT("WayMotor"),
+        TEXT("WayCrest"),TEXT("WayWing"),TEXT("WayVerge"),TEXT("WayLawn"),
+        TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass")};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
     UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m]};
     for (int c=TC_Track;c<kNumTileChannels;++c) {
@@ -246,7 +256,7 @@ void FOTWorld::Init(UWorld* World) {
             Comp->SetCastShadow(false);
             if (c==TC_Ground) Comp->SetMaterial(0,Materials[MatGround]);
             else if (c==TC_Calib1m) Comp->SetMaterial(0,Materials[MatTactile]);
-            else if (Landscape) Comp->SetMaterial(0,Landscape);
+            else if (Landscape && c<TC_LeafOak) Comp->SetMaterial(0,Landscape);
             Comp->RegisterComponent();
             Slot.Channels.Add(Comp);
         }
@@ -348,6 +358,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         FogDens *= 2.15f;
     }
 
+    SunDay=SunInt; FillDay=FillInt; SkyDay=SkyInt; DarkAdaptation=-1.f;
     SunLight->SetWorldRotation(SunRot);
     SunLight->SetLightColor(SunCol);
     SunLight->SetIntensity(SunInt);
@@ -396,6 +407,14 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     }
 }
 
+void FOTWorld::SetTunnelLight(float Depth) {
+    if (FMath::IsNearlyEqual(DarkAdaptation,Depth,.001f))return;
+    DarkAdaptation=Depth;
+    if (SunLight)SunLight->SetIntensity(SunDay*(1.f-.984f*Depth));
+    if (FillLight)FillLight->SetIntensity(FillDay*(1.f-.91f*Depth));
+    if (SkyLight)SkyLight->SetIntensity(SkyDay*(1.f-.969f*Depth));
+}
+
 void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     ActiveQuality = Settings;
     LayoutDirty=true;
@@ -404,14 +423,14 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     SetCVarInt(TEXT("r.BloomQuality"),Settings.Preset==EOTQualityPreset::Low?0:3);
     SetCVarInt(TEXT("r.AllowOcclusionQueries"),1);
     for (auto& Slot:TilePool) for (int i=TC_Track;i<Slot.Channels.Num();++i) {
-        const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench?144.f:
-            i==TC_Hill?1000.f:i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
+        const float Base=i==TC_Shrub || i==TC_Fence || i==TC_Bench || i==TC_WayGrass || i==TC_LeafGrass?144.f:i==TC_LeafBush?197.f:
+            i==TC_Hill?1000.f:i==TC_WayTrack || i==TC_WayBrick || i==TC_WayShaft || i==TC_WayCrest || i==TC_WayStone || i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
             i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
-        const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin;
+        const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin || i==TC_WayGrass || i==TC_LeafGrass || i==TC_WayVerge;
         const float Distance=Settings.Preset==EOTQualityPreset::Low ? Base*(Fine?.62f:i==TC_Hill?.61f:.81f):Base;
         const int32 End=int(100*Distance*(1.f+int(Settings.Preset)*.238f));
         Slot.Channels[i]->SetCullDistances(End*9/10,End);
-        Slot.Channels[i]->SetCastShadow(Settings.Shadows && i!=TC_Track && i!=TC_Line && i!=TC_Hill);
+        Slot.Channels[i]->SetCastShadow(Settings.Shadows && i!=TC_Track && i!=TC_Line && i!=TC_Hill && i!=TC_WayTrack && i!=TC_WayWire);
     }
     if (SunLight) {
         SunLight->SetCastShadows(Settings.Shadows);
@@ -482,7 +501,7 @@ void FOTWorld::BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulat
 
 void FOTWorld::UpdateRain(const FVector& AnchorCm, double NowSec) {
     if (!RainBatch) return;
-    if (ActiveWeather != EOTWeather::Rain || !ActiveQuality.RainDrops) {
+    if (IsTunnel || ActiveWeather != EOTWeather::Rain || !ActiveQuality.RainDrops) {
         if (RainBatch->GetInstanceCount() > 0) RainBatch->ClearInstances();
         return;
     }
@@ -509,13 +528,17 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const int32 MaxCell = bGallery ? 1 : (Cell + FMath::Clamp(ActiveQuality.ViewDistanceTiles, 2, 4));
 
     const bool Changed=Session!=Generation || (PreviousGallery>=0)!=bGallery;
+    if (Changed || CurrentCell==-999999)
+        Line.reset(Sim.resolvedPath(),bGallery || Traffic.Inspect>=0);
+    const auto Origin=Line.point(OriginM);
+    auto Cm=[](ot::rail::XY p){return FVector(float(p.x*100.),float(p.y*100.),0);};
     if (Changed || Cell!=CurrentCell || LayoutDirty) {
         Session=Generation;
         for (int32 TargetCell=MinCell;TargetCell<=MaxCell;++TargetCell) {
             auto& Slot=TilePool[(TargetCell%kTilePoolSlots+kTilePoolSlots)%kTilePoolSlots];
             if (Slot.AssignedCell!=TargetCell || Slot.AssignedSession!=Session || Slot.bGalleryMode!=bGallery)
                 BuildTileSlot(Slot,TargetCell,Sim,Bundle,bGallery);
-            Slot.Root->SetRelativeLocation(FVector((TargetCell-Cell)*50000.f,0,0));
+            Slot.Root->SetRelativeLocation(Cm(Line.point(500.*TargetCell)-Origin));
         }
         for (auto& Slot:TilePool) {
             const bool Active=Slot.AssignedCell>=MinCell && Slot.AssignedCell<=MaxCell && Slot.AssignedSession==Session;
@@ -527,13 +550,22 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     }
     PreviousGallery=Gallery;
     PreviousView=View;
-    const FVector FrontCm(static_cast<float>((HeadM-OriginM)*100.0),0.f,0.f);
+    const auto& Consist=Sim.resolvedFormation().cars;
+    const auto CabPose=Line.cab(HeadM,Consist.empty()?20.:Consist[0].lengthM);
+    const FVector FrontCm=Cm(CabPose.p-Origin);
     const bool ShowOther=bGallery && Traffic.Inspect>=0;
-    const bool Tunnel=CurrentTileAsset.Contains(TEXT("tunnel"));
-    Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows);
+    const bool Tunnel=Line.coastal(HeadM)?Line.enclosed(HeadM):(!bGallery && IsTileTube(CurrentTileAsset));
+    IsTunnel=Tunnel;
+    float Depth=Tunnel?1.f:0.f;
+    if (Line.coastal(HeadM)) {
+        if (const auto* T=ot::rail::bore(HeadM))
+            Depth=FMath::Clamp(float(std::min(HeadM-T->a,T->b-HeadM)/14.),0.f,1.f);
+    }
+    SetTunnelLight(Depth);
+    Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
     auto Meet=bGallery?ot::traffic::Encounter{}:ot::traffic::at(Sim.resolvedPath(),HeadM,S.tick);
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
-    Traffic.Update(Meet,FrontCm,Tunnel);
+    Traffic.Update(Meet,FrontCm,Tunnel,float(CabPose.axis.degrees()));
     const auto& Other=Traffic.Current;
     Audio.Tick(float(S.speedMps),Throttle,Brake,Fleet.Series,View!=1,ActiveWeather==EOTWeather::Rain,
         Tunnel,Fleet.DoorOpen,Other.direction,Other.distance,Other.length,Other.speed,Other.tone,
@@ -583,6 +615,15 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     Lens->PostProcessSettings.bOverride_MotionBlurAmount=true;
     Lens->PostProcessSettings.MotionBlurAmount=0.f;
     Lens->SetFieldOfView(Fov);
-    Camera->SetActorLocationAndRotation(TrackDatum+FrontCm+Eye,Facing);
+    // Interior sight lines stay rigidly attached to the occupied car.
+    auto ViewPose=CabPose;
+    if (!bGallery && View>=2) {
+        const double Centre=View>=3 && Fleet.HasUpper()?Fleet.Green4M:-10.;
+        ViewPose=Line.car(HeadM+Centre);
+        Eye.X-=float(Centre*100.);
+    }
+    const FRotator Bearing(0,float(ViewPose.axis.degrees()),0);
+    Facing.Yaw+=Bearing.Yaw;
+    Camera->SetActorLocationAndRotation(TrackDatum+Cm(ViewPose.p-Origin)+Bearing.RotateVector(Eye),Facing);
     UpdateRain(FrontCm,FPlatformTime::Seconds());
 }

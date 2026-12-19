@@ -671,6 +671,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/PhotoDrive.inl"
 #include "Drive/CheckTraffic.inl"
 #include "Drive/CheckRuns.inl"
+#include "Drive/CabRide.inl"
         if (D.TestMode == TEXT("launch")) {
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
             if (D.TestTicks == 20) {

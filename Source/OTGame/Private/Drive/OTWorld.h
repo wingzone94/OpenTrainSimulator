@@ -118,6 +118,10 @@ private:
         TC_Fence,TC_Margin,TC_Pole,TC_HomeA,TC_HomeB,TC_HomeC,
         TC_Apart,TC_Office,TC_Shed,TC_Oak,TC_Elm,TC_Shrub,TC_Hill,
         TC_Platform,TC_Shelter,TC_Bench,TC_Board,TC_Bridge,TC_Bore,TC_Portal,
+        TC_WayTrack,TC_WayWire,TC_WayMast,TC_WayBrick,TC_WayStone,TC_WayShaft,
+        TC_WayStop,TC_WayBank,TC_WayGrass,TC_WayRoad,TC_WayFlyover,TC_WayDeck,TC_WayGate,TC_WayMotor,
+        TC_WayCrest,TC_WayWing,TC_WayVerge,TC_WayLawn,
+        TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,
         kNumTileChannels
     };
 
@@ -151,6 +155,10 @@ private:
     UMaterialInstanceDynamic* SkyMaterial = nullptr;
     UMaterialInstanceDynamic* Landscape = nullptr;
     bool LayoutDirty=true;
+    ot::rail::Alignment Line;
+    bool IsTunnel=false;
+    float SunDay=0.f,FillDay=0.f,SkyDay=0.f,DarkAdaptation=-1.f;
+    void SetTunnelLight(float Depth);
 
     UStaticMesh* Meshes[kNumMeshes] = {};
     UMaterialInstanceDynamic* Materials[kNumMats] = {};

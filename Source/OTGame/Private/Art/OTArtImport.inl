@@ -200,12 +200,48 @@ int32 ImportAudio(const FString& Folder) {
     return 0;
 }
 
+// Separate, cut-out vegetation cards. Their procedurally lit canopy texture
+// uses the alpha channel for coverage, not the train atlas's lamp mask.
+UMaterial* MakeLeafMaterial(UTexture2D* Map) {
+    if (!Map)return nullptr;
+    const FString Name=TEXT("M_OT_Leaf");
+    UPackage* Pkg=CreatePackage(*(TEXT("/Game/OT/Materials/")+Name));
+    auto* Mat=NewObject<UMaterial>(Pkg,*Name,RF_Public|RF_Standalone);
+    Mat->bUsedWithInstancedStaticMeshes=true;
+    Mat->bUsedWithStaticLighting=true;
+    Mat->MaterialDomain=MD_Surface;
+    Mat->SetShadingModel(MSM_DefaultLit);
+    Mat->BlendMode=BLEND_Masked;
+    Mat->TwoSided=true;
+    Mat->OpacityMaskClipValue=.377f;
+    auto* Tex=NewObject<UMaterialExpressionTextureSampleParameter2D>(Mat);
+    Tex->ParameterName=TEXT("Coverage");Tex->Texture=Map;Tex->SamplerType=SAMPLERTYPE_Color;
+    Mat->Expressions.Add(Tex);
+    auto* Occlusion=NewObject<UMaterialExpressionVertexColor>(Mat);
+    Mat->Expressions.Add(Occlusion);
+    auto* Shade=NewObject<UMaterialExpressionMultiply>(Mat);
+    Shade->A.Expression=Tex; Shade->B.Expression=Occlusion;
+    Mat->Expressions.Add(Shade);
+    Mat->BaseColor.Expression=Shade;
+    Mat->OpacityMask.Connect(4,Tex);
+    Mat->Roughness.UseConstant=true;Mat->Roughness.Constant=.89f;
+    Mat->Specular.UseConstant=true;Mat->Specular.Constant=.11f;
+    Mat->PreEditChange(nullptr);
+    Mat->PostEditChange();
+    return SaveAssetPackage(Pkg,Mat)?Mat:nullptr;
+}
+
 int32 ImportArt(const FString& Params) {
     const auto Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Art"));
     if (FParse::Param(*Params,TEXT("OTAudio"))) return ImportAudio(Root/TEXT("Staging"));
     auto Tex = [&](const FString& N, bool bNormal = false, bool bMask = false) {
         return ImportPngTexture(Root / TEXT("Textures") / (N + TEXT(".png")), TEXT("T_OT_") + N, bNormal, bMask);
     };
+    UMaterialInterface* Leaf=nullptr;
+    if (FParse::Param(*Params,TEXT("OTLeaf"))) {
+        Leaf=MakeLeafMaterial(Tex(TEXT("RailwayFlora")));
+        if (!Leaf)return 1;
+    }
     if (FParse::Param(*Params, TEXT("OTSurfaces"))) {
         UTexture2D* BC = Tex(TEXT("Fleet_BC"));
         UTexture2D* Normal = Tex(TEXT("Fleet_N"), true);
@@ -229,7 +265,13 @@ int32 ImportArt(const FString& Params) {
     for (const auto& File : MeshFiles) {
         const FString Name = File.LeftChop(7);
         if (Filter.Len() && !Name.StartsWith(Filter)) continue;
-        if (!ImportMesh(Folder, Name, Name == TEXT("Sky") ? Sky : Body, Glass)) return 1;
+        auto* Parent=Name==TEXT("Sky")?Sky:Body;
+        if (Name.StartsWith(TEXT("LandLeaf"))) {
+            if(!Leaf) Leaf=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Leaf.M_OT_Leaf"));
+            if (!Leaf)return 1;
+            Parent=Leaf;
+        }
+        if (!ImportMesh(Folder,Name,Parent,Glass))return 1;
         ++Count;
     }
     UE_LOG(LogTemp, Display, TEXT("OTArt imported %d meshes"), Count);

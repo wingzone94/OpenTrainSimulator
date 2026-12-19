@@ -11,7 +11,7 @@ struct FStreamableHandle;
 class FOTTraffic {
 public:
     void Init(AActor* Scene);
-    void Update(const ot::traffic::Encounter& Next,const FVector& FrontCm,bool Tunnel);
+    void Update(const ot::traffic::Encounter& Next,const FVector& FrontCm,bool Tunnel,float Heading);
     void Close();
     ot::traffic::Encounter Current;
     int Inspect=-1;

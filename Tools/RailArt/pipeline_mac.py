@@ -7,9 +7,10 @@ from mac_guard import guarded
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('step',choices=['maps','build','import','audio','bake'])
+    p.add_argument('step',choices=['maps','build','import','audio','bake','flora'])
     p.add_argument('out',type=Path)
     p.add_argument('--parts',nargs='+')
+    p.add_argument('--leaf',action='store_true')
     p.add_argument('--surfaces',action='store_true')
     p.add_argument('--sounds',action='store_true')
     p.add_argument('--filter')
@@ -21,9 +22,9 @@ def main():
     env=dict(os.environ,DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer',
              OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',VECLIB_MAXIMUM_THREADS='1')
     if args.step=='build' and args.filter:env['OT_EXPORT_ONLY']=args.filter
-    if args.step in ('maps','audio'):
+    if args.step in ('maps','audio','flora'):
         cmd=[str(args.blender/'Contents/Resources/4.5/python/bin/python3.11'),
-             'Tools/RailArt/'+('surfaces' if args.step=='maps' else 'synth')+'.py']
+             'Tools/RailArt/'+{'maps':'surfaces','audio':'synth','flora':'flora'}[args.step]+'.py']
     elif args.step=='build':
         cmd=[str(args.blender/'Contents/MacOS/Blender'),'-b','-t','1','--factory-startup',
              '--python-exit-code','1','--python','Tools/RailArt/make.py','--',*(args.parts or ['base'])]
@@ -37,6 +38,7 @@ def main():
              '-unattended','-nop4','-nosound','-stdout','-FullStdOutLogOutput',
              '-ABSLog='+str(directory/'editor.log')]
         if args.sounds:cmd+=['-OTAudio']
+        if args.leaf:cmd+=['-OTLeaf']
         if args.surfaces:cmd+=['-OTSurfaces']
         if args.filter:cmd+=['-OTFilter='+args.filter]
     directory.mkdir(parents=True,exist_ok=False)
