@@ -47,6 +47,7 @@ public:
     bool Quiet=false;
     float GalleryElevation=320.f;
     bool Inspect=false;
+    bool ShowRuler=false;
     void Init(UWorld* World);
     void ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather);
     void ApplyQuality(const FOTGraphicsSettings& Settings);

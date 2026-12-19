@@ -160,7 +160,7 @@
         const float X=Width-354;
         Box(X,144,332,177,12,Pane);
         Label(FString::Printf(TEXT("%s   %s   %s"),GDynamicRHI?GDynamicRHI->GetName():TEXT("—"),BuildConfigName(),Ranks[int(D.Graphics.Preset)]),X+16,154,Blue);
-        Label(FString::Printf(TEXT("FPS %.1f    1%% Low %.1f    %.1f ms"),D.Fps,D.LowFps,D.FrameMs),X+16,180,Paper,1.1f);
+        Label(FString::Printf(TEXT("%.1f FPS   1%% %.1f   %.1f ms   p95 %.1f"),D.Fps,D.LowFps,D.FrameMs,D.P95Ms),X+16,180,Paper,1.06f);
         Label(FString::Printf(TEXT("GT %.1f    RT %.1f    GPU %.1f ms"),D.LastGtMs,D.LastRtMs,D.LastGpuMs),X+16,201,Paper,1.1f);
         Label(FString::Printf(TEXT("Draw %d    Tris %d    %.0f MiB"),D.LastDrawCalls,D.LastPrimitives,double(D.PeakPhysicalBytes)/1048576.),X+16,222,Paper,1.1f);
         Label(FString::Printf(TEXT("区間 %d    %.2f ms    最大 %.2f ms"),D.World.ActiveCell(),D.World.LastTileSwapMs(),D.World.MaxTileSwapMs()),X+16,243,Gold,1.1f);

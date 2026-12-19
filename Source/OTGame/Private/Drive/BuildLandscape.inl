@@ -58,7 +58,7 @@
         Place(TC_Shed,112,26,0,180);
         Place(TC_Bridge,129,2.1f);
     }
-    for (int n=0;n<10;++n) {
+    if (!bGallery) for (int n=0;n<10;++n) {
         const float X=n*50.f;
         if (!Tunnel) Place(TC_Gantry,X+14,0);
         Place(TC_Line,X,0);
@@ -67,7 +67,22 @@
         Place(TC_Signal,68,-2.331f,0);
         if (!Tunnel) Place(TC_Signal,382,6.371f,0,180);
     }
-    if (!Tunnel) {
+    if (bGallery) {
+        // Keep the full 54.4 m photographic orbit clear. A double track on a
+        // maintenance apron replaces the suburban lots next to the exhibit.
+        for (int side:{-1,1}) {
+            for (int j=0;j<20;++j) {
+                const float X=12.5f+j*25.f;
+                Place(TC_Margin,X,2.f+side*6.71f,-.034f,side>0?0:180);
+                Place(TC_Margin,X,2.f+side*18.74f,-.038f,side>0?0:180);
+                if (j%3==1) Place(TC_Shed,X,2.f+side*85.4f,-.174f,side>0?0:180,1.84f,1.41f,1.12f);
+                Place(TC_Elm,X+Rng.FRandRange(-8.f,8.f),2.f+side*68.4f,-.22f,Rng.FRandRange(0.f,360.f));
+                Place(TC_Fence,X-6.25f,2.f+side*61.4f);Place(TC_Fence,X+6.25f,2.f+side*61.4f);
+            }
+            for (int j=0;j<4;++j)
+                Place(TC_Hill,62.5f+125*j,2.f+side*149.f,-.7f,side>0?0:180,1.34f,1.47f,1.29f);
+        }
+    } else if (!Tunnel) {
         const bool Dense=ActiveQuality.Preset!=EOTQualityPreset::Low;
         for (int Side:{-1,1}) {
             const float Turn=Side>0?0.f:180.f;
@@ -172,7 +187,7 @@
         }
     }
     for (int i=SignsUsed;i<Slot.Signs.Num();++i) Slot.Signs[i]->SetHiddenInGame(true);
-    if (bGallery && !Inspect && Cell==0) Place(TC_Calib1m,14.812f,6.5f,.091f);
+    if (bGallery && ShowRuler && Cell==0) Place(TC_Calib1m,14.812f,6.5f,.091f);
     for (int i=0;i<kNumTileChannels;++i) {
         auto* Batch=Slot.Channels[i];
         const auto& Instances=Slot.Instances[i];

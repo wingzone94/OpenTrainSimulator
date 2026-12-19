@@ -1,4 +1,5 @@
 #include "OTDriveMode.h"
+#include "Drive/FrameTrace.h"
 #include "Drive/OTWorld.h"
 #include "Drive/HudLayout.h"
 #include "Drive/RouteGuide.h"
@@ -192,7 +193,8 @@ struct FOTDrive {
     ot::game::RouteGuide Guide;
     bool SettingsOpen=false, PauseOpen=false, ShowHelp=false, HideHud=false;
     int32 PauseRow=0;
-    double Fps=0, LowFps=0, FrameMs=0, LoadMs=0;
+    FOTFrameTrace Frames;
+    double Fps=0, LowFps=0, FrameMs=0, LoadMs=0,P95Ms=0;
     FString ResourceText=TEXT("CPU —    GPU —");
     TArray<float> FrameTimes;
     int32 FrameIndex=0;
@@ -231,6 +233,7 @@ struct FOTDrive {
         }
         Fps=Values.Num()*1000./Total;
         LowFps=Count*1000./Bottom;
+        P95Ms=Values[FMath::DivideAndRoundUp(Values.Num()*95,100)-1];
         FString Read;
         if (!TestOutDir.IsEmpty() && FFileHelper::LoadFileToString(Read,*FPaths::Combine(TestOutDir,TEXT("resources.txt"))))
             ResourceText=Read.Left(56);
@@ -456,6 +459,12 @@ struct FOTDrive {
 
         EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"assetCheck\",\"meshesMissing\":%d,\"wavesMissing\":%d,\"channelsPlaying\":%d,\"startupMs\":%.3f}"),
             World.Fleet.Missing,World.Audio.Missing,World.Audio.Playing(),LoadMs));
+        if (Frames.Rows.Num()) {
+            const int32 Size=Frames.Rows.Num();
+            const bool Ok=Frames.Write(TestOutDir);
+            EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"renderFrames\",\"written\":%s,\"rows\":%d,\"omitted\":%d,\"scale\":%d,\"viewCells\":%d}"),
+                Ok?TEXT("true"):TEXT("false"),Size,Frames.Omitted,Graphics.ScreenPercentage,Graphics.ViewDistanceTiles));
+        }
         FString ServicesArr = FString::Join(ServiceLogJson, TEXT(","));
         FString EventsArr = FString::Join(EventLogJson, TEXT(","));
         FString BveArr = FString::Join(BveLogJson, TEXT(","));
@@ -580,6 +589,7 @@ void AOTDriveMode::BeginPlay() {
     Drive->World.Init(GetWorld());
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
     Drive->World.Quiet=Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide");
+    Drive->World.ShowRuler=Drive->TestMode==TEXT("m6gallery");
     if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
         Drive->World.ApplyQuality(Drive->Graphics);
         Drive->ApplyResolution();
@@ -870,6 +880,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 if (ElapsedSinceStart >= D.WarmupSec) {
                     D.WarmupDone = true;
                     D.MaxPathRecorded = 0.0;
+                    D.Frames.Begin(D.World.TileSwapCount());
                     D.TestCaptureArmed = ot::present::StartCapture();
                     ot::present::UpdateContext(0.0, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
                     if (bCaptureShots) RequestShot(TEXT("01_kurihama.png"));
@@ -914,6 +925,9 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             }
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
+            D.Frames.Add({ElapsedSinceStart,Snap.pathM,float(D.FrameMs),float(D.LastGtMs),float(D.LastRtMs),
+                          float(D.LastGpuMs),float(FPlatformMemory::GetStats().UsedPhysical/1048576.),float(D.World.LastTileSwapMs()),
+                          D.LastDrawCalls,D.LastPrimitives,D.World.ActiveCell(),D.World.TileSwapCount(),D.World.Traffic.Current.family});
             if (D.TestMode==TEXT("benchshort") && ElapsedSinceStart>=D.WarmupSec+D.MeasureSec) {
                 D.FinishTestAndExit(TEXT("benchshort_report.json"));
                 return;

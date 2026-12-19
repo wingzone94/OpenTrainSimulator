@@ -36,6 +36,28 @@ def digest(rows):
     return dict(all_presentations=metrics([t for _,_,t in result]),gap_count=gaps,hardware_samples=sum(int(r['hw_ts']) for r in rows),
                 final_m=result[-1][1],timing_ms=sampled,crossings=crossings)
 
+def render_summary(rows):
+    if not rows:raise ValueError('empty render trace')
+    timing={}
+    marks=[]
+    previous=None
+    for i,r in enumerate(rows):
+        stamp=float(r['elapsed_s'])
+        load=float(r['last_swap_ms'])
+        if (not math.isfinite(stamp) or (previous is not None and stamp<=previous) or
+             not math.isfinite(load) or load<0 or float(r['frame_ms'])<0):
+            raise ValueError('invalid render trace')
+        if load>0:
+            # HISM work and GPU execution can follow the submission by several
+            # frames. Keep the local window distinct from the synchronous cost.
+            window=rows[max(0,i-2):i+8]
+            marks.append(dict(cell=int(r['cell']),path_m=float(r['path_m']),submit_ms=load,
+                              nearby_max_ms=max(float(t['frame_ms']) for t in window)))
+        previous=stamp
+    for k in ['frame_ms','gt_ms','rt_ms','gpu_ms','physical_mib','draw_calls','triangles']:
+        timing[k]=numbers(float(r[k]) for r in rows)
+    return dict(frames=len(rows),stats=timing,submissions=marks)
+
 def analyze(folder,logical_cpus):
     if logical_cpus<1:raise ValueError('specify the test host logical cpu count')
     raw=list(folder.glob('bench*_report.json'))
@@ -49,6 +71,9 @@ def analyze(folder,logical_cpus):
     output={k:rep.get(k) for k in ('test_mode','gpu','rhi','build_config','drawable_width','drawable_height','quality_preset',
         'present_hw_timestamps','present_cb_timestamps','present_dropped','draw_calls_last','primitives_last','peak_physical_mib',
         'tile_swaps','max_tile_swap_ms','forward_shading','warmup_s','events')}
+    trace=folder/'render_frames.csv'
+    if trace.is_file():
+        with trace.open() as f:output['render']=render_summary(list(csv.DictReader(f)))
     output['png_captured']=len(list(folder.glob('*.png')))
     output['host_including_launch']={key:numbers(r.get(key) for r in health) for key in (
         'system_gpu_pct','system_gpu_raw','system_gpu_pstate_raw','group_rss_kib','thermal','pressure','cpu_speed_limit','memory_free_pct')}
