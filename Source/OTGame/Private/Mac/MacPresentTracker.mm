@@ -4,6 +4,7 @@
 #include "Drive/PresentTracker.h"
 
 #import <Metal/Metal.h>
+#import <AppKit/AppKit.h>
 #import <QuartzCore/CAMetalLayer.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
@@ -18,6 +19,39 @@ std::vector<ot::present::PresentSample> gSamples;
 std::atomic<uint64_t> gEpoch{0};
 std::atomic<bool> gOutputChanged{false};
 std::atomic<bool> gCaptureActive{false};
+std::atomic<uint32_t> gAcquired{0}, gWindowSamples{0}, gHidden{0}, gInactive{0}, gScale{0};
+// Read AppKit state on its owner thread, never fence the Metal render loop.
+void ProbeWindow(CAMetalLayer* layer,uint64_t token)
+{
+    if ((gAcquired.fetch_add(1)%8)!=0)return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if(token!=gEpoch.load() || !gCaptureActive.load())return;
+        id owner=layer.delegate;
+        NSWindow* window=[owner isKindOfClass:[NSView class]]?[(NSView*)owner window]:nil;
+        if(!window)window=NSApp.mainWindow;
+        if(!window) {
+            for(NSWindow* candidate in NSApp.windows) {
+                if(candidate.contentView.bounds.size.width>=480 && candidate.contentView.bounds.size.height>=270) {
+                    window=candidate;break;
+                }
+            }
+        }
+        if(!window || !(window.occlusionState & NSWindowOcclusionStateVisible) ||
+            !window.visible || window.miniaturized || !window.onActiveSpace)++gHidden;
+        if(![NSApp isActive])++gInactive;
+        if(window) {
+            static uint64_t sToken=0;
+            static NSRect sRect;
+            static NSInteger sNumber=0;
+            const auto scale=static_cast<uint32_t>(window.backingScaleFactor*100+.5);
+            if(sToken==token && (!NSEqualRects(sRect,window.frame) || sNumber!=window.windowNumber ||
+                                  gScale.load()!=scale))gOutputChanged.store(true);
+            sToken=token;sRect=window.frame;sNumber=window.windowNumber;
+            gScale.store(scale);
+        }
+        ++gWindowSamples;
+    });
+}
 std::atomic<uint64_t> gPresentedCount{0};
 std::atomic<uint64_t> gHwTimestampCount{0};
 std::atomic<uint64_t> gCallbackTimestampCount{0};
@@ -46,6 +80,7 @@ bool gHookInstalled = false;
     id<CAMetalDrawable> drawable = [self ot_trackedNextDrawable];
     if (drawable != nil && gCaptureActive.load(std::memory_order_acquire))
     {
+        ProbeWindow(self,epoch);
         const CGSize sz = self.drawableSize;
         if (sz.width > 0.0 && sz.height > 0.0)
         {
@@ -169,6 +204,7 @@ bool StartCapture()
     }
     gEpoch.fetch_add(1);
     gOutputChanged.store(false);
+    gWindowSamples.store(0);gHidden.store(0);gInactive.store(0);gScale.store(0);gAcquired.store(0);
     gPresentedCount.store(0, std::memory_order_relaxed);
     gHwTimestampCount.store(0, std::memory_order_relaxed);
     gCallbackTimestampCount.store(0, std::memory_order_relaxed);
@@ -207,6 +243,10 @@ std::vector<PresentSample> StopAndDrain(CaptureStats& OutStats)
     }
 
     OutStats.outputChanged=gOutputChanged.load();
+    OutStats.windowSamples=gWindowSamples.load();
+    OutStats.windowHidden=gHidden.load();
+    OutStats.appInactive=gInactive.load();
+    OutStats.backingScale100=gScale.load();
     OutStats.hwTimestampCount = gHwTimestampCount.load(std::memory_order_relaxed);
     OutStats.callbackTimestampCount = gCallbackTimestampCount.load(std::memory_order_relaxed);
     OutStats.unpresentedCount = gUnpresentedCount.load(std::memory_order_relaxed);

@@ -578,6 +578,9 @@ struct FOTDrive {
         } else {
             Stats.source = "not_armed";
         }
+        EventLogJson.Add(FString::Printf(
+            TEXT("{\"event\":\"window\",\"observations\":%u,\"hidden\":%u,\"inactive\":%u,\"backingScale100\":%u,\"changed\":%d}"),
+            Stats.windowSamples,Stats.windowHidden,Stats.appInactive,Stats.backingScale100,int(Stats.outputChanged)));
         const FPresentSummary Summary = WritePresentsCsv(TestOutDir, Presents);
         const double ElapsedWall = FPlatformTime::Seconds() - TestStartSec;
 

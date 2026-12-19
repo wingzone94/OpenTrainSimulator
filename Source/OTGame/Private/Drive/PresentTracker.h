@@ -24,6 +24,8 @@ struct CaptureStats {
     uint64_t droppedCount = 0; // Invalid or unordered observations
     uint64_t unpresentedCount = 0; // Metal acknowledged, presentedTime == 0
     bool outputChanged=false;
+    uint32_t windowSamples=0, windowHidden=0, appInactive=0;
+    uint32_t backingScale100=0;
     uint32_t lastDrawableWidth = 0;
     uint32_t lastDrawableHeight = 0;
 };
