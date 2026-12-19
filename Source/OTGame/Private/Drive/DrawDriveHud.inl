@@ -116,7 +116,7 @@
             const auto& Type=ot::traffic::Types[D.World.Traffic.Inspect];
             const bool Loaded=D.World.Nearby().family==D.World.Traffic.Inspect;
             Box(21,18,435,65,14,Pane);
-            Label(FString::Printf(TEXT("すれ違い車両    %02d / %d     %d両"),D.World.Traffic.Inspect+1,ot::traffic::Count,Type.count),40,26,Teal,1.1f);
+            Label(FString::Printf(TEXT("すれ違い車両    %02d / %d     %d両"),D.World.Seen.ordinal(D.World.Traffic.Inspect),D.World.Seen.total(),Type.count),40,26,Teal,1.1f);
             Label(Loaded?FString(UTF8_TO_TCHAR(Type.name)):FString(TEXT("読み込み中")),40,46,Paper,1.41f);
             Box(Width*.5f-297,Height-61,594,41,20,Pane);
             Center(TEXT("← →  系列     ドラッグ  回転     ホイール  拡縮     M  運転車両     G  戻る"),Width*.5f,Height-41,Paper,1.16f);
@@ -182,6 +182,10 @@
                 FitName(U(Point->name),HasMarker?153.f:117.f,130,1.40f,HasMarker?91.f:127.f);
                 Center(FString::Printf(TEXT("%.0f m"),Point->atM-S.displayPathM),288,130,Muted,1.14f);
             }
+        }
+        if (D.World.Platforms.Misaligned) {
+            Box(22,162,322,33,9,Pane);
+            Center(TEXT("停止位置ずれ　ホームドア閉鎖中"),183,178,Gold,1.18f);
         }
         if (Hud.showAtcBadge || Hud.showPreview) {
             Box(X+6,99,336,32,10,Pane);
@@ -283,7 +287,7 @@
                 const float Gap=HasId?51.f:17.f;
                 FitName(UTF8_TO_TCHAR(Link.name),LX+Gap,LY,1.19f,Cell-Gap-9.f);
             }
-        } else if (D.World.Nearby().family>=0 && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
+        } else if (D.World.Nearby().family>=0 && D.World.Seen.allow(D.World.Nearby().family) && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
             const auto& Other=ot::traffic::Types[D.World.Nearby().family];
             Box(Width-357,B,335,42,11,Pane);
             Center(FString::Printf(TEXT("%s    %d両"),UTF8_TO_TCHAR(Other.name),Other.count),Width-190,B+21,Muted,1.07f);

@@ -1,4 +1,5 @@
 #include "OTWorld.h"
+#include "PassingServices.h"
 #include "RiverSpan.h"
 #include "Sobu.h"
 #include "ConsistDatums.h"
@@ -244,6 +245,8 @@ void FOTWorld::Init(UWorld* World) {
     }
 
     Fleet.Init(Scene);
+    Platforms.Init(Scene,Landscape);
+    Fleet.Missing+=Platforms.Missing;
     Audio.Init(Scene);
     Traffic.Init(Scene); FastLine.Init(Scene);CityLine.Init(Scene);CrossLine.Init(Scene);
     RainBatch = MakeISM(MeshCube, MatWhiteBand);
@@ -267,6 +270,7 @@ void FOTWorld::Close() {
     River=nullptr;
     Landscape=nullptr;
     PermanentWay=nullptr;
+    Platforms.Close();
     Fleet.Close();
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].Channels.Empty();
@@ -513,7 +517,7 @@ void FOTWorld::AddInst(TArray<UInstancedStaticMeshComponent*>& Target, int32 Cha
 FString FOTWorld::ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle) const {
     if (!Bundle || Cell < 0) return TEXT("zone_approach_ext");
     const double SampleM = static_cast<double>(Cell) * 500.0 + 1.0;
-    const auto& RP = Sim.resolvedPath();
+    const auto& RP = Line.geography(Sim.resolvedPath());
     if (RP.cumulativeM.size() < 2) return TEXT("zone_generic");
 
     for (size_t e = 0; e < RP.edgeIds.size(); ++e) {
@@ -598,17 +602,17 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     AssetWaits=RegistrationCount=0;
     if (!Scene || !Camera) return;
     const auto& S = Sim.currentSnapshot();
-    const double HeadM = (Gallery < 0) ? S.pathM : 0.0;
-    const int32 Cell = static_cast<int32>(std::floor(HeadM / 500.0));
-    const double OriginM = static_cast<double>(Cell) * 500.0;
     const bool bGallery = (Gallery >= 0);
-
-    const int32 MinCell = bGallery ? -1 : (Cell - 1);
-    const int32 MaxCell = bGallery ? 1 : (Cell + FMath::Clamp(ActiveQuality.ViewDistanceTiles, 2, 4));
-
     const bool Changed=Session!=Generation || (PreviousGallery>=0)!=bGallery;
     if (Changed || CurrentCell==-999999)
         Line.reset(Sim.resolvedPath(),bGallery || Traffic.Inspect>=0);
+    const double JourneyM = bGallery?0.:S.pathM;
+    const double HeadM = Line.location(JourneyM);
+    const int32 Cell = static_cast<int32>(std::floor(HeadM / 500.0));
+    const double OriginM = static_cast<double>(Cell) * 500.0;
+    const int32 LookAhead=FMath::Clamp(ActiveQuality.ViewDistanceTiles,2,4);
+    const int32 MinCell=bGallery?-1:Cell-(Line.down?LookAhead:1);
+    const int32 MaxCell=bGallery?1:Cell+(Line.down?1:LookAhead);
     const auto Origin=Line.point(OriginM);
     auto Cm=[](ot::rail::XY p){return FVector(float(p.x*100.),float(p.y*100.),0);};
     if (Changed || Cell!=CurrentCell || LayoutDirty) {
@@ -632,8 +636,8 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     // Prepare one hidden tile halfway through the current 500 m cell.
     // Spread the HISM submissions over successive updates, never touching the
     // active ring. Generation, gallery and density changes invalidate staging.
-    if (!bGallery && HeadM-OriginM>=250.) {
-        const int32 Next=MaxCell+1;
+    if (!bGallery && (Line.down?HeadM-OriginM<=250.:HeadM-OriginM>=250.)) {
+        const int32 Next=Line.down?MinCell-1:MaxCell+1;
         auto& Slot=TilePool[(Next%kTilePoolSlots+kTilePoolSlots)%kTilePoolSlots];
         if (Slot.AssignedCell!=Next || Slot.AssignedSession!=Session || Slot.bGalleryMode) {
             Slot.Visible=false;
@@ -646,11 +650,11 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     PreviousGallery=Gallery;
     PreviousView=View;
     const auto& Consist=Sim.resolvedFormation().cars;
-    const auto CabPose=Line.cab(HeadM,Consist.empty()?20.:Consist[0].lengthM);
-    const FVector FrontCm=Cm(CabPose.p-Origin)+FVector(0,0,100.*Line.cabHeight(HeadM));
+    const auto CabPose=Line.cab(JourneyM,Consist.empty()?20.:Consist[0].lengthM);
+    const FVector FrontCm=Cm(CabPose.p-Origin)+FVector(0,0,100.*Line.cabHeight(JourneyM));
     const bool ShowOther=bGallery && Traffic.Inspect>=0;
     const auto& Metro=Line.Metro;
-    const bool Tunnel=Line.coastal(HeadM) || Metro.corridor(HeadM)?Line.enclosed(HeadM):
+    const bool Tunnel=Line.coastal(HeadM) || Metro.corridor(HeadM) || Line.Gates.airportBore(HeadM)?Line.enclosed(HeadM):
         (!bGallery && IsTileTube(CurrentTileAsset));
     IsTunnel=Tunnel;
     float Depth=Tunnel?1.f:0.f;
@@ -660,18 +664,21 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
             Depth=FMath::Clamp(float(std::min(M-T->a,T->b-M)/14.),0.f,1.f);
     }
     if(Metro.corridor(HeadM))Depth=float(Metro.darkness(HeadM));
-    const float Station=float(Metro.light(HeadM));
+    if(Line.Gates.airportBore(HeadM))
+        Depth=float(ot::rail::Metropolitan::smooth((HeadM-Line.Gates.airport.mark+2000.)/75.));
+    const float Station=float(FMath::Max(Metro.light(HeadM),Line.Gates.light(HeadM)));
     SetTunnelLight(Depth,Station);
     Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
+    Platforms.Update(Sim,Line,Generation,HeadM,Cell,Origin,Fleet.DoorOpen);
     Fleet.SetEnvironment(FMath::Lerp(ProbeLight,FLinearColor(.83f,.89f,.955f),Station),
         ActiveWeather==EOTWeather::Rain?.85f*(1.f-Depth):0.f,Depth*(1.f-.65f*Station));
-    auto Meet=bGallery?ot::traffic::Encounter{}:ot::traffic::at(Sim.resolvedPath(),HeadM,S.tick);
+    const auto& GeoPath=Line.geography(Sim.resolvedPath());
+    const ot::traffic::PassingPlan Plan(GeoPath,Sim.service().id,Line.down);
+    auto Meet=bGallery?ot::traffic::Encounter{}:Plan.oncoming(GeoPath,HeadM,S.tick);
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
-    const ot::traffic::City CityPlan(Sim.resolvedPath());
-    if (!bGallery && Traffic.Inspect<0 && CityPlan.active() && HeadM>=CityPlan.yokohama+2450. &&
-        HeadM<CityPlan.kosugi+2050.)Meet={};
+    const auto& CityPlan=Plan.city;
     Traffic.Update(Meet,Line,Origin,HeadM,Tunnel);
-    const auto CityTrains=bGallery || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
+    const auto CityTrains=bGallery || Line.down || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
         ot::traffic::cityTraffic(CityPlan,HeadM);
     FastLine.Update(CityTrains.fast,Line,Origin,HeadM,Tunnel);
     CityLine.Update(CityTrains.local,Line,Origin,HeadM,Tunnel);
@@ -759,6 +766,15 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
             Eye=FVector(X,345.f,Rz+308.f);Aim=FVector(X,142.f,Rz+312.f);Fov=36.f;
         }
     }
+    if (!bGallery && GateCamera>=0) {
+        // Non-scoring inspection cameras, positioned on the active platform.
+        Eye=FVector(354.f,443.f,301.f);Aim=FVector(-629.f,137.f,224.f);Fov=61.f;
+        if(GateCamera==1) {
+            Eye=FVector(-2436.f,738.f,316.f);Aim=FVector(-3014.f,151.f,228.f);Fov=83.f;
+        } else if(GateCamera==2) {
+            Eye=FVector(-690.f,477.f,286.f);Aim=FVector(-1110.f,154.f,222.f);Fov=65.f;
+        }
+    }
     if (!bGallery && PlantCamera>=0) {
         struct FPlantView {FVector Eye,Aim;float Fov;};
         static const FPlantView Views[]={
@@ -794,12 +810,12 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     Lens->SetFieldOfView(Fov);
     // Interior sight lines stay rigidly attached to the occupied car.
     auto ViewPose=CabPose;
-    double ViewZ=Line.cabHeight(HeadM),ViewPitch=Line.carPitch(HeadM-10.);
+    double ViewZ=Line.cabHeight(JourneyM),ViewPitch=Line.carPitch(JourneyM-10.);
     if (!bGallery && View>=2) {
         const double Centre=View>=3 && Fleet.HasUpper()?Fleet.Green4M:-10.;
-        ViewPose=Line.car(HeadM+Centre);
-        ViewZ=Line.carHeight(HeadM+Centre);
-        ViewPitch=Line.carPitch(HeadM+Centre);
+        ViewPose=Line.car(JourneyM+Centre);
+        ViewZ=Line.carHeight(JourneyM+Centre);
+        ViewPitch=Line.carPitch(JourneyM+Centre);
         Eye.X-=float(Centre*100.);
     }
     const FRotator Bearing(float(ViewPitch),float(ViewPose.axis.degrees()),0);

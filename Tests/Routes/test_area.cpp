@@ -1,5 +1,5 @@
 #include "AreaDiagram.h"
-#include "ChibaService.h"
+#include "DownService.h"
 #include "Data/OTDataValidator.h"
 #include <fstream>
 #include <iostream>
@@ -25,7 +25,7 @@ int main(int argc,char** argv){
         std::vector<ot::data::Diagnostic> diagnostics;
         require(ot::data::loadScenarioBundleFromJson(json.str(),pack,diagnostics),file);
         if(file=="Routes/yokosuka_local")
-            require(ot::game::appendTokyo(pack) && ot::game::appendChiba(pack),"service extensions");
+            require(ot::game::appendTokyo(pack) && ot::game::appendChiba(pack) && ot::game::appendDown(pack),"service extensions");
         require(ot::data::validateScenarioBundle(pack).ok,file);
         for(const auto& service:pack.services){
             const auto& id=service.id;
@@ -86,10 +86,11 @@ int main(int argc,char** argv){
             require(calls.size()==service.calls.size() && lines>activeLines && activeLines>0,id+" lost stops");
             require(network.call(area::local[9])<0 && network.call(area::abiko[5])<0,"reference selectable");
             if(service.id=="svc_chiba_e235")require(network.jo(28)==27 && network.jo(29)==-1,"Chiba terminus");
+            if(service.id.substr(0,9)=="svc_down_")require(network.jo(1)==27 && network.jo(28)==0 && network.jo(29)==-1,"reverse service");
             targets+=int(calls.size());++services;
             std::cout<<"PASS "<<id<<" targets="<<calls.size()<<" inactive="<<named.size()-calls.size()<<" labels="<<named.size()<<"\n";
         }
     }
-    require(services==20 && targets==319,"service coverage");
+    require(services==23 && targets==403,"service coverage");
     std::cout<<"PASS all "<<services<<" services and "<<targets<<" permitted destinations, single sheet\n";
 }

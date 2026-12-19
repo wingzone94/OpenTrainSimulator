@@ -1,0 +1,482 @@
+{
+  "113": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2900,
+    "height": null,
+    "ref": "https://mawasya-tetudo.main.jp/keishiki-ec1-n-111-113kei.html",
+    "note": "系列の最大値。1000番台の非冷房・改造車及びサロの図面を個別に要照合。",
+    "collectors": {
+      "3": "D",
+      "6": "D",
+      "10": "D"
+    },
+    "collectors_note": "モハ112の位置から復元。付属4両の編成は未同定。",
+    "collectors_sources": [
+      "https://coedowalk.hatenablog.com/entry/railway459",
+      "https://www.ktm-models.com/SHOP/1-113-30.html"
+    ]
+  },
+  "115": {
+    "head": 20000,
+    "mid": 20000,
+    "width": null,
+    "height": null,
+    "ref": "https://www.shinanorailway.co.jp/corporate/docs/company2025.pdf#page=18",
+    "note": "同系列の別編成で幅2950と2900の表記があり基準が不揃い。M40原図入手まで幅を保留。",
+    "width_ref": "https://train.mi-ktt.ne.jp/jrw/115/",
+    "collectors": {
+      "2": "S",
+      "5": "Sd"
+    },
+    "collectors_note": "大宮方から2両目は354、5両目が374。374は集電用シングルと霜取り用菱形。予備の型式番号は二次資料間で差。",
+    "collectors_sources": [
+      "https://itreni.net/jnrkeishikipage/ec/ec115/jnrec115_300.html",
+      "https://mitsuka115jnr.blog119.fc2.com/blog-entry-215.html",
+      "https://minkara.carview.co.jp/userid/649690/blog/c590674/",
+      "https://rail.hobidas.com/news/202400/"
+    ]
+  },
+  "215": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2900,
+    "height": null,
+    "ref": "https://kumoyuni45.net/archives/3053",
+    "note": "設計資料を紹介した二次情報。未製造のクハは含めず量産車図面を要照合。",
+    "collectors": {
+      "1": "D",
+      "10": "D"
+    },
+    "collectors_note": "集電車は両端のクモハ215。モハ214には搭載しない。",
+    "collectors_sources": [
+      "https://ameblo.jp/kenichi-0801/entry-12457855360.html",
+      "https://g-gauge.world.coocan.jp/PROTOTYPE/JRE/JRE-215.html"
+    ]
+  },
+  "285": {
+    "head": 21670,
+    "mid": 21300,
+    "width": 2935,
+    "height": 4090,
+    "ref": "https://ss1.xrea.com/iamreck.g2.xrea.com/ec285/shogen.html",
+    "note": "連結面間と屋根高。両ユニット内の制御車に先頭車寸法。3・10号車はソロ、5・12号車はノビノビ座席。",
+    "collectors": {
+      "3": "Ss",
+      "5": "Ss",
+      "10": "Ss",
+      "12": "Ss"
+    },
+    "collectors_note": "2014〜16年の機器増設後。モハネ285に各2基。営業時の上昇側と併結向きは再確認を要する。",
+    "collectors_sources": [
+      "https://www.tomytec.co.jp/tomix/report/ho/285/285_06.html",
+      "https://www.shikoku.org.uk/JR/CAR/EC285TYPE.htm"
+    ]
+  },
+  "373": {
+    "head": 21300,
+    "mid": 21300,
+    "width": 2947,
+    "height": null,
+    "ref": "https://en.wikipedia.org/wiki/373_series",
+    "note": "21.3 mは暫定。長さ20.8 m表記と車体・連結面間の区別、屋根高を要照合。",
+    "body_ref": "https://www.agui.net/tasya/jrc/jrc373.html",
+    "width_ref": "https://jrrollingstock.travel.coocan.jp/intercity/373~jp.html",
+    "collectors": {
+      "3": "S",
+      "6": "S"
+    },
+    "collectors_note": "クモハ373の後部に1基。静岡方ユニットの個体は未特定。",
+    "collectors_sources": [
+      "https://g-gauge.world.coocan.jp/PROTOTYPE/JRC/373.html",
+      "https://itreni.net/jnrkeishikipage/ec/jrec373.html"
+    ]
+  },
+  "209500": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://itreni.net/jnrkeishikipage/ec/ec209/jrec209_500.html",
+    "note": "車体長19500、全長20000、台車中心間距離13800。初期車の屋根を区別。",
+    "collectors": {
+      "3": "D",
+      "8": "D"
+    },
+    "collectors_note": "初期の501～509は菱形。後期グループと分ける。",
+    "collectors_sources": [
+      "https://j-tetsu.online/2024/05/post-10664/",
+      "https://itreni.net/jnrkeishikipage/ec/ec209/jrec209_500.html"
+    ]
+  },
+  "209900": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2800,
+    "height": null,
+    "ref": "https://mawasya-tetudo.main.jp/keishiki-ec1-n-e209kei.html",
+    "note": "901系A編成の改造後。標準断面の系列値。C編成の仕様と混ぜない。",
+    "collectors": {
+      "3": "D",
+      "8": "D"
+    },
+    "collectors_note": "モハ209-901・902。写真での搭載方向・改造時期の照合は残る。",
+    "collectors_sources": [
+      "https://naview.nce.buttobi.net/naview/JR/East/cars/901.htm",
+      "https://mawasya-tetudo.main.jp/keishiki-ec1-n-e209kei.html"
+    ]
+  },
+  "2092000": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2800,
+    "height": null,
+    "ref": "https://www.jreast.co.jp/press/2020/20200512_ho01.pdf#page=4",
+    "note": "JR東日本の209系比較欄。中間2100番台の車体長と連結面間を区別。",
+    "length_ref": "https://mawasya-tetudo.main.jp/keishiki-ec1-n-e209kei.html",
+    "body_ref": "https://jrrollingstock.travel.coocan.jp/Urban/209-2000~jp.html",
+    "collectors": {
+      "2": "D"
+    },
+    "collectors_note": "モハ209-2185千葉側。実車写真参照。",
+    "collectors_sources": [
+      "https://railfile.jp/east/car/2020/06/m209-2185.html",
+      "https://jrrollingstock.travel.coocan.jp/Urban/209-2000~jp.html"
+    ]
+  },
+  "E217": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://train.mi-ktt.ne.jp/jre/e217/",
+    "note": "全長は普通車の連結面間。拡幅普通車と2階建車で幅員を区別。外突起を除く。",
+    "green": 20500,
+    "gwidth": 2900,
+    "green_reference": "https://www.agui.net/tasya/jre/jree217.html",
+    "width_ref": "https://www.tetsudo.com/column/1645/",
+    "collectors": {
+      "3": "D",
+      "9": "D",
+      "13": "D"
+    },
+    "collectors_note": "モハE217はユニット中間寄り。形態は菱形を仮置き。",
+    "collectors_sources": [
+      "https://g-gauge.world.coocan.jp/PROTOTYPE/JRE/JRE-E217.html",
+      "https://www.itreni.net/jnrkeishikipage/ec/ece217/jrece217prototype.html",
+      "https://www.e-katomodels2.com/download/%28N%29E217%E7%B3%BB%E6%A8%AA%E9%A0%88%E8%B3%80%E7%B7%9A%E7%B7%8F%E6%AD%A6%E7%B7%9A%28%E6%96%B0%E8%89%B2%29_Assy.pdf#page=1"
+    ]
+  },
+  "E235": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://train.mi-ktt.ne.jp/jre/e235/",
+    "note": "先頭普通車体長19570、中間19500、グリーン車体長20000。営業編成の外装改修差を要確認。",
+    "green": 20500,
+    "gwidth": 2900,
+    "green_reference": "https://train.mi-ktt.ne.jp/jre/e235/",
+    "width_ref": "https://jrrollingstock.travel.coocan.jp/Urban/235-1000~jp.html",
+    "collectors": {
+      "2": "S",
+      "5": "S",
+      "9": "Ss",
+      "13": "Ss"
+    },
+    "collectors_note": "3号車と増3号車に予備。予備は折畳姿勢とする。",
+    "collectors_sources": [
+      "https://railfile.jp/east/car/2020/06/m_e235-1001.html",
+      "https://railfile.jp/east/car/2020/06/m_e235-1201.html",
+      "https://railfile.jp/east/car/2020/06/m_e235-1301.html",
+      "https://railfile.jp/east/car/2022/06/m_e235-1115.html",
+      "https://www.itreni.net/jnrkeishikipage/ec/ece235/jrece235_1000.html"
+    ]
+  },
+  "E231s": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://openjicareport.jica.go.jp/pdf/12305538_02.pdf#page=16",
+    "note": "普通車の系列代表値。基本・付属間の連結面及びグリーン車の長さは別途採寸。",
+    "green": null,
+    "gwidth": 2900,
+    "width_ref": "https://www.tetsudo.com/column/1645/",
+    "collectors": {
+      "3": "S",
+      "9": "S",
+      "13": "S"
+    },
+    "collectors_note": "モハE231にシングルアーム。側面写真は海側。",
+    "collectors_sources": [
+      "https://itreni.net/jnrkeishikipage/ec/ece231/jrece231_1000.html",
+      "https://mawasya-tetudo.main.jp/keishiki-ec1-n-e231kei.html"
+    ]
+  },
+  "E2310": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://itreni.net/jnrkeishikipage/ec/ece231/jrece231_0.html",
+    "note": "6扉車は独立。長さは系列の代表値。",
+    "length_ref": "https://openjicareport.jica.go.jp/pdf/12305538_02.pdf#page=16",
+    "collectors": {
+      "3": "S",
+      "8": "S"
+    },
+    "collectors_note": "モハE231の両車を対象。サハE230は6扉。",
+    "collectors_sources": [
+      "https://itreni.net/jnrkeishikipage/ec/ece231/jrece231_0.html"
+    ]
+  },
+  "E231900": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://jrrollingstock.travel.coocan.jp/Urban/231-900~jp.html",
+    "note": "旧209系950番台。転用前10両。全長はE231系の代表値。",
+    "length_ref": "https://openjicareport.jica.go.jp/pdf/12305538_02.pdf#page=16",
+    "collectors": {
+      "3": "S",
+      "8": "S"
+    },
+    "collectors_note": "モハE231-901・902。209系950番台からの改番後。",
+    "collectors_sources": [
+      "https://jrrollingstock.travel.coocan.jp/Urban/231-900~jp.html"
+    ]
+  },
+  "Metro05": {
+    "head": 20270,
+    "mid": 20000,
+    "width": 2850,
+    "height": 4022,
+    "ref": "https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_05/pdf/specifications.pdf#page=1",
+    "note": "車両最大寸法。高さはパンタグラフ折畳み時。外形幅と腰板の幅は別途照合。",
+    "collectors": {
+      "2": "S",
+      "5": "S",
+      "8": "S"
+    },
+    "collectors_note": "13次車の機器配置図。後期車の仕様に限る。",
+    "collectors_sources": [
+      "https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_05/pdf/specifications.pdf#page=1"
+    ]
+  },
+  "Metro07": {
+    "head": 20070,
+    "mid": 20000,
+    "width": 2850,
+    "height": 4092,
+    "ref": "https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_07/pdf/specifications.pdf#page=1",
+    "note": "車両最大寸法。高さはパンタグラフ折畳み時。外形幅と腰板の幅は別途照合。",
+    "collectors": {
+      "2": "D",
+      "4": "D",
+      "7": "D",
+      "9": "D"
+    },
+    "collectors_note": "B修車図の菱形4基。選定編成の個別施工歴は未照合。",
+    "collectors_sources": [
+      "https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_07/pdf/specifications.pdf#page=1"
+    ]
+  },
+  "Metro15000": {
+    "head": 20520,
+    "mid": 20000,
+    "width": 2850,
+    "height": 4022,
+    "ref": "https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_15000/pdf/specifications.pdf#page=1",
+    "note": "車両最大寸法。高さはパンタグラフ折畳み時。外形幅と腰板の幅は別途照合。",
+    "collectors": {
+      "2": "SS",
+      "5": "S",
+      "8": "SS"
+    },
+    "collectors_note": "主要諸元表の5基。2・8両目は各両端に搭載。",
+    "collectors_sources": [
+      "https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_15000/pdf/specifications.pdf#page=1"
+    ]
+  },
+  "Metro5000": {
+    "head": null,
+    "mid": null,
+    "width": null,
+    "height": null,
+    "ref": "https://2427junction.com/idnjabotabekcar5000.html",
+    "note": "第59編成はセミステンレス製。東西線時代の編成別寸法、パンタグラフ撤去後の配置を保留。",
+    "collectors": {
+      "2": "D",
+      "4": "D",
+      "6": "D",
+      "7": "D",
+      "9": "D"
+    },
+    "collectors_note": "5200・5300形の電動車割当てからの推定。第59編成における撤去後の形態と基数は未確認。",
+    "collectors_sources": [
+      "https://www.ne.jp/asahi/users2/hipon/trta05/trta-5000/cars/index.html",
+      "https://ascabe.bakufu.org/tokyo_metro.html",
+      "https://2427junction.com/idnjabotabekcar5000.html"
+    ]
+  },
+  "E257500": {
+    "head": null,
+    "mid": 20000,
+    "width": 2946,
+    "height": null,
+    "ref": "https://jrrollingstock.travel.coocan.jp/intercity/257-500~jp.html",
+    "note": "資料の全長表記と連結面間の基準が異なる可能性。先頭・中間区別を保留。",
+    "collectors": {
+      "2": "S",
+      "4": "S"
+    },
+    "collectors_note": "モハE257の2車。モハE256には集電装置なし。",
+    "collectors_sources": [
+      "https://g-gauge.world.coocan.jp/PROTOTYPE/JRE/JRE-E257.html",
+      "https://j-tetsu.online/2023/08/post-7753/",
+      "https://jrrollingstock.travel.coocan.jp/intercity/257-500~jp.html"
+    ]
+  },
+  "E1310": {
+    "head": null,
+    "mid": null,
+    "width": 2950,
+    "height": null,
+    "ref": "https://www.jreast.co.jp/press/2020/20200512_ho01.pdf#page=4",
+    "note": "拡幅車体。運転士用カメラとホーム検知機器の外突起を別に扱う。",
+    "collectors": {
+      "1": "S"
+    },
+    "collectors_note": "クモハE131の後位。",
+    "collectors_sources": [
+      "https://itreni.net/jnrkeishikipage/ec/ece131/jrece131_0.html"
+    ]
+  },
+  "N700S": {
+    "head": 27350,
+    "mid": 25000,
+    "width": 3360,
+    "height": 3600,
+    "ref": "https://www.n-sharyo.co.jp/business/tetsudo/pages/jrcn700s.htm",
+    "note": "日本車輌の車体諸元。最大高、パンタグラフ作動高とは区別する。",
+    "collectors": {
+      "5": "H",
+      "12": "H"
+    },
+    "collectors_note": "5号車は東京寄り、12号車は博多寄り。台座・遮音板形状は量産車図面待ち。",
+    "collectors_sources": [
+      "https://chrjapanrailwayinfomation.blog.jp/archives/28299590.html",
+      "https://ameblo.jp/masa-8008/entry-12485986064.html",
+      "https://www.n-sharyo.co.jp/business/tetsudo/pages/jrcn700s.htm"
+    ]
+  },
+  "N700A": {
+    "head": 27350,
+    "mid": 25000,
+    "width": 3360,
+    "height": 3600,
+    "ref": "https://www.n-sharyo.co.jp/business/tetsudo/pages/jrcn700a.htm",
+    "note": "日本車輌の車体諸元。最大高、パンタグラフ作動高とは区別する。",
+    "collectors": {
+      "5": "H",
+      "12": "H"
+    },
+    "collectors_note": "5号車と12号車。N700Sとの形状差は要照合。",
+    "collectors_sources": [
+      "https://tenbou.nies.go.jp/science/institute/region/journal/01JELA_4704000_2022.pdf#page=20",
+      "https://www.n-sharyo.co.jp/business/tetsudo/pages/jrcn700a.htm"
+    ]
+  },
+  "E2337000": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://www.j-trec.co.jp/company/070/02/jtr02_98-103.pdf#page=2",
+    "note": "総合車両製作所の7000代断面。連結面間はE233系の代表値。",
+    "length_ref": "https://openjicareport.jica.go.jp/pdf/12305538_02.pdf#page=16",
+    "collectors": {
+      "3": "S",
+      "5": "Ss",
+      "9": "S"
+    },
+    "collectors_note": "川越方から5両目に予備。",
+    "collectors_sources": [
+      "https://railfile.jp/east/car/2013/07/m_e233-7210.html",
+      "https://railfile.jp/east/car/2013/07/m_e233-7010.html",
+      "https://railfile.jp/east/car/2013/07/m_e233-7410.html"
+    ]
+  },
+  "E1311000": {
+    "head": null,
+    "mid": null,
+    "width": 2778,
+    "height": null,
+    "ref": "https://www.jreast.co.jp/press/2023/yokohama/20230724_y2.pdf#page=4",
+    "note": "鶴見線のストレート車体。0番台と共用しない。",
+    "collectors": {
+      "1": "S",
+      "2": "S"
+    },
+    "collectors_note": "クモハ・モハに各1基。どちらも鶴見側。",
+    "collectors_sources": [
+      "https://g-gauge.world.coocan.jp/PROTOTYPE/JRE/JRE-E131.html",
+      "https://rail.hobidas.com/feature/490111/"
+    ]
+  },
+  "Keikyu1000": {
+    "head": 18000,
+    "mid": 18000,
+    "width": 2830,
+    "height": 3645,
+    "ref": "https://www.keikyu.co.jp/ride/train/",
+    "note": "アルミ車の最大寸法。高さは屋根高さ。中間車と先頭車18m仕様。",
+    "collectors": {
+      "2": "SS",
+      "7": "SS"
+    },
+    "collectors_note": "1065編成のサハ1066・1071に各2基。",
+    "collectors_sources": [
+      "https://railfile.jp/keikyu/car/2006/10/1066.html",
+      "https://railfile.jp/keikyu/car/2006/10/1071.html"
+    ]
+  },
+  "E233Boso": {
+    "head": 20000,
+    "mid": 20000,
+    "width": 2950,
+    "height": null,
+    "ref": "https://www.jreast.co.jp/train/local/e233.html",
+    "length_ref": "https://openjicareport.jica.go.jp/pdf/12305538_02.pdf#page=16",
+    "note": "E233系の代表寸法。改造後の安全確認カメラの突起は別。",
+    "collectors": {
+      "2": "Ss",
+      "4": "S"
+    },
+    "collectors_note": "モハE233-49に2基、モハE233-249に1基を仮置き。",
+    "collectors_sources": [
+      "https://railfile.jp/east/car/2026/01/m_e233-49.html",
+      "https://railfile.jp/east/formation/2026/04/e233c03a.html"
+    ]
+  },
+  "E259": {
+    "head": 21430,
+    "mid": 20500,
+    "width": 2946,
+    "height": 4052.5,
+    "midHeight": 3655,
+    "ref": "https://www.paperzz.com/doc/5647229/%E6%9D%B1%E6%97%A5%E6%9C%AC%E6%97%85%E5%AE%A2%E9%89%84%E9%81%93%EF%BC%88%E6%A0%AA%EF%BC%89%E6%AE%BF-e259%E7%B3%BB%E7%89%B9%E6%80%A5%E5%BD%A2%E9%9B%BB%E8%BB%8A--pdf",
+    "note": "メーカー資料の転載と車両資料を参照。連結面間を車体長と区別し、先頭・中間で屋根高を変える。",
+    "body_ref": "https://bosoview.sakura.ne.jp/jr/soubur/e259/e259.html",
+    "collectors": {
+      "2": "S",
+      "4": "S"
+    },
+    "collectors_note": "モハE259の0・500番台。外観は更新後。",
+    "collectors_sources": [
+      "https://itreni.net/jnrkeishikipage/ec/jrece259.html"
+    ]
+  }
+}

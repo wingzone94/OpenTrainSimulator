@@ -76,10 +76,10 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
             Crop->OutputType=CMOT_Float2;
             // The opposite face uses the second set of destination arrows.
             // Its authored U range is [2,3]. Neither face mirrors lettering.
-            Crop->Code=TEXT("float reverse=step(1.5,LocalUV.x);")
-                TEXT("float slot=Station+28.0*reverse;")
+            Crop->Code=TEXT("float backFaceIndex=step(1.5,LocalUV.x);")
+                TEXT("float slot=Station+32.0*backFaceIndex;")
                 TEXT("float2 i=float2(fmod(slot,4.0),floor(slot*0.25));")
-                TEXT("float2 face=saturate(LocalUV-float2(2.0*reverse,0.0));")
+                TEXT("float2 face=saturate(LocalUV-float2(2.0*backFaceIndex,0.0));")
                 TEXT("return (float2(16.,8.)+float2(1024.,256.)*i+face*float2(992.,240.))/4096.;");
             Mat->Expressions.Add(UV); Mat->Expressions.Add(Index); Mat->Expressions.Add(Crop);
             Sky->Coordinates.Expression=Crop;
@@ -363,6 +363,11 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
         Field.Input.Connect(0,Expr);
         Node->Inputs.Add(Field);
     };
+    auto* ExtraUnit=NewObject<UMaterialExpressionScalarParameter>(Mat);
+    ExtraUnit->ParameterName=TEXT("UseAuxiliaryId");
+    ExtraUnit->DefaultValue=0.f;
+    Mat->Expressions.Add(ExtraUnit);
+    Input(Lookup,TEXT("ExtraPlate"),ExtraUnit);
     Input(Lookup,TEXT("BoardUV"),Coords);
     Input(Lookup,TEXT("SheetRow"),Page);
     Lookup->OutputType=CMOT_Float2;
@@ -370,8 +375,12 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
     // select the current destination or the Zushi exhibit / local.
     Lookup->Code=TEXT("float2 q=BoardUV; float row=floor(SheetRow+0.5);")
         TEXT("bool side=q.x>0.75 && q.y>0.50 && q.y<0.625;")
+        TEXT("if(ExtraPlate>0.5 && q.x>0.75 && q.y>0.125 && q.y<0.234){float2 v=q*float2(4096.0,2048.0);")
+        TEXT("float2 dst=v.x<3488.0 ? float2(3590.0,503.0)+(v-float2(3100.0,274.0))*float2(434.0/372.0,98.0/184.0) : ")
+        TEXT("float2(3590.0,616.0)+(v-float2(3504.0,272.0))*float2(434.0/560.0,142.0/200.0);")
+        TEXT("return dst/float2(4096.0,2048.0);}")
         TEXT("if(q.x>0.75 && !side) return q;")
-        TEXT("if(row==11.0)return q;")
+        TEXT("if(row==11.0 || row==12.0)return q+float2(0.0,(row-11.0)*0.125);")
         TEXT("if(row==9.0 || row==10.0){float2 pix=q*float2(4096.0,2048.0);")
         TEXT("if(q.x<0.313)return (float2(3084.0,row==10.0?1810.0:1548.0)+(pix-float2(12.0,20.0))*(2.0/3.0))/float2(4096.0,2048.0);")
         TEXT("if(pix.x>=2760.0)return (float2(row==10.0?3450.0:3084.0,1712.0)+pix-float2(2768.0,164.0))/float2(4096.0,2048.0);return q;}")
@@ -405,13 +414,13 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
     Light->OutputType=CMOT_Float3;
     // The printed blinds and fixed ID plates should stay visible with the
     // vehicle lights on, while the two LED groups have a brighter diode core.
-    // E235 badge windows for JO06, JO09, JO19, JO28 and JO37.
+    // E235 badge windows for JO01, JO06, JO09, JO19, JO28 and JO37.
     // Preserve its blue border, shape and exact numeral glyphs. The derivative
     // aware sample is outside the varying branch, also on Mac Metal.
     Light->Code=TEXT("float u=BoardUV.x;float3 base=SourceRGB*((u<0.313 || (u>0.516 && u<0.75)) ? 1.49 : 0.97);")
-        TEXT("if(IconEnabled<0.5 || SheetRow<0.0 || (SheetRow>1.0 && SheetRow!=8.0 && SheetRow!=9.0 && SheetRow!=10.0 && SheetRow!=11.0))return base;")
+        TEXT("if(IconEnabled<0.5 || SheetRow<0.0 || (SheetRow>1.0 && SheetRow!=8.0 && SheetRow!=9.0 && SheetRow!=10.0 && SheetRow!=11.0 && SheetRow!=12.0))return base;")
         TEXT("float2 p=(BoardUV*float2(4096.0,2048.0)-float2(318.0,32.0))/float2(180.0,186.0);")
-        TEXT("float2 origin=SheetRow==11.0 ? float2(404.0,470.0) : SheetRow==10.0 ? float2(276.0,326.0) : SheetRow==9.0 ? float2(20.0,182.0) : SheetRow==1.0 ? float2(532.0,614.0) : float2(660.0,38.0);")
+        TEXT("float2 origin=SheetRow==12.0 ? float2(20.0,38.0) : SheetRow==11.0 ? float2(404.0,470.0) : SheetRow==10.0 ? float2(276.0,326.0) : SheetRow==9.0 ? float2(20.0,182.0) : SheetRow==1.0 ? float2(532.0,614.0) : float2(660.0,38.0);")
         TEXT("float2 slotUV=p; bool hub=SheetRow==9.0 || SheetRow==10.0;")
         TEXT("if(hub){origin-=float2(8.0,28.0);p.x=(p.x-0.5)*1.165+0.5;}")
         TEXT("float2 uv=(origin+p*(hub?float2(103.0,124.0):float2(87.0,87.0)))/1024.0;")

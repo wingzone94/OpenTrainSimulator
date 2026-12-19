@@ -2,6 +2,7 @@
 #include "Data/OTDataTypes.h"
 #include "Sim/OfunaProfile.h"
 #include "Metropolitan.h"
+#include "PlatformSites.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -174,12 +175,41 @@ class Alignment {
     static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
 public:
     Metropolitan Metro;
+    PlatformSites Gates;
+    // Cell and structure ownership is in the original increasing JO axis.
+    // Only the driver's frame and longitudinal car positions run in reverse.
+    bool down=false;
+    data::ResolvedPath scenery;
+    const data::ResolvedPath& geography(const data::ResolvedPath& p)const {
+        return down?scenery:p;
+    }
+    double location(double m)const {return down?sim::ofuna::DownOrigin-m:m;}
+    double opposite(double m)const {return Metro.opposite(m)+Gates.widening(m);}
+    double southTrack(double m)const {
+        if(m>=20000.)return opposite(m);
+        // At Yokosuka the second road ends at a buffer. Cross to the through
+        // road on the north throat; do not drive through the buffer stop.
+        if(m>=YokosukaBuffer && m<5675.)return road2(m)*ramp((m-5525.)/150.);
+        return road2(m);
+    }
+    bool rightAtStop(double m)const {
+        const double x=location(m);
+        if(Gates.here(x).jo)return true;
+        const auto* h=Metro.hall(x);
+        if(h && h->platform(x-Metro.tokyo))return true;
+        if(!active())return false;
+        if(!down)return rightPlatform(chainage(x));
+        // The three islands below have their platform on the driver's
+        // right. Yokosuka is on the common road, Ofuna on the outer island.
+        return (x>=2640. && x<3010.) || (x>=6700. && x<7040.) ||
+            (x>=15190. && x<15570.);
+    }
     double chainage(double m) const {return m+offset;}
     double height(double m) const {return (north?sim::ofuna::height(chainage(m)):0.)+Metro.height(m);}
     double pitch(double m) const {return Metro.cut(m)?std::atan(Metro.height(m+.5)-Metro.height(m-.5))/Rad:
         north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
-    double carHeight(double m,double halfBase=6.9) const {return .5*(height(m-halfBase)+height(m+halfBase));}
-    double carPitch(double m,double halfBase=6.9) const {return std::atan2(height(m+halfBase)-height(m-halfBase),2*halfBase)/Rad;}
+    double carHeight(double m,double halfBase=6.9) const {return .5*(height(location(m-halfBase))+height(location(m+halfBase)));}
+    double carPitch(double m,double halfBase=6.9) const {return std::atan2(height(location(m+halfBase))-height(location(m-halfBase)),2*halfBase)/Rad;}
     double cabHeight(double m) const {
         return carHeight(m-10.)+10.*std::sin(carPitch(m-10.)*Rad);
     }
@@ -192,9 +222,22 @@ public:
         const int i=std::min(479,int(sample)),side=lateral<0.?0:1;
         return Relief[i][side]+(sample-i)*(Relief[i+1][side]-Relief[i][side]);
     }
-    bool enclosed(double m) const {return (coastal(m) && bore(chainage(m))) || Metro.below(m);}
-    void reset(const data::ResolvedPath& path,bool gallery=false) {
-        table.clear();north=false;offset=0.;Metro={};
+    bool enclosed(double m) const {return (coastal(m) && bore(chainage(m))) || Metro.below(m) || Gates.airportBore(m);}
+    void reset(const data::ResolvedPath& servicePath,bool gallery=false) {
+        table.clear();north=false;offset=0.;Metro={};Gates={};scenery={};
+        down=!gallery && sim::ofuna::towardKurihama(servicePath);
+        if(down) {
+            scenery.id="p_kurihama_chiba";
+            for(auto e=servicePath.edgeIds.rbegin();e!=servicePath.edgeIds.rend();++e) {
+                if(e->compare(0,5,"down_")!=0){down=false;scenery={};return;}
+                scenery.edgeIds.push_back(e->substr(5));
+            }
+            scenery.vertexNodeIds.assign(servicePath.vertexNodeIds.rbegin(),servicePath.vertexNodeIds.rend());
+            scenery.totalLengthM=servicePath.totalLengthM;
+            for(auto p=servicePath.cumulativeM.rbegin();p!=servicePath.cumulativeM.rend();++p)
+                scenery.cumulativeM.push_back(servicePath.totalLengthM-*p);
+        }
+        const auto& path=geography(servicePath);
         if (gallery || path.edgeIds.size()<5 || path.cumulativeM.size()<6 ||
             path.vertexNodeIds.size()<6)return;
         const char* nodes[]={"kurihama","kinugasa","yokosuka","taura","higashi_zushi","zushi"};
@@ -203,6 +246,7 @@ public:
         else for (int i=0;i<6;++i)
             if(path.vertexNodeIds[i]!=nodes[i] || std::abs(path.cumulativeM[i]-marks[i])>.01)return;
         Metro.reset(path);
+        Gates.reset(path);
         XY p{};
         double previous=0;
         north=offset>0. || (sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&
@@ -253,6 +297,11 @@ public:
     // The two truck centres follow the rails, even on a transition curve.
     // The rigid driver's station shares this frame with its instruments.
     Pose car(double m,double y=0,double halfBase=6.9) const {
+        if(down) {
+            const double r=location(m-halfBase),f=location(m+halfBase);
+            const XY a=point(r,southTrack(r)-y),b=point(f,southTrack(f)-y);
+            return {(a+b)*.5,(b-a).unit()};
+        }
         const XY a=point(m-halfBase,y),b=point(m+halfBase,y);
         return {(a+b)*.5,(b-a).unit()};
     }

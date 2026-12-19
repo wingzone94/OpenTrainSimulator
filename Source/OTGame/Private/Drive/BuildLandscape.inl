@@ -26,7 +26,7 @@
         Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Frame.axis.degrees())+Yaw,0),
             FVector(float(P.x),float(P.y),Z)*100.f,FVector(Sx,Sy,Sz));
     };
-    const auto& Path=Sim.resolvedPath();
+    const auto& Path=Line.geography(Sim.resolvedPath());
     const FString TileAsset=ResolveTileAssetId(Cell,Sim,Bundle);
     const bool Underground=TileAsset.Contains(TEXT("tokyo")) || TileAsset.Contains(TEXT("airport"));
     const bool Urban=TileAsset.Contains(TEXT("urban")) || TileAsset.Contains(TEXT("chiba")) ||
@@ -80,17 +80,21 @@
         // Faces are aligned along the increasing JO axis in both directions.
         // Position the face and the housing from the same transform.
         const float Z=Mount==TC_SubStanding?2.415f:Mount==TC_SubCeiling?3.48f:3.457f;
-        if(!Slot.StationPanel || Id<0 || Id>=28)return;
+        Id=ot::game::platformSlot(Id);
+        if(!Slot.StationPanel || Id<0)return;
         Slot.StationPanel->SetScalarParameterValue(TEXT("StationIndex"),float(Id));
         Place(TC_StationName,X,Y,Z,Yaw);
         Place(Mount,X,Y,Z,Yaw);
     };
     if (Line.coastal(TileStartM)) {
 #include "BuildPeninsula.inl"
+    } else if(Line.Gates.airportBore(TileStartM)) {
+#include "BuildAirport.inl"
     } else if(Line.Metro.below(TileStartM)) {
 #include "BuildUnderground.inl"
     } else {
     const bool Cutting=Line.Metro.corridor(TileStartM);
+    const bool Spread=Line.Gates.nearShin(TileStartM+250.);
     using Span=ot::rail::RiverSpan;
     const auto Area=ot::traffic::area(Path,TileStartM+250.);
     const ot::traffic::City City(Path);
@@ -108,7 +112,7 @@
     else if(Cutting) {
         for(int n=0;n<40;++n) {
             const double A=TileStartM+n*12.5,B=A+12.5;
-            const double Y0=Line.Metro.opposite(A),Y1=Line.Metro.opposite(B);
+            const double Y0=Line.opposite(A),Y1=Line.opposite(B);
             const float H=(1.26f-float(Line.height((A+B)*.5)))/8.93f;
             Chord(TC_SubCut,A,B,0,0,12.5,.176,0,false,false,H);
             Chord(TC_SubCut,A,B,Y0,Y1,12.5,.176,0,false,true,H);
@@ -123,9 +127,10 @@
             if(East && A-City.kosugi<390.)continue;
             auto Lane=[&](double M){
                 if(East)return double(Y)+Span::siding(M-City.kosugi);
-                return Cutting && Y==4.f?Line.Metro.opposite(M):double(Y);
+                if((Cutting || Spread) && Y==4.f)return Line.opposite(M);
+                return double(Y)+(Y>5.f?Line.Gates.widening(M):0.);
             };
-            if(East || RiverCell || Cutting || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
+            if(East || RiverCell || Cutting || Spread || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
                 for(int k=0;k<4;++k) {
                     const double P=A+6.25*k;
                     if(RiverCell && Y<5 && Span::crossing(P-City.kosugi))continue;
@@ -157,9 +162,9 @@
             const double EndM=TileStartM+n*50.;
             const bool East=Main && Kosugi>=-460 && Kosugi<675.;
             if(East && EndM-City.kosugi<390.)continue;
-            auto Extra=[&](double M){return East?Span::siding(M-City.kosugi):0.;};
+            auto Extra=[&](double M){return East?Span::siding(M-City.kosugi):Line.Gates.widening(M);};
             Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.)));
-            if(East || (Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
+            if(East || Spread || (Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
                 for(int k=0;k<4;++k)for(double Y:{10.5,14.5}) {
                     const double Begin=EndM+k*12.5;
                     Chord(TC_WayWire,Begin,Begin+12.5,Y+Extra(Begin),Y+Extra(Begin+12.5),12.5,.028);
@@ -176,13 +181,13 @@
     if (!bGallery) for (int n=0;n<10;++n) {
         const float X=n*50.f;
         const bool OnBridge=RiverCell && Span::crossing(Kosugi+X+14.);
-        if(OnBridge || Cutting || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
+        if(OnBridge || Cutting || Spread || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
             for(int k=0;k<4;++k) {
                 const double A=TileStartM+X+12.5*k,B=A+12.5;
                 Chord(TC_WayWire,A,B,0,0,12.5,.025);
-                Chord(TC_WayWire,A,B,Line.Metro.opposite(A),Line.Metro.opposite(B),12.5,.025);
+                Chord(TC_WayWire,A,B,Line.opposite(A),Line.opposite(B),12.5,.025);
             }
-            if(!Tunnel && !OnBridge)Place(TC_Gantry,X+14,0,0,0,1.f,float(Line.Metro.opposite(TileStartM+X+14)/4.),1.f);
+            if(!Tunnel && !OnBridge)Place(TC_Gantry,X+14,0,0,0,1.f,float(Line.opposite(TileStartM+X+14)/4.),1.f);
         } else {
             if (!Tunnel) Place(TC_Gantry,X+14,0);
             Place(TC_Line,X,0);
@@ -190,7 +195,7 @@
     }
     if (!bGallery) {
         Place(TC_Signal,68,-2.331f,0);
-        if (!Tunnel) Place(TC_Signal,382,6.371f,0,180);
+        if (!Tunnel) Place(TC_Signal,382,6.371f+float(Line.Gates.widening(TileStartM+382.)),0,180);
     }
     if (bGallery) {
         // Keep the full 54.4 m photographic orbit clear. A double track on a
@@ -213,7 +218,8 @@
             const float Turn=Side>0?0.f:180.f;
             const float Origin=Side>0?(JR?(Yoko<2500.?22.6f:Yoko<4500.?44.f:Kosugi>900.?23.f:14.5f):
                 Kurihama || Parallel?14.5f:4.f):City.active() && Kosugi>=-1100. && Kosugi<2300.?-19.5f:0.f;
-            auto Lateral=[&](float Distance) {return Origin+Side*Distance;};
+            const float Clearance=Spread && Side>0?float(Line.Gates.shin.spacing()-4.):0.f;
+            auto Lateral=[&](float Distance) {return Origin+Side*Distance+Clearance;};
             for (int j=0;j<20;++j) {
                 const float X=12.5f+j*25;
                 if (JR && FMath::Abs(float(Yoko+X-2350.))<28.f)continue;
@@ -280,10 +286,34 @@
             }
         }
     }
+    if(!bGallery && Line.Gates.shin.jo && Line.Gates.shin.mark>=TileStartM &&
+       Line.Gates.shin.mark<TileStartM+500.) {
+        // The island is owned by a single tile even on legacy through services.
+        // The platforms themselves stay put when the player changes direction.
+        const float Stop=float(Line.Gates.shin.mark-TileStartM);
+        const float Mid=float(Line.Gates.shin.spacing()*.5);
+        for(int j=0;j<16;++j) {
+            const float X=Stop+10.f-20.f*j;
+            const double A=TileStartM+X-10.;
+            Chord(TC_Platform,A,A+20.,Mid,Mid,20.,.052,0,true);
+            if(j>=1 && j<15) {
+                Chord(TC_Shelter,A,A+20.,Mid,Mid,20.,.05,0,true);
+                if(j%3==2)Place(TC_Bench,X+4.38f,Mid-.42f);
+            }
+            if(j%3==1 || j==0 || j==15) {
+                const bool Canopy=j>=1 && j<15;
+                for(int Side:{-1,1})StationPlate(X+2.f,Mid+Side*1.55f,22,
+                    Canopy?TC_SubBracket:TC_SubStanding);
+            }
+        }
+        Place(TC_Target,Stop+1.64f,-1.93f);
+        Place(TC_Target,Stop-246.64f,2.f*Mid+1.93f,0.f,180.f);
+    }
     if (!bGallery) for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
         const double Rel=Path.cumulativeM[v]-TileStartM;
         if (Rel<0. || Rel>=500.) continue;
         const auto& Id=Path.vertexNodeIds[v];
+        if(Id=="shin_koiwa" && Line.Gates.shin.jo)continue;
         const bool Short=Id=="taura",Terminal=Id=="kurihama",Central=Id=="tokyo";
         const auto StationName=Sim.nodeNames().find(Id);
         const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIcon(StationName->second);
@@ -299,28 +329,36 @@
                 Chord(TC_Shelter,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,-4.836,-4.836,20,.18,0,true);
                 if (j%3==0 && j!=Length/2-1) Place(TC_Bench,X,-4.417f);
             }
-            if (Central) {
-                Place(TC_Platform,X,8.836f);
-                Place(TC_Shelter,X,8.836f);
+            if (Line.down) {
+                // The opposite island must also clear the passing line at
+                // y=10.5. Keep both platform edges 1.68 m off track centre.
+                auto SouthIsland=[&](int Channel) {
+                    Chord(Channel,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,7.25,7.25,20,.19,0,true);
+                    auto& Item=Slot.Instances[Channel].Last();
+                    auto Scale=Item.GetScale3D();Scale.Y=.497f;Item.SetScale3D(Scale);
+                };
+                SouthIsland(TC_Platform);
+                if(j>=2 && j<Length-1 && j!=Length/2)SouthIsland(TC_Shelter);
             }
         }
         if (!Underground && !Central) Place(TC_Bridge,End-10-20*(Length/2),2.1f);
-        if (Central) {
-            for (int n=0;n<4;++n) {
-                Place(TC_Shed,End-40.f-n*80.f,-12.1f,1.07f,0,4.66f,.72f,1.25f);
+        if(Line.down) {
+            Place(TC_Target,float(Rel)-246.64f,5.894f,0.f,180.f);
+            if(ot::game::platformSlot(StationIndex)>=0) {
+                StationPlate(float(Rel)-261.f,6.847f,StationIndex,TC_SubStanding,-13.f);
+                for(int j=0;j<4;++j)StationPlate(float(Rel)-33.f-j*59.f,6.847f,StationIndex,TC_SubStanding);
             }
-        }
-        Place(TC_Target,float(Rel)+1.64f,-1.894f);
+        } else Place(TC_Target,float(Rel)+1.64f,-1.894f);
         FString Label=UTF8_TO_TCHAR(Id.c_str());
         Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
-        if(!Short && StationIndex>=0 && StationIndex<28)
+        if(!Short && ot::game::platformSlot(StationIndex)>=0)
             StationPlate(float(Rel)+16.f,-3.742f,StationIndex,TC_SubStanding,-13.f);
         for (int n=0;n<4;++n) {
             const float Back=Short?14.f+n*49.f:27.f+n*82.f;
             const float X=End-Back;
             const int Panel=int(Back/(Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f));
             const bool Covered=Panel>=2 && Panel<Length-1 && Panel!=Length/2;
-            if(StationIndex>=0 && StationIndex<28)
+            if(ot::game::platformSlot(StationIndex)>=0)
                 StationPlate(X,Covered?-3.91f:-4.706f,StationIndex,Covered?TC_SubBracket:TC_SubStanding);
             else {
                 Place(TC_Board,X,-5.95f);

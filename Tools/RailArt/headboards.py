@@ -43,7 +43,7 @@ def load_glyphs(exe, font, extra=""):
         raise ValueError('Use the documented BIZ UDGothic Bold font version')
     letters = {c for row in SERVICES for c in ''.join(row)}
     letters.update(''.join(row[2] for row in SERVICES).upper()+'LOCAL')
-    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWA106J-10Y-7971027SJO064412FZushi KIMITSU大船Ofuna1201S東京Tokyo1243S')
+    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWAY35F-01J-15Y-47Y-144971027SJO064412FZushi KIMITSU大船Ofuna1201S東京Tokyo1243S')
     letters.update(extra)
     codes = [str(ord(c)) for c in sorted(letters)]
     buf = io.BytesIO(subprocess.check_output([exe, font, *codes]))
@@ -220,7 +220,7 @@ def make(glyphs):
         f.label('武線',WARM,(713,67,222,103),12)
     def vintage(f):
         f.light[:] = (247,211,76)
-        f.label('106',INK,(91,51,272,148),27)
+        f.label('Y35',INK,(91,51,272,148),27)
         f.light[35:43,38:46]=(65,65,57)
         f.light[35:43,418:426]=(65,65,57)
         f.light[175:198,391:410]=(66,57,29)
@@ -237,8 +237,10 @@ def make(glyphs):
     put('zushi',0,lambda f: white(f,'逗子','ZUSHI'))
     put('line217',0,line)
     put('set113',0,vintage)
-    put('set235',0,lambda f: f.label('J-10',LED_WHITE,(39,35,480,130),19))
-    put('unit',0,lambda f: f.label('Y-7',PORCELAIN,(26,32,320,120),24))
+    put('set235',0,lambda f: f.label('F-01',LED_WHITE,(39,35,480,130),19))
+    put('unit',0,lambda f: f.label('Y-47',PORCELAIN,(22,32,328,120),19))
+    put('unit4',0,lambda f: f.label('Y-144',PORCELAIN,(28,12,378,74),17))
+    put('set4',0,lambda f: f.label('J-15',LED_WHITE,(29,17,376,108),19))
     return atlas
 
 if __name__=='__main__':

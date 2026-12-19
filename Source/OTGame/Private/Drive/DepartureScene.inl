@@ -90,7 +90,7 @@
         }
         if (!D.Status.IsEmpty())Label(D.Status,X,Y+(Routes?642.f:606.f),Gold,1.12f);
         Rect(0,Height-53,Width,53,FLinearColor(.0026f,.009f,.019f,.94f));
-        Label(Routes?TEXT("↑ ↓  選択     Enter  開始     Esc  戻る     1 / 2 / 3  千葉行     0  東京行"):
-                     TEXT("↑ ↓  選択    Enter  決定    O  設定    1  久里浜 → 千葉    0  逗子 → 東京"),X,Height-36,Paper,1.13f);
+        Label(Routes?TEXT("↑ ↓  選択    Enter  開始    Esc  戻る    1～3  千葉行    4～6  久里浜行    0  東京行"):
+                     TEXT("↑ ↓  選択    Enter  決定    O  設定    1  久里浜 → 千葉    4  千葉 → 久里浜    0  逗子 → 東京"),X,Height-36,Paper,1.13f);
         const FString Tag=Routes?FString::Printf(TEXT("%02d   /   %02d"),Board.selection+1,int(Board.services.size())):TEXT("E235系1000番台");
         Center(Tag,Width-X-63,Height-26,Sea,1.15f);

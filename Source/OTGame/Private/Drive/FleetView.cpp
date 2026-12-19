@@ -1,5 +1,6 @@
 #include "FleetView.h"
 #include "Headboard.h"
+#include "PlatformDoors.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -44,7 +45,8 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
     if (auto** Found=Groups.Find(Id)) return *Found;
     auto* C=NewObject<UInstancedStaticMeshComponent>(Scene);
     C->SetupAttachment(Root);
-    C->SetStaticMesh(Load(Id));
+    const FString AssetId=Id.Replace(TEXT("_Aux_Signs"),TEXT("_Signs"));
+    C->SetStaticMesh(Load(AssetId));
     if (!C->GetStaticMesh()) {++Missing; UE_LOG(LogTemp,Error,TEXT("Missing stock asset %s"),*Id);}
     C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     C->SetCanEverAffectNavigation(false);
@@ -62,6 +64,7 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
     if (Display) {
         C->SetCullDistances(14000,18000);
         auto* DisplayMat=C->CreateDynamicMaterialInstance(0);
+        if(DisplayMat && Id.EndsWith(TEXT("_Aux_Signs")))DisplayMat->SetScalarParameterValue(TEXT("UseAuxiliaryId"),1.f);
         if (!DisplayMat)++Missing;
         else if (StationNumbers && Id.StartsWith(TEXT("RE235_"))) {
             DisplayMat->SetTextureParameterValue(TEXT("StationNumbers"),StationNumbers);
@@ -97,7 +100,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     };
     Attach(Batch(Prefix+Names[int(P.kind)]),T);
     if (P.kind==CarKind::Front || P.kind==CarKind::Coach)
-        Attach(Batch(Prefix+(P.kind==CarKind::Front?TEXT("Signs"):TEXT("Side"))),T);
+        Attach(Batch(Prefix+(P.kind==CarKind::Front?(P.additional?TEXT("Aux_Signs"):TEXT("Signs")):TEXT("Side"))),T);
     if (P.kind==CarKind::Green4) Green4M=Centre;
     if (P.kind==CarKind::Green5) Green5M=Centre;
     if (P.kind==CarKind::Front) {
@@ -119,6 +122,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         }
     }
     if (P.collector) Attach(Batch(Prefix+TEXT("Pan")),FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
+    if (P.reserve) Attach(Batch(TEXT("OppRoof_FoldSingle")),
+        FTransform(FRotator(0,P.reverse?0.f:180.f,0),FVector((Centre+Dir*6.217f)*100.f,0,0)));
     const auto LeafId=Prefix+(P.green()?(P.series==0 && P.kind==CarKind::Green5?TEXT("Door5"):TEXT("Door4")):TEXT("Door"));
     auto* Panel=Batch(LeafId);
     for (int k=0;k<G.portals;++k) {
@@ -199,7 +204,7 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
 void FOTFleet::SetHeadboard(int Page,bool Force) {
     if (!Force && Page==HeadboardPage)return;
     HeadboardPage=Page;
-    const TCHAR* Name=Page==11?TEXT("SobuBoards"):TEXT("CarSigns");
+    const TCHAR* Name=(Page==11 || Page==12)?TEXT("SobuBoards"):TEXT("CarSigns");
     auto* Atlas=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),Name,Name));
     if(!Atlas)++Missing;
     for (auto& Pair:Groups) {
@@ -236,11 +241,13 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const float Dt=FMath::Min(float(S.tick-LastTick)/60.f,.25f);
     LastTick=S.tick;
     if (Gallery<0) {
-        const bool Open=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
+        const bool AtStop=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
+        const double Head=Line.location(S.pathM);
+        const auto Site=Line.Gates.here(Head);
+        const bool Open=AtStop && (!Site.jo ||
+            (ot::game::doors::callAt(Site,Sim.service()) && ot::game::doors::aligned(Site,Line.down,Head)));
         const int Cut=S.activeDoorCut?int(S.activeDoorCut->carIndex):-1;
-        const auto* Hall=Line.Metro.hall(S.pathM);
-        const int Side=(Hall && Hall->platform(S.pathM-Line.Metro.tokyo)) ||
-            (Line.active() && ot::rail::rightPlatform(Line.chainage(S.pathM)))?1:-1;
+        const int Side=Line.rightAtStop(S.pathM)?1:-1;
         // At a completed terminus no further simulation ticks arrive.
         const float Fraction=S.phase==RunPhase::Completed?1.f:S.phase==RunPhase::Paused?DoorOpen:FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
         // Do not release blocked leaves until the allowed doors are shut.

@@ -28,7 +28,7 @@ public:
     bool Awaited=false; // a visible consist was still loading this frame
 private:
     USceneComponent* Root=nullptr;
-    UInstancedStaticMeshComponent* Parts[ot::traffic::Roles]={};
+    UInstancedStaticMeshComponent* Parts[ot::traffic::PartsCount]={};
     int Active=-1, Requested=-1;
     double RequestedAt=0.;
     TSharedPtr<FStreamableHandle> Request;

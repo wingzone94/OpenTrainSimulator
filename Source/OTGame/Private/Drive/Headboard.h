@@ -7,7 +7,7 @@ namespace ot::game {
 inline constexpr int headboardPage(std::string_view end, bool gallery) {
     if (gallery)return 0;
     constexpr std::string_view ends[]={"narita_airport","kashima_jingu","kimitsu","tateyama",
-                                       "kazusa_ichinomiya","ohara","katsuura","zushi","ofuna","tokyo","chiba"};
+                                       "kazusa_ichinomiya","ohara","katsuura","zushi","ofuna","tokyo","chiba","kurihama"};
     int page=1;
     for (auto id:ends) {
         if (end==id)return page;

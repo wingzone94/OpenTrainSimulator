@@ -3,6 +3,7 @@
 #include "CabControl.h"
 #include "GraphicsSettings.h"
 #include "FleetView.h"
+#include "PlatformView.h"
 #include "RailAudio.h"
 #include "TrafficView.h"
 #include "Data/OTDataTypes.h"
@@ -24,8 +25,11 @@ class FOTWorld {
 public:
     ot::game::CabControl Cab;
     FOTFleet Fleet;
+    FOTPlatformView Platforms;
+    int32 GateCamera=-1;
     FOTRailAudio Audio;
     FOTTraffic Traffic,FastLine,CityLine,CrossLine;
+    ot::traffic::Sightings Seen;
     const ot::traffic::Encounter& Nearby() const {
         if (CrossLine.Current.family>=0)return CrossLine.Current;
         if (FastLine.Current.family>=0)return FastLine.Current;

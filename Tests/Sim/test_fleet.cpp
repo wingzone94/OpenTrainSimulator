@@ -24,6 +24,7 @@ int main(){
     if (!loadScenarioBundleFromJson(raw.str(),data,diags))return 2;
     check(headboardPage("",true)==0 && headboardPage("kimitsu",true)==0,"exhibit defaults independent of service");
     check(headboardPage("",false)==-1 && headboardPage("bve_import",false)==-1,"unassigned headboards stay dark");
+    check(headboardPage("kurihama",false)==12 && headboardPage("chiba",false)==11,"separate direction rolls");
     check(headboardPage("zushi",false)==8,"113 local has separate service and destination rolls");
     int destination=1;
     for (const auto& train:data.services) {

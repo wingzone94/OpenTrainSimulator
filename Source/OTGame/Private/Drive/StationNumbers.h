@@ -74,6 +74,11 @@ inline constexpr int stationIcon(std::string_view name) {
     for(int i=0;i<numStations;++i) if(kStationNumbers[i].name==name)return i;
     return -1;
 }
+// The 4K physical sign atlas packs only the stops with three-dimensional
+// platforms. Preserve all JO indices of the HUD and wide-area map.
+inline constexpr int platformSlot(int icon) {
+    return icon>=0 && icon<28?icon:icon==32?28:icon>=34 && icon<=36?icon-5:-1;
+}
 // These codes belong to the interchange station, not to every operator
 // at that site. Keep full three-letter tabs on the through and pass-by HUD.
 struct HubCode {std::string_view name,letters;};

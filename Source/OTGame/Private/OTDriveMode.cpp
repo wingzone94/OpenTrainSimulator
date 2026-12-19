@@ -264,7 +264,7 @@ struct FOTDrive {
             std::vector<ot::data::Diagnostic> Errors;
             if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
                 !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
-                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
+                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
         }
         DeparturesLoaded=true;
         return true;
@@ -481,6 +481,10 @@ struct FOTDrive {
             if(Next>=ot::game::ChibaSlot) {
                 if(!ot::game::appendChiba(*Pack))return false;
                 Json+=ot::game::ChibaRevision;
+                if(Next>=ot::game::DownSlot) {
+                    if(!ot::game::appendDown(*Pack))return false;
+                    Json+=ot::game::DownRevision;
+                }
             }
         }
         if (!validateScenarioBundle(*Pack).ok)return false;
@@ -873,7 +877,7 @@ void AOTDriveMode::BeginPlay() {
             Drive->World.ApplyQuality(Drive->Graphics);
         }
         // Throttle the offline photographer, never a performance route.
-        if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
+        if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("gates") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
             Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
             Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest) {
@@ -907,7 +911,7 @@ void AOTDriveMode::BeginPlay() {
             FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),Weather);
             FParse::Value(FCommandLine::Get(),TEXT("OTCeiling="),Ceiling);
             Drive->Monitor.Open();
-            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::ChibaSlot+2))) {
+            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::DownSlot+ot::game::DownCount-1))) {
                 Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));return;
             }
             Drive->View=FMath::Clamp(View,0,2);
@@ -1009,6 +1013,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 
 #include "Drive/CheckBenchmark.inl"
 #include "Drive/CheckChiba.inl"
+#include "Drive/CheckGates.inl"
 #include "Drive/CheckLandmarks.inl"
 #include "Drive/CheckMap.inl"
 #include "Drive/CheckTokyo.inl"
@@ -1363,7 +1368,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             D.World.GalleryElevation=354.f;
         }
         if (Inspect>=0) {
-            if (Right() || Left()) Inspect=(Inspect+ot::traffic::Count+(Right()?1:-1))%ot::traffic::Count;
+            if (Right() || Left()) Inspect=D.World.Seen.step(Inspect,Right());
         } else if (Right() || Left()) D.Gallery=(D.Gallery/3)*3+(D.Gallery+(Right()?1:2))%3;
         if (Inspect<0 && (Up() || Down())) D.Gallery=(D.Gallery+(Up()?27:3))%30;
         float X = 0, Y = 0;
@@ -1451,6 +1456,10 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         }
     }
     D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
+    if(D.Gallery<0 && D.TestMode.IsEmpty() && D.World.Traffic.Inspect<0) {
+        const auto& Passed=D.World.Traffic.Current;
+        D.World.Seen.pass(Passed.family,Passed.distance);
+    }
 }
 
 void AOTDriveHUD::DrawHUD() {

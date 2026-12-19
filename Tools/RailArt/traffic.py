@@ -24,6 +24,7 @@ FAMILIES={
     'E257500':(1.473,'white','white',('blue','yellow')),
     'Keikyu1000':(1.415,'red','red',('white',)),
     'E2337000':(1.475,'metal','white',('green',)),
+    'E233Boso':(1.475,'metal','white',('yellow','skystripe')),
     'E1311000':(1.389,'alloy','skystripe',('yellow','skyblue','skystripe')),
     'E1310':(1.475,'metal','skyblue',('yellow','skystripe'))
 }
@@ -51,6 +52,7 @@ def datums(obj,length,code,role):
 
 def spec(code,role):
     w,shell,frame,paint=FAMILIES[code]
+    if code=='E231s' and role=='Double':w=1.45
     lead=role in ('Front','Rear')
     length=18. if code=='Keikyu1000' else 20.
     if lead:length={'Metro05':20.27,'Metro07':20.07,'Metro15000':20.52}.get(code,length)
@@ -302,7 +304,7 @@ def nose(m,d,rake):
                 z=1.712+k*.21
                 light(m,xx(z,.196),s*y,z,.082,lightmat if k else 'wine',skew=-rake)
         else:
-            z=3.21 if code in ('E231s','E2337000','Keikyu1000') else 1.897 if not modern else 2.032
+            z=3.21 if code in ('E231s','E2337000','E233Boso','Keikyu1000') else 1.897 if not modern else 2.032
             y=.968 if not modern else 1.041
             face(s*y,z,.452 if not modern else .287,.193 if not modern else .393,'ink',.153,.072)
             if modern:
@@ -375,20 +377,12 @@ def running(m,d):
     if d['dd']:
         for x in (-7.56,7.51):cooler(m,x,3.932,2.079,1.338,.178,True)
     else:cooler(m,.45,3.58,4.311 if not d['old'] else 2.843,1.592,.316,not d['old'])
-    if d['role']=='Coach' and not d['dd']:
-        m.part='current collector'
-        for s in [-1,1]:
-            y=s*.214
-            m.rod((-5.77,y,3.622),(-4.475,y,4.122),.034,'frame',5)
-            m.rod((-4.475,y,4.122),(-5.953,y,5.103),.025,'undercar',5)
-            if d['old']:
-                m.rod((-5.77,y,3.622),(-7.144,y,4.122),.034,'frame',5)
-                m.rod((-7.144,y,4.122),(-5.953,y,5.103),.025,'undercar',5)
-        m.box(-5.953,0,5.103,.205,1.641,.048,'ink')
+    # Collectors are instanced per car by the formation, including powered end cars.
+
 def generate():
     setup()
     for i,code in enumerate(FAMILIES):
-        if code in ('E1311000','E2337000','Keikyu1000'):continue
+        if code in ('E1311000','E2337000','E233Boso','Keikyu1000'):continue
         roles=['Front','Rear']
         if code!='E1310':roles+=['Coach']
         if code in ('E2310','E231900'):roles+=['Six']

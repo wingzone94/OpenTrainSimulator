@@ -56,6 +56,8 @@
                 Put(TC_Ground,(A+B)*.5,Mid,float(Elevation*.5-.537),0,6.73f,float(R-L-.3),float(Elevation+.18));
             }
             Span(TC_WayTrack,A,B,0,0,6.25,.036);
+            if(Line.down && A>=5525. && A<5675.)
+                Span(TC_WayTrack,A,B,Line.southTrack(A),Line.southTrack(B),6.25,.041,-.001f);
             const double YA=road2(A),YB=road2(B);
             if ((YA || YB) && B!=YokosukaBuffer) {
                 Span(TC_WayTrack,A,B,YA,YB,6.25,.04,-.003f);
@@ -82,6 +84,8 @@
             const double A=Begin+n*12.5,B=A+12.5;
             const double YA=road2(A),YB=road2(B);
             Span(TC_WayWire,A,B,0,0,12.5,.022);
+            if(Line.down && A>=5525. && A<5675.)
+                Span(TC_WayWire,A,B,Line.southTrack(A),Line.southTrack(B),12.5,.023);
             if ((YA || YB) && B!=YokosukaBuffer)Span(TC_WayWire,A,B,YA,YB,12.5,.023);
             for(int Lane=1;Lane<=4;++Lane) {
                 const auto U=Yard(A,Lane),V=Yard(B,Lane);
@@ -175,7 +179,10 @@
                         7650.,8400.,9320.,10037.,10774.,11517.,12038.,12666.,13411.,14022.,14822.,15563.,16242.,16777.,17265.,17953.,18666.,19148.,19545.}) if(Own(M)) {
             const bool Dark=bore(M)!=nullptr;
             const bool Right=M==68 || M==6310 || M==6645 || M==12038 || M==15563 || M==19545;
-            Put(TC_Signal,M,Right?2.357:Dark?-2.04:-2.317,0,0,1,1,Dark?.74f:1.f);
+            if(Line.down) {
+                const double S=Line.southTrack(M);
+                Put(TC_Signal,M,S+(S<-1.?-2.317:Dark?2.04:2.317),0,180.f,1,1,Dark?.74f:1.f);
+            } else Put(TC_Signal,M,Right?2.357:Dark?-2.04:-2.317,0,0,1,1,Dark?.74f:1.f);
         }
 
         // Individual sight lines instead of one neighbourhood per 500 m.
@@ -332,7 +339,11 @@
                 }
             }
             if(HasBridge && Id!="ofuna")Put(TC_Bridge,Footbridge,-Side*1.953,0,Side>0?180.f:0.f);
-            Put(TC_Target,Mark+1.641,Side*1.944);
+            const double DownStart=Mark-245.;
+            const double DownSide=Line.rightAtStop(60000.-Mark)?-1.:1.;
+            const double DownY=Line.southTrack(DownStart);
+            if(Line.down)Put(TC_Target,DownStart-1.641,DownY+DownSide*1.944,0,180.f);
+            else Put(TC_Target,Mark+1.641,Side*1.944);
             const FString Name=UTF8_TO_TCHAR(Id.c_str());
             const auto Label=Name.Replace(TEXT("_"),TEXT(" ")).ToUpper();
             if (Id=="kita_kamakura") {
@@ -342,6 +353,12 @@
             }
             const auto Found=Sim.nodeNames().find(Id);
             const int StationIndex=Found==Sim.nodeNames().end()?-1:ot::game::stationIcon(Found->second);
+            if(Line.down && !Short && StationIndex>=0 && StationIndex<28) {
+                StationPlate(Rel(DownStart-16.),float(DownY+DownSide*3.742),StationIndex,TC_SubStanding,float(-DownSide*13.));
+                if(Id=="higashi_zushi" || Id=="zushi" || Id=="kita_kamakura" || Id=="ofuna")
+                    for(int j=0;j<3;++j)
+                        StationPlate(Rel(DownStart+45.+j*77.),float(DownY+DownSide*3.994),StationIndex,TC_SubStanding);
+            }
             if(!Short && StationIndex>=0 && StationIndex<28)
                 StationPlate(Rel(Mark+16.),Side*3.742f,StationIndex,TC_SubStanding,Side*13.f);
             for(int j=0;j<4;++j) {

@@ -33,6 +33,9 @@ if __name__=='__main__':
         elif arg=='tama':
             import tama
             tama.generate()
+        elif arg=='gates':
+            import gates
+            gates.generate()
         elif arg=='metro':
             import metro
             metro.generate()
@@ -42,6 +45,12 @@ if __name__=='__main__':
         elif arg=='tokyo':
             import tokyo
             tokyo.generate()
+        elif arg=='collectors':
+            import collectors
+            collectors.generate()
+        elif arg=='limited':
+            import limited
+            limited.generate()
         elif arg=='traffic':
             import traffic
             traffic.generate()

@@ -109,6 +109,32 @@
             auto Temp=B.option().settings(false);
             Temp.MaxFps=Scripted?9:24;
             D.World.ApplyQuality(Temp);
+            // Isolate one variable in an unscored, command-line-only sample.
+            // Restoring the operating preset resets all three values.
+            if(D.TestMode==TEXT("menubench") && B.sampleChoice>=0 && B.sampleLength>0.) {
+                const TCHAR* Args=FCommandLine::Get();
+                float Instance=0.f,Mesh=0.f;
+                FParse::Value(Args,TEXT("OTInstanceScale="),Instance);
+                FParse::Value(Args,TEXT("OTMeshScale="),Mesh);
+                const bool BloomOff=FParse::Param(Args,TEXT("OTWithoutBloom"));
+                const int Changes=int(Instance>0.f)+int(Mesh>0.f)+int(BloomOff);
+                if(Changes>1 || (Instance!=0.f && (Instance<.32f || Instance>1.4f)) ||
+                   (Mesh!=0.f && (Mesh<.5f || Mesh>1.5f)) ||
+                   !FMath::IsFinite(Instance) || !FMath::IsFinite(Mesh)) {
+                    Invalid(TEXT("検証項目を一つだけ指定してください"));return;
+                }
+                D.World.ApplyDiagnostic(0,Instance,Mesh,BloomOff);
+                auto Setting=[](const TCHAR* Key) {
+                    const auto* V=IConsoleManager::Get().FindConsoleVariable(Key);
+                    return V?V->GetFloat():-1.f;
+                };
+                const FString Detail=FString::Printf(TEXT("instance_scale,mesh_scale,bloom,variables\n%.4f,%.4f,%.0f,%d\n"),
+                    Setting(TEXT("foliage.LODDistanceScale")),Setting(TEXT("r.StaticMeshLODDistanceScale")),
+                    Setting(TEXT("r.BloomQuality")),Changes);
+                if(!File(B.folder,TEXT("diagnostic.csv"),Detail)) {
+                    Invalid(TEXT("検証設定を記録できません"));return;
+                }
+            }
             const auto Target=FOTMenuBenchmark::outer(B.index);
             if(D.OutputPx!=Target || Client->Viewport->GetWindowMode()!=EWindowMode::Windowed)
                 UGameUserSettings::RequestResolutionChange(Target.X,Target.Y,EWindowMode::Windowed,false);

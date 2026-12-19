@@ -25,10 +25,18 @@ int main() {
         ids.insert(t.id);
         int cnt[Roles]={};
         for (int j=0;j<t.count;++j) ++cnt[role(i,j)];
-        check(cnt[Front]==(i?1:2) && cnt[Rear]==cnt[Front] &&
+        check(cnt[Front]==((!i || i==Sunrise || i==Tokai)?2:1) && cnt[Rear]==cnt[Front] &&
               cnt[Double]==(i?0:2) && cnt[Six]==((i==3||i==6)?1:0),t.id);
     }
-    check(ids.size()==19,"unique passing families");
+    check(ids.size()==23,"unique passing families");
+    Sightings book;
+    check(book.total()==21 && book.step(Keikyu,true)==Boso233 && book.step(Boso233,false)==Keikyu,"hidden at launch");
+    book.pass(Sunrise,150);book.pass(Tokai,-161);
+    check(book.total()==21 && !book.allow(Sunrise) && !book.allow(Tokai),"no early reveal");
+    book.pass(Tokai,10);
+    check(book.total()==22 && book.step(Keikyu,true)==Tokai && book.ordinal(Tokai)==20,"express seen");
+    book.pass(Sunrise,5);book.pass(Sunrise,0);
+    check(book.total()==23 && book.ordinal(NaritaExpress)==23 && book.step(Keikyu,true)==Sunrise,"both seen once");
     check(role(0,3)==Double && role(0,4)==Double && role(0,9)==Rear && role(0,10)==Front,"E231 suburban 10+5");
     check(role(3,4)==Six && role(6,4)==Six && role(4,4)==Coach,"six door allocations");
     check(std::string(Types[5].id)=="209900" && std::string(Types[6].id)=="E231900","prototypes are independent");

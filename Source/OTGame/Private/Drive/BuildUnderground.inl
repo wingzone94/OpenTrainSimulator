@@ -21,14 +21,19 @@
             }
             if(!H) {
                 for(double Y:{0.,11.6})Chord(TC_SubTube,A,B,Y,Y,12.5,.214);
-                if(n==16)Place(TC_Signal,float(A-TileStartM),-1.95f,0,0,.89f,.89f,.87f);
+                if(n==16)Place(TC_Signal,float(A-TileStartM),Line.down?13.55f:-1.95f,0,Line.down?180.f:0.f,.89f,.89f,.87f);
                 continue;
             }
             Chord(H->wide()?TC_SubTokyo:TC_SubHall,A,B,0,0,12.5,.283);
             const double Stop=Metro.tokyo+H->stop;
             if(A<=Stop && Stop<B) {
-                Place(TC_Target,float(Stop-TileStartM)+1.641f,1.947f);
-                Place(TC_Signal,float(Stop-TileStartM)+24.f,-2.09f);
+                if(Line.down) {
+                    Place(TC_Target,float(Stop-TileStartM)-246.641f,9.653f,0.f,180.f);
+                    Place(TC_Signal,float(Stop-TileStartM)-269.f,13.69f,0.f,180.f);
+                } else {
+                    Place(TC_Target,float(Stop-TileStartM)+1.641f,1.947f);
+                    Place(TC_Signal,float(Stop-TileStartM)+24.f,-2.09f);
+                }
             }
             if(!H->platform(C-Metro.tokyo))continue;
             const int Phase=int((C-Stop+300.)/12.5);

@@ -1,5 +1,5 @@
 #pragma once
-#include "ChibaService.h"
+#include "DownService.h"
 #include <vector>
 #include <array>
 #include <algorithm>
@@ -18,6 +18,7 @@ struct Departure {
         if (node=="narita_airport")return "成田線";
         if (node=="kashima_jingu")return "鹿島線";
         if (node=="kimitsu" || node=="tateyama")return "内房線";
+        if (node=="kurihama")return "横須賀線";
         if (node=="ofuna" || node=="zushi" || node=="tokyo")return "横須賀線";
         return "外房線";
     }
@@ -46,7 +47,7 @@ struct DepartureBoard {
     void leave(){page=Page::Drive;resume=false;}
     bool read(const data::ScenarioBundle& bundle,bool branch) {
         const auto n=bundle.services.size();
-        if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount))return false;
+        if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount && n!=DownSlot+DownCount-1))return false;
         if (!branch) {services.resize(n+1);selection=std::min(selection,int(n));}
         for (size_t i=0;i<bundle.services.size();++i) {
             const auto& service=bundle.services[i];

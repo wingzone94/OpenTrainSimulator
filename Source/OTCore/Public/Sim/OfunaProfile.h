@@ -24,6 +24,18 @@ inline bool matches(const data::ResolvedPath& p) {
            std::abs(p.cumulativeM[7]-17210.)<.01 && std::abs(p.cumulativeM[8]-19500.)<.01;
 }
 
+// All three southbound trains are eleven cars long. Use the same physical
+// platform strip as the northbound service, including the 195 m Taura stop.
+// Its near/far door boundaries (-25,-220) reflect about the centre (-122.5).
+constexpr double DownOrigin=60000.-245.;
+inline bool towardKurihama(const data::ResolvedPath& p) {
+    return p.id=="p_chiba_kurihama" && p.vertexNodeIds.size()==28 && p.edgeIds.size()==27 &&
+        p.cumulativeM.size()==28 && p.vertexNodeIds[0]=="chiba" && p.vertexNodeIds[9]=="tokyo" &&
+        p.vertexNodeIds[19]=="ofuna" && p.vertexNodeIds.back()=="kurihama" &&
+        p.edgeIds.front()=="down_e_14b" && p.edgeIds.back()=="down_e_01" &&
+        p.cumulativeM[9]==21500. && p.cumulativeM[19]==40500. && p.totalLengthM==60000.;
+}
+
 inline double distanceIntegral(double d,double length) {
     if (d<=0.)return 0.;
     if (d>=length)return length-Ease;
@@ -46,6 +58,18 @@ inline double slope(double m) {
 // Integrate each car over its own length. A train straddling the crest
 // sees opposing forces and a level platform cannot inherit a stale gradient.
 inline double acceleration(const data::ResolvedPath& path,const data::ResolvedFormation& consist,double head) {
+    if (head>=DownOrigin-Level && head<=DownOrigin-Begin+consist.totalLengthM &&
+        towardKurihama(path) && consist.totalMassKg>0.) {
+        double frontM=DownOrigin-head,force=0.;
+        double front=height(frontM);
+        for(const auto& car:consist.cars) {
+            frontM+=car.lengthM;
+            const double back=height(frontM);
+            force+=car.massKg*(back-front)/car.lengthM;
+            front=back;
+        }
+        return 9.80665*force/consist.totalMassKg;
+    }
     if (head<Begin-12000. || head>=Level+consist.totalLengthM)return 0.;
     const bool zushi=fromZushi(path);
     if (zushi) head+=12000.;

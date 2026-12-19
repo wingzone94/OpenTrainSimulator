@@ -93,19 +93,58 @@ def verify(directory):
             for k in ('m','tick','call','cars')),'reloaded state differs')
         require(len(list(directory.glob('*.png')))==5,'missing screenshot')
         return 'pause, navigation, cancel, Nishi-Oi, Musashi-Kosugi, save, reload'
+    if report['test_mode']=='gates':
+        args=read(directory/'command.json')
+        airport='-OTAirport' in args
+        down='-OTDown' in args
+        gates=[v for v in events if v['event']=='gate']
+        expected=[23,36,37,37] if airport else [23]*6
+        require([x['jo'] for x in gates]==expected and [x['step'] for x in gates]==list(range(len(expected))),'gates')
+        if not airport:
+            require(gates[1]['tick']==gates[2]['tick'] and gates[2]['paused'] and
+                    gates[1]['fraction']==gates[2]['fraction'] and 0<gates[1]['fraction']<1,'pause gate drift')
+        for i,x in enumerate(gates):
+            require(x['valid']==1 and x['down']==int(down) and x['slots']==(56 if x['jo']==23 else 15),'readback')
+            old=not airport and x['train']==0
+            count=(0 if i<2 else 15) if airport else (31 if old else 40 if down else 56)
+            moving=i==3 if airport else i in (1,2,3,4)
+            require(x['active']==count and x['fixed']==(9 if old else 0),'number of active bays')
+            require(x['moved']==(count if moving else 0),'unexpected gate movement')
+            require((x['fraction']==1 if i in (3,4) else x['fraction']==0) if not moving or i in (3,4) else True,'gate travel')
+            if '-OTNoPhotos' not in args:
+                require((directory/f"Gate{i:02}_JO{x['jo']:02}.png").is_file(),'gate photo')
+        return 'airport single and island, two passes and terminal' if airport else 'island, matched bays, pause, departure'
     if report['test_mode']=='chiba':
         stations=[v for v in events if v['event']=='station']
         require(stations and [x['index'] for x in stations]==list(range(len(stations))),'missing calls')
         require(all(x['valid']==1 and abs(x['m']-x['display_m'])<1.0 for x in stations),'station not reached')
         require(all(b['tick']>a['tick'] and b['m']>a['m'] for a,b in zip(stations,stations[1:])),'distance or tick reversed')
-        require(all(x['cars']==(11 if x['index']<=5 or x['series']==2 else 15) for x in stations),'formation')
         args=read(directory/'command.json')
+        down='-OTDown' in args
+        require(all(x['cars']==(11 if down or x['index']<=5 or x['series']==2 else 15) for x in stations),'formation')
+        require(stations[0]['name']==('chiba' if down else 'kurihama'),'first station')
         def number(key,default):
             return next((int(a.split('=')[1]) for a in args if a.startswith('-'+key+'=')),default)
         require(len(stations)==number('OTLast',27)+1,'last stop')
+        train=number('OTTrain',0)
         for x in stations:
-            if x['index']>=number('OTFirst',0) and '-OTNoPhotos' not in args:
-                require((directory/f"JO{x['index']+1:02}_{x['name']}.png").is_file(),'station photo')
+            require(x['series']==train,'series')
+            jo=28-x['index'] if down else x['index']+1
+            if x['index']>=number('OTFirst',0) and '-OTNoPhotos' not in args and '-OTMeetsOnly' not in args:
+                require((directory/f"JO{jo:02}_{x['name']}.png").is_file(),'station photo')
+        if '-OTMeets' in args or '-OTMeetsOnly' in args:
+            meeting=[v for v in events if v['event']=='meeting']
+            chain=[29872,54300,55660,57060,58920]
+            targets=[(-1,19,20)[train],11,21,13,22]
+            sites=[i for i,p in enumerate(chain) if (59755-p if down else p)-7.75<=stations[-1]['m']]
+            if down:sites.reverse()
+            require([x['site'] for x in meeting]==sites,'missing or repeated traffic')
+            for e in meeting:
+                k=e['site']
+                require(e['valid']==1 and e['series']==train and e['down']==int(down) and
+                        e['found']==e['want']==targets[k] and e['missing']==0 and e['page']==(12 if down else 11),'meeting')
+                require(abs((59755-e['m'] if down else e['m'])-chain[k]-(7.75 if down else -7.75))<.62,'position')
+                if '-OTNoPhotos' not in args:require((directory/f"Meet{k:02}.png").is_file(),'traffic photo')
         return f"{report['final_service']} {len(stations)} stops, {stations[-1]['display_m']} m"
     raise ValueError('unknown drive')
 

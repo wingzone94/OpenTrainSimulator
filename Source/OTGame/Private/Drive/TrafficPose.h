@@ -23,13 +23,16 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
     const bool fast=type==N700A || type==N700S;
     const double along=train.yaw==180.f?-1.:1.;
     const double distance=train.distance+(along<0.?train.length:0.)+along*centre;
-    const double m=head+distance;
+    const double m=head+(line.down?-distance:distance);
     auto lane=[&](double u) {
         if(fast && train.lateral!=0.f)return City::deckY(train.chain+u-head)+14.+double(train.track());
         if(type==Sotetsu && train.lateral==10.5f && train.chain>715.f)
             return double(train.track())+rail::RiverSpan::siding(train.chain+u-head);
-        if(train.direction==1 && train.lateral==0.f && line.Metro.cut(u))return line.Metro.opposite(u);
-        return double(train.track());
+        if(train.direction==1 && train.lateral==0.f) {
+            if(line.down)return 0.;
+            if(line.Metro.cut(u) || line.Gates.nearShin(u))return line.opposite(u);
+        }
+        return double(train.track())+(train.track()>=10.5f?line.Gates.widening(u):0.);
     };
     auto elevation=[&](double u) {
         return line.height(u)+(fast && train.lateral!=0.f?City::deckZ(train.chain+u-head):double(train.height));
@@ -39,7 +42,7 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
     const auto back=line.point(a,lane(a)),front=line.point(b,lane(b));
     const auto axis=front-back;
     const double za=elevation(a),zb=elevation(b);
-    const bool reverse=rear!=(along>0.);
+    const bool reverse=rear!=((along>0.)!=line.down);
     return {(front+back)*.5,.5*(za+zb),axis.degrees()+(reverse?180.:0.),
         (reverse?-1.:1.)*std::atan2(zb-za,axis.length())/rail::Rad};
 }

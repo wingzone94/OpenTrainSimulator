@@ -1,4 +1,4 @@
-"""Re-typeset the passenger information on both sides of the JO01–28 boards.
+"""Re-typeset the passenger information on both faces of 32 station boards.
 
 The reference photographs in the register are for inspection. This renderer
 reads only the local CSV and typefaces, never an image of an existing sign.
@@ -26,16 +26,16 @@ RED=(189,53,44)
 OTHER=(238,147,17)
 YELLOW=(243,192,22)
 WIDTH,HEIGHT=992,240
-ENGLISH='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzŌō- '
-EXTRA='大崎羽沢横浜国大東千葉'
+ENGLISH='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzŌō- ·'
+EXTRA='大崎羽沢横浜国大東千葉南酒々井物井成田第１・２３ターミナル久住下総松崎'
 with (HERE/'jo_panels.csv').open(encoding='utf8') as source:
     PANELS=list(csv.DictReader(source))
 def validate():
     station=(ROOT/'Source/OTGame/Private/Drive/StationNumbers.h').read_text()
     slots=dict(re.findall(r'\{"(JO\d\d)","([^"]+)"\}',station))
     hubs=dict(re.findall(r'\{"([^"]+)","([A-Z]{3})"\}',station))
-    assert len(PANELS)==28 and len({row['ja'] for row in PANELS})==28
-    for i,r in enumerate(PANELS,start=1):
+    assert len(PANELS)==32 and len({row['ja'] for row in PANELS})==32
+    for i,r in zip([*range(1,29),33,35,36,37],PANELS):
         assert r['code']==f'JO{i:02d}' and slots[r['code']]==r['ja']
         assert r['hub']==hubs.get(r['ja'],''),r
         assert r['js']==str(int(6<=i<=16))
@@ -115,6 +115,18 @@ def render(faces):
     def main(r):
         name,reading,roman=r['ja'],r['kana'],r['en']
         n=len(name)
+        if r['shape'] in ('airport','terminal'):
+            terminus=r['shape']=='terminal'
+            icon(r,109,23,86)
+            w=273 if terminus else 363
+            centre(name,474,9,w,54,'jp',BLACK,23,1.09)
+            centre('成田第１ターミナル' if terminus else '成田第２・第３ターミナル',
+                   474,70,242 if terminus else 325,22,'jp')
+            centre(reading,474,102,len(reading)*22,21,'jp',BLACK,6)
+            typ(r['zh'],711,25,len(r['zh'])*24,23,'zh')
+            typ(r['ko'],711,64,len(r['ko'])*24,23,'ko')
+            centre(roman,496,195,latin_width(roman,28,360,True),30,'roman',BLACK,0,1.04)
+            return
         extent=[0,0,236,291,327][n]
         centre(name,496,16,extent,69,'jp',BLACK,178 if n==2 else 62 if n==3 else 12,1.08)
         centre(reading,496,98,max(100,len(reading)*27+4),25,'jp',BLACK,24 if len(reading)<4 else 1,1.04)
@@ -148,7 +160,7 @@ def render(faces):
         if not q:return
         name=q['ja']
         h=37 if arrow else 32
-        width=int((h+5)*len(name))
+        width=min(282,int((h+5)*len(name)))
         inset=112 if arrow else 31
         typ(name,inset if side<0 else WIDTH-inset-width,141+(37-h)//2,width,h,'jp',WHITE,44 if len(name)==2 else 7)
         en=q['en']
@@ -194,13 +206,22 @@ def render(faces):
             following=PANELS[index+1] if index+1<len(PANELS) else None
             if shape=='chiba':
                 following=dict(ja='東千葉',en='Higashi-Chiba',code='',js='0',hub='')
-            both=shape in ('chiba','both')
+            if shape=='sakura':
+                previous=dict(ja='物井',en='Monoi',code='JO32',js='0',hub='')
+            if shape=='narita':
+                previous=dict(ja='酒々井',en='Shisui',code='JO34',js='0',hub='')
+            both=shape in ('chiba','both','airport')
             if shape=='hazawa':
                 fork(-1,reverse,previous,dict(ja='羽沢横浜国大',en='Hazawa yokohama-kokudai'),BLUE)
-            else:neighbour(previous,-1,(bool(previous) and reverse) or both)
+            else:neighbour(previous,-1,(bool(previous) and reverse) or both or shape=='terminal')
             if shape=='osaki':
                 fork(1,not reverse,dict(ja='大崎',en='Ōsaki',code='JS17',js='1',hub='OSK'),following)
-            else:neighbour(following,1,not reverse or both or shape=='origin')
+            elif shape=='sakura':
+                fork(1,not reverse,dict(ja='酒々井',en='Shisui',code='JO34',js='0',hub=''),
+                     dict(ja='南酒々井',en='Minami-Shisui'))
+            elif shape=='narita':
+                fork(1,not reverse,following,dict(ja='久住',en='Kuzumi'))
+            else:neighbour(following,1,shape!='terminal' and (not reverse or both or shape=='origin'))
             split=shape in ('chiba','hazawa')
             sheet[135:184,470:522]=BLUE
             if split:
@@ -211,7 +232,7 @@ def render(faces):
             v=np.linspace(-1,1,HEIGHT)[:,None]
             falloff=1.-.065*np.abs(u)**18-.061*np.abs(v)**12
             data=np.round(sheet*falloff[:,:,None]).clip(0,255).astype('u1')
-            yield index+int(reverse)*28, data
+            yield index+int(reverse)*len(PANELS), data
 
 def make(tool,font,proof=None):
     validate()
@@ -221,11 +242,11 @@ def make(tool,font,proof=None):
     for index,panel in render(fonts(tool,font)):
         x,y=(index%4)*1024,(index//4)*256
         pages[y:y+256,x:x+1024]=np.pad(panel,((8,8),(16,16),(0,0)),mode='edge')
-        if proof:png(str(proof/('JO%02d_%s'%(index%28+1,'rev' if index>=28 else 'fwd'))),panel)
+        if proof:png(str(proof/(PANELS[index%len(PANELS)]['code']+('_rev' if index>=len(PANELS) else '_fwd'))),panel)
         n+=1
-    assert n==56
+    assert n==64
     png('PlatformPanels',pages)
-    print('PASS 28 JO stations, four scripts, 56 faces, 7 hub tabs',hashlib.sha256(pages).hexdigest())
+    print('PASS 32 JO stations, four scripts, 64 faces, 7 hub tabs',hashlib.sha256(pages).hexdigest())
 if __name__=='__main__':
     if len(sys.argv) not in (3,4):
         raise SystemExit('platform_panels.py SIGN_LETTERS_EXE BIZ_BOLD_TTF [PROOF_PATH]')
