@@ -10,7 +10,7 @@ public class OTGame : ModuleRules
 
 		if (Target.Platform == UnrealTargetPlatform.Mac)
 		{
-			PublicFrameworks.AddRange(new string[] { "Metal", "QuartzCore", "AppKit" });
+			PublicFrameworks.AddRange(new string[] { "Metal", "QuartzCore", "AppKit", "IOKit" });
 		}
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 			PublicSystemLibraries.Add("Comdlg32.lib");
