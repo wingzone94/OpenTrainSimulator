@@ -58,7 +58,9 @@
         auto Flat=[&](ar::Point P,float Cx,float Cy,float Offset=-18.f) {
             const int N=Network.call(P);
             Marker(N,Cx,Cy);
-            Center(UTF8_TO_TCHAR(P.name),X+Cx,Y+Cy+Offset,InkAt(N),1.07f);
+            // Keep the split at Soga clear of its descending branch.
+            const bool Split=std::string_view(P.id)=="soga";
+            Center(UTF8_TO_TCHAR(P.name),X+Cx-(Split?23.f:0.f),Y+Cy+(Split?0.f:Offset),InkAt(N),1.07f);
         };
         auto LowText=[&](const char* Word,float Cx,float Cy) {
             Center(UTF8_TO_TCHAR(Word),X+Cx,Y+Cy,Dim,1.01f);

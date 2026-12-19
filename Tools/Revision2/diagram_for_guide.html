@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>広域路線図 ｜ 横須賀線・総武快速線</title>
+<style>
+:root{color-scheme:light;--ink:#102d43;--toned:#506c80;--paper:#f1f5f8;--select:#ffd278;--on:#56e7cf;--grey:#99acb8;--ground:#0a2133}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 -apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1740px;margin:0 auto;padding:24px clamp(14px,3.4vw,58px)}
+header,section,nav,footer,.group{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header,nav,section,footer{justify-content:space-between}
+header{margin-bottom:16px}
+b#brand{color:#056557;font-size:12px;letter-spacing:.08em}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.25;margin:2px 0 3px;letter-spacing:-.04em}p,figure{margin:0}
+p,label,small{font-size:13px;color:var(--toned)}
+select,button,summary{color:var(--ink);font:inherit;cursor:pointer;border:1px solid #b2c9d6;background:#fff;border-radius:8px;padding:9px 14px;min-height:42px}
+select{font-weight:600;max-width:100%}label{display:block;margin-bottom:5px}
+select:focus-visible,button:focus-visible,svg .stop:focus-visible{outline:3px solid #249eec;outline-offset:3px}
+button:hover{background:#edf7ff}
+button:disabled{cursor:default;color:#8a9ba5;background:#f3f6f9}
+figure{background:var(--ground);color:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 6px #001a331a}
+nav,section{padding:14px 22px}
+nav{border-bottom:1px solid #284457}
+nav span{display:flex;align-items:center;font-size:13px;color:#d8e7ef;gap:7px}
+nav .marker{width:11px;height:11px;border-radius:50%;display:inline-block;background:currentColor}
+#sheet{overflow:auto}
+svg{display:block;min-width:1080px;width:100%;text-rendering:geometricPrecision}
+svg text{font-size:14px;font-weight:600;text-anchor:middle;fill:#f6fbff}
+svg .stop{cursor:pointer}
+svg .stop:hover text{text-decoration:underline;text-underline-offset:2px}
+svg .off text{font-weight:400;fill:var(--grey)}
+svg .start text{fill:var(--on)}
+svg .pick text{fill:var(--select)}
+section{background:#123249;border-top:1px solid #324b5e}
+section strong{color:var(--select);font-size:26px;display:inline-block;min-width:140px}
+#times{color:#e4f1f8;font-size:14px}
+#delta{margin-top:4px;color:#bbd4e2;font-size:13px}
+footer{margin:15px 0}
+details{background:white;border:1px solid #d5e0e7;border-radius:9px}
+summary{font-weight:600;border:none}
+table{border-collapse:collapse;width:100%;text-align:right}
+tr{border-top:1px solid #e6eef3}td,th{padding:9px 16px}th{font-size:13px;color:#395771}tr.pick{background:#fff3de}
+td:first-child,th:first-child{text-align:left}td button{border:none;padding:0 6px;min-height:28px;background:none;color:#055c9d;font-weight:600}
+@media(max-width:800px){nav,section{padding:12px;gap:7px}main{padding:12px}#times{font-size:13px}nav span{font-size:12px}td,th{padding:7px 4px;font-size:13px}select{padding:7px}header{gap:8px}}
+@media print{body{background:#fff}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}svg{min-width:0}#sheet{overflow:visible}button,details,footer{display:none}figure{break-inside:avoid}main{padding:0}}
+</style>
+</head>
+<body>
+<main>
+<header><div><b id="brand">OpenTrain Simulator</b><h1>広域路線図</h1><p>横須賀線・総武快速線　｜　ゲーム内の架空ダイヤ</p></div>
+<div style="max-width:100%"><label for="choice">停車駅を調べるダイヤ</label><select id="choice"></select></div></header>
+<figure>
+<nav aria-label="凡例"><b id="guide"></b><div class="group">
+<span><i class="marker" style="color:var(--on)"></i>始発</span><span><i class="marker" style="color:var(--select)"></i>選択中</span><span><i class="marker" style="color:white"></i>停車</span><span><i class="marker" style="color:var(--grey)"></i>移動不可</span>
+</div></nav>
+<div id="sheet"><svg id="map" viewBox="0 51 1280 535" role="group" aria-label="広域路線図。白い駅を選ぶと時刻を表示します"></svg></div>
+<section>
+<div aria-live="polite"><strong id="pick"></strong><span id="times"></span><div id="delta"></div></div>
+<div class="group"><button id="back">← 前の停車駅</button><button id="ahead">次の停車駅 →</button></div>
+</section>
+</figure>
+<footer><p>駅を選ぶと、始発からの距離と経過時間が分かります。横にスクロールすると全区間を見渡せます。<br>
+ゲームでは運転中に P → M で広域路線図を開き、矢印で停車駅を選び、Enter を2回押すと移動できます。</p>
+<small>操作ガイド用の図です。ゲームの運転状態は変わりません。</small></footer>
+<details><summary>このダイヤの停車駅と経過時間</summary>
+<table><thead><tr><th>停車駅</th><th>始発から</th><th>到着</th><th>発車</th></tr></thead><tbody id="timesheet"></tbody></table>
+</details>
+<footer><small>内房線・外房線の一部の駅は省略しています。西船橋では東西線の分岐だけを示しています。旧ダイヤは旧保存データ照合用です。</small></footer>
+</main>
+<script>
+'use strict'
+const geometry=/*GEOMETRY*/,services=/*SERVICES*/
+const get=id=>document.getElementById(id),map=get('map'),choice=get('choice')
+let selected=0,here=0
+const color={off:'#8199aa',start:'#56e7cf',pick:'#ffd278',stop:'#f5fbff',bg:'#0a2133'}
+function element(parent,name,attrs,value){
+    const item=document.createElementNS('http://www.w3.org/2000/svg',name)
+    for(const [key,v] of Object.entries(attrs))item.setAttribute(key,v)
+    if(value!==undefined)item.textContent=value
+    parent.appendChild(item)
+    return item
+}
+function clock(t){return [Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(k=>String(k).padStart(2,'0')).join(':')}
+function distance(m){return (m/1000).toFixed(m%10?3:2)+' km'}
+function mark(group,x,y,state){
+    const c=color[state],active=state==='start'||state==='pick'
+    const dot=(r,fill)=>element(group,'circle',{cx:x,cy:y,r,fill})
+    if(active){dot(12,c);dot(10,color.bg)}
+    dot(active?8:(state==='off'?4:6),c)
+    if(state==='stop')dot(3,color.bg)
+}
+function choose(index,scroll=false){
+    here=index
+    const {calls,flags}=services[selected]
+    map.replaceChildren()
+    const layer=element(map,'g',{'stroke-linecap':'round'})
+    let focus
+    geometry.forEach(([type,name,x,y,a,b,c],i)=>{
+        const n=flags[i]
+        if(type==='rail'){
+            element(layer,'line',{x1:x,y1:y,x2:a,y2:b,stroke:n?'#429cfa':'#384e60','stroke-width':c})
+            return
+        }
+        const state=n<0?'off':n===index?'pick':n===0?'start':'stop'
+        const group=element(map,'g',{class:(n<0?'off':'stop')+' '+state})
+        if(n>=0){
+            group.setAttribute('role','button');group.setAttribute('tabindex',0)
+            group.setAttribute('aria-label',name+'を選択')
+            group.setAttribute('aria-pressed',index===n)
+            group.addEventListener('click',()=>choose(n))
+            group.addEventListener('keydown',e=>{
+                if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(n,true)}
+            })
+            if(n===index)focus=group
+        }
+        function label(txt,pos,size){
+            element(group,'text',{x:name==='蘇我'?x-23:x,y:(name==='蘇我'?y:pos)+size*.35,style:'font-size:'+size+'px'},txt)
+        }
+        if(type==='caption')label(name,y,13.5)
+        else if(type==='dot')mark(group,x,y,'off')
+        else if(type==='short'){mark(group,x,y,state);label(name,y+c,13.8)}
+        else {
+            const lead=a*13.4,top=b?y+17:y-17-(name.length-1)*lead
+            if(n>=0)element(group,'rect',{x:x-14,y:Math.min(top-9,y-10),width:28,height:name.length*lead+25,fill:'transparent'})
+            if(type==='station')mark(group,x,y,state)
+            Array.from(name).forEach((glyph,i)=>label(glyph,top+i*lead,lead-.15))
+        }
+    })
+    const [name,m,arr,dep]=calls[here]
+    get('pick').textContent=name
+    get('times').textContent=(here?clock(arr)+' 着':'始発')+'　'+(here+1<calls.length?clock(dep)+' 発':'終着')
+    get('delta').textContent='始発から '+distance(m)+(here?'　｜　'+calls[here-1][0]+' から '+distance(m-calls[here-1][1]):'')
+    get('back').disabled=here===0;get('ahead').disabled=here+1===calls.length
+    Array.from(get('timesheet').children).forEach((tr,i)=>tr.classList.toggle('pick',i===here))
+    if(focus && scroll){focus.focus({preventScroll:true});focus.scrollIntoView({block:'nearest',inline:'nearest'})}
+}
+function change(i){
+    selected=i
+    const calls=services[i].calls
+    get('guide').textContent=calls[0][0]+' → '+calls[calls.length-1][0]+'　　停車 '+calls.length+'駅　　'+distance(calls[calls.length-1][1])
+    get('timesheet').replaceChildren()
+    calls.forEach(([name,m,arr,dep],idx)=>{
+        const row=document.createElement('tr'),button=document.createElement('button')
+        button.textContent=name;button.onclick=()=>choose(idx,true)
+        row.insertCell().appendChild(button)
+        for(const val of [distance(m),idx?clock(arr):'始発',idx+1<calls.length?clock(dep):'終着'])row.insertCell().textContent=val
+        get('timesheet').appendChild(row)
+    })
+    const tokyo=calls.findIndex(c=>c[0]==='東京')
+    choose(tokyo>0?tokyo:1)
+}
+services.forEach(({title},i)=>choice.add(new Option(title,i)))
+choice.onchange=()=>change(choice.selectedIndex)
+get('back').onclick=()=>choose(Math.max(0,here-1),true)
+get('ahead').onclick=()=>choose(Math.min(services[selected].calls.length-1,here+1),true)
+map.addEventListener('keydown',e=>{
+    const end=services[selected].calls.length-1
+    const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1,PageUp:-9,PageDown:9,Home:-end,End:end}[e.key]
+    if(typeof step==='number'){e.preventDefault();choose(Math.min(end,Math.max(0,here+step)),true)}
+})
+change(0)
+</script></body></html>
