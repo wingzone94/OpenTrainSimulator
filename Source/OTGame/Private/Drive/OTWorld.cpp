@@ -14,6 +14,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "RHI.h"
 #include "HAL/PlatformTime.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include <cmath>
@@ -397,7 +398,14 @@ void FOTWorld::SetTunnelLight(float Depth,float Station) {
     if (SkyLight)SkyLight->SetIntensity(FMath::Lerp(SkyDay,.112f+.38f*Station,Depth));
 }
 
-void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
+void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Request) {
+    auto Settings=Request;
+#if PLATFORM_MAC
+    // After a verified Intel Iris Plus / Metal watchdog reset, keep the
+    // authored contact occlusion and platform lighting. Do not submit CSM
+    // depth passes here. The saved preference is portable to another GPU.
+    if (UsesBakedShadows())Settings.Shadows=false;
+#endif
     const bool Replant=ActiveQuality.Foliage!=Settings.Foliage ||
         (ActiveQuality.Preset==EOTQualityPreset::Low)!=(Settings.Preset==EOTQualityPreset::Low);
     ActiveQuality = Settings;
@@ -454,6 +462,14 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Settings) {
     if (Replant) for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].AssignedCell = -999999;
     }
+}
+
+bool FOTWorld::UsesBakedShadows() const {
+#if PLATFORM_MAC
+    return GRHIAdapterName.Contains(TEXT("Intel")) && GRHIAdapterName.Contains(TEXT("Iris"));
+#else
+    return false;
+#endif
 }
 
 // Only the instrumented drive uses these independent A/B switches. They

@@ -43,6 +43,8 @@ public:
     void Init(UWorld* World);
     void ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather);
     void ApplyQuality(const FOTGraphicsSettings& Settings);
+    bool UsesBakedShadows() const;
+    bool DynamicShadows() const { return ActiveQuality.Shadows; }
     void ApplyDiagnostic(int Shadows,float InstanceScale,float MeshScale,bool NoBloom);
     void Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
                 uint64 Generation, int View, int Gallery, float Angle, float Radius,

@@ -340,7 +340,7 @@
             const TCHAR* Names[]={TEXT("運転情報の配置"),TEXT("クオリティモード"),TEXT("解像度"),TEXT("内部解像度"),TEXT("描画距離"),
                 TEXT("影"),TEXT("反射"),TEXT("アンチエイリアス"),TEXT("テクスチャ"),TEXT("雨粒"),TEXT("植生"),TEXT("垂直同期"),TEXT("フレーム上限")};
             FString Values[]={Location,QualityName(G.Preset),D.ResolutionName(G.Resolution),
-                FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),Yes(G.Shadows),Ref[G.Reflections],
+                FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),D.World.UsesBakedShadows()?TEXT("固定陰影"):Yes(G.Shadows),Ref[G.Reflections],
                 AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
             Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 保存     Esc 取消     BS 画質リセット"),Width*.5f,Y+474,Muted,1.08f);

@@ -34,7 +34,10 @@ def main():
     if opt.bve:args+=['-OTBveTestDir='+str(opt.bve.resolve())]
     args+=opt.arg
     (dest/'command.json').write_text(json.dumps(args))
-    code=guarded(args,env,dest,opt.timeout,drive=True)
+    # No new session for the child. CPU, GPU worker and memory supervision
+    # by mac_guard therefore continue to cover the whole application.
+    watched=[sys.executable,str(root/'Tests/Probe/drive_watch.py'),str(dest),*args]
+    code=guarded(watched,env,dest,opt.timeout,drive=True)
     reports=sorted(dest.glob('*report.json'))
     for file in reports:
         t=json.loads(file.read_text(encoding='utf-8-sig'))

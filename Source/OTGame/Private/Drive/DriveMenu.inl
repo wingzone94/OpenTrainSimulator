@@ -30,7 +30,7 @@
                     case 2: G.Resolution=(G.Resolution+5+Delta)%5;break;
                     case 3: G.ScreenPercentage=FMath::Clamp(G.ScreenPercentage+Delta*10,50,100);break;
                     case 4: G.ViewDistanceTiles=FMath::Clamp(G.ViewDistanceTiles+Delta,2,4);break;
-                    case 5: G.Shadows=!G.Shadows;break;
+                    case 5: if (!D.World.UsesBakedShadows())G.Shadows=!G.Shadows;break;
                     case 6: G.Reflections=(G.Reflections+3+Delta)%3;break;
                     case 7: G.AntiAliasing=(G.AntiAliasing+3+Delta)%3;break;
                     case 8: G.TextureQuality=FMath::Clamp(G.TextureQuality+Delta,0,3);break;

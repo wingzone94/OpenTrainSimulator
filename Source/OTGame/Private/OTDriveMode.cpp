@@ -387,6 +387,17 @@ struct FOTDrive {
     FString BveTestDir;
     bool TestCaptureArmed = false;
     bool TestFinished = false;
+    double NextFrameMarker=0.;
+    void MarkFrame(double Now,bool Finishing=false) {
+        if (!Run || TestMode.IsEmpty() || (!Finishing && Now<NextFrameMarker))return;
+        NextFrameMarker=Now+.25;
+        const auto& S=Run->state().currentSnapshot();
+        const auto Path=FPaths::Combine(TestOutDir,TEXT("drive_frame.json"));
+        const auto Data=FString::Printf(TEXT("{\"frame\":%d,\"station\":%d,\"tick\":%llu,\"m\":%.3f,\"gpu_ms\":%.4f,\"thermal\":%d,\"presented\":%llu,\"finishing\":%d}"),
+            TestTicks,int(S.callIndex),static_cast<unsigned long long>(S.tick),S.pathM,LastGpuMs,
+            ot::present::ThermalState(),static_cast<unsigned long long>(ot::present::PresentedCount()),int(Finishing));
+        FFileHelper::SaveStringToFile(Data,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
     int32 TestTicks = 0;
     double TestStartSec = 0.0;
     double WarmupSec = 60.0;
@@ -582,6 +593,7 @@ struct FOTDrive {
         EventLogJson.Add(FString::Printf(
             TEXT("{\"event\":\"window\",\"observations\":%u,\"hidden\":%u,\"inactive\":%u,\"backingScale100\":%u,\"changed\":%d}"),
             Stats.windowSamples,Stats.windowHidden,Stats.appInactive,Stats.backingScale100,int(Stats.outputChanged)));
+        MarkFrame(FPlatformTime::Seconds(),true);
         const FPresentSummary Summary = WritePresentsCsv(TestOutDir, Presents);
         const double ElapsedWall = FPlatformTime::Seconds() - TestStartSec;
 
@@ -609,7 +621,7 @@ struct FOTDrive {
             TEXT("{\"event\":\"aaSettings\",\"aa\":%d,\"quality\":%d,\"algorithm\":%d,\"taau\":%d,\"bloom\":%d,\"shadows\":%d,\"maxCSM\":%d}"),
             Setting(TEXT("r.DefaultFeature.AntiAliasing")),Setting(TEXT("r.PostProcessAAQuality")),
             Setting(TEXT("r.TemporalAA.Algorithm")),Setting(TEXT("r.TemporalAA.Upsampling")),
-            Setting(TEXT("r.BloomQuality")),int(Graphics.Shadows),Setting(TEXT("r.Shadow.MaxCSMResolution"))));
+            Setting(TEXT("r.BloomQuality")),int(World.DynamicShadows()),Setting(TEXT("r.Shadow.MaxCSMResolution"))));
         FString ServicesArr = FString::Join(ServiceLogJson, TEXT(","));
         FString EventsArr = FString::Join(EventLogJson, TEXT(","));
         FString BveArr = FString::Join(BveLogJson, TEXT(","));
@@ -930,6 +942,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     if (!D.TestMode.IsEmpty()) {
         if (D.TestFinished || !D.Run) return;
         ++D.TestTicks;
+        D.MarkFrame(Now);
 
         auto RequestShot = [&](const TCHAR* Filename) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
