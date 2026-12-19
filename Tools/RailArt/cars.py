@@ -477,11 +477,31 @@ def interior(m,d):
                     m.tube([(x,s*.87,f+.37),(x,s*.84,f+1.541),(x,s*1.169,f+1.811)],.018,'trim',6)
     if d['cab']:
         m.part='cab bulkhead'
-        for e in [-1,1]:
-            m.box(7.206,e*.90,f+.97,.072,.969,1.955,lining(d))
-            skin(m,'x',-1,(7.168,e*.867,f+1.426),.712,.747,'cabglass',.056)
-        m.box(7.21,0,f+1.,.064,.831,2.,'alloy')
-        skin(m,'x',-1,(7.174,0,f+1.42),.553,.777,'darkglass',.06)
+        # A two-sided partition, including the transom up to the rolled ceiling.
+        # The passenger lights behind it must not be visible above the header.
+        tint='console' if d['old'] else 'frame'
+        top=d['roof']-.289
+        low=f+1.045;high=min(top-.16,f+1.806)
+        x=7.206
+        m.box(x,0.,(high+top)*.5,.09,2.722,top-high,tint,.77)
+        m.box(x,0.,f+.5225,.071,2.741,1.045,lining(d),.63)
+        for u,w in ((-.938,.663),(0.,.519),(.938,.663)):
+            mid=(low+high)*.5
+            pane(m,'x',1,(x+.043,u,mid),w,high-low,.052,True,trim='ink',deep=.075)
+            if u:
+                # Raised roller blind and a rail. It stays above the eye line.
+                m.rod((x+.059,u-w*.5,high-.042),(x+.059,u+w*.5,high-.042),.031,'ink',10)
+                m.box(x+.059,u,high-.118,.013,w-.024,.123,'frame',.617)
+                m.rod((x+.059,u-w*.5,high-.18),(x+.059,u+w*.5,high-.18),.007,'rubber',6)
+        for sg in (-1,1):
+            for u,v in ((.2595,.6065),(1.2695,1.37)):
+                m.box(x,sg*(u+v)*.5,(low+high)*.5,.082,v-u,high-low,tint,.68)
+            m.box(x+.047,sg*.382,(f+high)*.5,.012,.018,high-f,'ink',.82)
+            m.box(x-.047,sg*.382,(f+high)*.5,.019,.018,high-f,'frame')
+        m.rod((x+.05,.316,low-.185),(x+.05,.316,low+.022),.018,'rail',7)
+        m.rod((x-.057,.316,low-.185),(x-.057,.316,low+.022),.018,'rail',7)
+        m.box(x+.045,0,f+.50,.012,.714,.99,tint,.665)
+        m.box(x-.044,0,f+.50,.012,.714,.99,'alloy',.74)
 
 
 def generate(series):

@@ -43,6 +43,13 @@ def split(poly,axis,edge):
 def ramp(v,a,b):
     t=max(0,min(1,(v-a)/(b-a)))
     return t*t*(3-2*t)
+def y7_header(u,z):
+    # Photo fit. Lift only the header towards the centreline of the cab.
+    # Both faces of the reveal and the glass use the same projected curve.
+    t=max(0.,min(1.,(abs(u)-.354)/.878))
+    return (.207-.181*(.28*t+.72*t*t))*ramp(z,3.042,3.296)
+
+
 def shape(m,d,leaf=False):
     series=d['series'];ymax=d['half'];end=d['bx'];cab=d['cab'] and not leaf
     old=series=='113';metro=series=='E235';slope=SECTIONS['Green' if d['dd'] else series]
@@ -52,6 +59,10 @@ def shape(m,d,leaf=False):
     def form(p):
         x,y,z=p
         if leaf:return (x,y-profile(slope,z),z)
+        if part=='rising windscreen':
+            rise=y7_header(y,z)
+            z+=rise
+            x-=.137*rise
         q=abs(y)
         g=1 if y>=0 else -1
         f=ramp(q,.92,1.388)
@@ -89,7 +100,7 @@ def shape(m,d,leaf=False):
             m.data.append((part,pts,mat,uv,ao,smooth));continue
         polys=[list(zip(pts,uv,ao))]
         # Non-convex profile end caps retain their edge correspondence.
-        if (len(pts)<=4 or (front and part in ('pressed cab mask','windscreen','route box','structure'))) and part not in ('underfloor','pilot'):
+        if (len(pts)<=4 or (front and part in ('pressed cab mask','windscreen','rising windscreen','route box','structure'))) and part not in ('underfloor','pilot'):
             for axis,cuts in ((2,zcuts),(1,ycuts if front else [])):
                 low=min(p[axis] for p in pts);high=max(p[axis] for p in pts)
                 for val in cuts:
@@ -104,7 +115,7 @@ def shape(m,d,leaf=False):
                 elif not d['dd'] and z<1.62 and part!='pilot':a*=.60+.4*ramp(z,.98,1.625)
                 elif part=='side sheets' and z>2.958:a*=.955
                 shade.append(a)
-            curved=part in ('side sheets','pressed cab mask','windscreen','roof') and len(pts)<=4
+            curved=part in ('side sheets','pressed cab mask','windscreen','rising windscreen','roof') and len(pts)<=4
             m.data.append((part,vs,mat,[v for _,v,_ in q],shade,smooth or curved))
 # Monolithic skirt with far more rounded outer corners than a pair of wedges.
 def skirt(m,x,flat):

@@ -1,4 +1,5 @@
 """OT fleet studio. Run via studio_mac.py. All source files are opened read-only."""
+import hashlib
 import json
 import math
 import sys
@@ -12,6 +13,8 @@ import reference_views
 ART = DIR.parents[1] / 'Art'
 target, role, dest, width, samples, *shots = sys.argv[sys.argv.index('--') + 1:]
 assert bpy.app.version[:3] == (4, 5, 17), bpy.app.version
+optical = 'optical' in shots
+assert not optical or (shots == ['optical'] and role == 'Front')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
@@ -102,7 +105,8 @@ if cab:
 
 # Restore relative atlas paths and use the emission channel stored in BC.a.
 train_objects=[]
-if 'reference' in shots:
+photo_angles = {'reference', 'detail', 'daylight', 'optical'}
+if photo_angles.intersection(shots):
     # Actual source fleet meshes; distant coaches use the same lower LOD
     # that ships in the game. The track geometry is kept out of studio shots.
     names=[prefix+name for name in ('Coach','Green4','Green5','Door','Door4','Pan','Front')]
@@ -110,17 +114,27 @@ if 'reference' in shots:
     with bpy.data.libraries.load(str(ART / (target+'.blend')),link=False) as (src,dst):
         dst.objects=[name+'_L1' for name in names]
     for key,obj in zip(names,dst.objects):models[key+'_far']=obj.data
+    source(target, [prefix+'Side'])
     previous=-spec['pitch']/2
     for j in range(1,11):
-        part='Green4' if j==3 else 'Green5' if j==4 else 'Front' if j==10 else 'Coach'
+        # Match CarLayout.h. The front car in this direction is car 11.
+        number=11-j
+        part={4:'Green4',5:'Green5',1:'Front'}.get(number,'Coach')
         data=stock[part.lower()] if part.startswith('Green') else stock
         span=data['pitch']
         x=previous-span*.5
         previous-=span
         train_objects.append(place(prefix+part+'_far',x,flip=j==10))
-        if j in (2,6,8):train_objects.append(place(prefix+'Pan_far',x-6.21))
+        if number in (3,7,10):
+            train_objects.append(place(prefix+'Pan_far',x-6.217))
+        if part=='Coach':
+            train_objects.append(place(prefix+'Side',x))
+        if number==1:
+            train_objects.append(place(prefix+'Signs',x,flip=True))
+            train_objects.append(place(prefix+'Tail',x,flip=True))
+            train_objects.append(place('Cab'+target,x-span*.5,flip=True))
         openings=data['doors'] if part.startswith('Green') else data['cabDoors' if j==10 else 'ordinaryDoors']
-        leaf_key='Door5' if target=='113' and j==4 else 'Door4' if part.startswith('Green') else 'Door'
+        leaf_key='Door5' if target=='113' and part=='Green5' else 'Door4' if part.startswith('Green') else 'Door'
         for doorpos in openings:
             for side in (-1,1):
                 for offset in ([0] if part.startswith('Green') else [-data['leaf']/2,data['leaf']/2]):
@@ -241,11 +255,43 @@ for polygon in backdrop.polygons:
 backdrop.materials.append(floor)
 sweep = bpy.data.objects.new('Seamless', backdrop)
 scene.collection.objects.link(sweep)
+# Daylight shots share the reference projection and use the same sun.
+area_lights = [o for o in scene.objects if o.type == 'LIGHT']
+if optical:
+    import studio_optical
+    # Keep the cab fill independent of the four studio softboxes.
+    optics = studio_optical.configure(models, ART / 'Textures', light, face)
+sun_data = bpy.data.lights.new('Daylight', 'SUN')
+sun_data.energy = 2.25
+sun_data.angle = math.radians(4.)
+sun_data.color = (1., .91, .79)
+sun = bpy.data.objects.new('Daylight', sun_data)
+scene.collection.objects.link(sun)
+sun.location = (5.6, 5.5 if target == '113' else -5.5, 6.1)
+aim(sun, (0., 0., 0.))
+background = scene.world.node_tree.nodes['Background']
+sunlit = {'daylight', 'detail', 'optical'}
+if sunlit.intersection(shots):
+    # Fingerprints are sampled before the first shot. The guard runs Blender
+    # by itself and no asset builds should run in parallel.
+    sources = [ART / (name+'.blend') for name in (target,'Cabs','RightOfWay')]
+    sources.extend([DIR/'stock.json', DIR/'reference_views.py', Path(__file__).resolve()])
+    if optical:
+        sources.append(DIR/'studio_optical.py')
+    sources.extend(sorted({ART/'Textures'/Path(im.filepath).name for im in bpy.data.images
+                           if im.source == 'FILE' and im.filepath}))
+    source_digests = {str(f.relative_to(DIR.parents[1])):hashlib.sha256(f.read_bytes()).hexdigest()
+                      for f in sources}
 for shot in shots:
+    natural = shot in sunlit
+    sun.hide_render = not natural
+    for obj in area_lights:
+        obj.hide_render = natural
+    background.inputs[1].default_value = .31 if natural else .60
     if cab:
         head.hide_render = shot == 'rear'
         tail.hide_render = not head.hide_render
-    ref=shot=='reference'
+    ref=shot in photo_angles
     for obj in train_objects:obj.hide_render=not ref
     for obj in scene.objects:
         if obj.name.split('.')[0] in ('Rail','Seamless'):obj.hide_render=ref
@@ -258,6 +304,18 @@ for shot in shots:
     scene.camera.location = pos
     aim(scene.camera, at)
     r.resolution_y = round(r.resolution_x * ratio)
+    # Border renders use the original plate coordinates, not a shorter
+    # camera standoff. Keep inclusive/exclusive bounds at integral pixels.
+    r.use_border = r.use_crop_to_border = (shot in ('detail', 'optical'))
+    x0, y0, x1, y1 = 0, 0, r.resolution_x, r.resolution_y
+    if r.use_border:
+        x0 = round((112 if target == '113' else 464) * r.resolution_x / 960)
+        x1 = x0 + round(480 * r.resolution_x / 960)
+        y0, y1 = (round(y * r.resolution_y / 640) for y in (64, 624))
+        r.border_min_x = (x0 + .01) / r.resolution_x
+        r.border_max_x = (x1 + .01) / r.resolution_x
+        r.border_min_y = (r.resolution_y - y1 + .01) / r.resolution_y
+        r.border_max_y = (r.resolution_y - y0 + .01) / r.resolution_y
     if shot in ['side', 'front', 'rear']:
         camera.type = 'ORTHO'
         camera.ortho_scale = optic
@@ -269,4 +327,19 @@ for shot in shots:
         raise FileExistsError(path)
     r.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+    if natural:
+        # Include the exact input identities and camera transform in the
+        # monitor log. This also protects against comparing stale .blend files.
+        data = dict(target=target, role=role, shot=shot, samples=cy.samples, seed=cy.seed,
+                    blender=bpy.app.version_string, sensor_mm=camera.sensor_width, lens_mm=camera.lens,
+                    position_m=pos, aim_m=at, shift=[camera.shift_x, camera.shift_y],
+                    full_size=[r.resolution_x,r.resolution_y], crop=[x0,y0,x1,y1],
+                    input_sha256=source_digests,
+                    png_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        if optical:
+            data['optics'] = optics
+        print('OT compare', json.dumps(data, ensure_ascii=False), flush=True)
+        if path.parent.name.startswith('Astra'):
+            with path.with_suffix('.json').open('x',encoding='utf-8') as sidecar:
+                json.dump(data, sidecar, ensure_ascii=False, indent=2)
     print('OT render', path, flush=True)

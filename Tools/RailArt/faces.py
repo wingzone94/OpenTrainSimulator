@@ -5,6 +5,7 @@ lenses, wipers, seals and lamps must not cover the primary driver sightline.
 from math import cos,sin,pi,sqrt
 from mesh import rounded
 import commuter_rim
+import fairing
 from fittings import skin,plane,ring,pane,light,cable
 from sign_layout import mark
 
@@ -152,7 +153,7 @@ class Face:
 
 
     def jnr(self):
-        m=self.m;y=self.y;h=self.passage;lo=2.486;hi=3.199
+        m=self.m;y=self.y;h=self.passage;lo=2.546;hi=3.199
         m.part='pressed cab mask'
         # Make the colour boundary part of the sheet. Keeping two overlapping
         # deformed sheets here used to punch a cream tab through the left lamp.
@@ -174,9 +175,9 @@ class Face:
                     if len(pts)>=3:
                         plane(m,'x',1,(self.x+.001,0,0),pts if s>0 else pts[::-1],col)
             self.glass(s*(h+y)*.5,lo,hi,y-h,.063,.011)
-            self.rod(s*.614,2.415,s*1.243,2.415,.026,.011,'cream')
-            self.panel(s*1.241,2.835,.031,.626,.012,.024,'ink',.029)
-            self.panel(s*1.228,2.835,.012,.609,.004,.018,'trim',.04)
+            self.rod(s*.614,2.446,s*1.243,2.446,.026,.011,'cream')
+            self.panel(s*1.241,2.869,.031,.587,.012,.024,'ink',.029)
+            self.panel(s*1.228,2.869,.012,.569,.004,.018,'trim',.04)
             self.panel(s*1.039,2.149,.269,.268,.133,.062,'cream',.026,.012)
             light(m,*self.pos(s*1.039,2.149,.056),.113,'metal',.078,skew=self.rake)
             light(m,*self.pos(s*1.05,1.601,.033),.088,'wine',.048)
@@ -196,23 +197,34 @@ class Face:
                 for j in range(4):
                     self.panel(s*.905,1.149+j*.059,.665,.014,.005,.069,'navy',.038)
                 self.handle(s*.688,1.704,.147,.048,'cream')
-                self.handle(s*.91,2.398,.566,.039,'cream')
+                self.handle(s*.91,2.424,.566,.039,'cream')
                 self.rod(s*1.269,2.52,s*1.269,3.163,.024,.006,'trim')
-            if s<0:
-                self.wiper((s*1.025,2.455),(s*.946,2.659),(s*.993,2.521),(s*.735,2.879),True)
-            else:
-                self.wiper((1.137,2.451),(1.189,2.699),(1.158,2.51),(1.224,3.103),True)
+            self.wiper((s*.956,2.498),(s*.827,2.688),(s*.955,2.538),(s*.683,2.943),True)
         m.part='pressed cab mask'
         # Outer cab end with a continuous cream reveal and a recessed door.
         self.strip(-h,h,1.184,2.49,'cream',.052)
         self.strip(-h,h,3.174,3.248,'cream',.048)
-        self.glass(0,2.49,3.174,.852,.121,.049)
+        self.glass(0,2.49,3.174,.802,.103,.049)
         for s in (-1,1):
-            self.strip(s*.425,s*h,2.49,3.174,'cream',.05)
+            self.strip(s*.401,s*h,2.49,3.174,'cream',.05)
         for width,height,radius,edge,dx,c in (
             (1.048,2.169,.154,.044,.042,'ink'),(1.031,2.162,.143,.063,.057,'cream'),
             (.928,2.047,.112,.019,.073,'rubber'),(.912,2.031,.107,.038,.076,'cream')):
             ring(m,'x',1,self.pos(0,2.218,dx),width,height,radius,edge,.008,c,n=[8,3,1][m.lod])
+        if not m.lod:
+            # Folded gangway boot, retaining rail and drip edge. Recesses catch
+            # light all along the two vertical door edges.
+            m.part='gangway bellows'
+            for i,(w,h,dx,col) in enumerate(((1.049,2.166,.077,'frame'),(1.027,2.143,.09,'rail'),
+                                            (1.005,2.121,.095,'frame'),(.983,2.099,.099,'rail'))):
+                ring(m,'x',1,self.pos(0,2.218,dx),w,h,.15-.009*i,.013,.009*(-1 if i%2 else 1),
+                     col,skew=-.02,ao=.79 if i%2==0 else .944,n=8)
+            for t in (-1,1):
+                for k in range(3):
+                    self.rod(t*(.421+.018*k),3.267-.019*k,t*(.536+.016*k),3.111-.006*k,
+                             .113-.009*k,.015,'rail' if k!=1 else 'frame',7)
+                self.rod(t*.197,3.252,t*.197,3.314,.153,.018,'metal',10)
+                self.rod(t*.197,3.281,t*.197,3.317,.16,.032,'frame',12)
         self.panel(0,1.365,.635,.312,.057,.036,'cream',.063,.009)
         self.handle(.0,2.072,.238,.089,'cream')
         self.handle(.0,2.419,.584,.089,'cream')
@@ -221,6 +233,9 @@ class Face:
         if not m.lod:
             m.part='outer gangway hardware'
             for s in (-1,1):
+                self.rod(s*.455,1.614,s*.455,2.335,.123,.009,'rail',7)
+                for z in (1.614,2.335):
+                    m.rod(self.pos(s*.455,z,.081),self.pos(s*.455,z,.122),.009,'frame',6)
                 for z in [1.32,1.914,2.413,2.991]:
                     self.panel(s*.492,z,.042,.092,.008,.021,'cream',.076)
                     self.rod(s*.487,z-.032,s*.487,z+.032,.092,.006,'trim',7)
@@ -289,8 +304,8 @@ class Face:
         def above(u):return max(hi,self.outline(u)-.058)
         self.top_edge(-y+.089,y-.089,hi,above,'ink',.012)
         self.strip(-g,g,toe,2.302,'ink',.016)
-        self.strip(-g,g,3.231,hi,'ink',.016)
-        for sign in [-1,1]:self.strip(sign*.274,sign*g,2.302,3.231,'ink',.016)
+        self.strip(-g,g,3.162,hi,'ink',.016)
+        for sign in [-1,1]:self.strip(sign*.274,sign*g,2.302,3.162,'ink',.016)
         self.strip(-g+.017,g-.017,1.193,toe,'white',.018)
         for s in (-1,1):
             m.part='pressed cab mask'
@@ -310,19 +325,24 @@ class Face:
             self.panel(s*1.163,1.221,.089,.079,.021,.024,'white',.009)
             # Dark glazing full-height at the outer edges. The top edge rises
             # towards the centre; separate the driver and emergency-door seals.
+            m.part='rising windscreen'
+            self.glass(s*(g+y)*.5,lo,hi,y-g,.052,.034)
             m.part='windscreen'
-            self.glass(s*(g+y)*.5,lo,hi,y-g,.061,.021)
             self.strip(s*(y-.089),s*y,hi,self.spring if self.spring>hi else hi+.014,'alloy',.007)
             self.panel(s*(y-.022),2.889,.041,.925,.014,.016,'ink',.033)
             # Blind housing and visor behind the windshield. Place the lettering
             # close to the outer surface to avoid double attenuation at grazing angles.
-            self.panel(s*.795,3.251,.706,.191,.021,.029,'darkglass',-.035)
+            self.panel(s*.795,3.263,.749,.214,.021,.029,'darkglass',-.035)
             self.panel(s*.793,3.085,.718,.173,.011,.027,'glass',-.046)
-            self.legend('ledrun' if s>0 else 'line217',s*.798,3.214,.616,.133,.027)
+            self.legend('ledrun' if s>0 else 'line217',s*.798,3.226,.63,.133,.036)
             self.panel(s*.819,2.222,.495,.026,.01,.023,'rubber',.029)
             self.panel(s*.856,2.193,.393,.023,.011,.024,'ink',.021)
             self.wiper((s*.778,2.317),(s*.641,2.53),(s*.791,2.324),(s*.438,2.84))
             if not m.lod:
+                # Slender visor cassette and interior stay visible through glass.
+                self.panel(s*.798,3.132,.711,.018,.007,.028,'frame',-.022)
+                self.rod(s*.487,2.506,s*.487,3.118,-.114,.011,'rubber',7)
+                self.rod(s*1.131,2.503,s*1.131,3.144,-.135,.011,'frame',7)
                 self.rod(s*1.168,2.504,s*1.168,3.283,.038,.006,'alloy')
                 for t in [1.107,.539]:
                     self.rod(s*t,2.204,s*t,2.239,.036,.008,'frame')
@@ -334,21 +354,21 @@ class Face:
             self.rect(.211*j,3.452,.182,.141,'glass',.124,.054)
         self.panel(0,3.289,.688,.04,.013,.031,'rubber',.051)
         m.part='windscreen'
-        self.glass(0,2.302,3.231,.548,.109,.056)
-        ring(m,'x',1,self.pos(0,2.767,.049),.61,.991,.117,.031,.009,'rubber',self.rake,n=6)
+        self.glass(0,2.302,3.162,.548,.087,.056)
+        ring(m,'x',1,self.pos(0,2.732,.049),.61,.922,.103,.031,.009,'rubber',self.rake,n=6)
         self.panel(0,2.287,.514,.044,.01,.021,'rubber',.055)
         self.panel(0,2.054,.311,.037,.017,.028,'rubber',.063)
         self.handle(0,2.049,.202,.083,'frame')
         self.panel(-.219,2.106,.036,.134,.009,.038,'ink',.054)
         self.rect(-.221,2.127,.011,.034,'metal',.077)
-        self.legend('unit',1.011,2.557,.194,.099,.022)
+        self.legend('unit',1.011,2.557,.194,.099,.034)
         self.panel(0,1.195,.647,.024,.01,.017,'frame',.017)
         self.pilot(False)
 
     def e235(self):
         """J-10. Thin blue perimeter around one wide pane, recessed banner,
         a printed lower mask and a notched lower member in front of the beam."""
-        m=self.m;y=self.y;w=y-commuter_rim.RIM;lo=2.062;hi=3.172
+        m=self.m;y=self.y;w=y-commuter_rim.RIM;lo=2.139;hi=3.172
         m.part='pressed cab mask'
         commuter_rim.stiles(self)
         self.strip(-w,w,1.239,lo,'azure')
@@ -364,9 +384,9 @@ class Face:
         # Rubber gaskets do not bisect the driver's sight line.
         self.strip(-w,w,1.933,lo,'ink',.021)
         for s in (-1,1):
-            self.panel(s*(w-.037),2.623,.051,1.128,.021,.017,'rubber',.036)
-            self.panel(s*(w-.064),2.588,.018,1.015,.008,.012,'frame',.049)
-        self.panel(0,2.058,2.591,.037,.016,.029,'rubber',.038)
+            self.panel(s*(w-.037),2.659,.051,1.054,.021,.017,'rubber',.036)
+            self.panel(s*(w-.064),2.625,.018,.941,.008,.012,'frame',.049)
+        self.panel(0,2.14,2.591,.037,.016,.029,'rubber',.038)
         self.panel(0,2.001,2.241,.021,.009,.019,'frame',.032)
         self.wiper((-.151,2.078),(.386,2.231),(.057,2.271),(.799,2.271))
         self.wiper((-.728,2.078),(-.226,2.248),(-.524,2.279),(.017,2.279))
@@ -403,23 +423,8 @@ class Face:
         """The skirt is a folded rim, open at the coupler and hoses."""
         m=self.m; x=self.x
         m.part='pilot'
-        color='ink' if modern else 'white'
-        bottom=.203 if modern else .231
-        inner=.49 if modern else .368
-        side=1.248 if modern else 1.266
-        # Rail-facing underside is tucked back. The centre is a separate
-        # formed beam bolted to the side plates, never a continuous black box.
-        for e in [-1,1]:
-            if modern:
-                section=[(0.,bottom),(1.051,bottom),(1.143,.231),(side,.318),(side,.669),
-                         (.764,.669),(.566,.509),(0.,.509)]
-            else:
-                section=[(.0,bottom),(1.064,bottom),(1.174,.277),(side,.427),(side,1.034),
-                         (1.048,1.034),(1.002,.864),(1.002,.692),(.786,.692),(.347,inner),(0.,inner)]
-            m.part='pilot'
-            # Different planes at the two ends of the seam avoid coplanar sides.
-            section=[(e*max(.002,u),v) for u,v in section]
-            m.prism('x',x-.455,x-.073,section,color,.84)
+        for e in (-1,1):
+            fairing.apron(m,x,e,modern)
             if modern:
                 m.box(x-.431,e*1.073,.842,.169,.296,.342,'ink',.491)
                 m.box(x-.214,e*.926,.709,.073,.359,.034,'rubber',.557)
@@ -431,17 +436,16 @@ class Face:
                 m.panel('x',(x-.031,e*.556,.863),.095,.159,.041,.057,'undercar')
                 self.rod(e*.436,.627,e*.477,.866,-.053,.023,'frame')
             else:
-                m.panel('x',(x-.067,e*.862,.589),.253,.171,.021,.024,color,.005)
+                lip=x-fairing.depth(.862,.589,False)
+                self.rod(e*.755,.665,e*.964,.665,lip-x+.006,.005,'rail')
+                for v in (.759,.96):
+                    self.rod(e*v,.498,e*v,.665,-fairing.depth(v,.581,False)+.006,.004,'rail')
+                self.rod(e*.756,.498,e*.964,.498,-fairing.depth(.862,.498,False)+.005,.004,'rail')
                 self.rod(e*1.017,.771,e*1.017,1.029,-.035,.012,'alloy')
                 m.panel('x',(x-.191,e*.851,.993),.396,.103,.013,.099,'rubber')
                 m.panel('x',(x-.11,e*.86,.994),.307,.059,.008,.026,'alloy')
             if not m.lod:
-                for i in [0,1]:
-                    u=e*(1.101+i*.072);z=.443 if not modern else .364
-                    m.rod((x-.078,u,z),(x-.053,u,z),.011,'rail',7)
                 if not modern:
-                    for k in range(2):
-                        m.box(x-.076,e*.842,.644-.092*k,.052,.141,.012,'metal')
                     m.panel('x',(x-.077,e*.537,.86),.211,.261,.025,.05,'rubber',.007)
                     m.panel('x',(x-.048,e*.537,.86),.159,.221,.025,.032,'frame',.005)
                     m.panel('x',(x-.031,e*.537,.86),.09,.164,.026,.027,'rust')
@@ -449,17 +453,8 @@ class Face:
                 self.rod(e*.571,.691,e*.612,.951,-.023,.023,'undercar')
                 cable(m,(x-.269,e*.885,.914),(x+.017,e*.926,.369),
                       (x-.079,e*.713,.665),.017,'rubber',10,6)
-                for z in (.27,.312):
-                    if modern:continue
-                    for j in range(3):
-                        u=e*(.572+j*.241)
-                        m.rod((x-.079,u,z),(x-.069,u,z),.007,'rail',5)
-        m.box(x-.168,0,(inner+bottom)*.5,.189,.018,inner-bottom,color)
         m.box(x-.499,0,.739,.057,2.163,.492,'rubber',.411)
         m.box(x-.321,0,1.036,.351,1.749,.116,'ink',.459)
-        if not m.lod:
-            m.box(x-.101,0,bottom+.018,.096,2.14,.054,color,.687)
-            m.rod((x-.062,0,bottom),(x-.062,0,bottom+.125),.005,'frame',4)
 
 
 def tightlock(m,x,old):
@@ -509,9 +504,13 @@ def lamps(m,d,head):
     if f.old:
         for e in [-1,1]:
             if head:
-                f.rect(e*1.039,2.149,.196,.196,'amber',.113,.097)
-                f.rect(e*1.039,2.149,.162,.161,'led',.119,.08)
-                f.rect(e*1.039,2.171,.115,.036,'lamp',.124,.016)
+                f.rect(e*1.039,2.149,.175,.175,'amber',.113,.087)
+                f.rect(e*1.039,2.156,.123,.121,'led',.119,.06)
+                f.rect(e*1.039,2.171,.11,.036,'lamp',.124,.016)
+                for i in (-3,-2,-1,0,1,2,3):
+                    v=i*.022
+                    a=sqrt(.085**2-v*v)
+                    f.rod(e*1.039+v,2.149-a,e*1.039+v,2.149+a,.125,.002,'amber',4)
             else:
                 f.rect(e*1.05,1.601,.138,.137,'red',.072,.068)
     elif f.flat:
@@ -524,7 +523,9 @@ def lamps(m,d,head):
     elif head:
         for j in [-1,0,1]:
             f.rect(.211*j,3.452,.181,.137,'amber',.126,.051)
-            f.rect(.211*j,3.457,.137,.111,'led',.129,.045)
-            f.rect(.211*j,3.466,.102,.064,'lamp',.132,.027)
+            f.rect(.211*j,3.457,.109,.084,'led',.129,.039)
+            f.rect(.211*j,3.466,.083,.04,'lamp',.132,.017)
+            for k in (-2,-1,1,2):
+                f.rod(.211*j+.029*k,3.4,.211*j+.029*k,3.5,.134,.002,'amber',4)
     else:
         for e in [-1,1]:f.rect(e*.83,2.209,.249,.048,'red',.051,.014)

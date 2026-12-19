@@ -125,8 +125,8 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 	return Tex;
 }
 
-UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false, bool bBed = false) {
-	const FString Name = bBed ? TEXT("M_OT_TrackBed") : bFleet ? TEXT("M_OT_Enamel") : TEXT("M_OT_PBR_Master");
+UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false, bool bBed = false, UTexture2D* Reflection = nullptr) {
+	const FString Name = Reflection ? TEXT("M_OT_Coachwork") : bBed ? TEXT("M_OT_TrackBed") : bFleet ? TEXT("M_OT_Enamel") : TEXT("M_OT_PBR_Master");
     const FString PkgName = TEXT("/Game/OT/Materials/") + Name;
 	UPackage* Pkg = CreatePackage(*PkgName);
 	UMaterial* Mat = NewObject<UMaterial>(Pkg, *Name, RF_Public | RF_Standalone);
@@ -295,6 +295,38 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
         Power->B.Expression = EmissiveStr;
         Mat->EmissiveColor.Expression = Power;
         EmissiveStr->DefaultValue = 1.24f;
+        if (Reflection) {
+            // Only the principal stock uses this lobe. Platform, scenery and
+            // instruments still use the plain atlas without a probe fetch.
+            auto* Ray=AddExpr(NewObject<UMaterialExpressionReflectionVectorWS>(Mat));
+            auto* F=AddExpr(NewObject<UMaterialExpressionFresnel>(Mat));
+            F->BaseReflectFraction=0.04f;
+            F->Exponent=4.8f;
+            auto* Env=AddExpr(NewObject<UMaterialExpressionTextureObjectParameter>(Mat));
+            Env->Texture=Reflection;
+            Env->SamplerType=SAMPLERTYPE_Color;
+            Env->ParameterName=TEXT("Environment");
+            auto* State=AddExpr(NewObject<UMaterialExpressionVectorParameter>(Mat));
+            State->ParameterName=TEXT("ProbeLight");
+            State->DefaultValue=FLinearColor::White;
+            auto* Finish=AddExpr(NewObject<UMaterialExpressionCustom>(Mat));
+            Finish->Inputs.Reset();
+            auto Feed=[&](const TCHAR* Key,UMaterialExpression* E) {
+                FCustomInput In; In.InputName=Key; In.Input.Expression=E; Finish->Inputs.Add(In);
+            };
+            Feed(TEXT("ReflDir"),Ray);Feed(TEXT("Edge"),F);Feed(TEXT("EnvMap"),Env);
+            Feed(TEXT("MaskRGB"),ORMTex);Feed(TEXT("Coat"),Shade);
+            Feed(TEXT("Lit"),State);Feed(TEXT("GlowRGB"),Power);
+            Finish->OutputType=CMOT_Float3;
+            Finish->Code=TEXT("float2 uv=float2(atan2(ReflDir.y,ReflDir.x)*0.159154943,0.5-0.499*ReflDir.z);")
+                TEXT("float rough=MaskRGB.g; float metal=MaskRGB.b;")
+                TEXT("float3 bounce=Texture2DSampleBias(EnvMap,EnvMapSampler,uv,rough*6.0).rgb;")
+                TEXT("float visible=saturate((0.60-rough)*3.15);")
+                TEXT("float3 spec=lerp(float3(0.032,0.032,0.032),Coat.rgb*0.72,metal);")
+                TEXT("float3 f=spec+(1.0-spec)*Edge*0.23;")
+                TEXT("return GlowRGB.rgb+Lit.rgb*f*bounce*visible*MaskRGB.r;");
+            Mat->EmissiveColor.Expression=Finish;
+        }
     }
 
 	Mat->PreEditChange(nullptr);

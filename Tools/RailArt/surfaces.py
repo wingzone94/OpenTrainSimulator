@@ -87,7 +87,9 @@ def atlas(letters,font):
             # Subtle anisotropic brushed metal and mild rain streaks.
             brushed=field(U,V,3,208)
             delta+=brushed*4.1+field(U,V,58,5)*1.6+13*(.5-y)
-            h+=brushed*.035
+            # Restrained orange-peel normal. Excessive noise on polished
+            # surfaces breaks the horizon reflection into isolated white dots.
+            h+=brushed*.018
             r+=brushed*.024
         if m in ('ink','rubber','cloth','seat','fabric','carpet','wine','varnish'):
             weave=np.sin(470*U)*np.sin(450*V)
@@ -184,4 +186,6 @@ if __name__=='__main__':
     if len(sys.argv)!=3:raise SystemExit('surfaces.py /path/to/sign_letters /path/to/BIZUDGothic-Bold.ttf')
     atlas(*sys.argv[1:])
     sky()
+    from reflection import panorama
+    png("Fleet_Refl",panorama(field))
     print("Wrote 4096px color map, two 2048px atlas maps and three 2048 x 1024 panoramas.")
