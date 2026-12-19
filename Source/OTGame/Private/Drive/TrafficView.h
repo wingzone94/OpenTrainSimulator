@@ -13,6 +13,12 @@ public:
     void Init(AActor* Scene);
     void Update(const ot::traffic::Encounter& Next,const ot::rail::Alignment& Line,const ot::rail::XY& Origin,double Head,bool Tunnel);
     void Close();
+    // Request before scoring. Existing components retain the resolved meshes.
+    bool PrepareFamily(int Id) {
+        if(Id<0 || Id>=ot::traffic::Count)return false;
+        Show(false);
+        return Build(Id);
+    }
     ot::traffic::Encounter Current;
     int Inspect=-1;
     float InspectM=18;

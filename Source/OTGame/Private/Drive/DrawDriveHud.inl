@@ -66,6 +66,7 @@
         WriteGlyphs(Name,X*Scale,Y*Scale-Bounds.Y*.5f,Paper,Info);
     };
 #include "PreparationView.inl"
+#include "BenchmarkView.inl"
     if (D.Home.active() && !D.SettingsOpen) {
 #include "DepartureScene.inl"
         return;
@@ -319,8 +320,8 @@
         if (D.Home.active())Rect(0,0,Width,Height,FLinearColor(.002f,.006f,.016f,.68f));
         const bool Settings=D.SettingsOpen;
         const float X=Width*.5f-253;
-        const float Y=(Height-(Settings?510.f:D.PauseOpen?464.f:440.f))*.5f;
-        const float Size=Settings?510:D.PauseOpen?464:440;
+        const float Y=(Height-(Settings?542.f:D.PauseOpen?464.f:440.f))*.5f;
+        const float Size=Settings?542:D.PauseOpen?464:440;
         Box(X,Y,506,Size,21,Ink);
         Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
         if (D.Home.active())Label(TEXT("OPENTRAIN    /    SYSTEM"),X+282,Y+25,Teal,1.04f);
@@ -342,9 +343,10 @@
                 TEXT("影"),TEXT("反射"),TEXT("アンチエイリアス"),TEXT("テクスチャ"),TEXT("雨粒"),TEXT("植生"),TEXT("垂直同期"),TEXT("フレーム上限")};
             FString Values[]={Location,QualityName(G.Preset),D.ResolutionName(G.Resolution),
                 FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),D.World.UsesBakedShadows()?TEXT("固定陰影"):Yes(G.Shadows),Ref[G.Reflections],
-                AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
+                G.TemporalUpsampling && ot::settings::temporalPair(G)?TEXT("TAAU"):AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
-            Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 保存     Esc 取消     BS 画質リセット"),Width*.5f,Y+474,Muted,1.08f);
+            Row(13,TEXT("走行ベンチマーク"),TEXT("F8    武蔵小杉 → 西大井"),D.SettingsRow==13);
+            Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 決定     Esc 取消     BS 画質リセット"),Width*.5f,Y+506,Muted,1.08f);
         } else if (D.PauseOpen) {
             Row(0,TEXT("運転に戻る"),TEXT(""),D.PauseRow==0);
             Row(1,TEXT("運転情報の配置"),Location,D.PauseRow==1);

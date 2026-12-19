@@ -6,6 +6,7 @@
     const bool Cancel=Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right);
     const bool PauseKey=Press(EKeys::P) || Press(EKeys::Gamepad_Special_Right);
     const bool SystemKey=Press(EKeys::O) || Press(EKeys::Gamepad_Special_Left);
+#include "RunBenchmark.inl"
 #include "SelectDeparture.inl"
 #include "RouteMapInput.inl"
     if (!D.Home.active() && Press(EKeys::H)) D.ShowHelp=!D.ShowHelp;
@@ -19,8 +20,13 @@
                 D.SettingsOpen=false;
                 D.HudPref.open();
             } else {
-                if (Up()) D.SettingsRow=(D.SettingsRow+12)%13;
-                if (Down()) D.SettingsRow=(D.SettingsRow+1)%13;
+                if (Up()) D.SettingsRow=(D.SettingsRow+13)%14;
+                if (Down()) D.SettingsRow=(D.SettingsRow+1)%14;
+                if((D.SettingsRow==13 && Confirm) || Press(EKeys::F8)) {
+                    D.Benchmark=FOTMenuBenchmark{};
+                    D.Benchmark.phase=FOTMenuBenchmark::Phase::Offer;
+                    return;
+                }
                 const int Delta=Right()?1:Left()?-1:0;
                 auto& G=D.DraftGraphics;
                 if (Delta) {

@@ -51,6 +51,8 @@ inline std::optional<Run> evaluate(const Option& opt,const Evidence& e,
     const present::CaptureStats& stats,const std::vector<present::PresentSample>& rows) {
     if (!e.complete || !e.prepared || !e.uncapped || e.photo || e.guardStop ||
         e.resized || e.interrupted || !e.assetsReady || stats.outputChanged ||
+        stats.windowHidden || stats.appInactive ||
+        (stats.source=="MTLDrawable.presentedTime" && !stats.windowSamples) ||
         (stats.source!="MTLDrawable.presentedTime" && stats.source!="DXGI.SyncQPCTime") ||
         stats.callbackTimestampCount || stats.droppedCount || stats.hwTimestampCount!=rows.size() ||
         stats.lastDrawableWidth!=unsigned(opt.width()) || stats.lastDrawableHeight!=unsigned(opt.height()) ||
@@ -137,9 +139,14 @@ inline bool improvement(const Result& native,const Result& temporal) {
 struct Board {
     std::array<std::optional<Result>,Count> results{};
     std::array<bool,Count> quality{};
-    bool eligible(int i) const {
-        if (i<0 || i>=Count || !quality[i] || !results[i] || !results[i]->pass())return false;
+    bool measured(int i) const {
+        if (i<0 || i>=Count || !results[i] || !results[i]->pass())return false;
         return !Choices[i].temporal || (results[i-1] && improvement(*results[i-1],*results[i]));
+    }
+    bool eligible(int i) const {return measured(i) && quality[i];}
+    bool anyMeasured() const {
+        for(int i=0;i<Count;++i)if(measured(i))return true;
+        return false;
     }
     int best() const {
         for(int i=Count-1;i>=0;--i)if(eligible(i))return i;

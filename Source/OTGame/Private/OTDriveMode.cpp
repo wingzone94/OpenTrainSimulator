@@ -3,6 +3,7 @@
 #include "Drive/GraphicsFile.h"
 #include "Drive/DisplayProbe.h"
 #include "Drive/Preparation.h"
+#include "Drive/MenuBenchmark.h"
 #include "ShaderPipelineCache.h"
 #include "HAL/IConsoleManager.h"
 #include "Drive/MasterController.h"
@@ -275,6 +276,10 @@ struct FOTDrive {
     ot::game::StationTravel Travel;
     FOTFrameTrace Frames;
     FOTDisplayProbe Monitor;
+    FOTMenuBenchmark Benchmark;
+    std::string BeforeBench,BenchSettings;
+    FIntPoint BenchOuter=FIntPoint::ZeroValue;
+    FString BenchFailed;
     ot::startup::Preparation Startup;
     FRenderCommandFence PrepFence;
     bool CacheEnabled=false,PrepLogged=false;
@@ -398,7 +403,8 @@ struct FOTDrive {
     void MarkFrame(double Now,bool Finishing=false) {
         if (!Run || TestMode.IsEmpty() || (!Finishing && Now<NextFrameMarker))return;
         NextFrameMarker=Now+.25;
-        const auto& S=Run->state().currentSnapshot();
+        const auto* Active=Benchmark.driving() && Benchmark.course.session()?Benchmark.course.session():Run.get();
+        const auto& S=Active->state().currentSnapshot();
         const auto Path=FPaths::Combine(TestOutDir,TEXT("drive_frame.json"));
         const auto Data=FString::Printf(TEXT("{\"frame\":%d,\"station\":%d,\"tick\":%llu,\"m\":%.3f,\"gpu_ms\":%.4f,\"thermal\":%d,\"presented\":%llu,\"finishing\":%d}"),
             TestTicks,int(S.callIndex),static_cast<unsigned long long>(S.tick),S.pathM,LastGpuMs,
@@ -753,7 +759,8 @@ void AOTDriveMode::BeginPlay() {
     Drive = MakeShared<FOTDrive>();
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
     const bool Prepare=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("startup");
-    Drive->Switch(Prepare?ot::game::ChibaSlot:Drive->TestMode==TEXT("front")?8:0);
+    const bool MenuTest=Drive->TestMode==TEXT("menubench");
+    Drive->Switch(Prepare?ot::game::ChibaSlot:MenuTest?ot::game::ChibaSlot+1:Drive->TestMode==TEXT("front")?8:0);
     const auto Typeface=[this](const TCHAR* Latin,const TCHAR* Japanese)->UFont* {
         const auto Dir=FPaths::Combine(FPaths::ProjectDir(),TEXT("Data/Fonts"));
         const auto File=FPaths::Combine(Dir,Latin);
@@ -845,11 +852,11 @@ void AOTDriveMode::BeginPlay() {
         // Throttle the offline photographer, never a performance route.
         if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
-            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence") || Prepare) {
+            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest) {
             Drive->Graphics.MaxFps=9;
             Drive->World.ApplyQuality(Drive->Graphics);
         }
-        if (Prepare || Drive->TestMode==TEXT("touchbar")) {
+        if (Prepare || MenuTest || Drive->TestMode==TEXT("touchbar")) {
             Drive->World.Quiet=true;
         } else if (Drive->TestMode==TEXT("front")) {
             Drive->World.Quiet=true;
@@ -970,6 +977,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+#include "Drive/CheckBenchmark.inl"
 #include "Drive/CheckChiba.inl"
 #include "Drive/CheckLandmarks.inl"
 #include "Drive/CheckMap.inl"
@@ -1262,8 +1270,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         return;
     }
-    const bool Scripted=D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
-    if (!Client->Viewport->HasFocus() && !Scripted) {
+    const bool Scripted=D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
+    if (!Client->Viewport->HasFocus() && !Scripted && !D.Benchmark.driving()) {
 #if PLATFORM_MAC
         D.QualityBar.Hide();
 #endif

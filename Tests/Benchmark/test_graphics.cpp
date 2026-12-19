@@ -79,7 +79,7 @@ int main() {
     }
     using namespace ot::present;
     CaptureStats stats;
-    stats.source="MTLDrawable.presentedTime";stats.hwTimestampCount=101;
+    stats.source="MTLDrawable.presentedTime";stats.hwTimestampCount=101;stats.windowSamples=3;
     stats.lastDrawableWidth=1280;stats.lastDrawableHeight=720;
     Evidence e;e.duration=1.6;e.end=100;e.rendered=101;e.innerW=1280;e.innerH=720;
     e.complete=e.prepared=e.uncapped=e.assetsReady=true;
@@ -90,7 +90,7 @@ int main() {
     Series native={good,good,good};
     auto n=summarize(60,native);assert(n && n->pass() && n->score==100);
     Board board;board.results[1]=n;
-    assert(board.best()==-1);board.quality[1]=true;assert(board.best()==1);
+    assert(board.best()==-1 && board.anyMeasured() && board.measured(1));board.quality[1]=true;assert(board.best()==1);
     auto t=*n;t.median.gpu=9;t.median.p95=15.9;
     assert(improvement(*n,t));board.results[2]=t;board.quality[2]=true;assert(board.best()==2);
     for(int i=0;i<4;++i){auto bad=t;
@@ -116,6 +116,9 @@ int main() {
                     &stats.outputChanged,&rows[20].hasHardwareTimestamp}) {
         *flag=!*flag;assert(!read());*flag=!*flag;
     }
+    stats.appInactive=1;assert(!read());stats.appInactive=0;
+    stats.windowHidden=1;assert(!read());stats.windowHidden=0;
+    stats.windowSamples=0;assert(!read());stats.windowSamples=3;
     stats.droppedCount=1;assert(!read());stats.droppedCount=0;
     stats.callbackTimestampCount=1;assert(!read());stats.callbackTimestampCount=0;
     stats.source="callback";assert(!read());stats.source="DXGI.SyncQPCTime";assert(read());
