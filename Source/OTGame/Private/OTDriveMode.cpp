@@ -788,6 +788,13 @@ void AOTDriveMode::BeginPlay() {
             Drive->Graphics.ScreenPercentage=FMath::Clamp(Size,50,100);
             Drive->World.ApplyQuality(Drive->Graphics);
         }
+        // Throttle the offline photographer, never a performance route.
+        if (Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
+            Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("runall") ||
+            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence")) {
+            Drive->Graphics.MaxFps=9;
+            Drive->World.ApplyQuality(Drive->Graphics);
+        }
         if (Drive->TestMode==TEXT("touchbar")) {
             Drive->World.Quiet=true;
         } else if (Drive->TestMode==TEXT("front")) {

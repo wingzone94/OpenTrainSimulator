@@ -8,7 +8,14 @@
             {31070.,TEXT("river")},{36390.,TEXT("approach")},{38100.,TEXT("underground")},
             {38499.,TEXT("tokyo")},{59900.,TEXT("chiba")}
         };
+        int First=0,Last=int(UE_ARRAY_COUNT(Places))-1;
+        FParse::Value(FCommandLine::Get(),TEXT("OTFirst="),First);
+        FParse::Value(FCommandLine::Get(),TEXT("OTLast="),Last);
         if (D.TestTicks==1) {
+            if (First<0 || First>Last || Last>=int(UE_ARRAY_COUNT(Places))) {
+                D.FinishTestAndExit(TEXT("range_failed_report.json"));return;
+            }
+            D.CheckIndex=First;
             D.World.Quiet=true;
             if(!D.Switch(3) || !D.Run->setAutomatic(true)) {
                 D.FinishTestAndExit(TEXT("switch_failed_report.json"));return;
@@ -20,7 +27,7 @@
             D.Weather=EOTWeather(FMath::Clamp(W,0,2));
             D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
         }
-        if (D.CheckIndex==int(UE_ARRAY_COUNT(Places))) {
+        if (D.CheckIndex>Last) {
             D.FinishTestAndExit(TEXT("landmarks_report.json"));return;
         }
         const auto& Place=Places[D.CheckIndex];
