@@ -16,6 +16,7 @@ def main():
     cli.add_argument('--mode', choices=['cook', 'stage'], required=True)
     cli.add_argument('--config', choices=['Development', 'Shipping'], default='Development')
     cli.add_argument('--archive-dir', type=Path, help='Required for --mode stage')
+    cli.add_argument('--uncompressed', action='store_true', help='Stage a Pak without compression to reduce CPU load')
     cli.add_argument('--timeout', type=int, default=900)
     args = cli.parse_args()
 
@@ -64,7 +65,7 @@ def main():
             '-skipcook',
             '-stage',
             '-pak',
-            '-compressed',
+            '-ForceUncompressed' if args.uncompressed else '-compressed',
             '-archive',
             '-archivedirectory=' + str(archive_dir),
             '-prereqs',
