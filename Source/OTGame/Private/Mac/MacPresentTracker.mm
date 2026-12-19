@@ -20,6 +20,7 @@ std::atomic<uint64_t> gPresentedCount{0};
 std::atomic<uint64_t> gHwTimestampCount{0};
 std::atomic<uint64_t> gCallbackTimestampCount{0};
 std::atomic<uint64_t> gDroppedCount{0};
+std::atomic<uint64_t> gUnpresentedCount{0};
 std::atomic<uint32_t> gLastWidth{0};
 std::atomic<uint32_t> gLastHeight{0};
 std::atomic<double> gCurrentPathM{0.0};
@@ -67,6 +68,14 @@ bool gHookInstalled = false;
                 if (@available(macOS 10.15.4, *))
                 {
                     hwTime = presented.presentedTime;
+                    // A callback can acknowledge an unpresented drawable.
+                    // Its wall clock must never inflate FPS or make the next
+                    // hardware timestamp appear to run backwards.
+                    if (hwTime<=0.0)
+                    {
+                        gUnpresentedCount.fetch_add(1, std::memory_order_relaxed);
+                        return;
+                    }
                     drawableId = static_cast<uint64_t>(presented.drawableID);
                 }
 
@@ -152,6 +161,7 @@ bool StartCapture()
     gPresentedCount.store(0, std::memory_order_relaxed);
     gHwTimestampCount.store(0, std::memory_order_relaxed);
     gCallbackTimestampCount.store(0, std::memory_order_relaxed);
+    gUnpresentedCount.store(0, std::memory_order_relaxed);
     gDroppedCount.store(0, std::memory_order_relaxed);
     gLastWidth.store(0, std::memory_order_relaxed);
     gLastHeight.store(0, std::memory_order_relaxed);
@@ -187,6 +197,7 @@ std::vector<PresentSample> StopAndDrain(CaptureStats& OutStats)
 
     OutStats.hwTimestampCount = gHwTimestampCount.load(std::memory_order_relaxed);
     OutStats.callbackTimestampCount = gCallbackTimestampCount.load(std::memory_order_relaxed);
+    OutStats.unpresentedCount = gUnpresentedCount.load(std::memory_order_relaxed);
     OutStats.droppedCount = gDroppedCount.load(std::memory_order_relaxed);
     OutStats.lastDrawableWidth = gLastWidth.load(std::memory_order_relaxed);
     OutStats.lastDrawableHeight = gLastHeight.load(std::memory_order_relaxed);

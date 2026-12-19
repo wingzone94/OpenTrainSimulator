@@ -198,7 +198,7 @@ struct FOTDrive {
     ot::game::RouteGuide Guide;
     ot::game::TransferClock TransferTime;
     bool SettingsOpen=false, PauseOpen=false, ShowHelp=false, HideHud=false;
-    int32 PauseRow=0;
+    int32 PauseRow=0, TimetablePage=-1;
     FOTFrameTrace Frames;
     double Fps=0, LowFps=0, FrameMs=0, LoadMs=0,P95Ms=0;
     FString ResourceText=TEXT("CPU —    GPU —");
@@ -325,10 +325,13 @@ struct FOTDrive {
     bool PreviousCut=false, PreviousJoin=false, PreviousDetach=false;
     float MeasureSec=50.f;
 
-    bool Switch(int Next) {
+    // A saved tape carries the exact scenario digest. Resolve the previous
+    // bundle only for a pre-revision tape or the original acceptance fixture.
+    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false) {
         using namespace ot::data;
         TArray<uint8> File;
-        const TCHAR* Name = Next ? TEXT("Data/Routes/yokosuka_sobu_network.json") : TEXT("Data/Slice/kurihama_zushi_slice.json");
+        const TCHAR* Name = Next==0 ? TEXT("Data/Slice/kurihama_zushi_slice.json") :
+            Legacy ? TEXT("Data/Routes/yokosuka_sobu_network.json") : TEXT("Data/Routes/yokosuka_local.json");
         Status = TEXT("路線を読み込めません");
         if (!FFileHelper::LoadFileToArray(File, *FPaths::Combine(FPaths::ProjectDir(), Name))) return false;
         auto Pack = std::make_shared<ScenarioBundle>();
@@ -337,7 +340,9 @@ struct FOTDrive {
         if (!loadScenarioBundleFromJson(Json, *Pack, Errors) || !validateScenarioBundle(*Pack).ok) return false;
         const size_t Slot = Next ? Next - 1 : 0;
         if (Slot >= Pack->services.size()) return false;
-        auto Candidate = ot::game::RunSession::start(Pack, sha256Hex(Json), Pack->services[Slot].id,
+        auto Candidate = Tape ?
+            ot::game::RunSession::open(Pack,sha256Hex(Json),Pack->services[Slot].id,Bytes(*Tape),Play) :
+            ot::game::RunSession::start(Pack, sha256Hex(Json), Pack->services[Slot].id,
             TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
         if (!Candidate) return false;
         Run.swap(Candidate);
@@ -419,11 +424,15 @@ struct FOTDrive {
 #endif
     }
 
-    bool FileAction(bool Save, bool Play) {
+    bool FileAction(bool Save, bool Play, bool Previous=false) {
         if (!Run) return false;
         const auto& Id = Run->state().service().id;
         const auto Folder = FPaths::Combine(TestMode.IsEmpty() ? FPaths::ProjectSavedDir() : TestOutDir, TEXT("SaveGames"));
-        const auto Path = FPaths::Combine(Folder, U(Id) + TEXT(".otrun"));
+        FString Stem=U(Id);
+        const bool Old=!Save && Index>0 && Index<8 && Stem.EndsWith(TEXT("_local")) &&
+            (Previous || !IFileManager::Get().FileExists(*FPaths::Combine(Folder,Stem+TEXT(".otrun"))));
+        if (Old)Stem.LeftChopInline(6);
+        const auto Path = FPaths::Combine(Folder, Stem + TEXT(".otrun"));
         Status = TEXT("記録を使用できません");
         if (Save) {
             const auto Text = Run->save();
@@ -440,6 +449,11 @@ struct FOTDrive {
         }
         TArray<uint8> File;
         if (IFileManager::Get().FileSize(*Path) > 64 * 1024 * 1024 || !FFileHelper::LoadFileToArray(File, *Path)) return false;
+        if (Old) {
+            if (!Switch(Index,true,&File,Play))return false;
+            Status=Play?TEXT("旧ダイヤを再生"):TEXT("旧ダイヤを再開");
+            return true;
+        }
         auto Candidate = ot::game::RunSession::open(Run->pack(), Run->hash(), Id, Bytes(File), Play);
         if (!Candidate) return false;
         Run.swap(Candidate);
@@ -511,6 +525,7 @@ struct FOTDrive {
             TEXT("  \"present_hw_timestamps\": %llu,\n")
             TEXT("  \"present_cb_timestamps\": %llu,\n")
             TEXT("  \"present_dropped\": %llu,\n")
+            TEXT("  \"unpresented_drawables\": %llu,\n")
             TEXT("  \"drawable_width\": %u,\n")
             TEXT("  \"drawable_height\": %u,\n")
             TEXT("  \"present_avg_fps\": %.3f,\n")
@@ -560,6 +575,7 @@ struct FOTDrive {
             static_cast<unsigned long long>(Stats.hwTimestampCount),
             static_cast<unsigned long long>(Stats.callbackTimestampCount),
             static_cast<unsigned long long>(Stats.droppedCount),
+            static_cast<unsigned long long>(Stats.unpresentedCount),
             Stats.lastDrawableWidth,
             Stats.lastDrawableHeight,
             Summary.AvgFps,
@@ -595,7 +611,8 @@ void AOTDriveMode::BeginPlay() {
     Super::BeginPlay();
     const double Start=FPlatformTime::Seconds();
     Drive = MakeShared<FOTDrive>();
-    Drive->Switch(0);
+    FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
+    Drive->Switch(Drive->TestMode.IsEmpty()?8:0);
     if (FPackageName::DoesPackageExist(TEXT("/Game/OT/Textures/T_OT_StationNumbers"))) {
         StationNumbers=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_StationNumbers.T_OT_StationNumbers"));
         if (StationNumbers && (StationNumbers->GetSizeX()!=1024 || StationNumbers->GetSizeY()!=1024))
@@ -603,8 +620,7 @@ void AOTDriveMode::BeginPlay() {
     }
     Drive->World.Fleet.StationNumbers=StationNumbers;
     Drive->World.Init(GetWorld());
-    FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
-    Drive->World.Quiet=Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers");
+    Drive->World.Quiet=Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers") || Drive->TestMode==TEXT("ofuna");
     Drive->World.ShowRuler=Drive->TestMode==TEXT("m6gallery");
     if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
         Drive->World.ApplyQuality(Drive->Graphics);
@@ -955,8 +971,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.FinishTestAndExit(TEXT("benchshort_report.json"));
                 return;
             }
-            // Stop benchmark exactly when Chiba stop (callIndex == 5, 60,000 m) is established.
-            if (Snap.callIndex >= 5 || Snap.phase == ot::sim::RunPhase::Failed) {
+            // The all-stops revision changes call indices. Stop at the same Chiba vertex.
+            if (D.Run->state().service().calls.at(Snap.callIndex).nodeId=="chiba" || Snap.phase == ot::sim::RunPhase::Failed) {
                 D.FinishTestAndExit(TEXT("bench6_report.json"));
                 return;
             }
@@ -985,7 +1001,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.LastTime = FPlatformTime::Seconds();
         return;
     }
-    if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % 8);
+    if (Press(EKeys::Nine)) D.Switch(8);
+    else if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % 9);
     if (!D.Run) return;
     if (!D.Run->state().currentSnapshot().detachBlackout && Press(EKeys::G)) D.Gallery = D.Gallery < 0 ? 0 : -1;
     if (D.Gallery<0) D.World.Traffic.Inspect=-1;
@@ -1010,7 +1027,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.Angle+=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds*1.9f;
         D.Radius = FMath::Clamp(D.Radius - 140.f * PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis), 1060.f, 4900.f);
     } else if (Press(EKeys::F5) || Press(EKeys::F9) || Press(EKeys::F6)) {
-        D.FileAction(Press(EKeys::F5), Press(EKeys::F6));
+        D.FileAction(Press(EKeys::F5), Press(EKeys::F6), Held(EKeys::LeftShift) || Held(EKeys::RightShift));
         D.LastTime = FPlatformTime::Seconds();
     } else {
         using namespace ot::sim;

@@ -43,7 +43,7 @@ def load_glyphs(exe, font, extra=""):
         raise ValueError('Use the documented BIZ UDGothic Bold font version')
     letters = {c for row in SERVICES for c in ''.join(row)}
     letters.update(''.join(row[2] for row in SERVICES).upper()+'LOCAL')
-    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWA106J-10Y-7971027SJO064412FZushi KIMITSU')
+    letters.update('快速Rapid普通Local横須賀線総武線安房鴨川AWAKAMOGAWA106J-10Y-7971027SJO064412FZushi KIMITSU大船Ofuna1201S')
     letters.update(extra)
     codes = [str(ord(c)) for c in sorted(letters)]
     buf = io.BytesIO(subprocess.check_output([exe, font, *codes]))
@@ -123,11 +123,11 @@ class Face:
         value = a[:,None,:,None,:]*pattern[None,:,None,:,None]+halo[:,None,:,None,:]*.16
         return value.reshape(a.shape[0]*pitch,a.shape[1]*pitch,3)
 
-def destination(f, jp, en, station):
+def destination(f, jp, en, station, local=False):
     # Independent red service badge, blue JO station square and bilingual name.
-    f.light[2:33,4:47] = (102,42,35)
-    f.label('快速',PORCELAIN,(8,5,34,14),21,1.1)
-    f.label('Rapid',PORCELAIN,(10,22,31,9),8,1.06)
+    f.light[2:33,4:47] = (38,65,86) if local else (102,42,35)
+    f.label('普通' if local else '快速',PORCELAIN,(8,5,34,14),21,1.1)
+    f.label('Local' if local else 'Rapid',PORCELAIN,(10,22,31,9),8,1.06)
     x = 51
     if station:
         f.light[2:33,51:81] = (29,64,126)
@@ -228,6 +228,8 @@ def make(glyphs):
         f.light[:] = (221,219,201)
         f.label(jp,INK,(157,28,498,128),192)
         f.label(en,INK,(276,173,260,37),48)
+    put('ofuna',0,lambda f: destination(f,'大船','Ofuna','09',True),4)
+    put('ofuna_run',0,lambda f: f.label('1201S',ICE,(5,2,62,14),31,1.03),4)
     put('route113',0,yokosuka_roll)
     put('side113',0,lambda f: white(f,'逗子','ZUSHI'))
     put('zushi',0,lambda f: white(f,'逗子','ZUSHI'))

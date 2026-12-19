@@ -69,7 +69,7 @@ def analyze(folder,logical_cpus):
     if body['all_presentations']['intervals']+1!=rep['presented_frames']:raise ValueError('frame count mismatch')
     health=[r for r in map(json.loads,(folder/'health.jsonl').read_text().splitlines()) if r.get('pgid',0)>0]
     output={k:rep.get(k) for k in ('test_mode','gpu','rhi','build_config','drawable_width','drawable_height','quality_preset',
-        'present_hw_timestamps','present_cb_timestamps','present_dropped','draw_calls_last','primitives_last','peak_physical_mib',
+        'present_hw_timestamps','present_cb_timestamps','present_dropped','unpresented_drawables','draw_calls_last','primitives_last','peak_physical_mib',
         'tile_swaps','max_tile_swap_ms','forward_shading','warmup_s','events')}
     trace=folder/'render_frames.csv'
     if trace.is_file():

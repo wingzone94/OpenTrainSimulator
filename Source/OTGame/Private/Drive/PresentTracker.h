@@ -21,7 +21,8 @@ struct CaptureStats {
     std::string source;          // e.g. "MTLDrawable.presentedTime" or "unavailable"
     uint64_t hwTimestampCount = 0;
     uint64_t callbackTimestampCount = 0;
-    uint64_t droppedCount = 0;
+    uint64_t droppedCount = 0; // Invalid or unordered observations
+    uint64_t unpresentedCount = 0; // Metal acknowledged, presentedTime == 0
     uint32_t lastDrawableWidth = 0;
     uint32_t lastDrawableHeight = 0;
 };

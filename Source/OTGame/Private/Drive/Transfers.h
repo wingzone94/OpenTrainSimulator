@@ -51,6 +51,24 @@ inline constexpr Interchange connections(std::string_view call,std::string_view 
     if (call=="zushi") {
         r.add("JS06","湘南新宿ライン",0xff7857);
         r.add("KK53","京急逗子線  逗子・葉山",0xf3536a);
+    } else if (call=="kamakura") {
+        r.add("JS07","湘南新宿ライン",0xff7857);
+        r.add("EN15","江ノ島電鉄線",0x64cb93);
+    } else if (call=="kita_kamakura") {
+        r.add("JS08","湘南新宿ライン",0xff7857);
+    } else if (call=="ofuna") {
+        r.add("JT07","東海道線",0xff9a32);
+        r.add("JK01","根岸線",0x46c9ff);
+        r.add("JS09","湘南新宿ライン",0xff7857);
+        r.add("SMR1","湘南モノレール",0xff6265);
+    } else if (call=="totsuka") {
+        r.add("JT06","東海道線",0xff9a32);
+        r.add("JS10","湘南新宿ライン",0xff7857);
+        r.add("B06","ブルーライン",0x5dc0ff);
+    } else if (call=="higashi_totsuka") {
+        r.add("JS11","湘南新宿ライン",0xff7857);
+    } else if (call=="hodogaya") {
+        r.add("JS12","湘南新宿ライン",0xff7857);
     } else if (call=="yokohama") {
         r.add("JT05","東海道線",0xff9a32);
         r.add("JK12","京浜東北・根岸線",0x46c9ff);
@@ -60,6 +78,30 @@ inline constexpr Interchange connections(std::string_view call,std::string_view 
         r.add("MM01","みなとみらい線",0x63b9ff);
         r.add("SO01","相鉄線",0x6cb4ff);
         r.add("B20","ブルーライン",0x5dc0ff);
+    } else if (call=="shin_kawasaki") {
+        r.add("JS14","湘南新宿ライン",0xff7857);
+    } else if (call=="musashi_kosugi") {
+        r.add("JS15","湘南新宿ライン",0xff7857);
+        r.add("JN07","南武線",0xffcd4d);
+        r.add("","相鉄線直通",0x6cb4ff);
+        r.add("TY11","東急東横線",0xff5270);
+        r.add("MG11","東急目黒線",0x59c6ff);
+    } else if (call=="nishi_oi") {
+        r.add("JS16","湘南新宿ライン",0xff7857);
+        r.add("","相鉄線直通",0x6cb4ff);
+    } else if (call=="shinagawa") {
+        r.add("JT03","東海道線",0xff9a32);
+        r.add("JY25","山手線",0x97d64d);
+        r.add("JK20","京浜東北線",0x46c9ff);
+        r.add("KK01","京急本線",0xf3536a);
+        r.add("","東海道新幹線",0x6bc3ff);
+    } else if (call=="shimbashi") {
+        r.add("JT02","東海道線",0xff9a32);
+        r.add("JY29","山手線",0x97d64d);
+        r.add("JK24","京浜東北線",0x46c9ff);
+        r.add("G08","銀座線",0xffb732);
+        r.add("A10","都営浅草線",0xfa6b89);
+        r.add("U01","ゆりかもめ",0x57ceff);
     } else if (call=="tokyo") {
         r.add("JY01","山手線",0x97d64d);
         r.add("JK26","京浜東北線",0x46c9ff);

@@ -50,7 +50,8 @@ inline Corridor area(const data::ResolvedPath& path,double pos) {
     if (it==path.cumulativeM.begin())return Corridor::None;
     const auto& edge=path.edgeIds[size_t(it-path.cumulativeM.begin()-1)];
     const double local=pos-*(it-1);
-    if (edge=="e_08")return Corridor::Tokaido;
+    if (edge.substr(0,4)=="e_08")return Corridor::Tokaido;
+    if ((edge=="e_09a" && local<2500.) || (edge=="e_09d" && local>=450.))return Corridor::Keihin;
     if (edge=="e_09" && (local<2500. || local>=7000.))return Corridor::Keihin;
     if (edge=="e_12" && local>=6000.)return Corridor::Tozai;
     if (edge=="e_13")return Corridor::Tozai;

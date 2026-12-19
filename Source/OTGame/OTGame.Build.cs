@@ -23,6 +23,7 @@ public class OTGame : ModuleRules
 		}
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Slice/kurihama_zushi_slice.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_sobu_network.json", StagedFileType.UFS);
+		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_local.json", StagedFileType.UFS);
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core",
 			"CoreUObject",

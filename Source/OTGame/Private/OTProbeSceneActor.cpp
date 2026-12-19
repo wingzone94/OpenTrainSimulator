@@ -251,7 +251,7 @@ void AOTProbeSceneActor::WriteReportAndExit()
 	const FString Summary = FString::Printf(
 		TEXT("gpu=%s\nrhi=%s\nframes=%d\nactor_ticks=%d\nelapsed_s=%.3f\navg_fps=%.2f\np95_ms=%.3f\np99_ms=%.3f\nmax_ms=%.3f\n")
 		TEXT("presented_frames=%llu\npresent_source=%s\npresent_avg_fps=%.3f\npresent_low_1pct_fps=%.3f\npresent_p95_ms=%.3f\npresent_p99_ms=%.3f\npresent_max_ms=%.3f\n")
-		TEXT("present_hw_timestamps=%llu\npresent_cb_timestamps=%llu\npresent_dropped=%llu\ndrawable_width=%u\ndrawable_height=%u\n"),
+		TEXT("present_hw_timestamps=%llu\npresent_cb_timestamps=%llu\npresent_dropped=%llu\nunpresented_drawables=%llu\ndrawable_width=%u\ndrawable_height=%u\n"),
 		*GRHIAdapterName,
 		GDynamicRHI ? GDynamicRHI->GetName() : TEXT("None"),
 		ActorTicks,
@@ -271,6 +271,7 @@ void AOTProbeSceneActor::WriteReportAndExit()
 		static_cast<unsigned long long>(PresentStats.hwTimestampCount),
 		static_cast<unsigned long long>(PresentStats.callbackTimestampCount),
 		static_cast<unsigned long long>(PresentStats.droppedCount),
+		static_cast<unsigned long long>(PresentStats.unpresentedCount),
 		PresentStats.lastDrawableWidth,
 		PresentStats.lastDrawableHeight);
 	FFileHelper::SaveStringToFile(Summary, *FPaths::Combine(OutputDir, TEXT("summary.txt")));

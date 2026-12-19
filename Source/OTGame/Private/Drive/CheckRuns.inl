@@ -1,9 +1,10 @@
-        if (D.TestMode==TEXT("runall") || D.TestMode==TEXT("guide") || D.TestMode==TEXT("transfers")) {
+        if (D.TestMode==TEXT("runall") || D.TestMode==TEXT("guide") || D.TestMode==TEXT("transfers") || D.TestMode==TEXT("ofuna")) {
             // Full deterministic ticks, accelerated between photographic checks.
             // The benchmark modes never execute this branch.
             using ot::sim::RunPhase;
             const bool One=D.TestMode==TEXT("guide");
-            const bool Assist=One || D.TestMode==TEXT("transfers");
+            const bool Ofuna=D.TestMode==TEXT("ofuna");
+            const bool Assist=One || Ofuna || D.TestMode==TEXT("transfers");
             const auto& StartSnap=D.Run->state().currentSnapshot();
             if (!D.CheckIndex || ((StartSnap.phase==RunPhase::Completed || StartSnap.phase==RunPhase::Failed) &&
                                   D.SettleFrames==0)) {
@@ -18,8 +19,9 @@
                         *JsonEscape(U(D.Run->state().service().id)),StartSnap.phase==RunPhase::Completed?TEXT("true"):TEXT("false"),
                         StartSnap.pathM,int(StartSnap.callIndex)+1,int(D.Run->state().resolvedFormation().cars.size()),D.World.Fleet.Missing));
                 }
-                if (++D.CheckIndex>(One?1:7)) {D.FinishTestAndExit(TEXT("routes_report.json"));return;}
-                if (!D.Switch(D.CheckIndex)) {D.FinishTestAndExit(TEXT("switch_failed_report.json"));return;}
+                if (Ofuna && !D.CheckIndex) D.CheckIndex=7;
+                if (++D.CheckIndex>(One?1:Assist?8:7)) {D.FinishTestAndExit(TEXT("routes_report.json"));return;}
+                if (!D.Switch(D.CheckIndex,!Assist)) {D.FinishTestAndExit(TEXT("switch_failed_report.json"));return;}
                 D.HudPref.load(D.CheckIndex%2);
                 D.PreviousCut=D.PreviousJoin=D.PreviousDetach=false;
                 D.LastLoggedCallIndex=0;
@@ -38,6 +40,13 @@
             };
             if (D.SettleFrames>0) {
                 if (--D.SettleFrames==3 && !D.PendingPhoto.IsEmpty()) RequestShot(*D.PendingPhoto);
+            } else if (Ofuna && D.TimetablePage>=0) {
+                D.PauseOpen=false;
+                D.TimetablePage=-1;
+            } else if (Ofuna && D.PassIndex==0 && StartSnap.tick==0 && D.TestTicks<20) {
+                D.PauseOpen=true;
+                D.TimetablePage=0;
+                Capture(TEXT("timetable"),12);
             } else {
                 constexpr double Marks[]={25171.,27401.,31062.,37129.,38046.,39786.,42100.,44260.,46810.,49311.,53712.,56182.,60104.,62941.,64105.,67664.};
                 for (int i=0;i<1200 && !D.SettleFrames;++i) {
@@ -66,7 +75,7 @@
                     D.PreviousCut=Cut; D.PreviousJoin=Join; D.PreviousDetach=S.detachBlackout;
                     if (S.callIndex>D.LastLoggedCallIndex) {
                         D.LastLoggedCallIndex=S.callIndex;
-                        if (!D.SettleFrames && D.CheckIndex==1)
+                        if (!D.SettleFrames && (D.CheckIndex==1 || Ofuna))
                             Capture(U(Sim.service().calls[S.callIndex].nodeId));
                     }
                     if (Assist) {

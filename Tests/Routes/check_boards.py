@@ -41,15 +41,15 @@ def inspect(folder, numbers=True):
     if pack!=[numbers]:
         raise ValueError('unexpected station number pack state '+repr(pack))
     views=[e for e in report['events'] if 'shot' in e]
-    if len(views)!=28 or len({e['shot'] for e in views})!=28:
+    if len(views)!=30 or len({e['shot'] for e in views})!=30:
         raise ValueError('incomplete shot list')
     if not 0 < report['presented_frames'] or report['present_dropped']!=0:
         raise ValueError('incomplete presentation capture')
     results=[]
     for index,view in enumerate(views):
         pick=-1 if index<12 else (index-12)//2
-        car=index%3 if pick<0 else [0,1,0,2,0,1,2,0][pick]
-        page=0 if pick<0 else (8 if pick==0 else pick)
+        car=index%3 if pick<0 else [0,1,0,2,0,1,2,0,2][pick]
+        page=0 if pick<0 else (8 if pick==0 else 9 if pick==8 else pick)
         camera=index//3 if pick<0 else (0 if index%2==0 else 4)
         key=(view['pick'],view['page'],view['series'],view['camera'])
         if key!=(pick,page,car,camera):
@@ -75,11 +75,11 @@ def inspect(folder, numbers=True):
             else:
                 panel=sample(png,(.296,.261,.714,.387))
                 number=sample(png,(.058,.50,.225,.579))
-                if panel['light']<.04 or panel['red']<.016 or number['light']<.04:
+                if panel['light']<.04 or (panel['red']<.016 if pick!=8 else panel['red']>.008) or number['light']<.04:
                     raise ValueError((path.name,panel,number))
                 badge=sample(png,(.386,.27,.452,.377))
                 proof['badge']=badge
-                if numbers and pick<0 and min(badge['light'],badge['blue'],badge['ink'])<.065:
+                if numbers and (pick<0 or pick==8) and min(badge['light'],badge['blue'],badge['ink'])<.065:
                     raise ValueError(('missing original numeral or border',badge))
                 if pick in (3,6) and badge['blue']>.085:
                     raise ValueError('invented station number')

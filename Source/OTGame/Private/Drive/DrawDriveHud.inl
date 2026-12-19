@@ -246,11 +246,15 @@
         Label(FString::Printf(TEXT("読込 %.1f ms    距離 %.1f m"),D.LoadMs,S.pathM),X+16,264,Muted,1.1f);
         Label(D.ResourceText,X+16,285,Muted,1.12f);
     }
+    if (D.TimetablePage>=0) {
+#include "Timetable.inl"
+        return;
+    }
     if (D.SettingsOpen || D.PauseOpen || D.ShowHelp) {
         const bool Settings=D.SettingsOpen;
         const float X=Width*.5f-253;
-        const float Y=Settings?110:D.PauseOpen?173:130;
-        const float Size=Settings?510:D.PauseOpen?340:440;
+        const float Y=Settings?110:D.PauseOpen?153:130;
+        const float Size=Settings?510:D.PauseOpen?381:440;
         Box(X,Y,506,Size,21,Ink);
         Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
         Label(FString::Printf(TEXT("%s   %d 両    %s / %s"),Models[Series],int(S.carCount),Hours[int(D.TimeOfDay)],WeatherNames[int(D.Weather)]),X+251,Y+23,Teal,1.08f);
@@ -279,18 +283,19 @@
             Row(1,TEXT("運転情報の配置"),Location,D.PauseRow==1);
             Row(2,TEXT("システム設定"),TEXT(""),D.PauseRow==2);
             Row(3,TEXT("自動運転"),D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ"),D.PauseRow==3);
-            Row(4,TEXT("終了"),TEXT(""),D.PauseRow==4);
-            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+305,Muted,1.17f);
+            Row(4,TEXT("運転時刻表"),TEXT("F1"),D.PauseRow==4);
+            Row(5,TEXT("終了"),TEXT(""),D.PauseRow==5);
+            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+346,Muted,1.17f);
         } else {
             const TCHAR* Rows[]={TEXT("W / S     力行・制動          RT / LT     アナログ操作"),
                 TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
                 TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
-                TEXT("V     車内・車外視点       G     車両展示室       Tab     便"),
+                TEXT("V   視点     G   車両展示室     Tab   便     9   大船行"),
                 TEXT("A     ATC       Space     連結       R     再試行"),
                 TEXT("P     ポーズ       O     システム設定       F2     HUD"),
                 TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),
-                TEXT("H     案内を閉じる       Esc     終了")};
+                TEXT("F1   運転時刻表      H   案内を閉じる      Esc   終了")};
             for (int i=0;i<int(UE_ARRAY_COUNT(Rows));++i) Label(Rows[i],X+29,Y+76+i*32,Paper,1.21f);
             Center(FString::Printf(TEXT("%s   %s    %s"),Views[FMath::Clamp(D.View,0,4)],Ranks[int(D.Graphics.Preset)],
                 Legacy?TEXT("架空運行・史料未照合"):TEXT("非公式・架空運行")),Width*.5f,Y+402,Teal,1.18f);

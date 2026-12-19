@@ -10,7 +10,8 @@
     if (Press(EKeys::F3)) D.ShowTelemetry=!D.ShowTelemetry;
     if (Press(EKeys::F2)) D.HideHud=!D.HideHud;
     if (!D.Run) { if (Cancel) FPlatformMisc::RequestExit(false); return; }
-    if (D.SettingsOpen || D.PauseOpen || PauseKey || SystemKey) {
+    const bool ScheduleKey=Press(EKeys::F1);
+    if (D.SettingsOpen || D.PauseOpen || PauseKey || SystemKey || ScheduleKey) {
         if (D.SettingsOpen) {
             if (Cancel || SystemKey || PauseKey) {
                 D.SettingsOpen=false;
@@ -46,29 +47,38 @@
                     D.Status=D.SaveGraphicsSettings()?TEXT("設定を保存しました"):TEXT("設定の保存に失敗しました");
                 }
             }
+        } else if (D.TimetablePage>=0) {
+            const int Pages=(int(D.Run->state().service().calls.size())+8)/9;
+            if (Cancel || Confirm || ScheduleKey || PauseKey)D.TimetablePage=-1;
+            else if (Up() || Left())D.TimetablePage=(D.TimetablePage+Pages-1)%Pages;
+            else if (Right() || Down())D.TimetablePage=(D.TimetablePage+1)%Pages;
         } else if (SystemKey || (D.PauseOpen && D.PauseRow==2 && Confirm)) {
             D.SettingsOpen=true; D.DraftGraphics=D.Graphics; D.SettingsRow=0; D.HudPref.open();
         } else if (!D.PauseOpen) {
             D.PauseOpen=true; D.PauseRow=0; D.HudPref.open();
+            D.ShowHelp=false;
+            if (ScheduleKey)D.TimetablePage=int(D.Run->state().currentSnapshot().callIndex)/9;
             if (!D.Run->replaying() && D.Run->state().currentSnapshot().phase!=ot::sim::RunPhase::Paused) {
                 ot::sim::Command Command; Command.pauseToggle=true;
                 D.Run->advance(0,Command);
             }
+        } else if (ScheduleKey || (D.PauseRow==4 && Confirm)) {
+            D.TimetablePage=int(D.Run->state().currentSnapshot().callIndex)/9;
         } else if (Cancel || PauseKey || (D.PauseRow==0 && Confirm)) {
             D.PauseOpen=false;
             if (D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
                 ot::sim::Command Command; Command.pauseToggle=true; D.Run->advance(0,Command);
             }
         } else {
-            if (Up()) D.PauseRow=(D.PauseRow+4)%5;
-            if (Down()) D.PauseRow=(D.PauseRow+1)%5;
+            if (Up()) D.PauseRow=(D.PauseRow+5)%6;
+            if (Down()) D.PauseRow=(D.PauseRow+1)%6;
             if (D.PauseRow==1 && (Left() || Right() || Confirm)) {
                 D.HudPref.open(); D.HudPref.toggle(); D.HudPref.apply();
                 D.Status=D.SaveGraphicsSettings()?TEXT(""):TEXT("設定の保存に失敗しました");
             }
             if (D.PauseRow==3 && (Confirm || Left() || Right()))
                 D.Run->setAutomatic(!D.Run->automatic());
-            if (D.PauseRow==4 && Confirm) { FPlatformMisc::RequestExit(false); return; }
+            if (D.PauseRow==5 && Confirm) { FPlatformMisc::RequestExit(false); return; }
         }
         D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
         return;

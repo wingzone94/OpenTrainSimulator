@@ -491,16 +491,18 @@ FString FOTWorld::ResolveTileAssetId(int32 Cell, const ot::sim::Simulation& Sim,
         const double EEnd = RP.cumulativeM[e + 1];
         if (SampleM >= EStart && SampleM < EEnd) {
             const std::string& EdgeId = RP.edgeIds[e];
-            const size_t LocalTileIdx = static_cast<size_t>(std::floor((SampleM - EStart) / 500.0));
+            const double LocalM=SampleM-EStart;
             for (const auto& Edge : Bundle->edges) {
-                if (Edge.id == EdgeId && LocalTileIdx < Edge.tileIds.size()) {
-                    const std::string& Tid = Edge.tileIds[LocalTileIdx];
-                    for (const auto& T : Bundle->tiles) {
-                        if (T.id == Tid && !T.assetId.empty()) {
+                if (Edge.id!=EdgeId) continue;
+                for (const auto& Tid:Edge.tileIds) {
+                    for (const auto& T:Bundle->tiles) {
+                        if (T.id!=Tid) continue;
+                        if (LocalM>=T.startM && LocalM<T.endM && !T.assetId.empty())
                             return UTF8_TO_TCHAR(T.assetId.c_str());
-                        }
+                        break;
                     }
                 }
+                break;
             }
         }
     }

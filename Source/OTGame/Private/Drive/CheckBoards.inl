@@ -2,7 +2,7 @@
         // the player. Index 0..2 are exhibitions; all other views run Switch().
         if (D.TestMode==TEXT("headboards")) {
             constexpr int GalleryCount=12;
-            constexpr int Total=GalleryCount+2*8;
+            constexpr int Total=GalleryCount+2*9;
             if (D.CheckIndex==Total) {
                 D.FinishTestAndExit(TEXT("headboards_report.json"));return;
             }

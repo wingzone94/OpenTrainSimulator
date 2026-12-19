@@ -1,5 +1,7 @@
 #include "RunSession.h"
 #include "AutoDrive.h"
+#include "RouteGuide.h"
+#include "StationNumbers.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
 #include <fstream>
@@ -15,7 +17,7 @@ int main() {
         std::cout<<(ok?"PASS ":"FAIL ")<<title<<"\n";
         ok?++passed:++failed;
     };
-    for (const char* path:{"Slice/kurihama_zushi_slice","Routes/yokosuka_sobu_network"}) {
+    for (const char* path:{"Slice/kurihama_zushi_slice","Routes/yokosuka_sobu_network","Routes/yokosuka_local"}) {
         std::ifstream in(std::string(OT_REPO_ROOT)+"/Data/"+path+".json",std::ios::binary);
         std::ostringstream bytes;bytes<<in.rdbuf();
         auto pack=std::make_shared<ScenarioBundle>();
@@ -28,16 +30,41 @@ int main() {
             if (!run)return 2;
             const auto& sim=run->state();
             const auto& s=sim.currentSnapshot();
+            const bool local=std::string_view(path)=="Routes/yokosuka_local";
+            const bool ofuna=service.id=="svc_ofuna_e235";
+            if (local) {
+                RouteGuide g;
+                g.build(sim.resolvedPath(),service,sim.nodeNames());
+                int stops=0, adjacent=0;
+                bool order=stationIcon(sim.nodeNames().at(service.calls.front().nodeId))==0;
+                for (const auto& pt:g.points) {
+                    if (pt.kind==GuideKind::Parallel) { ++adjacent;continue; }
+                    const int slot=stationIcon(pt.name);
+                    if (slot>=0 && slot<=18) {
+                        order=order && pt.kind==GuideKind::Stop && slot==++stops;
+                    }
+                    if (slot==18)break;
+                }
+                check(order && stops==(ofuna?8:18) && adjacent==(ofuna?0:7),
+                      "JO stations call in order, JK points remain parallel");
+                check(service.calls.at(8).nodeId=="ofuna" && service.calls.at(8).arrS==2340 &&
+                      (!ofuna || (service.calls.size()==9 && service.calls.back().depS==2340 &&
+                       sim.resolvedPath().cumulativeM.back()==19500 && sim.resolvedFormation().cars.size()==11)),
+                      "Ofuna arrival, train and path");
+            }
             check(!run->automatic() && run->setAutomatic(true),"manual default, auto enabled");
             bool overspeed=false,departedEarly=false,overlap=false,badDetach=false;
             int blackout=0;
-            while (s.tick<520000 && s.phase!=RunPhase::Completed && s.phase!=RunPhase::Failed) {
+            while (s.tick<(local?600000:520000) && s.phase!=RunPhase::Completed && s.phase!=RunPhase::Failed) {
                 const auto dwell=waitForDeparture(sim);
                 const auto prevPhase=s.phase;
                 if (run->advance(kFixedDt,{})!=1) return 3;
                 if (s.limitMps && s.speedMps>*s.limitMps+.001)overspeed=true;
                 if (run->controls().throttle>0. && run->controls().brake>0.)overlap=true;
                 if (prevPhase==RunPhase::Stopped && dwell>.0001 && s.phase==RunPhase::Running)departedEarly=true;
+                if (local && prevPhase==RunPhase::Running && s.phase!=prevPhase && ofuna)
+                    std::cout<<service.calls.at(s.callIndex).nodeId<<" at "<<s.tick/60.<<" scheduled "
+                             <<service.calls.at(s.callIndex).arrS<<"\n";
                 if (s.detachBlackout) {
                     ++blackout;
                     if (s.speedMps>0.)badDetach=true;

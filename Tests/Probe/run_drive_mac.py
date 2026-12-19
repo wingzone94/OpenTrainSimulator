@@ -12,6 +12,7 @@ def main():
     p.add_argument('--width',type=int,default=1280)
     p.add_argument('--height',type=int,default=720)
     p.add_argument('--bve',type=Path)
+    p.add_argument('--audible',action='store_true',help='explicit opt-in to audible manual audio checks')
     p.add_argument('--arg',action='append',default=[])
     opt=p.parse_args()
     src=opt.archive.resolve()
@@ -28,6 +29,8 @@ def main():
     args.extend(['-metal','-windowed','-ResX='+str(opt.width),'-ResY='+str(opt.height),
             '-NoSplash','-unattended','-NoPause','-NoCrashDialog','-stdout','-FullStdOutLogOutput',
             '-OTDriveTest='+opt.mode,'-OTDriveOut='+str(dest),'-ABSLog='+str(dest/'engine.log')])
+    # Do not change the user's system volume. Repeated automated launches are silent.
+    if not opt.audible:args.append('-nosound')
     if opt.bve:args+=['-OTBveTestDir='+str(opt.bve.resolve())]
     args+=opt.arg
     (dest/'command.json').write_text(json.dumps(args))
