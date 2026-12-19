@@ -8,6 +8,7 @@
 struct FOTDrive;
 class ACameraActor;
 class UTexture2D;
+class UFont;
 
 UCLASS()
 class OTGAME_API AOTDriveMode : public AGameModeBase
@@ -25,6 +26,14 @@ public:
     // stock bound to the same texture throughout travel and gallery switches.
     UPROPERTY(Transient)
     UTexture2D* StationNumbers = nullptr;
+    UPROPERTY(Transient)
+    UTexture2D* TransferNumbers = nullptr;
+    UPROPERTY(Transient)
+    UFont* BodyFont=nullptr;
+    UPROPERTY(Transient)
+    UFont* CaptionFont=nullptr;
+    UPROPERTY(Transient)
+    UFont* SpeedFont=nullptr;
 };
 
 UCLASS()

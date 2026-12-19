@@ -6,10 +6,11 @@
     const bool Cancel=Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right);
     const bool PauseKey=Press(EKeys::P) || Press(EKeys::Gamepad_Special_Right);
     const bool SystemKey=Press(EKeys::O) || Press(EKeys::Gamepad_Special_Left);
-    if (Press(EKeys::H)) D.ShowHelp=!D.ShowHelp;
-    if (Press(EKeys::F3)) D.ShowTelemetry=!D.ShowTelemetry;
-    if (Press(EKeys::F2)) D.HideHud=!D.HideHud;
-    if (!D.Run) { if (Cancel) FPlatformMisc::RequestExit(false); return; }
+#include "SelectDeparture.inl"
+    if (!D.Home.active() && Press(EKeys::H)) D.ShowHelp=!D.ShowHelp;
+    if (!D.Home.active() && Press(EKeys::F3)) D.ShowTelemetry=!D.ShowTelemetry;
+    if (!D.Home.active() && Press(EKeys::F2)) D.HideHud=!D.HideHud;
+    if (!D.Run && !D.Home.active()) { if (Cancel) FPlatformMisc::RequestExit(false); return; }
     const bool ScheduleKey=Press(EKeys::F1);
     if (D.SettingsOpen || D.PauseOpen || PauseKey || SystemKey || ScheduleKey) {
         if (D.SettingsOpen) {
@@ -70,16 +71,18 @@
                 ot::sim::Command Command; Command.pauseToggle=true; D.Run->advance(0,Command);
             }
         } else {
-            if (Up()) D.PauseRow=(D.PauseRow+5)%6;
-            if (Down()) D.PauseRow=(D.PauseRow+1)%6;
+            if (Up()) D.PauseRow=(D.PauseRow+6)%7;
+            if (Down()) D.PauseRow=(D.PauseRow+1)%7;
             if (D.PauseRow==1 && (Left() || Right() || Confirm)) {
                 D.HudPref.open(); D.HudPref.toggle(); D.HudPref.apply();
                 D.Status=D.SaveGraphicsSettings()?TEXT(""):TEXT("設定の保存に失敗しました");
             }
             if (D.PauseRow==3 && (Confirm || Left() || Right()))
                 D.Run->setAutomatic(!D.Run->automatic());
-            if (D.PauseRow==5 && Confirm) { FPlatformMisc::RequestExit(false); return; }
+            if (D.PauseRow==5 && Confirm) { D.OpenTitle(true);D.DisplayTrain(Camera);return; }
+            if (D.PauseRow==6 && Confirm) { FPlatformMisc::RequestExit(false); return; }
         }
+        if (D.Home.active()) { D.DisplayTrain(Camera);return; }
         D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
         return;
     }

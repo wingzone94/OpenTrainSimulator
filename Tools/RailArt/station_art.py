@@ -30,13 +30,15 @@ def check_file(path,item):
     data = path.read_bytes()
     if hashlib.sha1(data).hexdigest()!=item['sha1']:
         raise ValueError('Commons revision has changed. Check provenance again: '+item['file'])
+    if item['url'].endswith('.svg'):
+        return hashlib.sha256(data).hexdigest()
     if (data[:8]!=b'\x89PNG\r\n\x1a\n' or
         struct.unpack('>II',data[16:24])!=(int(item['w']),int(item['h']))):
         raise ValueError('unexpected PNG header: '+path.name)
     return hashlib.sha256(data).hexdigest()
 
 def obtain(cache,item,fetch,last):
-    path=cache/(item['id']+'.png')
+    path=cache/(item['id']+Path(item['url']).suffix)
     if fetch and not path.is_file():
         cache.mkdir(parents=True,exist_ok=True)
         # One request at a time, no retries on throttling or an invalid revision.

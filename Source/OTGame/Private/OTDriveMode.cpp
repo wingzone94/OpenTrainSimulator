@@ -5,6 +5,9 @@
 #include "Drive/RouteGuide.h"
 #include "Drive/StationNumbers.h"
 #include "Drive/Transfers.h"
+#include "Drive/DepartureBoard.h"
+#include "Drive/Headboard.h"
+#include "RenderUtils.h"
 #include "Engine/Texture2D.h"
 #include "Misc/PackageName.h"
 #include "GameFramework/GameUserSettings.h"
@@ -24,6 +27,11 @@
 #include "DynamicRHI.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/Canvas.h"
+#include "Engine/Font.h"
+#include "CanvasItem.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Fonts/FontMeasure.h"
+#include "Rendering/SlateRenderer.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
@@ -175,7 +183,10 @@ const TCHAR* BuildConfigName() {
 
 } // namespace
 
+#include "Drive/TransferTexture.inl"
+
 struct FOTDrive {
+    TMap<FString,int32> TransferSlots;
     std::unique_ptr<ot::game::RunSession> Run;
     FOTWorld World;
     uint64 Generation = 0;
@@ -196,6 +207,43 @@ struct FOTDrive {
     FOTGraphicsSettings DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
     ot::game::HudPreference HudPref;
     ot::game::RouteGuide Guide;
+    ot::game::DepartureBoard Home;
+    bool DeparturesLoaded=false;
+    FKey ScriptKey;
+    bool ReadDepartures() {
+        if (DeparturesLoaded)return true;
+        for (const bool Branch:{false,true}) {
+            const auto FileName=Branch?TEXT("Data/Slice/kurihama_zushi_slice.json"):TEXT("Data/Routes/yokosuka_local.json");
+            TArray<uint8> Data;
+            ot::data::ScenarioBundle Bundle;
+            std::vector<ot::data::Diagnostic> Errors;
+            if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
+                !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
+                !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
+        }
+        DeparturesLoaded=true;
+        return true;
+    }
+    void OpenTitle(bool CanResume) {
+        Home.home(CanResume);
+        if (!ReadDepartures())Status=TEXT("運転データを読み込めません");
+        else Status.Empty();
+        SettingsOpen=PauseOpen=ShowHelp=ShowTelemetry=HideHud=false;
+        TimetablePage=-1;
+        World.Traffic.Inspect=-1;
+        World.TitleCamera=true;
+    }
+    void DisplayTrain(ACameraActor* Camera) {
+        if(!Run)return;
+        const int Preview=Home.routes() && DeparturesLoaded?Home.current().series:2;
+        World.TitleCamera=true;
+        World.Update(Camera,Run->state(),Run->pack().get(),Generation,1,Preview,.58f,2140.f);
+        // Keep the studio gallery itself on page zero. The departure preview
+        // follows the timetable even when two choices use the same model.
+        const bool Selected=Home.routes() && DeparturesLoaded;
+        World.Fleet.SetHeadboard(ot::game::headboardPage(
+            Selected?std::string_view(Home.current().node):std::string_view("ofuna"),false));
+    }
     ot::game::TransferClock TransferTime;
     bool SettingsOpen=false, PauseOpen=false, ShowHelp=false, HideHud=false;
     int32 PauseRow=0, TimetablePage=-1;
@@ -612,15 +660,43 @@ void AOTDriveMode::BeginPlay() {
     const double Start=FPlatformTime::Seconds();
     Drive = MakeShared<FOTDrive>();
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
-    Drive->Switch(Drive->TestMode.IsEmpty()?8:0);
+    Drive->Switch(Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front")?8:0);
+    const auto Typeface=[this](const TCHAR* Latin,const TCHAR* Japanese)->UFont* {
+        const auto Dir=FPaths::Combine(FPaths::ProjectDir(),TEXT("Data/Fonts"));
+        const auto File=FPaths::Combine(Dir,Latin);
+        if (!IFileManager::Get().FileExists(*File))return nullptr;
+        auto* Face=NewObject<UFont>(this,NAME_None,RF_Transient);
+        Face->FontCacheType=EFontCacheType::Runtime;
+        Face->LegacyFontName=FName(TEXT("Regular"));
+        Face->CompositeFont=FCompositeFont(Face->LegacyFontName,File,EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
+        if (Japanese) {
+            const auto JP=FPaths::Combine(Dir,Japanese);
+            if (!IFileManager::Get().FileExists(*JP))return nullptr;
+            auto& Sub=Face->CompositeFont.SubTypefaces.AddDefaulted_GetRef();
+            Sub.Typeface.AppendFont(Face->LegacyFontName,JP,EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
+            Sub.CharacterRanges.Add(FInt32Range::Inclusive(0x2e80,0x9fff));
+            Sub.CharacterRanges.Add(FInt32Range::Inclusive(0xf900,0xfaff));
+            Sub.CharacterRanges.Add(FInt32Range::Inclusive(0xff00,0xffef));
+        }
+        return Face;
+    };
+    BodyFont=Typeface(TEXT("Inter-SemiBold.ttf"),TEXT("NotoSansJP-Medium.otf"));
+    CaptionFont=Typeface(TEXT("Inter-SemiBold.ttf"),TEXT("MPLUS1p-Bold.ttf"));
+    SpeedFont=Typeface(TEXT("Inter-Bold.ttf"),nullptr);
+    if (!Drive->TestMode.IsEmpty())Drive->EventLogJson.Add(FString::Printf(
+        TEXT("{\"event\":\"typefaces\",\"body\":%s,\"caption\":%s,\"speed\":%s}"),
+        BodyFont?TEXT("true"):TEXT("false"),CaptionFont?TEXT("true"):TEXT("false"),SpeedFont?TEXT("true"):TEXT("false")));
     if (FPackageName::DoesPackageExist(TEXT("/Game/OT/Textures/T_OT_StationNumbers"))) {
         StationNumbers=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_StationNumbers.T_OT_StationNumbers"));
         if (StationNumbers && (StationNumbers->GetSizeX()!=1024 || StationNumbers->GetSizeY()!=1024))
             StationNumbers=nullptr;
     }
+    TransferNumbers=LoadTransferSheet(Drive->TransferSlots);
+    if (!Drive->TestMode.IsEmpty())Drive->EventLogJson.Add(FString::Printf(
+        TEXT("{\"event\":\"transferIcons\",\"count\":%d}"),Drive->TransferSlots.Num()));
     Drive->World.Fleet.StationNumbers=StationNumbers;
     Drive->World.Init(GetWorld());
-    Drive->World.Quiet=Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers") || Drive->TestMode==TEXT("ofuna");
+    Drive->World.Quiet=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers") || Drive->TestMode==TEXT("ofuna");
     Drive->World.ShowRuler=Drive->TestMode==TEXT("m6gallery");
     if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
         Drive->World.ApplyQuality(Drive->Graphics);
@@ -631,6 +707,10 @@ void AOTDriveMode::BeginPlay() {
     if (auto* PC = GetWorld()->GetFirstPlayerController()) {
         PC->bAutoManageActiveCameraTarget = false;
         PC->SetViewTarget(Camera);
+    }
+    if (Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front")) {
+        Drive->OpenTitle(false);
+        Drive->DisplayTrain(Camera);
     }
     Drive->LastTime = FPlatformTime::Seconds();
     Drive->LoadMs=1.e3*(Drive->LastTime-Start);
@@ -658,7 +738,23 @@ void AOTDriveMode::BeginPlay() {
             Drive->Graphics.ScreenPercentage=FMath::Clamp(Size,50,100);
             Drive->World.ApplyQuality(Drive->Graphics);
         }
-        if (Drive->TestMode == TEXT("bench6") || Drive->TestMode==TEXT("benchshort")) {
+        if (Drive->TestMode==TEXT("front")) {
+            Drive->World.Quiet=true;
+            Drive->TestCaptureArmed=ot::present::StartCapture();
+        } else if (Drive->TestMode==TEXT("descent")) {
+            if (!Drive->Switch(8) || !Drive->Run->setAutomatic(true)) {
+                Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));
+                return;
+            }
+            Drive->World.Quiet=true;
+            Drive->ShowTelemetry=!FParse::Param(FCommandLine::Get(),TEXT("OTCompact"));
+            Drive->WarmupSec=FMath::Max(6.,Drive->WarmupSec);
+            int32 Limit=0;
+            if (FParse::Value(FCommandLine::Get(),TEXT("OTCeiling="),Limit)) {
+                Drive->Graphics.MaxFps=FMath::Clamp(Limit,0,120);
+                Drive->World.ApplyQuality(Drive->Graphics);
+            }
+        } else if (Drive->TestMode == TEXT("bench6") || Drive->TestMode==TEXT("benchshort")) {
             Drive->Switch(1); // svc_narita_airport_e217
             Drive->ShowTelemetry = true;
         } else {
@@ -705,6 +801,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+#include "Drive/CheckFront.inl"
+#include "Drive/CheckDescent.inl"
 #include "Drive/PhotoDrive.inl"
 #include "Drive/CheckTraffic.inl"
 #include "Drive/CheckRuns.inl"
@@ -954,12 +1052,12 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                     TEXT("{\"event\":\"stop\",\"callIndex\":%d,\"nodeId\":\"%s\",\"tick\":%llu,\"pathM\":%.4f,\"targetM\":%.4f}"),
                     int(Snap.callIndex), *JsonEscape(U(Call.nodeId)), static_cast<unsigned long long>(Snap.tick),
                     Snap.pathM, TargetM));
-                const TCHAR* StationShots[] = {
-                    TEXT("01_kurihama.png"), TEXT("02_taura.png"), TEXT("03_zushi.png"),
-                    TEXT("04_yokohama.png"), TEXT("05_tokyo.png"), TEXT("06_chiba.png")
-                };
-                if (bCaptureShots && Snap.callIndex < 6) {
-                    RequestShot(StationShots[Snap.callIndex]);
+                if (bCaptureShots) {
+                    if (Call.nodeId=="taura")RequestShot(TEXT("02_taura.png"));
+                    if (Call.nodeId=="zushi")RequestShot(TEXT("03_zushi.png"));
+                    if (Call.nodeId=="yokohama")RequestShot(TEXT("04_yokohama.png"));
+                    if (Call.nodeId=="tokyo")RequestShot(TEXT("05_tokyo.png"));
+                    if (Call.nodeId=="chiba")RequestShot(TEXT("06_chiba.png"));
                 }
             }
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
@@ -983,7 +1081,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Client = GetWorld()->GetGameViewport();
     if (!PC || !Client || !Client->Viewport) return;
-    if (!Client->Viewport->HasFocus()) {
+    if (!Client->Viewport->HasFocus() && D.TestMode!=TEXT("front")) {
         if (D.HasFocus) PC->FlushPressedKeys();
         D.HasFocus = false;
         D.World.Cab.resetLook();
@@ -992,8 +1090,10 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         return;
     }
     D.HasFocus = true;
-    auto Press = [PC](FKey K) { return PC->WasInputKeyJustPressed(K); };
-    auto Held = [PC](FKey K) { return PC->IsInputKeyDown(K); };
+    auto Press = [PC,&D](FKey K) { return D.TestMode==TEXT("front")?D.ScriptKey==K:PC->WasInputKeyJustPressed(K); };
+    auto Held = [PC,&D](FKey K) { return D.TestMode.IsEmpty() && PC->IsInputKeyDown(K); };
+    // Silent on every launch. This local switch never adjusts system output.
+    if (Press(EKeys::U)) D.World.Quiet=!D.World.Quiet;
 #include "Drive/DriveMenu.inl"
     if (Press(EKeys::B)) {
         D.Import();

@@ -4,12 +4,26 @@
     auto Rect=[&](float X,float Y,float A,float B,FLinearColor C) {
         DrawRect(C,X*Scale,Y*Scale,A*Scale,B*Scale);
     };
+    // Measure and rasterize at the final point size. Avoid resampling the
+    // small default Canvas font, particularly on 720p Japanese labels.
+    const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+    const float Dpi=FMath::Max(.5f,Canvas->GetDPIScale());
+    auto Face=[&](float Z,UFont* Override=nullptr) {
+        UFont* Family=Override?Override:Z<1.14f?Mode->CaptionFont:Mode->BodyFont;
+        if (!Family)Family=GEngine->GetMediumFont();
+        return FSlateFontInfo(Family,FMath::Max(6,FMath::RoundToInt(9.6f*Scale*Z/Dpi)),Family->LegacyFontName);
+    };
+    auto WriteGlyphs=[&](const FString& T,float X,float Y,FLinearColor C,const FSlateFontInfo& Info) {
+        FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X),FMath::RoundToFloat(Y)),FText::FromString(T),Info,C);
+        Canvas->DrawItem(Item);
+    };
     auto Label=[&](const FString& T,float X,float Y,FLinearColor C,float Z=1.24f) {
-        DrawText(T,C,X*Scale,Y*Scale,nullptr,Z*Scale);
+        WriteGlyphs(T,X*Scale,Y*Scale,C,Face(Z));
     };
     auto Center=[&](const FString& T,float X,float Y,FLinearColor C,float Z=1.24f) {
-        float TX=0,TY=0; GetTextSize(T,TX,TY,nullptr,Z);
-        Label(T,X-TX*.5f,Y-TY*.5f,C,Z);
+        const auto Info=Face(Z);
+        const auto Size=Measure->Measure(T,Info,Dpi);
+        WriteGlyphs(T,X*Scale-Size.X*.5f,Y*Scale-Size.Y*.5f,C,Info);
     };
     auto Box=[&](float X,float Y,float A,float B,float R,FLinearColor C){
         int N=FMath::RoundToInt(FMath::Min(B*.5f,R)*Scale);
@@ -43,16 +57,23 @@
         return true;
     };
     auto FitName=[&](const FString& Name,float X,float Y,float Size,float MaxWidth) {
-        float A=0,B=0;
-        GetTextSize(Name,A,B,nullptr,Size);
-        if (A>MaxWidth)Size*=MaxWidth/A;
-        Center(Name,X+FMath::Min(A,MaxWidth)*.5f,Y,Paper,Size);
+        auto Info=Face(Size,Mode->BodyFont);
+        auto Bounds=Measure->Measure(Name,Info,Dpi);
+        while (Bounds.X>MaxWidth*Scale && Info.Size>6) {
+            --Info.Size;
+            Bounds=Measure->Measure(Name,Info,Dpi);
+        }
+        WriteGlyphs(Name,X*Scale,Y*Scale-Bounds.Y*.5f,Paper,Info);
     };
+    if (D.Home.active() && !D.SettingsOpen) {
+#include "DepartureScene.inl"
+        return;
+    }
     if (!D.Run) {Box(20,20,420,56,12,Pane); Label(D.Status,40,36,Gold); return;}
     const auto& Sim=D.Run->state();
     const auto& S=Sim.currentSnapshot();
     const auto& Service=Sim.service();
-    if (S.detachBlackout) {
+    if (S.detachBlackout && !D.Home.active()) {
         DrawRect(FLinearColor::Black,0,0,W,H);
         if (!D.PauseOpen && !D.SettingsOpen) return;
     }
@@ -97,27 +118,20 @@
         Center(TEXT("← →  系列     ↑ ↓  車両・客室     M  すれ違い車両     ドラッグ  回転     ホイール  拡縮     G  戻る"),Width*.5f,Height-41,Paper,1.16f);
         return;
     }
-    if (!S.detachBlackout && !D.HideHud) {
+    if (!D.Home.active() && !S.detachBlackout && !D.HideHud) {
         const float X=D.HudPref.position(Width,348,22,D.SettingsOpen), Y=19;
         Box(X,Y,348,72,Pill?36.f:14.f,Pane);
         const bool Over=Hud.limitKmh && Hud.speedKmh>*Hud.limitKmh;
-        // Independent high-contrast seven-segment display for the current speed.
-        const uint8 Masks[]={63,6,91,79,102,109,125,7,127,111};
-        auto Digit=[&](int N,float DX){
-            const uint8 Mask=Masks[FMath::Clamp(N,0,9)];
-            const float DY=Y+16;
-            const FLinearColor Color=Over?Red:Paper;
-            for (int i=0;i<7;++i) {
-                if (!(Mask&(1<<i))) continue;
-                const bool Horizontal=i==0 || i==3 || i==6;
-                if (Horizontal) Rect(DX+3,DY+(i==0?0:i==6?18:36),16,4,Color);
-                else Rect(DX+((i==1 || i==2)?18:0),DY+((i==1 || i==5)?3:21),4,16,Color);
-            }
-        };
-        const int Speed=FMath::Clamp(Hud.speedKmh,0,999);
-        if (Speed>=100) Digit(Speed/100,X+17);
-        if (Speed>=10) Digit(Speed/10%10,X+(Speed<100?33:43));
-        Digit(Speed%10,X+(Speed<10?41:Speed<100?59:69));
+        // Fixed-width digit cells preserve the optical centre when speed
+        // changes. Every digit is a native-size Inter Bold outline.
+        const FString Speed=FString::FromInt(FMath::Clamp(Hud.speedKmh,0,999));
+        const auto Info=Face(3.47f,Mode->SpeedFont);
+        const auto Digits=Measure->Measure(TEXT("0"),Info,Dpi);
+        for (int i=0;i<Speed.Len();++i) {
+            const FString Glyph=Speed.Mid(i,1);
+            const float Pos=(X+57.f)*Scale+(i-.5f*(Speed.Len()-1))*Digits.X;
+            WriteGlyphs(Glyph,Pos-Measure->Measure(Glyph,Info,Dpi).X*.5f,(Y+36.f)*Scale-Digits.Y*.5f,Over?Red:Paper,Info);
+        }
         Label(TEXT("km/h"),X+102,Y+34,Muted,1.1f);
         Rect(X+145,Y+14,1,44,Muted*.44f);
         Center(TEXT("制限"),X+183,Y+19,Muted,1.04f);
@@ -184,7 +198,7 @@
             const auto Page=ot::game::transferPage(ChangeAt.count,Elapsed);
             constexpr float Cell=253.f,PanelWidth=Cell+20.f;
             const float Left=Width-22-PanelWidth;
-            const float PanelHeight=51.f+26.f*Page.capacity;
+            const float PanelHeight=53.f+36.f*Page.capacity;
             const float Top=Height-20-PanelHeight;
             Box(Left,Top,PanelWidth,PanelHeight,13,FLinearColor(.005f,.014f,.029f,.94f));
             Label(TEXT("乗換案内"),Left+14,Top+10,Teal,1.14f);
@@ -199,15 +213,30 @@
             for (int i=Page.first;i<Page.limit;++i) {
                 const auto& Link=ChangeAt.lines[i];
                 const float LX=Left+14;
-                const float LY=Top+54+26*(i-Page.first);
+                const float LY=Top+60+36*(i-Page.first);
                 const auto Tint=FLinearColor::FromSRGBColor(FColor(uint8(Link.rgb>>16),uint8(Link.rgb>>8),uint8(Link.rgb)));
                 const bool HasId=Link.code[0]!=0;
-                if (HasId) {
-                    Box(LX,LY-9,44,19,4,Tint);
-                    Center(UTF8_TO_TCHAR(Link.code),LX+22,LY,Ink,1.11f);
-                } else Rect(LX+2,LY-7,4,15,Tint);
-                const float Gap=HasId?51.f:15.f;
-                FitName(UTF8_TO_TCHAR(Link.name),LX+Gap,LY,1.07f,Cell-Gap-9.f);
+                const FString Code=UTF8_TO_TCHAR(Link.code);
+                const int32* Slot=D.TransferSlots.Find(Code);
+                bool Pictured=false;
+                if (HasId && Mode->TransferNumbers && Slot) {
+                    DrawTexture(Mode->TransferNumbers,
+                        FMath::RoundToFloat((LX+5)*Scale),FMath::RoundToFloat((LY-15)*Scale),
+                        FMath::RoundToFloat(30*Scale),FMath::RoundToFloat(30*Scale),
+                        ((*Slot%8)*64+8)/512.f,((*Slot/8)*64+8)/512.f,48/512.f,48/512.f,
+                        FLinearColor::White,BLEND_Translucent);
+                    Pictured=true;
+                } else if (HasId && Mode->StationNumbers && Code.StartsWith(TEXT("JO"))) {
+                    const int Jo=FCString::Atoi(*Code.Mid(2))-1;
+                    if (Jo>=0 && Jo<37)
+                        Pictured=NumberIcon(std::string(ot::game::kStationNumbers[Jo].name),LX+5,LY-15,30);
+                }
+                if (HasId && !Pictured) {
+                    Box(LX,LY-10,44,21,4,Tint);
+                    Center(Code,LX+22,LY,Ink,1.11f);
+                } else if (!HasId) Rect(LX+6,LY-9,4,18,Tint);
+                const float Gap=HasId?51.f:17.f;
+                FitName(UTF8_TO_TCHAR(Link.name),LX+Gap,LY,1.19f,Cell-Gap-9.f);
             }
         } else if (D.World.Traffic.Current.family>=0 && !D.ShowTelemetry && S.phase==ot::sim::RunPhase::Running) {
             const auto& Other=ot::traffic::Types[D.World.Traffic.Current.family];
@@ -251,13 +280,15 @@
         return;
     }
     if (D.SettingsOpen || D.PauseOpen || D.ShowHelp) {
+        if (D.Home.active())Rect(0,0,Width,Height,FLinearColor(.002f,.006f,.016f,.68f));
         const bool Settings=D.SettingsOpen;
         const float X=Width*.5f-253;
-        const float Y=Settings?110:D.PauseOpen?153:130;
-        const float Size=Settings?510:D.PauseOpen?381:440;
+        const float Y=(Height-(Settings?510.f:D.PauseOpen?422.f:440.f))*.5f;
+        const float Size=Settings?510:D.PauseOpen?422:440;
         Box(X,Y,506,Size,21,Ink);
         Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
-        Label(FString::Printf(TEXT("%s   %d 両    %s / %s"),Models[Series],int(S.carCount),Hours[int(D.TimeOfDay)],WeatherNames[int(D.Weather)]),X+251,Y+23,Teal,1.08f);
+        if (D.Home.active())Label(TEXT("OPENTRAIN    /    SYSTEM"),X+282,Y+25,Teal,1.04f);
+        else Label(FString::Printf(TEXT("%s   %d 両    %s / %s"),Models[Series],int(S.carCount),Hours[int(D.TimeOfDay)],WeatherNames[int(D.Weather)]),X+251,Y+23,Teal,1.08f);
         Rect(X+24,Y+59,458,1,Muted*.37f);
         auto Row=[&](int I,FString Name,FString V,bool On) {
             const float Pos=Y+69+I*(Settings?29:41);
@@ -277,21 +308,23 @@
                 FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),Yes(G.Shadows),Ref[G.Reflections],
                 AAs[G.AntiAliasing],Ranks[G.TextureQuality],Yes(G.RainDrops),Yes(G.Foliage),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
-            Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 保存     O 取消     BS 画質リセット"),Width*.5f,Y+474,Muted,1.08f);
+            Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 保存     Esc 取消     BS 画質リセット"),Width*.5f,Y+474,Muted,1.08f);
         } else if (D.PauseOpen) {
             Row(0,TEXT("運転に戻る"),TEXT(""),D.PauseRow==0);
             Row(1,TEXT("運転情報の配置"),Location,D.PauseRow==1);
             Row(2,TEXT("システム設定"),TEXT(""),D.PauseRow==2);
             Row(3,TEXT("自動運転"),D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ"),D.PauseRow==3);
             Row(4,TEXT("運転時刻表"),TEXT("F1"),D.PauseRow==4);
-            Row(5,TEXT("終了"),TEXT(""),D.PauseRow==5);
-            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+346,Muted,1.17f);
+            Row(5,TEXT("タイトルへ戻る"),TEXT(""),D.PauseRow==5);
+            Row(6,TEXT("終了"),TEXT(""),D.PauseRow==6);
+            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+387,Muted,1.17f);
         } else {
             const TCHAR* Rows[]={TEXT("W / S     力行・制動          RT / LT     アナログ操作"),
                 TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
                 TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
                 TEXT("V   視点     G   車両展示室     Tab   便     9   大船行"),
-                TEXT("A     ATC       Space     連結       R     再試行"),
+                D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   連結     R   再試行"):
+                              TEXT("U   消音する     A   ATC     Space   連結     R   再試行"),
                 TEXT("P     ポーズ       O     システム設定       F2     HUD"),
                 TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),

@@ -32,16 +32,17 @@ footer{padding:30px 0 48px}footer section{border-top:1px solid #c4d1dc;padding:1
 <body>
 <header><div><strong class="brand"><i></i>OpenTrain Simulator</strong>
 <h1>素材クレジット</h1>
-<p>横須賀・総武快速線と並走区間で使う駅ナンバリング画像と、文字の制作に使った書体の記録です。個人制作の非公式シミュレーターです。</p>
+<p>横須賀・総武快速線・並走区間・乗換案内で使う駅ナンバリング画像と、文字の制作に使った書体の記録です。個人制作の非公式シミュレーターです。</p>
 </div></header>
 <main>
-<h2>駅ナンバリング<b>全<!-- COUNT -->駅</b></h2>
+<h2>駅ナンバリング<b>全<!-- COUNT -->点</b></h2>
 <p class="intro">原画像、作者、出典は Wikimedia Commons の各ファイルの記載に基づきます。日付は使用したファイルの更新日です。画像と出典の一覧はオフラインでも閲覧できます。原典とライセンスへのリンクを開くには通信が必要です。</p>
 <div class="controls">
 <button type="button" aria-pressed="true" data-line="">すべて</button>
 <button type="button" aria-pressed="false" data-line="JO">JO</button>
 <button type="button" aria-pressed="false" data-line="JK">JK</button>
 <button type="button" aria-pressed="false" data-line="JB">JB</button>
+<button type="button" aria-pressed="false" data-line="TRANSFER">乗換先</button>
 <input type="search" id="q" aria-label="駅名、駅番号、作者で検索" placeholder="駅名・駅番号・作者で検索">
 <output id="result" aria-live="polite"></output></div>
 <div id="list"><!-- CARDS --></div>
@@ -49,11 +50,12 @@ footer{padding:30px 0 48px}footer section{border-top:1px solid #c4d1dc;padding:1
 </main>
 <footer>
 <section id="rights"><h2>駅番号画像の利用条件</h2>
-<p>掲載した駅別画像は <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">クリエイティブ・コモンズ 表示 – 継承 4.0 国際</a> です。作者の表示、変更箇所の明示、同一条件での継承などが求められます。詳しくは <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode.ja">ライセンスの全文</a> をご覧ください。</p>
-<p>ゲーム用には元画像を縮小して1枚にまとめ、番号を表示する箇所では角丸の記号部分を切り出し、画面の解像度に合わせて圧縮・拡縮しています。車両の表示器では発光表現も加えています。こうして加工した駅番号画像も CC BY-SA 4.0 で提供します。このページの各駅の画像は原本をそのまま収録しています。</p>
+<p>Commonsでパブリックドメインと示された画像は、各画像の原典ページで表示条件をご確認ください。CC BY-SA 4.0 と記した駅別画像のライセンスは <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">クリエイティブ・コモンズ 表示 – 継承 4.0 国際</a> です。作者の表示、変更箇所の明示、同一条件での継承などが求められます。詳しくは <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode.ja">ライセンスの全文</a> をご覧ください。</p>
+<p>ゲーム用には元画像を縮小して用途別にまとめ、番号を表示する箇所では角丸の記号部分を切り出し、画面の解像度に合わせて圧縮・拡縮しています。車両の表示器では発光表現も加えています。CC BY-SA 4.0の画像を加工した駅番号画像も CC BY-SA 4.0 で提供します。乗換用のSVGはゲーム内で表示できるようにラスタライズしました。このページの各駅の画像は原本をそのまま収録しています。</p>
 <p>CrossHatch 名義の画像は作者が制作したものです。JR東日本名義の画像は Commons に記載された同社資料へのリンクを併記しました。Commons からの入手や出典の記載は、鉄道会社によるゲームの公認を意味しません。</p>
 </section>
 <section><h2>表示器の文字と書体</h2>
+<p>運転情報には <a href="https://github.com/rsms/inter">Inter</a>、<a href="https://github.com/notofonts/noto-cjk">Noto Sans JP</a>、<a href="https://github.com/google/fonts/tree/main/ofl/mplus1p">M PLUS 1p</a> を使用しています。各フォントの原作者による著作権表示とSIL Open Font License 1.1の全文は同梱のFontLicensesフォルダーに収録しています。</p>
 <p>方向幕・列車番号・行先表示の文字制作に <a href="https://github.com/googlefonts/morisawa-biz-ud-gothic">BIZ UDGothic Bold</a> を使いました。Copyright 2022 The BIZ UDGothic Project Authors. <a href="https://github.com/google/fonts/blob/main/ofl/bizudgothic/OFL.txt">SIL Open Font License 1.1</a>。ゲームには描画した文字が含まれます。フォントファイルは同梱していません。</p>
 <p>駅名と番号は <a href="https://www.jreast.co.jp/press/2016/20160402.pdf">JR東日本の駅ナンバリング導入資料</a> と <a href="https://www.jreast.co.jp/chiba/news/pdf/pre1801_number.pdf">千葉支社の導入資料</a> を参照しています。</p>
 </section>
@@ -68,15 +70,15 @@ function show(){
   const value=fold(input.value);
   let n=0;
   for(const node of cards){
-    node.hidden=!!((line&&node.dataset.line!==line)||!fold(node.dataset.key).includes(value));
+    node.hidden=!!((line==='TRANSFER'?node.dataset.transfer!=='1':line&&node.dataset.line!==line)||!fold(node.dataset.key).includes(value));
     if(!node.hidden)n++;
   }
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.line===line));
-  result.textContent=n+' / '+cards.length+' 駅';
+  result.textContent=n+' / '+cards.length+' 点';
   document.getElementById('none').hidden=n>0;
 }
 for(const button of buttons){
-  button.hidden=!!button.dataset.line&&!cards.some(x=>x.dataset.line===button.dataset.line);
+  button.hidden=!!button.dataset.line&&!cards.some(x=>button.dataset.line==='TRANSFER'?x.dataset.transfer==='1':x.dataset.line===button.dataset.line);
   button.onclick=()=>{line=button.dataset.line;show()};
 }
 input.oninput=show;
