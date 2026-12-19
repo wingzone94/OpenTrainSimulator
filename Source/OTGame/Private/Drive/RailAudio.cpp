@@ -1,4 +1,5 @@
 #include "RailAudio.h"
+#include "TractionMix.h"
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWave.h"
 #include "GameFramework/Actor.h"
@@ -7,7 +8,9 @@ void FOTRailAudio::Init(AActor* Scene) {
     const TCHAR* Names[]={
         TEXT("Idle"),TEXT("Wheel"),TEXT("Air"),TEXT("Run113"),TEXT("RunE217"),TEXT("RunE235"),
         TEXT("Brake"),TEXT("Rain"),TEXT("PassDc"),TEXT("PassInduction"),TEXT("PassModern"),
-        TEXT("PassExpress"),TEXT("OnceOpen"),TEXT("OnceClose")};
+        TEXT("PassExpress"),TEXT("OnceOpen"),TEXT("OnceClose"),
+        TEXT("Crawl113"),TEXT("CrawlE217"),TEXT("CrawlE235"),
+        TEXT("Drive113"),TEXT("DriveE217"),TEXT("DriveE235")};
     static_assert(UE_ARRAY_COUNT(Names)==Num,"sound bank");
     auto Make=[&](){
         auto* C=NewObject<UAudioComponent>(Scene);
@@ -60,9 +63,10 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,int Family,bool Cabin,bo
     Loop(Wheel,Rail,Motion*(.069f+.421f*FMath::Sqrt(Running))*Echo*Level,Running);
     Loop(Air,Wind,.217f*Running*Running*Level,.63f+.447f*Running);
     const int Series=FMath::Clamp(Family,0,2);
-    const float Shape=Series==0?.77f:Series==1?1.017f:.948f;
-    const float Effort=.07f+Power*.282f+(Series>0?.086f:0.f)*Brake;
-    Loop(Motor,DC+Series,Motion*Effort*Echo*Shape,.291f+Running*(Series==0?1.128f:1.013f));
+    const auto Bands=ot::audio::mix(Series,V,Power,Brake,Cabin,Tunnel);
+    Loop(Motor,DC+Series,Bands.runGain,Bands.runRate);
+    Loop(Crawl,CrawlDC+Series,Bands.crawlGain,Bands.crawlRate);
+    Loop(DriveTone,Brush+Series,Bands.driveGain,Bands.driveRate,21.f);
     Loop(Friction,Squeal,Motion*Brake*(.27f-.122f*Running),.802f+.228f*Running);
     Loop(Rain,Drops,Wet?.136f:0.f,1.f);
     const float Along=FMath::Clamp(-Distance,0.f,OtherLength);

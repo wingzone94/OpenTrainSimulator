@@ -18,8 +18,9 @@ public:
     int Playing() const;
     float PassGain=0.f;
 private:
-    enum Layer { Idle, Wheel, Air, Motor, Friction, Rain, Pass, Shock, Door, Count };
-    enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut, Num };
+    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Count };
+    enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut,
+                CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, Num };
     UAudioComponent* Channels[Count]={};
     // A registered component holds every sound even between changes of train.
     UAudioComponent* Bank[Num]={};
