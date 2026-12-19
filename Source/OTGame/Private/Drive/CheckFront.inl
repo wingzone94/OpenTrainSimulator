@@ -35,7 +35,14 @@
             case 163: D.ScriptKey=EKeys::Up;break;
             case 169: D.ScriptKey=EKeys::Enter;break;
             case 195: Screen(TEXT("08_drive"));break;
-            case 197: D.ScriptKey=EKeys::P;break;
+            case 196:
+                // The previous frame wrote a full-size PNG synchronously.
+                // Deliver P on this frame, before the photo's IO time can
+                // trigger a simulation timing pause and reverse the command.
+                D.EventLogJson.Add(FString::Printf(
+                    TEXT("{\"event\":\"afterDrivePhoto\",\"delayMs\":%.3f,\"alreadyPaused\":%d}"),
+                    1000.*Elapsed,int(D.PauseOpen)));
+                D.ScriptKey=EKeys::P;break;
             case 200: case 203: D.ScriptKey=EKeys::Up;break;
             case 211: Screen(TEXT("09_pause"));break;
             case 215: D.ScriptKey=EKeys::Enter;break;
