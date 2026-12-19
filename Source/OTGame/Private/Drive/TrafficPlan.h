@@ -34,7 +34,7 @@ inline constexpr Series Types[]={
     {"E1310","E131系0番台",2,2,0},
     {"N700S","東海道新幹線 N700S",16,3,0},
     {"N700A","東海道新幹線 N700A",16,3,0},
-    {"E2337000","相鉄・JR直通 E233系7000番台",10,2,0},
+    {"E2337000","埼京線 E233系7000番台",10,2,0},
     {"E1311000","鶴見線 E131系1000番台",3,2,0},
     {"Keikyu1000","京急 1000形",8,1,0},
     {"285","285系 サンライズ瀬戸・出雲",14,3,0},
@@ -142,7 +142,9 @@ struct RoofPart {
 // local frame. A folded spare never receives an active contact shoe.
 template<class Visit> void visitRoof(int family,int index,bool down,Visit visit) {
     const bool westFirst=family==Boso209 || family==Boso233 || family==NaritaExpress;
-    const bool reverseOrder=(westFirst && !down) ||
+    // The Saikyo cab model carries car 10 at the lit end. The source
+    // roster runs from Kawagoe (1) to Osaki (10), opposite the mesh order.
+    const bool reverseOrder=family==Sotetsu || (westFirst && !down) ||
         ((family==Tokai || family==Sunrise) && down);
     const int slot=reverseOrder?Types[family].count-1-index:index;
     const auto code=stock::equipment(stock::drivable+family,slot);

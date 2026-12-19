@@ -402,7 +402,12 @@
       "5": "Ss",
       "9": "S"
     },
-    "collectors_note": "川越方から5両目に予備。",
+    "collectors_note": "川越方から5両目に予備。ゲームの車体は10号車側が前照灯点灯車。",
+    "side_refs": [
+      {"role":"10号車の窓割り、扉、上下帯、冷房装置と床下の相対位置","url":"https://railfile.jp/east/car/2013/07/tc_e233-7010.html"},
+      {"role":"1号車の運転台端と号車","url":"https://railfile.jp/east/car/2013/07/tc_e232-7010.html"},
+      {"role":"中間車の客用扉、戸袋と側窓","url":"https://railfile.jp/east/car/2013/07/t_e233-7010.html"}
+    ],
     "collectors_sources": [
       "https://railfile.jp/east/car/2013/07/m_e233-7210.html",
       "https://railfile.jp/east/car/2013/07/m_e233-7010.html",

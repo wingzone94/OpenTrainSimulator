@@ -50,6 +50,20 @@ int main() {
         same=same && (line.point(i)-full.point(i+12000)).length()<1.e-6 &&
             line.height(i)==full.height(i+12000) && line.enclosed(i)==full.enclosed(i+12000);
     check(same && line.height(6660)>10.,"grade, tunnel and centreline stay registered");
+    for (bool down:{false,true}) {
+        bool roofOK=true;
+        for(int i=0;i<10;++i) {
+            int active=0,folded=0;
+            traffic::visitRoof(traffic::Sotetsu,i,down,[&](traffic::RoofPart p) {
+                active+=p.kind==traffic::Single;
+                folded+=p.kind==traffic::FoldSingle;
+            });
+            const int number=10-i;
+            roofOK=roofOK && active==int(number==3 || number==5 || number==9)
+                          && folded==int(number==5);
+        }
+        check(roofOK,down?"Saikyo reversed path roof order":"Saikyo roof order from car 10");
+    }
     traffic::City city(path);
     check(city.yokohama==13500 && city.kosugi==18460,"anchor positions");
     check(!traffic::City(original.resolvedPaths.back()).active(),"no spill onto Ofuna terminus");

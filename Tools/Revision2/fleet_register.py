@@ -24,6 +24,7 @@ def part(id,i,n):
     if id in ('113','E217','E235'):
         if i in (1,11,12,15):return 'Front' if i in (1,12) else 'Rear'
         return ('Green5' if i==7 else 'Green4' if i==8 else 'Coach')
+    if id=='E2337000':return 'Rear' if first else 'Front' if last else 'Coach'
     if id=='E231s':
         if i in (10,11):return 'Rear' if i==10 else 'Front'
         if i in (4,5):return 'Double'
@@ -37,7 +38,7 @@ def part(id,i,n):
 def ide(id,i):
     if id in ('113','E217','E235'):
         return str(12-i) if i<=11 else '増'+str(16-i)
-    if id in ('285','373','E231s','N700S','N700A'):return str(i)
+    if id in ('285','373','E231s','N700S','N700A','E2337000'):return str(i)
     if id in ('E233Boso','E259'):return str(7-i)
     return '資料順'+str(i)
 
@@ -115,6 +116,7 @@ def record(path):
         for tag in ('width_ref','green_reference','length_ref','body_ref'):
             source(spec.get(tag),{'width_ref':'幅','green_reference':'グリーン車','length_ref':'長さ','body_ref':'車体区分'}[tag])
         gearIDs=' '.join(source(v,'集電機器') for v in spec['collectors_sources'])
+        for record in spec.get('side_refs',[]):source(record['url'],record['role'])
         refCount=len(sources_map)
         audit={**base,'基準年月':item['epoch'],'編成候補':item['train'],'撮影・記録日':item['date'] or '確認待ち',
             '写真の範囲':photo,'撮影面':item['side'] or '確認待ち','記載順':item['toward'],'両数':n,

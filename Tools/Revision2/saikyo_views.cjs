@@ -1,29 +1,13 @@
+'use strict'
+// Allow background proof generation to yield between small batches of scanlines.
+const yieldMs=Number(process.env.PROOF_YIELD_MS||0)
+const signal=new Int32Array(new SharedArrayBuffer(4))
+function pause(){if(yieldMs>0)Atomics.wait(signal,0,0,yieldMs)}
+const {packPng}=require('../RailArt/raster_signs.cjs')
 function png(w,h,rgb){
-  const row=w*3, raw=new Uint8Array((row+1)*h);
-  for (let y=0;y<h;y++)raw.set(rgb.subarray(y*row,(y+1)*row),y*(row+1)+1)
-  const data=[120,1];let n=0,c=0
-  function wr(x,b){c|=x<<n;n+=b;while(n>=8){data.push(c&255);c>>>=8;n-=8}}
-  function rev(x,b){let y=0;while (b-->0){y=y*2+(x&1);x>>>=1}return y}
-  function sym(s){let b=s<144?8:s<256?9:s<280?7:8;let x=s<144?48+s:s<256?256+s:s<280?s-256:s-88;wr(rev(x,b),b)}
-  wr(3,3);
-  const table=new Int32Array(1<<17).fill(-1), lengths=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],ds=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
-  const hash=i=>((raw[i]*251+raw[i+1])*257+raw[i+2])&131071
-  for(let i=0;i<raw.length;){
-     let k=hash(i),p=table[k],e=0,d=i-p;
-     if(p>=0 && d<=32768)while(e<258 && i+e<raw.length && raw[p+e]===raw[i+e])e++;
-     if(e<3){table[k]=i;sym(raw[i++]);continue}
-     let j=28;while(e<lengths[j])j--;sym(257+j);if(j<28&&j>=8)wr(e-lengths[j],(j>>2)-1)
-     j=29;while(d<ds[j])j--;wr(rev(j,5),5);if(j>=4)wr(d-ds[j],(j>>1)-1)
-     while(e-->0){table[hash(i)]=i;i++}
-  }
-  sym(256);if(n)data.push(c&255)
-  let a=1,b=0;for (const x of raw){a=(a+x)%65521;b=(b+a)%65521}
-  const u32=v=>[v>>>24,v>>16&255,v>>8&255,v&255]
-  data.push(...u32((b<<16)|a))
-  const out=[137,80,78,71,13,10,26,10]
-  function chunk(ty,d){out.push(...u32(d.length));let crc=-1;function part(x){out.push(x);crc^=x;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}for(const x of ty)part(x.charCodeAt());for(const x of d)part(x);out.push(...u32(~crc))}
-  chunk('IHDR',[...u32(w),...u32(h),8,2,0,0,0]);chunk('IDAT',data);chunk('IEND',[])
-  return Uint8Array.from(out)
+  const row=w*3, raw=new Uint8Array((row+1)*h)
+  for(let y=0;y<h;y++)raw.set(rgb.subarray(y*row,(y+1)*row),y*(row+1)+1)
+  return packPng(w,h,raw)
 }
 function render(geometry,mat,options){
 const {w=865,h=486,ss=2,eye=[43,-12,4.4],at=[5,0,1.96],span=10.5,coaches=2,rail=true,body='Front',warm=1}=options
@@ -48,6 +32,7 @@ zbuf[t]=z;buf[3*t]=r;buf[3*t+1]=g;buf[3*t+2]=B
 }}}
 function face(p,r,g,b){let a=p.map(project);for(let j=1;j<a.length-1;j++)tri(a[0],a[j],a[j+1],r,g,b)}
 for(let j=0;j<H;j++){
+if(j%48===0)pause()
 let sky=[173,193,205],floor=[118,126,132]
 for(let i=0;i<W;i++){
 const v=(.5-j/H)*H/fs,u=(i/W-.5)*W/fs,sz=fwd[2]+u*right[2]+v*up[2],t=-(eye[2]+.19)/sz,x=eye[0]+t*(fwd[0]+u*right[0]+v*up[0]),y=eye[1]+t*(fwd[1]+u*right[1]+v*up[1])
@@ -64,12 +49,12 @@ face([[x-.11,-1.05,-.15],[x+.11,-1.05,-.15],[x+.11,1.05,-.15],[x-.11,1.05,-.15]]
 }
 for(const s of [-1,1])for(const[y,z,Y,Z,col]of [[-.08,-.156,.08,-.15,[50,42,37]],[-.03,-.155,-.03,-.04,[70,57,48]],[.03,-.155,.03,-.04,[90,72,53]],[-.04,-.04,-.04,-.002,[110,106,98]],[-.04,0,.04,0,[188,188,176]],[.04,0,.04,-.04,[91,79,71]]]){
 let a=s*(.534+y),b=s*(.534+Y)
-face([[-96,a,z],[min(eye[0]-.5,30),a,z],[min(eye[0]-.5,30),b,Z],[-96,b,Z]],...col)
+face([[-96,a,z],[(Math.abs(eye[1])>40?36:min(eye[0]-.5,30)),a,z],[(Math.abs(eye[1])>40?36:min(eye[0]-.5,30)),b,Z],[-96,b,Z]],...col)
 }}
 function car(b,offset){
 let f=new DataView(b.buffer,b.byteOffset,b.byteLength)
-let i=0;const sun=norm([.64,-.49,.88])
-while(i<b.length){let m=b[i++],ao=b[i++]/180,n=b[i++],pts=[]
+let i=0,faceIndex=0;const sun=norm([.64,-.49,.88])
+while(i<b.length){if(faceIndex++%750===0)pause();let m=b[i++],ao=b[i++]/180,n=b[i++],pts=[]
 for(let j=0;j<n;j++){pts.push([f.getInt16(i,true)*.0005+offset,f.getInt16(i+2,true)*.0005,f.getInt16(i+4,true)*.0005]);i+=6}
 let pivot=pts[0],no=norm(cross(sub(pts[1],pivot),sub(pts[n-1],pivot))),view=norm(sub(eye,pivot))
 if(!isFinite(no[0]))continue
@@ -96,17 +81,30 @@ car(geometry[body],0)
 for(let j=1;j<=coaches;j++)car(geometry.Coach,-20*j)
 const pixels=new Uint8Array(w*h*3)
 for(let i=0;i<w;i++)for(let j=0;j<h;j++)for(let c=0;c<3;c++){
+if(yieldMs && !j && !c && i%96===0)pause()
 let sum=0
 for(let u=0;u<ss;u++)for(let v=0;v<ss;v++)sum+=buf[((j*ss+v)*W+i*ss+u)*3+c]
 pixels[3*(j*w+i)+c]=Math.round(sum/(ss*ss))}
 return pixels
 }
 const fs=require('fs'),path=require('path'),dir=process.argv[2],out=process.argv[3]
-const views=[["斜め前",{"w":1472,"h":836,"ss":3,"eye":[42,-9.9,3.5],"at":[0.5,0,1.98],"span":12.35,"coaches":6}],["前面",{"w":990,"h":1020,"ss":3,"eye":[41,0,2.49],"at":[9.6,0,1.97],"span":4.41,"coaches":0}],["側面",{"w":1890,"h":540,"ss":3,"eye":[11,-84,4],"at":[0.1,0,2.01],"span":21.5,"coaches":0}],["後部",{"w":1312,"h":766,"ss":3,"eye":[38,11.7,4],"at":[4.15,0,1.96],"span":11.4,"coaches":1,"body":"Rear"}]]
+const side={w:1890,h:515,ss:2,eye:[0,-260,2.02],at:[0,0,2.02],span:21.5,coaches:0}
+const views=[
+    ["側面",side],
+    ["中間車",{...side,body:'Coach'}],
+    ["反対側",{...side,eye:[0,260,2.02]}],
+    ["斜め前",{w:1472,h:836,ss:2,eye:[42,-9.9,3.5],at:[0.5,0,1.98],span:12.35,coaches:6}],
+    ["前面",{w:990,h:1020,ss:2,eye:[41,0,2.49],at:[9.6,0,1.97],span:4.41,coaches:0}],
+    ["後部",{w:1312,h:766,ss:2,eye:[38,11.7,4],at:[4.15,0,1.96],span:11.4,coaches:1,body:'Rear'}],
+    ["先頭部",{w:1330,h:666,ss:2,eye:[12,-27,2.81],at:[5.8,0,1.98],span:10.5,coaches:0}],
+    ["旧構図",{w:1890,h:540,ss:2,eye:[11,-84,4],at:[0.1,0,2.01],span:21.5,coaches:0}],
+]
 const read=(s)=>fs.readFileSync(path.join(dir,s))
 const materials=Object.entries(JSON.parse(read('materials.json'))).map(([k,[_,...v]])=>[k,...v])
 fs.mkdirSync(out,{recursive:true})
 for(const [name,opt] of views){
+    if(process.argv[4] && !process.argv.slice(4).includes(name))continue
+    if(process.env.DRAFT) {opt.h=Math.round(opt.h*1150/opt.w);opt.w=1150;opt.ss=1}
     const body=opt.body||'Front'
     const b=render({[body]:read(body+'.bin'),Coach:read('Coach.bin')},materials,opt)
     fs.writeFileSync(path.join(out,'E233_7000_'+name+'.png'),png(opt.w,opt.h,b))

@@ -28,7 +28,51 @@ class Saikyo(unittest.TestCase):
                 self.assertAlmostEqual(m.tip-m.a,19.57 if m.cab else 19.50)
                 self.assertAlmostEqual(max(abs(x) for x,y,z in xyz),10.)
                 self.assertLessEqual(max(abs(y) for x,y,z in xyz),1.475001)
-                if lod<2:self.assertAlmostEqual(max(abs(y) for x,y,z in xyz),1.475)
+                self.assertAlmostEqual(max(abs(y) for x,y,z in xyz),1.475)
+                self.assertAlmostEqual(max(z for x,y,z in xyz),4.0115)
+    def test_both_sides_all_distances(self):
+        for role in ('Front','Rear','Coach'):
+            for lod in range(3):
+                m=Body(role,lod)
+                self.assertEqual(m.doors,(-7.41,-2.47,2.47,6.08 if m.cab else 7.41))
+                for side in (-1,1):
+                    with self.subTest(role=role,lod=lod,side=side):
+                        def spans(part,key):
+                            return sorted((round(min(x for x,y,z in pts),4),round(max(x for x,y,z in pts),4))
+                                          for section,pts,mat,_,_ in m.faces if section==part and mat==key
+                                          and all(y*side>1.4 for x,y,z in pts))
+                        pairs=spans('asymmetric double sash','sideGlass')
+                        self.assertEqual(len(pairs),2 if m.cab else 3)
+                        self.assertEqual(len(spans('short cab-end single sash','sideGlass')),int(m.cab))
+                        self.assertEqual(len(spans('end single sash','sideGlass')),1 if m.cab else 2)
+                        self.assertEqual(spans('one central side destination display','blackglass'),[(-.2865,.2865)])
+                        self.assertEqual(len(spans('crew door and corner window','jade')),int(m.cab))
+                        for a,b in pairs:self.assertAlmostEqual(b-a,2.036,places=3)
+                        for i,x in enumerate(m.doors,1):
+                            section=f'passenger door {i}'
+                            leaves=spans(section,'jade')
+                            self.assertEqual(len(leaves),2)
+                            self.assertEqual(len(spans(section,'sideGlass')),2)
+                            self.assertLess(leaves[0][1],x)
+                            self.assertGreater(leaves[1][0],x)
+                            self.assertLess(leaves[1][0]-leaves[0][1],.03)
+                            self.assertAlmostEqual(leaves[0][0]+leaves[1][1],2*x,places=3)
+                ac=[x for part,pts,*_ in m.faces if part=='rooftop climate unit' for x,y,z in pts]
+                self.assertAlmostEqual((max(ac)+min(ac))/2,-.804 if m.cab else 0.,delta=.01)
+    def test_actual_actor_conversion(self):
+        class Receiver:
+            def __init__(self):self.records=[]
+            def face(self,pts,material,ao,smooth):
+                self.records.append((self.part,material,ao))
+        for role in ('Front','Rear','Coach'):
+            m=Body(role,0)
+            target=Receiver()
+            m.send(target)
+            self.assertEqual(len(m.faces),len(target.records))
+            for part,mat,col in target.records:
+                self.assertIn(mat,PALETTE)
+                if part.startswith('passenger door ') and mat=='turq':
+                    self.assertEqual(col[0][0:3],TINT['jade'][1] if col[0][0]>.1 else TINT['jadeEdge'][1])
     def test_display(self):
         table=lettering()
         for c in '各駅停車埼京線10ID-':

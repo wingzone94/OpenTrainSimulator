@@ -13,7 +13,10 @@ import json
 # All surfaces use the shared ORM, normal map and base swatches. Vertex
 # colour tints distinguish the cool stainless finish from the jade livery.
 TINT={
- 'jade':('turq',(.028,.955,.529)), 'jadeEdge':('turq',(.017,.722,.368)),
+ 'cast':('metal',(.212,.196,.173)),
+ 'sideGlass':('glass',(.642,.987,.742)), 'shadeGlass':('glass',(.334,.608,.462)),
+ 'notice':('white',(.76,.862,.781)), 'etched':('metal',(.366,.576,.558)),
+ 'jade':('turq',(.14,.956,.572)), 'jadeEdge':('turq',(.017,.722,.368)),
  'blueglass':('glass',(.38,.788,1.)), 'skyglass':('cabglass',(.52,.889,1.)),
  'blackglass':('cabglass',(.27,.32,.415)), 'gasket':('ink',(.55,.53,.56)),
  'polish':('trim',(.86,.947,1.)), 'inox':('trim',(.698,.761,.855)),
@@ -24,7 +27,7 @@ TINT={
  'hollow':('ink',(.25,.24,.21)), 'umber':('undercar',(.73,.652,.598))
 }
 def portals(cab):
-    return (-7.23,-2.81,1.61,6.03) if cab else (-7.2,-2.4,2.4,7.2)
+    return (-7.41,-2.47,2.47,6.08) if cab else (-7.41,-2.47,2.47,7.41)
 
 def blend(samples,z):
     for (a,v),(b,w) in zip(samples,samples[1:]):
@@ -59,7 +62,7 @@ class Body:
         self.part='roll formed stainless panels'
         self.faces=[]
         self.tip=9.82 if self.cab else 9.75
-        self.b=9.051 if self.cab else 9.75
+        self.b=9.235 if self.cab else 9.75
         self.a=-9.75
         self.doors=portals(self.cab)
         self.build()
@@ -132,97 +135,175 @@ def shell(m):
                 m.box(x+.08*sign,e*.687,2.055,.071,.059,1.991,'frame')
 
 def sidewall(m,s):
-    # Offset from the curved wall in millimetres. The opposing faces have
-    # inverted winding, including both strips and the inset door pocket.
-    def face(x,z,w,h,key,d=.009,r=0.,ao=1.):
-        # Foreground layers occupy fixed depths in the 26 mm fitting recess.
-        # Keep straight, planar glazing independent of the lower body flare.
-        flat=h>1.4 or (d>.031 and z>1.12) or (z>1.83 and z<2.981 and d>=.015)
+    # Longitudinal coordinates are common to both sides. The cab car has one
+    # short bay before the cab, unlike the 3 large bays of the intermediate.
+    def face(x,z,w,h,key,d=.009,r=0.,ao=1.,fixed=False):
         relief=blend(((0.,0.),(.015,.005),(.032,.010),(.055,.016),(.082,.026)),d)
-        p=[(x+u,s*((SKIN if flat else half(z+v))+relief),z+v) for u,v in rounded(w,h,r,2 if m.fine else 1)]
-        m.q(p[::-1] if s>0 else p,key,ao)
+        poly=[(x+u,s*((SKIN if fixed else half(z+v))+relief),z+v)
+              for u,v in rounded(w,h,r,3 if m.fine else 1)]
+        m.q(poly[::-1] if s>0 else poly,key,ao)
+    def flat(x,z,w,h,key,d,r=0.,ao=1.):
+        face(x,z,w,h,key,d,r,ao,True)
     def band(x,w,lower,upper,key,d):
         levels=[lower]+[z for z,_ in PROFILE if lower<z<upper]+[upper]
         for a,b in zip(levels,levels[1:]):face(x,(a+b)/2,w,b-a,key,d)
-    def pane(x,z,w,h,split=False,door=False):
-        key='blueglass' if not door else 'skyglass'
-        d=.055 if door else .015
-        face(x,z,w,h,'gasket',d,.084)
-        if m.near:face(x,z,w-.034,h-.036,'polish',d+.003,.07)
-        face(x,z,w-.076,h-.071,key,d+.007,.057)
-        if m.near:
-            face(x,z+.335*h,w-.102,h*.201,'blackglass',d+.01,.031,.94)
-            face(x,z-.316*h,w-.119,.023,'reflection',d+.012)
-            if split:
-                face(x,z,.049,h-.018,'gasket',d+.013)
-                face(x,z,.019,h-.01,'inox',d+.015)
+    def waist(x,w,d,door=False):
+        # The same paint line crosses the two moving leaves and crew door.
+        if door:
+            flat(x,1.628,w,.363,'jade',d)
+            if m.near:flat(x,1.454,w,.018,'jadeEdge',d+.004)
+        else:
+            band(x,w,1.446,1.464,'jadeEdge',d)
+            band(x,w,1.464,1.809,'jade',d)
+    def pane(x,z,w,h,kind):
+        leaf=kind in ('crew','leaf')
+        wide=kind=='pair'
+        rad=.034 if leaf else .089 if kind=='cab' else .153
+        d=.051 if leaf else .012
+        flat(x,z,w,h,'gasket',d,rad)
+        if m.near:flat(x,z,w-.017,h-.018,'polish',d+.004,rad-.009)
+        flat(x,z,w-.043,h-.044,'sideGlass' if kind!='cab' else 'cabglass',d+.009,rad-.019)
+        if not m.near:return
+        if not leaf:
+            flat(x,z+h*.328,w-.108,h*.174,'shadeGlass',d+.014,min(.069,rad*.54))
+        if wide:
+            # Two types of sash within one rounded aperture. The dividing
+            # post is off-centre. The top bar is interrupted by the post.
+            offset=.237 if x<0 else -.237
+            flat(x+offset,z,.055,h-.037,'gasket',d+.023)
+            flat(x+offset+.011,z,.010,h-.068,'dull',d+.028)
+            flat(x,z+.299,w-.062,.028,'blackglass',d+.017)
+            flat(x-.55,z-.078,.018,h-.278,'shadeGlass',d+.014)
             if m.fine:
-                face(x,z-.441*h,w-.134,.019,'trim',d+.014)
-                if not door:face(x-w*.29,z-.349,.109,.041,'sage',d+.017)
-    doors=m.doors
+                # Narrow reflections of interior posts, lower sill and sash catches.
+                flat(x+.673,z-.066,.027,h-.281,'shadeGlass',d+.015)
+                flat(x,z-.389,w-.195,.043,'shadeGlass',d+.012,.014)
+                for v in (-.754,.754):
+                    flat(x+v,z+.305,.103,.031,'seam',d+.018,.007)
+                flat(x-.428,z+.386,.252,.014,'reflection',d+.019)
+        elif kind=='leaf':
+            if m.fine:
+                flat(x,z-h*.334,.13,.092,'notice',.072,.007)
+                flat(x,z-h*.357,.091,.01,'frame',.076)
+                flat(x,z+h*.284,.115,.13,'etched',.069,.01)
+        elif kind=='crew':
+            flat(x,z+.245,w-.048,.034,'trim',.071)
+            flat(x,z+.283,w-.068,.015,'gasket',.075)
+        elif kind=='cab':
+            flat(x+.014,z,.028,h-.058,'gasket',d+.019)
+        elif m.fine:
+            flat(x,z-.385,w-.17,.017,'shadeGlass',d+.018)
+        if m.fine and not leaf:flat(x,z-h*.49,w-.212,.012,'polish',d+.031)
     m.part='jade lintel, roof joint and waist band'
-    end=8.987 if m.cab else 9.595
-    a=-9.595
-    for lower,upper,c in [(3.053,3.217,'jade'),(3.217,3.25,'jadeEdge'),(3.261,3.292,'polish')]:
-        band((a+end)*.5,end-a,lower,upper,c,.012)
+    doors=m.doors
+    start=-9.672
+    end=9.219 if m.cab else 9.672
+    x=(start+end)/2;w=end-start
+    band(x,w,3.052,3.205,'jade',.012)
     if m.near:
-        band((a+end)*.5,end-a,1.001,1.047,'seam',.022)
-        band((a+end)*.5,end-a,1.076,1.105,'polish',.011)
-        for x in ((a,) if m.cab else (a,end)):
-            face(x,2.19,.023,1.965,'seam',.019)
-    for j,(l,u) in enumerate(zip((a,)+tuple(x+.681 for x in doors),tuple(x-.681 for x in doors)+(end,))):
-        x=(l+u)/2;w=u-l
+        band(x,w,3.208,3.232,'polish',.018)
+        band(x,w,3.247,3.282,'seam',.017)
+        band(x,w,.999,1.036,'seam',.022)
+        band(x,w,1.054,1.086,'polish',.011)
+        for j in (1,3):
+            xx=(doors[j-1]+doors[j])/2
+            face(xx,3.125,.276,.159,'dull',.03)
+            if m.fine:
+                for i in range(8):face(xx+(i-3.5)*.027,3.125,.008,.108,'frame',.045)
+        for xx in ((start,) if m.cab else (start,end)):
+            face(xx,2.12,.013,1.86,'seam',.028)
+    m.part='one central side destination display'
+    flat(0.,3.132,.662,.189,'dull',.019,.009)
+    flat(0.,3.132,.573,.14,'blackglass',.027,.012)
+    if m.fine:
+        # Compact lit dots; never insert station identifiers on destination boards.
+        for i in range(13):
+            flat((i-6)*.039,3.128,.019,.031 if i%3 else .046,'display' if i<4 else 'cream',.035)
+        for xx in (-.704,.678):
+            flat(xx,3.135,.026,.045,'wine',.028,.009)
+    for j,(a,b) in enumerate(zip((start,)+tuple(x+.694 for x in doors),tuple(x-.694 for x in doors)+(end,))):
+        x=(a+b)*.5;w=b-a
         m.part='satin lower belt'
-        band(x,w,1.433,1.466,'jadeEdge',.013)
-        band(x,w,1.466,1.749,'jade',.014)
-        if m.near:band(x,w,1.749,1.765,'jade',.015)
+        waist(x,w,.014)
         if m.cab and j==4:
             m.part='crew door and corner window'
-            face(7.559,2.147,.731,1.923,'gasket',.018,.025)
-            face(7.559,2.147,.697,1.886,'dull',.023,.023)
-            pane(7.565,2.566,.496,.877,door=True)
-            pane(8.485,2.619,.828,.844)
+            x0=8.012
+            flat(x0,2.084,.665,1.884,'seam',.017,.023)
+            flat(x0,2.084,.631,1.844,'inox',.024,.015)
+            waist(x0,.608,.046,True)
+            pane(x0,2.514,.452,.838,'crew')
+            pane(8.837,2.719,.696,.558,'cab')
             if m.near:
-                face(7.557,1.868,.117,.045,'hollow',.04)
-                for x0 in [7.132,7.991]:
-                    m.rod((x0,1.417*s,1.292),(x0,1.461*s,2.022),.014,'polish',5)
-                m.box(7.566,s*1.396,.928,.624,.148,.047,'polish')
+                flat(8.139,1.987,.108,.039,'hollow',.056,.009)
+                flat(8.132,1.994,.084,.02,'trim',.067,.005)
+                for xx in [7.629,8.397]:
+                    m.rod((xx,1.43*s,1.268),(xx,1.464*s,2.204),.01,'polish',5)
+                for e in (-1,1):
+                    xx=x0+.33*e
+                    jamb=[(xx,s*half(1.16),1.16),(xx,s*1.454,1.16),
+                          (xx,s*1.454,1.966),(xx,s*SKIN,1.966)]
+                    m.q(jamb if e==s else jamb[::-1],'seam')
+                m.box(x0,s*1.382,1.081,.674,.149,.035,'trim')
+                m.box(x0,s*1.353,.912,.538,.158,.045,'frame')
+                for k in range(4):flat(x0,1.208+k*.022,.392,.01,'frame',.056)
             continue
-        m.part='twin passenger windows'
-        pane(x,2.449,min(w-.164,2.926 if j and j<4 else 1.179),.977,bool(j and j<4))
-        if m.near:
-            if j in (1,3):
-                m.part='side LED housing'
-                face(x,3.139,.798,.177,'polish',.019,.021)
-                face(x,3.139,.752,.144,'blackglass',.022,.012)
-                for k in range(5):
-                    face(x+(k-2)*.098,3.142,.065,.053,'display' if k<2 else 'cream',.026)
-            if m.fine:
-                for xx in (l+.056,u-.056):
-                    face(xx,2.375,.012,1.163,'matte',.017)
-                band(x,w,1.213,1.226,'polish',.011)
+        if j==0 or j==4:
+            m.part='end single sash'
+            pane(-9.183 if j==0 else 9.183,2.408,.731,.978,'single')
+        elif j==3 and m.cab:
+            m.part='short cab-end single sash'
+            pane(x,2.408,.741,.978,'single')
+        else:
+            m.part='asymmetric double sash'
+            pane(x,2.408,2.079,.978,'pair')
+        if m.fine:
+            for xx in (a+.036,b-.036):face(xx,2.348,.008,1.232,'matte',.021)
+            face(x,1.348,.147,.119,'dull',.019,.008)
+            face(x,1.358,.086,.018,'seam',.023)
     for j,x in enumerate(doors):
         m.part='passenger door %d'%(j+1)
-        face(x,2.082,1.363,1.937,'gasket',.032,.052)
-        for e in [-1,1]:
-            xc=x+.326*e
-            face(xc,2.081,.632,1.884,'inox',.041,.031)
-            if m.near:
-                face(xc,1.171,.619,.065,'matte',.047)
-                face(xc,1.61,.62,.266,'polish',.05,.007,.829)
-                face(xc,1.889,.216,.031,'seam',.053,.012)
-            pane(xc,2.404,.444,1.019,door=True)
-            if m.fine:
-                face(xc,2.027,.214,.067,'ivory',.072,.008)
-                face(xc,2.049,.19,.014,'wine',.075)
-                face(x+.645*e,2.082,.018,1.903,'alloy',.061)
+        # Recess returns at the sill and jambs fill the interval between
+        # the curved lower shell and the plane of the sliding leaves.
         if m.near:
-            m.box(x,s*1.396,1.126,1.354,.143,.035,'trim')
-            face(x,2.088,.021,1.902,'rubber',.077)
-            face(x,3.012,1.345,.042,'seam',.082,.007)
-            face(x+.434,3.111,.113,.033,'wine',.034,.008)
-            if m.fine:face(x,3.036,1.419,.027,'polish',.071)
-    # On the 7000 series the sliding leaves remain bare stainless steel.
+            for e in (-1,1):
+                xx=x+.695*e
+                for za,zb in ((1.154,1.361),(1.361,1.63),(1.63,1.82),(1.82,2.971)):
+                    jamb=[(xx,s*half(za),za),(xx,s*1.457,za),
+                          (xx,s*1.457,zb),(xx,s*half(zb),zb)]
+                    m.q(jamb if e==s else jamb[::-1],'dull',.819)
+        flat(x,2.071,1.393,1.902,'seam',.025,.082)
+        flat(x,2.071,1.347,1.878,'gasket',.029,.071)
+        for e in (-1,1):
+            xc=x+.334*e
+            flat(xc,2.066,.647,1.861,'inox',.037,.036)
+            waist(xc,.643,.045,True)
+            if m.near:
+                flat(xc,1.164,.633,.058,'matte',.048)
+                flat(xc,1.879,.219,.014,'dull',.05,.003)
+                flat(x+.668*e,2.054,.012,1.754,'alloy',.061)
+            pane(xc,2.426,.396,.931,'leaf')
+        if m.near:
+            m.box(x,s*1.396,1.128,1.377,.144,.035,'trim')
+            flat(x,2.063,.023,1.888,'rubber',.077)
+        flat(x,3.019,1.242,.016,'polish',.082)
+    if m.near:
+        # A small service plate and equipment labels on the waist rail.
+        m.part='stainless stamped car plate'
+        for xx in (-9.32,9.32) if not m.cab else (-9.32,):
+            for k in range(3):face(xx,1.232+k*.042,.163 if k else .104,.013,'frame',.022)
+        flat(-8.243 if m.cab or s<0 else 8.243,2.866,.157,.156,'frame',.033,.01)
+        if m.cab:
+            xx=-8.243
+            # Car number on the end pillar, separate from route information.
+            for k in ([0] if not m.front else [1,0]):
+                dx=xx+(.034 if k==0 else -.036) if m.front else xx
+                flat(dx,2.866,.018,.089,'white',.045)
+                if m.front and not k:
+                    flat(dx+.036,2.866,.018,.089,'white',.045)
+                    for h in (2.827,2.904):flat(dx+.017,h,.044,.014,'white',.045)
+        if m.fine:
+            for v in [-1,1]:
+                flat(-8.264+v*.093 if m.cab or s<0 else 8.264+v*.093,2.703,.146,.138,'azure',.061,.011)
 
 # A rounded black mask narrowing below the windscreen. The white structural
 # surround is the outer shell itself, not a row of rectangular face decals.
@@ -355,7 +436,7 @@ def mask(m):
         out=lip(0.);inn=lip(.515)
         if s<0:out.reverse();inn.reverse()
         m.q(out,'skirt');m.q(inn[::-1],'matte')
-        ring(m,inn,out,'alloy',.824)
+        ring(m,inn,out,'skirt',.941)
         m.box(9.424,s*1.131,.793,.337,.137,.429,'frame')
         m.box(9.422,s*.568,.941,.221,.117,.197,'alloy')
         if m.near:
@@ -364,6 +445,24 @@ def mask(m):
             if s>0:
                 for z in (.337,.416):m.box(9.683,s*.922,z,.052,.211,.025,'gasket')
             m.rod((9.216,s*.612,1.001),(9.57,s*.488,.617),.039,'rubber',6)
+        # The skirt wraps around the lower corners. In broadside it sweeps
+        # backwards to the equipment below the small cab window.
+        outer=[(8.885,1.224,.876),(9.425,1.274,.919),(9.604,1.253,.485),
+               (9.598,1.247,.229),(9.426,1.166,.087),(9.103,1.161,.089)]
+        rim=[(x,s*y,z) for x,y,z in outer]
+        inset=[(x,s*(y-.059),z) for x,y,z in outer]
+        if s<0:rim.reverse();inset.reverse()
+        m.q(rim,'skirt',.945)
+        m.q(inset[::-1],'umber')
+        ring(m,inset,rim,'dull',.86)
+        m.box(9.123,s*1.189,.88,.358,.143,.11,'undercar')
+        if m.near:
+            m.box(8.799,s*1.084,.57,.231,.144,.325,'umber')
+            m.box(8.856,s*1.143,.417,.204,.229,.04,'cast')
+            m.rod((8.777,s*1.161,.799),(8.996,s*1.168,.373),.033,'rubber',6)
+            m.rod((9.015,s*1.221,.774),(9.448,s*1.27,.795),.019,'seam',5)
+            for v in (9.198,9.291):
+                m.rod((v,s*1.21,.246),(v,s*1.276,.246),.016,'matte',6)
 
 def roof(m):
     m.part='pressed roof, gutter and cable tray'
@@ -378,34 +477,46 @@ def roof(m):
                 for i in (-8.451,-7.027,-5.61,-4.12,-2.65,2.65,4.12,5.61,7.027,8.451):
                     m.box(i,y,z+.02,.063,.11,.023,'polish')
     m.part='rooftop climate unit'
-    xs=[(-2.401,3.669),(-2.047,3.922),(-1.93,3.968),(1.93,3.968),(2.047,3.922),(2.401,3.669)]
-    if not m.near:xs=[xs[0],xs[2],xs[3],xs[-1]]
+    # The cab car's single climate unit sits aft of the longitudinal centre.
+    # Only the intake half has a deep vertical grille.
+    centre=-.804 if m.cab else 0.
+    heights=[(-2.038,3.927),(-1.967,3.989),(1.971,3.989),(2.045,3.927)]
+    if not m.near:heights=[(-2.038,3.96),(2.045,3.96)]
     def ac(x,z):
-        return [(x,y,t) for y,t in ((-.855,3.557),(.855,3.557),(.855,z-.077),(.808,z),(-.808,z),(-.855,z-.077))]
-    bands=[ac(x,z) for x,z in xs]
+        return [(x+centre,y,t) for y,t in ((-.853,3.557),(.853,3.557),(.853,z-.047),(.805,z),(-.805,z),(-.853,z-.047))]
+    bands=[ac(x,z) for x,z in heights]
     for a,b in zip(bands,bands[1:]):ring(m,a,b,'dull')
     m.q(bands[0][::-1],'matte');m.q(bands[-1],'matte')
     if m.near:
         for s in (-1,1):
-            for j in (-1,1):
-                m.box(j*1.187,s*.852,3.746,1.334,.032,.195,'frame')
-                if m.fine:
-                    for k in range(10):
-                        m.box(j*1.187+(k-4.5)*.126,s*.878,3.746,.015,.015,.196,'dull')
-            m.rod((s*.862,0,3.966),(s*.862,0,3.98),.602,'seam',14)
+            m.box(centre,s*.857,3.752,4.043,.021,.056,'trim')
+            m.box(centre-.975,s*.871,3.863,1.941,.017,.147,'grille')
+            m.box(centre+.985,s*.863,3.841,1.943,.018,.128,'matte')
+            m.box(centre-.985,s*.844,3.677,1.89,.082,.064,'frame')
             if m.fine:
+                for k in range(27):
+                    xf=centre-1.918+k*.072
+                    m.box(xf,s*.888,3.863,.021,.018,.156,'alloy')
+                    m.box(xf,s*.899,3.676,.033,.012,.065,'dull')
+            if m.fine:
+                m.rod((centre+s*.862,0,3.979),(centre+s*.862,0,4.),.602,'seam',14)
                 for k in range(-7,8):
                     x=k*.078
-                    m.box(s*.862+x,0,3.986,.017,2*sqrt(.361-x*x),.011,'alloy')
+                    m.box(centre+s*.862+x,0,4.006,.017,2*sqrt(.361-x*x),.011,'alloy')
+    if not m.fine:
+        # A shallow cap keeps the top of the fan guards at the same
+        # altitude in all three distance meshes.
+        for direction in (-1,1):
+            m.rod((centre+direction*.862,0,3.951),(centre+direction*.862,0,4.0115),.598,'matte',8 if m.near else 6)
     if m.cab:
         m.part='cab roof marker and radio aerials'
-        for x,y,h in ((8.432,.0,.308),(7.844,-.633,.171),(7.513,.515,.135),(6.978,-.301,.179)):
-            m.box(x,y,3.606,.216,.164,.124,'dull')
-            m.rod((x,y,3.638),(x,y,3.64+h),.036 if h>.2 else .059,'alloy',7 if m.fine else 4)
-            if m.fine:m.box(x,y,3.64+h,.133,.104,.025,'trim')
+        aerials=[(3.57,.0,.266),(4.943,-.054,.288),(5.565,.015,.266),(8.68,.0,.291),(8.915,-.218,.22)]
+        for x,y,h in aerials:
+            m.box(x,y,3.641,.307,.177,.063,'frame')
+            m.rod((x,y,3.668),(x,y,3.665+h),.051 if x<8.9 else .028,'alloy',7 if m.fine else 4)
+            if m.fine:m.box(x,y,3.668+h,.129,.119,.022,'trim')
         if m.near:
-            for x in (6.355,8.72):
-                m.box(x,0,3.643,.256,.151,.121,'polish')
+            for x in (-6.315,-4.752):m.box(x,0,3.633,.264,.148,.042,'dull')
 
 def chassis(m):
     m.part='side members and underframe'
@@ -414,54 +525,109 @@ def chassis(m):
         m.box(-.109,s*1.269,.966,19.222,.113,.162,'umber',.8)
         if m.near:m.box(-.132,s*1.315,.985,19.206,.038,.042,'seam')
     m.part='bolsterless trucks and wheelsets'
+    # Wheel centres are separate from the axlebox and spring. Neither the
+    # brake pack nor the side beam spans the open space below the bolster.
     for centre in (-6.9,6.9):
-        m.box(centre,0,.578,2.796,1.213,.319,'hollow')
+        m.box(centre,0,.613,2.688,1.213,.355,'hollow')
         for e in (-1,1):
             x=centre+e*1.05
             if m.fine:m.rod((x,-.849,.43),(x,.849,.43),.099,'undercar',7)
             for s in (-1,1):
                 def axle(r,a,b,c,n):
                     m.rod((x,s*a,.43),(x,s*b,.43),r,c,n)
-                axle(.43,.472,.624,'umber',16 if m.fine else 10 if m.near else 6)
+                axle(.43,.467,.623,'umber',20 if m.fine else 12 if m.near else 7)
                 if m.near:
-                    axle(.408,.62,.653,'frame',12)
-                    axle(.327,.652,.682,'hollow',12)
-                    axle(.116,.676,1.038,'undercar',8)
-                    m.box(x,s*.906,.447,.389,.272,.298,'umber')
-                    axle(.104,1.027,1.071,'seam',9)
+                    axle(.414,.615,.64,'cast',16 if m.fine else 10)
+                    axle(.352,.639,.677,'hollow',12)
+                    axle(.306,.673,.706,'umber',12)
+                    axle(.126,.699,.985,'undercar',8)
+                    m.box(x,s*.834,.454,.4,.209,.304,'umber')
+                    axle(.156,.912,1.038,'cast',10)
+                    axle(.103,1.033,1.052,'undercar',9)
                     if m.fine:
+                        # Caps, brake shoe holders, primary suspension and leads.
+                        axle(.054,1.05,1.064,'seam',8)
+                        for k in range(4):
+                            a=(k+.5)*pi/2
+                            m.box(x+.122*cos(a),s*1.039,.43+.122*sin(a),.024,.024,.024,'matte')
+                        m.box(x+e*.33,s*.791,.472,.126,.207,.4,'umber')
+                        m.rod((x+e*.31,s*.898,.293),(x+e*.231,s*.94,.648),.036,'cast',5)
+                        m.rod((x-e*.046,s*1.088,.478),(x-e*.332,s*1.118,.746),.017,'rubber',5)
                         for j in range(4):
-                            m.box(x,s*.96,.627+j*.043,.288,.194,.028,'frame')
-                m.box(x,s*.924,.611,.317,.241,.33,'undercar')
+                            m.box(x,s*.96,.618+j*.05,.264,.22,.03,'cast')
+                m.box(x,s*.847,.714,.391,.266,.239,'undercar')
         for s in (-1,1):
-            m.box(centre,s*.937,.678,2.639,.181,.199,'seam',.704)
-            m.box(centre,s*.96,.557,1.452,.228,.135,'undercar')
-            if m.near:
-                m.rod((centre,s*.829,.763),(centre,s*.829,.992),.278,'rubber',9)
-                for e in (-1,1):
-                    m.rod((centre+e*.317,s*1.087,.386),(centre+e*.712,s*1.088,.721),.051,'frame',6)
-            if m.fine:
-                for j in range(3):
-                    m.box(centre+(j-1)*.279,s*1.062,.681,.039,.029,.044,'alloy')
-    m.part='electrical cabinets, reservoirs and pipe runs'
-    if m.cab:units=[(-4.185,1.377,.512),(-2.487,1.73,.636),(-.814,1.253,.481),(.637,1.295,.513),(3.727,1.783,.589)]
-    else:units=[(-3.99,1.875,.687),(-1.435,2.57,.629),(.961,1.923,.561),(3.827,1.634,.676)]
-    for s in (-1,1):
-        for j,(x,l,h) in enumerate(units):
-            m.box(x,s*.711,.941-h*.5,l,.982,h,'frame' if j%3 else 'umber',.734)
+            m.box(centre,s*.88,.59,1.86,.222,.241,'umber',.791)
+            m.box(centre,s*.964,.491,1.782,.172,.069,'cast',.93)
             if not m.near:continue
-            panels=max(1,round(l/.676))
+            m.rod((centre,s*.91,.676),(centre,s*.91,.911),.279,'rubber',10)
+            for e in (-1,1):
+                m.rod((centre+e*.529,s*.927,.609),(centre+e*.886,s*.924,.748),.108,'undercar',7)
+                m.box(centre+e*.502,s*.996,.574,.204,.134,.248,'undercar')
+                if m.fine:
+                    m.rod((centre+e*.482,s*1.028,.593),(centre+e*.482,s*1.095,.593),.077,'cast',8)
+                    m.rod((centre+e*.306,s*1.036,.773),(centre+e*.707,s*1.026,.445),.028,'umber',5)
+                    m.rod((centre+e*.716,s*1.063,.383),(centre+e*.817,s*1.077,.437),.031,'cast',6)
+            if m.fine:
+                m.box(centre,s*1.127,.589,.409,.128,.234,'umber')
+                m.box(centre,s*1.194,.582,.302,.025,.176,'cast')
+                for j in range(3):
+                    m.rod((centre,s*.924,.733+j*.061),(centre,s*.924,.754+j*.061),.282,'undercar',10)
+                    m.box(centre+(j-1)*.085,s*1.212,.616,.027,.014,.027,'frame')
+    m.part='electrical cabinets, reservoirs and pipe runs'
+    # Layout inferred independently for each side. Values are not a claim
+    # to have identified individual components from a general arrangement.
+    for s in (-1,1):
+        sea=(s<0)==m.front
+        if m.cab and sea:
+            units=[(-4.717,.448,.418,0),(-3.62,.778,.594,1),(-2.456,.947,.664,1),
+                   (-1.076,1.424,.692,2),(.554,1.041,.551,0),(1.398,.607,.529,0),
+                   (3.331,.922,.647,3),(4.742,.338,.449,1)]
+        elif m.cab:
+            units=[(-4.422,.884,.543,1),(-3.345,.951,.643,0),(-1.568,1.736,.673,3),
+                   (.187,1.381,.633,1),(1.513,.546,.441,0),(3.492,.812,.56,2),(4.56,.656,.51,1)]
+        elif s<0:
+            units=[(-4.525,.949,.489,0),(-3.247,1.177,.626,1),(-1.119,2.353,.674,2),
+                   (.897,1.277,.54,1),(3.873,1.769,.626,3)]
+        else:
+            units=[(-4.099,1.737,.606,2),(-2.074,1.755,.641,1),(-.764,.623,.534,0),
+                   (.879,1.566,.639,2),(3.532,.946,.581,0),(4.513,.679,.538,1)]
+        for j,(x,l,h,kind) in enumerate(units):
+            y=1.167 if kind!=3 else 1.114
+            m.box(x,s*(y-.483),.927-h*.5,l,.966,h,'umber' if kind in (0,3) else 'cast',.853)
+            if not m.near:continue
+            panels=max(1,round(l/.744))
             for k in range(panels):
                 xx=x-l*.5+l*(k+.5)/panels
-                m.box(xx,s*1.21,.948-h*.5,l/panels-.036,.042,h-.042,'seam' if j%2 else 'matte',.741)
+                m.box(xx,s*(y+.019),.929-h*.5,l/panels-.042,.042,h-.071,'cast' if kind<=1 else 'seam',.824)
                 if m.fine:
-                    if j%3:
-                        for t in range(7):m.box(xx,s*1.241,.786-.042*t,l/panels-.127,.013,.019,'gasket')
-                    else:m.box(xx,s*1.242,.576,.088,.019,.029,'polish')
-        m.rod((2.096,s*.866,.629),(2.722,s*.866,.629),.246,'umber',10 if m.near else 5)
+                    if kind==2:
+                        for t in range(8):m.box(xx,s*(y+.041),.794-.044*t,l/panels-.116,.019,.02,'gasket')
+                    if kind==3:
+                        for t in range(6):m.box(xx+(t-2.5)*l/panels/6,s*(y+.059),.9-h*.5,.035,.073,h-.028,'umber')
+                    if kind<2:
+                        for e in [-1,1]:
+                            m.box(xx+e*(l/panels*.5-.073),s*(y+.044),.776,.042,.018,.064,'umber')
+                        m.box(xx,s*(y+.041),.986-h,.086,.019,.022,'frame')
+            if m.fine:
+                m.box(x,s*(y+.036),.936-h,l-.053,.051,.029,'umber')
+                for e in [-1,1]:
+                    m.box(x+e*(l*.5-.079),s*(y+.03),.861,.036,.045,.135,'cast')
+        x=2.424
+        m.rod((x-.333,s*.905,.603),(x+.332,s*.905,.603),.239,'umber',12 if m.near else 6)
         if m.near:
-            m.rod((-5.156,s*1.256,.885),(5.2,s*1.256,.885),.022,'rubber',5)
-            for x in (2.19,2.626):m.rod((x,s*.866,.622),(x+.042,s*.866,.622),.266,'frame',9)
+            m.rod((-5.156,s*1.23,.882),(5.2,s*1.23,.882),.025,'rubber',5)
+            for v in (-.212,.212):
+                m.rod((x+v,s*.905,.603),(x+v+.042,s*.905,.603),.256,'cast',10)
+                if m.fine:m.box(x+v,s*.987,.815,.061,.117,.292,'undercar')
+            if m.cab:
+                m.box(8.765,s*.872,.762,.513,.391,.359,'umber')
+                m.box(-9.283,s*.942,.718,.56,.398,.354,'undercar')
+            if m.fine:
+                m.rod((-5.,s*1.212,.816),(4.99,s*1.212,.816),.018,'umber',6)
+                m.rod((x-.31,s*1.089,.569),(x-.554,s*1.111,.815),.034,'rubber',6)
+                for i in range(3):
+                    m.rod((-9.702,s*(.776+i*.071),.427),(-9.088,s*(.778+i*.071),.817),.039,'rubber',5)
     for e in (-1,1):
         m.part='coupler mounting and locking head'
         z=.831
