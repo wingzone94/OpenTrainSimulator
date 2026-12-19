@@ -1,0 +1,374 @@
+{
+  "source": "9c1c94aecff15c45ea0223c3c55c3210e7d89985",
+  "checks": [
+    {
+      "id": "cpp17-on",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "N08_BveImporter": 30,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M5_BveLimits": 22,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 33,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 24
+      },
+      "original": 221,
+      "extra": 429,
+      "ctest_exit": 0
+    },
+    {
+      "id": "cpp17-off",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 33,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 24
+      },
+      "original": 191,
+      "extra": 407,
+      "ctest_exit": 0
+    },
+    {
+      "id": "cpp20-on",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "N08_BveImporter": 30,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M5_BveLimits": 22,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 33,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 24
+      },
+      "original": 221,
+      "extra": 429,
+      "ctest_exit": 0
+    },
+    {
+      "id": "cpp20-off",
+      "suites": {
+        "N02_DataContract": 61,
+        "N03_SimDeterminismAndEvents": 54,
+        "N03_HudContract": 58,
+        "M4_RouteNetwork": 18,
+        "M5_ThroughRunsAndReplay": 7,
+        "M5_RunSession": 24,
+        "M6_AutoDrive": 135,
+        "M8_KisarazuDetach": 13,
+        "M5_CabControls": 33,
+        "M6_FleetAndHud": 84,
+        "M6_OpposingTraffic": 33,
+        "M6_CabRideAlignment": 36,
+        "M6_TractionAudio": 18,
+        "M6_DepartureBoard": 24
+      },
+      "original": 191,
+      "extra": 407,
+      "ctest_exit": 0
+    }
+  ],
+  "runs": {
+    "P06Cook": {
+      "code": 0,
+      "guard_stop": false,
+      "samples": 197,
+      "cpu_limit_min": 53,
+      "thermal_max": 1,
+      "pressure_max": 1,
+      "rss_kib_max": 1282432
+    },
+    "P07Game": {
+      "code": 0,
+      "guard_stop": false,
+      "samples": 85,
+      "cpu_limit_min": 100,
+      "thermal_max": 1,
+      "pressure_max": 1,
+      "rss_kib_max": 998996
+    },
+    "P07Stage": {
+      "code": 0,
+      "guard_stop": false,
+      "samples": 60,
+      "cpu_limit_min": 53,
+      "thermal_max": 1,
+      "pressure_max": 1,
+      "rss_kib_max": 307504
+    },
+    "Control02": {
+      "code": 0,
+      "guard_stop": false,
+      "samples": 13,
+      "cpu_limit_min": 100,
+      "thermal_max": 0,
+      "pressure_max": 1,
+      "rss_kib_max": 400764
+    },
+    "Native01": {
+      "code": 0,
+      "guard_stop": true,
+      "samples": 8,
+      "cpu_limit_min": 95,
+      "thermal_max": 1,
+      "pressure_max": 1,
+      "rss_kib_max": 367752
+    },
+    "P07Checks": {
+      "code": 0,
+      "guard_stop": false,
+      "samples": 482,
+      "cpu_limit_min": 60,
+      "thermal_max": 1,
+      "pressure_max": 1,
+      "rss_kib_max": 170664
+    }
+  },
+  "native01_source": "2bc03efb4a70f082f35ec66c9d48ee1c3ee65af0",
+  "stable_60fps": "NOT TESTED",
+  "shipping_logical_bytes": 329787956,
+  "controls_mode": "scripted, -nosound, captured, excluded from performance tests",
+  "controls": {
+    "build_config": "Shipping",
+    "rhi": "Metal",
+    "gpu": "Intel(R) Iris(TM) Plus Graphics",
+    "final_service": "g1_local_113_mix",
+    "final_phase": 4,
+    "final_car_count": 15,
+    "join_prompt_observed": true,
+    "join_succeeded": true,
+    "present_source": "none",
+    "present_hw_timestamps": 0,
+    "drawable_width": 1280,
+    "drawable_height": 720,
+    "forward_shading": true,
+    "events": [
+      {
+        "event": "typefaces",
+        "body": true,
+        "caption": true,
+        "speed": true
+      },
+      {
+        "event": "transferIcons",
+        "count": 30
+      },
+      {
+        "event": "control",
+        "frame": 1,
+        "step": 0,
+        "key": "None",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 2,
+        "step": 1,
+        "key": "Up",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 3,
+        "step": 1,
+        "key": "None",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 4,
+        "step": 2,
+        "key": "Up",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 5,
+        "step": 2,
+        "key": "None",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 6,
+        "step": 1,
+        "key": "Down",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 7,
+        "step": 1,
+        "key": "None",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 8,
+        "step": 0,
+        "key": "Down",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 9,
+        "step": -1,
+        "key": "Down",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 10,
+        "step": -1,
+        "key": "None",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 11,
+        "step": 0,
+        "key": "Up",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 12,
+        "step": 0,
+        "key": "None",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 52,
+        "step": 0,
+        "key": "SpaceBar",
+        "join": 0,
+        "retry": 0,
+        "horn": 1
+      },
+      {
+        "event": "control",
+        "frame": 53,
+        "step": 0,
+        "key": "Right",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 54,
+        "step": 0,
+        "key": "Enter",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 55,
+        "step": 0,
+        "key": "Gamepad_FaceButton_Bottom",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 56,
+        "step": 1,
+        "key": "Up",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "control",
+        "frame": 131,
+        "step": 0,
+        "key": "Down",
+        "join": 0,
+        "retry": 0,
+        "horn": 0
+      },
+      {
+        "event": "contact",
+        "ticks": 739,
+        "kmh": 2.742,
+        "gap": 0,
+        "score": 53
+      },
+      {
+        "event": "assetCheck",
+        "meshesMissing": 0,
+        "wavesMissing": 0,
+        "channelsPlaying": 0,
+        "startupMs": 158.817
+      },
+      {
+        "event": "stationNumbers",
+        "loaded": true
+      },
+      {
+        "event": "presentationSettings",
+        "ceiling": 0,
+        "vsync": 0,
+        "scale": 100,
+        "view": 0,
+        "time": 1,
+        "weather": 0,
+        "foliage": 1
+      }
+    ]
+  }
+}

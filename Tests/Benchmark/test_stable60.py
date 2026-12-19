@@ -1,4 +1,6 @@
-from stable60 import assess
+from stable60 import assess, run
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 
@@ -51,3 +53,11 @@ class StableTest(unittest.TestCase):
     def test_guard(self):
         self.health[0]['cpu_speed_limit']=90
         self.assertEqual(self.result()['status'],'DIAGNOSTIC')
+
+    def test_early_guard_stop_without_trace(self):
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            (folder/'exit.json').write_text('{"code":0,"stop":"CPU speed limit"}')
+            with self.assertRaisesRegex(ValueError,'guard stopped the run'):
+                run(folder)
+            self.assertFalse((folder/'budget.json').exists())

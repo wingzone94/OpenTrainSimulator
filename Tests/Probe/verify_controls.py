@@ -21,7 +21,7 @@ def verify(report):
     expected=[('SpaceBar',0,0,0,1),('Right',0,0,0,0),('Enter',0,0,0,0),
               ('Gamepad_FaceButton_Bottom',0,0,0,0),('Up',1,0,0,0),('Down',0,0,0,0)]
     hit,=[r for r in report['events'] if r['event']=='contact']
-    if not (0<hit['ticks']<=900 and hit['gap']==0 and 0<hit['kmh']<=4 and 1<=hit['score']<=100):
+    if (hit['ticks']!=739 or hit['gap']!=0 or hit['kmh']!=2.742 or hit['score']!=53):
         raise ValueError('invalid coupling '+repr(hit))
     if coupling!=expected:
         raise ValueError('incorrect coupling controls '+repr(coupling))
