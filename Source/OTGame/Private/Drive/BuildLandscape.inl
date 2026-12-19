@@ -76,11 +76,14 @@
         Slot.Instances[Ch].Emplace(FRotator(Pitch,float(D.degrees())+(Reverse?180.f:0.f),0),
             FVector(float(P.x),float(P.y),Z)*100.f,FVector(float((std::hypot(Plan,Rise)+Overlap)/Len),1.f,Height));
     };
-    auto StationPlate=[&](float X,float Y,float Z,int Id,float Yaw=0.f) {
+    auto StationPlate=[&](float X,float Y,int Id,int Mount,float Yaw=0.f) {
+        // Faces are aligned along the increasing JO axis in both directions.
+        // Position the face and the housing from the same transform.
+        const float Z=Mount==TC_SubStanding?2.415f:Mount==TC_SubCeiling?3.48f:3.457f;
         if(!Slot.StationPanel || Id<0 || Id>=28)return;
         Slot.StationPanel->SetScalarParameterValue(TEXT("StationIndex"),float(Id));
         Place(TC_StationName,X,Y,Z,Yaw);
-        Place(TC_SubBracket,X,Y,Z,Yaw);
+        Place(Mount,X,Y,Z,Yaw);
     };
     if (Line.coastal(TileStartM)) {
 #include "BuildPeninsula.inl"
@@ -311,11 +314,14 @@
         FString Label=UTF8_TO_TCHAR(Id.c_str());
         Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
         if(!Short && StationIndex>=0 && StationIndex<28)
-            StationPlate(float(Rel)+12.5f,-4.588f,3.178f,StationIndex,-23.f);
-        for (int n=0;n<3;++n) {
-            const float X=End-23.f-n*(Short?68.f:109.f);
+            StationPlate(float(Rel)+16.f,-3.742f,StationIndex,TC_SubStanding,-13.f);
+        for (int n=0;n<4;++n) {
+            const float Back=Short?14.f+n*49.f:27.f+n*82.f;
+            const float X=End-Back;
+            const int Panel=int(Back/(Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f));
+            const bool Covered=Panel>=2 && Panel<Length-1 && Panel!=Length/2;
             if(StationIndex>=0 && StationIndex<28)
-                StationPlate(X,-3.814f,3.291f,StationIndex);
+                StationPlate(X,Covered?-3.91f:-4.706f,StationIndex,Covered?TC_SubBracket:TC_SubStanding);
             else {
                 Place(TC_Board,X,-5.95f);
                 Sign(X,Label);

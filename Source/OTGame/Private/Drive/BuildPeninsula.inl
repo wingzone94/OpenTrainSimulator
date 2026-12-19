@@ -340,12 +340,19 @@
                 // trees along the railway boundary and an open view ahead.
                 for (int j=0;j<24;++j)Put(TC_Fence,Last-6.25-12.5*j,-7.65);
             }
-            for(int j=0;j<3;++j) {
-                const double M=Last-24-j*(Short?66.:106.);
-                const auto Found=Sim.nodeNames().find(Id);
-                const int StationIndex=Found==Sim.nodeNames().end()?-1:ot::game::stationIcon(Found->second);
+            const auto Found=Sim.nodeNames().find(Id);
+            const int StationIndex=Found==Sim.nodeNames().end()?-1:ot::game::stationIcon(Found->second);
+            if(!Short && StationIndex>=0 && StationIndex<28)
+                StationPlate(Rel(Mark+16.),Side*3.742f,StationIndex,TC_SubStanding,Side*13.f);
+            for(int j=0;j<4;++j) {
+                const double M=Last-(Short?16.:29.)-j*(Short?48.:82.);
+                const int I=int((Last-M)/PanelLength);
+                const double Mid=Last-(I+.5)*PanelLength;
+                const bool Covered=(I>=2 || (Id=="kinugasa" && I>=1)) &&
+                    (Id!="kita_kamakura" || (I>4 && I<11)) && I<Length-1 &&
+                    (!HasBridge || std::abs(Mid-Footbridge)>=14);
                 if(StationIndex>=0 && StationIndex<28)
-                    StationPlate(Rel(M),Side*3.827f,3.27f,StationIndex);
+                    StationPlate(Rel(M),Side*(Covered?3.91f:4.706f),StationIndex,Covered?TC_SubBracket:TC_SubStanding);
                 else {
                     Put(TC_Board,M,Side*5.95f,0,Side>0?180.f:0.f);
                     Sign(Rel(M),Label,Side);

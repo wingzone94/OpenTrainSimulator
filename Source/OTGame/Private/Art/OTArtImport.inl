@@ -74,8 +74,13 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
             FCustomInput Id;Id.InputName=TEXT("Station");Id.Input.Expression=Index;
             Crop->Inputs.Add(Local);Crop->Inputs.Add(Id);
             Crop->OutputType=CMOT_Float2;
-            Crop->Code=TEXT("float2 i=float2(fmod(Station,4.0),floor(Station*0.25));")
-                TEXT("return (float2(12.,270.)+float2(768.,256.)*i+LocalUV*float2(744.,228.))/float2(4096.,2048.);");
+            // The opposite face uses the second set of destination arrows.
+            // Its authored U range is [2,3]. Neither face mirrors lettering.
+            Crop->Code=TEXT("float reverse=step(1.5,LocalUV.x);")
+                TEXT("float slot=Station+28.0*reverse;")
+                TEXT("float2 i=float2(fmod(slot,4.0),floor(slot*0.25));")
+                TEXT("float2 face=saturate(LocalUV-float2(2.0*reverse,0.0));")
+                TEXT("return (float2(16.,8.)+float2(1024.,256.)*i+face*float2(992.,240.))/4096.;");
             Mat->Expressions.Add(UV); Mat->Expressions.Add(Index); Mat->Expressions.Add(Crop);
             Sky->Coordinates.Expression=Crop;
             Tint->DefaultValue=FLinearColor(.79f,.81f,.81f);
@@ -400,16 +405,19 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
     Light->OutputType=CMOT_Float3;
     // The printed blinds and fixed ID plates should stay visible with the
     // vehicle lights on, while the two LED groups have a brighter diode core.
-    // E235 badge windows for JO06, JO09, JO19 and JO37.
+    // E235 badge windows for JO06, JO09, JO19, JO28 and JO37.
     // Preserve its blue border, shape and exact numeral glyphs. The derivative
     // aware sample is outside the varying branch, also on Mac Metal.
     Light->Code=TEXT("float u=BoardUV.x;float3 base=SourceRGB*((u<0.313 || (u>0.516 && u<0.75)) ? 1.49 : 0.97);")
         TEXT("if(IconEnabled<0.5 || SheetRow<0.0 || (SheetRow>1.0 && SheetRow!=8.0 && SheetRow!=9.0 && SheetRow!=10.0 && SheetRow!=11.0))return base;")
         TEXT("float2 p=(BoardUV*float2(4096.0,2048.0)-float2(318.0,32.0))/float2(180.0,186.0);")
         TEXT("float2 origin=SheetRow==11.0 ? float2(404.0,470.0) : SheetRow==10.0 ? float2(276.0,326.0) : SheetRow==9.0 ? float2(20.0,182.0) : SheetRow==1.0 ? float2(532.0,614.0) : float2(660.0,38.0);")
-        TEXT("float2 uv=(origin+p*87.0)/1024.0;")
+        TEXT("float2 slotUV=p; bool hub=SheetRow==9.0 || SheetRow==10.0;")
+        TEXT("if(hub){origin-=float2(8.0,28.0);p.x=(p.x-0.5)*1.165+0.5;}")
+        TEXT("float2 uv=(origin+p*(hub?float2(103.0,124.0):float2(87.0,87.0)))/1024.0;")
         TEXT("float4 marker=Texture2DSample(NumberSheet,NumberSheetSampler,uv);")
-        TEXT("if(any(p<0.0) || any(p>1.0))return base;")
+        TEXT("if(any(slotUV<0.0) || any(slotUV>1.0))return base;")
+        TEXT("if(p.x<0.0 || p.x>1.0)return float3(0.,0.,0.);")
         TEXT("float2 xy=frac(p*float2(30.0,31.0))-0.5;")
         TEXT("float leds=0.62+0.64*saturate((0.56-length(xy))*5.0);")
         TEXT("float fade=saturate(1.0-max(fwidth(p.x),fwidth(p.y))*45.0);")
@@ -440,8 +448,8 @@ int32 ImportArt(const FString& Params) {
     }
     if (FParse::Param(*Params,TEXT("OTBoards")) || FParse::Param(*Params,TEXT("OTSurfaces"))) {
         Headboard=MakeHeadboard(Tex(TEXT("CarSigns")));
-        auto* Sheet=Tex(TEXT("SobuBoards"));
-        if (!Sheet || !Headboard)return 1;
+        auto* Sheet=Tex(TEXT("PlatformPanels"));
+        if (!Sheet || !Headboard || !Tex(TEXT("SobuBoards")))return 1;
         StationPanel=BuildSurface(TEXT("M_OT_StationPanel"),Sheet);
         if(!StationPanel)return 1;
     }

@@ -74,6 +74,20 @@ inline constexpr int stationIcon(std::string_view name) {
     for(int i=0;i<numStations;++i) if(kStationNumbers[i].name==name)return i;
     return -1;
 }
+// These codes belong to the interchange station, not to every operator
+// at that site. Keep full three-letter tabs on the through and pass-by HUD.
+struct HubCode {std::string_view name,letters;};
+inline constexpr HubCode kHubs[]={
+    {"大船","OFN"},{"戸塚","TTK"},{"横浜","YHM"},{"武蔵小杉","MKG"},
+    {"品川","SGW"},{"新橋","SMB"},{"東京","TYO"},{"川崎","KWS"}
+};
+inline constexpr std::string_view stationHub(std::string_view station) {
+    for(auto h:kHubs)if(h.name==station)return h.letters;
+    return "";
+}
+inline constexpr std::string_view transferHub(std::string_view station,std::string_view route) {
+    return route.size()==4 && route.front()=='J'?stationHub(station):"";
+}
 // All geographic names below belong to the built-in through services only.
 // The arrival at Soga has two passenger route names on the same track.
 inline constexpr bool uchiboBound(std::string_view end) {
@@ -99,8 +113,11 @@ inline constexpr const char* stationLine(std::string_view name,std::string_view 
 struct StationCrop {
     int u,v,w,h;
 };
-inline constexpr StationCrop iconRect(int slot,bool full=false) {
+inline constexpr StationCrop iconRect(int slot,bool full) {
     const int u=slot%8*128,v=slot/8*144;
     return full?StationCrop{u+12,v+10,103,124}:StationCrop{u+20,v+38,87,87};
+}
+inline constexpr StationCrop iconRect(int slot) {
+    return iconRect(slot,slot>=0 && slot<numStations && !stationHub(kStationNumbers[slot].name).empty());
 }
 }

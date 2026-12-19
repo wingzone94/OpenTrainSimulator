@@ -246,22 +246,55 @@ def panel(m):
     m.part='bilingual enamel fascia'
     for side in (-1,1):
         u=.0 if side==-1 else 1.
-        pts=[(side*.034,-1.268,0),(side*.034,-1.268,.777),(side*.034,1.268,.777),(side*.034,1.268,0)]
+        # The rear samples independent readable artwork in the second UV span.
+        height=2.536*240/992
+        pts=[(side*.052,-1.268,0),(side*.052,-1.268,height),(side*.052,1.268,height),(side*.052,1.268,0)]
         tex=[(u,0),(u,1),(1-u,1),(1-u,0)]
-        if side==1:pts.reverse();tex.reverse()
+        if side==1:
+            pts.reverse()
+            tex=[(2+x,y) for x,y in reversed(tex)]
         m.face(pts,'Display',tex)
 
-def frame(m):
-    m.part='suspended sign brackets'
-    m.box(0,0,.386,.059,2.605,.828,'navy')
+def frame(m,kind='canopy'):
+    m.part='extruded enamel station sign and recessed face'
+    m.box(0,0,.331,.098,2.607,.721,'ink')
     for s in [-1,1]:
-        m.box(0,s*.895,1.122,.045,.054,.716,'frame')
-    bake(m,[(0,1.08)],1.,.27,.18)
+        m.box(0,s*1.294,.326,.126,.042,.711,'frame')
+        m.box(0,0,.312+s*.33,.119,2.607,.025,'trim')
+        if m.lod==0:
+            for z in (.031,.602):
+                m.rod((-.065,1.292*s,z),(.065,1.292*s,z),.009,'alloy',6)
+    if m.lod==0:m.box(0,0,.689,.135,2.66,.016,'roof')
+    if kind=='outdoor':
+        m.part='freestanding platform posts and anchor plates'
+        for side in (-1.,1.):
+            y=side*1.347
+            m.box(0,y,-.221,.089,.091,1.747,'alloy')
+            m.box(0,y,.676,.102,.113,.061,'trim')
+            m.box(0,y,-1.044,.253,.179,.044,'frame')
+            for h in (.051,.591):
+                m.box(0,side*1.313,h,.103,.144,.045,'trim')
+            if m.lod==0:
+                for x in (-.094,.094):
+                    m.rod((x,y,-1.028),(x,y,-.995),.019,'alloy',6)
+    else:
+        m.part='paired ceiling anchors and electrical conduit'
+        top=2.985 if kind=='concourse' else 1.766
+        for side in [-1,1]:
+            y=side*.895
+            m.box(0,y,(top+.665)*.5,.052,.061,top-.665,'frame')
+            m.box(0,y,top-.039,.194,.186,.08,'alloy')
+            m.box(0,y,.702,.117,.161,.065,'trim')
+        if m.lod<2:
+            m.rod((0,.832,.678),(0,.832,top),.016,'ink',6,caps=False)
+        if kind=='concourse':m.box(0,0,1.969,.079,1.932,.088,'trim')
+    bake(m,[(0,1.08)],1.,.245,.125)
 
 def generate():
     setup()
     modules=[('Tube',bore),('Slab',track),('Hall',hall),('Tokyo',lambda m:hall(m,True)),
-              ('Island',island),('Stair',steps),('Cut',cut),('Gate',arch),('End',end),('Bracket',frame),('StationName',panel)]
+              ('Island',island),('Stair',steps),('Cut',cut),('Gate',arch),('End',end),('Bracket',frame),('StationName',panel),
+              ('Standing',lambda m:frame(m,'outdoor')),('Ceiling',lambda m:frame(m,'concourse'))]
     for i,(name,make) in enumerate(modules):
         for lod in range(1 if name=='StationName' else 3):
             mesh=Mesh('Land'+('' if name=='StationName' else 'Sub')+name,lod)

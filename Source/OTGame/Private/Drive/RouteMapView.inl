@@ -12,6 +12,11 @@
         const auto TimeText=[&](int64 Seconds) {
             return Clock(ot::game::scheduledSeconds(Seconds,Stops.front().depS,int(D.TimeOfDay)));
         };
+        const ot::game::area::Projection Network(Stops);
+        if(D.Index>=0 && Network.supports()) {
+#include "AreaDisplay.inl"
+        }
+        // A user-imported service can have stops outside the built-in map.
         const float X=(Width-894)*.5f,Y=(Height-594)*.5f;
         const FLinearColor Dark(.005f,.014f,.029f,.99f),Track(.033f,.36f,.64f);
         Rect(0,0,Width,Height,FLinearColor(.002f,.005f,.011f,1.f));
@@ -37,8 +42,9 @@
             Center(i==0?TEXT("始発"):TimeText(Stops[i].arrS),X+387,Cy,Selected?Gold:Muted,1.18f);
         }
         const float A=X+503;
-        Label(TEXT("ファストトラベル"),A,Y+103,Teal,1.31f);
-        FitName(U(Station(Pick)),A,Y+171,2.63f,329);
+        Label(TEXT("移動"),A,Y+103,Teal,1.31f);
+        const bool HasStationCode=NumberIcon(Station(Pick),A,Y+148,46);
+        FitName(U(Station(Pick)),A+(HasStationCode?60.f:0.f),Y+171,2.63f,HasStationCode?269.f:329.f);
         const auto Rail=ot::game::stationLine(Station(Pick),End);
         Label(D.Index<0?TEXT("ローカル運転"):UTF8_TO_TCHAR(Rail),A,Y+207,Muted,1.25f);
         if (Pick>0) {

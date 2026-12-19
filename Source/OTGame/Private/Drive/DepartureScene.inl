@@ -3,7 +3,7 @@
         const auto& Board=D.Home;
         const bool Routes=Board.routes();
         const float X=FMath::Max(48.f,.049f*Width), Y=(Height-720.f)*.5f;
-        const float Split=X+(Routes?462.f:339.f);
+        const float Split=X+(Routes?493.f:339.f);
         const FLinearColor Midnight(.0026f,.009f,.019f),Lead(.009f,.028f,.051f);
         const FLinearColor Sea(.128f,.914f,.753f),Secondary(.55f,.679f,.76f);
         Rect(0,0,Split,Height,FLinearColor(.0026f,.009f,.019f,.965f));
@@ -66,23 +66,25 @@
         } else {
             Label(TEXT("路線選択"),X-2,Y+81,Paper,2.47f);
             Label(TEXT("出発駅    /    路線"),X+1,Y+136,Sea,1.16f);
-            Label(TEXT("行先"),X+158,Y+136,Secondary,1.16f);
-            Label(TEXT("車両"),X+310,Y+136,Secondary,1.16f);
+            Label(TEXT("行先"),X+179,Y+136,Secondary,1.16f);
+            Label(TEXT("車両"),X+333,Y+136,Secondary,1.16f);
             const int First=FMath::Clamp(Board.selection-5,0,FMath::Max(0,int(Board.services.size())-10));
             for (int i=First;i<FMath::Min(int(Board.services.size()),First+10);++i) {
                 const auto& Trip=Board.services[i];
                 const bool Chosen=i==Board.selection;
                 const float Top=Y+162+(i-First)*44;
-                if (Chosen)Box(X-10,Top,447.f,41.f,8.f,Sea);
-                else Rect(X,Top+42,423,1,FLinearColor(.365f,.53f,.66f,.155f));
-                Label(U(Trip.origin)+TEXT(" 発"),X+2,Top+10,Chosen?Midnight:Paper,1.15f);
-                Label(Trip.slot==0?TEXT("試作"):U(Trip.corridor()),X+82,Top+12,Chosen?Lead:Secondary,.96f);
-                Label(U(Trip.end),X+158,Top+9,Chosen?Midnight:Paper,1.48f);
-                Label(Trip.mixed?TEXT("113＋E217"):Families[Trip.series],X+310,Top+13,Chosen?Lead:Secondary,1.04f);
+                if (Chosen)Box(X-10,Top,472.f,41.f,8.f,Sea);
+                else Rect(X,Top+42,453,1,FLinearColor(.365f,.53f,.66f,.155f));
+                const bool OrigId=NumberIcon(Trip.origin,X,Top+7,27,true);
+                const bool EndId=NumberIcon(Trip.end,X+179,Top+6,29,true);
+                Label(U(Trip.origin),X+(OrigId?34.f:2.f),Top+10,Chosen?Midnight:Paper,1.15f);
+                Label(Trip.slot==0?TEXT("試作"):U(Trip.corridor()),X+101,Top+12,Chosen?Lead:Secondary,.96f);
+                Label(U(Trip.end),X+(EndId?215.f:179.f),Top+9,Chosen?Midnight:Paper,1.48f);
+                Label(Trip.mixed?TEXT("113＋E217"):Families[Trip.series],X+333,Top+13,Chosen?Lead:Secondary,1.04f);
             }
             const auto& Trip=Board.current();
-            if(First>0)Center(TEXT("↑"),X+429,Y+145,Sea,1.28f);
-            if(First+10<int(Board.services.size()))Center(TEXT("↓"),X+429,Y+618,Sea,1.28f);
+            if(First>0)Center(TEXT("↑"),X+456,Y+145,Sea,1.28f);
+            if(First+10<int(Board.services.size()))Center(TEXT("↓"),X+456,Y+618,Sea,1.28f);
             Label(FString::Printf(TEXT("%d両   /   %d駅   /   約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60),
                   X,Y+613,Sea,1.16f);
         }

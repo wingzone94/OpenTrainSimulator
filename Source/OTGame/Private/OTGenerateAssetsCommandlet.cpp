@@ -99,8 +99,8 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
         Tex->AddressX=TA_Clamp;
         Tex->AddressY=TA_Clamp;
     }
-    if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards")) {
-        // Only one shared block-compressed sheet, including all destination rows.
+    if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards") || AssetName==TEXT("T_OT_PlatformPanels")) {
+        // One block-compressed atlas per sign family. Each is shared by all instances.
         // Retain all mips so distant headboards resolve to stable strokes.
         Tex->MaxTextureSize=4096;
         Tex->MipGenSettings=TMGS_Sharpen1;

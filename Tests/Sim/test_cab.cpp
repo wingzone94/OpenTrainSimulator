@@ -53,6 +53,33 @@ int main() {
     check(!pedal.power && pedal.brake==.23 && !handle.notch,"analog braking takes priority");
     check(handle.input(true,false,true,1.,1.).power==.2,"arrows only during coupling");
     check(key(false,true,true).power==0 && key(false,true,true).brake==.125,"down through neutral to brake");
+    auto position=[&](){return handle.indication(true,false,1.,1.);};
+    handle.release();
+    check(!position().power.step && !position().brake.step,"neutral and release");
+    for(int step=1;step<=MasterController::PowerSteps;++step){
+        key(true);
+        check(position().power.step==step && !position().brake.step,"power scale");
+    }
+    handle.release();
+    for(int step=1;step<=MasterController::BrakeSteps;++step){
+        key(false,true);
+        check(!position().power.step && position().brake.step==step,"brake scale");
+    }
+    const auto automatic=handle.indication(true,true,.59375,0.);
+    check(automatic.power.step==-1 && automatic.power.percent==59 && !automatic.brake.step,"auto replaces key");
+    check(handle.indication(true,true,0.,.875).brake.step==7,"replayed B7");
+    handle.input(false,false,false,.41,.273);
+    check(position().brake.step==-1 && position().brake.percent==27 && !position().power.step,"pedal between detents");
+    handle.input(false,false,false,1.,0.);
+    check(position().power.step==5 && position().power.percent==100 && !position().brake.step,"continuous full power");
+    handle.input(false,false,false,0.,1.);
+    check(position().brake.step==8 && !position().power.step,"continuous full brake");
+    check(!handle.indication(false,true,.2,.4).brake.step && !handle.indication(false,false,0.,0.).brake.step,
+        "focus or pause clears indications");
+    handle.release();
+    check(!position().power.step && !position().brake.step,"no stale percentage after release");
+    check(MasterController::Axis::read(.0001,8).percent==1 && MasterController::Axis::read(.999,5).percent==99,
+        "live analog input cannot round to off or full");
     using A=ot::sim::CouplingApproach;
     using R=A::Result;
     A still;

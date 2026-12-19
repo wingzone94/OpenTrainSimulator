@@ -25,6 +25,28 @@ def verify(directory):
         require(h[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',h[16:24])==(
           report['drawable_width'],report['drawable_height']),str(photo))
     events=report['events']
+    if report['test_mode']=='handles':
+        obs=[x for x in events if x['event']=='indication']
+        keys=[x for x in events if x['event']=='control']
+        args=read(directory/'command.json')
+        series=next((int(x.split('=')[1]) for x in args if x.startswith('-OTTrain=')),0)
+        require(len(obs)==12 and all(x['series']==2-series for x in obs),'train or missing handle state')
+        require({x['step'] for x in keys}==set(range(-8,6)),'missed a detent')
+        expected=[(0,0),(3,0),(5,0),(0,0),(0,4),(0,8),(0,0),(0,0),(0,0),(0,0),None,(0,1)]
+        for n,(row,want) in enumerate(zip(obs,expected)):
+            require(row['auto']==int(n==10),'manual override at '+row['shot'])
+            require(row['view']==int(3<=n<=9),'view change')
+            require(row['pause']==int(6<=n<=8) and row['timetable']==(n-6 if 6<=n<=8 else -1),'timetable')
+            if want is not None:require((row['power'],row['brake'])==want,row['shot'])
+            if not row['pause']:
+                for label,count in [('power',5),('brake',8)]:
+                    f=row['actual'+label.title()]
+                    match=round(f*count)
+                    exact=match if abs(match/count-f)<1.e-7 else -1
+                    require(row[label]==exact and abs(row[label+'Pct']-100*f)<=1.,label+' command at '+row['shot'])
+            if '-OTNoPhotos' not in args:
+                require((directory/(row['shot']+'.png')).is_file(),'missing '+row['shot'])
+        return '14 positions, both gauges, automatic, manual takeover, three timetable pages'
     if report['test_mode']=='touchbar':
         observed=[e for e in events if e['event']=='bar']
         expected=[
@@ -48,6 +70,16 @@ def verify(directory):
         require(report['graphics_save_restore_ok'],'menu setting reload')
         return 'AppKit visible during driving, selections, F4, pause, settings, restore. No physical tap.'
     if report['test_mode']=='maptest':
+        if reports[0].name=='area_report.json':
+            rows=[v for v in events if v['event']=='area']
+            require(len(rows)==8 and len(list(directory.glob('*.png')))==8,'single map + modal')
+            require(all((directory/(v['shot']+'.png')).is_file() for v in rows),'capture names')
+            frozen=rows[2:]
+            require(len({v['tick'] for v in frozen})==1 and all(v['paused'] and not v['busy'] and v['slot']==10
+                for v in frozen),'pause or route changed')
+            require([v['row'] for v in frozen]==[-1,18,18,27,27,0],'skipped Chiba boundary')
+            require([v['confirm'] for v in frozen]==[0,0,1,0,0,0],'confirmation required')
+            return 'single area map, Tokyo, cancel, Chiba, disabled east, Kurihama'
         e={v['stage']:v for v in events if v['event']=='map'}
         require(e['pause']['paused']==1 and e['open']['row']==10,'map selection')
         if reports[0].name=='map_short_report.json':

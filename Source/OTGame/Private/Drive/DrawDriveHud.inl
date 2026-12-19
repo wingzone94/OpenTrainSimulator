@@ -36,22 +36,34 @@
             DrawRect(C,X0+Cut,Y0+V-1-i,L-2*Cut,1);
         }
     };
-    auto NumberIcon=[&](const std::string& Name,float X,float Y,float Size) {
-        if (D.Index<0 || D.Gallery>=0)return false;
+    const FLinearColor CodeInk(.002f,.003f,.004f);
+    auto NumberIcon=[&](const std::string& Name,float X,float Y,float Size,bool InRouteList=false) {
+        if (!InRouteList && (D.Index<0 || D.Gallery>=0))return false;
         const int Slot=ot::game::stationIcon(Name);
         if (Slot<0)return false;
+        const auto Part=ot::game::iconRect(Slot);
+        const float Tall=Size*float(Part.h)/float(Part.w);
+        const float Top=Y+(Size-Tall)*.5f;
         if (!Mode->StationNumbers) {
             // Independent typeset alternative for builds without the local art.
             const FString Code=UTF8_TO_TCHAR(ot::game::kStationNumbers[Slot].code.data());
             const auto Rim=Slot<37?FLinearColor(.04f,.28f,.7f):Slot<44?Blue:Gold;
+            const auto Hub=ot::game::stationHub(Name);
+            if(!Hub.empty()) {
+                Box(X,Top,Size,Tall,4,CodeInk);
+                Center(UTF8_TO_TCHAR(Hub.data()),X+Size*.5f,Top+Tall*.13f,Paper,Size*.022f);
+                Y=Top+Tall*.26f;
+                X+=Size*.08f;
+                Size*=.84f;
+            }
             Box(X,Y,Size,Size,4,Rim);
             Box(X+2,Y+2,Size-4,Size-4,2,Paper);
             Center(Code.Left(2),X+Size*.5f,Y+Size*.30f,Ink,.027f*Size);
             Center(Code.Right(2),X+Size*.5f,Y+Size*.685f,Ink,.034f*Size);
             return true;
         }
-        const auto Part=ot::game::iconRect(Slot);
-        DrawTexture(Mode->StationNumbers,X*Scale,Y*Scale,Size*Scale,Size*Scale,
+        DrawTexture(Mode->StationNumbers,FMath::RoundToFloat(X*Scale),FMath::RoundToFloat(Top*Scale),
+                    FMath::RoundToFloat(Size*Scale),FMath::RoundToFloat(Tall*Scale),
                     Part.u/1024.f,Part.v/1024.f,Part.w/1024.f,Part.h/1024.f,
                     FLinearColor::White,BLEND_Translucent);
         return true;
@@ -177,21 +189,38 @@
             if (Hud.showPreview) Label(FString::Printf(TEXT("予告  %d km/h   %.0f m"),*Hud.previewLimitKmh,*Hud.previewRemainingM),X+133,105,Gold,1.14f);
         }
         const float B=Height-62;
-        Box(21,B,112,42,12,Pane);
-        const auto Active=D.LastBrake>.01f?Gold:D.LastThrottle>.01f?Teal:Muted;
-        const auto Text=D.LastBrake>.01f?TEXT("制動"):D.LastThrottle>.01f?TEXT("力行"):TEXT("惰行");
-        const float Effort=FMath::Max(D.LastThrottle,D.LastBrake);
-        Label(Text,35,B+9,Active,1.16f);
-        const int Step=D.Handle.notch;
-        Label(Step?FString::Printf(TEXT("%s%d"),Step>0?TEXT("P"):TEXT("B"),FMath::Abs(Step)):
-              FString::Printf(TEXT("%.0f%%"),Effort*100),80,B+9,Paper,1.18f);
-        Rect(35,B+33,83.f*Effort,2,Active);
-        if (D.Run->automatic()) {
-            Box(21,B-37,112,30,9,FLinearColor(.006f,.12f,.14f,.95f));
-            Center(TEXT("自動運転"),77,B-22,Teal,1.22f);
+        // Both positions remain visible together. A percentage denotes a
+        // continuous controller command between two physical game detents.
+        using HandleModel=ot::game::MasterController;
+        const auto Readout=D.CurrentHandles();
+        const float TopHandle=B-18;
+        Box(22,TopHandle,322,60,13,Pane);
+        Rect(182,TopHandle+11,1,38,Muted*.35f);
+        auto ShowAxis=[&](float Left,const TCHAR* Name,const TCHAR* Prefix,const TCHAR* Zero,
+                          const HandleModel::Axis& Axis,int Count,FLinearColor Accent) {
+            const bool Active=Axis.fraction>0.;
+            const FString Number=Axis.step==0?FString(Zero):Axis.step>0?
+                FString::Printf(TEXT("%s%d"),Prefix,Axis.step):FString::Printf(TEXT("%d%%"),Axis.percent);
+            Center(Name,Left+29,TopHandle+23,Active?Paper:Muted,1.12f);
+            Center(Number,Left+104,TopHandle+22,Active?Accent:Paper,Axis.step>0?2.00f:1.51f);
+            constexpr float Total=132.f,Gap=3.f;
+            const float Pitch=(Total+Gap)/Count;
+            for(int i=0;i<Count;++i) {
+                const float Amount=FMath::Clamp(float(Axis.fraction*Count)-i,0.f,1.f);
+                const float WidthBar=Pitch-Gap;
+                const float Start=Left+i*Pitch;
+                if(Amount<1.f)Rect(Start,TopHandle+42,WidthBar,5,FLinearColor(.052f,.092f,.128f,.98f));
+                if(Amount>0.f)Rect(Start,TopHandle+42,FMath::Max(1.f,WidthBar*Amount),5,Accent);
+            }
+        };
+        ShowAxis(36,TEXT("マスコン"),TEXT("P"),TEXT("N"),Readout.power,HandleModel::PowerSteps,Teal);
+        ShowAxis(197,TEXT("ブレーキ"),TEXT("B"),TEXT("緩解"),Readout.brake,HandleModel::BrakeSteps,Gold);
+        if (D.Run->automatic() || D.Run->replaying()) {
+            Box(22,TopHandle-37,112,30,9,FLinearColor(.006f,.12f,.14f,.95f));
+            Center(D.Run->replaying()?TEXT("リプレイ"):TEXT("自動運転"),78,TopHandle-22,Teal,1.22f);
         }
         if (!D.Status.IsEmpty() || D.Run->finished()) {
-            Box(147,B,316,42,11,Pane);Label(D.Run->finished()?TEXT("再生終了"):D.Status,162,B+11,Paper,1.07f);
+            Box(358,B,316,42,11,Pane);Label(D.Run->finished()?TEXT("再生終了"):D.Status,373,B+11,Paper,1.07f);
         }
         ot::game::Interchange ChangeAt;
         if (!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && S.callIndex+1<Service.calls.size() &&
@@ -224,19 +253,30 @@
                 const FString Code=UTF8_TO_TCHAR(Link.code);
                 const int32* Slot=D.TransferSlots.Find(Code);
                 bool Pictured=false;
+                const auto Hub=ot::game::transferHub(Station,Link.code);
+                const bool Tab=!Hub.empty();
+                if (Tab) {
+                    Box(LX+5,LY-17,30,34,4,CodeInk);
+                    Center(UTF8_TO_TCHAR(Hub.data()),LX+20,LY-12,Paper,.68f);
+                }
                 if (HasId && Mode->TransferNumbers && Slot) {
                     DrawTexture(Mode->TransferNumbers,
-                        FMath::RoundToFloat((LX+5)*Scale),FMath::RoundToFloat((LY-15)*Scale),
-                        FMath::RoundToFloat(30*Scale),FMath::RoundToFloat(30*Scale),
+                        FMath::RoundToFloat((LX+(Tab?8:5))*Scale),FMath::RoundToFloat((LY-(Tab?8:15))*Scale),
+                        FMath::RoundToFloat((Tab?24:30)*Scale),FMath::RoundToFloat((Tab?24:30)*Scale),
                         ((*Slot%8)*64+8)/512.f,((*Slot/8)*64+8)/512.f,48/512.f,48/512.f,
                         FLinearColor::White,BLEND_Translucent);
                     Pictured=true;
-                } else if (HasId && Mode->StationNumbers && Code.StartsWith(TEXT("JO"))) {
+                } else if (HasId && Code.StartsWith(TEXT("JO"))) {
                     const int Jo=FCString::Atoi(*Code.Mid(2))-1;
                     if (Jo>=0 && Jo<37)
                         Pictured=NumberIcon(std::string(ot::game::kStationNumbers[Jo].name),LX+5,LY-15,30);
                 }
-                if (HasId && !Pictured) {
+                if (HasId && !Pictured && Tab) {
+                    Box(LX+8,LY-8,24,24,3,Tint);
+                    Box(LX+10,LY-6,20,20,2,Paper);
+                    Center(Code.Left(2),LX+20,LY-1,CodeInk,.69f);
+                    Center(Code.Right(2),LX+20,LY+8,CodeInk,.81f);
+                } else if (HasId && !Pictured) {
                     Box(LX,LY-10,44,21,4,Tint);
                     Center(Code,LX+22,LY,Ink,1.11f);
                 } else if (!HasId) Rect(LX+6,LY-9,4,18,Tint);
@@ -353,7 +393,7 @@
             Row(2,TEXT("システム設定"),TEXT(""),D.PauseRow==2);
             Row(3,TEXT("自動運転"),D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ"),D.PauseRow==3);
             Row(4,TEXT("運転時刻表"),TEXT("F1"),D.PauseRow==4);
-            Row(5,TEXT("路線図"),TEXT("M    ファストトラベル"),D.PauseRow==5);
+            Row(5,D.Index<0?TEXT("路線図"):TEXT("広域路線図"),TEXT("M    移動"),D.PauseRow==5);
             Row(6,TEXT("タイトルへ戻る"),TEXT(""),D.PauseRow==6);
             Row(7,TEXT("終了"),TEXT(""),D.PauseRow==7);
             Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+429,Muted,1.17f);
@@ -365,7 +405,7 @@
                 D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
                               TEXT("U   消音する     A   ATC     Space   警笛"),
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
-                TEXT("P   ポーズ    P → M   路線図     O   設定     F2   HUD"),
+                TEXT("P   ポーズ    P → M   広域路線図     O   設定     F2   HUD"),
 #if PLATFORM_MAC
                 TEXT("T / Y   時間帯・天候     F3   計測     Touch Bar / F4   画質"),
 #else

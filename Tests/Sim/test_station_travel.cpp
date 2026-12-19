@@ -1,5 +1,7 @@
 #include "StationTravel.h"
-#include "TokyoService.h"
+#include "AreaNetwork.h"
+#include <set>
+#include "ChibaService.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
 #include <cstdlib>
@@ -26,24 +28,77 @@ static std::unique_ptr<RunSession> jump(const RunSession& run,int call) {
     }
     require(false,"deadline");return {};
 }
-int main(){
+int main(int argc,char** argv){
+    // Permit separate, guarded runs of the older saves and the three new diagrams.
+    const bool through=argc==2 && std::string(argv[1])=="chiba";
+    const bool old=argc==2 && std::string(argv[1])=="legacy";
+    require(argc==1 || through || old,"expected chiba or legacy");
+    namespace ar=ot::game::area;
     int services=0,stops=0,joins=0,cuts=0,splits=0;
+    for(int i=0;i<37;++i)require(ot::game::stationIcon(ar::through[i].name)==i,"JO index");
+    for(int i=0;i<ar::sizeOf(ar::local);++i) {
+        const int jo=ar::rapidAtLocal[i];
+        if(jo)require(std::string(ar::local[i].name)==ar::through[jo-1].name,"JB/JO interchange");
+    }
+    require(ar::tozaiJunction==30 && std::string(ar::local[ar::tozaiJunction-21].name)=="西船橋","Tozai junction");
+    require(std::string(ar::mainEast[15].name)==ar::naritaEast[13].name,"Matsugishi");
     for(const std::string file:{"Slice/kurihama_zushi_slice","Routes/yokosuka_local","Routes/yokosuka_sobu_network"}) {
         std::ifstream f(std::string(OT_REPO_ROOT)+"/Data/"+file+".json");
         std::stringstream body;body<<f.rdbuf();
         auto pack=std::make_shared<data::ScenarioBundle>();
         std::vector<data::Diagnostic> errors;
         require(data::loadScenarioBundleFromJson(body.str(),*pack,errors),"data");
-        if(file=="Routes/yokosuka_local")require(appendTokyo(*pack),"Tokyo");
-        auto digest=data::sha256Hex(body.str());
+        if(file=="Routes/yokosuka_local")require(appendTokyo(*pack) && appendChiba(*pack),"Tokyo + Chiba");
+        require(data::validateScenarioBundle(*pack).ok,"valid routes");
         for(const auto& service:pack->services){
             const std::string id=service.id;
+            const bool toChiba=id.find("svc_chiba_")==0;
+            if((through && !toChiba) || (old && toChiba))continue;
+            std::string revision=body.str();
+            if(id=="svc_zushi_tokyo_e235" || toChiba)revision+=TokyoRevision;
+            if(toChiba)revision+=ChibaRevision;
+            const auto digest=data::sha256Hex(revision);
+            const ar::Projection network(service.calls);
+            require(network.supports(),id+" network");
+            std::set<int> enabled;
+            auto checkLine=[&](const auto& line,bool reference=false) {
+                for(auto point:line) {
+                    const int index=network.call(point);
+                    if(reference)require(index==-1,id+" another platform cannot be selected");
+                    if(index<0)continue;
+                    require(service.calls[size_t(index)].nodeId==point.id,id+" stop id");
+                    enabled.insert(index);
+                }
+            };
+            checkLine(ar::through);checkLine(ar::local,true);
+            checkLine(ar::naritaEast);checkLine(ar::abiko);checkLine(ar::mainEast);checkLine(ar::kashima);
+            checkLine(ar::boso);checkLine(ar::uchibo);checkLine(ar::sotobo);
+            require(enabled.size()==service.calls.size(),id+" every and only live stop");
+            if(toChiba)require(network.jo(1)==0 && network.jo(19)==18 && network.jo(28)==27 &&
+                network.jo(29)<0 && network.call(ar::local[9])<0,id+" highlight");
             auto live=RunSession::start(pack,digest,id,"travel");
             auto ref=RunSession::start(pack,digest,id,"travel");
             require(live && ref && ref->setAutomatic(true),"sessions");
             StationTravel t;
             require(!t.start(*live,-1) && !t.start(*live,int(service.calls.size())),"bounds");
             Command pause;pause.pauseToggle=true;
+            if(toChiba){
+                auto fromOrigin=RunSession::start(pack,digest,id,"backward");
+                require(fromOrigin && fromOrigin->setAutomatic(true),"auto start");
+                auto end=jump(*fromOrigin,26);
+                const auto atEnd=end->save();
+                require(end->automatic() && t.start(*end,5) && !t.start(*end,6) &&
+                    t.step(1000)==StationTravel::Step::Busy && t.progress()>0.,"rewind partial");
+                t.cancel();
+                require(!t.busy() && end->save()==atEnd,"rewind cancelled");
+                auto zushi=jump(*end,5);
+                require(zushi->automatic() && zushi->state().currentSnapshot().carCount==11,"auto rewind");
+                auto tokyo=jump(*zushi,18);
+                auto again=jump(*tokyo,27);
+                require(!again->automatic() && again->state().currentSnapshot().phase==RunPhase::Completed &&
+                    again->state().currentSnapshot().tick>end->state().currentSnapshot().tick &&
+                    again->state().currentSnapshot().carCount==(id=="svc_chiba_113"?11:15),"repeat to Chiba");
+            }
             if(id=="svc_zushi_tokyo_e235") {
                 auto slow=RunSession::start(pack,digest,id,"slow");
                 slow->advance(1./9.,{});slow->advance(1./9.,{});
@@ -92,6 +147,7 @@ int main(){
             ++services;std::cout<<"PASS "<<id<<" calls="<<service.calls.size()<<std::endl;
         }
     }
-    require(cuts && joins && splits && services>=17,"event coverage");
+    require(cuts && joins && (through || splits),"event coverage");
+    require(services==(through?3:old?17:20) && stops==(through?81:old?218:299),"service and stop coverage");
     std::cout<<"PASS services="<<services<<" stops="<<stops<<" cut="<<cuts<<" join="<<joins<<" detach="<<splits<<"\n";
 }

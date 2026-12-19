@@ -39,8 +39,8 @@
                     Place(TC_SubStair,float(A-TileStartM+4.39),Axis-1.836f);
                 } else if(Phase%4==2)Place(TC_Bench,float(C-TileStartM),Axis+.94f,0.f,180);
                 if(Phase%2==1 || Phase==24) {
-                    StationPlate(float(C-TileStartM),Axis-2.236f,3.338f,H->station);
-                    StationPlate(float(C-TileStartM),Axis+2.236f,3.338f,H->station,180.f);
+                    StationPlate(float(C-TileStartM),Axis-2.236f,H->station,TC_SubCeiling);
+                    StationPlate(float(C-TileStartM),Axis+2.236f,H->station,TC_SubCeiling);
                 }
             }
         }

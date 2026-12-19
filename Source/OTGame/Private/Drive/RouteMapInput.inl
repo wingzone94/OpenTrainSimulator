@@ -19,7 +19,7 @@
                 D.Gallery=-1;D.World.Traffic.Inspect=-1;
                 Client->bDisableWorldRendering=false;
                 D.PauseOpen=false;D.MapRow=-1;D.PauseRow=0;
-                D.Status=TEXT("ファストトラベル完了");
+                D.Status=TEXT("移動完了");
                 PC->FlushPressedKeys();
             }
         } else if (Confirm) {

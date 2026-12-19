@@ -7,7 +7,7 @@ from mac_guard import guarded
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('step',choices=['maps','build','import','audio','bake','flora','signs'])
+    p.add_argument('step',choices=['maps','build','import','audio','bake','flora','signs','panels'])
     p.add_argument('out',type=Path)
     p.add_argument('--parts',nargs='+')
     p.add_argument('--leaf',action='store_true')
@@ -23,18 +23,19 @@ def main():
     p.add_argument('--blender',type=Path,default=Path('/Applications/Blender.app'))
     args=p.parse_args()
     directory=args.out.resolve()
-    if args.step in ('signs','maps'):
+    if args.step in ('signs','maps','panels'):
         if not args.letters or not args.font or not args.letters.is_file() or not args.font.is_file():
-            p.error('maps and signs require --letters SIGN_LETTERS_EXE --font BIZ_UDGOTHIC_BOLD_TTF')
+            p.error('maps, signs and panels require --letters SIGN_LETTERS_EXE --font BIZ_UDGOTHIC_BOLD_TTF')
         inputs=[str(args.letters.resolve()),str(args.font.resolve())]
     os.chdir(root)
     env=dict(os.environ,DEVELOPER_DIR='/Applications/Xcode.app/Contents/Developer',
              OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',VECLIB_MAXIMUM_THREADS='1')
     if args.step=='build' and args.filter:env['OT_EXPORT_ONLY']=args.filter
-    if args.step in ('maps','audio','flora','signs'):
+    if args.step in ('maps','audio','flora','signs','panels'):
         cmd=[str(args.blender/'Contents/Resources/4.5/python/bin/python3.11'),
-             'Tools/RailArt/'+{'maps':'surfaces','audio':'synth','flora':'flora','signs':'headboards'}[args.step]+'.py']
-        if args.step in ('signs','maps'):cmd+=inputs
+             'Tools/RailArt/'+{'maps':'surfaces','audio':'synth','flora':'flora','signs':'headboards','panels':'platform_panels'}[args.step]+'.py']
+        if args.step in ('signs','maps','panels'):cmd+=inputs
+        if args.step=='panels':cmd+=[str(directory/'proof')]
     elif args.step=='build':
         cmd=[str(args.blender/'Contents/MacOS/Blender'),'-b','-t','1','--factory-startup',
              '--python-exit-code','1','--python','Tools/RailArt/make.py','--',*(args.parts or ['base'])]

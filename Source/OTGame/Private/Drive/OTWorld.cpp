@@ -194,7 +194,7 @@ void FOTWorld::Init(UWorld* World) {
         TEXT("WayCrest"),TEXT("WayWing"),TEXT("WayVerge"),TEXT("WayLawn"),TEXT("WayBed"),
         TEXT("TokyoDeck"),TEXT("TokyoPier"),
         TEXT("SubTube"),TEXT("SubSlab"),TEXT("SubHall"),TEXT("SubTokyo"),TEXT("SubIsland"),TEXT("SubStair"),
-        TEXT("SubCut"),TEXT("SubGate"),TEXT("SubEnd"),TEXT("SubBracket"),TEXT("StationName"),
+        TEXT("SubCut"),TEXT("SubGate"),TEXT("SubEnd"),TEXT("SubBracket"),TEXT("SubStanding"),TEXT("SubCeiling"),TEXT("StationName"),
         TEXT("TamaTruss"),TEXT("TamaBed"),TEXT("TamaGirder"),TEXT("TamaPier"),TEXT("TamaWater"),
         TEXT("TamaShore"),TEXT("TamaTower"),TEXT("TamaBlock"),TEXT("TamaRow"),
         TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
@@ -426,7 +426,7 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Request) {
     SetCVarInt(TEXT("r.AllowOcclusionQueries"),1);
     for (auto& Slot:TilePool) for (int i=TC_Track;i<Slot.Channels.Num();++i) {
         const bool Blades=i==TC_WayGrass || i==TC_LeafGrass || i==TC_LeafSedge;
-        const float Base=i==TC_StationName || i==TC_SubBracket?134.f:
+        const float Base=i>=TC_SubBracket && i<=TC_StationName?134.f:
             i>=TC_SubTube && i<=TC_SubEnd?648.f:i==TC_Shrub || i==TC_Fence || i==TC_Bench || Blades?144.f:
             i==TC_LeafVine?136.f:i==TC_LeafBush || i==TC_LeafBank?197.f:
             i>=TC_TamaTruss && i<=TC_TamaRow?(i==TC_TamaRow?493.f:i==TC_TamaBlock?717.f:1080.f):

@@ -43,6 +43,20 @@ int main(){
                  stationIcon(kStationNumbers[i].name)==i;
     }
     check(unpacked,"station number atlas within bounds and names unique");
+    int tabs=0;
+    for(int i=0;i<numStations;++i) {
+        const auto& station=kStationNumbers[i];
+        auto hub=stationHub(station.name);
+        const bool tall=iconRect(i).h==124;
+        check(tall==(!hub.empty()) && (!tall || hub.size()==3),"tab visible exactly at interchanges");
+        if(tall)++tabs;
+    }
+    check(tabs==8 && stationHub("武蔵小杉")=="MKG" && stationHub("新橋")=="SMB" &&
+          stationHub("戸塚")=="TTK" && stationHub("横浜")=="YHM" && stationHub("川崎")=="KWS" &&
+          stationHub("大船")=="OFN" && stationHub("品川")=="SGW" && stationHub("東京")=="TYO",
+          "seven JO interchanges and parallel Kawasaki");
+    check(transferHub("横浜","JT05")=="YHM" && transferHub("横浜","KK37").empty() &&
+          transferHub("新橋","A10").empty() && stationHub("千葉").empty(),"JR station tab scope");
     check(stationIcon("空港第2ビル")==35,"halfwidth and fullwidth airport digit");
     bool lineNames=true;
     for (const auto& n:data.nodes) lineNames=lineNames && stationLine(n.name,"narita_airport")[0]!=0;

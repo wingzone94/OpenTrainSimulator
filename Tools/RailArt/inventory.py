@@ -15,7 +15,7 @@ def main():
     for p in sorted((root/'Content/OT').rglob('*.uasset')):
         if p.parent.name in ('Fleet','Validation','Audio','Railway') or p.stem in (
             'M_OT_River','M_OT_StationPanel','M_OT_Glass','M_OT_Coachwork','M_OT_TrackBed','M_OT_Headboard','M_OT_Leaf','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
-                ('T_OT_SobuBoards','T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
+                ('T_OT_PlatformPanels','T_OT_SobuBoards','T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
             pending.append(p.relative_to(root).as_posix())
     profiles=['Source/OTGame/Private/Drive/SobuHeading.inl','Source/OTGame/Private/Drive/Relief.inl']
     for path in [source]+pending+profiles:
@@ -43,6 +43,12 @@ def main():
                 permission_evidence='https://maps.gsi.go.jp/help/intro/general/tetuduki.html',
                 attribution='国土地理院 地理院タイル（標高タイル）を加工して作成',
                 modification_scope='Relative cross sections, docs/Revision2/Route.md')
+        if p.stem=='T_OT_PlatformPanels':
+            entry.update(creator='OpenTrainSimulator, independently typeset station information',
+                rights_holder='Individual letterforms and station marks retained by their respective owners',
+                license='Personal only / OFL typefaces. No operator endorsement or release clearance.',
+                permission_evidence='docs/Revision2/Stations.md, Tools/RailArt/jo_panels.csv',
+                attribution='BIZ UDGothic Bold, Inter, Noto Sans CJK. JR East station codes. Images inspected only.')
         if p.stem=='T_OT_SobuBoards':
             entry.update(creator='OpenTrainSimulator, original lettering and graphics',
                 license='Private graphics with BIZ UDGothic Bold (SIL OFL) text',

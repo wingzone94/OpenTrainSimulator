@@ -11,6 +11,7 @@
 #include "Drive/HudLayout.h"
 #include "Drive/RouteGuide.h"
 #include "Drive/StationNumbers.h"
+#include "Drive/AreaDiagram.h"
 #include "Drive/Transfers.h"
 #include "Drive/DepartureBoard.h"
 #include "Drive/Headboard.h"
@@ -222,8 +223,17 @@ struct FOTDrive {
     ot::game::MasterController Handle;
     bool HornMuted=false;
     void ReleaseControls() {
-        Handle.notch=0;
+        Handle.release();
         World.Audio.SetHorn(false);
+    }
+    ot::game::MasterController::Indication CurrentHandles() const {
+        using ot::sim::RunPhase;
+        const auto& S=Run->state().currentSnapshot();
+        const auto& Applied=Run->controls();
+        const bool Live=HasFocus && !S.detachBlackout && S.phase!=RunPhase::Failed &&
+            S.phase!=RunPhase::Paused && S.phase!=RunPhase::Completed &&
+            !(S.phase==RunPhase::Joining && Run->coupling().failed());
+        return Handle.indication(Live,Run->automatic() || Run->replaying(),Applied.throttle,Applied.brake);
     }
     int Index = 0, View = 0, Gallery = -1;
     float Angle = -.75f, Radius = 1730;
@@ -864,6 +874,7 @@ void AOTDriveMode::BeginPlay() {
         }
         // Throttle the offline photographer, never a performance route.
         if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
+            Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
             Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest) {
             Drive->Graphics.MaxFps=9;
@@ -1002,6 +1013,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/CheckMap.inl"
 #include "Drive/CheckTokyo.inl"
 #include "Drive/CheckControls.inl"
+#include "Drive/CheckHandles.inl"
 #include "Drive/CheckFront.inl"
 #include "Drive/CheckDescent.inl"
 #include "Drive/PhotoDrive.inl"
@@ -1289,7 +1301,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         return;
     }
-    const bool Scripted=D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
+    const bool Scripted=D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
     if (!Client->Viewport->HasFocus() && !Scripted && !D.Benchmark.driving()) {
 #if PLATFORM_MAC
         D.QualityBar.Hide();
@@ -1386,7 +1398,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         if (Press(EKeys::R)) D.Run->retry();
         if (!D.Run->state().currentSnapshot().joinPrompt &&
             (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left))) {
-            D.Handle.notch=0;
+            D.Handle.release();
             D.Run->setAutomatic(!D.Run->automatic());
             D.Status=D.Run->replaying()?TEXT("リプレイ中"):TEXT("");
         }
@@ -1418,10 +1430,10 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             // ambience at startup. Explicit mute, focus and menus take priority.
             D.World.Audio.SetHorn(!D.HornMuted && (Held(EKeys::SpaceBar) || Press(EKeys::SpaceBar)));
         } else D.ReleaseControls();
-        const bool Check=D.TestMode==TEXT("controls");
+        const bool Check=D.TestMode==TEXT("controls") || D.TestMode==TEXT("handles");
         D.Run->advance(Check?(Joining?4.:1.)/60.:Elapsed, Input, Joining);
         if (Joining!=(S.phase==RunPhase::Joining) || (Joining && D.Run->coupling().failed()))
-            D.Handle.notch=0;
+            D.Handle.release();
         if (Check && (D.ScriptKey!=EKeys::Invalid || D.TestTicks<=12)) {
             D.EventLogJson.Add(FString::Printf(
                 TEXT("{\"event\":\"control\",\"frame\":%d,\"step\":%d,\"key\":\"%s\",\"join\":%d,\"retry\":%d,\"horn\":%d}"),

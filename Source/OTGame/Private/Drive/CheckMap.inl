@@ -1,4 +1,36 @@
-        if (D.TestMode==TEXT("maptest")) {
+        if (D.TestMode==TEXT("maptest") && FParse::Param(FCommandLine::Get(),TEXT("OTAtlas"))) {
+            D.ScriptKey=EKeys::Invalid;
+            auto Screen=[&](const TCHAR* Name) {
+                D.EventLogJson.Add(FString::Printf(
+                    TEXT("{\"event\":\"area\",\"shot\":\"%s\",\"row\":%d,\"confirm\":%d,\"busy\":%d,\"tick\":%llu,\"paused\":%d,\"slot\":%d}"),
+                    Name,D.MapRow,int(D.MapConfirm),int(D.Travel.busy()),
+                    static_cast<unsigned long long>(D.Run->state().currentSnapshot().tick),int(D.PauseOpen),D.Index));
+                RequestShot(*FString::Printf(TEXT("%s.png"),Name));
+            };
+            switch(D.TestTicks) {
+            case 8:Screen(TEXT("00_title"));break;
+            case 9:D.ScriptKey=EKeys::Enter;break;
+            case 13:Screen(TEXT("01_route"));break;
+            case 14:D.ScriptKey=EKeys::One;break;
+            case 18:D.ScriptKey=EKeys::P;break;
+            case 19:case 20:case 21:D.ScriptKey=EKeys::Up;break;
+            case 23:Screen(TEXT("02_pause"));break;
+            case 24:D.ScriptKey=EKeys::Enter;break;
+            case 25:case 26:D.ScriptKey=EKeys::PageDown;break;
+            case 27:D.ScriptKey=EKeys::Left;break;
+            case 29:Screen(TEXT("03_overview"));break;
+            case 30:D.ScriptKey=EKeys::Enter;break;
+            case 32:Screen(TEXT("04_confirm"));break;
+            case 34:D.ScriptKey=EKeys::Escape;break;
+            case 35:D.ScriptKey=EKeys::End;break;
+            case 37:Screen(TEXT("05_chiba"));break;
+            case 38:D.ScriptKey=EKeys::Right;break;
+            case 39:Screen(TEXT("06_held"));break;
+            case 40:D.ScriptKey=EKeys::Home;break;
+            case 42:Screen(TEXT("07_origin"));break;
+            case 44:D.FinishTestAndExit(TEXT("area_report.json"));return;
+            }
+        } else if (D.TestMode==TEXT("maptest")) {
             D.ScriptKey=EKeys::Invalid;
             const auto& St=D.Run->state().currentSnapshot();
             auto Event=[&](const TCHAR* Phase) {
