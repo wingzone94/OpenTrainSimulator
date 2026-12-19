@@ -14,7 +14,10 @@ def main():
     cli.add_argument('--ue-root', type=Path, default=Path('/Users/Shared/Epic Games/UE_4.27'))
     cli.add_argument('--out-dir', type=Path, required=True)
     cli.add_argument('--game', action='store_true')
-    cli.add_argument('--background',action='store_true',
+    policy=cli.add_mutually_exclusive_group()
+    policy.add_argument('--utility',action='store_true',
+                     help='Use utility QoS with serial actions and normal file reads under the full drive guard.')
+    policy.add_argument('--background',action='store_true',
                      help='Constrain only UBT and its compilers to the macOS background QoS class.')
     cli.add_argument('--config', choices=['Development', 'Shipping'], default='Development')
     cli.add_argument('--bve', choices=['ON', 'OFF'], default='ON')
@@ -48,6 +51,8 @@ def main():
                    '-Wno-error=single-bit-bitfield-constant-conversion')
     if args.background:
         cmd=['/usr/sbin/taskpolicy','-b','-c','background',*cmd]
+    elif args.utility:
+        cmd=['/usr/sbin/taskpolicy','-c','utility',*cmd]
     args.out_dir.mkdir(parents=True, exist_ok=False)
     (args.out_dir / 'build.json').write_text(json.dumps(
         dict(version=version, clang=clang, target=target, config=args.config, bve=args.bve, args=cmd), indent=2))
