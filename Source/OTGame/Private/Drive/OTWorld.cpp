@@ -44,49 +44,6 @@ UStaticMesh* LoadMeshOrCube(const TCHAR* Path, UStaticMesh* Fallback) {
 
 } // namespace
 
-FOTGraphicsSettings FOTGraphicsSettings::FromPreset(EOTQualityPreset P) {
-    FOTGraphicsSettings S;
-    S.Preset = P;
-    S.Resolution = P==EOTQualityPreset::Low?0:P==EOTQualityPreset::Ultra?4:2;
-    S.Reflections = int(P)>=2?2:1;
-    S.Foliage = P==EOTQualityPreset::Low?1:2;
-    switch (P) {
-    case EOTQualityPreset::Low:
-        S.ViewDistanceTiles = 2;
-        S.Shadows = false;
-        S.AntiAliasing = 1; // FXAA
-        S.TextureQuality = 1;
-        S.ScreenPercentage = 100;
-        S.RainDrops = true;
-        break;
-    case EOTQualityPreset::Medium:
-        S.ViewDistanceTiles = 3;
-        S.Shadows = false;
-        S.AntiAliasing = 2; // TAA
-        S.TextureQuality = 2;
-        S.ScreenPercentage = 100;
-        S.RainDrops = true;
-        break;
-    case EOTQualityPreset::High:
-        S.ViewDistanceTiles = 4;
-        S.Shadows = true;
-        S.AntiAliasing = 2;
-        S.TextureQuality = 3;
-        S.ScreenPercentage = 100;
-        S.RainDrops = true;
-        break;
-    case EOTQualityPreset::Ultra:
-        S.ViewDistanceTiles = 4;
-        S.Shadows = true;
-        S.AntiAliasing = 2;
-        S.TextureQuality = 3;
-        S.ScreenPercentage = 100;
-        S.RainDrops = true;
-        break;
-    }
-    return S;
-}
-
 UMaterialInstanceDynamic* FOTWorld::CreatePbrMat(UObject* Outer, const TCHAR* Family, FLinearColor Tint,
                                                  float UVU, float UVV, float RoughScale, float MetalScale,
                                                  FLinearColor Emissive, float EmissiveStr) {

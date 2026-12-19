@@ -14,6 +14,11 @@
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Engine.h"
 #include "Drive/PresentTracker.h"
+#if PLATFORM_MAC
+#include "Drive/QualityBar.h"
+#include "GenericPlatform/GenericWindow.h"
+#include "Widgets/SWindow.h"
+#endif
 #if OT_WITH_BVE
 #include "Drive/SelectScenario.h"
 #include "IOTBve.h"
@@ -190,6 +195,9 @@ struct FOTDrive {
     TMap<FString,int32> TransferSlots;
     std::unique_ptr<ot::game::RunSession> Run;
     FOTWorld World;
+#if PLATFORM_MAC
+    FOTQualityBar QualityBar;
+#endif
     uint64 Generation = 0;
     ot::game::MasterController Handle;
     bool HornMuted=false;
@@ -261,15 +269,22 @@ struct FOTDrive {
     int32 FrameIndex=0;
     double ResourceTime=0;
     static FIntPoint Pixels(int Index) {
-        const FIntPoint Dims[]={{1280,720},{1600,900},{1920,1080},{2560,1440},{3840,2160}};
-        return Dims[FMath::Clamp(Index,0,4)];
+        const auto& Dims=OTResolutions[FMath::Clamp(Index,0,4)];
+        return FIntPoint(Dims[0],Dims[1]);
     }
     static FString ResolutionName(int Index) {
         const auto R=Pixels(Index);
         return FString::Printf(TEXT("%d × %d"),R.X,R.Y);
     }
     void ApplyResolution() {
-        if (!TestMode.IsEmpty() || !GEngine) return;
+        if (!GEngine || GIsEditor) return;
+        if (!TestMode.IsEmpty()) {
+            if (TestMode==TEXT("touchbar") || TestMode==TEXT("menubench")) {
+                const auto Size=Pixels(Graphics.Resolution);
+                UGameUserSettings::RequestResolutionChange(Size.X,Size.Y,EWindowMode::Windowed,false);
+            }
+            return;
+        }
         auto* Settings=GEngine->GetGameUserSettings();
         if (Settings) {
             Settings->SetScreenResolution(Pixels(Graphics.Resolution));
@@ -277,6 +292,14 @@ struct FOTDrive {
             Settings->ApplyResolutionSettings(false);
         }
     }
+    void ApplyMode(EOTQualityPreset Preset) {
+        const int OldResolution=Graphics.Resolution;
+        Graphics=FOTGraphicsSettings::FromPreset(Preset);
+        World.ApplyQuality(Graphics);
+        if (OldResolution!=Graphics.Resolution) ApplyResolution();
+        if (!SaveGraphicsSettings()) Status=TEXT("設定の保存に失敗しました");
+    }
+
     void SamplePerf(double Dt,double Now) {
         if (Dt<=0) return;
         FrameMs=Dt*1e3;
@@ -313,7 +336,7 @@ struct FOTDrive {
 
     bool SaveGraphicsSettings() const {
         const FString Body = FString::Printf(
-            TEXT("preset=%d\nview_tiles=%d\nshadows=%d\naa=%d\ntexture=%d\nscreen_pct=%d\nrain=%d\nfoliage=%d\nvsync=%d\nmax_fps=%d\nresolution=%d\nreflection=%d\nhud=%d\n"),
+            TEXT("target_version=1\npreset=%d\nview_tiles=%d\nshadows=%d\naa=%d\ntexture=%d\nscreen_pct=%d\nrain=%d\nfoliage=%d\nvsync=%d\nmax_fps=%d\nresolution=%d\nreflection=%d\nhud=%d\n"),
             int(Graphics.Preset), Graphics.ViewDistanceTiles, Graphics.Shadows ? 1 : 0,
             Graphics.AntiAliasing, Graphics.TextureQuality, Graphics.ScreenPercentage,
             Graphics.RainDrops ? 1 : 0, Graphics.Foliage, Graphics.VSync ? 1 : 0, Graphics.MaxFps, Graphics.Resolution, Graphics.Reflections, int(HudPref.active));
@@ -325,11 +348,13 @@ struct FOTDrive {
         if (!FFileHelper::LoadFileToString(Body, *GraphicsPath())) return false;
         TArray<FString> Lines;
         Body.ParseIntoArrayLines(Lines);
+        bool Versioned=false,HasResolution=false,HasCap=false;
         for (const FString& Line : Lines) {
             FString K, V;
             if (!Line.Split(TEXT("="), &K, &V)) continue;
             const int32 Val = FCString::Atoi(*V);
-            if (K == TEXT("preset")) Graphics.Preset = static_cast<EOTQualityPreset>(FMath::Clamp(Val, 0, 3));
+            if (K == TEXT("target_version")) Versioned=Val>=1;
+            else if (K == TEXT("preset")) Graphics.Preset = static_cast<EOTQualityPreset>(FMath::Clamp(Val, 0, 3));
             else if (K == TEXT("view_tiles")) Graphics.ViewDistanceTiles = FMath::Clamp(Val, 2, 4);
             else if (K == TEXT("shadows")) Graphics.Shadows = (Val != 0);
             else if (K == TEXT("aa")) Graphics.AntiAliasing = FMath::Clamp(Val, 0, 2);
@@ -339,10 +364,11 @@ struct FOTDrive {
             else if (K == TEXT("foliage")) Graphics.Foliage = FMath::Clamp(Val,0,2);
             else if (K == TEXT("vsync")) Graphics.VSync = (Val != 0);
             else if (K == TEXT("hud")) HudPref.load(Val);
-            else if (K == TEXT("resolution")) Graphics.Resolution=FMath::Clamp(Val,0,4);
+            else if (K == TEXT("resolution")) { HasResolution=true; Graphics.Resolution=FMath::Clamp(Val,0,4); }
             else if (K == TEXT("reflection")) Graphics.Reflections=FMath::Clamp(Val,0,2);
-            else if (K == TEXT("max_fps")) Graphics.MaxFps = FMath::Clamp(Val, 0, 240);
+            else if (K == TEXT("max_fps")) { HasCap=true; Graphics.MaxFps=FMath::Clamp(Val,0,240); }
         }
+        if (!Versioned) Graphics.UpgradeLegacyTargets(HasResolution,HasCap);
         return true;
     }
 
@@ -722,8 +748,8 @@ void AOTDriveMode::BeginPlay() {
     Drive->World.Init(GetWorld());
     Drive->World.Quiet=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers") || Drive->TestMode==TEXT("ofuna");
     Drive->World.ShowRuler=Drive->TestMode==TEXT("m6gallery");
-    if (Drive->TestMode.IsEmpty() && Drive->LoadGraphicsSettings()) {
-        Drive->World.ApplyQuality(Drive->Graphics);
+    if (Drive->TestMode.IsEmpty()) {
+        if (Drive->LoadGraphicsSettings()) Drive->World.ApplyQuality(Drive->Graphics);
         Drive->ApplyResolution();
     }
     Drive->World.ApplyEnvironment(Drive->TimeOfDay, Drive->Weather);
@@ -732,7 +758,7 @@ void AOTDriveMode::BeginPlay() {
         PC->bAutoManageActiveCameraTarget = false;
         PC->SetViewTarget(Camera);
     }
-    if (Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front")) {
+    if (Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("front") || Drive->TestMode==TEXT("touchbar")) {
         Drive->OpenTitle(false);
         Drive->DisplayTrain(Camera);
     }
@@ -762,7 +788,9 @@ void AOTDriveMode::BeginPlay() {
             Drive->Graphics.ScreenPercentage=FMath::Clamp(Size,50,100);
             Drive->World.ApplyQuality(Drive->Graphics);
         }
-        if (Drive->TestMode==TEXT("front")) {
+        if (Drive->TestMode==TEXT("touchbar")) {
+            Drive->World.Quiet=true;
+        } else if (Drive->TestMode==TEXT("front")) {
             Drive->World.Quiet=true;
             Drive->TestCaptureArmed=ot::present::StartCapture();
         } else if (Drive->TestMode==TEXT("descent")) {
@@ -809,6 +837,9 @@ void AOTDriveMode::EndPlay(const EEndPlayReason::Type Reason) {
             ot::present::StopAndDrain(Ignored);
             Drive->TestCaptureArmed = false;
         }
+#if PLATFORM_MAC
+        Drive->QualityBar.Hide();
+#endif
         Drive->World.Close();
     }
     Drive.Reset();
@@ -1129,9 +1160,17 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 
     auto* PC = GetWorld()->GetFirstPlayerController();
     auto* Client = GetWorld()->GetGameViewport();
-    if (!PC || !Client || !Client->Viewport) return;
-    const bool Scripted=D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo");
+    if (!PC || !Client || !Client->Viewport) {
+#if PLATFORM_MAC
+        D.QualityBar.Hide();
+#endif
+        return;
+    }
+    const bool Scripted=D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
     if (!Client->Viewport->HasFocus() && !Scripted) {
+#if PLATFORM_MAC
+        D.QualityBar.Hide();
+#endif
         if (D.HasFocus) PC->FlushPressedKeys();
         D.ReleaseControls();
         D.HasFocus = false;
@@ -1141,6 +1180,17 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         return;
     }
     D.HasFocus = true;
+#if PLATFORM_MAC
+    void* BarHost=nullptr;
+    if (!GIsEditor && (D.TestMode.IsEmpty() || D.TestMode==TEXT("touchbar"))) {
+        if (const auto Window=Client->GetWindow()) {
+            if (const auto Native=Window->GetNativeWindow()) BarHost=Native->GetOSWindowHandle();
+        }
+    }
+    const bool Driving=BarHost && D.Run && !D.Home.active() && !D.SettingsOpen && !D.PauseOpen && D.Gallery<0;
+    D.QualityBar.Sync(Driving?BarHost:nullptr,OTQualityIndex(D.Graphics.Preset));
+#include "Drive/CheckTouchBar.inl"
+#endif
     auto Press = [PC,&D,Scripted](FKey K) { return Scripted?D.ScriptKey==K:PC->WasInputKeyJustPressed(K); };
     auto Held = [PC,&D](FKey K) { return D.TestMode.IsEmpty() && PC->IsInputKeyDown(K); };
     // Silent on every launch. This local switch never adjusts system output.

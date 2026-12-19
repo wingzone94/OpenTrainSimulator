@@ -84,7 +84,7 @@
     const auto EndName=Sim.nodeNames().find(End);
     const auto Destination=U(EndName==Sim.nodeNames().end()?End:EndName->second);
     const TCHAR* Models[]={TEXT("113系"),TEXT("E217系"),TEXT("E235系1000番台")};
-    const TCHAR* Ranks[]={TEXT("スタンダード"),TEXT("スタンダード"),TEXT("ウルトラ"),TEXT("プライム")};
+    auto QualityName=[](EOTQualityPreset P){return FString(UTF8_TO_TCHAR(OTQualityModes[OTQualityIndex(P)].Label));};
     const TCHAR* Textures[]={TEXT("低"),TEXT("標準"),TEXT("高"),TEXT("最高")};
     const TCHAR* Views[]={TEXT("運転台"),TEXT("車外"),TEXT("普通車"),TEXT("グリーン車  2階"),TEXT("グリーン車  1階")};
     const TCHAR* WeatherNames[]={TEXT("晴"),TEXT("曇"),TEXT("雨")};
@@ -301,7 +301,7 @@
     if (D.ShowTelemetry && !D.SettingsOpen && !D.PauseOpen) {
         const float X=Width-354;
         Box(X,144,332,177,12,Pane);
-        Label(FString::Printf(TEXT("%s   %s   %s"),GDynamicRHI?GDynamicRHI->GetName():TEXT("—"),BuildConfigName(),Ranks[int(D.Graphics.Preset)]),X+16,154,Blue);
+        Label(FString::Printf(TEXT("%s   %s   %s"),GDynamicRHI?GDynamicRHI->GetName():TEXT("—"),BuildConfigName(),*QualityName(D.Graphics.Preset)),X+16,154,Blue);
         Label(FString::Printf(TEXT("更新 %.1f Hz   1%% %.1f   %.1f ms   p95 %.1f"),D.Fps,D.LowFps,D.FrameMs,D.P95Ms),X+16,180,Paper,1.06f);
         Label(FString::Printf(TEXT("GT %.1f    RT %.1f    GPU %.1f ms"),D.LastGtMs,D.LastRtMs,D.LastGpuMs),X+16,201,Paper,1.1f);
         Label(FString::Printf(TEXT("Draw %d    Tris %d    %.0f MiB"),D.LastDrawCalls,D.LastPrimitives,double(D.PeakPhysicalBytes)/1048576.),X+16,222,Paper,1.1f);
@@ -338,7 +338,7 @@
             auto Yes=[](bool B){return B?TEXT("オン"):TEXT("オフ");};
             const TCHAR* Names[]={TEXT("運転情報の配置"),TEXT("クオリティモード"),TEXT("解像度"),TEXT("内部解像度"),TEXT("描画距離"),
                 TEXT("影"),TEXT("反射"),TEXT("アンチエイリアス"),TEXT("テクスチャ"),TEXT("雨粒"),TEXT("植生"),TEXT("垂直同期"),TEXT("フレーム上限")};
-            FString Values[]={Location,Ranks[int(G.Preset)],D.ResolutionName(G.Resolution),
+            FString Values[]={Location,QualityName(G.Preset),D.ResolutionName(G.Resolution),
                 FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),Yes(G.Shadows),Ref[G.Reflections],
                 AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
@@ -361,11 +361,15 @@
                               TEXT("U   消音する     A   ATC     Space   警笛"),
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
                 TEXT("P     ポーズ       O     システム設定       F2     HUD"),
+#if PLATFORM_MAC
+                TEXT("T / Y   時間帯・天候     F3   計測     Touch Bar / F4   画質"),
+#else
                 TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
+#endif
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),
                 TEXT("F1   運転時刻表      H   案内を閉じる      Esc   終了")};
             for (int i=0;i<int(UE_ARRAY_COUNT(Rows));++i) Label(Rows[i],X+29,Y+76+i*32,Paper,1.21f);
-            Center(FString::Printf(TEXT("%s   %s    %s"),Views[FMath::Clamp(D.View,0,4)],Ranks[int(D.Graphics.Preset)],
+            Center(FString::Printf(TEXT("%s   %s    %s"),Views[FMath::Clamp(D.View,0,4)],*QualityName(D.Graphics.Preset),
                 *(Destination+TEXT(" 行"))),Width*.5f,Y+402,Teal,1.18f);
         }
     }

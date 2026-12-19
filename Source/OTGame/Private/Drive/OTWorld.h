@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "CabControl.h"
+#include "GraphicsSettings.h"
 #include "FleetView.h"
 #include "RailAudio.h"
 #include "TrafficView.h"
@@ -18,32 +19,6 @@ class UStaticMesh;
 
 enum class EOTTimeOfDay : int32 { Morning = 0, Day = 1, Evening = 2, Night = 3 };
 enum class EOTWeather : int32 { Clear = 0, Cloudy = 1, Rain = 2 };
-enum class EOTQualityPreset : int32 { Low = 0, Medium = 1, High = 2, Ultra = 3 };
-
-// Preserve UE benchmark and saved IDs. The interactive picker exposes three choices.
-inline EOTQualityPreset NextQuality(EOTQualityPreset Current,int Delta) {
-    constexpr EOTQualityPreset Modes[]={EOTQualityPreset::Low,EOTQualityPreset::High,EOTQualityPreset::Ultra};
-    const int Index=Current==EOTQualityPreset::Ultra?2:Current==EOTQualityPreset::High?1:0;
-    return Modes[(Index+Delta+3)%3];
-}
-
-struct FOTGraphicsSettings {
-    EOTQualityPreset Preset = EOTQualityPreset::Low;
-    int32 ViewDistanceTiles = 3; // Ahead tiles (2..4)
-    bool Shadows = false;
-    int32 AntiAliasing = 2;      // 0=Off, 1=FXAA, 2=TAA
-    int32 TextureQuality = 1;    // 0..3
-    int32 ScreenPercentage = 100;
-    bool RainDrops = true;
-    int32 Foliage = 1; // 0 off, 1 standard, 2 dense
-    bool VSync = false;
-    int32 Resolution = 0; // 720p, 900p, 1080p, 1440p, 2160p
-    int32 Reflections = 1; // off, environment, detailed
-    int32 MaxFps = 0;            // 0 = uncapped
-
-    static FOTGraphicsSettings FromPreset(EOTQualityPreset P);
-};
-
 // Original PBR right of way, 330 routed tile IDs and a seven-slot ring.
 class FOTWorld {
 public:

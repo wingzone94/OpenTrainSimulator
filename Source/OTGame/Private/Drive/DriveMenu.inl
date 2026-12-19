@@ -100,8 +100,13 @@
         D.Weather=static_cast<EOTWeather>((int(D.Weather)+1)%3);
         D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
     }
-    if (Press(EKeys::F4)) {
-        D.Graphics=FOTGraphicsSettings::FromPreset(NextQuality(D.Graphics.Preset,1));
-        D.World.ApplyQuality(D.Graphics);
-        D.ApplyResolution();D.SaveGraphicsSettings();
-    }
+    int Pick=-1;
+#if PLATFORM_MAC
+    Pick=D.QualityBar.Consume();
+#endif
+    if (Pick>=0 && Pick<OTQualityCount) {
+        // A second tap on the active mode need not invalidate the tile pool.
+        const auto& Mode=OTQualityModes[Pick];
+        if (D.Graphics.Preset!=Mode.Preset || D.Graphics.Resolution!=Mode.Resolution || D.Graphics.MaxFps!=Mode.MaxFps)
+            D.ApplyMode(Mode.Preset);
+    } else if (Press(EKeys::F4)) D.ApplyMode(NextQuality(D.Graphics.Preset,1));
