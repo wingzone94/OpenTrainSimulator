@@ -1,11 +1,27 @@
 #include "Drive/Benchmark.h"
 #include "Drive/GraphicsFile.h"
 #include "Drive/Preparation.h"
+#include "Drive/MacRenderPolicy.h"
 #include <cassert>
 #include <cstdio>
 #include <limits>
 using namespace ot::bench;
 int main() {
+    {
+        using Throttle=ot::mac::BackgroundCap;
+        for(float cap:{0.f,2.f,5.f,9.f,30.f,60.f,120.f}) {
+            Throttle state;
+            const float idle=state.onFocus(false,cap);
+            assert(idle==(cap>0.f && cap<5.f ? cap : 5.f));
+            assert(state.onFocus(false,idle)==idle);
+            assert(state.onFocus(true,idle)==cap);
+            assert(state.onFocus(true,cap)==cap);
+        }
+        Throttle changed;
+        assert(changed.onFocus(false,60.f)==5.f);
+        assert(changed.onFocus(true,30.f)==30.f);
+        puts("PASS temporary background cap, focus recovery, uncapped and explicit overrides");
+    }
     {
         using Boot=ot::startup::Preparation;
         Boot p;

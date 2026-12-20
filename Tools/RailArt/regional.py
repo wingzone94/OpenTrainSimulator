@@ -144,6 +144,9 @@ def generate():
             name = 'Ebina'
         if extra and all(k.startswith('RSO_Oda') for k in manifest['meshes']):
             name = 'EbinaLocal'
+        if extra and all(k.startswith('RSO_B3') for k in manifest['meshes']):
+            groups=sorted(set(k.split('_')[1][2:] for k in manifest['meshes']))
+            name='Branch_'+('_'.join(groups))
         save(name)
         if extra:
             previous['meshes'].update(manifest['meshes'])

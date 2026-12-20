@@ -52,6 +52,11 @@ int main() {
 		expect(vres.ok, "validate examples/slice.json");
 		expect(vres.resolvedPaths.size() == 1 && std::abs(vres.resolvedPaths[0].totalLengthM - 12000.0) < 1e-6,
 			"slice.json totalLengthM == 12000");
+		// The negative cases below mutate specific nodes, calls, edges and units.
+		expect(bundle.nodes.size() >= 2 && bundle.edges.size() >= 2 &&
+			!bundle.services.empty() && bundle.services[0].calls.size() >= 3 &&
+			bundle.units.size() >= 2, "slice.json supports contract mutations");
+		if (g_failed) return 1;
 
 		// Invalid variants (schema version, duplicate node, gap, non-positive length, clock reversal, bad mix)
 		{
@@ -125,6 +130,9 @@ int main() {
 		expect(loadScenarioBundleFromJson(text, bundle, parseDiags), "parse kurihama_zushi_slice.json");
 		auto vres = validateScenarioBundle(bundle);
 		expect(vres.ok, "validate kurihama_zushi_slice.json");
+		expect(bundle.tiles.size() >= 2 && !bundle.services.empty() &&
+			!bundle.services[0].calls.empty(), "route slice supports contract mutations");
+		if (g_failed) return 1;
 
 		// Tile gap & overlap rejection
 		{

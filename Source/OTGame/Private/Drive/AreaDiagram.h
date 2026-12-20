@@ -17,6 +17,7 @@ void draw(const Projection<Calls>& Network,Line Track,UprightLabel Upright,Dot M
     const bool ToUchibo=Network.call(ar::uchibo[9])>=0;
     const bool ToSotobo=Network.call(ar::sotobo[10])>=0;
     const bool ToBoso=ToUchibo || ToSotobo;
+    const bool FromAbiko=Network.call(ar::abiko[9])>=0;
     // One continuous sheet. Tokyo and Chiba are bends, not terminals
     // of every service. Distances are schematic, orders follow each line.
     auto WestX=[](int J) {return 60.f+61.f*(J-1);};
@@ -57,10 +58,13 @@ void draw(const Projection<Calls>& Network,Line Track,UprightLabel Upright,Dot M
     Track(MainX(33),380,MainX(33),500);
     Track(MainX(33),500,NaritaX(13),500);
     Track(NaritaX(13),500,NaritaX(13),380);
-    Track(MainX(35),380,MainX(35),483,On(35),5);
+    Track(MainX(35),380,MainX(35),448,On(35) || FromAbiko,5);
+    Track(MainX(35),448,MainX(35),483,On(35),5);
     Track(MainX(35),483,500,483,On(35),5);
     Track(500,483,654,483,On(36),5);
-    Track(MainX(35),448,714,448);
+    // Keep Higashi-Abiko clear of a highlighted Sawara marker on the line above.
+    constexpr float AbikoPitch=34.f;
+    Track(MainX(35),448,MainX(35)+9*AbikoPitch,448,FromAbiko,5);
     Track(NaritaX(6),380,NaritaX(6),448,ToShingu,5);
     Track(NaritaX(6),448,1086,448,ToShingu,5);
     Track(54,486,77,460,ToUchibo);
@@ -91,7 +95,7 @@ void draw(const Projection<Calls>& Network,Line Track,UprightLabel Upright,Dot M
         PlaceName(ar::through[J-1],MainX(J),380,1.03f);
     }
     for(int I=1;I<15;++I)PlaceName(ar::naritaEast[I],NaritaX(I),380,1.04f);
-    for(int I=1;I<=9;++I)PlaceName(ar::abiko[I],MainX(35)+I*36,448,.91f);
+    for(int I=1;I<=9;++I)PlaceName(ar::abiko[I],MainX(35)+I*AbikoPitch,448,.91f);
     for(int I=1;I<=14;++I)PlaceName(ar::mainEast[I],LocalX(I),500,1.04f,true);
     Flat(ar::through[35],500,483);Flat(ar::through[36],654,483);
     for(int I=1;I<=4;++I)Flat(ar::kashima[I],NaritaX(6)+84*I,448);

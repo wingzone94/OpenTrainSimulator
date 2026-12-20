@@ -24,7 +24,7 @@
             FParse::Value(FCommandLine::Get(),TEXT("OTTime="),T);
             FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),W);
             D.TimeOfDay=EOTTimeOfDay(FMath::Clamp(T,0,3));
-            D.Weather=EOTWeather(FMath::Clamp(W,0,2));
+            D.Weather=ot::weather::fromId(W);
             D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
         }
         if (D.CheckIndex>Last) {

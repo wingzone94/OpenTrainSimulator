@@ -1,16 +1,30 @@
 #pragma once
 #include "RegionalBores.h"
+#include "SotetsuSites.h"
 #include "Data/OTDataTypes.h"
 #include "Sim/OfunaProfile.h"
 #include "Metropolitan.h"
 #include "PlatformSites.h"
+#include "SobuLocal.h"
+#include "BranchTerrain.h"
+#include "FukuiSites.h"
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 // Route-relative presentation only. Physics and replay retain their original
 // chainage. Reference points and the distance compression are in CabRide.md.
 namespace ot::rail {
+#include "RegionalBearing.inl"
+static_assert(std::size(SagamiAngles)==24600/25+1 && std::size(FukuiAngles)==84300/25+1,
+              "Regional heading table length does not match path");
+template<size_t N>
+inline double regionalHeading(const int (&angles)[N],double metres){
+    const double sample=std::clamp(metres/25.,0.,double(N-1));
+    const size_t i=std::min(size_t(sample),N-2);
+    return .001*(angles[i]+(angles[i+1]-angles[i])*(sample-i));
+}
 constexpr double Rad=0.01745329251994329577;
 struct XY {
     double x=0,y=0;
@@ -178,11 +192,14 @@ class Alignment {
     std::vector<Pose> table;
     bool north=false,hapiRoute=false;
     int ebinaDirection=0;
+    bool sagamiLocal=false;
     double offset=0.;
     static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
 public:
     Metropolitan Metro;
     PlatformSites Gates;
+    LocalRoads Locals;
+    BranchTerrain Branch;
     // Cell and structure ownership is in the original increasing route axis.
     // Only the driver's frame and longitudinal car positions run in reverse.
     bool down=false;
@@ -205,9 +222,12 @@ public:
         const double y=yardOffset(ebinaM(m),road);
         return fromEbina()?y:opposite(m)-y;
     }
+    sagami::Approach stationThroat(double m)const{return sagami::at(m,fromEbina(),sagamiLocal);}
+    sagami::Plan stationPlan(int i)const{return sagami::layout(i,fromEbina(),sagamiLocal);}
     double yamatoM()const {return fromEbina()?sagamiEnd-yamatoYokohamaM:yamatoYokohamaM;}
     bool yamatoHall(double m)const{return sotetsuRoute() && m>=yamatoM()-225. && m<yamatoM()+75.;}
     template<class Visitor> void regionalBores(Visitor fn)const {
+        Branch.tunnels(fn);
         if(hapiRoute)for(const auto& v:FukuiBores)fn(v);
         if(sotetsuRoute())for(auto v:SagamiBores){
             if(fromEbina()){
@@ -223,7 +243,14 @@ public:
         return result;
     }
     double opposite(double m)const {
-        if(sotetsuRoute())return yamatoHallWidth(sagamiEnd-ebinaM(m))+5.5*(1.-ramp(std::clamp((ebinaM(m)-10.)/44.,0.,1.)));
+        if(Branch.at(m))return Branch.opposite(m);
+        if(hapiRoute)return hokuriku::at(m).far();
+        if(sotetsuRoute()){
+            const double boreWidth=yamatoHallWidth(sagamiEnd-ebinaM(m));
+            if(boreWidth>4.)return boreWidth;
+            const auto section=stationThroat(m);
+            return section.y(section.plan.other);
+        }
         return Metro.opposite(m)+Gates.widening(m);
     }
     double southTrack(double m)const {
@@ -235,11 +262,13 @@ public:
     }
     bool rightAtStop(double m)const {
         const double x=location(m);
-        if(sotetsuRoute())return ebinaM(x)<30. || yamatoHall(x);
-        if(Gates.here(x).kind)return true;
+        if(sotetsuRoute())return stationThroat(x).plan.right;
+        if(const auto site=Gates.here(x);site.kind)return site.right();
+        if(Branch.at(x))return Branch.right(x);
         const auto* h=Metro.hall(x);
         if(h && h->platform(x-Metro.tokyo))return true;
-        if(hapiRoute || !active())return false;
+        if(hapiRoute)return hokuriku::at(x).plan.right;
+        if(!active())return false;
         if(!down)return rightPlatform(chainage(x));
         // The three islands below have their platform on the driver's
         // right. Yokosuka is on the common road, Ofuna on the outer island.
@@ -248,12 +277,14 @@ public:
     }
     double chainage(double m) const {return m+offset;}
     double viaduct(double m)const {
+        if(hapiRoute)return hokuriku::raised(m);
         if(!sotetsuRoute())return 0.;
         const double k=sagamiEnd-ebinaM(m);
         return 8.2*ramp(std::clamp(std::min(k-1900.,3800.-k)/300.,0.,1.));
     }
-    double height(double m) const {return (north?sim::ofuna::height(chainage(m)):0.)+Metro.height(m)+viaduct(m);}
-    double pitch(double m) const {return sotetsuRoute()?std::atan(viaduct(m+.5)-viaduct(m-.5))/Rad:Metro.cut(m)?std::atan(Metro.height(m+.5)-Metro.height(m-.5))/Rad:
+    double height(double m) const {return (north?sim::ofuna::height(chainage(m)):0.)+Metro.height(m)+viaduct(m)+Branch.level(m);}
+    double pitch(double m) const {return Branch.at(m)?std::atan(height(m+.5)-height(m-.5))/Rad:
+        (sotetsuRoute() || hapiRoute)?std::atan(viaduct(m+.5)-viaduct(m-.5))/Rad:Metro.cut(m)?std::atan(Metro.height(m+.5)-Metro.height(m-.5))/Rad:
         north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
     double carHeight(double m,double halfBase=6.9) const {return .5*(height(location(m-halfBase))+height(location(m+halfBase)));}
     double carPitch(double m,double halfBase=6.9) const {return std::atan2(height(location(m+halfBase))-height(location(m-halfBase)),2*halfBase)/Rad;}
@@ -261,8 +292,9 @@ public:
         return carHeight(m-10.)+10.*std::sin(carPitch(m-10.)*Rad);
     }
     bool active() const {return !table.empty();}
-    bool coastal(double m) const {return !hapiRoute && !sotetsuRoute() && active() && chainage(m)<(north?20000.:12500.);}
+    bool coastal(double m) const {return !Branch.at(m) && !hapiRoute && !sotetsuRoute() && active() && chainage(m)<(north?20000.:12500.);}
     double slopeRelief(double m,double lateral) const {
+        if(Branch.at(m))return Branch.relief(m,lateral);
         const double x=chainage(m);
         if (!north || x<0. || x>60000. || (!Metro.active() && x>20000.))return -1.;
         const double sample=x/125.;
@@ -270,9 +302,9 @@ public:
         return Relief[i][side]+(sample-i)*(Relief[i+1][side]-Relief[i][side]);
     }
     bool enclosed(double m) const {return regionalCovered(m) || (coastal(m) && bore(chainage(m))) || Metro.below(m) || Gates.airportBore(m);}
-    void reset(const data::ResolvedPath& servicePath,bool gallery=false) {
-        table.clear();hapiRoute=false;north=false;offset=0.;Metro={};Gates={};scenery={};
-        ebinaDirection=0;
+    void reset(const data::ResolvedPath& servicePath,bool gallery=false,bool local=false) {
+        table.clear();hapiRoute=false;north=false;offset=0.;Metro={};Gates={};Locals={};Branch={};scenery={};
+        ebinaDirection=0;sagamiLocal=local;
         down=!gallery && sim::ofuna::towardKurihama(servicePath);
         if(down) {
             scenery.id="p_kurihama_chiba";
@@ -288,44 +320,35 @@ public:
         const auto& path=geography(servicePath);
         if (gallery || path.edgeIds.size()<5 || path.cumulativeM.size()<6 ||
             path.vertexNodeIds.size()<6)return;
-        if(path.vertexNodeIds.front()=="so_ebina" || path.vertexNodeIds.front()=="so_yokohama") {
-            ebinaDirection=path.vertexNodeIds.front()=="so_ebina"?1:-1;
-            // Ebina throat and the reverse bend around the overpass. Angles
-            // are estimates from the cab, station chainages stay unchanged.
-            struct Turn { double a,b,change; };
-            constexpr Turn turns[]={{48.,153.,-10.5},{154.,349.,27.5},{394.,688.,-12.},
-                {827.,1150.,8.5},{1420.,1810.,-14.},{2010.,2460.,6.5}};
-            auto bearing=[&](double mark) {
-                double angle=0.;
-                for(const auto& t:turns)
-                    angle+=t.change*ramp(std::clamp((ebinaM(mark)-t.a)/(t.b-t.a),0.,1.));
-                return angle;
-            };
+        Branch.load(path);
+        if(Branch.active() && !Branch.info->offset()){
+            // Keep the integrated arc length equal to the distance used by
+            // the simulator. The z14 raster retains the original N02 trace.
             XY pos{first,0.};
-            for(double x=first;x<=path.totalLengthM+500.;x+=step) {
-                if(x>first)pos=pos+axis(bearing(x-step*.5))*step;
-                table.push_back({pos,axis(bearing(x))});
+            table.reserve(size_t((path.totalLengthM+1000.)/step)+1);
+            for(double m=first;m<=path.totalLengthM+500.;m+=step){
+                if(m>first)pos=pos+axis(Branch.heading(m-step*.5))*step;
+                table.push_back({pos,axis(Branch.heading(m))});
             }
             return;
         }
-        if(path.vertexNodeIds.front()=="hp_tsuruga"){
-            hapiRoute=true;
-            // Approximate bends from cab-view landmarks, not surveyed radii.
-            struct Bend {double start,end,angle;};
-            constexpr Bend bends[]={{40,410,11},{800,1420,-9},{15900,16600,6},
-                {23200,24000,-8},{27900,28600,8},{34400,35100,-12},
-                {38200,39000,-7},{39800,40500,9},{52200,52700,10},{53200,53600,-9}};
+        if(path.vertexNodeIds.front()=="so_ebina" || path.vertexNodeIds.front()=="so_yokohama")
+            ebinaDirection=path.vertexNodeIds.front()=="so_ebina"?1:-1;
+        hapiRoute=path.vertexNodeIds.front()=="hp_tsuruga";
+        if(sotetsuRoute() || hapiRoute){
+            // The same measured polyline is used for both directions. Taking
+            // it backwards changes the sign of the turn, and removing the
+            // starting azimuth only rotates the map into local coordinates.
+            const double originAngle=fromEbina()?regionalHeading(SagamiAngles,24600.):0.;
+            auto direction=[&](double m){
+                if(hapiRoute)return regionalHeading(FukuiAngles,m);
+                return regionalHeading(SagamiAngles,fromEbina()?24600.-m:m)-originAngle;
+            };
             XY pos{first,0.};
-            double last=0;
-            for(double x=first;x<=path.totalLengthM+500.;x+=step){
-                double deg=0;
-                for(auto bend:bends){
-                    if(x<=bend.start)break;
-                    deg+=bend.angle*ramp(std::min(1.,(x-bend.start)/(bend.end-bend.start)));
-                }
-                if(x>first)pos=pos+axis((deg+last)*.5)*step;
-                table.push_back({pos,axis(deg)});
-                last=deg;
+            table.reserve(size_t((path.totalLengthM+1000.)/step)+1);
+            for(double m=first;m<=path.totalLengthM+500.;m+=step){
+                if(m>first)pos=pos+axis(direction(m-step*.5))*step;
+                table.push_back({pos,axis(direction(m))});
             }
             return;
         }
@@ -336,18 +359,19 @@ public:
             if(path.vertexNodeIds[i]!=nodes[i] || std::abs(path.cumulativeM[i]-marks[i])>.01)return;
         Metro.reset(path);
         Gates.reset(path);
+        Locals.reset(path);
         XY p{};
         double previous=0;
         north=offset>0. || (sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&
             std::abs(path.cumulativeM[6]-15500.)<.01);
         const bool through=north && Metro.active();
-        const int count=through?24200:north?8200:5200;
+        const int count=Branch.active()?int((path.totalLengthM+1000.)/step):through?24200:north?8200:5200;
         double anchor=0.;
         table.reserve(count+1);
         for(int i=0;i<=count;++i) {
             const double m=first+step*i;
             if(through && m>20000.) {
-                const double degrees=anchor+throughTurn(m);
+                const double degrees=anchor+throughTurn(m)+(Branch.at(m)?Branch.heading(m):0.);
                 p=p+axis(.5*(previous+degrees))*step;
                 table.push_back({p,axis(degrees)});
                 previous=degrees;

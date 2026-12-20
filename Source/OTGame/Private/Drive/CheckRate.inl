@@ -9,7 +9,7 @@ if(D.TestMode==TEXT("rate")){
         }
         D.World.Quiet=true;
         D.View=0;
-        D.MapStyle=0;
+        D.MapStyle=0;D.DistanceUnit=0;D.AnnouncementMode=0;
     }
     auto CheckRate=[&](int Expected,int Tick,bool Paused,const TCHAR* Shot){
         const auto& FrameInfo=D.Run->state().currentSnapshot();
@@ -33,22 +33,36 @@ if(D.TestMode==TEXT("rate")){
     case 31:CheckRate(2,92,false,nullptr);break;
     case 34:CheckRate(4,112,false,nullptr);break;
     case 39:CheckRate(1,128,false,TEXT("04_normal.png"));break;
-    case 43:case 51:D.ScriptKey=EKeys::O;break;
-    case 44:case 45:case 52:case 53:D.ScriptKey=EKeys::Up;break;
-    case 46:case 54:D.ScriptKey=EKeys::Right;break;
-    case 48:
-        if(!D.SettingsOpen || D.SettingsRow!=13 || D.DraftMapStyle!=1)++D.CheckIndex;
+    case 43:case 57:D.ScriptKey=EKeys::O;break;
+    case 44:case 45:case 46:case 47:case 58:case 59:case 60:case 61:D.ScriptKey=EKeys::Up;break;
+    case 48:case 50:case 52:case 62:case 64:case 66:D.ScriptKey=EKeys::Right;break;
+    case 49:case 51:case 63:case 65:D.ScriptKey=EKeys::Down;break;
+    case 53:
+        if(!D.SettingsOpen || D.SettingsRow!=15 || D.DraftMapStyle!=1 ||
+           D.DraftDistanceUnit!=1 || D.DraftAnnouncementMode!=1)++D.CheckIndex;
         if(!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))RequestShot(TEXT("05_map_menu.png"));
         break;
-    case 49:D.ScriptKey=EKeys::Escape;break;
-    case 50:if(D.MapStyle!=0 || D.SettingsOpen)++D.CheckIndex;break;
-    case 55:D.ScriptKey=EKeys::Enter;break;
-    case 57:{
-        const bool Stored=D.MapStyle==1 && !D.SettingsOpen && D.LoadGraphicsSettings() && D.MapStyle==1;
+    case 54:D.ScriptKey=EKeys::Escape;break;
+    case 55:if(D.MapStyle || D.DistanceUnit || D.AnnouncementMode || D.SettingsOpen)++D.CheckIndex;break;
+    case 67:D.ScriptKey=EKeys::Enter;break;
+    case 69:{
+        const bool Applied=D.MapStyle==1 && D.DistanceUnit==1 && D.AnnouncementMode==1 && !D.SettingsOpen;
+        D.MapStyle=D.DistanceUnit=D.AnnouncementMode=0;
+        const bool Stored=D.LoadGraphicsSettings() && Applied && D.MapStyle==1 && D.DistanceUnit==1 && D.AnnouncementMode==1;
         D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"map_settings\",\"style\":%d,\"reloaded\":%d}"),D.MapStyle,int(Stored)));
         if(!Stored)++D.CheckIndex;
         break;
     }
-    case 60:D.FinishTestAndExit(D.CheckIndex==0?TEXT("rate_report.json"):TEXT("rate_failed_report.json"));return;
+    case 72:D.ScriptKey=EKeys::H;break;
+    case 74:
+        if(!D.ShowHelp)++D.CheckIndex;
+        if(!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))RequestShot(TEXT("06_help.png"));
+        break;
+    case 76:D.ScriptKey=EKeys::H;break;
+    case 80:
+        if(D.ShowHelp || !D.ShowNavigation)++D.CheckIndex;
+        if(!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))RequestShot(TEXT("07_navigation.png"));
+        break;
+    case 84:D.FinishTestAndExit(D.CheckIndex==0?TEXT("rate_report.json"):TEXT("rate_failed_report.json"));return;
     }
 }

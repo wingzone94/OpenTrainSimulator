@@ -30,7 +30,7 @@
             case 106: D.ScriptKey=EKeys::Down;break;
             case 107: D.ScriptKey=EKeys::Enter;break;
             case 120: Screen(TEXT("06_kashima"));break;
-            case 123: D.SettingsOpen=true;D.DraftGraphics=D.Graphics;D.SettingsRow=0;D.HudPref.open();break;
+            case 123: D.SettingsOpen=true;D.DraftGraphics=D.Graphics;D.OpenPreferences();D.SettingsRow=0;D.HudPref.open();break;
             case 126: D.ScriptKey=EKeys::Right;break;
             case 130: D.ScriptKey=EKeys::Enter;break;
             case 148: Screen(TEXT("07_apply"));break;

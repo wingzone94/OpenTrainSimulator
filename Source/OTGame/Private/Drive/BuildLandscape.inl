@@ -12,9 +12,11 @@
         const bool Follow=Ch!=TC_Ground && Ch!=TC_Hill && Ch!=TC_HomeA && Ch!=TC_HomeB &&
             Ch!=TC_HomeC && Ch!=TC_Office && Ch!=TC_Apart && Ch!=TC_Shed;
         const double M=TileStartM+X;
-        const bool Street=Line.sotetsuRoute() && (Ch==TC_Fence || Ch==TC_Margin || Ch==TC_Pole ||
-            Ch==TC_Oak || Ch==TC_Elm || Ch==TC_Shrub || Ch>=TC_LeafOak);
+        const bool Street=(Line.sotetsuRoute() || Line.fukuiRoute()) && (Ch==TC_Fence || Ch==TC_Margin || Ch==TC_Pole ||
+            Ch==TC_Oak || Ch==TC_Elm || Ch==TC_Shrub || Ch>=TC_LeafOak ||
+            (Line.fukuiRoute() && (Ch==TC_WayVerge || Ch==TC_WayLawn || Ch==TC_TamaWater)));
         if (Follow && !Street)Z+=float(Line.height(M));
+        else if(!Follow && Line.Branch.at(M))Z+=float(Line.height(M));
         if (Ch==TC_Hill && !bGallery) {
             const float H=float(Line.slopeRelief(M,Y));
             if(H>=0.f) {
@@ -29,11 +31,11 @@
         const float Pitch=Rigid && !Street?float(Line.pitch(M)*std::cos(Yaw*ot::rail::Rad)):0.f;
         Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Frame.axis.degrees())+Yaw,0),
             FVector(float(P.x),float(P.y),Z)*100.f,FVector(Sx,Sy,Sz));
-        if(Ch==TC_Signal && !bGallery) {
+        if(Ch==TC_Signal && !bGallery && !Line.Branch.at(M)) {
             const double Mark=Line.chainage(M);
             if((Line.down && (Mark==11717. || Mark==12666.)) ||
                (!Line.down && (Mark==12038. || Mark==11517.)) ||
-               (Sim.service().pathId=="p_kurihama_chiba" && Yaw==0.f && (Mark==59568. || Mark==60068.)))
+               ((Sim.service().pathId=="p_kurihama_chiba" || Line.Branch.kind()==ot::rail::BranchRoute::Airport) && Yaw==0.f && (Mark==59568. || Mark==60068.)))
                 Slot.Heads.Add(FTileSlot::FHead{Slot.Instances[Ch].Last(),Mark,Line.down && Y<0});
         }
     };
@@ -109,6 +111,8 @@
 #include "BuildAirport.inl"
     } else if(Line.Metro.below(TileStartM)) {
 #include "BuildUnderground.inl"
+    } else if(!bGallery && Line.Branch.at(TileStartM+250.)) {
+#include "BuildBranch.inl"
     } else {
     const bool Cutting=Line.Metro.corridor(TileStartM);
     const bool Spread=Line.Gates.nearShin(TileStartM+250.);
@@ -153,6 +157,9 @@
             Place(TC_Ground,float(A+6.25-TileStartM),48.75f+float((Y0+Y1)*.5),-.748f,0,18.f,90.f,1.f);
         }
     }
+    // Stop running rails and their contact wires at the terminal buffers.
+    const bool SOTracks=Line.sotetsuRoute() && !bGallery;
+    const bool LocalTracks=!bGallery && Line.Locals.intersects(TileStartM+250.);
     auto Tracks=[&](float Y,int Count=20) {
         for (int n=0;n<Count;++n) {
             const double A=TileStartM+25.*n,B=A+25.;
@@ -160,39 +167,70 @@
             if(East && A-City.kosugi<390.)continue;
             auto Lane=[&](double M){
                 if(East)return double(Y)+Span::siding(M-City.kosugi);
-                if((Cutting || Spread || EbinaEnd || YamatoApproach) && Y==4.f)return Line.opposite(M);
-                return double(Y)+(Y>5.f?Line.Gates.widening(M):0.);
+                if((Cutting || Spread || SOTracks || InFukui) && Y==4.f)return Line.opposite(M);
+                return double(Y)+(Y>5.f?Line.Gates.widening(M)+Line.Locals.shift(M,Y):0.);
             };
-            if(East || EbinaEnd || YamatoApproach || RiverCell || Cutting || Spread || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
+            if(East || SOTracks || InFukui || LocalTracks || RiverCell || Cutting || Spread || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
                 for(int k=0;k<4;++k) {
-                    const double P=A+6.25*k;
+                    const double P=SOTracks?std::max(-206.,A+6.25*k):A+6.25*k;
+                    const double Qend=SOTracks?std::min(24606.,A+6.25*(k+1)):P+6.25;
+                    if(Qend<=P)continue;
                     if(RiverCell && Y<5 && Span::crossing(P-City.kosugi))continue;
-                    Chord(TC_WayTrack,P,P+6.25,Lane(P),Lane(P+6.25),6.25,.06);
+                    Chord(TC_WayTrack,P,Qend,Lane(P),Lane(Qend),6.25,.06);
                 }
             } else Chord(TC_Track,A,B,Y,Y,25.,.036);
         }
     };
     Tracks(0.f);Tracks(4.f);
-    if(Line.sotetsuRoute())for(int n=0;n<40;++n){
+    if(InFukui)for(int n=0;n<40;++n){
+        const double A=TileStartM+12.5*n,C=A+6.25,B=A+12.5;
+        const auto R=ot::rail::hokuriku::at(C);
+        if(R.influence<=0.)continue;
+        for(int i=0;i<R.plan.other;++i){
+            if(i==R.plan.own)continue;
+            const double U=ot::rail::hokuriku::at(A).lateral(i);
+            const double V=R.lateral(i),W=ot::rail::hokuriku::at(B).lateral(i);
+            Chord(TC_WayTrack,A,C,U,V,6.25,.048);
+            Chord(TC_WayTrack,C,B,V,W,6.25,.048);
+            Chord(TC_WayWire,A,B,U,W,12.5,.027);
+        }
+    }
+    if(SOTracks)for(int n=0;n<40;++n){
         const double at=TileStartM+6.25+12.5*n;
+        const auto Turnout=Line.stationThroat(at);
+        const double Start=std::max(-206.,at-6.25);
+        const double EndRail=std::min(24606.,at+6.25);
+        if(EndRail<=Start)continue;
+        if(Turnout.amount>0. || ot::rail::sagami::spread(Turnout.rel-6.25)>0. ||
+            ot::rail::sagami::spread(Turnout.rel+6.25)>0.){
+            for(int road=0;road<Turnout.plan.roads;++road){
+                if(road==Turnout.plan.own || road==Turnout.plan.other)continue;
+                const double StartY=Turnout.extra(Start-at,road),EndY=Turnout.extra(EndRail-at,road);
+                const double MiddleY=Turnout.y(road);
+                if(Start<at)Chord(TC_WayTrack,Start,at,StartY,MiddleY,6.25,.048);
+                if(at<EndRail)Chord(TC_WayTrack,at,EndRail,MiddleY,EndY,6.25,.048);
+                Chord(TC_WayWire,Start,EndRail,StartY,EndY,12.5,.027);
+            }
+        }
         const float z=float(Line.viaduct(at));
         if(z<.005f)continue;
-        const double k=ot::rail::sagamiEnd-Line.ebinaM(at);
-        const bool stopDeck=FMath::Abs(k-3300.)<213. || FMath::Abs(k-2400.)<213.;
+        const bool stopDeck=Turnout.rel>=-214. && Turnout.rel<=15.;
+        const float MidDeck=float((Turnout.left()+Turnout.right())*.5);
+        const float DeckWidth=float(Turnout.right()-Turnout.left())+2.55f;
         auto PlaceDeck=[&](float y,float height,float width,float thick){
             const auto uv=Line.point(at,y)-TileOrigin;
             Slot.Instances[TC_Viaduct].Emplace(FRotator(float(Line.pitch(at)),float(Line.at(at).axis.degrees()),0),
                 FVector(float(uv.x),float(uv.y),height)*100.f,FVector(12.62f,width,thick));
         };
-        PlaceDeck(2,z-.65f,stopDeck?20.5f:10.55f,1.13f);
+        PlaceDeck(MidDeck,z-.65f,DeckWidth,1.13f);
         for(float side:{-1.f,1.f}){
-            const float outer=2.f+side*(stopDeck?10.02f:5.02f);
+            const float outer=MidDeck+side*(DeckWidth*.5f-.255f);
             PlaceDeck(outer,z+.62f,.24f,1.53f);
             PlaceDeck(outer,z+1.412f,.32f,.096f);
             PlaceDeck(outer,z-.94f,.58f,.74f);
             if(stopDeck)PlaceDeck(outer-side*.215f,z+1.95f,.198f,2.31f);
         }
-        if(n%2==0 && z>2.f)Place(TC_TokyoPier,float(at-TileStartM),2,0,0,1,1,z/9.f);
+        if(n%2==0 && z>2.f)Place(TC_TokyoPier,float(at-TileStartM),MidDeck,0,0,1,FMath::Max(1.f,DeckWidth/12.f),z/9.f);
     }
     if(BoreCell){
 #include "BuildRegionalBores.inl"
@@ -212,7 +250,7 @@
     }
     const bool JR=City.active() && Yoko>=0 && Kosugi<2200.;
     const bool Commuter=ot::traffic::KanagawaTraffic(Path,Line.down).usesTrack(TileStartM);
-    const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR || Commuter);
+    const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR || Commuter || LocalTracks);
 #include "BuildTokyo.inl"
     if (Parallel) {
         Tracks(10.5f);Tracks(14.5f);
@@ -221,14 +259,18 @@
             const bool East=Main && Kosugi>=-460 && Kosugi<675.;
             if(East && EndM-City.kosugi<390.)continue;
             auto Extra=[&](double M){return East?Span::siding(M-City.kosugi):Line.Gates.widening(M);};
-            Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.)));
-            if(East || Spread || (Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
+            const float WireScale=1.f+float(Line.Locals.shift(EndM+37.,14.5))/10.652f;
+            Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.))+3.326f*(WireScale-1.f),0,0,1.f,WireScale,1.f);
+            if(East || Spread || LocalTracks || (Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
                 for(int k=0;k<4;++k)for(double Y:{10.5,14.5}) {
                     const double Begin=EndM+k*12.5;
-                    Chord(TC_WayWire,Begin,Begin+12.5,Y+Extra(Begin),Y+Extra(Begin+12.5),12.5,.028);
+                    Chord(TC_WayWire,Begin,Begin+12.5,Y+Extra(Begin)+Line.Locals.shift(Begin,Y),Y+Extra(Begin+12.5)+Line.Locals.shift(Begin+12.5,Y),12.5,.028);
                 }
             } else Place(TC_Line,n*50.f,10.5f);
         }
+    }
+    if(LocalTracks){
+#include "BuildSobuLocal.inl"
     }
     if (Kurihama) {
         Tracks(10.5f,20);Tracks(14.5f,20);
@@ -238,18 +280,35 @@
     }
     if (!bGallery) for (int n=0;n<10;++n) {
         const float X=n*50.f;
-        const bool OnBridge=RiverCell && Span::crossing(Kosugi+X+14.);
+        const bool OnBridge=(RiverCell && Span::crossing(Kosugi+X+14.)) ||
+            (InFukui && (ot::rail::hokuriku::river(TileStartM+X+14.) || ot::rail::hokuriku::snowRoof(TileStartM+X+14.)));
         const bool CoveredWire=Regional && Line.regionalCovered(TileStartM+X+14.);
-        if(OnBridge || EbinaEnd || YamatoApproach || BoreCell || Cutting || Spread || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
+        if(OnBridge || SOTracks || InFukui || BoreCell || Cutting || Spread || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
             for(int k=0;k<4;++k) {
-                const double A=TileStartM+X+12.5*k,B=A+12.5;
+                const double StartWire=TileStartM+X+12.5*k;
+                const double A=SOTracks?std::max(-206.,StartWire):StartWire;
+                const double B=SOTracks?std::min(24606.,StartWire+12.5):StartWire+12.5;
+                if(B<=A)continue;
                 Chord(TC_WayWire,A,B,0,0,12.5,.025);
                 Chord(TC_WayWire,A,B,Line.opposite(A),Line.opposite(B),12.5,.025);
             }
             if(!Tunnel && !OnBridge && !CoveredWire){
                 const float Separation=float(Line.opposite(TileStartM+X+14));
-                const float FrameScale=(Separation+6.652f)/10.652f;
-                Place(TC_Gantry,X+14,3.326f*(FrameScale-1.f),0,0,1.f,FrameScale,1.f);
+                float PostLeft=-3.326f,PostRight=Separation+3.326f;
+                if(SOTracks){
+                    const double GantryAt=TileStartM+X+14.;
+                    if(GantryAt<-206. || GantryAt>24606.)continue;
+                    const auto Over=Line.stationThroat(GantryAt);
+                    PostLeft=float(Over.left())-1.326f;
+                    PostRight=FMath::Max(PostRight,float(Over.right())+1.326f);
+                }
+                if(InFukui){
+                    const auto Over=ot::rail::hokuriku::at(TileStartM+X+14.);
+                    PostLeft=float(Over.bound(false))-1.326f;
+                    PostRight=float(Over.bound(true))+1.326f;
+                }
+                const float FrameScale=(PostRight-PostLeft)/10.652f;
+                Place(TC_Gantry,X+14,PostLeft+3.326f*FrameScale,0,0,1.f,FrameScale,1.f);
             }
         } else {
             if (!Tunnel) Place(TC_Gantry,X+14,0);
@@ -259,13 +318,7 @@
     if (!bGallery) {
         if(ot::game::hapi::active(Sim.service().id)){
             // Visual anchors only. No assumption that a parallel red applies to our track.
-            if(TileStartM>=49500 && TileStartM<54000){
-                for(int i=0;i<20;++i){
-                    const float X=12.5f+25*i;
-                    Place(TC_TokyoDeck,X,14.f,9.f);
-                    if(i%2==0)Place(TC_TokyoPier,X,14.f,9.f);
-                }
-            }
+#include "FukuiLandmarks.inl"
             if(TileStartM>=37000 && TileStartM<39500)
                 for(int i=0;i<4;++i)Place(TC_Shed,80.f+i*110.f,75.f,0,0,2,2,2);
             for(double Marker:{23200.,44300.,50400.,52500.})
@@ -287,7 +340,7 @@
                 }
             }
         } else Place(TC_Signal,68,-2.331f,0);
-        if (!Tunnel && !Line.regionalCovered(TileStartM+382.))
+        if (!Tunnel && !Line.regionalCovered(TileStartM+382.) && !(InFukui && ot::rail::hokuriku::river(TileStartM+382.)))
             Place(TC_Signal,382,2.371f+float(Regional?Line.opposite(TileStartM+382.):4.+Line.Gates.widening(TileStartM+382.)),0,180);
     }
     if (bGallery) {
@@ -305,23 +358,29 @@
             for (int j=0;j<4;++j)
                 Place(TC_Hill,62.5f+125*j,2.f+side*149.f,-.7f,side>0?0:180,1.34f,1.47f,1.29f);
         }
-    } else if(!Tunnel && InFukui && !Line.regionalCovered(TileStartM+250.)) {
+    } else if(!Tunnel && InFukui) {
 #include "FukuiLandscape.inl"
     } else if(!Tunnel && EbinaEnd) {
 #include "EbinaLandscape.inl"
-    } else if (YamatoApproach || (Regional && BoreCell) || InFukui) {
+    } else if (YamatoApproach || (Regional && BoreCell)) {
         for(int k=0;k<20;++k){
             const float X=k*25.f+12.5f;
             const double M=TileStartM+X;
             if(Line.regionalCovered(M))continue;
             for(int Side:{-1,1}){
-                const float Base=Side<0?0.f:float(Line.opposite(M));
+                float Base=Side<0?0.f:float(Line.opposite(M));
+                if(SOTracks){
+                    const auto ThroatSO=Line.stationThroat(M);
+                    Base=Side<0?float(ThroatSO.left()+2.):float(ThroatSO.right()-2.);
+                }
                 const float Turn=Side>0?0.f:180.f;
                 Place(TC_WayBank,X,Base+Side*4.68f,-.13f,Turn,1.f,1.01f,.89f);
                 if(k%3==1)Place(TC_HomeA+(k%3),X,Base+Side*23.f,4.64f,Turn);
                 if(ActiveQuality.Foliage)Place(TC_LeafBush,X,Base+Side*4.2f,-.05f,Turn);
             }
         }
+    } else if(SOTracks){
+#include "BuildSagamiLand.inl"
     } else if (!Tunnel) {
         const bool Dense=ActiveQuality.Preset!=EOTQualityPreset::Low;
         for (int Side:{-1,1}) {
@@ -329,9 +388,11 @@
             const float Origin=Side>0?(JR?(Yoko<2500.?22.6f:Yoko<4500.?44.f:Kosugi>900.?23.f:14.5f):
                 Kurihama || Parallel?14.5f:4.f):City.active() && Kosugi>=-1100. && Kosugi<2300.?-19.5f:0.f;
             const float Clearance=Spread && Side>0?float(Line.Gates.shin.spacing()-4.):0.f;
-            auto Lateral=[&](float Distance) {return Origin+Side*Distance+Clearance;};
+            float MarginSO=0.f;
+            auto Lateral=[&](float Distance) {return Origin+Side*Distance+Clearance+MarginSO;};
             for (int j=0;j<20;++j) {
                 const float X=12.5f+j*25;
+                if(LocalTracks && Side>0)MarginSO=float(Line.Locals.shift(TileStartM+X,14.5));
                 if (JR && FMath::Abs(float(Yoko+X-2350.))<28.f)continue;
                 if (Main && Span::open(Kosugi+X))continue;
                 if (Side>0 && Main && Kosugi+X>=389. && Kosugi+X<675.)continue;
@@ -386,6 +447,7 @@
                     if (j%2==0 && !Rural) Place(TC_Shed,X-3,Lateral(37),-.07f,Turn,1.f,1.332f,1.252f);
                 }
             }
+            MarginSO=0.f;
             if(Skyline) {
 #include "BuildDistrict.inl"
             }
@@ -424,28 +486,29 @@
         if (Rel<0. || Rel>=500.) continue;
         const auto& Id=Path.vertexNodeIds[v];
         if((Id=="shin_koiwa" && Line.Gates.shin.kind) || Id=="so_yamato")continue;
+        if(SOTracks && Id.rfind("so_",0)==0 && v<size_t(ot::rail::sagami::Count)){
+#include "BuildSotetsuPlatforms.inl"
+            continue;
+        }
+        if(InFukui && Id.rfind("hp_",0)==0 && v<size_t(ot::rail::hokuriku::Count)){
+#include "BuildFukuiStations.inl"
+            continue;
+        }
         const bool Short=Id=="taura",Terminal=Id=="kurihama",Central=Id=="tokyo";
         const auto StationName=Sim.nodeNames().find(Id);
-        const bool SOStation=Id.rfind("so_",0)==0,HPStation=Id.rfind("hp_",0)==0;
-        const bool IslandEbina=Id=="so_ebina";
-        const int StationIndex=SOStation?(Line.fromEbina()?17-int(v):int(v)):HPStation?int(v):
-            StationName==Sim.nodeNames().end()?-1:ot::game::stationIndex(StationName->second);
-        const float PlatformY=IslandEbina?4.75f:-4.836f;
-        const float End=float(Rel)+(IslandEbina?8.f:Short?ot::game::tauraEnd:Terminal?55.f:20.f);
-        const int Length=(Id.rfind("so_",0)==0 || Id.rfind("hp_",0)==0)?11:Short?10:Terminal?18:16;
+        const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIndex(StationName->second);
+        const float PlatformY=-4.836f;
+        const float End=float(Rel)+(Short?ot::game::tauraEnd:Terminal?55.f:20.f);
+        const int Length=Short?10:Terminal?18:16;
         // Avoid a canopy over a tunnel mouth. Station meshes are owned exactly
         // once even where the platform extends into the previous cell.
         for (int j=0;j<Length;++j) {
             const float PanelLength=Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f;
             const float X=End-(.5f+j)*PanelLength;
             Chord(TC_Platform,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,PlatformY,PlatformY,20,.19,0,true);
-            if (IslandEbina || (j>=2 && j<Length-1 && j!=Length/2)) {
+            if ((j>=2 && j<Length-1 && j!=Length/2)) {
                 Chord(TC_Shelter,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,PlatformY,PlatformY,20,.18,0,true);
                 if (j%3==0 && j!=Length/2-1) Place(TC_Bench,X,PlatformY+.419f);
-            }
-            if(Id=="so_tennocho" || Id=="so_hoshikawa"){
-                Chord(TC_Platform,TileStartM+X-10.,TileStartM+X+10.,8.836,8.836,20,.19,0,true);
-                if(j>=2 && j<Length-1)Chord(TC_Shelter,TileStartM+X-10.,TileStartM+X+10.,8.836,8.836,20,.18,0,true);
             }
             if (Line.down) {
                 // The opposite island must also clear the passing line at
@@ -466,21 +529,19 @@
                 StationPlate(float(Rel)-261.f,6.847f,StationIndex,TC_SubStanding,-13.f);
                 for(int j=0;j<4;++j)StationPlate(float(Rel)-33.f-j*59.f,6.847f,StationIndex,TC_SubStanding);
             }
-        } else Place(TC_Target,float(Rel)+1.64f,IslandEbina?1.894f:-1.894f);
+        } else Place(TC_Target,float(Rel)+1.64f,-1.894f);
         FString Label=UTF8_TO_TCHAR(Id.c_str());
-        if((Id.rfind("so_",0)==0 || Id.rfind("hp_",0)==0))Label=Label.Mid(3);
-        if(Id.rfind("hp_",0)==0 && StationName!=Sim.nodeNames().end())Label=UTF8_TO_TCHAR(StationName->second.c_str());
         Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
-        const float BoardYaw=SOStation && Line.fromEbina()?180.f:0.f;
+        const float BoardYaw=0.f;
         if(!Short && ot::game::platformSlot(StationIndex)>=0)
-            StationPlate(float(Rel)+(IslandEbina?4.f:16.f),IslandEbina?3.742f:-3.742f,StationIndex,TC_SubStanding,BoardYaw-13.f);
+            StationPlate(float(Rel)+16.f,-3.742f,StationIndex,TC_SubStanding,BoardYaw-13.f);
         for (int n=0;n<4;++n) {
-            const float Back=Short?14.f+n*49.f:(Id.rfind("so_",0)==0 || Id.rfind("hp_",0)==0)?26.f+n*55.f:27.f+n*82.f;
+            const float Back=Short?14.f+n*49.f:27.f+n*82.f;
             const float X=End-Back;
             const int Panel=int(Back/(Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f));
-            const bool Covered=IslandEbina || (Panel>=2 && Panel<Length-1 && Panel!=Length/2);
+            const bool Covered=(Panel>=2 && Panel<Length-1 && Panel!=Length/2);
             if(ot::game::platformSlot(StationIndex)>=0)
-                StationPlate(X,IslandEbina?3.91f:Covered?-3.91f:-4.706f,StationIndex,Covered?TC_SubBracket:TC_SubStanding,BoardYaw);
+                StationPlate(X,Covered?-3.91f:-4.706f,StationIndex,Covered?TC_SubBracket:TC_SubStanding,BoardYaw);
             else {
                 Place(TC_Board,X,-5.95f);
                 Sign(X,Label);

@@ -1,0 +1,256 @@
+"""Compile local call data and pre-render station announcements in batches.
+No text or voice leaves the computer. The server is used only at authoring time.
+Usage: voice_lines.py --legs .../services.csv --out ... --catalogue
+       voice_lines.py --out ... --port <loopback> --group Auto --offset 0 --limit 48
+"""
+import argparse,csv,hashlib,io,json,re,sys,wave,struct,time
+from array import array
+from collections import defaultdict
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request,build_opener,ProxyHandler
+
+root=Path(__file__).resolve().parents[2]
+drive=root/'Source/OTGame/Private/Drive'
+art=root/'Tools/RailArt'
+sounds=root/'Art/Staging'
+docs=root/'docs/Announcements'
+voices={'Auto':('四国めたん',2),'Next':('玄野武宏',11),
+        'Approach':('四国めたん',2),'Crew':('玄野武宏',11)}
+# Authored safety and transfer reminders, never recordings from an actual PA.
+transfer={'新川崎':'','新杉田':'シーサイドライン','桜木町':'ちかてつ、ブルーライン',
+          '大船':'トーカイドーセン、ネギシセン','大和':'オダキュー、エノシマセン',
+          '西谷':'ソーテツ、シンヨコハマセン','二俣川':'イズミノセン',
+          '大聖寺':'アイアール、イシカワテツドーセン','松田':'オダキューセン',
+          '茶屋町':'セトオーハシセン','成田':'ケイセイセン','武蔵小杉':'ナンブセン',
+          '東京':'シンカンセン','横浜':'ミナトミライセン','新小岩':'ソーブセン、カクエキテーシャ',
+          '関内':'ちかてつ、ブルーライン','福井':'ホクリクシンカンセン',
+          '海老名':'オダキューセン、サガミセン','四街道':'','鎌倉':'エノシマデンテツ',
+          '品川':'ケイキューセン','御殿場':'','宇野':'','越前花堂':'クズリューセン'}
+def readrows(path):
+    with path.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f))
+def writecsv(file,head,rows):
+    with file.open('w',encoding='utf-8-sig',newline='') as stream:
+        w=csv.writer(stream,lineterminator='\n')
+        w.writerow(head);w.writerows(rows)
+def katakana(s):
+    return ''.join(chr(ord(c)+96) if 'ぁ'<=c<='ゖ' else c for c in s)
+
+def lexicon():
+    lex={}
+    for row in readrows(root/'docs/Revision2/station_readings.csv'):
+        lex[row['id']]=(row['name'],row['reading'])
+    # Read only the text table. No PIL dependency in the audio tool.
+    import ast
+    mod=ast.parse((art/'regional_panels.py').read_text())
+    data=ast.literal_eval(next(s.value for s in mod.body if isinstance(s,ast.Assign) and s.targets[0].id=='data'))
+    for family,lines in data.items():
+        table=[s.split() for s in lines.splitlines()]
+        found=re.findall(r'\{"((?:so|hp)_\w+)","([^"]+)",\d+\}',(drive/(family+'.h')).read_text())
+        assert [a[0] for a in table]==[b[1] for b in found]
+        for (k,ja),(_,kana,latin) in zip(found,table):
+            lex[k]=(ja,katakana(kana))
+    names={}
+    for row in (art/'branch_names.tsv').read_text().splitlines():
+        if row.startswith('#') or not row:continue
+        route,ja,kana,latin=row.split('\t')
+        names[ja]=katakana(kana)
+    for k,ja in re.findall(r'\{"([a-z0-9_]+)","([^"]+)",\d+,-?\d+,-?\d+\}',(drive/'BranchLines.h').read_text()):
+        if k not in lex:lex[k]=(ja,names[ja])
+    adjust={'湯尾':'ユノオ','王子保':'オーシオ','越前花堂':'エチゼンハナンドー',
+            '牛ノ谷':'ウシノヤ','大土呂':'オードロ','大岡':'オーオカ','東山北':'ヒガシヤマキタ',
+            '二俣川':'フタマタガワ','天王町':'テンノーチョー','木下':'キオロシ',
+            '下総松崎':'シモーサマンザキ','空港第２ビル':'クーコーダイニビル',
+            '備中箕島':'ビッチューミシマ','東我孫子':'ヒガシアビコ','希望ケ丘':'キボーガオカ',
+            '新小岩':'シンコイワ','新木':'アラキ','上大井':'カミオーイ','酒々井':'シスイ'}
+    return {k:(n,adjust.get(n,r)) for k,(n,r) in lex.items()}
+
+def phrases(name,kana,key,final):
+    arrive='まもなく、'+kana+'です。'
+    prompt='次は、'+kana+'、'+kana+'です。'
+    if key.startswith('un_'):prompt='次は、'+kana+'です。'
+    if key.startswith('gt_'):prompt='次は、'+kana+'、'+kana+'です。'
+    if key.startswith('so_'):prompt='次は、'+kana+'です。'
+    if key.startswith('hp_'):prompt='次は、'+kana+'、'+kana+'に、止まります。'
+    if name=='空港第２ビル':prompt='次は、クーコーダイニビルです。'
+    conductor='次は、'+kana+'です。'
+    close='まもなく、'+kana+'、'+kana+'です。'
+    if final:
+        arrive='まもなく、終点、'+kana+'です。'
+        close='まもなく、終点、'+kana+'です。お忘れ物に、ご注意ください。'
+    elif transfer.get(name):
+        close='まもなく、'+kana+'です。'+transfer[name]+'は、お乗り換えです。'
+    elif key.startswith(('un_','hp_','gt_')):
+        close='まもなく、'+kana+'に着きます。お降りの方は、お支度ください。'
+    return dict(Auto=prompt,Next=conductor,Approach=arrive,Crew=close)
+def apply_readings(bank):
+    # Kana avoids the homographs お降り -> オフリ and 方 -> ホオ.
+    # Include the override in the per-clip digest so stale WAVs cannot pass.
+    for row in bank.values():
+        adjusted=row['text'].replace('お降りの方は、','おおりのかたは、')
+        if adjusted!=row['text']:
+            row['synthesis_text']=adjusted
+    writecsv(docs/'reading_overrides.csv',['ファイル','原稿','合成時の読み'],
+        ([key,row['text'],row['synthesis_text']] for key,row in sorted(bank.items()) if row.get('synthesis_text')))
+
+def compile_plan(legsfile,out):
+    doc=readrows(legsfile)
+    lex=lexicon()
+    docs.mkdir(exist_ok=True)
+    # A route boundary can be a hand-off, e.g. a Negishi through service.
+    def terminal(row):
+        return row['last']=='1' and not row['service'].startswith('svc_b3_ng_')
+    legs=set();incoming=defaultdict(list)
+    for item in doc:
+        a,b=item['from'],item['to']
+        assert a!=b and a in lex and b in lex,(a,b)
+        legs.add((a,b))
+        incoming[b].append(terminal(item))
+    assert len(set(t['service'] for t in doc))>=64
+    # Preserve original recording keys for shared stations. Duplicate names
+    # have one announcement per phrase when the transfer text also matches.
+    prefer={}
+    for k,(ja,kana) in lex.items():
+        if k in incoming:prefer.setdefault(ja,k)
+    bank={}
+    table=[]
+    for key in sorted(incoming):
+        ja,reading=lex[key]
+        first=prefer[ja]
+        kana=lex[first][1]
+        final=all(flag for k in incoming if lex[k][0]==ja for flag in incoming[k])
+        targets={}
+        for mode,text in phrases(ja,kana,first,final).items():
+            speaker,style=voices[mode]
+            name='Once'+mode+'_'+first
+            targets[mode]=name
+            bank[name]=dict(group=mode,station=first,ja=ja,kana=kana,text=text,speaker=speaker,style=style,asset=name)
+        table.append([key,ja,kana,'終点のみ' if final else '途中駅または直通',*(targets[g] for g in voices)])
+    mapped={r[0]:r[4:] for r in table}
+    # A common name can be an intermediate stop or the actual destination.
+    # Reuse the departure sentence. Only arrival phrases containing the
+    # terminal qualifier need two more recordings, regardless of route count.
+    overrides={}
+    for leg in doc:
+        a,b=leg['from'],leg['to']
+        if not terminal(leg) or (a,b) in overrides:continue
+        ja=lex[b][0]
+        if all(flag for k in incoming if lex[k][0]==ja for flag in incoming[k]):continue
+        first=prefer[ja]
+        kana=lex[first][1]
+        text=phrases(ja,kana,first,True)
+        group=mapped[b][:2]
+        for mode in ('Approach','Crew'):
+            source=bank['Once'+mode+'_'+first]
+            name=source['asset']+'_final'
+            bank[name]=dict(source,text=text[mode],asset=name)
+            group.append(name)
+        overrides[a,b]=group
+    rows=[[a,b,*mapped[b]] for a,b in sorted(legs)]
+    def legrow(r):
+        b=r['to']
+        active=overrides.get((r['from'],b),mapped[b]) if terminal(r) else mapped[b]
+        return [r['service'],r['order'],r['from'],b,r['last'],lex[b][0],active[0],active[3],active[1],active[2],int(terminal(r))]
+    writecsv(docs/'readings.csv',['駅キー','駅','読み','用途',*voices],table)
+    writecsv(docs/'routes.csv',['ダイヤ','停車順','前駅','次駅','運転範囲の末端','駅名','自動案内','車掌案内','車掌次駅','自動到着','終点放送'],
+         (legrow(r) for r in doc))
+    apply_readings(bank)
+    writecsv(docs/'sentences.csv',['ファイル','話者','場面','駅','読み原稿','確認'],
+         ([n,'VOICEVOX:'+r['speaker'],r['group'],r['ja'],r['text'],'聞き取り確認待ち'] for n,r in sorted(bank.items())))
+    (out/'plan.json').write_text(json.dumps(bank,indent=1,ensure_ascii=False)+'\n')
+    target=drive/'AnnouncementIndex.inl'
+    lines=['// Generated by Tools/Routes/voice_lines.py. Each row is a directed pair of calls.']
+    for a,b,auto,next_,approach,crew in rows:
+        assert re.fullmatch('[0-9a-z_]+',a) and re.fullmatch('[0-9a-z_]+',b)
+        lines.append('    {"%s","%s","%s","%s","%s","%s"},'%(a,b,next_,auto,approach,crew))
+    target.write_text('\n'.join(lines)+'\n')
+    lines=['// Generated by Tools/Routes/voice_lines.py. Actual terminal arrivals only.']
+    for (a,b),(auto,next_,approach,crew) in sorted(overrides.items()):
+        lines.append('    {"%s","%s","%s","%s","%s","%s"},'%(a,b,next_,auto,approach,crew))
+    (drive/'AnnouncementTerminals.inl').write_text('\n'.join(lines)+'\n')
+    print('PASS',len(doc),'legs',len(rows),'directed pairs',len(overrides),'alternate arrivals',len(table),'station keys',len(bank),'clips')
+def render(args):
+    folder=args.out
+    plan=json.loads((folder/'plan.json').read_text())
+    opener=build_opener(ProxyHandler({}))
+    def call(path,query=None,body=None):
+        data=None if query is None else b'' if body is None else json.dumps(body).encode()
+        url='http://127.0.0.1:'+str(args.port)+'/'+path
+        if query:url+='?'+urlencode(query)
+        with opener.open(Request(url,data,{'Content-Type':'application/json'}),timeout=160) as f:return f.read()
+    version=json.loads(call('version'))
+    assert version=='0.26.2',version
+    speakers=json.loads(call('speakers'))
+    names=sorted(a for a,r in plan.items() if r['group']==args.group)
+    if args.pilot:names=['OnceAuto_nishi_oi','OnceCrew_nishi_oi','OnceAuto_hp_nanjo','OnceCrew_un_uno','OnceApproach_so_nishiya']
+    elif args.only:names=args.only
+    else:names=names[args.offset:args.offset+args.limit]
+    assert names
+    print('requested',len(names),names[0],names[-1],flush=True)
+    for i,name in enumerate(names):
+        r=plan[name]
+        speaker,=[s for s in speakers if s['name']==r['speaker']]
+        style,=[s for s in speaker['styles'] if s['name']=='ノーマル']
+        assert style['id']==r['style']
+        dest=sounds/(name+'.wav')
+        note=folder/(name+'.json')
+        fingerprint=hashlib.sha256(json.dumps(r,sort_keys=True).encode('utf8')).hexdigest()
+        if dest.exists() and not args.force:
+            if note.exists():
+                rec=json.loads(note.read_text())
+                assert rec['signature']==fingerprint and rec['sha256']==hashlib.sha256(dest.read_bytes()).hexdigest()
+                continue
+            if name.startswith('OnceNext_') and (root/'Content/OT/Audio'/('S_OT_'+name+'.uasset')).exists():continue
+            raise FileExistsError(dest)
+        # Offline synthesis uses a single CPU worker. Yield between new files
+        # so that the renderer and filesystem can drain their work.
+        if i:time.sleep(.85)
+        q=json.loads(call('audio_query',dict(text=r.get('synthesis_text',r['text']),speaker=style['id'])))
+        phrases=q['accent_phrases']
+        assert len(phrases)>1,name
+        if 'お降りの方は、' in r['text']:
+            moras=''.join(m['text'] for p in phrases for m in p['moras'])
+            assert 'オオリノカタワ' in moras,(name,moras)
+        crew=r['group'] in ('Next','Crew')
+        if r['station']=='nishi_oi':
+            for phrase in phrases:
+                if ''.join(m['text'] for m in phrase['moras']).startswith('ニシオーイ'):
+                    phrase['accent']=3
+            phrases=json.loads(call('mora_pitch',dict(speaker=style['id']),phrases))
+        for n,p in enumerate(phrases):
+            if p.get('pause_mora'):p['pause_mora']['vowel_length']=.221 if n==0 else .181
+        q.update(accent_phrases=phrases,speedScale=.987 if crew else .98,
+            intonationScale=1.03 if crew else .906,pitchScale=-.008 if not crew else 0.,
+            prePhonemeLength=.14,postPhonemeLength=.24,outputSamplingRate=44100,outputStereo=True)
+        raw=call('synthesis',dict(speaker=style['id'],enable_interrogative_upspeak='false'),q)
+        with wave.open(io.BytesIO(raw),'rb') as src:
+            assert (src.getframerate(),src.getsampwidth(),src.getnchannels())==(44100,2,2)
+            frames=src.readframes(src.getnframes())
+        peak=max(map(abs,array('h',frames)))
+        secs=len(frames)/176400
+        assert 400<peak<=32768 and 1.0<secs<11.0,(name,peak,secs)
+        part=folder/(name+'.tmp')
+        with wave.open(str(part),'wb') as stream:
+            stream.setparams((2,2,44100,0,'NONE','not compressed'))
+            stream.writeframes(frames)
+        rec=dict(signature=fingerprint,sha256=hashlib.sha256(part.read_bytes()).hexdigest(),
+            seconds=secs,peak=peak,engine=version,speaker=speaker['speaker_uuid'],style=style,query=q,**{'source':r})
+        note.write_text(json.dumps(rec,ensure_ascii=False)+'\n')
+        part.replace(dest)
+        print(i+1,name,round(secs,3),peak,flush=True)
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('--legs',type=Path)
+    p.add_argument('--out',required=True,type=Path)
+    p.add_argument('--port',type=int,default=50021)
+    p.add_argument('--catalogue',action='store_true')
+    p.add_argument('--pilot',action='store_true')
+    p.add_argument('--force',action='store_true')
+    p.add_argument('--group',choices=list(voices),default='Auto')
+    p.add_argument('--offset',type=int,default=0)
+    p.add_argument('--limit',type=int,default=52)
+    p.add_argument('--only',nargs='+')
+    args=p.parse_args()
+    args.out.mkdir(exist_ok=True,parents=True)
+    if args.catalogue:compile_plan(args.legs,args.out)
+    else:render(args)

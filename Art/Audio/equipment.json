@@ -1,0 +1,57 @@
+{
+  "MechOncePoint": {
+    "stereo": true,
+    "rate": 44100,
+    "seconds": 0.62,
+    "peak": 0.84,
+    "rms": 0.11046062408808352,
+    "seam": 1.544019735173611e-06,
+    "loop": false,
+    "wav": "1164d6d013ada83a8fd230190c9f4e23799f3a9871e94de1e5d7326f51493d74",
+    "ogg": "86334bf0a1bea547e36e9ce7211a01f471c0c6658149918331e2a47890b13f5f"
+  },
+  "MechOnceRelease": {
+    "stereo": true,
+    "rate": 44100,
+    "seconds": 1.23,
+    "peak": 0.656,
+    "rms": 0.0612280002239697,
+    "seam": 2.5246575461359134e-07,
+    "loop": false,
+    "wav": "7ccb3aeabaf7a51d4203cd685492603fd63c47bb8374c90db1a897bef6a0ecb5",
+    "ogg": "03113a91bfc91f63b3b7683a3316faa555f8eb596fd170a0733e8317f4e2054b"
+  },
+  "MechPump": {
+    "stereo": true,
+    "rate": 44100,
+    "seconds": 3.5,
+    "peak": 0.53,
+    "rms": 0.17319831578516742,
+    "seam": 0.004631511699938438,
+    "loop": true,
+    "wav": "ecad719a5b84fbea63fc7e4bfaea420d2286f29790121d911e972f3a598529bd",
+    "ogg": "f0ae5cbe69cb3d313d9ea18cb25e2394f90f099fc89d8d26951f321c5e880075"
+  },
+  "MechTunnel": {
+    "stereo": true,
+    "rate": 44100,
+    "seconds": 4.0,
+    "peak": 0.69,
+    "rms": 0.1435085340524112,
+    "seam": 0.0017669969871899269,
+    "loop": true,
+    "wav": "6f5ff9ebda5def6dbe308a9942ba4ae516c9979130424f486a5c41d18076cd45",
+    "ogg": "ddfdca79517c657c863e4421adb67267cd0e4581dc450dbed264d65248c53f9d"
+  },
+  "MechFlange": {
+    "stereo": true,
+    "rate": 44100,
+    "seconds": 4.0,
+    "peak": 0.51,
+    "rms": 0.10034314478220382,
+    "seam": 0.013552145788790854,
+    "loop": true,
+    "wav": "52d8f4ad90de957f4f6a600738d5805b88d657bf14a12a267676734e4304aadc",
+    "ogg": "f41e238fb3ecab8741731ec2b88249af981022a7dac2e9554164e89bac59e207"
+  }
+}

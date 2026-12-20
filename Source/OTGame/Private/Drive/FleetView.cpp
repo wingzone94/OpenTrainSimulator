@@ -1,5 +1,6 @@
 #include "FleetView.h"
 #include "Headboard.h"
+#include "BranchServices.h"
 #include "Tokyu.h"
 #include "PlatformDoors.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -41,6 +42,8 @@ void FOTFleet::Init(AActor* InScene) {
     PowerHandle=Part(TEXT("CabPower"));
     BrakeHandle=Part(TEXT("CabBrake"));
     Main=Part(TEXT("CabMain"));
+    DemandPointer=Part(TEXT("CabNeedle"));
+    RightController=Part(TEXT("CabMain"));
 }
 UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
     if (auto** Found=Groups.Find(Id)) return *Found;
@@ -96,6 +99,67 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const int32 Index=Instance->AddInstance(Local);
         Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side,.5f*G.bogieCentres,WithinTaura});
     };
+    const auto FitCab=[&](){
+        const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,0);
+        Attach(Batch(FString(TEXT("Cab"))+Family(P.series)),FTransform(Yaw,Face));
+        if (First) {
+            Series=P.series;
+            const bool Lcd=Series==2, Old=Series==0;
+            Needle->SetRelativeLocation(Face+(Lcd?FVector(-102.4f,-79.6f,209.4f):FVector(-101.3f,-79.5f,208.6f)));
+            Needle->SetRelativeScale3D(FVector(Lcd?.84f:1.f));
+            Main->SetRelativeLocation(Face+FVector(-124.8f,-114.9f,204.f));
+            PowerHandle->SetRelativeLocation(Face+FVector(-124.8f,-114.9f,208.7f));
+            BrakeHandle->SetRelativeLocation(Face+FVector(-124.8f,-39.2f,208.7f));
+            Main->SetVisibility(!Old);
+            PowerHandle->SetVisibility(Old);
+            BrakeHandle->SetVisibility(Old);
+            Needle->SetVisibility(true);
+        }
+    };
+    if(P.branch>=0){
+        const auto& Type=ot::game::expansion::Drivers[P.branch];
+        const FString Code=FString::Printf(TEXT("RSO_B3%s_"),UTF8_TO_TCHAR(Type.mesh));
+        const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):P.collector?TEXT("Pan"):TEXT("Mid");
+        Attach(Batch(Code+Role),T);
+        if(First || Last){
+            if(Type.series==ot::data::TrainSeries::SeriesE233_1000)
+                Attach(Batch(Code+(SouthUrawa?TEXT("Urawa"):TEXT("Omiya"))),T);
+            else if(Type.series!=ot::data::TrainSeries::Series113_Okayama && Type.series!=ot::data::TrainSeries::Series211_5000)
+                Attach(Batch(Code+TEXT("Board")),T);
+            // Formation indicators differ even on the two E233 variants.
+            const auto DeskId=Code+TEXT("Desk");
+            const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,0);
+            Attach(Batch(DeskId),FTransform(Yaw,Face));
+            if(First){
+                Series=P.series;
+                DualAxis=Type.series==ot::data::TrainSeries::Series223_5000 ||
+                         Type.series==ot::data::TrainSeries::Series227_500;
+                const bool Rotary=Series==0;
+                Needle->SetRelativeLocation(Face+FVector(-105.6f,-79.6f,212.3f));
+                Needle->SetRelativeScale3D(FVector(.957f));
+                DemandPointer->SetRelativeLocation(Face+FVector(-105.6f,-56.1f,212.3f));
+                DemandPointer->SetRelativeScale3D(FVector(.68f));
+                Needle->SetVisibility(true);
+                DemandPointer->SetVisibility(true);
+                Main->SetRelativeLocation(Face+FVector(-124.8f,-114.9f,204.f));
+                RightController->SetRelativeLocation(Face+FVector(-124.8f,-39.2f,204.f));
+                PowerHandle->SetRelativeLocation(Face+FVector(-124.8f,-114.9f,208.7f));
+                BrakeHandle->SetRelativeLocation(Face+FVector(-124.8f,-39.2f,208.7f));
+                Main->SetVisibility(!Rotary);
+                RightController->SetVisibility(DualAxis);
+                PowerHandle->SetVisibility(Rotary);
+                BrakeHandle->SetVisibility(Rotary);
+            }
+        }
+        auto* Panel=Batch(Code+TEXT("Leaf"));
+        for(int K=0;K<G.portals;++K)for(int Side:{-1,1})for(int Half:{-1,1}){
+            const float X=Centre+Dir*ot::game::leafCenter(G,K,Half,0);
+            const FVector At(X*100.f,Side*G.halfWidth*100.f,0);
+            const FTransform DoorFrame(FRotator(0,Side>0?180.f:0.f,0),At);
+            Attach(Panel,DoorFrame,Dir*Half*G.leaf*100.f,Side);
+        }
+        return;
+    }
     if(P.hf01){
         Attach(Batch(P.collector?TEXT("R521_T"):TEXT("R521_M")),T);
         Attach(Batch(TEXT("HF_Band")),T);
@@ -166,21 +230,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     if (P.kind==CarKind::Green5) Green5M=Centre;
     if (P.kind==CarKind::Front) {
         if (First || Last) Attach(Batch(Prefix+(First?TEXT("Head"):TEXT("Tail"))),T);
-        const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,0);
-        Attach(Batch(FString(TEXT("Cab"))+Family(P.series)),FTransform(Yaw,Face));
-        if (First) {
-            Series=P.series;
-            const bool Lcd=Series==2, Old=Series==0;
-            Needle->SetRelativeLocation(Face+(Lcd?FVector(-102.4f,-79.6f,209.4f):FVector(-101.3f,-79.5f,208.6f)));
-            Needle->SetRelativeScale3D(FVector(Lcd?.84f:1.f));
-            Main->SetRelativeLocation(Face+FVector(-124.8f,-114.9f,204.f));
-            PowerHandle->SetRelativeLocation(Face+FVector(-124.8f,-114.9f,208.7f));
-            BrakeHandle->SetRelativeLocation(Face+FVector(-124.8f,-39.2f,208.7f));
-            Main->SetVisibility(!Old);
-            PowerHandle->SetVisibility(Old);
-            BrakeHandle->SetVisibility(Old);
-            Needle->SetVisibility(true);
-        }
+        FitCab();
     }
     if (P.collector) Attach(Batch(Prefix+TEXT("Pan")),FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
     if (P.reserve) Attach(Batch(TEXT("OppRoof_FoldSingle")),
@@ -201,7 +251,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
 void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     using namespace ot::game;
     for (auto& Pair:Groups) Pair.Value->ClearInstances();
-    for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle}) Part->SetVisibility(false);
+    DualAxis=false;
+    for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle,DemandPointer,RightController}) Part->SetVisibility(false);
     Green4M=Green5M=DoorOpen=0.f;
     CutCar=-1;
     Attachments.Reset();
@@ -210,6 +261,17 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         (sotetsu::active(Sim.service().id)?int(Sim.service().seed)-24000+sotetsu::First:sotetsu::First);
     WestSO=sotetsu::direction(SlotSO)==1;
     ClassSO=sotetsu::kindOf(SlotSO);
+    const auto* Sample=Gallery>=0?expansion::atSlot(PreviewSlot):nullptr;
+    SouthUrawa=Gallery>=0?PreviewSlot==expansion::NegishiSlot+1:
+        Sim.service().id=="svc_b3_ng_minamiurawa";
+    if(Sample && Sample->model>=0){
+        const auto& Vehicle=expansion::Drivers[Sample->model];
+        ot::data::PhysicalCar PreviewCar{};
+        PreviewCar.series=Vehicle.series;
+        PreviewCar.unitNumber=Vehicle.cars;
+        AddCar(carLayout(PreviewCar),0.f,float(Vehicle.pitch),0,true,false);
+        return;
+    }
     if(Gallery>=0 && sotetsu::through(SlotSO) && Commuter>=4 && Commuter<4+sotetsu::ThroughTypes){
         const auto& TypeSO=tokyu::Fleet[Commuter-4];
         ot::data::PhysicalCar PreviewCar{};
@@ -294,6 +356,23 @@ void FOTFleet::SetHeadboard(int Page,bool Force) {
         }
     }
 }
+bool FOTFleet::DoorsMayOpen(const ot::sim::Simulation& Sim,const ot::rail::Alignment& Line) {
+    using ot::sim::RunPhase;
+    const auto& S=Sim.currentSnapshot();
+    const bool AtStop=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
+    const double Head=Line.location(S.pathM);
+    const auto Site=Line.Gates.here(Head);
+    return AtStop && (!Site.kind ||
+        (ot::game::doors::callAt(Site,Sim.service()) && ot::game::doors::aligned(Site,Line.down,Head)));
+}
+
+float FOTFleet::DoorPosition(ot::sim::RunPhase Phase,bool Open,float Previous,float Dt) {
+    using ot::sim::RunPhase;
+    if(Phase==RunPhase::Completed)return 1.f;
+    if(Phase==RunPhase::Paused)return Previous;
+    return FMath::Clamp(Previous+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
+}
+
 void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,
                       const FVector& Front,float Power,float Brake,bool Shadows,
                       const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose) {
@@ -327,15 +406,11 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const float Dt=FMath::Min(float(S.tick-LastTick)/60.f,.25f);
     LastTick=S.tick;
     if (Gallery<0) {
-        const bool AtStop=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
-        const double Head=Line.location(S.pathM);
-        const auto Site=Line.Gates.here(Head);
-        const bool Open=AtStop && (!Site.kind ||
-            (ot::game::doors::callAt(Site,Sim.service()) && ot::game::doors::aligned(Site,Line.down,Head)));
+        const bool Open=DoorsMayOpen(Sim,Line);
         const int Cut=S.activeDoorCut?int(S.activeDoorCut->carIndex):-1;
         const int Side=Line.rightAtStop(S.pathM)?1:-1;
         // At a completed terminus no further simulation ticks arrive.
-        const float Fraction=S.phase==RunPhase::Completed?1.f:S.phase==RunPhase::Paused?DoorOpen:FMath::Clamp(DoorOpen+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
+        const float Fraction=DoorPosition(S.phase,Open,DoorOpen,Dt);
         // Do not release blocked leaves until the allowed doors are shut.
         Conform(Line,CabPose,S.pathM,Side,Fraction,
                 Cut<0 && !Open && Fraction>0.f?CutCar:Cut,Rebuild);
@@ -349,10 +424,15 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         -2.33f+4.66f*FMath::Clamp(float(S.speedMps)*3.6f/140.f,0.f,1.f))));
     PowerHandle->SetRelativeRotation(FRotator(0,Power*74.f-15.f,0));
     BrakeHandle->SetRelativeRotation(FRotator(0,18.f-Brake*83.f,0));
-    Main->SetRelativeRotation(FRotator(35.f*Power-Brake*45.f,0,0));
+    Main->SetRelativeRotation(FRotator(35.f*Power-(DualAxis?0.f:Brake*45.f),0,0));
+    if(DualAxis)RightController->SetRelativeRotation(FRotator(45.f*Brake,180.f,0.f));
+    if(DemandPointer->IsVisible()){
+        const float Demand=FMath::Clamp(Brake-Power,-1.f,1.f);
+        DemandPointer->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(2.33f*Demand)));
+    }
 }
 void FOTFleet::Close() {
     MetalMID=GlassMID=nullptr;LastWet=-1.f;
     Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;
-    Needle=Main=PowerHandle=BrakeHandle=nullptr;
+    Needle=Main=PowerHandle=BrakeHandle=DemandPointer=RightController=nullptr;
 }

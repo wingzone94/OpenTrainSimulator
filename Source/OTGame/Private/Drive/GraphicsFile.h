@@ -2,6 +2,7 @@
 #include "GraphicsSettings.h"
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 #include <string>
 #include <string_view>
 
@@ -12,9 +13,22 @@ inline bool temporalPair(const FOTGraphicsSettings& g) {
     return g.AntiAliasing==2 && g.ScreenPercentage==80 &&
         g.Resolution==OTQualityModes[OTQualityIndex(g.Preset)].Resolution;
 }
+// Distance is always stored by the simulation in metres. Choose the visible
+// unit using the unrounded value so that 999.99 m cannot produce "1 km".
+inline std::string remaining(double metres,int unit) {
+    if(!std::isfinite(metres))return "--";
+    const double m=std::clamp(metres,0.,9999999.);
+    const bool km=unit==1 || (unit!=2 && m>=1000.);
+    const int whole=m==0.?0:std::max(1,int(m));
+    if(!km)return std::to_string(whole)+" m";
+    const bool precise=unit==1;
+    const int value=precise?whole:10*int(std::lround(m/10.));
+    const std::string fraction=std::to_string(1000+value%1000).substr(1,precise?3:2);
+    return std::to_string(value/1000)+"."+fraction+" km";
+}
 struct Record {
     FOTGraphicsSettings graphics;
-    int hud=0,version=CurrentVersion,mapStyle=0;
+    int hud=0,version=CurrentVersion,mapStyle=0,distanceUnit=0,announcementMode=0;
     std::string encode() const {
         const auto& g=graphics;
         std::string s;
@@ -31,6 +45,8 @@ struct Record {
         line("resolution",g.Resolution);line("reflection",g.Reflections);
         line("hud",hud==1);
         line("cab_map",std::clamp(mapStyle,0,2));
+        line("distance_unit",std::clamp(distanceUnit,0,2));
+        line("announcement_mode",std::clamp(announcementMode,0,3));
         return s;
     }
     // Unknown future versions and broken values must leave the current
@@ -65,7 +81,7 @@ struct Record {
             if(k=="preset"){preset=v;hasPreset=true;}
         }) || !hasPreset || preset>3 || ver>CurrentVersion)return false;
         auto g=FOTGraphicsSettings::FromPreset(EOTQualityPreset(preset));
-        int h=0,style=0;
+        int h=0,style=0,range=0,pa=0;
         if(!parse([&](auto k,int v) {
             if(k=="view_tiles")g.ViewDistanceTiles=std::clamp(v,2,4);
             if(k=="shadows")g.Shadows=v!=0;
@@ -78,6 +94,8 @@ struct Record {
             if(k=="vsync")g.VSync=v!=0;
             if(k=="hud")h=v==1;
             if(k=="cab_map")style=v<=2?v:0;
+            if(k=="distance_unit")range=v<=2?v:0;
+            if(k=="announcement_mode")pa=v<=3?v:0;
             if(k=="resolution"){g.Resolution=std::min(v,4);hasSize=true;}
             if(k=="reflection")g.Reflections=std::min(v,2);
             if(k=="max_fps"){g.MaxFps=std::min(v,240);hasCap=true;}
@@ -85,7 +103,7 @@ struct Record {
         if(!ver)g.UpgradeLegacyTargets(hasSize,hasCap);
         if(g.Preset==EOTQualityPreset::Medium)g.Preset=EOTQualityPreset::Low;
         g.TemporalUpsampling=g.TemporalUpsampling && temporalPair(g);
-        graphics=g;hud=h;version=ver;mapStyle=style;
+        graphics=g;hud=h;version=ver;mapStyle=style;distanceUnit=range;announcementMode=pa;
         return true;
     }
 };

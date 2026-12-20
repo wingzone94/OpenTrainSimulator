@@ -1,0 +1,185 @@
+// Dimensions in the cab are relative to the front coupling plane. The same
+// centres and angular ranges are used by FleetView. P/B are command ratios,
+// deliberately not a pretend measurement of brake cylinder pressure.
+function branchDesk(m,id){
+ const traditional=id==='U113'||id==='G211'||id==='Y205';
+ const west=id==='U223'||id==='U227',gauges=traditional||id==='A131'||id==='G313'||id==='U223';
+ const wide=id==='N233'||id==='Y233'||id==='Y205',legacy=id==='U113';
+ const tint=paintB3({U113:'71978a',G211:'728b8c',Y205:'6e8491',G313:'55757b',G315:'434d51',U223:'555550',U227:'4e5359',A131:'58666d',N233:'4f6676',Y233:'4f6676'}[id]);
+ const F=(u,z,d=0)=>[-1.018-d,-u,z],center=-.796,h=2.123;
+ const key=traditional?'cast':'desk',face=legacy?'gunmetal':'liner',plate=traditional?'ivory':'rubber';
+ m.part='desk';
+ const cx=wide?-.724:-.799,w=wide?1.342:1.084;
+ const l=cx-w/2,r=cx+w/2;
+ m.panel(key,2,-.869,-cx,1.518,.724,w-.169,.047,.817,.025,3);
+ m.panel(key,2,-.935,-cx,1.916,.823,w,.061,.116,.026,4);
+ m.panel(key,0,-.89,-cx,2.109,w-.013,.362,.049,.244,.019);
+ m.patch('white',F,l,r,1.921,2.302,.0,.037,4,2,false,tint);
+ m.panel('rubber',2,-.927,-cx,2.311,.367,w+.009,.029,.031,.011,3);
+ // Recessed gauge has one visible scale; the two pointers are separate
+ // driven components on the lead car only.
+ const dial=(u,z,r,limit,negative,caption)=>{
+  const active=limit===140,base=negative?'dial':legacy?'ivory':'frost';
+  const ink=negative?'snow':'dial';
+  m.part=active?'speedometer':'controller-indicator';
+  const n=m.L(52,30,12);
+  if(gauges){
+   m.rod('rubber',F(u,z,.001),F(u,z,.008),r+.015,n);
+   m.rod('satin',F(u,z,.009),F(u,z,.014),r+.008,n);
+  }
+  m.rod(base,F(u,z,.015),F(u,z,.021),r,n);
+  if(!m.mid)return;
+  const count=active?28:16;
+  for(let i=0;i<=count;i++){
+   const mid=active?i%4===0:i%2===0;
+   const a=-2.33+4.66*i/count;
+   const pt=k=>F(u+r*Math.sin(a)*k,z+r*Math.cos(a)*k,.023);
+   m.rod(mid&&active&&i>=24?'tky':ink,pt(mid?.817:.908),pt(.985),mid?.00195:.00105,4);
+   if(m.near&&mid){
+    const num=active?String(i*5):i===8?'0':String(abs(i-8)/2);
+    lettering(m,F,num,u+r*sin(a)*.65,z+r*cos(a)*.65,.066*r*num.length,.12*r,.024,ink);
+   }
+  }
+  if(m.near)lettering(m,F,caption,u,z-r*.32,.069*r*caption.length,.112*r,.025,ink);
+  m.rod('edge',F(u,z,.021),F(u,z,.026),r*.086,10);
+ };
+ const screen=(a,b,c,d,main=false)=>{
+  m.part='screen';
+  m.patch('tar',F,a-.018,b+.018,c-.016,d+.016,.005,.014,3,2);
+  m.patch('panel',F,a,b,c,d,.011,.007,3,2);
+  if(!m.mid)return;
+  if(!main){
+   m.patch('seat',F,a+.005,b-.005,d-.031,d-.006,.015);
+   if(m.near)lettering(m,F,a<-.6?'FORMATION':'MONITOR',(a+b)*.5,d-.018,.087,.011,.021,'snow');
+   const slot=(b-a-.02)/localShapes[id].cars;
+   for(let k=0;k<localShapes[id].cars;k++){
+    const x=a+.01+k*slot;
+    m.patch(k===0?'jade':a<-.6?'steel':'nightTrim',F,x,x+slot-.003,d-.084,d-.053,.016,.003);
+    if(m.near)lettering(m,F,String(localShapes[id].cars-k),x+slot*.5,d-.068,.008,.011,.019,k?'snow':'dial');
+   }
+   for(let j=0;j<4;j++){
+    m.patch('seat',F,a+.009,b-.009,c+.013+j*.024,c+.032+j*.024,.016);
+    if(m.near){
+     m.patch('steel',F,a+.033,b-.081,c+.018+j*.024,c+.026+j*.024,.019);
+     m.patch('jade',F,b-.034,b-.016,c+.017+j*.024,c+.023+j*.024,.019);
+    }
+   }
+  }else{
+   m.patch('seat',F,a+.005,b-.005,d-.023,d-.005,.014);
+   if(m.near)lettering(m,F,'SPEED',(a+b)*.5,d-.014,.064,.012,.016,'snow');
+  }
+ };
+ if(!gauges){
+  if(wide){
+   screen(-1.351,-.99,2.,2.249);
+   screen(-.932,-.466,1.992,2.265,true);
+   screen(-.417,-.128,1.994,2.252);
+  }else{
+   screen(-1.291,-.983,2.003,2.251);
+   screen(-.931,-.334,1.994,2.267,true);
+  }
+ }else{
+  m.patch(face,F,-1.093,-.46,1.991,2.254,.004,.018);
+  if(!traditional)screen(-1.313,-1.123,2.003,2.262);
+  else for(const z of [2.055,2.195]){
+   m.rod('edge',F(-1.205,z,.001),F(-1.205,z,.012),.055,m.L(30,16,8));
+   m.rod('ivory',F(-1.205,z,.012),F(-1.205,z,.018),.05,m.L(30,16,8));
+   if(m.mid)for(let k=0;k<12;k++){
+    const a=-1.72+k*.31;
+    const pt=f=>F(-1.205+sin(a)*f,z+cos(a)*f,.021);
+    m.rod('tar',pt(.038),pt(.049),.0015,4);
+   }
+   m.rod('dial',F(-1.205,z,.021),F(-1.234,z+.026,.021),.002,5);
+  }
+  if(id==='G313'||id==='A131'||id==='U223'){
+   const G=(u,z,d)=>[-.957-.433*u-d,.129-u,z];
+   m.patch('rubber',G,-.141,.186,1.951,2.261,.02,.025,3,2);
+   m.patch('screen',G,-.119,.166,1.996,2.238,.026,.011,3,2);
+   if(m.mid)for(let j=0;j<5;j++){
+    m.patch(j===4?'steel':'desk',G,-.108,.152,2.008+.045*j,2.044+.045*j,.03);
+    m.rod(j===1?'jade':'ivory',G(-.098+j*.059,1.976,.021),G(-.098+j*.059,1.976,.033),.011,m.sides);
+   }
+  }
+ }
+ dial(center,h,.108,140,!gauges||id==='G313'||id==='A131','KM/H');
+ dial(-.561,h,.078,8,!gauges,'P  B');
+ m.part='annunciators';
+ const lamps=legacy?8:traditional?12:wide?20:13;
+ const sx=(w-.133)/lamps;
+ for(let i=0;i<lamps;i++){
+  const u=l+.064+(i+.5)*sx;
+  m.patch('tar',F,u-sx*.496,u+sx*.496,1.937,1.98,.011,.003);
+  m.patch(i===1?(traditional?'warm':'jade'):i===5?'halo':i===7?'gray':face,F,u-sx*.438,u+sx*.438,1.941,1.975,.016,.002);
+  if(m.near&&i%3===0)m.patch('edge',F,u-sx*.294,u+sx*.294,1.954,1.961,.019);
+ }
+ m.part='control-binnacles';
+ // Shared pivot coordinates are millimetre-aligned to the moving handles.
+ for(const u of [-1.149,-.392]){
+  if(traditional){
+   m.rod('steel',[-1.248,-u,1.932],[-1.248,-u,2.061],.102,m.L(24,12,6));
+   m.rod('tar',[-1.248,-u,2.061],[-1.248,-u,2.084],.089,m.L(24,12,6));
+   if(m.mid)for(let j=0;j<8;j++){
+    const a=-.541+j*.19,fx=-1.248+.104*sin(a),y=-u+(u<-.8?-1:1)*.105*cos(a);
+    m.box('ivory',fx,y,2.051,.01,.012,.029);
+   }
+  }else if(u<-.8||west){
+   m.panel('gunmetal',2,-1.248,-u,1.994,.328,.158,.027,.079,.015);
+   m.panel('rubber',2,-1.248,-u,2.034,.268,.051,.022,.012);
+   if(m.mid)for(let j=0;j<9;j++)m.box('ivory',-1.365+j*.029,-u+.043,2.038,.009,.022,.008);
+  }else{
+   m.rod('steel',[-1.21,-u,1.972],[-1.23,-u,2.131],.016);
+   m.rod('tar',[-1.23,-u-.094,2.131],[-1.23,-u+.068,2.131],.027);
+  }
+ }
+ if(m.mid){
+  m.part='switches';
+  for(let j=0;j<7;j++){
+   const y=.562+j*.071,z=1.979;
+   m.rod('tar',[-1.158,y,z-.011],[-1.158,y,z+.015],.028,10);
+   m.rod(j===3?'tky':j===6?'bud':traditional?'wheel':'ivory',[-1.158,y,z+.014],[-1.158,y,z+.028],.019,10);
+   if(m.near){
+    m.box(plate,-1.212,y,1.979,.027,.047,.009);
+    m.box('steel',-1.212,y,1.985,.008,.025,.004);
+   }
+  }
+  for(let j=0;j<3;j++){
+   const y=.602+j*.105;
+   m.rod('satin',[-1.298,y,1.97],[-1.298,y,1.993],.029,m.sides);
+   m.rod('rubber',[-1.298,y,1.993],[-1.279,y,2.037],.011,m.sides);
+  }
+  const radio=wide?.048:1.305;
+  m.panel('gunmetal',0,-1.046,radio,2.254,.081,.344,.016,.068,.009);
+  m.panel(legacy?'ivory':'tar',0,-1.112,radio,2.275,.059,.257,.023,.051,.012);
+  for(const z of [2.181,2.377]){
+   m.panel(legacy?'ivory':'rubber',0,-1.139,radio,z,.074,.064,.013,.066,.012);
+   if(m.near)for(let i=0;i<4;i++)m.box('grill',-1.174,radio,z-.014+.01*i,.005,.04,.003);
+  }
+  if(m.near){
+   const cord=samples(0,1,72).map(t=>[-1.13+.012*sin(17*tau*t),radio+.012*cos(17*tau*t),2.143-t*.161]);
+   m.path('tar',cord,.004,5);
+   for(let k=0;k<14;k++)m.box('grill',-.907,.546+.037*k,2.328,.118,.009,.005);
+  }
+ }
+ m.part='footwell';
+ for(const y of [.63,.94]){
+  m.panel('under',2,-1.319,y,1.166,.344,.249,.018,.037);
+  if(m.mid)for(let i=0;i<7;i++)m.box('edge',-1.45+.042*i,y,1.187,.008,.214,.01);
+ }
+ m.part='cab-seat';
+ const chair=legacy?'upholstery':west?'factory':id==='A131'?'seat':'navseat';
+ m.rod('cast',[-2.216,.81,1.111],[-2.216,.81,1.735],.116,m.sides);
+ m.panel(chair,2,-2.193,.81,1.738,.585,.502,.069,.154,.032);
+ m.panel(chair,0,-2.464,.81,2.084,.5,.691,.084,.136,.028);
+ if(m.mid){
+  m.panel(chair,0,-2.516,.81,2.537,.341,.19,.054,.156,.018);
+  for(const a of both)m.panel('rubber',2,-2.284,.81+.276*a,1.979,.352,.063,.027,.051);
+ }
+ m.part='assistant-desk';
+ m.panel(key,2,-.807,-.887,1.948,.545,.844,.061,.079,.016);
+ m.box(key,-.787,-.986,1.534,.398,.559,.767);
+ if(m.mid){
+  for(let i=0;i<6;i++)m.rod(i===3?'tky':'rubber',[-.894,-.891+i*.062,1.98],[-.894,-.891+i*.062,2.011],.019,m.sides);
+  m.rod('steel',[-1.052,-.61,2.096],[-1.052,-1.216,2.096],.016,m.sides);
+  for(const y of [-.61,-1.216])m.rod('steel',[-1.052,y,2.096],[-.951,y,1.98],.016,m.sides);
+ }
+}

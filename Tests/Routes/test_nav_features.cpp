@@ -1,5 +1,9 @@
 #include "NavFeatures.h"
+#include "BranchServices.h"
+#include "BranchLand.h"
+#include "CrossingLevel.h"
 #include "PassTiming.h"
+#include "PlatformDoors.h"
 #include "GraphicsFile.h"
 #include "CabNavigation.h"
 #include "DepartureBoard.h"
@@ -15,6 +19,31 @@
 using namespace ot;
 #define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
 int main(){
+    // Each deck is emitted by one 25 m strip, including at a tile edge.
+    int motorways=0;
+    for(const auto& site:rail::GradeSites) {
+        int owners=0;
+        for(int j=-3;j<=3;++j){
+            const double mid=(site.m/25+j)*25.+12.5;
+            auto* nearest=rail::nearestGrade(site.key,mid);
+            if(nearest==&site && nearest->inStrip(mid))++owners;
+        }
+        REQUIRE(owners==1);
+        REQUIRE(std::isfinite(site.skew) && std::abs(site.skew)<90.);
+        if(site.expressway){
+            ++motorways;
+            REQUIRE(site.kind!=rail::Grade::RailOver);
+            REQUIRE(rail::nearestGrade(site.key,site.m-12.5));
+            REQUIRE(rail::nearestGrade(site.key,site.m+12.5));
+        }
+    }
+    REQUIRE(motorways==17 && std::size(rail::GradeSites)==125);
+    auto* railBridge=rail::nearestGrade("gt",1650.);
+    auto* highway=rail::nearestGrade("gt",1830.);
+    REQUIRE(railBridge && railBridge->kind==rail::Grade::RailOver);
+    REQUIRE(highway && highway->kind==rail::Grade::RoadOver && highway->expressway);
+    REQUIRE(!rail::nearestGrade("unknown",1845.));
+    std::cout<<std::size(rail::GradeSites)<<" grade-separated sites, "<<motorways<<" expressways"<<std::endl;
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
     std::ostringstream raw;raw<<file.rdbuf();
     auto pack=std::make_shared<data::ScenarioBundle>();
@@ -22,24 +51,128 @@ int main(){
     REQUIRE(data::loadScenarioBundleFromJson(raw.str(),*pack,errors));
     REQUIRE(game::appendTokyo(*pack) && game::appendChiba(*pack) && game::appendDown(*pack));
     REQUIRE(game::sotetsu::append(*pack) && game::hapi::append(*pack) && game::tokyu::append(*pack));
-    REQUIRE(data::validateScenarioBundle(*pack).ok);
+    REQUIRE(game::expansion::append(*pack));
+    const auto audit=data::validateScenarioBundle(*pack);
+    for(const auto& d:audit.diagnostics)std::cerr<<d.code<<" "<<d.message<<std::endl;
+    REQUIRE(audit.ok);
     for(int style=0;style<=2;++style){
         settings::Record r{},copy{};
+        REQUIRE(r.mapStyle==0 && copy.mapStyle==0);
         r.mapStyle=style;
+        for(int voice=0;voice<4;++voice){
+            r.distanceUnit=style;r.announcementMode=voice;
+            REQUIRE(copy.load(r.encode()) && copy.distanceUnit==style && copy.announcementMode==voice);
+        }
+        REQUIRE(copy.load("preset=0\ntarget_version=2\ncab_map=1\n") && copy.mapStyle==1 &&
+            copy.distanceUnit==0 && copy.announcementMode==0);
+        REQUIRE(copy.load("preset=0\ndistance_unit=8\nannouncement_mode=12\n") && copy.distanceUnit==0 && copy.announcementMode==0);
+        REQUIRE(settings::remaining(1000.,0)=="1.00 km" && settings::remaining(999.999,0)=="999 m");
+        REQUIRE(settings::remaining(.2,0)=="1 m" && settings::remaining(0.,0)=="0 m");
+        REQUIRE(settings::remaining(1.,1)=="0.001 km" && settings::remaining(12345.,2)=="12345 m");
+        REQUIRE(settings::remaining(16599.,0)=="16.60 km");
         REQUIRE(copy.load(r.encode()) && copy.mapStyle==style);
         REQUIRE(copy.load("preset=0\n") && copy.mapStyle==0);
         REQUIRE(copy.load("preset=0\ncab_map=4\n") && copy.mapStyle==0);
     }
-    size_t targets=0;
+    size_t targets=0,stopChecks=0,localCount=0;
+    rail::Alignment toEbina,fromEbina;
     std::set<const nav::Crossing*> found;
-    int up=0,down=0,fukui=0,reverse=0;
+    int up=0,down=0,fukui=0,reverse=0,branch=0;
     for(const auto& svc:pack->services){
         auto session=game::RunSession::start(pack,data::sha256Hex("navigation"),svc.id,"test");
         REQUIRE(session);
         const auto& p=session->state().resolvedPath();
-        rail::Alignment line;line.reset(p);
+        rail::Alignment line;line.reset(p,false,svc.serviceClass=="so_trial_3");
+        if(const auto* b=game::expansion::serviceInfo(svc.id)){
+            ++branch;
+            REQUIRE(line.Branch.info==b);
+            REQUIRE(line.Branch.at(b->offset()) && !nav::supported(p)); // no legacy 60-km fallback
+            REQUIRE(nav::raster::locate(line,p,b->offset()).x>0.);
+            const auto& terrain=rail::cover(b->key);
+            REQUIRE(terrain.size>0 && 25*terrain.size>=b->length() && 25*(terrain.size-1)<b->length());
+            REQUIRE(terrain.centre(-1.)=='.' && terrain.centre(25.*terrain.size)=='.');
+            for(int i=0;i<b->count;++i){
+                const double station=line.Branch.mark(i);
+                REQUIRE(line.Branch.nearest(station)==i);
+                const int panel=line.Branch.board(i);
+                REQUIRE(panel>=-32 && panel<64);
+                const auto plan=line.Branch.station(i);
+                const bool twoPairs=b->route==game::expansion::Route::Airport && (i==0 || i==5 || i==7);
+                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=3) && plan.platforms>0 && plan.faces>0);
+                if(twoPairs)REQUIRE(plan.platforms==2 && plan.faces==4 && line.Branch.hasSiding(station,2));
+                REQUIRE(std::abs(line.Branch.opposite(station)-plan.tracks[plan.other])<.0001);
+                for(int r=0;r<plan.roads;++r)for(int h=0;h<plan.platforms;++h)
+                    REQUIRE(std::abs(plan.tracks[r]-plan.slabs[h])>=4.839);
+            }
+        }
+        if(line.sotetsuRoute() || line.fukuiRoute()){
+            for(int m=0;m+25<=p.totalLengthM;m+=25){
+                const auto before=line.at(m),after=line.at(m+25);
+                const double arc=(after.p-before.p).length();
+                REQUIRE(arc>24.98 && arc<25.0001);
+                REQUIRE(std::abs(after.axis.unrotate(before.axis).degrees())<6.);
+                REQUIRE(std::abs(before.axis.length()-1.)<1.e-7);
+            }
+        }
+        if(line.sotetsuRoute()){
+            if(line.fromEbina() && !fromEbina.active())fromEbina=line;
+            if(!line.fromEbina() && !toEbina.active())toEbina=line;
+            const auto& cars=session->state().resolvedFormation().cars;
+            const auto layout=game::doors::plan(cars,false,true,10);
+            REQUIRE(layout.bays.size()==40 && layout.served==int(cars.size()*4));
+            for(int i=0;i<rail::sagami::Count;++i){
+                const auto station=line.stationPlan(i);
+                const bool two=i==4 || i==7 || i==9 || i==12 || i==16;
+                const bool island=i==1 || i==2 || i==13 || i==14 || i==17;
+                REQUIRE(station.roads==(i==0?3:two?4:2));
+                REQUIRE(station.platforms==(i==0?4:island?1:2));
+                REQUIRE(station.faces==(i==0?6:two?4:2));
+                REQUIRE(station.tracks[station.own]==0. && station.tracks[station.other]>=4.);
+                int near=0;
+                for(int j=0;j<station.faces;++j)near+=station.serves(j);
+                REQUIRE(near==1);
+                const double mark=rail::sagami::stop(i,line.fromEbina());
+                REQUIRE(line.rightAtStop(mark)==station.right);
+                REQUIRE(p.cumulativeM.at(line.fromEbina()?17-i:i)==mark);
+                if(i==4)REQUIRE(line.viaduct(mark)>5.);
+                if(i==13)REQUIRE(line.enclosed(mark));
+                for(double dm:{-200.,-101.,-8.,0.}){
+                    const auto throat=line.stationThroat(mark+dm);
+                    REQUIRE(throat.plan.index==i);
+                    REQUIRE(std::abs(line.opposite(mark+dm)-station.tracks[station.other])<.001);
+                    for(int j=0;j<station.roads;++j)for(int h=0;h<station.platforms;++h)
+                        REQUIRE(std::abs(throat.y(j)-station.slabs[h])>=4.839);
+                }
+                ++stopChecks;
+            }
+            if(svc.serviceClass=="so_trial_3" || svc.serviceClass=="so_trial_0"){
+                double last=line.opposite(-211.);
+                for(double m=-210.;m<=24608.;m+=1.){
+                    REQUIRE(std::abs(line.opposite(m)-last)<.20);
+                    last=line.opposite(m);
+                }
+            }
+        }
         game::RouteGuide g;
         g.build(p,svc,session->state().nodeNames());
+        if(line.Locals.count>0){
+            REQUIRE(line.Locals.count==4);
+            const std::string_view names[]={"幕張本郷","幕張","新検見川","西千葉"};
+            for(int k=0;k<4;++k){
+                const auto& bay=line.Locals.stations[k];
+                REQUIRE(bay.station==k);
+                const double journey=line.location(bay.centre);
+                const auto* near=g.next(journey-1.);
+                REQUIRE(near && near->kind==game::GuideKind::Parallel && near->atM==journey);
+                REQUIRE(near->name==names[k]);
+                if(k<2 && !line.down)REQUIRE(g.next(near->atM)->name==names[k+1]);
+                for(double m=bay.centre-110.;m<=bay.centre+110.;m+=1.){
+                    REQUIRE(line.Locals.shift(m,10.5)==0.);
+                    REQUIRE(line.Locals.shift(m,14.5)==(k==1?15.36:5.68));
+                }
+                ++localCount;
+            }
+        }
         game::PassTiming timer;
         timer.build(g,p,svc);
         for(const auto& pt:g.points)if(pt.kind!=game::GuideKind::Pass)REQUIRE(!timer.target(pt.atM));
@@ -68,11 +201,20 @@ int main(){
         if(line.fukuiRoute()){
             ++fukui;
             REQUIRE(p.cumulativeM[1]==16600.);
+            REQUIRE(!line.rightAtStop(0.) && line.rightAtStop(26300.));
+            REQUIRE(!line.rightAtStop(35100.) && !line.rightAtStop(40300.) && line.rightAtStop(54000.));
+            REQUIRE(line.height(51790.)==0. && line.height(53200.)>8. && line.height(54000.)>8.);
+            REQUIRE(line.height(55810.)==0. && line.pitch(52650.)>0. && line.pitch(55500.)<0.);
+            for(double k=53150.;k<53275.;k+=6.25)REQUIRE(std::abs(line.opposite(k)-4.)<.0001);
             REQUIRE(!at(2049.999).bore.name && at(2050.).bore.remaining==13870.);
             REQUIRE(at(8100.).bore.remaining==7820. && at(15919.).bore.remaining==1.);
             REQUIRE(!at(15920.).bore.name && !at(16600.).bore.name);
             REQUIRE(isRoad(1900.,"北陸自動車道"));
             REQUIRE(!at(852.99).recent[0].road && isRoad(999.99,"県道210号 余座若葉線"));
+            REQUIRE(at(917.).display(0,917.).metresLeft(917.)==83);
+            REQUIRE(at(958.5).display(0,958.5).metresLeft(958.5)==42);
+            REQUIRE(at(999.999).display(0,999.999).metresLeft(999.999)==1);
+            REQUIRE(at(1000.).recent[0].metresLeft(1000.)==0);
             REQUIRE(isRoad(1000.,"国道8号") && at(1000.).recent[1].road->number==210);
             REQUIRE(at(1000.).recent[0].road->number==8 && !at(1000.).recent[0].road->prefectural);
             REQUIRE(isRoad(1400.,"国道8号") && !at(1400.1).recent[0].road);
@@ -112,11 +254,19 @@ int main(){
                 double mark=-1;
                 if(line.fukuiRoute() && std::string_view(row.edge)=="hp")mark=row.m;
                 else if(line.sotetsuRoute() && std::string_view(row.edge)=="so")mark=line.fromEbina()?24600.-row.m:row.m;
+                else if(line.Branch.active() && std::string_view(line.Branch.info->key)==row.edge)
+                    mark=row.m+line.Branch.info->offset();
                 else if(key==row.edge)mark=back?p.cumulativeM[i+1]-row.m+(leg?leg->offset:0):
                                                 p.cumulativeM[i]+row.m-(leg?leg->offset:0);
                 if(mark<p.cumulativeM[i] || mark>=p.cumulativeM[i+1])continue;
                 const auto h=at(mark);
                 REQUIRE(h.recent[0].road==&row || h.recent[1].road==&row);
+                if(mark>0.1){
+                    const double before=mark-.05;
+                    const auto close=at(before);
+                    const auto next=close.display(0,before);
+                    REQUIRE(next.road && std::abs(next.at-mark)<.001 && next.metresLeft(before)==1);
+                }
                 found.insert(&row);
             }
         }
@@ -124,13 +274,41 @@ int main(){
             const auto h=at(m);
             REQUIRE(bool(h.bore.name)==line.enclosed(line.location(m)));
             if(h.bore.name)REQUIRE(h.bore.fraction>=0. && h.bore.fraction<=1. && h.bore.remaining>=0.);
+            for(int r=0;r<2;++r){
+                const auto notice=h.display(r,m);
+                if(!notice.road)continue;
+                REQUIRE(notice.at>=m-85. && notice.at<=m+600.);
+                if(notice.at<=m)REQUIRE(notice.metresLeft(m)==0);
+                else REQUIRE(notice.metresLeft(m)>0 && notice.metresLeft(m+1.)<notice.metresLeft(m));
+            }
             if(h.recent[1].road)REQUIRE(h.recent[0].road && h.recent[1].at<=h.recent[0].at);
             const nav::View view(line,m,p.totalLengthM,p.totalLengthM,nav::supported(p));
             REQUIRE((view.marker(m)-nav::Point{81.,84.}).length()<.01);
+            if(line.Branch.active() || line.sotetsuRoute() || line.fukuiRoute()){
+                const nav::View real(line,m,p.totalLengthM,p.totalLengthM,nav::supported(p),0.,&p);
+                REQUIRE(real.rasterPath==&p && real.focus.x>0.);
+                REQUIRE((real.marker(m)-nav::Point{81.,84.}).length()<.01);
+                REQUIRE(std::abs(real.direction.length()-1.)<.001);
+                REQUIRE(real.point(std::max(m-10.,0.)).x>0.);
+            }
         }
     }
     std::cout<<"pass timing: "<<targets<<" targets checked, five offsets each"<<std::endl;
+    std::cout<<"Sotetsu: "<<stopChecks<<" platform layouts, door faces and approaches"<<std::endl;
+    REQUIRE(stopChecks==34*18);
+    REQUIRE(toEbina.active() && fromEbina.active());
+    const auto end=toEbina.at(24600.);
+    const auto backwards=end.axis*(-1.);
+    for(int i=0;i<=9840;++i){
+        const auto a=toEbina.at(24600.-2.5*i),b=fromEbina.at(2.5*i);
+        REQUIRE((end.p+(b.p-fromEbina.at(0).p).rotate(backwards)-a.p).length()<.0001);
+        REQUIRE((b.axis.rotate(backwards)+a.axis).length()<1.e-6);
+    }
+    std::cout<<"Sotetsu: both centre lines match at 9841 points"<<std::endl;
+    std::cout<<"Sobu local platforms: "<<localCount<<" parallel positions"<<std::endl;
+    REQUIRE(localCount>=4);
     REQUIRE(targets>0);
+    REQUIRE(branch==game::expansion::Count);
     REQUIRE(up==17 && down==17 && fukui==2 && reverse>0);
     for(const auto& row:nav::RoadTable)if(!found.count(&row))std::cerr<<"missing "<<row.edge<<" "<<row.m<<" "<<row.label<<"\n";
     std::cout<<"navigation: "<<found.size()<<"/"<<std::size(nav::RoadTable)<<" roads, "<<up<<" to Yokohama, "<<down<<" to Ebina, "<<fukui<<" Fukui, "<<reverse<<" reverse"<<std::endl;

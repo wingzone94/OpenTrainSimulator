@@ -63,7 +63,7 @@ if(D.TestMode==TEXT("regional")){
     if(FParse::Param(FCommandLine::Get(),TEXT("OTScenery"))){
         // Advance the real fixed-step session and photograph geographical
         // checkpoints, separately from the passing-stock inspection.
-        constexpr int NorthViews[]={0,125,490,1070,1800,2025,2250,8100,10550,15880,16000,16599,16660,17600,20250,23500,25100,31200,32200,38400,41000,45100,51750,53520};
+        constexpr int NorthViews[]={0,125,282,369,490,872,963,1070,1400,1800,2025,2250,8100,10550,15880,15948,16000,16440,16599,16660,17600,20250,23500,25100,26275,31200,32200,35060,38400,40270,41000,45100,51750,52975,53118,53185,53360,53520,53800,53955};
         constexpr int EastViews[]={0,26,65,107,147,196,249,319,470,790,1240,2540,2860,5730,6210,6850,7199,7750,11455,14600,20680,21300,22200,22900};
         const int NumViews=HPCheck?int(sizeof(NorthViews)/sizeof(int)):int(sizeof(EastViews)/sizeof(int));
         if(D.CheckIndex>=NumViews){

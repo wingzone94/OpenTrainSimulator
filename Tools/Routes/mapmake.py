@@ -26,9 +26,11 @@ def geodata():
     table.extend(['};','inline constexpr RasterEdge RasterSections[]={',*indices,'};'])
     (out/'NavigationAxis.inl').write_text('\n'.join(table)+'\n')
 geodata()
+# A light street map for the default navigation view. Apply the palette
+# once to OSM features, never to the aerial tiles or at game-frame time.
 def raster(file):
     X,Y=map(int,file.name.split('_'))
-    img=Image.new("RGB",(512,512),"#394d55")
+    img=Image.new("RGB",(512,512),"#f5f2e9")
     d=ImageDraw.Draw(img)
     jobs=defaultdict(list)
     for layer,info,t,data,sz in vector(file,{'transportation','transportation_name','water','waterway','landuse','landcover','park','building'}):
@@ -51,18 +53,18 @@ def raster(file):
             continue
         if layer=='transportation':
             if role in ('motorway','trunk','primary','secondary','tertiary'):
-                c={'motorway':'#e49170','trunk':'#e7ba66','primary':'#cfb978','secondary':'#c6c293','tertiary':'#8b9c9d'}[role]
-                jobs[7].append((data,sz,'#33434c',4 if role in ('motorway','trunk') else 3))
+                c={'motorway':'#ee8491','trunk':'#ffad56','primary':'#ffd66c','secondary':'#fff1a8','tertiary':'#fffef6'}[role]
+                jobs[7].append((data,sz,'#bca67f',4 if role in ('motorway','trunk') else 3))
                 jobs[8].append((data,sz,c,2 if role!='tertiary' else 1))
-            elif role in ('rail','transit'):jobs[9].append((data,sz,'#bbc9cf',1))
-            elif role in ('minor','service','street','busway'):jobs[6].append((data,sz,'#72838b',1))
-        elif layer=='waterway':jobs[5].append((data,sz,'#367eaa',2))
+            elif role in ('rail','transit'):jobs[9].append((data,sz,'#818c99',1))
+            elif role in ('minor','service','street','busway'):jobs[6].append((data,sz,'#ffffff',1))
+        elif layer=='waterway':jobs[5].append((data,sz,'#78bcec',2))
         elif t==3:
-            if layer=='building':jobs[4].append((data,sz,'#566872',0))
-            elif layer=='water':jobs[3].append((data,sz,'#2876a7',0))
+            if layer=='building':jobs[4].append((data,sz,'#d3cfc8',0))
+            elif layer=='water':jobs[3].append((data,sz,'#92cef0',0))
             elif layer in ('park','landcover') or role in ('cemetery','park','garden','recreation_ground'):
-                jobs[2].append((data,sz,'#356857' if role in ('wood','forest') else '#467a63',0))
-            else: jobs[1].append((data,sz,{'residential':'#465965','industrial':'#545568','farmland':'#5e7358','commercial':'#5b5967'}.get(role,'#415661'),0))
+                jobs[2].append((data,sz,'#9dce9b' if role in ('wood','forest') else '#b6dfaa',0))
+            else: jobs[1].append((data,sz,{'residential':'#ebe9e3','industrial':'#e1dde9','farmland':'#e3edbd','commercial':'#f3e0dd'}.get(role,'#f0eee6'),0))
     for order in sorted(jobs):
         for data,sz,color,w in jobs[order]:
             for xy in paths(data,sz):

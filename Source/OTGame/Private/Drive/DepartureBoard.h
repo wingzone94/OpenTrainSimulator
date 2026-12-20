@@ -1,5 +1,6 @@
 #pragma once
-#include "Tokyu.h"
+#include "BranchServices.h"
+#include "TrainWeather.h"
 #include <vector>
 #include <array>
 #include <algorithm>
@@ -7,13 +8,31 @@
 #include <string_view>
 
 namespace ot::game {
+// The display destination may be beyond the last drivable station.
+inline const char* passengerClass(int slot,const std::string& id,std::string_view serviceClass) {
+    if(slot>=sotetsu::First && sotetsu::active(id))return sotetsu::Types[sotetsu::kindOf(slot)];
+    if(const auto* run=expansion::working(id)){
+        if(run->route==expansion::Route::Negishi)return "各駅停車";
+        if(run->route==expansion::Route::Airport)return "快速";
+        return "普通";
+    }
+    if(hapi::active(id))return slot==hapi::Rapid?"快速":"普通";
+    if(serviceClass=="local_yokosuka")return "各駅停車";
+    return serviceClass=="yokosuka_sobu_rapid" || serviceClass.substr(0,6)=="rapid_"?"快速":"普通";
+}
 // Slot is the existing Switch() / replay bundle index. This is the menu order
 // only. Train, stop and journey time fields are read from the validated pack.
 struct Departure {
     int slot=-1,series=0,cars=0,stops=0,seconds=0;
     bool mixed=false;
-    std::string serviceId,origin,end,node;
+    std::string serviceId,origin,end,node,serviceClass;
+    const char* kind()const{return passengerClass(slot,serviceId,serviceClass);}
+    const char* destination()const{
+        const auto* run=expansion::working(serviceId);
+        return run?run->destination:end.c_str();
+    }
     const char* corridor() const {
+        if (const auto* c=expansion::serviceInfo(serviceId))return c->name;
         if (hapi::active(serviceId))return "ハピラインふくい";
         if (sotetsu::active(serviceId))return "相鉄本線";
         if (node=="chiba")return "総武快速";
@@ -46,37 +65,79 @@ struct DepartureBoard {
     }
     void home(bool resumable) {resume=resumable;choice=0;page=Page::Title;}
     int field=0,open=-1,option=0;
-    bool hasThrough()const{return services.size()==sotetsu::ThroughLast+1;}
+    EOTWeather forecast=EOTWeather::Clear;
+    // Canvas and pointer share the same coordinates in the 1280x720 layout.
+    static constexpr int top(int i){return 150+i*77;}
+    static constexpr int height=49;
+    static constexpr int listTop(int i){return top(i)+height+4;}
+    static constexpr int rowHeight=39;
+    static constexpr int startTop=535;
+    static constexpr int startHeight=56;
+    static constexpr int backTop=603;
+    static constexpr int backHeight=42;
+    bool hasThrough()const{return services.size()>=sotetsu::ThroughLast+1;}
+    bool expanded()const{return services.size()==expansion::Last+1;}
+    int mainRow(int i)const{
+        return expanded() && i>=sotetsu::First?rowFor(expansion::AirportSlot+i-sotetsu::First):i;
+    }
     int line()const {
         const int slot=current().slot;
-        if(slot<sotetsu::First)return 0;
+        if(slot<sotetsu::First || slot>=expansion::AirportSlot)return 0;
+        if(slot>=expansion::UnoSlot)return 6;
+        if(slot>=expansion::NegishiSlot)return 5;
+        if(slot>=expansion::GotembaSlot)return 4;
         return hapi::active(current().serviceId)?3:1+sotetsu::direction(slot);
     }
-    int fields()const{return line()?4:3;}
+    int weatherField()const{return line()?3:2;}
+    int fields()const{return weatherField()+2;}
+    int hitField(float x,float y)const{
+        if(x<0 || x>=456)return -1;
+        for(int i=0;i<fields()-1;++i)if(y>=top(i) && y<top(i)+height)return i;
+        return y>=startTop && y<startTop+startHeight?fields()-1:-1;
+    }
+    int hitOption(float x,float y)const{
+        if(open<0 || x<0 || x>=456 || y<listTop(open) || y>=listTop(open)+visibleOptions()*rowHeight)return -1;
+        return firstOption()+int((y-listTop(open))/rowHeight);
+    }
     int options(int f)const {
-        if(f==0)return services.size()>hapi::Rapid?4:3;
+        if(f==weatherField())return weather::Count;
+        if(f==0)return expanded()?7:services.size()>hapi::Rapid?4:3;
+        if(line()==4 || line()==6)return f==1?1:3;
+        if(line()==5)return f==1?3:value(1)==2?2:1;
         if(line()==3)return f==1?2:1;
-        if(!line())return sotetsu::First;
+        if(!line())return sotetsu::First+(expanded()?2:0);
         if(f==1)return 4;
         return hasThrough() && value(1)==0?sotetsu::StockCount:sotetsu::RegularStocks;
     }
     int value(int f)const {
+        if(f==weatherField())return weather::row(forecast);
         if(f==0)return line();
-        if(!line())return selection;
+        const int slot=current().slot;
+        if(!line())return slot>=expansion::AirportSlot?sotetsu::First+slot-expansion::AirportSlot:selection;
+        if(line()==4 || line()==6)return f==1?0:slot-(line()==4?expansion::GotembaSlot:expansion::UnoSlot);
+        if(line()==5)return f==1?std::min(2,slot-expansion::NegishiSlot):std::max(0,slot-expansion::NegishiSlot-2);
         if(line()==3)return f==1?current().slot-hapi::First:0;
         return f==1?sotetsu::kindOf(current().slot):sotetsu::modelOf(current().slot);
     }
-    int firstOption()const{return open<0?0:std::clamp(option-2,0,std::max(0,options(open)-6));}
+    int visibleOptions()const{return open<0?0:std::min(open==0?7:6,options(open));}
+    int firstOption()const{return open<0?0:std::clamp(option-2,0,options(open)-visibleOptions());}
     void selectOption(int i) {
-        if(open<0 || i<0 || i>=options(open))return;
+        if(open<0 || open>=fields()-1 || i<0 || i>=options(open))return;
+        if(open==weatherField()){forecast=weather::Choices[i].kind;open=-1;return;}
         if(open==0) {
             if(i!=line()){
-                if((i==1 || i==2) && sotetsu::through(current().slot))
+                if(i>=4)selection=rowFor(expansion::selection(i,0,0));
+                else if((i==1 || i==2) && sotetsu::through(current().slot))
                     selection=rowFor(sotetsu::slotOf(i-1,0,value(2)));
                 else selection=rowFor(i==0?ChibaSlot:i==3?hapi::First:sotetsu::slotOf(i-1,0,0));
             }
         } else if(line()==3){if(open==1)selection=rowFor(hapi::First+i);}
-        else if(!line())selection=i;
+        else if(!line())selection=mainRow(i);
+        else if(line()>=4){
+            const int run=open==1?i:value(1);
+            const int model=open==2?i:line()==5 && run<2?0:value(2);
+            selection=rowFor(expansion::selection(line(),run,model));
+        }
         else {
             const int kind=open==1?i:value(1);
             int model=open==2?i:value(2);
@@ -85,11 +146,13 @@ struct DepartureBoard {
         }
         open=-1;
     }
-    void routesPage(){page=Page::Routes;field=0;open=-1;}
+    void routesPage(EOTWeather previous=EOTWeather::Clear){
+        page=Page::Routes;field=0;open=-1;forecast=previous;
+    }
     void leave(){page=Page::Drive;resume=false;}
     bool read(const data::ScenarioBundle& bundle,bool branch) {
         const auto n=bundle.services.size();
-        if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount && n!=DownSlot+DownCount-1 && n!=hapi::Rapid && n!=sotetsu::ThroughLast && n!=sotetsu::First+sotetsu::Count-1))return false;
+        if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount && n!=DownSlot+DownCount-1 && n!=hapi::Rapid && n!=sotetsu::ThroughLast && n!=expansion::Last && n!=sotetsu::First+sotetsu::Count-1))return false;
         if (!branch) {services.resize(n+1);selection=std::min(selection,int(n));}
         for (size_t i=0;i<bundle.services.size();++i) {
             const auto& service=bundle.services[i];
@@ -97,6 +160,7 @@ struct DepartureBoard {
             Departure d;
             d.slot=branch?0:int(i)+1;
             d.serviceId=service.id;
+            d.serviceClass=service.serviceClass;
             d.stops=int(service.calls.size());
             d.seconds=int(service.calls.back().arrS-service.calls.front().depS);
             d.node=service.calls.back().nodeId;
@@ -114,7 +178,7 @@ struct DepartureBoard {
                     d.cars+=int(unit->carIds.size());
                 }
             }
-            if (!d.cars || d.seconds<=0 || d.origin.empty() || d.end.empty() || d.series<0 || d.series>int(data::TrainSeries::Tokyu5080))return false;
+            if (!d.cars || d.seconds<=0 || d.origin.empty() || d.end.empty() || d.series<0 || d.series>int(data::TrainSeries::SeriesE131_0))return false;
             // Keep the slice at 8 and Tokyo last so Up from Ofuna stays Tokyo.
             const int row=branch?8:d.slot>=sotetsu::First?d.slot:d.slot==8?0:d.slot==TokyoSlot?std::min(int(n),sotetsu::First-1):
                           d.slot>=ChibaSlot?d.slot-1:d.slot;

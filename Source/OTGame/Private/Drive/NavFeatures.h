@@ -8,14 +8,31 @@ namespace ot::nav {
 struct Crossing {const char* edge;double m;const char* label;bool motorway;int number=0;bool prefectural=false;};
 #include "RoadCrossings.inl"
 
-struct RoadNotice {const Crossing* road=nullptr;double at=0.;bool underground=false;};
+struct RoadNotice {
+    const Crossing* road=nullptr;
+    double at=0.;
+    bool underground=false;
+    // Round up on approach so the badge never reads zero before the crossing.
+    int metresLeft(double m)const{return road && m<at?int(std::ceil(at-m)):0;}
+};
 struct BoreNotice {
     const char* name=nullptr;
     double remaining=0.,fraction=0.;
     bool terminus=false;
 };
 struct Features {
-    RoadNotice recent[2]={};
+    RoadNotice recent[2]={},ahead[2]={};
+    RoadNotice display(int row,double m)const{
+        if(row<0 || row>1)return {};
+        // Keep one short confirmation after passing. A second approaching
+        // road is preferable to a duplicate for the far side of a wide road.
+        const auto& passed=recent[0];
+        const bool showPass=passed.road && m>=passed.at && m-passed.at<=85.;
+        if(!ahead[0].road)return showPass && row==0 ? passed : RoadNotice{};
+        if(!row)return ahead[0];
+        if(showPass && std::string_view(passed.road->label)!=ahead[0].road->label)return passed;
+        return ahead[1];
+    }
     BoreNotice bore;
 };
 inline const char* coastalName(std::string_view id){
@@ -54,10 +71,19 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
     }
     if(line.Gates.airportBore(x))tunnel("成田空港地下区間",line.Gates.airport.mark-2000.,line.Gates.airport.mark+500.);
 
-    constexpr double span=400.;
+    constexpr double span=400.,preview=600.;
     const auto add=[&](const Crossing& p,double at){
-        if(at<0 || at>m || m-at>span)return;
+        if(at<0 || at>path.totalLengthM || at>m+preview || m-at>span)return;
         RoadNotice hit{&p,at,line.enclosed(line.location(at))};
+        if(at>m){
+            auto& lead=info.ahead[0];
+            auto& other=info.ahead[1];
+            if(!lead.road || at<lead.at){
+                if(!lead.road || std::string_view(lead.road->label)!=p.label)other=lead;
+                lead=hit;
+            }else if((!other.road || at<other.at) && std::string_view(lead.road->label)!=p.label)other=hit;
+            return;
+        }
         auto& first=info.recent[0];
         auto& second=info.recent[1];
         if(!first.road || at>=first.at){
@@ -65,6 +91,10 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
             first=hit;
         }else if((!second.road || at>second.at) && std::string_view(first.road->label)!=p.label)second=hit;
     };
+    if(line.Branch.active()){
+        for(const auto& p:RoadTable)if(std::string_view(line.Branch.info->key)==p.edge)
+            add(p,line.Branch.info->offset()+p.m);
+    }
     if(line.sotetsuRoute() || line.fukuiRoute()){
         const std::string_view route=line.sotetsuRoute()?"so":"hp";
         for(const auto& p:RoadTable)if(route==p.edge)
@@ -72,7 +102,7 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
     }else if(path.cumulativeM.size()==path.edgeIds.size()+1){
         for(size_t i=0;i<path.edgeIds.size();++i){
             const double start=path.cumulativeM[i],end=path.cumulativeM[i+1];
-            if(start>m)break;
+            if(start>m+preview)break;
             if(end<m-span)continue;
             std::string_view id(path.edgeIds[i]);
             const bool backwards=id.substr(0,5)=="down_";

@@ -43,11 +43,13 @@
         };
         Mark(X+1,Y+46);
         BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Y+48,Paper,1.1f);
+        BoldText(TEXT("BETA 3"),X+275,Y+48,Sea,1.08f);
         if (!Routes) {
-            BoldText(TEXT("OpenTrain"),X-4,Y+133,Paper,5.06f);
-            BoldText(TEXT("Simulator"),X-4,Y+200,Paper,5.06f);
-            Label(TEXT("横須賀線・総武快速線・相鉄本線"),X+1,Y+282,Secondary,1.32f);
-            Label(TEXT("ハピラインふくい   敦賀 → 福井 → 大聖寺"),X+1,Y+310,Secondary,1.15f);
+            BoldText(TEXT("OpenTrain"),X-4,Y+104,Paper,5.06f);
+            BoldText(TEXT("Simulator"),X-4,Y+171,Paper,5.06f);
+            Label(TEXT("横須賀線・総武快速線・成田線"),X+1,Y+253,Secondary,1.19f);
+            Label(TEXT("相鉄本線・ハピラインふくい"),X+1,Y+277,Secondary,1.19f);
+            Label(TEXT("御殿場線・根岸線・宇野みなと線"),X+1,Y+301,Secondary,1.19f);
             const TCHAR* Options[]={TEXT("運転を再開"),TEXT("ダイヤ選択"),TEXT("設定"),TEXT("終了")};
             const TCHAR* Captions[]={TEXT("RESUME"),TEXT("ROUTES"),TEXT("SETTINGS"),TEXT("EXIT")};
             const float Base=Y+(Board.resume?341.f:365.f);
@@ -67,11 +69,71 @@
         } else {
             Label(TEXT("ダイヤ選択"),X-2,Y+78,Paper,2.3f);
             const auto& Trip=Board.current();
+            // Keep the live selection visible while any picker is open.
+            // The far end of a through train is distinct from the end of service.
+            const float CardX=Width-X-556.f,CardY=Y+34.f;
+            Box(CardX,CardY,556,86,13,FLinearColor(.004f,.016f,.033f,.93f));
+            Rect(CardX+154,CardY+17,1,52,FLinearColor(.15f,.31f,.39f));
+            Rect(CardX+390,CardY+17,1,52,FLinearColor(.15f,.31f,.39f));
+            Label(TEXT("種別"),CardX+21,CardY+12,Secondary,1.09f);
+            Label(TEXT("行き先"),CardX+176,CardY+12,Secondary,1.09f);
+            Label(TEXT("天気"),CardX+411,CardY+12,Secondary,1.09f);
+            const FString DisplayClass=UTF8_TO_TCHAR(Trip.kind());
+            const FString DisplayEnd=UTF8_TO_TCHAR(Trip.destination());
+            const FString SelectedSky=UTF8_TO_TCHAR(ot::weather::get(Board.forecast).label);
+            FitField(DisplayClass,CardX+20,CardY+54,1.81f,118.f,Sea,Mode->BodyFont);
+            FitName(DisplayEnd+TEXT(" 行"),CardX+175,CardY+54,1.92f,203.f);
+            FitField(SelectedSky,CardX+410,CardY+54,1.81f,99.f,Paper,Mode->BodyFont);
+            // A small vector symbol remains legible at both 720p and 1080p.
+            const float IconX=CardX+518,IconY=CardY+45;
+            const auto SkyInk=Board.forecast==EOTWeather::Clear || Board.forecast==EOTWeather::Thunderstorm?Gold:
+                Board.forecast==EOTWeather::Rain?FLinearColor(.34f,.7f,1.f):Paper;
+            auto Stroke=[&](float X1,float Y1,float X2,float Y2){
+                Line(IconX+X1,IconY+Y1,IconX+X2,IconY+Y2,SkyInk,1.85f);
+            };
+            if(Board.forecast==EOTWeather::Clear || Board.forecast==EOTWeather::Snow){
+                const bool Sun=Board.forecast==EOTWeather::Clear;
+                const int Arms=Sun?8:6;
+                if(Sun)Box(IconX-6,IconY-6,12,12,6,SkyInk);
+                for(int i=0;i<Arms;++i){
+                    const float A=2.f*PI*float(i)/float(Arms)+PI*.5f;
+                    const float Hx=FMath::Cos(A),Hy=FMath::Sin(A);
+                    Stroke(Sun?10*Hx:0.f,Sun?10*Hy:0.f,15*Hx,15*Hy);
+                    if(!Sun)for(const float Fork:{-4.f,4.f})Stroke(10*Hx,10*Hy,6*Hx-Fork*Hy,6*Hy+Fork*Hx);
+                }
+            }else{
+                const float Base=IconY+(Board.forecast==EOTWeather::Cloudy?3.f:-4.f);
+                Box(IconX-16,Base-7,32,13,6,SkyInk);
+                Box(IconX-8,Base-14,17,18,8,SkyInk);
+                if(Board.forecast==EOTWeather::Rain){
+                    for(int i=-1;i<=1;++i)Stroke(8*i+1,6,8*i-2,13);
+                }else if(Board.forecast==EOTWeather::Thunderstorm){
+                    Stroke(1,5,-4,10);Stroke(-4,10,3,10);Stroke(3,10,-2,16);
+                }
+            }
             auto OptionText=[&](int Field,int Option)->FString {
+                if(Field==Board.weatherField())return FString(UTF8_TO_TCHAR(ot::weather::Choices[Option].label));
+                if(Field==0 && Option>=4) {
+                    if(Option==4)return TEXT("御殿場線   国府津 → 沼津");
+                    if(Option==5)return TEXT("根岸線   大船 → 横浜");
+                    return TEXT("宇野みなと線   岡山 → 宇野");
+                }
+                if(Field && Board.line()>=4){
+                    if(Field==1){
+                        if(Board.line()==4)return TEXT("普通   沼津行");
+                        if(Board.line()==6)return TEXT("普通   宇野行");
+                        return Option==0?TEXT("各駅停車   大宮行"):Option==1?
+                            TEXT("各駅停車   南浦和行"):TEXT("横浜線直通   八王子行");
+                    }
+                    const auto* Work=ot::game::expansion::atSlot(ot::game::expansion::selection(Board.line(),Board.value(1),Option));
+                    if(!Work)return FString();
+                    const auto& Stock=ot::game::expansion::Drivers[Work->model];
+                    return FString::Printf(TEXT("%s   %d両"),UTF8_TO_TCHAR(Stock.name),Stock.cars);
+                }
                 if(Field==0 && Option==3)return TEXT("ハピラインふくい   敦賀発・JR共用");
                 if(Field && Board.line()==3)return Field==2?TEXT("521系  2両"):
                     Option?TEXT("快速 1023M   福井行"):TEXT("普通   大聖寺行");
-                if(Field==0)return Option==0?TEXT("横須賀線・総武快速線と直通先"):
+                if(Field==0)return Option==0?TEXT("横須賀線・総武快速線・成田線ほか"):
                     Option==1?TEXT("相鉄本線   海老名 → 横浜"):TEXT("相鉄本線   横浜 → 海老名");
                 if(Board.line()){
                     const char* ValueSO=Field==1?ot::game::sotetsu::Types[Option]:ot::game::sotetsu::Stock[Option];
@@ -80,42 +142,56 @@
                         ResultSO+=FString::Printf(TEXT("   %d両"),ot::game::tokyu::Fleet[Option-ot::game::sotetsu::RegularStocks].cars);
                     return ResultSO;
                 }
-                const auto& T=Board.services[Option];
+                const auto& T=Board.services[Board.mainRow(Option)];
+                if(T.slot==ot::game::expansion::AirportSlot)return TEXT("久里浜 → 成田空港   快速   E235系");
+                if(T.slot==ot::game::expansion::Last)return TEXT("我孫子 → 成田   E131系0番台");
                 return U(T.origin)+TEXT(" → ")+U(T.end)+TEXT("    ")+(T.mixed?TEXT("113＋E217"):Families[T.series]);
             };
             for(int i=0;i<Board.fields()-1;++i) {
-                const float Top=Y+158+i*88;
-                Label(i==0?TEXT("路線・方向"):i==2?TEXT("車両"):Board.line()?TEXT("種別"):TEXT("運転する列車"),
+                const float Top=Y+Board.top(i);
+                Label(i==Board.weatherField()?TEXT("天気"):i==0?TEXT("路線・方向"):i==2?TEXT("車両"):Board.line()>=4?TEXT("種別・行先"):Board.line()?TEXT("種別"):TEXT("運転する列車"),
                       X,Top-24,Secondary,1.05f);
-                Box(X,Top,456,55,9,Board.field==i?Sea:Lead);
+                Box(X,Top,456,Board.height,9,Board.field==i?Sea:Lead);
                 const auto OptionInk=Board.field==i?Midnight:Paper;
-                Label(OptionText(i,Board.value(i)),X+15,Top+15,OptionInk,1.23f);
-                Line(X+419,Top+24,X+427,Top+32,OptionInk,2);
-                Line(X+427,Top+32,X+435,Top+24,OptionInk,2);
+                FitField(OptionText(i,Board.value(i)),X+15,Top+Board.height*.5f,1.23f,382.f,OptionInk,Mode->BodyFont);
+                Line(X+419,Top+21,X+427,Top+29,OptionInk,2);
+                Line(X+427,Top+29,X+435,Top+21,OptionInk,2);
             }
-            Label(FString::Printf(TEXT("%d両   /   %d駅   /   約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60),X,Y+421,Paper,1.37f);
-            if(Board.line()) {
-                Label(TEXT("試作ダイヤ   ・   速度・信号は暫定"),X,Y+463,Gold,1.13f);
+            Label(FString::Printf(TEXT("%d両   /   %d駅   /   約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60),X,Y+443,Paper,1.31f);
+            if(const auto* Work=ot::game::expansion::atSlot(Trip.slot)){
+                const auto* Road=ot::game::expansion::get(Work->route);
+                const FString RunSummary=FString::Printf(TEXT("%02d:%02d発    %s → %s    %.1f km"),
+                    Work->minute/60,Work->minute%60,*U(Trip.origin),*U(Trip.end),double(Road->length()+Road->offset())*.001);
+                FitField(RunSummary,X,Y+483,1.12f,450.f,Secondary,Mode->CaptionFont);
+                Label(Board.line()==5?TEXT("横浜まで運転   ・   速度と信号は暫定"):
+                    Trip.slot==ot::game::expansion::Last?TEXT("ゲーム用の車両運用   ・   速度と信号は暫定"):
+                    TEXT("試作ダイヤ   ・   速度と信号は暫定"),X,Y+500,Gold,1.10f);
+            }else if(Board.line()) {
+                Label(TEXT("試作ダイヤ   ・   速度・信号は暫定"),X,Y+473,Gold,1.13f);
                 const int Kind=Board.value(1);
                 Label(Board.line()==3?(Kind?TEXT("08:04 敦賀 → 08:45 福井   54 km"):TEXT("敦賀 → 大聖寺   84.3 km")):Kind==1?TEXT("旧急行の停車駅を使用"):Kind==2 && Board.line()==2?
                       TEXT("下り通勤急行はゲーム用の設定"):Board.value(2)==0?
                       TEXT("E233系の横浜発着はゲーム用の設定"):ot::game::sotetsu::through(Trip.slot)?
-                      TEXT("東急車の特急  ・  年代をまたぐゲーム用の運用"):TEXT("時刻と配車はゲーム用の設定"),X,Y+489,Secondary,1.02f);
+                      TEXT("東急車の特急  ・  年代をまたぐゲーム用の運用"):TEXT("時刻と配車はゲーム用の設定"),X,Y+500,Secondary,1.02f);
+            }
+            if(!Board.line() && !ot::game::expansion::atSlot(Trip.slot)){
+                FitField(U(Trip.origin)+TEXT(" → ")+U(Trip.end),X,Y+483,1.15f,450.f,Secondary,Mode->BodyFont);
+                Label(TEXT("試作ダイヤ   ・   速度と信号は暫定"),X,Y+500,Gold,1.10f);
             }
             const bool Ready=Board.field==Board.fields()-1;
-            Box(X,Y+527,456,57,10,Ready?Sea:Lead);
-            Center(TEXT("運転開始"),X+228,Y+555,Ready?Midnight:Sea,1.53f);
-            Label(TEXT("‹   タイトルに戻る"),X+6,Y+611,Secondary,1.21f);
+            Box(X,Y+Board.startTop,456,Board.startHeight,10,Ready?Sea:Lead);
+            Center(TEXT("運転開始"),X+228,Y+Board.startTop+Board.startHeight*.5f,Ready?Midnight:Sea,1.53f);
+            Label(TEXT("‹   タイトルに戻る"),X+6,Y+Board.backTop+9,Secondary,1.21f);
             if(Board.open>=0) {
-                const float Top=Y+217+Board.open*88;
-                const int N=Board.options(Board.open), First=Board.firstOption(),Rows=FMath::Min(6,N);
-                Box(X-4,Top-4,464,Rows*39+8,8,Midnight);
+                const float Top=Y+Board.listTop(Board.open),Step=Board.rowHeight;
+                const int N=Board.options(Board.open), First=Board.firstOption(),Rows=Board.visibleOptions();
+                Box(X-4,Top-4,464,Rows*Step+8,8,Midnight);
                 for(int r=0;r<Rows;++r) {
                     const int I=First+r;
-                    Box(X,Top+39*r,456,38,4,Board.option==I?Sea:Lead);
-                    Label(OptionText(Board.open,I),X+14,Top+9+39*r,Board.option==I?Midnight:Paper,1.1f);
+                    Box(X,Top+Step*r,456,Step-1,4,Board.option==I?Sea:Lead);
+                    FitField(OptionText(Board.open,I),X+14,Top+Step*(r+.5f),1.12f,419.f,Board.option==I?Midnight:Paper,Mode->BodyFont);
                 }
-                if(N>Rows)Rect(X+448,Top+39.f*Rows*First/N,4,39.f*Rows*Rows/N,Secondary);
+                if(N>Rows)Rect(X+448,Top+Step*Rows*First/N,4,Step*Rows*Rows/N,Secondary);
             }
         }
         if (!D.Status.IsEmpty())Label(D.Status,X,Y+(Routes?642.f:606.f),Gold,1.12f);

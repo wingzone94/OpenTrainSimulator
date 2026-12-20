@@ -1,0 +1,145 @@
+// Accelerated fixed-step service and paused photo checkpoints. Never inject an
+// opponent or warp to the target. This test is NOT a performance measurement.
+if(D.TestMode==TEXT("extension")){
+    namespace B3Check=ot::game::expansion;
+    int SlotCheck=B3Check::First,UntilM=-1,FocusM=-1;
+    FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),SlotCheck);
+    FParse::Value(FCommandLine::Get(),TEXT("OTLastM="),UntilM);
+    if(D.TestTicks==1){
+        FString Marks;
+        if(FParse::Value(FCommandLine::Get(),TEXT("OTFocusList="),Marks,false)){
+            TArray<FString> Tokens;
+            Marks.ParseIntoArray(Tokens,TEXT("+"),true);
+            for(const FString& Token:Tokens){
+                int32 MarkM=0;
+                if(!LexTryParseString(MarkM,*Token) || MarkM<0 || D.ProbeStops.Num()>=32 ||
+                   (D.ProbeStops.Num() && MarkM<=D.ProbeStops.Last())){
+                    D.FinishTestAndExit(TEXT("extension_marks_failed_report.json"));return;
+                }
+                D.ProbeStops.Add(MarkM);
+            }
+        }else if(FParse::Value(FCommandLine::Get(),TEXT("OTFocusM="),FocusM) && FocusM>=0)D.ProbeStops.Add(FocusM);
+    }
+    const bool WithPhotos=!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos"));
+    const bool WithMeetPhotos=WithPhotos && !FParse::Param(FCommandLine::Get(),TEXT("OTSkipMeetPhotos"));
+    const bool ShowInstruments=!FParse::Param(FCommandLine::Get(),TEXT("OTWithoutHud"));
+    if(D.TestTicks==1){
+        if(SlotCheck<0 || SlotCheck>B3Check::Last || !D.Switch(SlotCheck) || !D.Run->setAutomatic(true)){
+            D.FinishTestAndExit(TEXT("extension_start_failed_report.json"));return;
+        }
+        int UnitCheck=0,TimeCheck=1,WeatherCheck=0,MapCheck=0;
+        FParse::Value(FCommandLine::Get(),TEXT("OTUnit="),UnitCheck);
+        FParse::Value(FCommandLine::Get(),TEXT("OTTime="),TimeCheck);
+        FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),WeatherCheck);
+        FParse::Value(FCommandLine::Get(),TEXT("OTMapStyle="),MapCheck);
+        D.TimeOfDay=static_cast<EOTTimeOfDay>(FMath::Clamp(TimeCheck,0,3));
+        D.Weather=ot::weather::fromId(WeatherCheck);
+        D.World.Quiet=FParse::Param(FCommandLine::Get(),TEXT("nosound"));
+        D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
+        D.DistanceUnit=FMath::Clamp(UnitCheck,0,2);D.MapStyle=FMath::Clamp(MapCheck,0,2);
+        D.ShowNavigation=true;D.ShowTelemetry=false;
+    }
+    const auto& SimCheck=D.Run->state();
+    const auto& SnapCheck=SimCheck.currentSnapshot();
+    const auto& ServiceCheck=SimCheck.service();
+    auto DrawCheck=[&](int CameraIndex,float GapCheck=-1.f){
+        D.View=CameraIndex;D.HideHud=CameraIndex!=0 || !ShowInstruments || GapCheck>0.f;
+        D.LastThrottle=static_cast<float>(D.Run->controls().throttle);
+        D.LastBrake=static_cast<float>(D.Run->controls().brake);
+        D.World.MeetCameraM=GapCheck;D.World.Cab.yaw=0.f;
+        ot::present::UpdateContext(SnapCheck.pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
+        D.World.Update(Camera,SimCheck,D.Run->pack().get(),D.Generation,D.View,-1,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
+    };
+    if(D.CheckIndex<3){
+        constexpr int Views[]={1,2,0};
+        const TCHAR* Images[]={TEXT("Exterior.png"),TEXT("Saloon.png"),TEXT("Cab.png")};
+        DrawCheck(Views[D.CheckIndex]);
+        if(++D.SettleFrames<(WithPhotos?11:2))return;
+        if(WithPhotos)RequestShot(Images[D.CheckIndex]);
+        ++D.CheckIndex;D.SettleFrames=0;return;
+    }
+    const auto& LineCheck=D.World.DisplayAlignment();
+    const auto& PathCheck=SimCheck.resolvedPath();
+    auto RemainingMeet=[&](B3Check::Meeting& HitCheck)->double{
+        const double Here=LineCheck.location(SnapCheck.pathM);
+        HitCheck=B3Check::encounter(LineCheck.Branch,PathCheck,ServiceCheck,Here,SnapCheck.tick);
+        if(!HitCheck.train || (D.PassIndex & (1<<int(HitCheck.train-B3Check::Traffic))))return 1.e9;
+        return HitCheck.front-Here;
+    };
+    const bool FocusPending=D.ProbeStops.IsValidIndex(D.CheckIndex-3);
+    if(FocusPending)FocusM=D.ProbeStops[D.CheckIndex-3];
+    auto ReachedCheck=[&](){
+        return SnapCheck.phase==ot::sim::RunPhase::Completed || (UntilM>=0 && SnapCheck.pathM>=UntilM);
+    };
+    if(D.TestTicks>2800 || (FocusPending && (FocusM>PathCheck.totalLengthM || (UntilM>=0 && FocusM>UntilM)))){
+        D.FinishTestAndExit(TEXT("extension_limit_failed_report.json"));return;
+    }
+    if(ReachedCheck() && !FocusPending){
+        const bool Ended=SnapCheck.phase==ot::sim::RunPhase::Completed;
+        int ExpectedPasses=0;
+        for(const auto& Opposing:B3Check::Traffic)
+            if(Opposing.route==LineCheck.Branch.kind())ExpectedPasses|=1<<int(&Opposing-B3Check::Traffic);
+        const bool ValidEnd=!D.World.Fleet.Missing && !D.World.Audio.Missing &&
+            (Ended?(SimCheck.stopRecords().size()+1==ServiceCheck.calls.size() &&
+                FMath::Abs(SnapCheck.displayPathM-PathCheck.totalLengthM)<.01 && D.PassIndex==ExpectedPasses):
+                (UntilM>=0 && SnapCheck.pathM>=UntilM));
+        D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"extension\",\"id\":\"%s\",\"slot\":%d,\"meets\":%d,\"expected\":%d,\"stops\":%d,\"calls\":%d,\"m\":%.2f,\"end\":%d,\"valid\":%d}"),
+            UTF8_TO_TCHAR(ServiceCheck.id.c_str()),SlotCheck,D.PassIndex,ExpectedPasses,int(SimCheck.stopRecords().size()),
+            int(ServiceCheck.calls.size()),SnapCheck.displayPathM,int(Ended),int(ValidEnd)));
+        D.FinishTestAndExit(ValidEnd?TEXT("extension_report.json"):TEXT("extension_end_failed_report.json"));return;
+    }
+    const double StartM=SnapCheck.pathM,ClockStart=FPlatformTime::Seconds();
+    const auto StartTick=SnapCheck.tick;
+    B3Check::Meeting HitCheck;
+    for(int Iter=0;Iter<3800 && !ReachedCheck() && SnapCheck.pathM<StartM+394. &&
+           (!FocusPending || SnapCheck.pathM<FocusM) && RemainingMeet(HitCheck)>16.;++Iter){
+        if(Iter && Iter%64==0 && FPlatformTime::Seconds()-ClockStart>.013)break;
+        if(D.Run->advance(ot::sim::kFixedDt,{})!=1 || SnapCheck.phase==ot::sim::RunPhase::Failed){
+            D.FinishTestAndExit(TEXT("extension_tick_failed_report.json"));return;
+        }
+    }
+    D.Timing.observe(StartM,StartTick,SnapCheck.pathM,SnapCheck.tick);
+    D.MaxPathRecorded=FMath::Max(D.MaxPathRecorded,SnapCheck.pathM);
+    if(FocusPending && (SnapCheck.pathM>=FocusM || ReachedCheck())){
+        int ViewCheck=0;
+        FParse::Value(FCommandLine::Get(),TEXT("OTView="),ViewCheck);
+        DrawCheck(FMath::Clamp(ViewCheck,0,2));
+        if(++D.SettleFrames<(WithPhotos?10:2))return;
+        const auto FocusHud=ot::sim::buildHudDisplay(SnapCheck,ServiceCheck,PathCheck,SimCheck.nodeNames());
+        const double LeftM=FocusHud.remainingM.value_or(-1.);
+        const auto DistanceText=ot::settings::remaining(LeftM,D.DistanceUnit);
+        D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"checkpoint\",\"key\":%d,\"m\":%.2f,\"kmh\":%.2f,\"tick\":%llu,\"cap\":%.1f,\"unit\":%d,\"left\":%.5f,\"text\":\"%s\"}"),
+            FocusM,SnapCheck.pathM,SnapCheck.speedMps*3.6,static_cast<unsigned long long>(SnapCheck.tick),
+            SnapCheck.limitMps.value_or(0.)*3.6,D.DistanceUnit,LeftM,UTF8_TO_TCHAR(DistanceText.c_str())));
+        // Log the two displayed notices, in the same order and at the same
+        // playhead as the map. The report holds no hidden list of crossed roads.
+        const double NavAt=SnapCheck.displayPathM;
+        const auto NavState=ot::nav::context(LineCheck,PathCheck,NavAt);
+        for(int RowIdx=0;RowIdx<2;++RowIdx){
+            const auto Badge=NavState.display(RowIdx,NavAt);
+            if(!Badge.road)break;
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"road\",\"key\":%d,\"m\":%.6f,\"row\":%d,\"name\":\"%s\",\"at\":%.5f,\"left\":%d,\"under\":%d}"),
+                FocusM,NavAt,RowIdx,UTF8_TO_TCHAR(Badge.road->label),Badge.at,Badge.metresLeft(NavAt),int(Badge.underground)));
+        }
+        if(NavState.bore.name){
+            const auto LeftText=ot::settings::remaining(NavState.bore.remaining,D.DistanceUnit);
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"bore\",\"key\":%d,\"name\":\"%s\",\"left\":%.5f,\"text\":\"%s\"}"),
+                FocusM,UTF8_TO_TCHAR(NavState.bore.name),NavState.bore.remaining,UTF8_TO_TCHAR(LeftText.c_str())));
+        }
+        if(WithPhotos)RequestShot(*FString::Printf(TEXT("Focus_%05d.png"),FocusM));
+        ++D.CheckIndex;D.SettleFrames=0;return;
+    }
+    const double GapM=RemainingMeet(HitCheck);
+    DrawCheck(0,GapM<=16.?float(GapM):-1.f);
+    if(GapM>16.)return;
+    const bool Seen=(D.World.RegionalSeen & (1<<HitCheck.train->model))!=0;
+    if(++D.SettleFrames<(WithMeetPhotos?10:2) || (!Seen && D.SettleFrames<60))return;
+    const bool ValidMeet=Seen && GapM>=14. && !D.World.Fleet.Missing;
+    const int PassId=int(HitCheck.train-B3Check::Traffic);
+    D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"encounter\",\"slot\":%d,\"index\":%d,\"stock\":\"%s\",\"cars\":%d,\"tick\":%llu,\"m\":%.2f,\"gap\":%.2f,\"seen\":%d,\"valid\":%d}"),
+        SlotCheck,PassId,UTF8_TO_TCHAR(HitCheck.train->mesh()),HitCheck.train->cars(),static_cast<unsigned long long>(SnapCheck.tick),
+        SnapCheck.pathM,GapM,int(Seen),int(ValidMeet)));
+    if(!ValidMeet){D.FinishTestAndExit(TEXT("extension_meet_failed_report.json"));return;}
+    if(WithMeetPhotos)RequestShot(*FString::Printf(TEXT("Cross_%02d_%s.png"),PassId,UTF8_TO_TCHAR(HitCheck.train->mesh())));
+    D.PassIndex|=1<<PassId;D.SettleFrames=0;return;
+}

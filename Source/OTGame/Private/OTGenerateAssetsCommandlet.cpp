@@ -35,6 +35,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Modules/ModuleManager.h"
 #include "RawMesh.h"
 #include "UObject/Package.h"
@@ -94,7 +96,8 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 		Tex->LODGroup = TEXTUREGROUP_World;
 	}
     if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards") || AssetName==TEXT("T_OT_PlatformPanels")
-        || AssetName==TEXT("T_OT_SotetsuPanels") || AssetName==TEXT("T_OT_HapiPanels")) {
+        || AssetName==TEXT("T_OT_SotetsuPanels") || AssetName==TEXT("T_OT_HapiPanels")
+        || AssetName==TEXT("T_OT_EastPanels") || AssetName==TEXT("T_OT_WestPanels")) {
         // One block-compressed atlas per sign family. Each is shared by all instances.
         // Retain all mips so distant headboards resolve to stable strokes.
         Tex->MaxTextureSize=4096;
@@ -254,6 +257,23 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
         auto* Shade = AddExpr(NewObject<UMaterialExpressionMultiply>(Mat));
         Shade->A.Expression = FinalBC;
         Shade->B.Expression = V;
+        if(bRegional){
+            // Blender exports the fleet's corner colours as sRGB. UE4.27's
+            // mesh builder serialises the sRGB bytes and passes them through
+            // the vertex factory. Decode chromatic paint once. Keep greyscale
+            // contact shadows and the separate emissive mask unchanged.
+            auto* Dye=AddExpr(NewObject<UMaterialExpressionCustom>(Mat));
+            Dye->Inputs.Reset();
+            FCustomInput In;In.InputName=TEXT("Corner");In.Input.Expression=V;
+            Dye->Inputs.Add(In);
+            // FinalBC and UE4's VertexColor are both float4. Preserve alpha.
+            Dye->OutputType=CMOT_Float4;
+            Dye->Code=TEXT("float3 c=saturate(Corner.rgb);")
+                TEXT("float chroma=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));")
+                TEXT("float3 paint=lerp(c/12.92,pow((c+0.055)/1.055,2.4),step(0.04045,c));")
+                TEXT("return float4(lerp(c,paint*0.78,smoothstep(0.015,0.075,chroma)),Corner.a);");
+            Shade->B.Expression=Dye;
+        }
         Mat->BaseColor.Expression = Shade;
         if (bBed) {
             // Screen-independent contact shadow, only on the permanent way.

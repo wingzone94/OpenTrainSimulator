@@ -3,7 +3,7 @@
 const glyphs={
  '0':'0e11131519110e','1':'040c040404040e','2':'0e11010204081f','3':'1f02060101110e',
  '4':'02060a121f0202','5':'1f101e0101110e','6':'0608101e11110e','7':'1f010204080808',
- '8':'0e11110e11110e','9':'0e11110f01020c','-':'0000001f000000','.':'00000000000c0c',' ':'00000000000000',
+ '8':'0e11110e11110e','9':'0e11110f01020c','-':'0000001f000000','.':'00000000000c0c',' ':'00000000000000','/':'01020204080810',
  A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',
  F:'1f10101e101010',G:'0f10101311110f',H:'1111111f111111',I:'0e04040404040e',J:'0702020212120c',
  K:'11121418141211',L:'1010101010101f',M:'111b1515111111',N:'11111915131111',O:'0e11111111110e',
@@ -35,10 +35,11 @@ const kanji={
 };
 function lettering(m,F,str,u,z,w,h,d,mat='matrix',rev=false,dots=false){
  if(!m.mid)return;
- const glyph=[...str],total=glyph.reduce((k,c)=>k+(kanji[c]?12:6),-1);
+ const local=c=>!kanji[c] && typeof branchKanji!=='undefined' && branchKanji[c];
+ const glyph=[...str],total=glyph.reduce((k,c)=>k+(kanji[c]?12:local(c)?17:6),-1);
  let pos=u-w/2;
  for(const c of glyph){
-  const ja=kanji[c],rows=ja?ja.split(' '):glyphs[c].match(/../g),n=ja?11:5;
+  const ja=kanji[c]||local(c),rows=ja?ja.split(' '):glyphs[c].match(/../g),n=ja?rows.length:5;
   const sx=w/total,sy=h/rows.length;
   for(let j=0;j<rows.length;j++){
    let bits=parseInt(rows[j],16);

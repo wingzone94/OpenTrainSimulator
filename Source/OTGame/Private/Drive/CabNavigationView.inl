@@ -42,11 +42,6 @@
                 Box(QX-R,QY-R,2*R,2*R,R,Target?Gold:Muted);
                 Box(QX-R+2,QY-R+2,2*R-4,2*R-4,R-2,Sea);
             };
-            if(TileMap){
-                Box(NavX+1,NavY+104,160,16,3,FLinearColor(.003f,.009f,.018f,.87f));
-                FitField(D.MapStyle==2?TEXT("国土地理院　全国最新写真"):TEXT("© OpenStreetMap contributors"),
-                         NavX+5,NavY+112,.91f,151.f,Paper,Mode->CaptionFont);
-            }
             Pin(PrevM,false);
             if(!Arrived)Pin(NextM,true);
             // Upright centre mark capped at the same position in either direction.
@@ -60,7 +55,7 @@
             }
             Label(Arrived?TEXT("終着駅"):TEXT("次の停車駅"),205,MapTop+12,Teal,1.07f);
             FitName(U(Station),205,MapTop+46,1.72f,127.f);
-            const FString RangeText=Arrived?TEXT("到着"):FString::Printf(TEXT("%.0f m"),Hud.remainingM.value_or(0.));
+            const FString RangeText=Arrived?TEXT("到着"):RemainingText(Hud.remainingM.value_or(0.));
             Label(RangeText,205,MapTop+63,Paper,1.39f);
             Rect(205,MapTop+94,125,3,Lane);
             if(Hud.legRatio>0.)Rect(205,MapTop+94,125*float(Hud.legRatio),3,Teal);
@@ -82,16 +77,15 @@
                     Rect(39,LandmarkY+21,15,11,Sea);
                     Rect(42,LandmarkY+26,9,2,Teal);
                     FitName(UTF8_TO_TCHAR(Portal.name),69,LandmarkY+21,1.26f,143);
-                    const FString LeftBore=Portal.remaining>=1000.?
-                        FString::Printf(TEXT("%.1f km"),Portal.remaining*.001):
-                        FString::Printf(TEXT("%.0f m"),Portal.remaining);
+                    const FString LeftBore=RemainingText(Portal.remaining);
                     const FString ToBoreEnd=FString(Portal.terminus?TEXT("終点まで  "):TEXT("出口まで  "))+LeftBore;
                     FitField(ToBoreEnd,219,LandmarkY+21,1.10f,112,Teal,Mode->CaptionFont);
                     Rect(36,LandmarkY+38,294,3,Lane);
                     Rect(36,LandmarkY+38,float(294.*Portal.fraction),3,Teal);
                     LandmarkY-=5;
                 }
-                for(const auto& Crossed:Landmarks.recent){
+                for(int Badge=0;Badge<2;++Badge){
+                    const auto Crossed=Landmarks.display(Badge,NavM);
                     if(!Crossed.road)break;
                     const auto& RoadEvent=*Crossed.road;
                     const FLinearColor BadgeColor=RoadEvent.motorway?
@@ -113,8 +107,11 @@
                         Center(RoadEvent.motorway?TEXT("高速"):TEXT("国道"),55,LandmarkY+20,Paper,1.06f);
                     }
                     FitName(UTF8_TO_TCHAR(RoadEvent.label),85,LandmarkY+20,1.20f,142);
-                    FitField(FString::Printf(TEXT("%s  %.0f m前"),Crossed.underground?
-                        TEXT("地上交差"):TEXT("通過"),NavM-Crossed.at),235,LandmarkY+20,1.06f,99,Muted,Mode->CaptionFont);
+                    const int MetresLeft=Crossed.metresLeft(NavM);
+                    const FString CrossingText=MetresLeft>0?
+                        FString(TEXT("あと "))+RemainingText(MetresLeft):
+                        FString(Crossed.underground?TEXT("地上交差を通過"):TEXT("通過"));
+                    FitField(CrossingText,235,LandmarkY+20,1.06f,99,MetresLeft>0?Teal:Muted,Mode->CaptionFont);
                     LandmarkY-=4;
                 }
             }

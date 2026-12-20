@@ -1,0 +1,163 @@
+#pragma once
+#include <string_view>
+#include <cstdint>
+#include <iterator>
+
+namespace ot::game::expansion {
+// Kilometres are station-to-station commercial distances. The line is
+// continuous across published-company boundaries. No timetable codes on signs.
+enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport };
+struct Stop {const char* id;const char* name;int m,arrive,depart;};
+struct Band {int m,kmh;};
+// MLIT line profile, from Narita towards the airport. GSI places
+// the start of the single-track alignment near km 31.3 from Chiba.
+inline constexpr double TsuchiyaM=29200.+2100.;
+struct Corridor {
+    Route route;
+    const char* key;
+    const char* name;
+    const char* operatorId;
+    const Stop* stops;
+    int count;
+    const Band* limits;
+    int bands;
+    int length()const{return stops[count-1].m;}
+    int offset()const{return route==Route::Airport?60000:0;}
+    bool single(double m)const{
+        return route==Route::Gotemba || route==Route::Abiko ||
+               (route==Route::Uno && (m<10800. || m>13200.)) ||
+               (route==Route::Airport && m>=TsuchiyaM);
+    }
+};
+// Seconds between advertised minutes and all intermediate speed changes
+// are trial values for this simulation. See docs/Beta3Timetables.md.
+inline constexpr Stop GotembaStops[]={
+    {"gt_kozu","国府津",0,0,0},
+    {"gt_shimosoga","下曽我",3800,300,360},
+    {"gt_kamioi","上大井",6500,600,660},
+    {"gt_sagamikaneko","相模金子",8300,780,800},
+    {"gt_matsuda","松田",10200,960,1020},
+    {"gt_higashiyamakita","東山北",13100,1200,1260},
+    {"gt_yamakita","山北",15900,1440,1560},
+    {"gt_yaga","谷峨",20000,1800,1820},
+    {"gt_surugaoyama","駿河小山",24600,2160,2180},
+    {"gt_ashigara","足柄",28900,2460,2520},
+    {"gt_gotemba","御殿場",35500,2940,3240},
+    {"gt_minamigotemba","南御殿場",38200,3420,3480},
+    {"gt_fujioka","富士岡",40600,3660,3900},
+    {"gt_iwanami","岩波",45300,4140,4200},
+    {"gt_susono","裾野",50700,4500,4620},
+    {"gt_nagaizuminameri","長泉なめり",53500,4800,4820},
+    {"gt_shimotogari","下土狩",55600,4980,5000},
+    {"gt_ooka","大岡",57800,5160,5220},
+    {"gt_numazu","沼津",60200,5460,5460},
+};
+inline constexpr Band GotembaLimits[]={
+    {0,45},{430,85},{2800,70},{3640,50},{4030,85},{5980,65},{6810,85},
+    {9100,65},{9990,45},{10430,80},{14200,90},{15530,55},{16170,80},{17600,70},
+    {19500,60},{20290,75},{22550,70},{24410,55},{24920,80},{28150,70},{29400,85},
+    {33800,80},{35000,55},{35850,90},{39000,95},{42400,85},{45500,95},{48600,85},
+    {50100,70},{51000,90},{54800,70},{55700,80},{57800,85},{59000,65},{59700,45},
+};
+inline constexpr Stop NegishiStops[]={
+    {"ng_ofuna","大船",0,0,0},
+    {"ng_hongodai","本郷台",3600,215,240},
+    {"ng_konandai","港南台",6100,395,420},
+    {"ng_yokodai","洋光台",8000,515,540},
+    {"ng_shinsugita","新杉田",11000,755,780},
+    {"ng_isogo","磯子",12600,935,960},
+    {"ng_negishi","根岸",15000,1115,1140},
+    {"ng_yamate","山手",17100,1235,1260},
+    {"ng_ishikawacho","石川町",18300,1355,1380},
+    {"ng_kannai","関内",19100,1475,1500},
+    {"ng_sakuragicho","桜木町",20100,1655,1680},
+    {"ng_yokohama","横浜",22100,1860,1860},
+};
+inline constexpr Band NegishiLimits[]={
+    {0,55},{420,85},{1850,95},{3350,75},{3870,90},{6400,95},{7750,80},
+    {8310,90},{9750,80},{10700,75},{11300,85},{12400,65},{13100,85},{14650,70},
+    {15400,80},{16700,75},{18150,65},{19200,60},{19950,70},{20400,80},{21450,60},
+    {21830,45},
+};
+inline constexpr Stop UnoStops[]={
+    {"un_okayama","岡山",0,0,0},
+    {"un_omoto","大元",2500,240,260},
+    {"un_bizennishiichi","備前西市",4500,420,480},
+    {"un_senoo","妹尾",8300,720,740},
+    {"un_bitchumishima","備中箕島",10200,840,900},
+    {"un_hayashima","早島",11900,1020,1040},
+    {"un_kuguhara","久々原",13200,1140,1200},
+    {"un_chayamachi","茶屋町",14900,1320,1560},
+    {"un_hikosaki","彦崎",18100,1800,1820},
+    {"un_bizenkataoka","備前片岡",20900,1980,2040},
+    {"un_hazakawa","迫川",22800,2160,2400},
+    {"un_tsuneyama","常山",24100,2520,2580},
+    {"un_hachihama","八浜",26600,2700,2760},
+    {"un_bizentai","備前田井",30300,3000,3180},
+    {"un_uno","宇野",32800,3420,3420},
+};
+inline constexpr Band UnoLimits[]={
+    {0,35},{390,65},{1050,85},{2750,95},{4200,75},{4780,95},{6700,100},
+    {7930,80},{8730,95},{10700,100},{12850,90},{14250,65},{14600,45},{15200,65},
+    {16550,80},{17840,55},{18360,85},{20600,60},{21200,80},{22600,50},{23100,70},
+    {24300,75},{26000,60},{26850,85},{28600,70},{30100,55},{30500,70},{31950,45},
+    {32500,25},
+};
+inline constexpr Stop AbikoStops[]={
+    {"ab_abiko","我孫子",0,0,0},
+    {"ab_higashiabiko","東我孫子",3400,240,260},
+    {"ab_kohoku","湖北",6300,420,480},
+    {"ab_araki","新木",8900,660,720},
+    {"ab_fusa","布佐",12100,900,920},
+    {"ab_kioroshi","木下",14000,1080,1140},
+    {"ab_kobayashi","小林",18300,1380,1620},
+    {"ab_ajiki","安食",23200,1920,2100},
+    {"ab_shimousamanzaki","下総松崎",27800,2400,2460},
+    {"ab_narita","成田",32900,2820,2820},
+};
+inline constexpr Band AbikoLimits[]={
+    {0,45},{510,70},{1560,85},{3280,55},{3700,85},{6070,65},{6700,85},
+    {8580,65},{9290,85},{11800,55},{12410,80},{13740,65},{14380,85},{18100,55},
+    {18700,85},{22900,45},{23290,35},{23580,85},{27430,65},{28160,85},{31900,65},
+    {32490,45},
+};
+inline constexpr Stop AirportStops[]={
+    {"chiba","千葉",0,0,0},
+    {"na_higashichiba","東千葉",900,-1,-1},
+    {"na_tsuga","都賀",4200,240,300},
+    {"na_yotsukaido","四街道",7700,480,540},
+    {"na_monoi","物井",11900,780,800},
+    {"sakura","佐倉",16100,1020,1380},
+    {"na_shisui","酒々井",22500,1740,1800},
+    {"narita","成田",29200,2220,2340},
+    {"na_terminal2","空港第２ビル",39000,3120,3180},
+    {"narita_airport","成田空港",40000,3300,3300},
+};
+inline constexpr Band AirportLimits[]={
+    {0,55},{520,85},{1500,100},{3600,85},{4600,105},{7350,85},{7900,105},
+    {11300,95},{12200,110},{15300,80},{15920,55},{16500,85},{18200,100},{21900,80},
+    {22900,100},{25700,95},{27800,75},{28700,55},{29500,65},{30700,90},{32700,100},
+    {36600,85},{38300,65},{38840,45},{39300,55},{39750,30},
+};
+inline constexpr Corridor Corridors[]={
+    {Route::Gotemba,"gt","御殿場線","jr_central",GotembaStops,int(std::size(GotembaStops)),GotembaLimits,int(std::size(GotembaLimits))},
+    {Route::Negishi,"ng","根岸線","jr_east",NegishiStops,int(std::size(NegishiStops)),NegishiLimits,int(std::size(NegishiLimits))},
+    {Route::Uno,"un","宇野みなと線","jr_west",UnoStops,int(std::size(UnoStops)),UnoLimits,int(std::size(UnoLimits))},
+    {Route::Abiko,"ab","成田線","jr_east",AbikoStops,int(std::size(AbikoStops)),AbikoLimits,int(std::size(AbikoLimits))},
+    {Route::Airport,"na","総武快速線・成田線","jr_east",AirportStops,int(std::size(AirportStops)),AirportLimits,int(std::size(AirportLimits))},
+};
+inline const Corridor* get(Route r){
+    for(const auto& item:Corridors)if(item.route==r)return &item;
+    return nullptr;
+}
+inline const Corridor* pathInfo(std::string_view id) {
+    if(id.size()==7 && id.substr(0,5)=="p_b3_")
+        for(const auto& c:Corridors)if(id.substr(5)==c.key)return &c;
+    return nullptr;
+}
+inline const Corridor* serviceInfo(std::string_view id) {
+    if(id.size()>10 && id.substr(0,7)=="svc_b3_" && id[9]=='_')
+        for(const auto& c:Corridors)if(id.substr(7,2)==c.key)return &c;
+    return nullptr;
+}
+} // namespace ot::game::expansion

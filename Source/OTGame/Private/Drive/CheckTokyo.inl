@@ -4,13 +4,35 @@
             using namespace ot::sim;
             D.World.Quiet=true;
             D.ScriptKey=EKeys::Invalid;
-            if (D.TestTicks<=14) {
-                if (D.TestTicks==1)D.OpenTitle(false);
-                if (D.TestTicks==3)D.ScriptKey=EKeys::Enter;
-                if (D.TestTicks==4)D.ScriptKey=EKeys::Up;
-                if (D.TestTicks==9)RequestShot(TEXT("selection.png"));
-                if (D.TestTicks==14)D.ScriptKey=EKeys::Enter;
-            } else {
+            // Exercise the same departure drop-down as the player. Retain
+            // selection.png and the exact Zushi origin of earlier reports.
+            const bool TokyoPhotos=!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos"));
+            if(D.TestTicks<=40){
+                switch(D.TestTicks){
+                case 1:{
+                    D.OpenTitle(false);
+                    int TokyoTime=1,TokyoWeather=0;
+                    FParse::Value(FCommandLine::Get(),TEXT("OTTime="),TokyoTime);
+                    FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),TokyoWeather);
+                    D.TimeOfDay=EOTTimeOfDay(FMath::Clamp(TokyoTime,0,3));
+                    D.Weather=ot::weather::fromId(TokyoWeather);
+                    D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
+                    D.CheckIndex=D.SettleFrames=0;
+                    break;
+                }
+                case 10:case 18:case 31:case 40:D.ScriptKey=EKeys::Enter;break;
+                case 14:case 34:D.ScriptKey=EKeys::Down;break;
+                case 38:if(TokyoPhotos)RequestShot(TEXT("selection.png"));break;
+                default:
+                    if(D.TestTicks>=19 && D.TestTicks<=28 && D.DeparturesLoaded && D.Home.open==1){
+                        const int TargetRow=D.Home.rowFor(ot::game::TokyoSlot);
+                        const int Rows=D.Home.options(1);
+                        const int Ahead=(Rows+TargetRow-D.Home.option)%Rows;
+                        if(Ahead)D.ScriptKey=Ahead*2>Rows?EKeys::Up:EKeys::Down;
+                    }
+                    break;
+                }
+            }else{
                 if (D.Home.active() || D.Index!=ot::game::TokyoSlot || D.TestTicks>630) {
                     D.FinishTestAndExit(TEXT("tokyo_failed_report.json"));return;
                 }
@@ -23,7 +45,9 @@
                 }
                 if (!D.Run->automatic() && S.phase!=RunPhase::Completed)D.Run->setAutomatic(true);
                 bool Arrived=false;
+                const double TokyoStepStart=FPlatformTime::Seconds();
                 for(int n=0;n<3200;++n) {
+                    if(n && n%64==0 && FPlatformTime::Seconds()-TokyoStepStart>.019)break;
                     Arrived=S.phase==RunPhase::Completed || S.pathM>=At[D.CheckIndex];
                     if (Arrived)break;
                     if (S.phase==RunPhase::Failed || D.Run->advance(kFixedDt,{})!=1) {
@@ -42,7 +66,7 @@
                     TEXT("{\"event\":\"tokyo\",\"scene\":\"%s\",\"m\":%.3f,\"fast\":%d,\"local\":%d,\"cross\":%d,\"missing\":%d,\"page\":%d}"),
                     Names[D.CheckIndex],S.pathM,W.FastLine.Current.family,W.CityLine.Current.family,W.CrossLine.Current.family,
                     W.FastLine.Missing+W.CityLine.Missing+W.CrossLine.Missing,W.Fleet.HeadboardPage));
-                RequestShot(*FString::Printf(TEXT("%s.png"),Names[D.CheckIndex]));
+                if(TokyoPhotos)RequestShot(*FString::Printf(TEXT("%s.png"),Names[D.CheckIndex]));
                 D.SettleFrames=0;
                 ++D.CheckIndex;
                 return;

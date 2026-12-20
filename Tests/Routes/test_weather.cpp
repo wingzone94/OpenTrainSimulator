@@ -1,0 +1,157 @@
+#include "DepartureBoard.h"
+#include "Data/OTDataValidator.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#define REQUIRE(x) do{if(!(x)){std::cerr<<"FAIL "<<__LINE__<<" "<<#x<<"\n";return 1;}}while(false)
+namespace sky=ot::weather;
+using namespace ot::game;
+static bool load(const char* name,ot::data::ScenarioBundle& b){
+    std::ifstream file(std::string(OT_REPO_ROOT)+"/Data/"+name);
+    std::ostringstream text;text<<file.rdbuf();
+    std::vector<ot::data::Diagnostic> errors;
+    return ot::data::loadScenarioBundleFromJson(text.str(),b,errors) && ot::data::validateScenarioBundle(b).ok;
+}
+static bool pick(DepartureBoard& board,int f,int i){
+    if(f<0 || f>=board.fields()-1 || i<0 || i>=board.options(f))return false;
+    board.open=board.hitField(16,board.top(f)+board.height/2);
+    if(board.open!=f)return false;
+    board.option=i;
+    const int y=board.listTop(f)+(i-board.firstOption())*board.rowHeight;
+    if(y<board.listTop(f) || y+board.rowHeight>=667)return false;
+    if(board.hitOption(-1,y)!=-1 || board.hitOption(456,y)!=-1 ||
+       board.hitOption(22,board.listTop(f)-.01f)!=-1 ||
+       board.hitOption(4,board.listTop(f)+board.visibleOptions()*board.rowHeight)!=-1)return false;
+    if(board.hitOption(0,y)!=i || board.hitOption(455.9f,y+board.rowHeight-.05f)!=i)return false;
+    board.selectOption(board.hitOption(15,y+5));
+    return board.open==-1 && board.value(f)==i;
+}
+int main(int argc,char** argv){
+    ot::data::ScenarioBundle pack,slice;
+    REQUIRE(load("Routes/yokosuka_local.json",pack)&&load("Slice/kurihama_zushi_slice.json",slice));
+    REQUIRE(appendTokyo(pack)&&appendChiba(pack)&&appendDown(pack)&&sotetsu::append(pack));
+    REQUIRE(hapi::append(pack)&&tokyu::append(pack)&&expansion::append(pack));
+    REQUIRE(ot::data::validateScenarioBundle(pack).ok);
+    DepartureBoard board;
+    REQUIRE(board.read(pack,false)&&board.read(slice,true)&&board.expanded());
+    board.home(false);board.routesPage();
+    REQUIRE(board.forecast==EOTWeather::Clear);
+    const char* labels[]={"晴れ","雨","雷雨","曇り","雪"};
+    const int id[]={0,2,3,1,4};
+    EOTWeather current=EOTWeather::Clear;
+    for(int k=0;k<sky::Count;++k){
+        REQUIRE(sky::row(current)==k && sky::fromId(id[k])==current);
+        REQUIRE(std::string(sky::get(current).label)==labels[k]);
+        current=sky::next(current);
+    }
+    REQUIRE(current==EOTWeather::Clear && sky::fromId(-1)==current && sky::fromId(5)==current);
+    REQUIRE(sky::fromId(1)==EOTWeather::Cloudy && sky::fromId(2)==EOTWeather::Rain);
+    std::ofstream csv;
+    if(argc>1){
+        csv.open(argv[1]);REQUIRE(csv.good());
+        csv<<"\xEF\xBB\xBF"<<"内部順,ダイヤ,路線,種別,始発,行き先,乗務終了,天気,天気ID,車両,両数,停車駅数,所要秒,路線欄,列車欄,車両欄\n";
+    }
+    std::set<int> found;
+    int options=0;
+    for(int line=0;line<board.options(0);++line) {
+        REQUIRE(pick(board,0,line));
+        for(int run=0;run<board.options(1);++run) {
+            REQUIRE(pick(board,1,run));
+            const int models=line?board.options(2):1;
+            for(int m=0;m<models;++m){
+                if(line)REQUIRE(pick(board,2,m));
+                const auto& trip=board.current();
+                const auto slot=trip.slot;
+                const std::string kind=trip.kind(),destination=trip.destination();
+                REQUIRE(!destination.empty()&&found.insert(slot).second);
+                REQUIRE(board.weatherField()==(line?3:2));
+                REQUIRE(board.options(board.weatherField())==5);
+                REQUIRE(board.hitField(0,board.startTop)==board.fields()-1);
+                REQUIRE(board.hitField(455,board.startTop+board.startHeight)==-1);
+                REQUIRE(board.hitField(1,board.top(0)-.01f)==-1 && board.hitField(1,board.top(1)+board.height)==-1);
+                if(line==1||line==2)REQUIRE(kind==sotetsu::Types[run]);
+                if(line==3)REQUIRE(kind==(run?"快速":"普通")&&destination==(run?"福井":"大聖寺"));
+                if(line==4||line==6)REQUIRE(kind=="普通");
+                if(line==5){
+                    const char* end[]={"大宮","南浦和","八王子"};
+                    REQUIRE(kind=="各駅停車"&&destination==end[run]&&trip.end=="横浜");
+                }else REQUIRE(destination==trip.end);
+                if(!line){
+                    if(slot==expansion::AirportSlot)REQUIRE(kind=="快速"&&destination=="成田空港");
+                    else if(slot==expansion::Last)REQUIRE(kind=="普通"&&destination=="成田");
+                    else if(slot>0&&slot<8)REQUIRE(kind=="快速");
+                    else if(slot>=ChibaSlot)REQUIRE(kind=="快速");
+                    else if(slot==0)REQUIRE(kind=="普通");
+                    else REQUIRE(kind=="各駅停車");
+                }
+                std::string train;
+                if(const auto* job=expansion::atSlot(slot);job&&job->model>=0)train=expansion::Drivers[job->model].name;
+                else if(line==1||line==2)train=sotetsu::Stock[m];
+                else if(line==3)train="521系";
+                else train=trip.mixed?"113系＋E217系":trip.series==0?"113系":trip.series==1?"E217系":"E235系1000番台";
+                for(int k=0;k<5;k++) {
+                    REQUIRE(pick(board,board.weatherField(),k));
+                    REQUIRE(board.current().slot==slot&&board.value(1)==run&&board.value(0)==line);
+                    REQUIRE(!line||board.value(2)==m);
+                    REQUIRE(board.forecast==sky::fromId(id[k])&&kind==board.current().kind()&&destination==board.current().destination());
+                    if(csv.is_open())csv<<slot<<","<<trip.serviceId<<","<<trip.corridor()<<","<<kind<<","<<trip.origin<<","<<destination<<","<<trip.end
+                         <<","<<labels[k]<<","<<id[k]<<","<<train<<","<<trip.cars<<","<<trip.stops<<","<<trip.seconds<<","<<line<<","<<run<<","<<m<<"\n";
+                    options++;
+                }
+            }
+        }
+    }
+    REQUIRE(found.size()==64&&options==320);
+    board.routesPage(EOTWeather::Rain);
+    board.open=board.weatherField();board.option=4;board.open=-1;
+    REQUIRE(board.forecast==EOTWeather::Rain);
+    REQUIRE(pick(board,board.weatherField(),4));
+    REQUIRE(pick(board,0,1)&&board.forecast==EOTWeather::Snow);
+    board.home(true);board.routesPage(EOTWeather::Rain);
+    REQUIRE(board.forecast==EOTWeather::Rain);
+    int lights=0,sounds=0;
+    float lastLight=0.f,lastSound=0.f;
+    for(int tick=0;tick<71*60;tick++) {
+        const double t=tick/60.;
+        const auto s=sky::stormAt(EOTWeather::Thunderstorm,t,false);
+        REQUIRE(s.light>=0.f&&s.light<=.91f&&s.rumble>=0.f&&s.rumble<=.91f);
+        REQUIRE(std::abs(s.light-lastLight)<.07f);
+        if(!lastLight&&s.light>0.f)++lights;
+        if(!lastSound&&s.rumble>0.f)++sounds;
+        lastLight=s.light;lastSound=s.rumble;
+        for(const auto& w:sky::Choices){
+            const auto enclosed=sky::stormAt(w.kind,t,true);
+            REQUIRE(!enclosed.light&&!enclosed.rumble);
+            if(w.kind!=EOTWeather::Thunderstorm) {
+                const auto normal=sky::stormAt(w.kind,t,false);
+                REQUIRE(!normal.light&&!normal.rumble);
+            }
+        }
+    }
+    REQUIRE(lights==3&&sounds==3);
+    REQUIRE(sky::stormAt(EOTWeather::Thunderstorm,6.4,false).light>.7f);
+    REQUIRE(!sky::stormAt(EOTWeather::Thunderstorm,6.4,false).rumble);
+    REQUIRE(sky::stormAt(EOTWeather::Thunderstorm,8.,false).rumble>.7f);
+    REQUIRE(!sky::stormAt(EOTWeather::Thunderstorm,std::numeric_limits<double>::quiet_NaN(),false).light);
+    for(const auto& w:sky::Choices) {
+        const bool fall=w.kind==EOTWeather::Rain||w.kind==EOTWeather::Thunderstorm||w.kind==EOTWeather::Snow;
+        REQUIRE(sky::visible(w.kind,false,true)==fall);
+        REQUIRE(!sky::visible(w.kind,true,true)&&!sky::visible(w.kind,false,false));
+        REQUIRE(w.wet>=0.f&&w.wet<=1.f&&w.fog>0.f);
+        if(!fall)continue;
+        for(int i=0;i<sky::BatchSize;++i)for(double sec:{0.,.25,5.,340.,7261.}) {
+            const auto p=sky::particle(w.kind,i,sec,sec*20.);
+            REQUIRE(p.x>3.f&&p.x<28.f&&p.y>-11.f&&p.y<11.f&&p.z>=.59f&&p.z<12.01f);
+            REQUIRE(p.width>0.f&&p.length>0.f);
+            REQUIRE((p.length<.1f)==(w.kind==EOTWeather::Snow));
+        }
+    }
+    std::cout<<"PASS "<<found.size()<<" services x 5 weather types, "<<options<<" selections, pointer hits, cancel/resume, 3 distant lightning/thunder events, tunnel suppression and particle bounds.\n";
+    return 0;
+}

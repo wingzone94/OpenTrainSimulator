@@ -131,6 +131,12 @@ target_link_libraries(test_departure_board PRIVATE OTCore)
 target_compile_definitions(test_departure_board PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME M6_DepartureBoard COMMAND test_departure_board)
 
+add_executable(test_weather Tests/Routes/test_weather.cpp)
+target_include_directories(test_weather PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_weather PRIVATE OTCore)
+target_compile_definitions(test_weather PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME DepartureWeather COMMAND test_weather)
+
 add_executable(test_tokyo Tests/Routes/test_tokyo.cpp Source/OTGame/Private/Drive/RunSession.cpp)
 target_include_directories(test_tokyo PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(test_tokyo PRIVATE OTCore)
@@ -214,3 +220,19 @@ target_include_directories(test_regional PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(test_regional PRIVATE OTCore)
 target_compile_definitions(test_regional PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME RegionalStock COMMAND test_regional)
+
+add_executable(test_expansion Tests/Routes/test_expansion.cpp Source/OTGame/Private/Drive/RunSession.cpp)
+target_include_directories(test_expansion PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_expansion PRIVATE OTCore)
+target_compile_definitions(test_expansion PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME BranchJourneys COMMAND test_expansion)
+
+add_executable(test_equipment Tests/Routes/test_equipment.cpp)
+target_include_directories(test_equipment PRIVATE Source/OTGame/Private/Drive Source/OTCore/Public)
+add_test(NAME EquipmentLayers COMMAND test_equipment)
+
+# Offline timetable audit. The launcher supplies an empty report folder.
+add_executable(audit_timetable EXCLUDE_FROM_ALL Tests/Routes/audit_timetable.cpp Source/OTGame/Private/Drive/RunSession.cpp)
+target_include_directories(audit_timetable PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(audit_timetable PRIVATE OTCore)
+target_compile_definitions(audit_timetable PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")

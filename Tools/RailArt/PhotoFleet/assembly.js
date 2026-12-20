@@ -69,6 +69,10 @@ for(const name of ['Blue','Red'])for(const role of ['Mid','Cab'])
  assets['RSO_Ebina'+name+'_'+role]=m=>ebinaVehicle(m,name==='Red',role==='Cab');
 for(const id in odawaraFamilies)for(const role of ['End','Mid','Pan','Rear'])
  assets['RSO_Oda'+id+'_'+role]=m=>odawaraVehicle(m,id,role);
+for(const id in localShapes)for(const role of localRoles(id))
+ assets['RSO_B3'+id+'_'+role]=m=>localCar(m,id,role);
+for(const id in romanceRoles)for(const role of romanceRoles[id])
+ assets['RSO_B3'+id+'_'+role]=m=>romance(m,id,role);
 function buildMesh(name,lod=0){
  const m=new Mesh(lod);
  assets[name](m);
@@ -78,7 +82,7 @@ function buildMesh(name,lod=0){
 function assemble(o={}){
  const {id='T3020',back=false,lod=0,paint='HF',open=0,side=-1,city=false,route='Rapid',middle=false,pan=false}=o;
  const m=new Mesh(lod);
- if(stock[id]?.design==='limited'){express(m,stock[id],middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(stock[id]?.rider){navyPreview(m,o)}else if(id==='HF01'){
+ if(romanceRoles[id]){romance(m,id,o.upper?'Upper':middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(localShapes[id]){localPreview(m,o)}else if(stock[id]?.design==='limited'){express(m,stock[id],middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(stock[id]?.rider){navyPreview(m,o)}else if(id==='HF01'){
   const p=paint==='HF'?paint:paint+'521';
   localHP(m,back);hokuLights(m,back);boardHP(m,route);
   hfPaint(m,paint,false);

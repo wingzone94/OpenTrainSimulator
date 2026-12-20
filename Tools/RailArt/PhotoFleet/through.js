@@ -2,9 +2,9 @@
 // untouched. The driving windshield has a true opening through all FRP layers.
 const throughStock=['T3020','T50504000','T3000','T3000R','T5080'];
 function throughGlass(m,s,source){
- const windows=s.design==='egg'?[[-1.064,-.605,2.153,2.861],[-.383,1.096,2.148,2.821]]:
+ const windows=s.frontWindows|| (s.design==='egg'?[[-1.064,-.605,2.153,2.861],[-.383,1.096,2.148,2.821]]:
   s.design==='three'?[[-1.307,-.897,2.178,2.947],[-.738,-.163,2.17,2.944],[.002,1.297,2.175,3.00]]:
-  [[s.top==='sakura'?-1.174:-1.212,-.876,2.041,2.99],[-.719,-.151,2.04,3.006],[.05,s.top==='sakura'?1.155:1.19,2.041,2.98]];
+  [[s.top==='sakura'?-1.174:-1.212,-.876,2.041,2.99],[-.719,-.151,2.04,3.006],[.05,s.top==='sakura'?1.155:1.19,2.041,2.98]]);
  const clip=(poly,axis,t,positive)=>{
   const out=[];
   for(let i=0;i<poly.length;i++){
@@ -24,7 +24,7 @@ function throughGlass(m,s,source){
   m.part=part;
   if(Math.max(a[2],b[2],c[2])<2 || Math.min(a[2],b[2],c[2])>3.05 ||
      Math.min(a[0],b[0],c[0])<s.join-.012 || part.includes('wiper') ||
-     ['grill','wire','steel','snow','led','tin','warm','beam','tail','tky'].includes(mat)){
+     (s.localStock?part==='lamps':['grill','wire','steel','snow','led','tin','warm','beam','tail','tky'].includes(mat))){
    m.faces.push([mat,a,b,c,part]);continue;
   }
   let pieces=[[a,b,c]];

@@ -10,6 +10,8 @@ public class OTGame : ModuleRules
 
 		if (Target.Platform == UnrealTargetPlatform.Mac)
 		{
+			// The 4.27 Mac offline mixer lacks the native Core Audio codec.
+			PrivateDependencyModuleNames.Add("Vorbis");
 			PublicFrameworks.AddRange(new string[] { "Metal", "QuartzCore", "AppKit", "IOKit" });
 		}
 		if (Target.Platform == UnrealTargetPlatform.Win64)
@@ -42,6 +44,7 @@ public class OTGame : ModuleRules
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] {
 				"UnrealEd",
+				"Json",
 				"RawMesh",
 				"ImageWrapper",
 				"AssetRegistry"

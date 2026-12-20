@@ -1,0 +1,102 @@
+// One compact instance pool, one loaded route. Only visible encounters
+// update transforms. All vehicle assets for this route are requested together
+// before reaching the first loop, never by a blocking load during a crossing.
+{
+    namespace B3=ot::game::expansion;
+    const int ActiveRoute=bGallery?0:int(Line.Branch.kind());
+    auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
+        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board()};
+        const FString AssetName=FString::Printf(TEXT("RSO_B3%s_%s"),UTF8_TO_TCHAR(Entry.mesh()),UTF8_TO_TCHAR(Parts[PartIndex]));
+        return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Fleet/SM_OT_%s.SM_OT_%s"),*AssetName,*AssetName));
+    };
+    auto NeedsB3=[](const B3::Passing& Entry,int Piece) {
+        if(Piece==5)return Entry.model<B3::StockCount;
+        if(Piece==6)return Entry.board()[0]!='\0';
+        for(int K=0;K<Entry.cars();++K)if(int(Entry.part(K))==Piece)return true;
+        return false;
+    };
+    if(LoadedBranch!=ActiveRoute){
+        if(BranchLoad.IsValid() && !BranchLoad->HasLoadCompleted())BranchLoad->CancelHandle();
+        BranchLoad.Reset();
+        for(auto* Piece:BranchParts)if(Piece){
+            Piece->ClearInstances();Piece->SetVisibility(false);Piece->SetStaticMesh(nullptr);
+        }
+        LoadedBranch=ActiveRoute;BranchStyle=-1;
+        if(ActiveRoute){
+            TArray<FSoftObjectPath> RequestedB3;
+            for(const auto& Entry:B3::Traffic)if(ActiveRoute==int(Entry.route)){
+                for(int K=0;K<7;++K)if(NeedsB3(Entry,K))RequestedB3.AddUnique(ReferenceB3(Entry,K));
+            }
+            if(RequestedB3.Num()>0){
+                BranchLoad=UAssetManager::GetStreamableManager().RequestAsyncLoad(RequestedB3);
+                if(!BranchLoad.IsValid())++Fleet.Missing;
+            }
+        }
+    }
+    if(ActiveRoute && BranchLoad.IsValid() && BranchLoad->HasLoadCompleted()){
+        const auto Hit=B3::encounter(Line.Branch,Sim.resolvedPath(),Sim.service(),HeadM,S.tick);
+        const int NewStyle=Hit.train?Hit.train->model:-1;
+        if(BranchStyle!=NewStyle){
+            BranchStyle=NewStyle;
+            for(int K=0;K<7;++K){
+                auto*& Part=BranchParts[K];
+                if(Part){Part->ClearInstances();Part->SetVisibility(false);}
+                if(!Hit.train || !NeedsB3(*Hit.train,K))continue;
+                const auto Reference=ReferenceB3(*Hit.train,K);
+                auto* MeshB3=Cast<UStaticMesh>(Reference.ResolveObject());
+                if(!MeshB3){
+                    ++Fleet.Missing;
+                    UE_LOG(LogTemp,Error,TEXT("Missing passing vehicle %s"),*Reference.ToString());
+                    continue;
+                }
+                if(!Part){
+                    Part=NewObject<UInstancedStaticMeshComponent>(Scene);
+                    Part->SetupAttachment(Scene->GetRootComponent());
+                    Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Part->SetCanEverAffectNavigation(false);
+                    Part->SetCastShadow(false);
+                    Part->RegisterComponent();
+                }
+                Part->SetStaticMesh(MeshB3);Part->SetVisibility(true);
+            }
+        }
+        if(Hit.train){
+            const auto& Entry=*Hit.train;
+            RegionalSeen|=1<<Entry.model;
+            int InstanceCounts[7]={};
+            auto SetPiece=[&](int Piece,const FTransform& WorldPose){
+                auto* Component=BranchParts[Piece];
+                if(!Component || !Component->IsVisible())return;
+                const int Index=InstanceCounts[Piece]++;
+                if(Index<Component->GetInstanceCount())Component->UpdateInstanceTransform(Index,WorldPose,false,false,true);
+                else Component->AddInstance(WorldPose);
+            };
+            double Cursor=Hit.front;
+            for(int K=0;K<Entry.cars();++K){
+                const double PitchM=Entry.pitch(K);
+                const double Along=Cursor+.5*PitchM;
+                Cursor+=PitchM;
+                const auto A=Line.point(Along-6.9,Line.Branch.opposite(Along-6.9));
+                const auto B=Line.point(Along+6.9,Line.Branch.opposite(Along+6.9));
+                const auto Pos=Cm((A+B)*.5-Origin)+FVector(0,0,float(Line.carHeight(Along)*100.)+FOTFleet::RailZ);
+                const FTransform TrackFrame(FRotator(float(Line.carPitch(Along)),float((B-A).degrees()),0),Pos);
+                const bool IsRear=K+1==Entry.cars();
+                const bool FlipPower=(Entry.model==B3::RSE && K==5) || (Entry.model==B3::MSE && K==4);
+                const FTransform Facing(FRotator(0,IsRear || FlipPower?0.f:180.f,0),FVector::ZeroVector);
+                const auto BodyPose=Facing*TrackFrame;
+                SetPiece(int(Entry.part(K)),BodyPose);
+                if((K==0 || IsRear) && Entry.board()[0])SetPiece(6,BodyPose);
+                if(Entry.model<B3::StockCount){
+                    const auto& Datum=ot::game::BranchGeometry[Entry.model][K==0 || IsRear?0:1];
+                    for(int D=0;D<Datum.portals;++D)for(int Side:{-1,1})for(int Half:{-1,1}){
+                        const float X=ot::game::leafCenter(Datum,D,Half,0);
+                        const FTransform Leaf(FRotator(0,Side>0?180.f:0.f,0),FVector(X*100.f,100.f*Side*Datum.halfWidth,0));
+                        SetPiece(5,Leaf*BodyPose);
+                    }
+                }
+            }
+            for(int K=0;K<7;++K)if(InstanceCounts[K])BranchParts[K]->MarkRenderStateDirty();
+            if(Hit.speedKmh>1.)AudibleTrain(Hit.front-HeadM,Hit.speedKmh,float(Entry.length()),Entry.model>=B3::StockCount?3:1);
+        }
+    }
+}

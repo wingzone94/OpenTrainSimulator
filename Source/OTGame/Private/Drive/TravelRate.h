@@ -4,6 +4,21 @@
 #include <cmath>
 
 namespace ot::game {
+// Starting a new trip replaces the menu preview with several route tiles.
+// Frame one submits the cab, frame two may wait for those buffers on Metal.
+// Those two intervals belong to loading, before the first simulation tick.
+// SamplePerf and the host watchdog always receive the full wall time.
+class DepartureClock {
+    int awaiting=0;
+public:
+    void begin(){awaiting=2;}
+    int pending()const{return awaiting;}
+    double sample(double seconds){
+        if(!awaiting)return seconds;
+        --awaiting;
+        return 0.;
+    }
+};
 // Only the presentation clock changes. Each extra slice uses the normal input
 // log, fixed 60 Hz integrator, train protection and replay path.
 struct TravelRate {

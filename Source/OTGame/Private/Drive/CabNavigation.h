@@ -58,6 +58,8 @@ inline bool clip(Point& a,Point& b,double pad=Padding) {
     return (a-b).length()>.20;
 }
 enum class Stroke { River, Other, Passed, Ahead, Beyond };
+// This predicate is only for the old Kurihama–Chiba vector backdrop.
+// Every offline map, including the new lines, uses raster::locate first.
 inline bool supported(const data::ResolvedPath& path) {
     if(path.vertexNodeIds.empty() || path.totalLengthM<=0. || path.totalLengthM>60000.)return false;
     const auto& first=path.vertexNodeIds.front();

@@ -15,10 +15,11 @@ def main():
     for p in sorted((root/'Content/OT').rglob('*.uasset')):
         if p.parent.name in ('Fleet','Validation','Audio','Railway') or p.stem in (
             'M_OT_River','M_OT_StationPanel','M_OT_Glass','M_OT_Coachwork','M_OT_TrackBed','M_OT_Headboard','M_OT_Leaf','M_OT_Enamel','M_OT_Panorama') or p.stem.startswith(
-                ('T_OT_PlatformPanels','T_OT_SobuBoards','T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
+                ('T_OT_PlatformPanels','T_OT_EastPanels','T_OT_WestPanels','T_OT_SotetsuPanels','T_OT_HapiPanels','T_OT_SobuBoards','T_OT_Fleet_','T_OT_Sky','T_OT_Sign','T_OT_CarSigns','T_OT_Railway')):
             pending.append(p.relative_to(root).as_posix())
     profiles=['Source/OTGame/Private/Drive/'+name+'.inl'
-              for name in ('SobuHeading','Relief','RailMapData','KosugiBlocks')]
+              for name in ('SobuHeading','Relief','RailMapData','RegionalBearing','RegionalMapData','KosugiBlocks','BranchGeography','BranchTunnels','BranchLand','GradeSites','RoadCrossings')]
+    profiles+=['Data/Routes/CabMap.bin']
     for path in [source]+pending+profiles:
         p=root/path; h=digest(p)
         if path in existing and existing[path]['sha256']==h:
@@ -38,7 +39,7 @@ def main():
                 permission_evidence='https://www.mlit.go.jp/plateau/site-policy/',
                 attribution='国土交通省「3D都市モデル（Project PLATEAU）川崎市（2022年度）」を加工して作成 https://www.geospatial.jp/ckan/dataset/plateau-14130-kawasaki-shi-2022',
                 modification_scope='Offline LOD1 station-local placement of seven proxy buildings. docs/Revision2/Route.md')
-        if p.name in ('SobuHeading.inl','RailMapData.inl'):
+        if p.name in ('SobuHeading.inl','RailMapData.inl','RegionalBearing.inl','RegionalMapData.inl'):
             entry.update(pack_id='ot_geography',creator='国土交通省 / OpenTrainSimulator',
                 rights_holder='国土交通省',license='CC BY 4.0',
                 permission_evidence='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html',
@@ -50,23 +51,44 @@ def main():
                 permission_evidence='https://maps.gsi.go.jp/help/intro/general/tetuduki.html',
                 attribution='国土地理院 地理院タイル（標高タイル）を加工して作成',
                 modification_scope='Relative cross sections, docs/Revision2/Route.md')
-        if p.stem=='T_OT_PlatformPanels':
+        if p.name in ('BranchGeography.inl','BranchTunnels.inl'):
+            entry.update(pack_id='ot_geography',creator='国土交通省 / 国土地理院 / OpenTrainSimulator',
+                rights_holder='国土交通省・国土地理院',license='N02 + GSI terms. Local build only.',
+                permission_evidence='docs/Navigation.md',
+                attribution='国土数値情報（鉄道データ）と地理院タイル（標高と地図）を加工して作成',
+                modification_scope='Relative heights, smoothed headings, approximate portal distances.')
+        if p.name in ('BranchLand.inl','GradeSites.inl','RoadCrossings.inl','CabMap.bin'):
+            entry.update(pack_id='ot_geography',creator='OpenTrainSimulator (offline geographic conversion)',
+                rights_holder='OpenStreetMap contributors / 国土交通省 / 国土地理院',
+                license='ODbL 1.0 for OSM, plus source-specific conditions. Local build only.',
+                permission_evidence='docs/Navigation.md, docs/sources.csv, docs/NavigationRoads.csv',
+                attribution='© OpenStreetMap contributors, OpenFreeMap, © OpenMapTiles, 国土数値情報、地理院タイルを加工',
+                modification_scope='Station-normalised roads, land cover and offline navigation',
+                redistribution_scope='No public distribution clearance')
+        if p.name=='BranchLand.inl':
+            entry['attribution']+='、国土交通省「土地利用細分メッシュ 2021年度」CC BY 4.0を加工'
+            entry['permission_evidence']+=', docs/LandUseSources.sha256, https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L03-b-2021.html'
+        if p.name=='GradeSites.inl':
+            entry['modification_scope']='Approximate road and rail intersection levels. See Tools/Routes/crossing_levels.py.'
+        if p.stem in ('T_OT_PlatformPanels','T_OT_EastPanels','T_OT_WestPanels','T_OT_SotetsuPanels','T_OT_HapiPanels'):
             entry.update(creator='OpenTrainSimulator, independently typeset station information',
                 rights_holder='Individual letterforms retained by their respective owners',
                 license='Personal only / OFL typefaces. No operator endorsement or release clearance.',
-                permission_evidence='docs/Revision2/Stations.md, Tools/RailArt/station_panels.csv',
+                permission_evidence='docs/Revision2/Stations.md, Tools/RailArt/branch_panels.py, Tools/RailArt/station_panels.csv',
                 attribution='BIZ UDGothic Bold, Inter, Noto Sans CJK. Images inspected only.')
         if p.stem=='T_OT_SobuBoards':
             entry.update(creator='OpenTrainSimulator, original lettering and graphics',
                 license='Private graphics with BIZ UDGothic Bold (SIL OFL) text',
                 permission_evidence='Tools/RailArt/headboards.py + Tools/RailArt/sobu_boards.py',
                 attribution='BIZ UDGothic Bold (Morisawa), text rasterized, no source font in this sheet')
-        if p.stem.startswith("S_OT_OnceNext_"):
-            entry.update(pack_id='ot_voicevox_pilot',creator='VOICEVOX:玄野武宏',
-                rights_holder='VOICEVOX / VirVox Project (see individual terms)',
-                license='VOICEVOX terms + 玄野武宏 individual terms',
-                permission_evidence='docs/Revision2/Voice.md',
-                attribution='VOICEVOX:玄野武宏',modification_scope='Sentence synthesis, ducking, private playback',
+        if p.stem.startswith(('S_OT_OnceNext_', 'S_OT_OnceCrew_', 'S_OT_OnceAuto_', 'S_OT_OnceApproach_')):
+            auto=p.stem.startswith(('S_OT_OnceAuto_', 'S_OT_OnceApproach_'))
+            actor='四国めたん' if auto else '玄野武宏'
+            entry.update(pack_id='ot_voicevox',creator='VOICEVOX:'+actor,
+                rights_holder='VOICEVOX / '+('東北ずん子・ずんだもんプロジェクト' if auto else 'VirVox Project'),
+                license='VOICEVOX terms + '+actor+' individual terms',
+                permission_evidence='docs/Revision2/Voice.md, docs/Announcements/sentences.csv',
+                attribution='VOICEVOX:'+actor,modification_scope='Sentence synthesis, ducking, private playback',
                 redistribution_scope='Private build only. No engine or model redistribution')
         entry.update(sha256=h,logo_check='pending',reviewer='',reviewed_at='',status='pending')
     with ledger.open('w',encoding='utf8',newline='') as f:

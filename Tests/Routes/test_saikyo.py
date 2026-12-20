@@ -1,8 +1,8 @@
 """Geometry checks in local metres without launching Blender or the game."""
 from pathlib import Path
-import sys,unittest
+import math,sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'Tools/RailArt'))
-from saikyo import Body,portals,lettering,TINT
+from saikyo import Body,portals,lettering,TINT,coach_uv
 from palette import PALETTE
 
 class Saikyo(unittest.TestCase):
@@ -80,14 +80,22 @@ class Saikyo(unittest.TestCase):
     def test_actual_actor_conversion(self):
         class Receiver:
             def __init__(self):self.records=[]
-            def face(self,pts,material,ao,smooth):
-                self.records.append((self.part,material,ao))
+            def face(self,pts,material,*,tex,ao,smooth):
+                self.records.append((self.part,material,ao,pts,tex,smooth))
         for role in ('Front','Rear','Coach'):
             m=Body(role,0)
             target=Receiver()
             m.send(target)
             self.assertEqual(len(m.faces),len(target.records))
-            for part,mat,col in target.records:
+            for source,(part,mat,col,pts,tex,smooth) in zip(m.faces,target.records):
+                section,poly,_,_,soft=source
+                self.assertEqual((part,smooth),(section,soft))
+                self.assertEqual(pts,[(x,-y,z) for x,y,z in reversed(poly)])
+                # Vertex order and UV order must reverse together or the window
+                # and door detail on the nose will be visibly mirrored.
+                self.assertEqual(len(tex),len(pts))
+                self.assertEqual(tex,coach_uv(poly)[::-1])
+                self.assertTrue(all(math.isfinite(u) and math.isfinite(v) for u,v in tex))
                 self.assertIn(mat,PALETTE)
                 if part.startswith('passenger door ') and mat=='turq':
                     self.assertEqual(col[0][0:3],TINT['jade'][1] if col[0][0]>.1 else TINT['jadeEdge'][1])

@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/OTDataTypes.h"
 #include "CollectorPositions.h"
+#include "BranchStock.h"
 #include <array>
 #include <cstdint>
 
@@ -12,6 +13,7 @@ struct CarGeometry {
     std::array<float,4> doors;
 };
 #include "StockData.inl"
+#include "BranchGeometry.inl"
 
 inline constexpr CarGeometry HFGeometry{20.1f,1.475f,.65f,13.8f,3,{-7.48f,-.96f,5.51f}};
 // Door centres follow the locally generated meshes (PhotoFleet/stock.js).
@@ -29,7 +31,9 @@ struct CarLayout {
     bool additional=false;
     bool hf01=false;
     int tokyuBody=-1;
+    int branch=-1;
     const CarGeometry& geometry() const {
+        if(branch>=0)return BranchGeometry[branch][kind==CarKind::Front?0:1];
         if(tokyuBody>=0)return TokyuGeometry[tokyuBody][kind==CarKind::Front?0:1];
         return hf01?HFGeometry:kGeometry[series][int(kind)];
     }
@@ -39,6 +43,13 @@ struct CarLayout {
 
 inline CarLayout carLayout(const data::PhysicalCar& car) {
     const int n=car.unitNumber;
+    const int type=expansion::stock(car.series);
+    if(type>=0){
+        const auto& entry=expansion::Drivers[type];
+        const bool cab=n==1 || n==entry.cars;
+        const bool collector=n>0 && n<=entry.cars && (entry.pantographs&(1<<(n-1)))!=0;
+        return {BranchCab[type],cab?CarKind::Front:CarKind::Coach,(n==1)!=car.reversed,collector,false,false,false,-1,type};
+    }
     if(car.series==data::TrainSeries::Series521)return {2,CarKind::Front,(n==1)!=car.reversed,car.carSpecId=="c_hp520",false,false,true};
     if(car.series>=data::TrainSeries::Tokyu3020 && car.series<=data::TrainSeries::Tokyu5080){
         const int index=int(car.series)-int(data::TrainSeries::Tokyu3020);

@@ -13,7 +13,8 @@ struct GateSite {
     bool sliding()const {return kind==SlidingIsland;}
     int faces()const {return !kind?0:kind==RopeSide?1:2;}
     double spacing()const {return sliding()?9.68:11.6;}
-    double edge(int side)const {return side==0?1.97:spacing()-1.97;}
+    bool right()const {return kind!=RopeSide;}
+    double edge(int side)const {return side==0?(right()?1.97:-1.97):spacing()-1.97;}
     bool platform(double m)const {return kind && m>=mark-301. && m<=mark+21.;}
     double stop(bool down)const {return mark-(down?245.:0.);}
 };
@@ -30,6 +31,11 @@ struct PlatformSites {
                ((e=="e_12a" && path.vertexNodeIds[i+1]=="shin_koiwa" && end-begin==2015.) ||
                 (e=="e_12" && path.vertexNodeIds[i+1]=="funabashi" && end-begin==7000.)))
                 shin={GateSite::SlidingIsland,begin+2015.};
+            if(e=="na_leg_8" && path.vertexNodeIds[i]=="na_terminal2" &&
+               path.vertexNodeIds[i+1]=="narita_airport" && end-begin==1000.){
+                second={GateSite::RopeSide,begin};
+                airport={GateSite::RopeIsland,end};
+            }
             if(e=="e_ap_3" && path.vertexNodeIds[i]=="narita" &&
                path.vertexNodeIds[i+1]=="narita_airport" && end-begin==5500.) {
                 second={GateSite::RopeSide,begin+4660.};

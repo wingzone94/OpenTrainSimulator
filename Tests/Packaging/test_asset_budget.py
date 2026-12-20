@@ -54,6 +54,21 @@ class AssetAudit(unittest.TestCase):
                 r=classify('OpenTrainSimulator/Content/OT/Textures/T_OT_'+tag+'Panels'+ext)
                 self.assertEqual(r[:4],(CATEGORIES[3],route,'共通','テクスチャ'))
 
+    def test_extension_ownership(self):
+        for part,line,series in (
+                ('B3U227_Desk','宇野みなと線','227系500番台 Urara'),
+                ('B3RSE_Upper','御殿場線','小田急20000形 RSE'),
+                ('B3N233_Urawa','根岸線','京浜東北線 E233系1000番台'),
+                ('B3A131_Leaf','成田線','E131系0番台'),
+                ('OdaJoban_End','相鉄本線','E233系2000番台')):
+            self.assertEqual(classify('Content/OT/Fleet/SM_OT_RSO_'+part+'.uexp')[:4],
+                             (CATEGORIES[1],line,series,'メッシュ'))
+        for stem in ('Auto','Crew','Next','Approach'):
+            self.assertEqual(classify('Content/OT/Audio/S_OT_Once'+stem+'_hp_nanjo.uasset'),
+                             (CATEGORIES[5],'ハピラインふくい','共通','音源','車内放送'))
+        for area in ('East','West'):
+            self.assertEqual(classify('Content/OT/Textures/T_OT_'+area+'Panels.uasset')[:2],(CATEGORIES[3],'共通'))
+
     def test_caps(self):
         for scope,rec,mx in [('short',3,5),('standard',8,12),('extended',12,16)]:
             self.assertEqual(budget(scope,rec*GB)['status'],'WITHIN')
@@ -94,7 +109,18 @@ class AssetAudit(unittest.TestCase):
         signs=[row('Shipping','Content/OT/Textures/'+name+ext,128)
                for name in BOARD_TEXTURES for ext in ('.uasset','.uexp')]
         self.assertEqual(board_issues(signs),[])
-        self.assertEqual(len(board_issues(signs[:4])),1)
+        self.assertEqual(board_issues(signs[:4]), sorted('missing: '+t for t in BOARD_TEXTURES[2:]))
+        # Every atlas needs its header and its own export. An export for a
+        # different line must not be counted as the missing companion.
+        for i,name in enumerate(BOARD_TEXTURES):
+            for missing in (2*i,2*i+1):
+                self.assertEqual(board_issues(signs[:missing]+signs[missing+1:]),['missing: '+name])
+                partial=signs.copy()
+                partial[missing]=dict(signs[missing],logical_bytes=0)
+                self.assertEqual(board_issues(partial),['missing: '+name])
+            bulk=signs.copy()
+            bulk[2*i+1]=row('Shipping','Content/OT/Textures/'+name+'.ubulk',512)
+            self.assertEqual(board_issues(bulk),[])
         for old in OBSOLETE_BOARDS:
             signs[1]['digest']=old
             self.assertEqual(board_issues(signs),[signs[1]['path']])

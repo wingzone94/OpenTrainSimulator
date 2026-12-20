@@ -189,6 +189,8 @@ bool ReadFbxLod(const FString& Filename, FRawMesh& Raw, TArray<FString>& Materia
     return Raw.FaceMaterialIndices.Num() > 0;
 }
 
+#include "OTFleetBasis.inl"
+
 bool ImportMesh(const FString& Folder, const FString& Name, UMaterialInterface* Opaque, UMaterialInterface* Glass) {
     const FString Key = TEXT("SM_OT_") + Name;
     auto* Pkg = CreatePackage(*(TEXT("/Game/OT/Fleet/") + Key));
@@ -231,6 +233,10 @@ bool ImportMesh(const FString& Folder, const FString& Name, UMaterialInterface* 
     }
     Mesh->Build(false);
     Mesh->PostEditChange();
+    if(Name.StartsWith(TEXT("RSO_B3"))){
+        bool Changed=false;
+        if(!OTCheckBasis(Mesh,true,Changed))return false;
+    }
     const FBox Box = Mesh->GetBoundingBox();
     UE_LOG(LogTemp, Display, TEXT("OTArt built %s min=%s max=%s lods=%d glass=%d"),
         *Name, *Box.Min.ToString(), *Box.Max.ToString(), Mesh->GetNumSourceModels(), HasGlass ? 1 : 0);
@@ -241,10 +247,17 @@ bool ImportMesh(const FString& Folder, const FString& Name, UMaterialInterface* 
     return SaveAssetPackage(Pkg, Mesh);
 }
 
-int32 ImportAudio(const FString& Folder) {
+int32 ImportAudio(const FString& Folder,const FString& Params) {
     TArray<FString> Files;
     IFileManager::Get().FindFiles(Files,*(Folder/TEXT("*.wav")),true,false);
-    if (Files.Num()==0) return 1;
+    FString AudioPrefix;
+    if(FParse::Value(*Params,TEXT("OTAudioPrefix="),AudioPrefix) && !AudioPrefix.IsEmpty())
+        Files.RemoveAll([&](const FString& Item){return !Item.StartsWith(AudioPrefix);});
+    Files.Sort();
+    if (Files.Num()==0){
+        UE_LOG(LogTemp,Error,TEXT("OTArt no audio sources matched '%s'"),*AudioPrefix);
+        return 1;
+    }
     for (const auto& File:Files) {
         TArray<uint8> Data;
         if (!FFileHelper::LoadFileToArray(Data,*(Folder/File)) || Data.Num()<48) return 1;
@@ -412,10 +425,28 @@ UMaterial* MakeHeadboard(UTexture2D* Sheet) {
 
 int32 ImportArt(const FString& Params) {
     const auto Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Art"));
-    if (FParse::Param(*Params,TEXT("OTAudio"))) return ImportAudio(Root/TEXT("Staging"));
+    if (FParse::Param(*Params,TEXT("OTFleetBasis"))) return OTAuditFleetBasis(Params);
+    if (FParse::Param(*Params,TEXT("OTAudio"))) return ImportAudio(Root/TEXT("Staging"),Params);
     auto Tex = [&](const FString& N, bool bNormal = false, bool bMask = false) {
         return ImportPngTexture(Root / TEXT("Textures") / (N + TEXT(".png")), TEXT("T_OT_") + N, bNormal, bMask);
     };
+    if (FParse::Param(*Params,TEXT("OTBranchPanels"))) {
+        if (!Tex(TEXT("EastPanels")) || !Tex(TEXT("WestPanels")) || !Tex(TEXT("PlatformPanels")))return 1;
+        UE_LOG(LogTemp,Display,TEXT("OTArt imported new station atlases, including the Abiko junction at Narita"));
+        return 0;
+    }
+    if(FParse::Param(*Params,TEXT("OTRegionalPaint"))) {
+        auto Existing=[](const TCHAR* Text){
+            return LoadObject<UTexture2D>(nullptr,*FString::Printf(
+                TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),Text,Text));
+        };
+        auto* Albedo=Existing(TEXT("Regional_BC"));
+        auto* Normal=Existing(TEXT("Regional_N"));
+        auto* Packed=Existing(TEXT("Regional_ORM"));
+        auto* Sky=Existing(TEXT("Fleet_Refl"));
+        if(!Albedo || !Normal || !Packed || !Sky)return 1;
+        return CreatePbrMasterMaterial(Albedo,Normal,Packed,true,false,Sky,true)?0:1;
+    }
     if (FParse::Param(*Params,TEXT("OTRegionalPanels"))) {
         if (!Tex(TEXT("SotetsuPanels")) || !Tex(TEXT("HapiPanels")))return 1;
         UE_LOG(LogTemp,Display,TEXT("OTArt imported two regional station atlases"));

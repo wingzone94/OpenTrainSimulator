@@ -17,9 +17,8 @@
             if(Cancel)Menu.open=-1;
             else if(Confirm)Menu.selectOption(Menu.option);
             else if(Click) {
-                const int Row=FMath::FloorToInt((MY-217.f-Menu.open*88.f)/39.f);
-                if(MX>=0 && MX<456 && Row>=0 && Row<6 && Menu.firstOption()+Row<N)
-                    Menu.selectOption(Menu.firstOption()+Row);
+                const int Hit=Menu.hitOption(MX,MY);
+                if(Hit>=0)Menu.selectOption(Hit);
                 else Menu.open=-1;
             }
         } else if(Cancel) {
@@ -30,11 +29,9 @@
                 const int Count=Menu.fields();
                 Menu.field=(Menu.field+Count+(Down()?1:0)-(Up()?1:0))%Count;
                 if(Click && MX>=0 && MX<456) {
-                    for(int i=0;i<Count-1;++i)if(MY>=158+i*88 && MY<213+i*88) {
-                        Menu.field=i;Activate=true;
-                    }
-                    if(MY>=527 && MY<584){Menu.field=Count-1;Activate=true;}
-                    if(MY>=602 && MY<652)Menu.home(Menu.resume);
+                    const int Hit=Menu.hitField(MX,MY);
+                    if(Hit>=0){Menu.field=Hit;Activate=true;}
+                    if(MY>=Menu.backTop && MY<Menu.backTop+Menu.backHeight)Menu.home(Menu.resume);
                 }
                 if(Activate) {
                     if(Menu.field==Count-1)Start=true;
@@ -53,14 +50,15 @@
             }
             const int Action=Menu.choice-(Menu.resume?1:0);
             if(Start) {
-                const auto& Selected=Menu.current();
-                if (D.DeparturesLoaded && D.Switch(Selected.slot)) {
+                if (D.BeginSelectedTrip()) {
+                    D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
                     Menu.leave();
                     D.World.TitleCamera=false;
                     D.View=0;D.World.Cab.mode=ot::game::CabMode::Normal;
                     D.World.Cab.resetLook();
                     D.LastThrottle=D.LastBrake=0.f;
                     D.TransferTime={};
+                    D.Departure.begin();
                     D.Angle=-.75f;D.Radius=1730.f;
                     D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,0,-1,D.Angle,D.Radius);
                     D.LastTime=FPlatformTime::Seconds();
@@ -69,10 +67,10 @@
                 }
                 D.Status=TEXT("運転データを読み込めません");
             } else if (SystemKey || (!WasRoutes && Activate && Action==1)) {
-                D.SettingsOpen=true;D.DraftGraphics=D.Graphics;D.DraftMapStyle=D.MapStyle;
+                D.SettingsOpen=true;D.DraftGraphics=D.Graphics;D.OpenPreferences();
                 D.SettingsRow=0;D.HudPref.open();D.Status.Empty();
             } else if (!WasRoutes && Activate && Action==0) {
-                if (D.DeparturesLoaded) { Menu.routesPage();D.Status.Empty(); }
+                if (D.DeparturesLoaded) { Menu.routesPage(D.Weather);D.Status.Empty(); }
             } else if (!WasRoutes && Activate && Action==-1 && D.Run) {
                 if (D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
                     ot::sim::Command Command;Command.pauseToggle=true;

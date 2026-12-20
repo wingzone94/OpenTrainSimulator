@@ -1,0 +1,143 @@
+// Isolated functional run. Route choice, weather, automatic drive, pause,
+// timetable, resume and quit all use the live menu key-edge handlers.
+if(D.TestMode==TEXT("playcheck")) {
+    D.ScriptKey=EKeys::Invalid;
+    int ServiceSlot=ot::game::expansion::GotembaSlot,SkyId=3,MinMetres=530;
+    FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),ServiceSlot);
+    FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),SkyId);
+    FParse::Value(FCommandLine::Get(),TEXT("OTLastM="),MinMetres);
+    const auto& State=D.Run->state().currentSnapshot();
+    ot::present::UpdateContext(State.pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
+    auto Checkpoint=[&](const TCHAR* Label,bool Photo=false) {
+        D.EventLogJson.Add(FString::Printf(
+            TEXT("{\"event\":\"play\",\"state\":\"%s\",\"stage\":%d,\"frame\":%d,\"tick\":%llu,\"m\":%.3f,\"slot\":%d,\"sky\":%d,\"paused\":%d,\"tab\":%d,\"seconds\":%.4f,\"presented\":%llu}"),
+            Label,D.CheckIndex,D.TestTicks,static_cast<unsigned long long>(State.tick),State.pathM,D.Index,
+            int(D.Weather),int(D.PauseOpen),D.TimetablePage,Now-D.TestStartSec,
+            static_cast<unsigned long long>(ot::present::PresentedCount())));
+        if(Photo && FParse::Param(FCommandLine::Get(),TEXT("OTPlayPhotos")))
+            RequestShot(*FString::Printf(TEXT("%s.png"),Label));
+    };
+    auto Failed=[&](const TCHAR* Where) {
+        Checkpoint(Where);
+        D.FinishTestAndExit(TEXT("playcheck_failed_report.json"));
+    };
+    if(!D.DeparturesLoaded || ServiceSlot<0 || ServiceSlot>ot::game::expansion::Last ||
+       SkyId<0 || SkyId>=ot::weather::Count || MinMetres<=0 || !D.PrepLogged ||
+       D.Startup.interrupted || D.Startup.completed()!=ot::startup::Preparation::Steps ||
+       State.phase==ot::sim::RunPhase::Failed) {
+        Failed(TEXT("prerequisite"));return;
+    }
+    const auto Sky=ot::weather::fromId(SkyId);
+    auto& Board=D.Home;
+    // Let the native renderer settle before advancing a new screen.
+    const int Age=++D.SettleFrames;
+    auto Step=[&](FKey Key) { D.ScriptKey=Key;D.SettleFrames=0;++D.CheckIndex; };
+    switch(D.CheckIndex) {
+    case 0:
+        if(!Board.active() || Board.routes()){Failed(TEXT("boot"));return;}
+        if(Age==4)Checkpoint(TEXT("01_title"),true);
+        if(Age==7)Step(EKeys::Enter);
+        break;
+    case 1: {
+        if(!Board.routes() || Age>130){Failed(TEXT("board"));return;}
+        auto Target=Board;
+        Target.selection=Board.rowFor(ServiceSlot);
+        Target.forecast=Sky;
+        if(Board.field>Board.weatherField()){Failed(TEXT("fields"));return;}
+        const int Field=Board.field;
+        if(Board.open<0) {
+            if(Field==Board.weatherField() || Board.value(Field)!=Target.value(Field))
+                D.ScriptKey=EKeys::Enter;
+            else D.ScriptKey=EKeys::Down;
+        } else if(Board.option!=Target.value(Field))D.ScriptKey=EKeys::Down;
+        else if(Field==Board.weatherField())Step(EKeys::Invalid);
+        else D.ScriptKey=EKeys::Enter;
+        break;
+    }
+    case 2:
+        if(Board.open!=Board.weatherField()){Failed(TEXT("weather-list"));return;}
+        if(Age==3)Checkpoint(TEXT("02_list"),true);
+        if(Age==6)Step(EKeys::Enter);
+        break;
+    case 3:
+        if(Board.open>=0 || Board.current().slot!=ServiceSlot || Board.forecast!=Sky){Failed(TEXT("selection"));return;}
+        if(Age==5)Checkpoint(TEXT("03_selection"),true);
+        if(Age==8)Step(EKeys::Down);
+        break;
+    case 4:
+        if(Board.field!=Board.fields()-1){Failed(TEXT("start"));return;}
+        Step(EKeys::Enter);
+        break;
+    case 5:
+        if(Board.active() || D.Index!=ServiceSlot || D.Weather!=Sky){Failed(TEXT("cab"));return;}
+        Checkpoint(TEXT("04_cab"));
+        Step(D.Run->automatic()?EKeys::Invalid:EKeys::D);
+        break;
+    case 6: {
+        if(!D.Run->automatic() || D.PauseOpen){Failed(TEXT("motion"));return;}
+        const auto Which=(ot::weather::row(Sky)+D.PassIndex)%ot::weather::Count;
+        if(ot::weather::row(D.Weather)!=Which){Failed(TEXT("weather-cycle"));return;}
+        if(Age==12)Checkpoint(UTF8_TO_TCHAR(ot::weather::Choices[Which].key),
+                              D.PassIndex<ot::weather::Count);
+        const bool Ready=Age>=19 && (D.PassIndex!=0 || State.tick>=11*60);
+        if(Ready && D.PassIndex<ot::weather::Count) {
+            ++D.PassIndex;D.SettleFrames=0;D.ScriptKey=EKeys::Y;
+        } else if(Ready && State.pathM>=FMath::Max(10.,double(MinMetres)-35.)) {
+            D.EventLogJson.Add(FString::Printf(
+                TEXT("{\"event\":\"navigator\",\"visible\":%d,\"configured\":%d,\"drawn\":%d,\"raster\":%d}"),
+                int(D.ShowNavigation),D.MapStyle,D.CabMap.PreviousStyle,int(D.CabMap.Image!=nullptr)));
+            Checkpoint(TEXT("05_running"),true);
+            // The screenshot is taken after the key handler. Leave this
+            // frame in the cab, then pause only after the frame is drawn.
+            Step(EKeys::Invalid);
+        }
+        break;
+    }
+    case 7:
+        if(D.PauseOpen || !D.Run->automatic()){Failed(TEXT("approach-pause"));return;}
+        if(Age==3){
+            D.MaxPathRecorded=State.pathM;
+            Checkpoint(TEXT("pause_request"));
+            Step(EKeys::Enter);
+        }
+        break;
+    case 8:
+        if(!D.PauseOpen || State.pathM!=D.MaxPathRecorded){Failed(TEXT("pause"));return;}
+        if(Age==4)Checkpoint(TEXT("06_paused"),true);
+        if(Age==7)Step(EKeys::F1);
+        break;
+    case 9:
+        if(D.TimetablePage<0 || !D.PauseOpen || State.pathM!=D.MaxPathRecorded){Failed(TEXT("timetable"));return;}
+        if(Age==4)Checkpoint(TEXT("07_timetable"),true);
+        if(Age==7)Step(EKeys::F1);
+        break;
+    case 10:
+        if(D.TimetablePage>=0 || !D.PauseOpen){Failed(TEXT("dismiss"));return;}
+        Step(EKeys::Enter);
+        break;
+    case 11:
+        if(D.PauseOpen){Failed(TEXT("resume"));return;}
+        if(State.pathM>=MinMetres && State.pathM>D.MaxPathRecorded+1.) {
+            Checkpoint(TEXT("08_resumed"));Step(EKeys::Enter);
+        }
+        break;
+    case 12:
+        if(!D.PauseOpen){Failed(TEXT("quit-open"));return;}
+        Step(EKeys::Up);
+        break;
+    case 13:
+        if(!D.PauseOpen || D.PauseRow!=8 || D.World.Fleet.Missing || D.World.Audio.Missing ||
+           D.World.Audio.VoiceMissing || D.Weather!=Sky || GUsingNullRHI || !FApp::CanEverRender()){
+            Failed(TEXT("exit-selection"));return;
+        }
+        if(Age==4)Checkpoint(TEXT("09_exit"),true);
+        if(Age==8) {
+            // Write measurements here. The normal Enter handler, not the
+            // reporting helper, must request exit on this frame.
+            D.FinishTestAndExit(TEXT("playcheck_report.json"),false);
+            D.ScriptKey=EKeys::Enter;
+        }
+        break;
+    default:Failed(TEXT("unexpected"));return;
+    }
+}

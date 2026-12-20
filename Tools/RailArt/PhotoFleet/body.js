@@ -67,7 +67,9 @@ function frameBody(m,s,lead){
    m.surface(k,(x,z)=>F(x,z,off),[l,r],[...new Set(Z)].sort((i,j)=>i-j),rev);
   };
   const trim=(x,b,h,mat,offset=.007)=>panel(x0,x,b,b+h,mat,offset);
-  if(s.rider){
+  if(s.localStock){
+   branchSide(m,s,a,x0,x1,lead);
+  }else if(s.rider){
    navyWall(m,s,a,x0,x1,lead,door);
   }else if(HF){
    hokuWall(m,s,a,x0,x1);

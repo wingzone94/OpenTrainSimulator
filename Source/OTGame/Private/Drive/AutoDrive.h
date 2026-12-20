@@ -50,9 +50,13 @@ inline sim::Command automaticInput(const sim::Simulation& run,const sim::Command
     }
     // Look through short intervening bands too. A late or missing HUD speed
     // notice cannot cause an acceleration into a lower speed section.
+    const double currentLimit=ceiling;
+    double lowestAhead=currentLimit;
     for (const auto& band:service.speedBands) {
         const double ahead=band.startM-s.pathM;
-        if (ahead<=0. || ahead>=left || band.limitMps>ceiling)continue;
+        if (ahead<=0. || ahead>=left)continue;
+        lowestAhead=std::min(lowestAhead,band.limitMps);
+        if (band.limitMps>ceiling)continue;
         const double target=margin(band.limitMps);
         ceiling=std::min(ceiling,std::sqrt(target*target+1.08*std::max(0.,ahead-6.)));
     }
@@ -60,8 +64,25 @@ inline sim::Command automaticInput(const sim::Simulation& run,const sim::Command
     // lightly loaded service coasts rather than waiting at a station for minutes.
     const double time=double(goal.arrS)-double(service.calls.front().depS)-double(s.tick)/60.;
     const double average=left/std::max(1.,time);
-    const double slack=time-.5*std::max(v,std::min(ceiling,average))/.73-2.;
-    const double cruise=std::min(ceiling,std::max(3.8,left/std::max(1.,slack)));
+    // Budget for the time lost on the final braking ramp. A second
+    // fixed deduction would make a lightly loaded trip arrive early.
+    const double slack=time-.5*std::max(v,std::min(ceiling,average))/.73;
+    double cruise=std::min(ceiling,std::max(3.8,left/std::max(1.,slack)));
+    // Reserve travel time for slower sections before the next stop. This
+    // changes only the soft target, never the limit, signal or braking curve.
+    // The second pass includes any newly limiting sections after the first.
+    if (cruise<ceiling && lowestAhead<cruise) {
+        for (int pass=0;pass<2 && cruise<ceiling;++pass) {
+            double metres=left,seconds=slack;
+            for (const auto& band:service.speedBands) {
+                if (band.startM<=s.pathM || band.startM>=s.pathM+left || band.limitMps>=cruise)continue;
+                const double length=std::min(band.endM,s.pathM+left)-band.startM;
+                metres-=length;
+                seconds-=length/band.limitMps;
+            }
+            cruise=std::min(ceiling,std::max(cruise,metres/std::max(1.,seconds)));
+        }
+    }
     const double gravity=sim::ofuna::acceleration(route,run.resolvedFormation(),s.pathM);
     const double stopSpeed=std::sqrt(1.46*std::max(0.,left-.12));
     // Do not chatter between notches near cruise. Re-evaluate enforced limits
@@ -79,7 +100,10 @@ inline sim::Command automaticInput(const sim::Simulation& run,const sim::Command
     } else if (gravity>.035 && v>cruise-.08) {
         input.brake=notch(std::max(0.,.82*(gravity-.032)+.74*(v-cruise)));
     } else if (v>ceiling+.03) {
-        input.brake=notch(.12+.87*(v-ceiling));
+        // Ask for deceleration while the approach envelope itself falls.
+        // Waiting for speed error alone can overshoot on the boundary tick.
+        const double base=ceiling<currentLimit ? .32 : .12;
+        input.brake=notch(base+.87*(v-ceiling));
     } else if (v<cruise-.10 && v<stopSpeed-.14) {
         input.throttle=notch(.12+std::max(0.,-gravity)+.44*std::min({cruise-v,stopSpeed-v,1.73}));
     }

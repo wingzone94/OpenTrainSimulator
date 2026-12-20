@@ -1,4 +1,5 @@
 #include "OTDriveMode.h"
+#include "Misc/App.h"
 #include "Drive/FrameTrace.h"
 #include "Drive/RouteRestrictions.h"
 #include "Drive/RouteSignals.h"
@@ -14,7 +15,9 @@
 #include "Drive/RouteGuide.h"
 #include "Drive/StationNames.h"
 #include "Drive/AreaDiagram.h"
+#include "Drive/RegionalDiagram.h"
 #include "Drive/CabNavigation.h"
+#include "Drive/BranchMeets.h"
 #include "Drive/NavFeatures.h"
 #include "Drive/CabMapTexture.h"
 #include "Drive/PassTiming.h"
@@ -27,9 +30,11 @@
 #include "Misc/PackageName.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Engine.h"
+#include "AudioDevice.h"
 #include "Drive/PresentTracker.h"
 #if PLATFORM_MAC
 #include "Drive/QualityBar.h"
+#include "Drive/MacRenderPolicy.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "GenericPlatform/GenericWindow.h"
 #include "Widgets/SWindow.h"
@@ -223,6 +228,13 @@ struct FOTDrive {
     FOTWorld World;
 #if PLATFORM_MAC
     FOTQualityBar QualityBar;
+    ot::mac::BackgroundCap Background;
+    void WindowFocus(bool Active) {
+        if(!GEngine || GIsEditor || !TestMode.IsEmpty())return;
+        const float Current=GEngine->GetMaxFPS();
+        const float Desired=Background.onFocus(Active,Current);
+        if(Current!=Desired)GEngine->SetMaxFPS(Desired);
+    }
 #endif
     uint64 Generation = 0;
     ot::game::MasterController Handle;
@@ -260,8 +272,16 @@ struct FOTDrive {
     ot::game::PassTiming Timing;
     mutable FOTCabMap CabMap;
     int MapStyle=0,DraftMapStyle=0;
+    int DistanceUnit=0,DraftDistanceUnit=0;
+    int AnnouncementMode=0,DraftAnnouncementMode=0;
+    void OpenPreferences(){
+        DraftMapStyle=MapStyle;
+        DraftDistanceUnit=DistanceUnit;
+        DraftAnnouncementMode=AnnouncementMode;
+    }
     bool ShowNavigation=true;
     ot::game::TravelRate Rate;
+    ot::game::DepartureClock Departure;
     ot::game::DepartureBoard Home;
     bool DeparturesLoaded=false;
     FKey ScriptKey;
@@ -274,9 +294,14 @@ struct FOTDrive {
             std::vector<ot::data::Diagnostic> Errors;
             if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
                 !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
-                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle) || !ot::game::sotetsu::append(Bundle) || !ot::game::hapi::append(Bundle) || !ot::game::tokyu::append(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
+                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle) || !ot::game::sotetsu::append(Bundle) || !ot::game::hapi::append(Bundle) || !ot::game::tokyu::append(Bundle) || !ot::game::expansion::append(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
         }
         DeparturesLoaded=true;
+        return true;
+    }
+    bool BeginSelectedTrip() {
+        if(!DeparturesLoaded || !Home.routes() || Home.open>=0 || !Switch(Home.current().slot))return false;
+        Weather=Home.forecast;
         return true;
     }
     void OpenTitle(bool CanResume) {
@@ -291,9 +316,14 @@ struct FOTDrive {
     }
     void DisplayTrain(ACameraActor* Camera) {
         if(!Run)return;
-        World.Fleet.PreviewStock=Home.routes() && DeparturesLoaded && Home.current().series>=3?Home.current().series-3:-1;
-        World.Fleet.PreviewSlot=World.Fleet.PreviewStock>=0?Home.current().slot:-1;
-        const int Preview=Home.routes() && DeparturesLoaded?std::min(2,Home.current().series):2;
+        // Preview the Uno service on the cover without changing the selected
+        // row or the live train. The drop-down immediately takes precedence.
+        const auto* CoverTrip=DeparturesLoaded && Home.expanded()?
+            &Home.services[Home.rowFor(ot::game::expansion::UnoSlot+2)]:nullptr;
+        const auto* PreviewTrip=Home.routes() && DeparturesLoaded?&Home.current():CoverTrip;
+        World.Fleet.PreviewStock=PreviewTrip && PreviewTrip->series>=3?PreviewTrip->series-3:-1;
+        World.Fleet.PreviewSlot=World.Fleet.PreviewStock>=0?PreviewTrip->slot:-1;
+        const int Preview=PreviewTrip?std::min(2,PreviewTrip->series):2;
         World.TitleCamera=true;
         World.Update(Camera,Run->state(),Run->pack().get(),Generation,1,Preview,.58f,2140.f);
         World.Fleet.PreviewStock=-1;
@@ -403,7 +433,7 @@ struct FOTDrive {
     }
 
     bool WriteSettings(const FOTGraphicsSettings& Candidate,int Hud) const {
-        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle};
+        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle,DistanceUnit,AnnouncementMode};
         const auto Path=GraphicsPath(),Temp=Path+TEXT(".pending");
         if(!FFileHelper::SaveStringToFile(U(Record.encode()),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
             return false;
@@ -420,7 +450,8 @@ struct FOTDrive {
         ot::settings::Record Record;
         if(!Record.load(TCHAR_TO_UTF8(*Body)))return false;
         Graphics=Record.graphics;
-        HudPref.load(Record.hud);MapStyle=DraftMapStyle=Record.mapStyle;
+        HudPref.load(Record.hud);MapStyle=Record.mapStyle;
+        DistanceUnit=Record.distanceUnit;AnnouncementMode=Record.announcementMode;OpenPreferences();
         if(Record.version<ot::settings::CurrentVersion) {
             auto Backup=Path+FString::Printf(TEXT(".v%d.bak"),Record.version);
             auto& Files=IFileManager::Get();
@@ -433,23 +464,36 @@ struct FOTDrive {
     // Isolated automated verification harness (disabled unless -OTDriveTest= is passed)
     FString TestMode;
     FString TestOutDir;
+    // Opt-in liveness marker for manual testing with an isolated profile.
+    // Keep TestMode empty: no synthetic input, frame cap or test session.
+    bool GuardPlay = false;
     FString BveTestDir;
     bool TestCaptureArmed = false;
     bool TestFinished = false;
     double NextFrameMarker=0.;
     void MarkFrame(double Now,bool Finishing=false) {
-        if (!Run || TestMode.IsEmpty() || (!Finishing && Now<NextFrameMarker))return;
+        if (!Run || (TestMode.IsEmpty() && !GuardPlay) || (!Finishing && Now<NextFrameMarker))return;
         NextFrameMarker=Now+.25;
         const auto* Active=Benchmark.driving() && Benchmark.course.session()?Benchmark.course.session():Run.get();
         const auto& S=Active->state().currentSnapshot();
         const auto Path=FPaths::Combine(TestOutDir,TEXT("drive_frame.json"));
-        const auto Data=FString::Printf(TEXT("{\"frame\":%d,\"station\":%d,\"tick\":%llu,\"m\":%.3f,\"gpu_ms\":%.4f,\"thermal\":%d,\"presented\":%llu,\"finishing\":%d}"),
+        auto Data=FString::Printf(TEXT("{\"frame\":%d,\"station\":%d,\"tick\":%llu,\"m\":%.3f,\"gpu_ms\":%.4f,\"thermal\":%d,\"presented\":%llu,\"finishing\":%d}"),
             TestTicks,int(S.callIndex),static_cast<unsigned long long>(S.tick),S.pathM,LastGpuMs,
             ot::present::ThermalState(),static_cast<unsigned long long>(ot::present::PresentedCount()),int(Finishing));
+        if(GuardPlay) {
+            Data.LeftChopInline(1);
+            Data+=FString::Printf(
+                TEXT(",\"watch\":1,\"ready\":%d,\"home\":%d,\"list\":%d,\"slot\":%d,\"sky\":%d,\"automatic\":%d,\"paused\":%d,\"focused\":%d,\"cap\":%.1f,\"width\":%d,\"height\":%d,\"audioChannels\":%d}"),
+                int(PrepLogged && !Startup.interrupted),int(Home.active()),int(Home.routes()),Index,
+                int(Weather),int(Run->automatic()),int(PauseOpen),int(HasFocus),
+                GEngine?GEngine->GetMaxFPS():0.f,OutputPx.X,OutputPx.Y,World.Audio.Playing());
+        }
         FFileHelper::SaveStringToFile(Data,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
     int32 TestTicks = 0;
     double TestStartSec = 0.0;
+    double MixBeginSec = 0.;
+    int32 MixElapsedTicks = 0;
     double WarmupSec = 60.0;
     bool WarmupDone = false;
     double WarmupPeakGtMs = 0.0;
@@ -471,6 +515,7 @@ struct FOTDrive {
     size_t LastLoggedCallIndex = 0;
     int32 LastStationShot = -1;
     int32 CheckIndex=0,SettleFrames=0,PassIndex=0;
+    TArray<int32> ProbeStops; // ordered photo points for a single test session
     uint64 NextPageTick=0;
     bool AutoViolation=false;
     bool CurrentLimits=false;
@@ -510,6 +555,10 @@ struct FOTDrive {
                             if(Next>=ot::game::sotetsu::ThroughFirst){
                                 if(!ot::game::tokyu::append(*Pack))return false;
                                 Json+=ot::game::tokyu::Revision;
+                                if(Next>=ot::game::expansion::First){
+                                    if(!ot::game::expansion::append(*Pack))return false;
+                                    Json+=ot::game::expansion::Revision;
+                                }
                             }
                         }
                     }
@@ -664,7 +713,7 @@ struct FOTDrive {
         return true;
     }
 
-    void FinishTestAndExit(const FString& ReportFilename) {
+    void FinishTestAndExit(const FString& ReportFilename,bool RequestQuit=true) {
         TestFinished = true;
         FlushRenderingCommands();
         FPlatformProcess::Sleep(0.15f);
@@ -708,6 +757,12 @@ struct FOTDrive {
             Setting(TEXT("r.DefaultFeature.AntiAliasing")),Setting(TEXT("r.PostProcessAAQuality")),
             Setting(TEXT("r.TemporalAA.Algorithm")),Setting(TEXT("r.TemporalAA.Upsampling")),
             Setting(TEXT("r.BloomQuality")),int(World.DynamicShadows()),Setting(TEXT("r.Shadow.MaxCSMResolution"))));
+#if PLATFORM_MAC
+        EventLogJson.Add(FString::Printf(
+            TEXT("{\"event\":\"metalSubmission\",\"iris\":%d,\"drawBatch\":%d,\"outstandingBytes\":%d,\"threadLag\":%d,\"nullrhi\":%d}"),
+            int(World.UsesBakedShadows()),Setting(TEXT("rhi.Metal.CommandBufferCommitThreshold")),
+            Setting(TEXT("rhi.Metal.MaxOutstandingAsyncTexUploads")),Setting(TEXT("r.OneFrameThreadLag")),int(GUsingNullRHI)));
+#endif
         FString ServicesArr = FString::Join(ServiceLogJson, TEXT(","));
         FString EventsArr = FString::Join(EventLogJson, TEXT(","));
         FString BveArr = FString::Join(BveLogJson, TEXT(","));
@@ -816,7 +871,7 @@ struct FOTDrive {
             *BveArr);
 
         FFileHelper::SaveStringToFile(Json, *FPaths::Combine(TestOutDir, ReportFilename), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-        FGenericPlatformMisc::RequestExit(false);
+        if(RequestQuit)FGenericPlatformMisc::RequestExit(false);
     }
 };
 
@@ -831,9 +886,42 @@ void AOTDriveMode::BeginPlay() {
     const double Start=FPlatformTime::Seconds();
     Drive = MakeShared<FOTDrive>();
     FParse::Value(FCommandLine::Get(), TEXT("OTDriveTest="), Drive->TestMode);
-    const bool Prepare=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("startup");
+#if PLATFORM_MAC && !WITH_EDITOR
+    if(Drive->TestMode.IsEmpty() && FParse::Param(FCommandLine::Get(),TEXT("OTGuardPlay"))) {
+        FString Isolated;
+        Drive->GuardPlay=FParse::Value(FCommandLine::Get(),TEXT("UserDir="),Isolated) &&
+            !Isolated.IsEmpty() && FParse::Value(FCommandLine::Get(),TEXT("OTDriveOut="),Drive->TestOutDir) &&
+            !Drive->TestOutDir.IsEmpty();
+    }
+#endif
+#include "Drive/CheckWeatherMenu.inl"
+    const bool PlayCheck=Drive->TestMode==TEXT("playcheck");
+    const bool Prepare=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("startup") || PlayCheck;
     const bool MenuTest=Drive->TestMode==TEXT("menubench");
     Drive->Switch(Prepare?ot::game::ChibaSlot:MenuTest?ot::game::ChibaSlot+1:Drive->TestMode==TEXT("front")?8:0);
+    if(Drive->TestMode==TEXT("soundmix")) {
+        // NonRealtimeAudioRenderer can run with NullRHI. Reject an old
+        // launcher before loading any scenery or touching a real device.
+        if(!GUsingNullRHI || FApp::CanEverRender() ||
+           !FParse::Param(FCommandLine::Get(),TEXT("nullrhi")) ||
+           !FParse::Param(FCommandLine::Get(),TEXT("DeterministicAudio")) ||
+           !FParse::Value(FCommandLine::Get(),TEXT("OTDriveOut="),Drive->TestOutDir) ||
+           Drive->TestOutDir.IsEmpty() || !Drive->Run) {
+            Drive.Reset();
+            FGenericPlatformMisc::RequestExit(false);
+            return;
+        }
+        Drive->HideHud=true;
+        Drive->World.Quiet=true;
+        Drive->World.Init(GetWorld(),true);
+        Drive->LastTime=Drive->TestStartSec=FPlatformTime::Seconds();
+        Drive->LoadMs=1.e3*(Drive->LastTime-Start);
+        // Only this non-realtime renderer is paced here. The train still
+        // advances at 60 Hz using the offline mixer's own clock.
+        if(auto* Cap=IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS")))
+            Cap->Set(30.f,ECVF_SetByCode);
+        return;
+    }
     const auto Typeface=[this](const TCHAR* Latin,const TCHAR* Japanese)->UFont* {
         const auto Dir=FPaths::Combine(FPaths::ProjectDir(),TEXT("Data/Fonts"));
         const auto File=FPaths::Combine(Dir,Latin);
@@ -915,9 +1003,9 @@ void AOTDriveMode::BeginPlay() {
         }
         // Throttle the offline photographer, never a performance route.
         if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("gates") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
-            Drive->TestMode==TEXT("rate") || Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") || Drive->TestMode==TEXT("regional") ||
+            Drive->TestMode==TEXT("extension") || Drive->TestMode==TEXT("rate") || Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") || Drive->TestMode==TEXT("regional") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
-            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest) {
+            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("weather20") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest) {
             Drive->Graphics.MaxFps=9;
             Drive->World.ApplyQuality(Drive->Graphics);
         }
@@ -948,12 +1036,12 @@ void AOTDriveMode::BeginPlay() {
             FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),Weather);
             FParse::Value(FCommandLine::Get(),TEXT("OTCeiling="),Ceiling);
             Drive->Monitor.Open();
-            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::sotetsu::ThroughLast))) {
+            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::expansion::Last))) {
                 Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));return;
             }
             Drive->View=FMath::Clamp(View,0,2);
             Drive->TimeOfDay=static_cast<EOTTimeOfDay>(FMath::Clamp(Time,0,3));
-            Drive->Weather=static_cast<EOTWeather>(FMath::Clamp(Weather,0,2));
+            Drive->Weather=ot::weather::fromId(Weather);
             int32 Study=0;
             float Detail=0.f,MeshDetail=0.f;
             FParse::Value(FCommandLine::Get(),TEXT("OTShadowStudy="),Study);
@@ -971,6 +1059,7 @@ void AOTDriveMode::BeginPlay() {
         }
     }
     if(Prepare) {
+        if(PlayCheck)Drive->TestCaptureArmed=ot::present::StartCapture();
         Drive->Monitor.Open();
         auto* Enabled=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ShaderPipelineCache.Enabled"));
         Drive->CacheEnabled=Enabled && Enabled->GetInt()>0;
@@ -980,12 +1069,14 @@ void AOTDriveMode::BeginPlay() {
 
 void AOTDriveMode::EndPlay(const EEndPlayReason::Type Reason) {
     if (Drive) {
+        if(Drive->GuardPlay)Drive->MarkFrame(FPlatformTime::Seconds(),true);
         if (Drive->TestCaptureArmed) {
             ot::present::CaptureStats Ignored;
             ot::present::StopAndDrain(Ignored);
             Drive->TestCaptureArmed = false;
         }
 #if PLATFORM_MAC
+        Drive->WindowFocus(true);
         Drive->QualityBar.Hide();
 #endif
         Drive->Monitor.Close();
@@ -999,6 +1090,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     Super::Tick(DeltaSeconds);
     if (!Drive) return;
     auto& D = *Drive;
+    D.World.AnnouncementMode=D.AnnouncementMode;
     // Pace AppKit inspection separately to preserve the real t.MaxFPS and
     // output dimensions produced by each button. Never used for scoring.
     if(D.TestMode==TEXT("touchbar")) {
@@ -1009,6 +1101,11 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     const double Elapsed = Now - D.LastTime;
     D.LastTime = Now;
     D.SamplePerf(Elapsed,Now);
+    if(D.Departure.pending() && D.TestMode==TEXT("maptest") && D.Run){
+        D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"cabEntry\",\"remaining\":%d,\"wallMS\":%.3f,\"tick\":%llu}"),
+            D.Departure.pending(),Elapsed*1000.,static_cast<unsigned long long>(D.Run->state().currentSnapshot().tick)));
+    }
+    const double CabSeconds=D.Departure.sample(Elapsed);
 
     if (auto* Client=GetWorld()->GetGameViewport()) {
         if (Client->Viewport) {
@@ -1021,9 +1118,13 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     }
     D.LastGtMs = FPlatformTime::ToMilliseconds(GGameThreadTime);
     D.LastRtMs = FPlatformTime::ToMilliseconds(GRenderThreadTime);
-    D.LastGpuMs = GDynamicRHI ? FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) : 0.0;
+    D.LastGpuMs = GDynamicRHI && !GUsingNullRHI ? FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) : 0.0;
     D.LastDrawCalls = GNumDrawCallsRHI[0];
     D.LastPrimitives = GNumPrimitivesDrawnRHI[0];
+    if(D.GuardPlay) {
+        ++D.TestTicks;
+        D.MarkFrame(Now);
+    }
     // macOS memory probes involve OS calls. Share a 4 Hz sample with trace/HUD.
     if (Now-D.MemorySampleSec>=.25 || !D.CurrentPhysicalBytes) {
         D.MemorySampleSec=Now;
@@ -1051,6 +1152,9 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/CheckBenchmark.inl"
 #include "Drive/CheckChiba.inl"
 #include "Drive/CheckRegional.inl"
+#include "Drive/CheckExtension.inl"
+#include "Drive/CheckSoundMix.inl"
+#include "Drive/CheckSequence.inl"
 #include "Drive/CheckGates.inl"
 #include "Drive/CheckLandmarks.inl"
 #include "Drive/CheckMap.inl"
@@ -1058,6 +1162,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/CheckControls.inl"
 #include "Drive/CheckHandles.inl"
 #include "Drive/CheckRate.inl"
+#include "Drive/CheckPlay.inl"
 #include "Drive/CheckFront.inl"
 #include "Drive/CheckDescent.inl"
 #include "Drive/PhotoDrive.inl"
@@ -1166,24 +1271,26 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             return;
         }
 
-        if (D.TestMode == TEXT("weather12")) {
+        if (D.TestMode == TEXT("weather12") || D.TestMode == TEXT("weather20")) {
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
             static const TCHAR* kTimeNames[] = {TEXT("morning"), TEXT("day"), TEXT("evening"), TEXT("night")};
-            static const TCHAR* kWeatherNames[] = {TEXT("clear"), TEXT("cloudy"), TEXT("rain")};
+            const bool FullWeather=D.TestMode==TEXT("weather20");
+            const int32 SkyCount=FullWeather?ot::weather::Count:3;
+            const int32 FramesPerSet=4*SkyCount*14;
             const int32 Slot = (D.TestTicks - 10) / 14;
             const int32 Phase = (D.TestTicks - 10) % 14;
-            if (D.TestTicks >= 10 && Slot >= 0 && Slot < 12) {
-                const int32 Ti = Slot / 3;
-                const int32 Wi = Slot % 3;
+            if (D.TestTicks >= 10 && Slot >= 0 && Slot < 4*SkyCount) {
+                const int32 Ti = Slot / SkyCount;
+                const int32 Wi = Slot % SkyCount;
                 if (Phase == 0) {
                     D.TimeOfDay = static_cast<EOTTimeOfDay>(Ti);
                     D.Weather = static_cast<EOTWeather>(Wi);
                     D.World.ApplyEnvironment(D.TimeOfDay, D.Weather);
                 } else if (Phase == 8) {
-                    const FString Name = FString::Printf(TEXT("cond_%02d_%s_%s.png"), Slot + 1, kTimeNames[Ti], kWeatherNames[Wi]);
+                    const FString Name = FString::Printf(TEXT("cond_%02d_%s_%s.png"), Slot + 1, kTimeNames[Ti], UTF8_TO_TCHAR(ot::weather::get(ot::weather::fromId(Wi)).key));
                     RequestShot(*Name);
                 }
-            } else if (D.TestTicks == 185) {
+            } else if (D.TestTicks == FramesPerSet+17) {
                 // Verify graphics preset save/restore cycle
                 D.Graphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::High);
                 D.Graphics.ViewDistanceTiles = 4;
@@ -1196,8 +1303,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.Graphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
                 D.SaveGraphicsSettings();
                 D.World.ApplyQuality(D.Graphics);
-            } else if (D.TestTicks >= 195) {
-                D.FinishTestAndExit(TEXT("weather12_report.json"));
+            } else if (D.TestTicks >= FramesPerSet+27) {
+                D.FinishTestAndExit(FullWeather?TEXT("weather20_report.json"):TEXT("weather12_report.json"));
                 return;
             }
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
@@ -1345,8 +1452,13 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         return;
     }
-    const bool Scripted=D.TestMode==TEXT("rate") || D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
-    if (!Client->Viewport->HasFocus() && !Scripted && !D.Benchmark.driving()) {
+    const bool Scripted=D.TestMode==TEXT("playcheck") || D.TestMode==TEXT("rate") || D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
+    const bool Focused=Client->Viewport->HasFocus();
+#if PLATFORM_MAC
+    // The in-menu benchmark owns its own cap and validity checks.
+    D.WindowFocus(Focused || D.Benchmark.active());
+#endif
+    if (!Focused && !Scripted && !D.Benchmark.driving()) {
 #if PLATFORM_MAC
         D.QualityBar.Hide();
 #endif
@@ -1494,7 +1606,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         const bool Check=D.TestMode==TEXT("controls") || D.TestMode==TEXT("handles");
         const double BeforePassM=S.pathM;
         const auto BeforePassTick=S.tick;
-        const double DriveSeconds=Check?(Joining?4.:1.)/60.:D.TestMode==TEXT("rate")?1./30.:Elapsed;
+        const double DriveSeconds=Check?(Joining?4.:1.)/60.:D.TestMode==TEXT("rate")?1./30.:CabSeconds;
         D.Rate.advance(*D.Run,DriveSeconds,Input,Joining);
         const auto& AfterPass=D.Run->state().currentSnapshot();
         D.Timing.observe(BeforePassM,BeforePassTick,AfterPass.pathM,AfterPass.tick);

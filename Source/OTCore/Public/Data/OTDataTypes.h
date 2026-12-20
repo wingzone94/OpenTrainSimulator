@@ -89,7 +89,18 @@ enum class TrainSeries : uint8_t {
 	Series113,
 	SeriesE217,
 	SeriesE235_1000, SeriesE233_7000, Sotetsu12000, Sotetsu20000, Series521,
-    Tokyu3020, Tokyu5050_4000, Tokyu3000, Tokyu3000Renewal, Tokyu5080
+    Tokyu3020, Tokyu5050_4000, Tokyu3000, Tokyu3000Renewal, Tokyu5080,
+    // Append only. Existing replay and save indices are stable.
+    Series313_3000,
+    Series211_5000,
+    Series315_3000,
+    SeriesE233_1000,
+    SeriesE233_6000,
+    Series205_Yokohama,
+    Series113_Okayama,
+    Series223_5000,
+    Series227_500,
+    SeriesE131_0
 };
 
 enum class UnitRole : uint8_t {

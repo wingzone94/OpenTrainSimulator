@@ -24,13 +24,16 @@ class FOTPlatformView {
         int32 Cell=INT32_MIN;
         uint64 Session=0;
         uint32 Generation=0;
-        int32 Slots=0,Active=0,Fixed=0;
+        int32 Slots=0,Active=0,Fixed=0,Station=-1,Faces=0;
         float Last=-1.f;
         bool Visible=false,Serves=false,Bound=false;
         void Rebuild(const ot::sim::Simulation& Sim,const ot::rail::Alignment& Line,
-                     ot::rail::GateSite Site,uint64 Id);
+                     ot::rail::GateSite Site,uint64 Id,int32 StationId);
     };
-    FSection Sections[3];
+    // Two rolling sections suffice for the minimum 600 m station interval.
+    static constexpr int32 SectionCount=5;
+    FSection Sections[SectionCount];
+    int32 Current=-1;
 public:
     int32 Kind=0,Slots=0,Active=0,Fixed=0,Missing=0;
     float Fraction=0.f;

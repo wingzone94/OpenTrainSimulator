@@ -1,6 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const page=fs.readFileSync(process.argv[2],'utf8')
 assert.match(page,/lang="ja"/)
+assert.match(page,/VOICEVOX:四国めたん/)
 assert.match(page,/VOICEVOX:玄野武宏/)
 for(const word of ['Noto Sans','Inter','M PLUS','BIZ UDGothic','国土地理院','国土数値情報','PLATEAU','個人利用限定'])
   assert.ok(page.includes(word),word)

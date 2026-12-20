@@ -5,6 +5,45 @@
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWave.h"
 #include "GameFramework/Actor.h"
+#include "AudioDevice.h"
+#if PLATFORM_MAC
+#include "Interfaces/IAudioFormat.h"
+#include "VorbisAudioInfo.h"
+#endif
+
+// Mac's UE4.27 CoreAudio mixer implements the Vorbis decoder. Its optional
+// NonRealtimeAudioRenderer can lack that factory, leaving a native buffer
+// with no PCM. Feed only this isolated device from the exact cooked wave.
+// No new assets, no volume override and no PCM work on the playback path.
+bool FOTRailAudio::DecodeOffline(USoundWave* Wave) {
+    if (!Wave) return false;
+    if (!NeedOfflineDecoder || Wave->ResourceID || Wave->RawPCMData) return true;
+#if PLATFORM_MAC && WITH_OGGVORBIS
+    static const FName Codec(TEXT("OGG"));
+    if(Wave->IsStreaming(nullptr) || Wave->AudioDecompressor || !Wave->HasCompressedData(Codec) ||
+       !Wave->InitAudioResource(Codec) || !Wave->ResourceData || Wave->ResourceSize<=0)return false;
+    FVorbisAudioInfo Reader;
+    FSoundQualityInfo Info{};
+    if(!Reader.ReadCompressedInfo(Wave->ResourceData,uint32(Wave->ResourceSize),&Info) ||
+       Info.NumChannels!=uint32(Wave->NumChannels) || Info.NumChannels!=2 || Info.SampleRate<8000 ||
+       !Info.SampleDataSize || Info.SampleDataSize>8u*1024u*1024u || (Info.SampleDataSize%4)!=0)return false;
+    auto* PCM=static_cast<uint8*>(FMemory::Malloc(Info.SampleDataSize));
+    Reader.ExpandFile(PCM,&Info);
+    Wave->RawPCMDataSize=int32(Info.SampleDataSize);
+    Wave->RawPCMData=PCM;
+    Wave->DecompressionType=DTYPE_Native;
+    ++OfflineDecoded;
+    return true;
+#else
+    return false;
+#endif
+}
+bool FOTRailAudio::OpenOfflineTest(FAudioDevice* Device) {
+    if(!Device || !Device->IsNonRealtime() || !Sounds[Fan])return false;
+    NeedOfflineDecoder=!Device->HasCompressedAudioInfoClass(Sounds[Fan]);
+    for(auto* ClipWave:Sounds)if(!DecodeOffline(ClipWave))return false;
+    return true;
+}
 
 void FOTRailAudio::Init(AActor* Scene) {
     const TCHAR* Names[]={
@@ -12,7 +51,8 @@ void FOTRailAudio::Init(AActor* Scene) {
         TEXT("Brake"),TEXT("Rain"),TEXT("PassDc"),TEXT("PassInduction"),TEXT("PassModern"),
         TEXT("PassExpress"),TEXT("OnceOpen"),TEXT("OnceClose"),
         TEXT("Crawl113"),TEXT("CrawlE217"),TEXT("CrawlE235"),
-        TEXT("Drive113"),TEXT("DriveE217"),TEXT("DriveE235"),TEXT("Horn")};
+        TEXT("Drive113"),TEXT("DriveE217"),TEXT("DriveE235"),TEXT("Horn"),
+        TEXT("MechPump"),TEXT("MechFlange"),TEXT("MechTunnel"),TEXT("MechOncePoint"),TEXT("MechOnceRelease")};
     static_assert(UE_ARRAY_COUNT(Names)==Num,"sound bank");
     auto Make=[&](){
         auto* C=NewObject<UAudioComponent>(Scene);
@@ -40,34 +80,48 @@ void FOTRailAudio::StopSpeech() {
     if(Speaking())Channels[Announcement]->Stop();
 }
 void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Sentence* Row,
-                            double Distance,bool Moving,bool Audible) {
+                            double Distance,double Length,int Mode,bool Moving,bool Audible) {
     auto* C=Channels[Announcement];
     if(!C)return;
-    if(Schedule.select(Generation,Call,Row,Distance)) {
-        StopSpeech();
-        C->SetSound(nullptr);
-        if(Preload)Preload->CancelHandle();
-        Preload.Reset();
-        VoiceResolved=false;
-        if(Row && Schedule.pending()) {
-            ++VoiceRequests;
-            const FString Asset=UTF8_TO_TCHAR(Row->asset);
-            const FSoftObjectPath Path(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset));
-            Preload=UAssetManager::GetStreamableManager().RequestAsyncLoad(Path);
-            if(!Preload)++VoiceMissing;
-        }
-    }
-    if(Preload && !VoiceResolved && Preload->HasLoadCompleted()) {
-        VoiceResolved=true;
-        if(auto* Wave=Cast<USoundWave>(Preload->GetLoadedAsset())) {
-            C->SetSound(Wave);++VoiceReady;
-        } else ++VoiceMissing;
-    }
     if(!Audible)StopSpeech();
-    if(Schedule.take(Distance,Moving,Audible,VoiceResolved && C->Sound!=nullptr)) {
-        ++VoiceStarts;
-        C->SetVolumeMultiplier(.83f);
-        C->Play();
+    for(int Stage=0;Stage<2;++Stage) {
+        auto& Cue=SpeechQueue[Stage];
+        const bool Near=Stage==1;
+        const double Trigger=Near?ot::audio::approachAt(Length):12.;
+        const double Latest=Near?Length-92.:70.;
+        const auto* Entry=Near && Length<285.?nullptr:Row;
+        if(Cue.Schedule.select(Generation,Call,Entry,Distance,Mode,Trigger,Latest)){
+            if(!Near){StopSpeech();C->SetSound(nullptr);}
+            if(Cue.Pending)Cue.Pending->CancelHandle();
+            Cue.Pending.Reset();
+            Cue.Resolved=false;
+            const char* Name=Entry?Entry->clip(Mode,Near):nullptr;
+            if(Name && *Name && Cue.Schedule.pending()) {
+                ++VoiceRequests;
+                const FString Asset=UTF8_TO_TCHAR(Name);
+                const FSoftObjectPath Path(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset));
+                Cue.Pending=UAssetManager::GetStreamableManager().RequestAsyncLoad(Path);
+                if(!Cue.Pending)++VoiceMissing;
+            }
+        }
+        // Each handle retains its asset until both clips are retired at a
+        // leg boundary. An old asynchronous completion has no callback.
+        if(!Cue.Schedule.pending())continue;
+        USoundWave* Wave=nullptr;
+        if(Cue.Pending && Cue.Pending->HasLoadCompleted()){
+            Wave=Cast<USoundWave>(Cue.Pending->GetLoadedAsset());
+            if(!Cue.Resolved){
+                Cue.Resolved=true;
+                if(Wave && (!NeedOfflineDecoder || DecodeOffline(Wave)))++VoiceReady;
+                else {++VoiceMissing;Cue.Pending.Reset();Wave=nullptr;}
+            }
+        }
+        if(Cue.Schedule.take(Distance,Moving,Audible,Wave && !C->IsPlaying())) {
+            ++VoiceStarts;
+            C->SetSound(Wave);
+            C->SetVolumeMultiplier(Near?.87f:.85f);
+            C->Play();
+        }
     }
 }
 
@@ -87,7 +141,7 @@ int FOTRailAudio::Playing() const {
     for (const auto* Chan:Channels) if (Chan && Chan->IsPlaying()) ++N;
     return N;
 }
-void FOTRailAudio::Tick(float V,float Power,float Brake,int Family,bool Cabin,bool Wet,bool Tunnel,
+void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechanical& Context,bool Cabin,EOTWeather Weather,float Rumble,bool Tunnel,
                         float Doors,int Direction,float Distance,float OtherLength,float OtherSpeed,int OtherTone,
                         bool Muted) {
     if (!Channels[0])return;
@@ -114,16 +168,45 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,int Family,bool Cabin,bo
         C->SetVolumeMultiplier(Gain);
         if (!C->IsPlaying()) C->Play();
     };
-    Loop(Idle,Fan,Cabin?.092f:.039f,.976f);
+    const auto& SoundProfile=ot::audio::voice(Context.stock);
+    const auto Cues=Hardware.step(Context,V,Brake,Tunnel,Muted);
+    if(Cues.reset){
+        for(auto Id:{ImpactA,ImpactB,Pressure,Door})
+            if(Channels[Id]->IsPlaying())Channels[Id]->Stop();
+        Dir=0;PreviousDoors=Doors;
+    }
+    auto PlayMoment=[&](Layer Index,Clip Cue,float Gain,float Pitch){
+        if(!Sounds[Cue] || Muted)return;
+        auto* Component=Channels[Index];
+        Component->Stop();
+        Component->SetSound(Sounds[Cue]);
+        Component->SetPitchMultiplier(Pitch);
+        Component->SetVolumeMultiplier(Gain*(Speech?.36f:1.f));
+        Component->Play();
+    };
+    if(Cues.vent)PlayMoment(Pressure,Release,Cabin?.209f:.39f,SoundProfile.squeal);
+    if(Cues.strikes>0){
+        ImpactIndex=1-ImpactIndex;
+        const float Hit=(.154f+.34f*FMath::Min(1.f,Running))*Level*(Cues.strikes>1?1.14f:1.f);
+        PlayMoment(ImpactIndex?ImpactA:ImpactB,Points,Hit,.82f+.223f*Running);
+    }
+    Loop(Pump,Compressor,Cues.pump*Level,SoundProfile.fan,7.f);
+    Loop(Curve,Flange,Cues.curve*Level*Echo,.934f+.126f*Running,8.f);
+    Loop(Reverb,TunnelBed,Cues.tunnel*Level,.76f+.439f*Running,Tunnel?9.f:5.f);
+    Loop(Idle,Fan,Cabin?.092f:.039f,.976f*SoundProfile.fan);
     Loop(Wheel,Rail,Motion*(.069f+.421f*FMath::Sqrt(Running))*Echo*Level,Running);
     Loop(Air,Wind,.217f*Running*Running*Level,.63f+.447f*Running);
-    const int Series=FMath::Clamp(Family,0,2);
-    const auto Bands=ot::audio::mix(Series,V,Power,Brake,Cabin,Tunnel);
+    const int Series=SoundProfile.family;
+    const auto Bands=ot::audio::tuned(SoundProfile,V,Power,Brake,Cabin,Tunnel);
     Loop(Motor,DC+Series,Bands.runGain,Bands.runRate);
     Loop(Crawl,CrawlDC+Series,Bands.crawlGain,Bands.crawlRate);
     Loop(DriveTone,Brush+Series,Bands.driveGain,Bands.driveRate,21.f);
-    Loop(Friction,Squeal,Motion*Brake*(.27f-.122f*Running),.802f+.228f*Running);
-    Loop(Rain,Drops,Wet?.136f:0.f,1.f);
+    Loop(Friction,Squeal,Motion*Brake*(.27f-.122f*Running),(.802f+.228f*Running)*SoundProfile.squeal);
+    const auto& Sky=ot::weather::get(Weather);
+    Loop(Rain,Drops,Tunnel?0.f:Sky.rainGain,Weather==EOTWeather::Thunderstorm?1.12f:1.f);
+    // Re-pitch the existing broadband ambience under a separate delayed
+    // envelope. Nothing is decoded or allocated on a lightning event.
+    Loop(Thunder,TunnelBed,Tunnel?0.f:Rumble*.33f*Level,.39f+.084f*Rumble,12.f);
     const float Along=FMath::Clamp(-Distance,0.f,OtherLength);
     const float Nearest=Distance+Along;
     const float Radius=Direction==1?4.f:8.f;
@@ -142,15 +225,18 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,int Family,bool Cabin,bo
     else if (NewDir!=0 && NewDir!=Dir && Sounds[NewDir>0?Open:Shut]) {
         DoorChan->Stop();
         DoorChan->SetSound(Sounds[NewDir>0?Open:Shut]);
-        DoorChan->SetVolumeMultiplier(Cabin?.317f:.471f);
+        DoorChan->SetPitchMultiplier(SoundProfile.door);
+        DoorChan->SetVolumeMultiplier((Cabin?.317f:.471f)*(Speech?.52f:1.f));
         DoorChan->Play();
     }
     if (NewDir)Dir=NewDir;
     PreviousDoors=Doors;
 }
 void FOTRailAudio::Close() {
-    if(Preload)Preload->CancelHandle();
-    Preload.Reset();
+    for(auto& Cue:SpeechQueue) {
+        if(Cue.Pending)Cue.Pending->CancelHandle();
+        Cue.Pending.Reset();
+    }
     for (auto*& C:Channels) {if(C) C->Stop();C=nullptr;}
     for (auto*& C:Bank) C=nullptr;
     for (auto*& S:Sounds) S=nullptr;

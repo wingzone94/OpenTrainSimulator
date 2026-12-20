@@ -14,6 +14,8 @@ class FOTFleet {
 public:
     static constexpr float RailZ=24.2f;
     void Init(AActor* InScene);
+    static bool DoorsMayOpen(const ot::sim::Simulation& Sim,const ot::rail::Alignment& Line);
+    static float DoorPosition(ot::sim::RunPhase Phase,bool Open,float Previous,float Dt);
     void Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,const FVector& Front,
                 float Power,float Brake,bool Shadows,const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose);
     void SetHeadboard(int Page,bool Force=false);
@@ -58,6 +60,8 @@ private:
     UInstancedStaticMeshComponent* Batch(const FString& Id);
     void AddCar(ot::game::CarLayout Plan,float Centre,float Pitch,int Index,bool First,bool Last);
     void Assemble(const ot::sim::Simulation& Sim,int Gallery);
+    UStaticMeshComponent *DemandPointer=nullptr,*RightController=nullptr;
+    bool DualAxis=false;
     float NeedleBase=0.f;
     bool Cast=false, LeadingOnly=false;
     uint64 LastSession=0,LastTick=0;
@@ -67,5 +71,5 @@ private:
     bool Rapid521=false;
     bool WestSO=false;
     int ClassSO=0, LastPreviewSlot=-1;
-    bool Exterior233=false;
+    bool Exterior233=false,SouthUrawa=false;
 };

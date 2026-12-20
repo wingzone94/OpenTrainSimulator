@@ -307,6 +307,16 @@ static bool singleTen(TrainSeries s) {
         s==TrainSeries::Tokyu5050_4000;
 }
 static size_t fixedCars(TrainSeries s) {
+    if (s==TrainSeries::Series313_3000)return 2;
+    if (s==TrainSeries::Series211_5000)return 3;
+    if (s==TrainSeries::Series315_3000)return 4;
+    if (s==TrainSeries::SeriesE233_1000)return 10;
+    if (s==TrainSeries::SeriesE233_6000)return 8;
+    if (s==TrainSeries::Series205_Yokohama)return 8;
+    if (s==TrainSeries::Series113_Okayama)return 4;
+    if (s==TrainSeries::Series223_5000)return 2;
+    if (s==TrainSeries::Series227_500)return 2;
+    if (s==TrainSeries::SeriesE131_0)return 2;
     if (s==TrainSeries::Series521)return 2;
     if (singleTen(s))return 10;
     if (s==TrainSeries::Tokyu3020 || s==TrainSeries::Tokyu3000 ||
@@ -314,6 +324,16 @@ static size_t fixedCars(TrainSeries s) {
     return 0;
 }
 bool parseTrainSeries(std::string_view s, TrainSeries& out) {
+    if (s=="313_3000") {out=TrainSeries::Series313_3000;return true;}
+    if (s=="211_5000") {out=TrainSeries::Series211_5000;return true;}
+    if (s=="315_3000") {out=TrainSeries::Series315_3000;return true;}
+    if (s=="e233_1000") {out=TrainSeries::SeriesE233_1000;return true;}
+    if (s=="e233_6000") {out=TrainSeries::SeriesE233_6000;return true;}
+    if (s=="205_yokohama") {out=TrainSeries::Series205_Yokohama;return true;}
+    if (s=="113_okayama") {out=TrainSeries::Series113_Okayama;return true;}
+    if (s=="223_5000") {out=TrainSeries::Series223_5000;return true;}
+    if (s=="227_500") {out=TrainSeries::Series227_500;return true;}
+    if (s=="e131_0") {out=TrainSeries::SeriesE131_0;return true;}
 	if (s=="e233_7000") {out=TrainSeries::SeriesE233_7000;return true;}
     if (s=="sotetsu12000") {out=TrainSeries::Sotetsu12000;return true;}
     if (s=="tokyu3020") {out=TrainSeries::Tokyu3020;return true;}
@@ -331,6 +351,16 @@ bool parseTrainSeries(std::string_view s, TrainSeries& out) {
 
 std::string_view trainSeriesToString(TrainSeries s) {
 	switch (s) {
+        case TrainSeries::Series313_3000:return "313_3000";
+        case TrainSeries::Series211_5000:return "211_5000";
+        case TrainSeries::Series315_3000:return "315_3000";
+        case TrainSeries::SeriesE233_1000:return "e233_1000";
+        case TrainSeries::SeriesE233_6000:return "e233_6000";
+        case TrainSeries::Series205_Yokohama:return "205_yokohama";
+        case TrainSeries::Series113_Okayama:return "113_okayama";
+        case TrainSeries::Series223_5000:return "223_5000";
+        case TrainSeries::Series227_500:return "227_500";
+        case TrainSeries::SeriesE131_0:return "e131_0";
 		case TrainSeries::SeriesE233_7000:return "e233_7000";
         case TrainSeries::Sotetsu12000:return "sotetsu12000";
         case TrainSeries::Tokyu3020:return "tokyu3020";
@@ -371,7 +401,7 @@ bool composeFormation(
 	for (const auto& c : carSpecs) specMap[c.id] = &c;
 
 	if (formation.units.empty() || formation.units.size() > 2) {
-		addError(outDiagnostics, "formation_size", "formation." + formation.id, "formation must have 1 or 2 units (2, 10, 11, 4, or 11+4)");
+		addError(outDiagnostics, "formation_size", "formation." + formation.id, "formation must have one fixed formation or main and addon units");
 		return false;
 	}
 
@@ -458,8 +488,8 @@ bool composeFormation(
 	}
 
 	size_t totalCars = candidate.cars.size();
-	if (totalCars != 2 && totalCars != 8 && totalCars != 10 && totalCars != 11 && totalCars != 4 && totalCars != 15) {
-		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 2, 4, 8, 10, 11, or 15");
+	if (totalCars != 2 && totalCars != 3 && totalCars != 8 && totalCars != 10 && totalCars != 11 && totalCars != 4 && totalCars != 15) {
+		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 2, 3, 4, 8, 10, 11, or 15");
 		return false;
 	}
 

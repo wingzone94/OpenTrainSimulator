@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/OTDataTypes.h"
 #include "Sobu.h"
+#include "Sim/OfunaProfile.h"
 #include <algorithm>
 #include <map>
 #include <string>
@@ -87,8 +88,13 @@ public:
             const size_t first=points.size();
             for (const auto& p:kAnchors) {
                 const int local=p.metre-(leg?leg->offset:0);
-                if(edge==p.edge && local>0 && path.cumulativeM[i]+local<path.cumulativeM[i+1])
-                    points.push_back({reverse?path.cumulativeM[i+1]-local:path.cumulativeM[i]+local,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
+                if(edge==p.edge && local>0 && path.cumulativeM[i]+local<path.cumulativeM[i+1]){
+                    // The southbound cab starts at the opposite stop board.
+                    // Align adjacent station notices with the visible platforms.
+                    const double board=reverse && p.adjacent && edge=="e_14" && sim::ofuna::towardKurihama(path)?
+                        path.totalLengthM-sim::ofuna::DownOrigin:0.;
+                    points.push_back({reverse?path.cumulativeM[i+1]-local-board:path.cumulativeM[i]+local,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
+                }
             }
             if(reverse)std::reverse(points.begin()+first,points.end());
             auto name=names.find(path.vertexNodeIds[i+1]);
@@ -103,4 +109,3 @@ public:
     }
 };
 } // namespace ot::game
-

@@ -1,6 +1,7 @@
 // Profile at centreline, plan-view curvature, radius of return, and crown.
 // Only these surfaces are shared. Each family has its own stations and mask.
 function form(s){
+ if(s.profile)return s.profile;
  switch(s.design){
  case 'three':return {knots:[.915,9.816,1.093,9.841,1.166,9.817,1.837,9.801,2.16,9.823,2.83,9.764,3.41,9.721,3.496,9.703,3.557,9.654,3.612,9.574,3.65,9.444],curve:.151,rad:.127,cap:.221};
  case 'five':return {knots:[.925,9.767,1.14,9.801,1.424,9.815,1.817,9.783,2.219,9.737,3.21,9.599,3.443,9.556,3.538,9.493,3.601,9.384,3.645,9.258],curve:.083,rad:.184,cap:.274};

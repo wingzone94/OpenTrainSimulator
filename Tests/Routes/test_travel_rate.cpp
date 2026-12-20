@@ -25,6 +25,24 @@ int main(){
     const auto& service=pack->services.at(game::hapi::Rapid-1);
     const auto digest=data::sha256Hex("clock");
     auto create=[&](){return game::RunSession::start(pack,digest,service.id,"ticks");};
+    {
+        game::DepartureClock clock;
+        auto run=create();REQUIRE(run);
+        game::TravelRate pace;
+        const auto& state=run->state().currentSnapshot();
+        REQUIRE(!clock.pending() && clock.sample(.72)==.72);
+        clock.begin();
+        const double waits[]={.540352164,1.4419};
+        for(double delay:waits){
+            REQUIRE(pace.advance(*run,clock.sample(delay),{},false)==0);
+            REQUIRE(state.tick==0 && !state.timingFaultRecorded && state.phase!=sim::RunPhase::Paused);
+        }
+        REQUIRE(!clock.pending() && pace.advance(*run,clock.sample(sim::kFixedDt),{},false)==1);
+        REQUIRE(state.tick==1);
+        // The same delay after starting the trip must still stop the run.
+        REQUIRE(pace.advance(*run,clock.sample(.540352164),{},false)==0);
+        REQUIRE(state.tick==1 && state.timingFaultRecorded && state.phase==sim::RunPhase::Paused);
+    }
     for(int fps:{9,15,30,60,120}){
         for(int multiplier:{1,2,4}){
             auto live=create(),normal=create();

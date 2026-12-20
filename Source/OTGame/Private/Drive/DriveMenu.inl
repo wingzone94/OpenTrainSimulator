@@ -21,9 +21,9 @@
                 D.SettingsOpen=false;
                 D.HudPref.open();
             } else {
-                if (Up()) D.SettingsRow=(D.SettingsRow+14)%15;
-                if (Down()) D.SettingsRow=(D.SettingsRow+1)%15;
-                if((D.SettingsRow==14 && Confirm) || Press(EKeys::F8)) {
+                if (Up()) D.SettingsRow=(D.SettingsRow+16)%17;
+                if (Down()) D.SettingsRow=(D.SettingsRow+1)%17;
+                if((D.SettingsRow==16 && Confirm) || Press(EKeys::F8)) {
                     D.Benchmark=FOTMenuBenchmark{};
                     D.Benchmark.phase=FOTMenuBenchmark::Phase::Offer;
                     return;
@@ -45,6 +45,8 @@
                     case 10: G.Foliage=(G.Foliage+3+Delta)%3;break;
                     case 11: G.VSync=!G.VSync;break;
                     case 13: D.DraftMapStyle=(D.DraftMapStyle+3+Delta)%3;break;
+                    case 14: D.DraftDistanceUnit=(D.DraftDistanceUnit+3+Delta)%3;break;
+                    case 15: D.DraftAnnouncementMode=(D.DraftAnnouncementMode+4+Delta)%4;break;
                     case 12: G.MaxFps=((G.MaxFps/30+Delta+3)%3)*30;break;
                     }
                 }
@@ -52,7 +54,9 @@
                 if (Confirm) {
                     G.TemporalUpsampling=G.TemporalUpsampling && ot::settings::temporalPair(G);
                     const bool Resize=D.Graphics.Resolution!=G.Resolution;
-                    D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.HudPref.apply(); D.World.ApplyQuality(G);
+                    D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.DistanceUnit=D.DraftDistanceUnit;
+                    D.AnnouncementMode=D.DraftAnnouncementMode; D.World.AnnouncementMode=D.AnnouncementMode;
+                    D.HudPref.apply(); D.World.ApplyQuality(G);
                     if (Resize) D.ApplyResolution();
                     D.SettingsOpen=false;
                     D.Status=D.SaveGraphicsSettings()?TEXT("設定を保存しました"):TEXT("設定の保存に失敗しました");
@@ -64,7 +68,7 @@
             else if (Up() || Left())D.TimetablePage=(D.TimetablePage+Pages-1)%Pages;
             else if (Right() || Down())D.TimetablePage=(D.TimetablePage+1)%Pages;
         } else if (SystemKey || (D.PauseOpen && D.PauseRow==2 && Confirm)) {
-            D.SettingsOpen=true; D.DraftGraphics=D.Graphics; D.DraftMapStyle=D.MapStyle; D.SettingsRow=0; D.HudPref.open();
+            D.SettingsOpen=true; D.DraftGraphics=D.Graphics; D.OpenPreferences(); D.SettingsRow=0; D.HudPref.open();
         } else if (!D.PauseOpen) {
             D.PauseOpen=true; D.PauseRow=0; D.HudPref.open();
             D.ShowHelp=false;
@@ -111,7 +115,7 @@
         D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
     }
     if (Press(EKeys::Y)) {
-        D.Weather=static_cast<EOTWeather>((int(D.Weather)+1)%3);
+        D.Weather=ot::weather::next(D.Weather);
         D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
     }
     int Pick=-1;

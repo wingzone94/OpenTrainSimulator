@@ -13,7 +13,9 @@
             return Clock(ot::game::scheduledSeconds(Seconds,Stops.front().depS,int(D.TimeOfDay)));
         };
         const ot::game::area::Projection Network(Stops);
-        if(D.Index>=0 && Network.supports()) {
+        const ot::game::area::Region CurrentRegion(Service.id);
+        const bool RegionalSheet=CurrentRegion.covers(Stops);
+        if(D.Index>=0 && (RegionalSheet || Network.supports())) {
 #include "AreaDisplay.inl"
         }
         // A user-imported service can have stops outside the built-in map.

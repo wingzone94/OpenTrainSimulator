@@ -51,13 +51,21 @@ def _sample(pid, thermal, log, low_limit_streak, drive=False):
     limit = int(re.search(r'CPU_Speed_Limit\s*=\s*(\d+)', power)[1])
     free = int(re.search(r'free percentage:\s*(\d+)', _read('memory_pressure', '-Q'))[1])
     pressure = int(_read('sysctl', '-n', 'kern.memorystatus_vm_pressure_level'))
+    resources_at = time.monotonic()
+    group_load = {}
     # Build tools may create nested process groups. Include descendants as well.
     procs = {}
     tracked = set()
     workers = set()
     for line in _read('ps', '-ax', '-o', 'pid=,ppid=,pgid=,%cpu=,rss=,comm=').splitlines():
         child, parent, group, pct, kb, name = line.split(None, 5)
-        if Path(name).name == 'ShaderCompileWorker':
+        task = name.rsplit('/', 1)[-1]
+        # Log only system and project categories. Do not log user paths.
+        if task in ('backupd', 'WindowServer', 'SystemUIServer', 'kernel_task',
+                    'mds', 'mdworker_shared', 'OpenTrainSimulator-Mac-Shipping',
+                    'ShaderCompileWorker', 'clang', 'ld', 'UE4Editor'):
+            group_load[task] = group_load.get(task, 0.) + float(pct)
+        if task == 'ShaderCompileWorker':
             workers.add(int(child))
         procs[int(child)] = (int(parent), float(pct), int(kb))
         if int(group) == pid:
@@ -69,20 +77,24 @@ def _sample(pid, thermal, log, low_limit_streak, drive=False):
         tracked.update(more)
     cpu = sum(procs[child][1] for child in tracked)
     rss = sum(procs[child][2] for child in tracked)
+    process_at = time.monotonic()
     gpu, current, gpu_source, utilization = _gpu_usage(_read('ioreg', '-r', '-c', 'IOAccelerator', '-l'))
     swap = _read('sysctl', '-n', 'vm.swapusage').strip()
     shaders = sorted(workers & tracked)
     low_limit_streak = low_limit_streak + 1 if limit < 45 else 0
-    # Only an explicitly opted-in Beta2 session uses the power-management
+    # Only an explicitly opted-in Beta3 session uses the power-management
     # estimate as telemetry. Never change the OS thermal or power settings.
-    advisory = (os.environ.get('OT_BETA2_HOST') == 'cpu-advisory'
-                and Path(getattr(log, 'name', '')).parent.name.startswith('Beta2'))
+    advisory = (os.environ.get('OT_BETA3_HOST') == 'cpu-advisory'
+                and Path(getattr(log, 'name', '')).parent.name.startswith('Beta3'))
     row = dict(cpu_speed_advisory=advisory, shader_worker_pids=shaders, swap=swap, system_process_cpu_pct_one_core=round(
                sum(x[1] for x in procs.values()), 1), time=time.time(), monotonic=time.monotonic(), pgid=pid, thermal=level,
                cpu_speed_limit=limit, memory_free_pct=free, pressure=pressure,
                group_cpu_pct_one_core=round(cpu, 1), group_rss_kib=rss,
                system_gpu_raw=gpu, system_gpu_pstate_raw=current,
                system_gpu_source=gpu_source, system_gpu_pct=utilization)
+    if advisory:
+        row['background_cpu'] = {k:round(v, 1) for k, v in group_load.items() if v>=1}
+        row['probe_ms'] = [round(t*1000) for t in (resources_at-started, process_at-resources_at, time.monotonic()-process_at)]
     print(json.dumps(row), file=log, flush=True)
     # The HUD reads the latest host sample at 2 Hz; health.jsonl retains the full record.
     f = Path(log.name).parent / 'resources.txt'

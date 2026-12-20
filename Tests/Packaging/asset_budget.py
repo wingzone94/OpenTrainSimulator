@@ -32,6 +32,18 @@ FLEET={'2090K':'京浜東北線 209系0番台','209500K':'京浜東北線 209系
 REGIONAL={'T3020':'東急3020系','T3000':'東急3000系（従来塗装）','T3000R':'東急3000系（リニューアル塗装）',
           'T50504000':'東急5050系4000番台','T5080':'東急5080系','J681':'681系','J683':'683系',
           **{'S'+code:'相鉄'+code+'系' for code in ('8000','9000','10000','11000','12000','20000')}}
+EXTENSIONS={
+    'B3G313':('御殿場線','313系3000番台'),'B3G211':('御殿場線','211系5000番台'),
+    'B3G315':('御殿場線','315系3000番台'),'B3MSE':('御殿場線','小田急60000形 MSE'),
+    'B3RSE':('御殿場線','小田急20000形 RSE'),'B3Y205':('根岸線',FLEET['205Y']),
+    'B3Y233':('根岸線',FLEET['E2336000']),'B3N233':('根岸線',FLEET['E2331000']),
+    'B3U113':('宇野みなと線','113系 岡山'),'B3U223':('宇野みなと線','223系5000番台'),
+    'B3U227':('宇野みなと線','227系500番台 Urara'),'B3A131':('成田線',FLEET['E1310']),
+    'OdaJoban':('相鉄本線','E233系2000番台'),'OdaOdakyu':('相鉄本線','小田急4000形'),
+    'OdaChiyoda':('相鉄本線','東京メトロ16000系')}
+STATION_PREFIX={'hp':'ハピラインふくい','so':'相鉄本線','gt':'御殿場線','ng':'根岸線',
+                'un':'宇野みなと線','ab':'成田線','na':'総武本線・成田線'}
+PA_PREFIX=('OnceNext_','OnceAuto_','OnceCrew_','OnceApproach_')
 COLUMNS=['stage','path','group','category','route','series','kind','common','logical_bytes',
          'uncompressed_bytes','package','codec','duplicate_of','digest_type','digest','note']
 
@@ -54,7 +66,8 @@ OBSOLETE_BOARDS=frozenset((
     'be83f1e9bdac19124865871e9e7d741ec527663f77baf16799e6b0ed3afb4f8f',
     'ce21a1f2db61274d39c0227a73bcab12214c9f417679f24c20dfcc71e8aeca36',
 ))
-BOARD_TEXTURES=('t_ot_carsigns','t_ot_sobuboards','t_ot_platformpanels')
+BOARD_TEXTURES=('t_ot_carsigns','t_ot_sobuboards','t_ot_platformpanels',
+                't_ot_eastpanels','t_ot_westpanels','t_ot_sotetsupanels','t_ot_hapipanels')
 def board_issues(rows):
     names=set()
     stale=[]
@@ -91,7 +104,7 @@ def classify(name):
         if '/Audio/' in name or kind=='音源':
             category=5
             kind='音源'
-            if part.startswith('OnceNext_'):note='車内放送'
+            if part.startswith(PA_PREFIX):note='車内放送'
         elif part.startswith(('LandSub','LandPlatform','LandStation','LandWayGate','LandGantry','LandWayMast','LandLine',
                'LandBore','LandPortal','LandSignal','LandPole','LandTarget','LandWayStop','LandBench','Station',
                'LandWayWire','LandBoard','LandWayTrack','LandTrack','LandWayMotor','LandWayWing','LandWayBed','LandWayShaft',
@@ -108,8 +121,13 @@ def classify(name):
             code=part[3:].split('_')[0]
             fleet=FLEET.get(code,code or COMMON)
             if code not in FLEET:note='形式名を確認'
-        regional=re.match(r'(?:RSO_|Meet)([A-Z0-9]+)_',part)
-        if regional and regional[1] in REGIONAL:
+        regional=re.match(r'(?:RSO_|Meet)([A-Za-z0-9]+)_',part)
+        if regional and regional[1] in EXTENSIONS:
+            category=1
+            route,fleet=EXTENSIONS[regional[1]]
+            if regional[1] in ('B3MSE','B3RSE') or regional[1].startswith('Oda'):note='すれ違い専用'
+            elif part.endswith('_Desk'):note='運転台'
+        elif regional and regional[1] in REGIONAL:
             category=1
             fleet=REGIONAL[regional[1]]
             route='ハピラインふくい' if regional[1].startswith('J') else '相鉄本線'
@@ -118,6 +136,9 @@ def classify(name):
             fleet='海老名・青帯留置車' if part.startswith('RSO_EbinaBlue_') else '海老名・展望留置車'
             route='相鉄本線'
             note='留置線専用'
+        elif part in ('EastPanels','WestPanels'):
+            category=3
+            note='駅名標・'+('根岸線と成田線' if part=='EastPanels' else '御殿場線と宇野みなと線')
         elif part in ('HapiPanels','SotetsuPanels'):
             category=3
             route='ハピラインふくい' if part=='HapiPanels' else '相鉄本線'
@@ -128,15 +149,17 @@ def classify(name):
             route='ハピラインふくい'
         elif part=='Regional' or part.startswith('Regional_'):
             category=1
-            note='相鉄本線・ハピラインふくい共用'
+            note='相鉄本線・ハピラインふくい・追加車両共用'
         if part.startswith(('LandTama','LandTokyo')):route='横須賀線'
         if part.startswith(('LandSubTokyo','LandSubHall','LandSubIsland','LandSubStair')):route='東京地下区間'
         if part.startswith('LandPSDSlide'):route='総武快速線'
         if part.startswith('LandPSDRope'):route='成田線'
         if part=='SobuBoards':route='久里浜～千葉'
-        if part.startswith('OnceNext_'):
-            dest=part[len('OnceNext_'):]
-            if dest in WEST:route='横須賀線'
+        if part.startswith(PA_PREFIX):
+            dest=part.partition('_')[2].removesuffix('_final')
+            group=dest.partition('_')[0]
+            if group in STATION_PREFIX:route=STATION_PREFIX[group]
+            elif dest in WEST:route='横須賀線'
             elif dest in EAST:route='総武快速線'
             elif dest in AIR:route='総武本線・成田線'
             elif dest in BAYS:route='内房線'

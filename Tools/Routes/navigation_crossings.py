@@ -75,7 +75,7 @@ def crossing(a,b,c,d):
     if not (-1.e-8<=s<=1.00000001 and -1.e-8<=t<=1.00000001):return
     return s,a[0]+x*s,a[1]+y*s
 
-def intersect(routes,folder):
+def intersect(routes,folder,grids=(5239,5240,5336,5339,5340,5436)):
     buckets=defaultdict(list)
     for key,(start,end,parts) in routes.items():
         for da,db,p,q in parts:
@@ -92,7 +92,7 @@ def intersect(routes,folder):
     for props,poly in rows(folder/'N06-25_GML.zip','HighwaySection.geojson'):
         if props['N06_002']<=2025<=props['N06_003']:
             for pts in poly:line(pts,props['N06_007'],'N06',str(props['N06_009']))
-    for grid in [5239,5240,5336,5339,5340,5436]:
+    for grid in grids:
         archive=folder/f'N13-24_{grid}_GEOJSON.zip'
         for props,poly in rows(archive,'.geojson',[b'"N13_003": "1"',b'"N13_003": "4"']):
             line(poly,'national' if props['N13_003']=='1' else 'motorway','N13',props['N13_004'])

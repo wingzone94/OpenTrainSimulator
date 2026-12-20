@@ -160,7 +160,8 @@
             // place each coach from its own bogies. Keep one transform per
             // component on tangent track.
             const double MidTrain=M+10.*N;
-            const bool Bend=FMath::Abs(24600.-Line.ebinaM(MidTrain)-2850.)<1170. || Line.ebinaM(MidTrain)<2600. || FMath::Abs(MidTrain-Line.yamatoM())<650.;
+            const bool Bend=Line.stationThroat(M).amount>0. || Line.stationThroat(MidTrain).amount>0. ||
+                Line.stationThroat(M+20.*N).amount>0. || FMath::Abs(24600.-Line.ebinaM(MidTrain)-2850.)<1170. || Line.ebinaM(MidTrain)<2600. || FMath::Abs(MidTrain-Line.yamatoM())<650.;
             const auto Frame=Line.at(M);
             if(Bend || SoCurved[C.stock]){
                 int Slots[6]={};

@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from mac_guard import guarded
+from verify_cook import verify as verify_cook
 
 
 def main():
@@ -89,7 +90,10 @@ def main():
         cmd = ['/usr/bin/nice', '-n', '13', '/usr/sbin/taskpolicy', '-c', 'utility', *cmd]
     (out_dir / 'step.json').write_text(json.dumps(
         dict(version=version, mode=args.mode, config=args.config, cmd=cmd), indent=2))
-    return guarded(cmd, env, out_dir, args.timeout, drive=True)
+    result=guarded(cmd, env, out_dir, args.timeout, drive=True)
+    if result==0 and args.mode=='cook' and not verify_cook(out_dir):
+        return 74
+    return result
 
 
 if __name__ == '__main__':

@@ -161,7 +161,9 @@ def render(faces,plan=None):
             if shape=='narita':
                 previous=dict(ja='酒々井',en='Shisui')
             both=shape in ('chiba','both','airport')
-            if shape=='hazawa':
+            if shape=='narita':
+                fork(-1,reverse,previous,dict(ja='下総松崎',en='Shimōsa-Manzaki'))
+            elif shape=='hazawa':
                 fork(-1,reverse,previous,dict(ja='羽沢横浜国大',en='Hazawa yokohama-kokudai'),BLUE)
             else:neighbour(previous,-1,(bool(previous) and reverse) or both or shape=='terminal')
             if shape=='osaki':

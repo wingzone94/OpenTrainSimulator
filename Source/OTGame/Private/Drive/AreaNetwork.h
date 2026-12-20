@@ -6,7 +6,7 @@ namespace ot::game::area {
 // Schematic, ordered in the direction out of Kurihama. A blank id is a
 // reference stop on another track. Only the service's own call ids can be
 // used to initiate travel, including at an interchange with identical names.
-struct Point { const char* name;const char* id=""; };
+struct Point { const char* name;const char* id="";const char* alternate=""; };
 inline constexpr Point through[]={
     {"久里浜","kurihama"},{"衣笠","kinugasa"},{"横須賀","yokosuka"},{"田浦","taura"},
     {"東逗子","higashi_zushi"},{"逗子","zushi"},{"鎌倉","kamakura"},{"北鎌倉","kita_kamakura"},
@@ -15,8 +15,8 @@ inline constexpr Point through[]={
     {"品川","shinagawa"},{"新橋","shimbashi"},{"東京","tokyo"},{"新日本橋","shin_nihombashi"},
     {"馬喰町","bakurocho"},{"錦糸町","kinshicho"},{"新小岩","shin_koiwa"},{"市川","ichikawa"},
     {"船橋","funabashi"},{"津田沼","tsudanuma"},{"稲毛","inage"},{"千葉","chiba"},
-    {"東千葉","higashi_chiba"},{"都賀","tsuga"},{"四街道","yotsukaido"},{"物井","monoi"},
-    {"佐倉","sakura"},{"酒々井","shisui"},{"成田","narita"},{"空港第２ビル","narita_terminal2"},
+    {"東千葉","higashi_chiba","na_higashichiba"},{"都賀","tsuga","na_tsuga"},{"四街道","yotsukaido","na_yotsukaido"},{"物井","monoi","na_monoi"},
+    {"佐倉","sakura"},{"酒々井","shisui","na_shisui"},{"成田","narita","ab_narita"},{"空港第２ビル","narita_terminal2","na_terminal2"},
     {"成田空港","narita_airport"}
 };
 // A connector joins two platforms, it does not authorize a stop.
@@ -36,7 +36,7 @@ inline constexpr Point naritaEast[]={
     {"水郷"},{"小見川"},{"笹川"},{"下総橘"},{"下総豊里"},{"椎柴"},{"松岸"},{"銚子"}
 };
 inline constexpr Point abiko[]={
-    through[34],{"下総松崎"},{"安食"},{"小林"},{"木下"},{"布佐"},{"新木"},{"湖北"},{"東我孫子"},{"我孫子"}
+    through[34],{"下総松崎","ab_shimousamanzaki"},{"安食","ab_ajiki"},{"小林","ab_kobayashi"},{"木下","ab_kioroshi"},{"布佐","ab_fusa"},{"新木","ab_araki"},{"湖北","ab_kohoku"},{"東我孫子","ab_higashiabiko"},{"我孫子","ab_abiko"}
 };
 inline constexpr Point kashima[]={
     naritaEast[6],{"十二橋"},{"潮来"},{"延方"},{"鹿島神宮","kashima_jingu"}
@@ -61,10 +61,13 @@ template<class Calls> class Projection {
     const Calls& calls;
 public:
     explicit Projection(const Calls& c):calls(c){}
+    static bool matches(Point p,std::string_view id){
+        return !id.empty() && (id==p.id || id==p.alternate);
+    }
     int call(Point point) const {
         if(!*point.id)return -1;
         for(size_t k=0;k<calls.size();++k)
-            if(calls[k].nodeId==point.id)return int(k);
+            if(matches(point,calls[k].nodeId))return int(k);
         return -1;
     }
     int throughCall(int number) const {
@@ -72,7 +75,7 @@ public:
     }
     template<size_t N> bool contains(const Point (&points)[N],std::string_view id) const {
         if(id.empty())return false;
-        for(auto& p:points)if(id==p.id)return true;
+        for(auto& p:points)if(matches(p,id))return true;
         return false;
     }
     bool supports() const {
@@ -80,7 +83,7 @@ public:
         for(auto& s:calls){
             auto& id=s.nodeId;
             if(!contains(through,id) && !contains(naritaEast,id) && !contains(kashima,id) &&
-                !contains(uchibo,id) && !contains(sotobo,id))return false;
+                !contains(uchibo,id) && !contains(sotobo,id) && !contains(abiko,id))return false;
         }
         return true;
     }

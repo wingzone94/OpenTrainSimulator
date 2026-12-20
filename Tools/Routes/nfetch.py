@@ -9,7 +9,7 @@ def merc(p):
     return ((x+180)/360*16384,(1-math.asinh(math.tan(math.radians(y)))/math.pi)/2*16384)
 def cells():
     r=set()
-    for k in ['so','hp',*lines.keys()]:
+    for k in lines:
         for m,n,p,q in lines[k][2]:
             a,b=merc(p);c,d=merc(q);N=max(1,math.ceil(24*math.hypot(c-a,d-b)))
             for i in range(N+1):
@@ -34,7 +34,8 @@ if __name__=='__main__':
         config.write_text('\n'.join(batch)+'\n')
         print(kind,len(batch)//2,flush=True)
         if batch:
-            p=subprocess.run(['curl','-LSfs','-A','OpenTrainSimulator-private-map-check/0.3','--connect-timeout','6','--max-time','15','--rate','3/s','-K',str(config)])
+            p=subprocess.run(['curl','-LSfs','-A','OpenTrainSimulator-private-map-check/0.4','--connect-timeout','6','--max-time','15','--rate',os.environ.get('OT_NAV_FETCH_RATE','1/s'),'-K',str(config)])
             print(p.returncode,flush=True)
         misses=[(x,y) for x,y in keys if not (Path(kind)/f'{x}_{y}').exists()]
         print('missing',len(misses),misses[:6],flush=True)
+        if misses:raise SystemExit('Incomplete '+kind+' input')

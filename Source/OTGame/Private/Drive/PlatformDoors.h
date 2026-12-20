@@ -28,12 +28,13 @@ inline bool aligned(rail::GateSite site,bool down,double head) {
     return !site.kind || std::abs(head-site.stop(down))<=(site.sliding()?.75:2.001);
 }
 inline bool callAt(rail::GateSite site,const data::Service& svc) {
-    if(!site.kind || site.kind==ot::rail::GateSite::RopeSide)return false;
+    if(!site.kind)return false;
+    const char* target=site.sliding()?"shin_koiwa":site.kind==ot::rail::GateSite::RopeSide?"na_terminal2":"narita_airport";
     for(const auto& c:svc.calls)
-        if(c.nodeId==(site.sliding()?"shin_koiwa":"narita_airport"))return true;
+        if(c.nodeId==target)return true;
     return false;
 }
-inline Layout plan(const std::vector<data::PhysicalCar>& physical,bool down,bool sliding) {
+inline Layout plan(const std::vector<data::PhysicalCar>& physical,bool down,bool sliding,size_t platformCars=15) {
     const auto cars=renderConsist(physical);
     Layout out;
     if(cars.empty())return out;
@@ -53,7 +54,9 @@ inline Layout plan(const std::vector<data::PhysicalCar>& physical,bool down,bool
         }
         const auto& g=c.layout.geometry();
         for(int k=0;k<g.portals;++k)add(axis(c.door(k)),int(i),k);
-        if(c.layout.series==0 && !c.layout.green() && g.portals==3) {
+        const auto vehicle=physical[i].series;
+        const bool oldThree=vehicle==data::TrainSeries::Series113 || vehicle==data::TrainSeries::Series113_Okayama;
+        if(oldThree && !c.layout.green() && g.portals==3) {
             // Fictional 113 compatibility. Three matched openings and one
             // permanently closed bay per ordinary car. Do not modify the FBX,
             // three-door car data or the two single-leaf Green car portals.
@@ -63,7 +66,7 @@ inline Layout plan(const std::vector<data::PhysicalCar>& physical,bool down,bool
             add((centre+end)*.5,int(i),-1);
         }
     }
-    // A short train leaves the remainder of the 15-car platform shut.
+    // Short trains leave the unused length of their platform shut.
     // Southbound eleven-car services stop 245 m before the other marker.
     // There are two car lengths of spare equipment at either end.
     auto spare=[&](double a) {
@@ -72,8 +75,8 @@ inline Layout plan(const std::vector<data::PhysicalCar>& physical,bool down,bool
     };
     double left=std::min(axis(0.),axis(cars.back().tail));
     double right=std::max(axis(0.),axis(cars.back().tail));
-    for(size_t n=cars.size();n<15;++n) {
-        if(!down || left+300.>20.-right) {left-=20.;spare(left);}
+    for(size_t n=cars.size();n<platformCars;++n) {
+        if(!down || left+20.*platformCars>20.-right) {left-=20.;spare(left);}
         else {spare(right);right+=20.;}
     }
     std::sort(out.bays.begin(),out.bays.end(),[](const Bay& a,const Bay& b){return a.x<b.x;});

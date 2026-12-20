@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "CabControl.h"
 #include "GraphicsSettings.h"
+#include "TrainWeather.h"
 #include "FleetView.h"
 #include "PlatformView.h"
 #include "RailAudio.h"
@@ -19,7 +20,6 @@ class USkyLightComponent;
 class UStaticMesh;
 
 enum class EOTTimeOfDay : int32 { Morning = 0, Day = 1, Evening = 2, Night = 3 };
-enum class EOTWeather : int32 { Clear = 0, Cloudy = 1, Rain = 2 };
 // Original PBR right of way, 330 routed tile IDs and a seven-slot ring.
 class FOTWorld {
 public:
@@ -39,6 +39,7 @@ public:
         return CommuterLine.Current.family>=0 ? CommuterLine.Current : Traffic.Current;
     }
     bool Quiet=false;
+    int AnnouncementMode=0;
     bool TitleCamera=false;
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
@@ -50,7 +51,8 @@ public:
     float GalleryElevation=320.f;
     bool Inspect=false;
     bool ShowRuler=false;
-    void Init(UWorld* World);
+    void Init(UWorld* World,bool SoundOnly=false);
+    void UpdateOfflineAudio(const ot::sim::Simulation& Sim,uint64 Generation,float Throttle,float Brake);
     void ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather);
     void ApplyQuality(const FOTGraphicsSettings& Settings);
     bool UsesBakedShadows() const;
@@ -132,7 +134,7 @@ private:
         TC_WayCrest,TC_WayWing,TC_WayVerge,TC_WayLawn,TC_WayBed,
         TC_TokyoDeck,TC_TokyoPier,
         TC_SubTube,TC_SubSlab,TC_SubHall,TC_SubTokyo,TC_SubIsland,TC_SubStair,
-        TC_SubCut,TC_SubGate,TC_SubEnd,TC_SubBracket,TC_SubStanding,TC_SubCeiling,TC_StationName,
+        TC_SubCut,TC_SubGate,TC_SubEnd,TC_SubBracket,TC_SubStanding,TC_SubCeiling,TC_StationName,TC_LocalName,
         TC_TamaTruss,TC_TamaBed,TC_TamaGirder,TC_TamaPier,TC_TamaWater,TC_TamaShore,TC_TamaTower,TC_TamaBlock,TC_TamaRow,
         TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         kNumTileChannels
@@ -151,6 +153,7 @@ private:
         int32 LastRelease=-1;
         TArray<class UTextRenderComponent*> Signs;
         UMaterialInstanceDynamic* StationPanel=nullptr;
+        UMaterialInstanceDynamic* LocalPanel=nullptr;
         bool Visible=false;
         int32 NextChannel=kNumTileChannels;
     };
@@ -164,7 +167,7 @@ private:
     void BuildTileSlot(FTileSlot& Slot, int32 Cell, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle, bool bGallery, bool Stage=false);
     void SubmitChannels(FTileSlot& Slot,int32 Budget);
     TArray<FTransform> RainTransforms;
-    void UpdateRain(const FVector& AnchorCm, double NowSec);
+    void UpdatePrecipitation(const FVector& AnchorCm,float YawDeg,double NowSec,double HeadMetres);
 
     AActor* Scene = nullptr;
     UDirectionalLightComponent* SunLight = nullptr;
@@ -180,15 +183,23 @@ private:
     UMaterialInstanceDynamic* PermanentWay = nullptr;
     bool LayoutDirty=true;
     ot::rail::Alignment Line;
+    uint64 OfflineTick=0;
+    void UpdateAudio(const ot::sim::Simulation& Sim,uint64 Generation,float Throttle,float Brake,
+                     bool Cabin,bool Gallery,bool Tunnel,double HeadM,float Rumble,
+                     const ot::traffic::Encounter& Other);
     bool IsTunnel=false;
     float SunDay=0.f,FillDay=0.f,SkyDay=0.f,DarkAdaptation=-1.f;
     float PlatformLight=-1.f;
     bool SkyInitialized=false;
-    void SetTunnelLight(float Depth,float Station);
+    float StormLight=-1.f;
+    void SetTunnelLight(float Depth,float Station,float Flash);
 
     UStaticMesh* Meshes[kNumMeshes] = {};
     UMaterialInstanceDynamic* Materials[kNumMats] = {};
 
+    UInstancedStaticMeshComponent* BranchParts[7]={};
+    TSharedPtr<FStreamableHandle> BranchLoad;
+    int LoadedBranch=0,BranchStyle=-1;
     UInstancedStaticMeshComponent* HapiParts[8]={};
     TSharedPtr<FStreamableHandle> HpLoad;
     UInstancedStaticMeshComponent* SoParts[9][6]={};

@@ -8,13 +8,13 @@
 void FOTPlatformView::Init(AActor* Scene,UMaterialInstanceDynamic* Surface) {
     const TCHAR* Names[]={TEXT("LandPSDCase"),TEXT("LandPSDLeaf"),TEXT("LandPSDTower"),
                           TEXT("LandPSDLift"),TEXT("LandPSDRope")};
-    for(int32 I=0;I<3;++I) {
+    for(int32 I=0;I<SectionCount;++I) {
         auto& Section=Sections[I];
         Section.Root=NewObject<USceneComponent>(Scene);
         Section.Root->SetupAttachment(Scene->GetRootComponent());
         Section.Root->RegisterComponent();
         for(int32 J=0;J<Parts;++J) {
-            if((I==0)!=(J<Tower))continue;
+            if((I==0 || I>=3)!=(J<Tower))continue;
             auto* C=NewObject<UInstancedStaticMeshComponent>(Scene);
             Section.Bank[J].Mesh=C;
             C->SetupAttachment(Section.Root);
@@ -42,7 +42,7 @@ void FOTPlatformView::FBank::Apply(float InFraction) {
 }
 
 void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot::rail::Alignment& Line,
-                                         ot::rail::GateSite Site,uint64 Id) {
+                                         ot::rail::GateSite Site,uint64 Id,int32 StationId) {
     for(auto& Part:Bank)if(Part.Mesh) {
         Part.Mesh->ClearInstances();
         Part.Poses.Reset();
@@ -51,8 +51,18 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
     Bound=true;Cell=INT32_MIN;Last=-1.f;
     Session=Id;
     Generation=Sim.currentSnapshot().generation;
-    Serves=ot::game::doors::callAt(Site,Sim.service());
-    const auto Layout=ot::game::doors::plan(Sim.resolvedFormation().cars,Line.down,Site.sliding());
+    Station=StationId;
+    const bool StationGates=StationId>=0;
+    const bool Negishi=Line.Branch.kind()==ot::rail::BranchRoute::Negishi;
+    const auto Plan=StationGates?(Negishi?Line.Branch.station(StationId):Line.stationPlan(StationId)):ot::rail::sagami::Plan{};
+    Faces=StationGates?Plan.faces:Site.faces();
+    if(StationGates){
+        Serves=false;
+        const char* Key=Negishi?Line.Branch.info->stops[StationId].id:ot::game::sotetsu::Stops[StationId].id;
+        for(const auto& Call:Sim.service().calls)
+            if(Call.nodeId==Key){Serves=true;break;}
+    }else Serves=ot::game::doors::callAt(Site,Sim.service());
+    const auto Layout=ot::game::doors::plan(Sim.resolvedFormation().cars,Line.down,Site.sliding(),StationGates?10:15);
     Slots=int32(Site.sliding()?Layout.bays.size():Layout.ropes.size());
     Active=Serves?Layout.served:0;
     Fixed=0;
@@ -64,14 +74,14 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
         return FTransform(FRotator(0,float(Frame.axis.degrees()+Angle),0),
             FVector(P.x*100.,P.y*100.,(Line.height(M)+Z)*100.),FVector(Length,1.f,Height));
     };
-    for(int32 Face=0;Face<Site.faces();++Face) {
-        const double Y=Site.edge(Face);
-        const bool Working=Serves && Face==int(Line.down);
+    for(int32 Face=0;Face<Faces;++Face) {
+        const double Y=StationGates?Plan.edges[Face]:Site.edge(Face);
+        const bool Working=Serves && (StationGates?Plan.serves(Face):Face==int(Line.down));
         if(Site.sliding()) {
             // Two telescoping panels per leaf. The stationary posts fill the
             // actual space between the 2.80 m openings, including cab bays.
             const double Z=1.377;
-            double End=-299.9;
+            double End=StationGates?-209.:-299.9;
             auto CaseTo=[&](double Next) {
                 double Length=Next-End;
                 if(Length<=0.)return;
@@ -95,7 +105,7 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
                     }
                 }
             }
-            CaseTo(18.8);
+            CaseTo(StationGates?8.:18.8);
         } else {
             const double Z=1.366;
             auto Post=[&](double At,bool Moves) {
@@ -121,8 +131,21 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
                              uint64 Id,double Head,int32 Cell,ot::rail::XY Origin,float DoorOpen) {
     const auto& S=Sim.currentSnapshot();
     Kind=Slots=Active=Fixed=0;Fraction=0.f;Misaligned=false;
-    const ot::rail::GateSite Sites[]={Line.Gates.shin,Line.Gates.second,Line.Gates.airport};
-    for(int I=0;I<3;++I) {
+    Current=-1;
+    ot::rail::GateSite Sites[SectionCount]={Line.Gates.shin,Line.Gates.second,Line.Gates.airport,{},{}};
+    int32 StationKeys[SectionCount]={-1,-1,-1,-1,-1};
+    const bool Negishi=Line.Branch.kind()==ot::rail::BranchRoute::Negishi;
+    if(Line.sotetsuRoute() || Negishi){
+        const int32 N=Negishi?Line.Branch.info->count:ot::rail::sagami::Count;
+        for(int32 I=0;I<N;++I){
+            const double Mark=Negishi?Line.Branch.mark(I):ot::rail::sagami::stop(I,Line.fromEbina());
+            if(Head<=Mark-695. || Head>=Mark+412.)continue;
+            const int32 Rolling=3+I%2;
+            Sites[Rolling]={ot::rail::GateSite::SlidingIsland,Mark};
+            StationKeys[Rolling]=I;
+        }
+    }
+    for(int I=0;I<SectionCount;++I) {
         auto& Section=Sections[I];
         const auto Site=Sites[I];
         const bool Visible=Site.kind && Head>Site.mark-815. && Head<Site.mark+535.;
@@ -131,8 +154,8 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
             Section.Root->SetVisibility(Visible,true);
         }
         if(!Visible)continue;
-        if(!Section.Bound || Section.Session!=Id || Section.Generation!=S.generation)
-            Section.Rebuild(Sim,Line,Site,Id);
+        if(!Section.Bound || Section.Session!=Id || Section.Generation!=S.generation || Section.Station!=StationKeys[I])
+            Section.Rebuild(Sim,Line,Site,Id,StationKeys[I]);
         if(Section.Cell!=Cell) {
             const auto P=Line.point(Site.mark)-Origin;
             Section.Root->SetRelativeLocation(FVector(P.x*100.,P.y*100.,0));
@@ -145,7 +168,8 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
             for(auto& Bank:Section.Bank)Bank.Apply(Open);
             Section.Last=Open;
         }
-        if(Site.platform(Head) || At) {
+        if((Site.platform(Head) && (I<3 || Head>=Site.mark-211.)) || At) {
+            Current=I;
             Kind=Site.kind;Slots=Section.Slots;Active=Section.Active;Fixed=Section.Fixed;Fraction=Open;
             Misaligned=At && !ot::game::doors::aligned(Site,Line.down,Head) && S.phase==ot::sim::RunPhase::Stopped;
         }
@@ -156,12 +180,12 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
 // request or a stale transform without measuring this in a normal run.
 bool FOTPlatformView::Inspect(int32& Moved)const {
     Moved=0;
-    if(!Kind || Missing)return false;
-    const auto& Section=Sections[Kind==ot::rail::GateSite::SlidingIsland?0:Kind==ot::rail::GateSite::RopeSide?1:2];
+    if(!Kind || Missing || Current<0 || Current>=SectionCount)return false;
+    const auto& Section=Sections[Current];
     const auto& Part=Section.Bank[Kind==ot::rail::GateSite::SlidingIsland?Leaf:Ropes];
     if(!Section.Visible || !Part.Mesh || Part.Mesh->GetInstanceCount()!=Part.Poses.Num())return false;
     const int Panels=Kind==ot::rail::GateSite::SlidingIsland?4:1;
-    if(Part.Poses.Num()!=Slots*Panels*(Kind==ot::rail::GateSite::RopeSide?1:2) || Part.Motion.Num()!=Active*Panels)return false;
+    if(Part.Poses.Num()!=Slots*Panels*Section.Faces || Part.Motion.Num()!=Active*Panels)return false;
     for(int32 I=0;I<Part.Poses.Num();++I) {
         FTransform Actual;
         if(!Part.Mesh->GetInstanceTransform(I,Actual,false) || !Actual.Equals(Part.Poses[I],.01f))return false;

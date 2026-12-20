@@ -10,10 +10,10 @@
         Rect(X+25,Y+56,1230,1,Quiet);
         Rect(X+25,Y+580,1230,1,Quiet);
         Label(TEXT("広域路線図"),X+33,Y+11,Paper,1.84f);
-        FitName(U(Station(0))+TEXT("  →  ")+Destination,X+198,Y+31,1.31f,238.f);
+        FitName(U(Station(0))+TEXT("  →  ")+U(Station(Last)),X+198,Y+31,1.31f,238.f);
         Center(FString::Printf(TEXT("停車  %d 駅     %.1f km"),Last+1,M(Last)/1000.),X+533,Y+29,Muted,1.15f);
         Rect(X+660,Y+15,1,28,Quiet);
-        Center(TEXT("横須賀線・総武快速線"),X+767,Y+29,Signal,1.14f);
+        Center(UTF8_TO_TCHAR(CurrentRegion.title),X+767,Y+29,Signal,1.14f);
         auto KeyDot=[&](int Pos,FLinearColor Tint,const TCHAR* Text) {
             Box(X+Pos,Y+26,10,10,5,Tint);
             Label(Text,X+Pos+16,Y+20,Tint,1.08f);
@@ -43,9 +43,10 @@
         auto Upright=[&](ar::Point Point,int Number,float Cx,float Cy,float Z=1.10f,bool Below=false) {
             const FString Name=UTF8_TO_TCHAR(Point.name);
             const float Lead=Z*13.4f;
-            const float Begin=Below?Cy+17:Cy-17-(Name.Len()-1)*Lead;
+            const float Inset=Z>=1.35f?25.f:Number>=0?19.5f:17.f;
+            const float Begin=Below?Cy+Inset:Cy-Inset-(Name.Len()-1)*Lead;
             if(Number==Pick || Number==Here)
-                Box(X+Cx-13,Y+Begin-Lead*.57f,26,Name.Len()*Lead+2,5,Number==Pick?
+                Box(X+Cx-13,Y+Begin-Lead*.54f,26,Name.Len()*Lead+.5f,5,Number==Pick?
                     FLinearColor(.126f,.088f,.024f):FLinearColor(.012f,.096f,.105f));
             for(int i=0;i<Name.Len();++i)
                 Center(Name.Mid(i,1),X+Cx,Y+Begin+i*Lead,InkAt(Number),Z);
@@ -60,12 +61,17 @@
             Marker(N,Cx,Cy);
             // Keep the split at Soga clear of its descending branch.
             const bool Split=std::string_view(P.id)=="soga";
-            Center(UTF8_TO_TCHAR(P.name),X+Cx-(Split?23.f:0.f),Y+Cy+(Split?0.f:Offset),InkAt(N),1.07f);
+            Center(UTF8_TO_TCHAR(P.name),X+Cx-(Split?26.f:0.f),Y+Cy+(Split?0.f:Offset),InkAt(N),1.07f);
         };
         auto LowText=[&](const char* Word,float Cx,float Cy) {
             Center(UTF8_TO_TCHAR(Word),X+Cx,Y+Cy,Dim,1.01f);
         };
-        ar::draw(Network,Track,Upright,Marker,LowText,PlaceName,Flat);
+        if(RegionalSheet) {
+            CurrentRegion.draw(Network,Track,PlaceName,LowText);
+            if(CurrentRegion.kind==ar::Region::Negishi)
+                FitName(Destination+TEXT("行   運転は横浜まで"),X+42,Y+550,1.18f,331.f);
+            Center(TEXT("周辺路線は主要駅を表示"),X+1111,Y+552,Muted,1.04f);
+        } else ar::draw(Network,Track,Upright,Marker,LowText,PlaceName,Flat);
         Rect(0,Y+584,Width,92,Bottom);
         const float LO=X+36.f;
         FitName(U(Station(Pick)),LO,Y+617,2.15f,256.f);

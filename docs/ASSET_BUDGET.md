@@ -76,6 +76,10 @@ python3 -m unittest discover -s Tests/Packaging -p 'test_inventory.py'
 - Pak内部の同一サイズ・同一記録ハッシュ、展開済みファイルの同一サイズ・同一SHA-256は候補として報告する。異なる段階のファイル同士やPakの内外の照合には使わない。全ファイルの新しいSHA-256が必要な場合は inventory.py を併用する。見た目だけ同じ異なる素材は人が確認する。
 - アセット名と用途による分類を使う。複数路線で使う物は共通にまとめ、対応する形式名があるものだけ形式別へ帰属させる。実行時に何回ロードしたかという実績を意味しない。GPUの物理メモリはRSSから推定しない。
 
+## Beta 3 の対象
+
+比較元は非公開の Mac Shipping Beta 2（展開後 1,201,941,426 B）。追加区間を含む Beta 3 も広域のまま、推奨12 GB、上限16 GB。試験用の音声波形、動画、運転手引き、未配布の原本、ソースはアプリの容量に合算しない。検査は [素材別容量](../Reports/AssetBudget/STATUS.md) と [描画・メモリの比較](../Reports/AssetBudget/performance_comparison.md) に分ける。空き容量の消費は目標にしない。メモリと実提示性能を別途確認する。
+
 ## Beta1 の計測記録
 
 2026年12月20日。広域のMac Shipping版は展開後652,536,280 B。推奨は12 GBで、上限は16 GBのまま。予算の残りを素材で埋めない。[分類別の増減と照合](../Reports/AssetBudget/STATUS.md)を参照。
