@@ -1,0 +1,99 @@
+#include "TravelRate.h"
+#include "EbinaLocal.h"
+#include "PassTiming.h"
+#include "DepartureBoard.h"
+#include "RunSession.h"
+#include "Data/OTDataValidator.h"
+#include "Data/OTDigest.h"
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <set>
+#include <string_view>
+
+using namespace ot;
+#define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
+int main(){
+    std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
+    std::ostringstream raw;raw<<file.rdbuf();
+    auto pack=std::make_shared<data::ScenarioBundle>();
+    std::vector<data::Diagnostic> errors;
+    REQUIRE(data::loadScenarioBundleFromJson(raw.str(),*pack,errors));
+    REQUIRE(game::appendTokyo(*pack) && game::appendChiba(*pack) && game::appendDown(*pack));
+    REQUIRE(game::sotetsu::append(*pack) && game::hapi::append(*pack) && game::tokyu::append(*pack));
+    REQUIRE(data::validateScenarioBundle(*pack).ok);
+    const auto& service=pack->services.at(game::hapi::Rapid-1);
+    const auto digest=data::sha256Hex("clock");
+    auto create=[&](){return game::RunSession::start(pack,digest,service.id,"ticks");};
+    for(int fps:{9,15,30,60,120}){
+        for(int multiplier:{1,2,4}){
+            auto live=create(),normal=create();
+            REQUIRE(live && normal && live->setAutomatic(true) && normal->setAutomatic(true));
+            game::TravelRate rate;
+            if(multiplier!=1)rate.change(live->state(),multiplier==2?1:-1);
+            REQUIRE(rate.factor==multiplier);
+            for(int frame=0;frame<fps*6;++frame)rate.advance(*live,1./fps,{},false);
+            for(int tick=0;tick<360*multiplier;++tick)REQUIRE(normal->advance(sim::kFixedDt,{})==1);
+            const auto& a=live->state().currentSnapshot();
+            const auto& b=normal->state().currentSnapshot();
+            REQUIRE(a.tick==b.tick && a.tick==360u*multiplier);
+            REQUIRE(a.pathM==b.pathM && a.speedMps==b.speedMps && a.phase==b.phase);
+            auto tape=live->save();
+            auto loaded=game::RunSession::open(pack,digest,service.id,tape,false);
+            REQUIRE(loaded && loaded->state().currentSnapshot().pathM==a.pathM);
+            auto replay=game::RunSession::open(pack,digest,service.id,tape,true);
+            REQUIRE(replay);
+            game::TravelRate playRate;
+            playRate.change(replay->state(),-1);
+            for(int f=0;!replay->finished() && f<600;++f)playRate.advance(*replay,1./30.,{},false);
+            const auto& c=replay->state().currentSnapshot();
+            REQUIRE(replay->finished() && c.tick==a.tick && c.pathM==a.pathM && c.speedMps==a.speedMps);
+        }
+    }
+    std::cout<<"15 clock pairs passed. Original, save and replay path and speed match."<<std::endl;
+    auto live=create();game::TravelRate rate;
+    REQUIRE(live && live->setAutomatic(true));
+    rate.change(live->state(),1);
+    REQUIRE(rate.factor==2);
+    rate.change(live->state(),1);
+    REQUIRE(rate.factor==4);
+    for(int f=0;f<90;++f)rate.advance(*live,1./30.,{},false);
+    const auto& s=live->state().currentSnapshot();
+    REQUIRE(s.tick==720 && !s.timingFaultRecorded);
+    sim::Command pause;pause.pauseToggle=true;
+    live->advance(0.,pause);
+    REQUIRE(s.phase==sim::RunPhase::Paused);
+    rate.advance(*live,.33,{},false);
+    REQUIRE(s.tick==720);
+    rate.change(live->state(),-1);
+    REQUIRE(rate.factor==2);
+    live->advance(0.,pause);
+    rate.change(live->state(),1);
+    REQUIRE(rate.factor==4);
+    for(int f=0;f<15000 && rate.factor==4;++f)rate.advance(*live,1./30.,{},false);
+    const auto& route=live->state().resolvedPath();
+    const double toNanjo=route.cumulativeM[service.calls.at(1).vertex]-s.pathM;
+    std::cout<<"normal at "<<s.pathM<<" m, to next stop "<<toNanjo<<" m, "<<s.speedMps*3.6<<" km/h"<<std::endl;
+    REQUIRE(s.pathM>16600. && toNanjo>500. && toNanjo<1600.);
+    REQUIRE(rate.factor==1 && rate.notice==game::TravelRate::Notice::Approach);
+    rate.change(live->state(),1);
+    REQUIRE(rate.factor==1);
+    auto delayed=create();
+    rate.change(delayed->state(),-1);
+    rate.advance(*delayed,.51,{},false);
+    REQUIRE(rate.factor==1 && delayed->state().currentSnapshot().phase==sim::RunPhase::Paused);
+    REQUIRE(delayed->state().currentSnapshot().timingFaultRecorded);
+    namespace eb=game::ebina;
+    int totals[3]={};
+    for(const auto& svc:pack->services){
+        const int model=eb::stock(svc.id);
+        if(svc.id.find("svc_so_yokohama_")==0){
+            REQUIRE(model>=0 && model<3);
+            ++totals[model];
+        }else REQUIRE(model<0);
+    }
+    REQUIRE(totals[0]+totals[1]+totals[2]==17 && totals[0] && totals[1] && totals[2]);
+    REQUIRE(eb::front(0)>130 && eb::front(60*18)<0);
+    REQUIRE(eb::visible(eb::front(0),0.) && !eb::visible(eb::front(60*100),0.));
+    std::cout<<"Ebina stock choices "<<totals[0]<<" / "<<totals[1]<<" / "<<totals[2]<<std::endl;
+}

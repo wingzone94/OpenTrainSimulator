@@ -71,7 +71,7 @@ def load(path):
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'Tools'/'RailArt'))
-from saikyo import Body,TINT,cross,unit
+from saikyo import Body,TINT,cross,unit,coach_uv
 from palette import PALETTE,uv
 
 def minus(a,b):return tuple(x-y for x,y in zip(a,b))
@@ -96,10 +96,7 @@ def geom(body,delay):
         d1=minus(p[1],p[0]);d2=minus(p[-1],p[0])
         n=cross(d1,d2)
         if sum(x*x for x in n)<1.e-16:continue
-        k=max(range(3),key=lambda i:abs(n[i]))
-        a,b=((1,2),(0,2),(0,1))[k]
-        lower=[min(q[t] for q in p) for t in (a,b)]
-        span=[max(1.e-5,max(q[t] for q in p)-lower[i]) for i,t in enumerate((a,b))]
+        projection=coach_uv(p)
         mat,rgb=color(key,ao)
         idx=[]
         tex=[]
@@ -110,7 +107,7 @@ def geom(body,delay):
                 vertices.append(q)
             v=shared[section,q]
             idx.append(v)
-            tex.append(uv(mat,(q[a]-lower[0])/span[0],(q[b]-lower[1])/span[1]))
+            tex.append(uv(mat,*projection[len(tex)]))
             if smooth:
                 for t in range(3):normals[v][t]+=face_normal[t]
         assert len(set(idx))==len(idx),section
@@ -149,14 +146,16 @@ def fbx(src,output,geometry,delay):
             node.props=p[:10]+U32.pack(len(name))+name+p[end:]
     assert tuple(g['LayerElementMaterial']['Materials'].floats())==(0,)
     vs,faces,_=geometry
-    def mirror(p):return (p[0],-p[1],p[2])
-    g['Vertices'].replace(v*100. for p in vs for v in mirror(p))
+    # Store right-handed Z-up FBX directly. UE4's scene conversion performs
+    # the one required change of basis. Mirroring Y here as well would place
+    # the narrow 205 pane and all destination text on the wrong side.
+    g['Vertices'].replace(v*100. for p in vs for v in p)
     indices=[];edges={};smooth=[]
     normal_ids={};uv_ids={};rgb_ids={}
     ni=[];ui=[];ci=[]
     for i,(ids,tex,mat,rgb,sm,ns) in enumerate(faces):
         if delay and i%1800==0:time.sleep(delay)
-        a,b,c=ids[::-1]
+        a,b,c=ids
         for x,y in ((a,b),(b,c),(c,a)):
             edges.setdefault((min(x,y),max(x,y)),len(indices))
             indices.append(x)
@@ -164,8 +163,8 @@ def fbx(src,output,geometry,delay):
         smooth.append(int(sm))
         col=tuple(round(srgb(x)*255.)/255. for x in rgb)+(1.,)
         colid=rgb_ids.setdefault(col,len(rgb_ids))
-        for j in (2,1,0):
-            ni.append(normal_ids.setdefault(mirror(ns[j]),len(normal_ids)))
+        for j in (0,1,2):
+            ni.append(normal_ids.setdefault(ns[j],len(normal_ids)))
             ci.append(colid)
             ui.append(uv_ids.setdefault(tex[j],len(uv_ids)))
     g['PolygonVertexIndex'].replace(indices)

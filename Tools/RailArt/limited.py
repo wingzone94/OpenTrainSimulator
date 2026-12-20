@@ -279,7 +279,7 @@ def endmask(m,t,L,w,role):
             for j in range(3):skin(m,'x',1,(L-.261,.982*s,.527+j*.083),.502,.029,'ink')
             m.box(L-.791,s*1.275,.716,1.035,.107,.73,'frame')
     if not m.lod:
-        m.box(x+.022,0,1.101,2.29,.115,.06,'trim')
+        m.box(x+.022,0,1.101,.115,2.29,.06,'trim')
         m.panel('z',(L-1.75,0,top+.092),.952,.681,.126,.182,'roof',.047)
 
 def generate():

@@ -43,6 +43,10 @@ public:
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
     int32 BoardCamera=-1;
+    float MeetCameraM=-1.f;
+    int32 RegionalSeen=0;
+    int32 EbinaLocalType=-1,EbinaCars=0;
+    double EbinaFrontM=0.;
     float GalleryElevation=320.f;
     bool Inspect=false;
     bool ShowRuler=false;
@@ -94,6 +98,7 @@ private:
         MatEmissiveWarm,
         MatEmissiveGreen,
         MatEmissiveRed,
+        MatSignalAmber,
         MatSkyDome,
         kNumMats
     };
@@ -117,7 +122,7 @@ private:
 
     // Reusable batches per 500 m cell. Keep the order in sync with LandscapeNames.
     enum ETileChannel : int32 {
-        TC_Ground=0, TC_Calib1m,
+        TC_Ground=0, TC_Calib1m, TC_Viaduct,
         TC_Track,TC_Gantry,TC_Line,TC_Signal,TC_Target,
         TC_Fence,TC_Margin,TC_Pole,TC_HomeA,TC_HomeB,TC_HomeC,
         TC_Apart,TC_Office,TC_Shed,TC_Oak,TC_Elm,TC_Shrub,TC_Hill,
@@ -140,6 +145,10 @@ private:
         TArray<UInstancedStaticMeshComponent*> Channels;
         USceneComponent* Root=nullptr;
         TArray<FTransform> Instances[kNumTileChannels];
+        struct FHead { FTransform Base; double Metres; bool Adjacent; int Call=-1; bool Approach=false; };
+        TArray<FHead> Heads;
+        UInstancedStaticMeshComponent* Lamps[3]={};
+        int32 LastRelease=-1;
         TArray<class UTextRenderComponent*> Signs;
         UMaterialInstanceDynamic* StationPanel=nullptr;
         bool Visible=false;
@@ -180,6 +189,20 @@ private:
     UStaticMesh* Meshes[kNumMeshes] = {};
     UMaterialInstanceDynamic* Materials[kNumMats] = {};
 
+    UInstancedStaticMeshComponent* HapiParts[8]={};
+    TSharedPtr<FStreamableHandle> HpLoad;
+    UInstancedStaticMeshComponent* SoParts[9][6]={};
+    UInstancedStaticMeshComponent* SoYard[4]={};
+    UInstancedStaticMeshComponent* EbinaParts[4]={};
+    int LoadedEbina=-1;
+    int YardDirection=0;
+    bool YardVisible=false,SoCurved[9]={};
+    bool SoPrepared=false,SoVisible[9]={};
+    bool SoRequested=false,HFPrepared=false;
+    UInstancedStaticMeshComponent* HFParts[12]={};
+    TSharedPtr<FStreamableHandle> SoLoad;
+    int HapiStyle=-1,HapiCars=0;
+    bool HpRequested=false;
     UInstancedStaticMeshComponent* RainBatch = nullptr;
     FTileSlot TilePool[kTilePoolSlots];
 

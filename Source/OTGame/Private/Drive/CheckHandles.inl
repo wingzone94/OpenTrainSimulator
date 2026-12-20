@@ -38,7 +38,7 @@
             case 42:Photo(TEXT("08_schedule"));break;
             case 45:Photo(TEXT("09_schedule"));break;
             case 47:D.ScriptKey=EKeys::Escape;break;
-            case 49:D.ScriptKey=EKeys::P;break;
+            case 49:D.ScriptKey=EKeys::Enter;break;
             case 51:Photo(TEXT("10_released"));break;
             case 52:D.ScriptKey=EKeys::C;break;
             case 54:D.ScriptKey=EKeys::D;break;

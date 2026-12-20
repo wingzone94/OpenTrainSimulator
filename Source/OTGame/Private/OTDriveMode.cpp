@@ -1,5 +1,7 @@
 #include "OTDriveMode.h"
 #include "Drive/FrameTrace.h"
+#include "Drive/RouteRestrictions.h"
+#include "Drive/RouteSignals.h"
 #include "Drive/GraphicsFile.h"
 #include "Drive/DisplayProbe.h"
 #include "Drive/Preparation.h"
@@ -13,8 +15,13 @@
 #include "Drive/StationNames.h"
 #include "Drive/AreaDiagram.h"
 #include "Drive/CabNavigation.h"
+#include "Drive/NavFeatures.h"
+#include "Drive/CabMapTexture.h"
+#include "Drive/PassTiming.h"
+#include "Drive/TravelRate.h"
 #include "Drive/Transfers.h"
 #include "Drive/DepartureBoard.h"
+#include "Drive/SotetsuMeets.h"
 #include "Drive/Headboard.h"
 #include "RenderUtils.h"
 #include "Misc/PackageName.h"
@@ -250,7 +257,11 @@ struct FOTDrive {
     FOTGraphicsSettings DraftGraphics = FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
     ot::game::HudPreference HudPref;
     ot::game::RouteGuide Guide;
+    ot::game::PassTiming Timing;
+    mutable FOTCabMap CabMap;
+    int MapStyle=0,DraftMapStyle=0;
     bool ShowNavigation=true;
+    ot::game::TravelRate Rate;
     ot::game::DepartureBoard Home;
     bool DeparturesLoaded=false;
     FKey ScriptKey;
@@ -263,12 +274,13 @@ struct FOTDrive {
             std::vector<ot::data::Diagnostic> Errors;
             if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
                 !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
-                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
+                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle) || !ot::game::sotetsu::append(Bundle) || !ot::game::hapi::append(Bundle) || !ot::game::tokyu::append(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok || !Home.read(Bundle,Branch))return false;
         }
         DeparturesLoaded=true;
         return true;
     }
     void OpenTitle(bool CanResume) {
+        Rate.reset();
         Home.home(CanResume);
         if (!ReadDepartures())Status=TEXT("運転データを読み込めません");
         else Status.Empty();
@@ -279,9 +291,13 @@ struct FOTDrive {
     }
     void DisplayTrain(ACameraActor* Camera) {
         if(!Run)return;
-        const int Preview=Home.routes() && DeparturesLoaded?Home.current().series:2;
+        World.Fleet.PreviewStock=Home.routes() && DeparturesLoaded && Home.current().series>=3?Home.current().series-3:-1;
+        World.Fleet.PreviewSlot=World.Fleet.PreviewStock>=0?Home.current().slot:-1;
+        const int Preview=Home.routes() && DeparturesLoaded?std::min(2,Home.current().series):2;
         World.TitleCamera=true;
         World.Update(Camera,Run->state(),Run->pack().get(),Generation,1,Preview,.58f,2140.f);
+        World.Fleet.PreviewStock=-1;
+        World.Fleet.PreviewSlot=-1;
         // Keep the studio gallery itself on page zero. The departure preview
         // follows the timetable even when two choices use the same model.
         const bool Selected=Home.routes() && DeparturesLoaded;
@@ -387,7 +403,7 @@ struct FOTDrive {
     }
 
     bool WriteSettings(const FOTGraphicsSettings& Candidate,int Hud) const {
-        const ot::settings::Record Record{Candidate,Hud};
+        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle};
         const auto Path=GraphicsPath(),Temp=Path+TEXT(".pending");
         if(!FFileHelper::SaveStringToFile(U(Record.encode()),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
             return false;
@@ -404,7 +420,7 @@ struct FOTDrive {
         ot::settings::Record Record;
         if(!Record.load(TCHAR_TO_UTF8(*Body)))return false;
         Graphics=Record.graphics;
-        HudPref.load(Record.hud);
+        HudPref.load(Record.hud);MapStyle=DraftMapStyle=Record.mapStyle;
         if(Record.version<ot::settings::CurrentVersion) {
             auto Backup=Path+FString::Printf(TEXT(".v%d.bak"),Record.version);
             auto& Files=IFileManager::Get();
@@ -457,13 +473,15 @@ struct FOTDrive {
     int32 CheckIndex=0,SettleFrames=0,PassIndex=0;
     uint64 NextPageTick=0;
     bool AutoViolation=false;
+    bool CurrentLimits=false;
+    bool LimitBrake=false;
     FString PendingPhoto;
     bool PreviousCut=false, PreviousJoin=false, PreviousDetach=false;
     float MeasureSec=50.f;
 
     // A saved tape carries the exact scenario digest. Resolve the previous
     // bundle only for a pre-revision tape or the original acceptance fixture.
-    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false) {
+    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false) {
         using namespace ot::data;
         TArray<uint8> File;
         const TCHAR* Name = Next==0 ? TEXT("Data/Slice/kurihama_zushi_slice.json") :
@@ -483,12 +501,29 @@ struct FOTDrive {
                 if(Next>=ot::game::DownSlot) {
                     if(!ot::game::appendDown(*Pack))return false;
                     Json+=ot::game::DownRevision;
+                    if(Next>=ot::game::sotetsu::First) {
+                        if(!ot::game::sotetsu::append(*Pack))return false;
+                        Json+=ot::game::sotetsu::Revision;
+                        if(Next>=ot::game::hapi::First){
+                            if(!ot::game::hapi::append(*Pack))return false;
+                            Json+=ot::game::hapi::Revision;
+                            if(Next>=ot::game::sotetsu::ThroughFirst){
+                                if(!ot::game::tokyu::append(*Pack))return false;
+                                Json+=ot::game::tokyu::Revision;
+                            }
+                        }
+                    }
                 }
             }
         }
         if (!validateScenarioBundle(*Pack).ok)return false;
         const size_t Slot = Next ? Next - 1 : 0;
         if (Slot >= Pack->services.size()) return false;
+        if (!Legacy && !PriorLimits) {
+            if (!ot::game::applyRestrictions(*Pack,Pack->services[Slot]))return false;
+            Json+="/route-limits-v1";
+            if (!validateScenarioBundle(*Pack).ok)return false;
+        }
         auto Candidate = Tape ?
             ot::game::RunSession::open(Pack,sha256Hex(Json),Pack->services[Slot].id,Bytes(*Tape),Play) :
             ot::game::RunSession::start(Pack, sha256Hex(Json), Pack->services[Slot].id,
@@ -497,7 +532,11 @@ struct FOTDrive {
         ReleaseControls();
         Run.swap(Candidate);
         Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
+        Rate.reset();
+        Timing.build(Guide,Run->state().resolvedPath(),Run->state().service());
         ++Generation;
+        CurrentLimits=!Legacy && !PriorLimits;
+        LimitBrake=false;
         Index = Next;
         Gallery = -1;
         Status.Empty();
@@ -566,7 +605,10 @@ struct FOTDrive {
         ReleaseControls();
         Run.swap(Candidate);
         Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
+        Rate.reset();
+        Timing.build(Guide,Run->state().resolvedPath(),Run->state().service());
         ++Generation;
+        CurrentLimits=LimitBrake=false;
         Index = -1;
         Gallery = -1;
         Status = TEXT("BVE  仮の性能曲線・時刻・形状");
@@ -606,10 +648,17 @@ struct FOTDrive {
             return true;
         }
         auto Candidate = ot::game::RunSession::open(Run->pack(), Run->hash(), Id, Bytes(File), Play);
+        if (!Candidate && Index>=0) {
+            if (!Switch(Index,false,&File,Play,true) && !Switch(Index,false,&File,Play,false))return false;
+            Status=TEXT("保存時の速度設定を復元しました");
+            return true;
+        }
         if (!Candidate) return false;
         ReleaseControls();
         Run.swap(Candidate);
         Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
+        Rate.reset();
+        Timing.build(Guide,Run->state().resolvedPath(),Run->state().service());
         ++Generation;
         Status = Play ? TEXT("リプレイ") : TEXT("再開しました");
         return true;
@@ -866,7 +915,7 @@ void AOTDriveMode::BeginPlay() {
         }
         // Throttle the offline photographer, never a performance route.
         if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("gates") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
-            Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") ||
+            Drive->TestMode==TEXT("rate") || Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") || Drive->TestMode==TEXT("regional") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
             Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest) {
             Drive->Graphics.MaxFps=9;
@@ -899,7 +948,7 @@ void AOTDriveMode::BeginPlay() {
             FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),Weather);
             FParse::Value(FCommandLine::Get(),TEXT("OTCeiling="),Ceiling);
             Drive->Monitor.Open();
-            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::DownSlot+ot::game::DownCount-1))) {
+            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::sotetsu::ThroughLast))) {
                 Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));return;
             }
             Drive->View=FMath::Clamp(View,0,2);
@@ -1001,12 +1050,14 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 
 #include "Drive/CheckBenchmark.inl"
 #include "Drive/CheckChiba.inl"
+#include "Drive/CheckRegional.inl"
 #include "Drive/CheckGates.inl"
 #include "Drive/CheckLandmarks.inl"
 #include "Drive/CheckMap.inl"
 #include "Drive/CheckTokyo.inl"
 #include "Drive/CheckControls.inl"
 #include "Drive/CheckHandles.inl"
+#include "Drive/CheckRate.inl"
 #include "Drive/CheckFront.inl"
 #include "Drive/CheckDescent.inl"
 #include "Drive/PhotoDrive.inl"
@@ -1294,7 +1345,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         return;
     }
-    const bool Scripted=D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
+    const bool Scripted=D.TestMode==TEXT("rate") || D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
     if (!Client->Viewport->HasFocus() && !Scripted && !D.Benchmark.driving()) {
 #if PLATFORM_MAC
         D.QualityBar.Hide();
@@ -1303,6 +1354,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.ReleaseControls();
         D.World.Audio.StopSpeech();
         D.HasFocus = false;
+        D.Rate.reset();
         D.World.Cab.resetLook();
         D.LastThrottle = 0.f;
         D.LastBrake = 0.f;
@@ -1320,17 +1372,29 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     D.QualityBar.Sync(Driving?BarHost:nullptr,OTQualityIndex(D.Graphics.Preset));
 #include "Drive/CheckTouchBar.inl"
 #endif
+    const bool PointMenu=D.Home.active() && !D.SettingsOpen && !Scripted;
+    if(PC->bShowMouseCursor!=PointMenu) {
+        PC->bShowMouseCursor=PointMenu;
+        if(PointMenu) {
+            FInputModeGameAndUI MenuInput;
+            MenuInput.SetHideCursorDuringCapture(false);
+            MenuInput.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            PC->SetInputMode(MenuInput);
+        } else PC->SetInputMode(FInputModeGameOnly());
+    }
     auto Press = [PC,&D,Scripted](FKey K) { return Scripted?D.ScriptKey==K:PC->WasInputKeyJustPressed(K); };
     auto Held = [PC,&D](FKey K) { return D.TestMode.IsEmpty() && PC->IsInputKeyDown(K); };
-    // Silent on every launch. This local switch never adjusts system output.
+    // The game switch never adjusts system output.
     if (Press(EKeys::U)) {
         D.World.Quiet=!D.World.Quiet;
         D.HornMuted=D.World.Quiet;
+        if (D.World.Quiet) D.World.Audio.StopSpeech();
+        D.Status=D.World.Quiet?TEXT("音声 オフ"):TEXT("音声 オン");
     }
     if (D.PauseOpen || D.SettingsOpen || D.Home.active() || Press(EKeys::O) ||
         Press(EKeys::Gamepad_Special_Left)) D.World.Audio.StopSpeech();
     if (D.Home.active() || D.PauseOpen || D.SettingsOpen || D.Gallery>=0 ||
-        Press(EKeys::P) || Press(EKeys::O) || Press(EKeys::F1) || Press(EKeys::G) ||
+        Press(EKeys::Enter) || Press(EKeys::O) || Press(EKeys::F1) || Press(EKeys::G) ||
         Press(EKeys::Gamepad_Special_Right) || Press(EKeys::Gamepad_Special_Left) ||
         Press(EKeys::B) || Press(EKeys::F9) || Press(EKeys::F6) || Press(EKeys::Escape)) D.ReleaseControls();
     if (!Held(EKeys::SpaceBar) || D.HornMuted) D.World.Audio.SetHorn(false);
@@ -1341,9 +1405,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.LastTime = FPlatformTime::Seconds();
         return;
     }
-    if (Press(EKeys::Zero)) D.Switch(ot::game::TokyoSlot);
-    else if (Press(EKeys::Nine)) D.Switch(8);
-    else if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % int(D.Home.services.size()));
+    if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % int(D.Home.services.size()));
     if (!D.Run) return;
     if (!D.Run->state().currentSnapshot().detachBlackout && Press(EKeys::G)) D.Gallery = D.Gallery < 0 ? 0 : -1;
     if (D.Gallery<0) D.World.Traffic.Inspect=-1;
@@ -1388,7 +1450,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             D.World.Cab.update(C, R3, PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),
                                PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY), DeltaSeconds);
         }
-        if (Press(EKeys::R)) D.Run->retry();
+        if (Press(EKeys::R)) {D.Run->retry();D.Rate.reset();D.Timing.build(D.Guide,D.Run->state().resolvedPath(),D.Run->state().service());}
         if (!D.Run->state().currentSnapshot().joinPrompt &&
             (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left))) {
             D.Handle.release();
@@ -1401,7 +1463,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             else D.Run->signal(SignalMode::Normal, std::nullopt);
         }
         Command Input;
-        Input.pauseToggle = Press(EKeys::P);
+        // Pause is consumed by DriveMenu before simulation input.
         auto Trigger = [PC,Scripted](FKey Key) {
             if (Scripted) return 0.f;
             return FMath::Clamp((PC->GetInputAnalogKeyState(Key) - .08f)/.92f, 0.f, 1.f);
@@ -1423,8 +1485,19 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             // ambience at startup. Explicit mute, focus and menus take priority.
             D.World.Audio.SetHorn(!D.HornMuted && (Held(EKeys::SpaceBar) || Press(EKeys::SpaceBar)));
         } else D.ReleaseControls();
+        D.LimitBrake=Live && D.CurrentLimits && !D.Run->automatic() &&
+            ot::game::restrictionBrake(S);
+        if(D.LimitBrake) {
+            Input.throttle=0.;
+            Input.brake=std::max(Input.brake,.85);
+        }
         const bool Check=D.TestMode==TEXT("controls") || D.TestMode==TEXT("handles");
-        D.Run->advance(Check?(Joining?4.:1.)/60.:Elapsed, Input, Joining);
+        const double BeforePassM=S.pathM;
+        const auto BeforePassTick=S.tick;
+        const double DriveSeconds=Check?(Joining?4.:1.)/60.:D.TestMode==TEXT("rate")?1./30.:Elapsed;
+        D.Rate.advance(*D.Run,DriveSeconds,Input,Joining);
+        const auto& AfterPass=D.Run->state().currentSnapshot();
+        D.Timing.observe(BeforePassM,BeforePassTick,AfterPass.pathM,AfterPass.tick);
         if (Joining!=(S.phase==RunPhase::Joining) || (Joining && D.Run->coupling().failed()))
             D.Handle.release();
         if (Check && (D.ScriptKey!=EKeys::Invalid || D.TestTicks<=12)) {

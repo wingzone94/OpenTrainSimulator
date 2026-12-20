@@ -36,6 +36,7 @@
                 D.Status=TEXT("初回描画の一部を確認できませんでした");
             }
             D.Monitor.Close();
+            if (!Testing) D.World.Quiet=false;
             const double Ready=FPlatformTime::Seconds();
             const auto Folder=FPaths::Combine(Testing?D.TestOutDir:FPaths::ProjectSavedDir(),TEXT("Performance"));
             auto& Files=IFileManager::Get();

@@ -10,9 +10,14 @@
         Rect(0,0,Width,Height,FLinearColor(0.f,.004f,.013f,.47f));
         Box(X,Y,616,574,18,Ink);
         Box(X+23,Y+22,81,28,7,Teal);
-        Center(Local?TEXT("各駅停車"):D.Index<0?TEXT("BVE"):TEXT("運転時刻表"),X+63,Y+36,Ink,1.06f);
-        FitName(Destination+TEXT(" 行"),X+120,Y+35,1.73f,220.f);
-        Center(FString::Printf(TEXT("%s   %d 両"),Models[Series],int(S.carCount)),X+430,Y+35,Paper,1.13f);
+        const int TimetableSO=ot::game::sotetsu::active(Service.id)?D.Index:-1;
+        const FString ClassLabel=TimetableSO>=0?FString(UTF8_TO_TCHAR(ot::game::sotetsu::Types[ot::game::sotetsu::kindOf(TimetableSO)])):
+            FString(Service.id=="svc_hp_1023m"?TEXT("1023M"):Service.id=="svc_hp_daishoji"?TEXT("普通"):Local?TEXT("各駅停車"):D.Index<0?TEXT("BVE"):TEXT("運転時刻表"));
+        const FString TrainLabel=TimetableSO>=0?FString(UTF8_TO_TCHAR(ot::game::sotetsu::Stock[ot::game::sotetsu::modelOf(TimetableSO)])):
+            FString(ot::game::hapi::active(Service.id)?TEXT("521系"):Models[Series]);
+        Center(ClassLabel,X+63,Y+36,Ink,1.03f);
+        FitName(Destination+TEXT(" 行"),X+120,Y+35,1.73f,181.f);
+        FitName(FString::Printf(TEXT("%s   %d 両"),*TrainLabel,int(S.carCount)),X+315,Y+35,1.13f,201.f);
         Center(FString::Printf(TEXT("%d / %d"),D.TimetablePage+1,Pages),X+563,Y+35,Teal,1.22f);
         Rect(X+24,Y+66,568,1,Muted*.35f);
         Label(TEXT("停車駅"),X+56,Y+79,Muted,1.05f);

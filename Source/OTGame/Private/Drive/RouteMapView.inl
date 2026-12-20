@@ -44,7 +44,7 @@
         Label(TEXT("移動"),A,Y+103,Teal,1.31f);
         FitName(U(Station(Pick)),A,Y+171,2.63f,329.f);
         const auto Rail=ot::game::stationLine(Station(Pick),End);
-        Label(D.Index<0?TEXT("ローカル運転"):UTF8_TO_TCHAR(Rail),A,Y+207,Muted,1.25f);
+        Label(ot::game::hapi::active(Service.id)?TEXT("ハピラインふくい"):ot::game::sotetsu::active(Service.id)?TEXT("相鉄本線"):D.Index<0?TEXT("ローカル運転"):UTF8_TO_TCHAR(Rail),A,Y+207,Muted,1.25f);
         if (Pick>0) {
             FitName(U(Station(Pick-1))+TEXT("  →  ")+U(Station(Pick)),A,Y+266,1.28f,340);
             Label(FString::Printf(TEXT("駅間  %.2f km     始発から  %.2f km"),(M(Pick)-M(Pick-1))*.001,M(Pick)*.001),

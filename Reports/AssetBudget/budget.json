@@ -2,52 +2,6 @@
   "builds": [
     {
       "scope": "extended",
-      "logical_bytes": 564086828,
-      "recommended_bytes": 12000000000,
-      "maximum_bytes": 16000000000,
-      "recommended_pct": 4.700724,
-      "maximum_pct": 3.525543,
-      "limit_exceeded": false,
-      "status": "WITHIN",
-      "board_issues": [
-        "Content/OT/Textures/T_OT_CarSigns.uexp",
-        "Content/OT/Textures/T_OT_SobuBoards.uexp",
-        "missing: t_ot_platformpanels"
-      ],
-      "allocated_bytes": 564133888,
-      "files": 25,
-      "members": 2130,
-      "issues": [],
-      "duplicate_paths": [],
-      "old_files": 3,
-      "vorbis_groups": 60,
-      "build": "01"
-    },
-    {
-      "scope": "extended",
-      "logical_bytes": 565778581,
-      "recommended_bytes": 12000000000,
-      "maximum_bytes": 16000000000,
-      "recommended_pct": 4.714822,
-      "maximum_pct": 3.536116,
-      "limit_exceeded": false,
-      "status": "WITHIN",
-      "board_issues": [
-        "Content/OT/Textures/T_OT_CarSigns.uexp",
-        "Content/OT/Textures/T_OT_SobuBoards.uexp",
-        "missing: t_ot_platformpanels"
-      ],
-      "allocated_bytes": 565825536,
-      "files": 25,
-      "members": 2151,
-      "issues": [],
-      "duplicate_paths": [],
-      "old_files": 3,
-      "vorbis_groups": 60,
-      "build": "02"
-    },
-    {
-      "scope": "extended",
       "logical_bytes": 565783181,
       "recommended_bytes": 12000000000,
       "maximum_bytes": 16000000000,
@@ -68,9 +22,28 @@
       "old_files": 3,
       "vorbis_groups": 60,
       "build": "03"
+    },
+    {
+      "scope": "extended",
+      "logical_bytes": 652536280,
+      "recommended_bytes": 12000000000,
+      "maximum_bytes": 16000000000,
+      "recommended_pct": 5.437802,
+      "maximum_pct": 4.078352,
+      "limit_exceeded": false,
+      "status": "WITHIN",
+      "board_issues": [],
+      "allocated_bytes": 652587008,
+      "files": 25,
+      "members": 2242,
+      "issues": [],
+      "duplicate_paths": [],
+      "old_files": 0,
+      "vorbis_groups": 60,
+      "build": "Beta1"
     }
   ],
-  "inventory_build": "03",
-  "runtime_runs": 6,
+  "inventory_build": "Beta1",
+  "runtime_runs": 8,
   "memory_status": "OBSERVED"
 }

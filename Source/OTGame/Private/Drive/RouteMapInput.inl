@@ -13,6 +13,8 @@
                 if (!Arrived) {D.MapError=true;return;}
                 D.ReleaseControls();
                 D.Run=std::move(Arrived);
+                D.Rate.reset();
+                D.Timing.build(D.Guide,D.Run->state().resolvedPath(),D.Run->state().service());
                 ++D.Generation;
                 D.TransferTime={};D.LastThrottle=D.LastBrake=0;
                 D.World.Cab.resetLook();

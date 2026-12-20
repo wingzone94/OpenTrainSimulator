@@ -21,6 +21,8 @@ public:
     void Close();
     float Green4M=0, Green5M=0;
     int Series=1;
+    int PreviewStock=-1;
+    int PreviewSlot=-1;
     float DoorOpen=0;
     int CutCar=-1;
     int Missing=0;
@@ -61,4 +63,9 @@ private:
     uint64 LastSession=0,LastTick=0;
     uint32 LastGeneration=0;
     int LastGallery=-2;
+    int Commuter=-1;
+    bool Rapid521=false;
+    bool WestSO=false;
+    int ClassSO=0, LastPreviewSlot=-1;
+    bool Exterior233=false;
 };

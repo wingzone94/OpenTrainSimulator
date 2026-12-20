@@ -52,7 +52,7 @@ def main():
     if args.background:
         cmd=['/usr/sbin/taskpolicy','-b','-c','background',*cmd]
     elif args.utility:
-        cmd=['/usr/sbin/taskpolicy','-c','utility',*cmd]
+        cmd=['/usr/bin/nice','-n','15','/usr/sbin/taskpolicy','-c','utility',*cmd]
     args.out_dir.mkdir(parents=True, exist_ok=False)
     (args.out_dir / 'build.json').write_text(json.dumps(
         dict(version=version, clang=clang, target=target, config=args.config, bve=args.bve, args=cmd), indent=2))

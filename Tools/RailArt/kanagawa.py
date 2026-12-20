@@ -4,13 +4,14 @@ Units in metres from rail level and the coupler midpoint. Fittings that
 lack a confirmed drawing are provisional, as recorded in the fleet CSV.
 """
 from math import sqrt,cos,sin,pi
-from saikyo import Body,rounded,ring,roof,chassis,TINT,lettering,blend
+from saikyo import Body,rounded,ring,roof,chassis,TINT,blend,shell,sidewall
+from kanagawa_faces import Cab,roof_detail,yokohama_lettering
 
 CODES=('2090K','209500K','E2331000','205Y','E2336000')
 TINT.update({
     'keihin':('skystripe',(.323,.839,1.)), 'sea':('skyblue',(.54,.95,1.)),
     'grassBand':('white',(.358,.708,.058)), 'pineBand':('green',(.135,.63,.52)),
-    'honey':('led',(1.,.422,.124)), 'steel205':('trim',(.592,.583,.544)),
+    'honey':('led',(1.,.422,.124)), 'steel205':('trim',(.438,.429,.405)),
     'front209':('white',(.893,.896,.891)), 'blueShade':('glass',(.346,.674,.921)),
     'mullion':('alloy',(.484,.545,.559)), 'satin':('trim',(.81,.842,.833)),
 })
@@ -41,7 +42,14 @@ class Regional(Body):
 
     def build(self):
         if self.code.startswith('E233'):
-            super().build()
+            if self.yokohama:
+                shell(self)
+                for side in (-1,1):sidewall(self,side)
+                if self.cab:Cab(self).yokohama233()
+                self.rooftop()
+                chassis(self)
+                yokohama_lettering(self)
+            else:super().build()
             faces=self.faces
             self.faces=[]
             for section,pts,key,ao,soft in faces:
@@ -50,12 +58,16 @@ class Regional(Body):
                     if not self.yokohama:
                         key='keihin' if key=='jade' else 'sea'
                     elif max(p[2] for p in pts)>2.5:
-                        key='grassBand' if key=='jade' else 'pineBand'
+                        key='hamaUpper' if key=='jade' else 'hamaGreen'
                     else:
-                        for upper,mat in ((False,'pineBand'),(True,'grassBand')):
-                            cut=split(pts,1.542,upper)
+                        for upper,mat in ((False,'hamaDark'),(True,'hamaLight')):
+                            cut=split(pts,1.564,upper)
                             if len(cut)>=3:self.q(cut,mat,ao,soft)
                         continue
+                if self.yokohama:
+                    if key=='inox':key='shellGrey'
+                    if key=='sideGlass':key='coolGlass'
+                    if key=='shadeGlass':key='tintedGlass'
                 self.q(pts,key,ao,soft)
             return
 
@@ -69,14 +81,24 @@ class Regional(Body):
         self.edge=9.382 if self.cab else 9.75
         self.sideshell()
         for side in (-1,1):self.side(side)
-        if self.cab:self.nose()
+        if self.cab:
+            face=Cab(self)
+            if self.old:face.yokohama205()
+            else:face.keihin()
         start=len(self.faces)
-        roof(self)
+        self.rooftop()
         if not self.wide:
             for i in range(start,len(self.faces)):
                 a,pts,k,o,s=self.faces[i]
                 self.faces[i]=a,[(x,y*.946,z) for x,y,z in pts],k,o,s
         chassis(self)
+
+    def rooftop(self):
+        start=len(self.faces)
+        roof(self)
+        # Aerial location and roof top details differ from the Saikyo train.
+        self.faces[start:]=[f for f in self.faces[start:] if f[0]!='cab roof marker and radio aerials']
+        roof_detail(self)
 
     def lateral(self,z):
         r=self.half
@@ -96,17 +118,11 @@ class Regional(Body):
         for x,w in [(a,.983),(a+.065,1.),(b-.069,1.),(b,1. if self.cab else .983)]:
             sections.append([(x,w*y,z) for y,z in shape])
         for start,end in zip(sections,sections[1:]):
-            ring(self,start,end,'steel205' if self.old else 'inox',.988,True)
+            ring(self,start,end,'steel205' if self.old else 'shellGrey',.988,True)
         self.q(sections[0][::-1],'dull')
         if not self.cab:self.q(sections[-1],'dull')
         else:
-            self.part='stainless brow' if self.old else '209 moulded fairing and radiused return'
-            last=sections[-1]
-            for x,w,h in [(9.548,.994,.994),(9.616,.974,.983),(9.651,.93,.96),(9.666,.877,.945)]:
-                nxt=[(x,y*w,2.258+(z-2.258)*h) for y,z in shape]
-                ring(self,last,nxt,'satin' if self.old else 'front209',.985,True)
-                last=nxt
-            self.q(last,'satin' if self.old else 'front209')
+            Cab(self).fairing(right+[(0.,3.622)])
         self.part='inter-car bellows and recessed end glazing'
         for end in ((-1,) if self.cab else (-1,1)):
             self.box(9.825*end,0.,2.096,.155,1.266,2.09,'gasket')
@@ -125,10 +141,13 @@ class Regional(Body):
             self.q(pts if s<0 else pts[::-1],key)
         def stripe(x,w,crew=False):
             if self.old:
-                plate(x,1.619,w,.259,'grassBand',.016)
-                plate(x,1.43,w,.115,'pineBand',.016)
-            else:plate(x,1.614,w,.296,'keihin',.016)
-            if not self.old and not crew:plate(x,3.153,w,.131,'keihin',.012)
+                plate(x,1.733,w,.253,'hamaLight',.016)
+                plate(x,1.548,w,.117,'hamaDark',.016)
+            elif self.wide:
+                plate(x,1.679,w,.306,'blue500',.016)
+            else:plate(x,1.695,w,.302,'blue0',.016)
+            if not crew:plate(x,3.153,w,.11 if self.old else .117,
+                               'hamaUpper' if self.old else 'blue500' if self.wide else 'blue0',.012)
         def glass(x,z,w,h,kind,door=False):
             r=.056 if door else .049
             if self.near:
@@ -139,7 +158,7 @@ class Regional(Body):
                 plate(x,z+.5*h-.043,w-.067,.043,'shadeGlass',.024,0.,True)
                 plate(x,z-.5*h-.033,w+.071,.016,'polish',.025,0.,True)
         left=-9.666
-        right=self.edge-.084
+        right=self.edge-.002 if self.cab else self.edge-.084
         self.part='stainless sill and rain deflector'
         for z,h,key in ((1.018,.053,'dull'),(3.254,.033,'polish'),(3.218,.019,'frame')):
             plate((left+right)/2,z,right-left,h,key,.019)
@@ -165,30 +184,42 @@ class Regional(Body):
                 continue
             stripe(x,w)
             if self.old and self.near:
-                self.part='corrugated waist and stainless window posts'
-                for k in range(4):
-                    plate(x,1.116+.059*k,w,.026,'satin',.009)
-                    plate(x,1.096+.059*k,w,.012,'mullion',.011)
-                for k in range(3):plate(x,2.993+.065*k,w,.025,'satin',.008)
+                self.part='stainless waist ribs and cantrail'
+                for k in range(3):
+                    plate(x,1.158+.112*k,w,.021,'ribLight',.01)
+                    plate(x,1.138+.112*k,w,.018,'ribDark',.011)
+                plate(x,3.056,w,.021,'ribLight',.009)
+                plate(x,3.082,w,.013,'mullion',.008)
             leftEnd=j==0 or j==len(self.doors)
-            count=1 if leftEnd or len(self.doors)==6 else (3 if self.old else 2)
+            count=1 if leftEnd or len(self.doors)==6 else 2
             edge=.14 if self.old else .178
-            span=min(w-2*edge,1.23 if leftEnd else 2.926 if self.wide else 3.055)
+            span=min(w-2*edge,1.021 if leftEnd else .904 if len(self.doors)==6 else
+                     2.148 if self.old else 2.884 if self.wide else 2.736)
             for k in range(count):
                 cx=x+span*((k+.5)/count-.5)
                 width=span/count-(.079 if self.old else .055)
-                glass(cx,2.39,width,.947 if self.old else 1.004,'sideGlass' if k%2==0 else 'blueShade')
-                if self.old:
-                    plate(cx,2.422,width,.039,'inox',.026)
-                    if self.fine:plate(cx,2.439,width,.011,'satin',.027)
-                elif self.near and not leftEnd:
-                    plate(cx,2.585,width,.021,'mullion',.025)
+                glass(cx,2.412,width,.953 if self.old else .993,
+                      'coolGlass' if k%2==0 else 'tintedGlass')
+                if self.old and self.near:
+                    plate(cx,2.897,width-.015,.027,'ribLight',.026)
+                    if k==0 and count==2:plate(cx+.5*width+.038,2.408,.028,.992,'polish',.026)
+                elif self.near and not leftEnd and k==0:
+                    plate(cx,2.585,width,.023,'mullion',.025)
+                if self.fine:
+                    plate(cx,2.563,width-.03,.126,'windowGlimmer',.0245)
+                    plate(cx,2.066,width-.035,.109,'tintedGlass',.025)
                 if self.fine:
                     plate(cx,2.126,min(.238,width*.5),.101,'notice',.026,.005)
                     plate(cx,2.14,min(.198,width*.46),.016,'etched',.027)
-            if (j==1 if s<0 else j==len(self.doors)-1) and self.near:
+            if self.old and self.near and not leftEnd:
+                for t in (-1,1):
+                    for level in range(3):
+                        plate(x+t*(w/2-.231),2.798+level*.052,.206,.021,'pilotCharcoal',.021)
+            if (j==0 if self.old else (j==1 if s<0 else j==len(self.doors)-1)) and self.near:
                 plate(x,3.049,.767,.189,'gasket',.021,.015)
-                for k in range(4):plate(x+(k-1.5)*.101,3.047,.066,.087,'honey',.023)
+                for k in range(4):plate(x+(k-1.5)*.101,3.047,.066,.087,'orangeLED',.023)
+            if self.wide and leftEnd:
+                plate(left+.053 if j==0 else right-.057,1.669,.091,.308,'blue500',.024)
         for door in self.doors:
             self.part='paired passenger door leaves'
             plate(door,2.096,1.39,1.936,'seam',.007,.041,True)
@@ -196,7 +227,11 @@ class Regional(Body):
             for t in (-1,1):
                 x=door+t*.333
                 plate(x,2.093,.643,1.882,'inox' if self.old else 'dull',.015,.022,True)
-                glass(x,2.426,.377 if self.old else .439,.842,'shadeGlass',True)
+                glass(x,2.417,.301 if self.old and self.role!='Six' else .401 if self.old else .439,
+                      .854,'tintedGlass',True)
+                if self.near:
+                    plate(x,2.578,.256 if self.old else .392,.106,'windowGlimmer',.024,0.,True)
+                    plate(x,2.119,.251 if self.old else .392,.105,'darkCab',.024,0.,True)
                 if self.fine:
                     plate(x,2.267,.132,.092,'notice',.025,.007,True)
                     plate(x,2.258,.122,.026,'sea' if not self.old else 'pineBand',.026,0.,True)
@@ -204,85 +239,8 @@ class Regional(Body):
                     plate(x-t*.302,2.105,.019,1.818,'satin',.022,0.,True)
             plate(door,1.119,1.38,.038,'polish',.026,0.,True)
             plate(door,3.08,1.403,.037,'satin',.029,0.,True)
-            if not self.old:plate(door,3.16,1.39,.116,'keihin',.012)
+            plate(door,3.153,1.39,.11 if self.old else .117,'hamaUpper' if self.old else
+                  'blue500' if self.wide else 'blue0',.012)
             if self.near:
                 plate(door,3.034,1.32,.021,'frame',.021)
                 plate(door+.606,3.025,.075,.049,'wine',.028,.009)
-
-    def nose(self):
-        self.part='three pane 205 windscreen' if self.old else '209 wraparound windshield and black reveal'
-        def loc(y,z,d):
-            return (9.684+d-.046*(abs(y)/1.4)**2-.022*(z-2.277),y,z)
-        def panel(y,z,w,h,mat,d,r=0.):
-            pts=[loc(y+a,z+b,d) for a,b in rounded(w,h,r,3 if self.near else 1)]
-            self.q(pts,mat)
-        def letters(text,y,z,w,h,mat):
-            if not self.fine:return
-            for j,c in enumerate(text):
-                cols,rows=lettering()[c]
-                pitch=w/len(text)
-                for row,bits in enumerate(rows):
-                    k=0
-                    while k<cols:
-                        if not bits&(1<<k):k+=1;continue
-                        a=k;k+=1
-                        while k<cols and bits&(1<<k):k+=1
-                        dx=pitch*.884/cols
-                        cy=y-w*.5+pitch*(j+.5)+(k+a-cols)*dx*.5
-                        panel(cy,z+h*(.5-(row+.5)/len(rows)),(k-a)*dx*.93,h/len(rows)*.884,mat,.112)
-        wide=2.58 if self.wide else 2.494
-        if self.old:
-            panel(0,2.506,wide+ .113,1.892,'satin',.044,.13)
-            panel(0,2.51,wide,1.815,'gasket',.055,.114)
-            for y,w in [(-.846,.674),(.0,.926),(.846,.674)]:
-                panel(y,2.568,w+.047,1.067,'mullion',.071,.04)
-                panel(y,2.568,w,1.02,'blueShade',.077,.034)
-                panel(y,2.155,w-.042,.132,'skyglass',.088,.005)
-            panel(0,1.531,2.571,.233,'grassBand',.068,.022)
-            panel(0,1.353,2.571,.114,'pineBand',.063,.012)
-            panel(0,1.221,2.568,.093,'inox',.07,.019)
-        else:
-            panel(0,2.39,wide+.045,2.175,'gasket',.05,.161)
-            panel(0,2.628,wide-.056,1.405,'blackglass',.063,.091)
-            panel(0,2.576,wide-.118,1.065,'blueShade',.073,.043)
-            panel(0,2.055,wide-.108,.182,'skyglass',.078,.026)
-            panel(0,3.018,wide-.134,.165,'blackglass',.078,.025)
-            panel(0,1.661,wide+.026,.302,'keihin',.082,.011)
-            panel(0,1.345,wide-.022,.254,'hollow',.077,.053)
-            panel(0,1.167,wide-.076,.099,'inox',.064,.029)
-        panel(0,3.231,1.042,.235,'hollow',.088,.013)
-        letters(self.route_label,0,3.233,.869,.172,'ledwhite' if self.old else 'honey')
-        letters(self.unit_label,-.92,2.192,.176,.089,'notice')
-        for s in (-1,1):
-            self.part='wiper spindle and blade'
-            if self.near:
-                for a,b,r in [((s*.807,1.931),(s*.253,2.088),.012),((s*.253,2.088),(s*.779,2.774),.016)]:
-                    self.rod(loc(*a,.121),loc(*b,.12),r,'ink',5)
-                self.rod(loc(s*.807,1.931,.102),loc(s*.807,1.931,.132),.026,'frame')
-            self.part='paired low headlights and tail lamps'
-            t=1.837 if self.old else 1.364
-            y=.963*s
-            panel(y,t,.463,.203,'mullion',.095,.032)
-            panel(y,t,.413,.178,'gasket',.101,.021)
-            panel(y+.094*s,t,.164,.132,'ledwhite' if self.front else 'blueShade',.106,.025)
-            panel(y-.108*s,t,.114,.103,'wine' if self.front else 'red',.109,.033)
-            if self.fine:
-                for k in range(3):
-                    panel(y+(.041+.047*k)*s,t,.01,.115,'ivory' if self.front else 'metal',.11)
-                panel(s*.842,3.222,.395,.152,'hollow',.085,.012)
-                for k in range(3):panel(s*.842+(k-1)*.081,3.224,.044,.077,'display',.091)
-            self.part='notched front skirt and step'
-            self.box(9.456,s*.874,.697,.286,.946,.461,'frame',.83)
-            contour=[(.384,1.048),(1.313,1.048),(1.258,.443),(.689,.39),(.465,.68)]
-            lip=[(9.705-.146*(y-1.)**2-.117*(1.-z),s*y,z) for y,z in contour]
-            back=[(x-.109,y,z) for x,y,z in lip]
-            if s>0:lip.reverse();back.reverse()
-            self.q(lip,'dull' if self.old else 'skirt')
-            ring(self,back,lip,'mullion')
-            if self.near:
-                self.box(9.71,1.042*s,.838,.096,.284,.044,'gasket')
-                self.box(9.723,1.042*s,.86,.096,.284,.02,'alloy')
-                self.box(9.663,.922*s,.51,.045,.447,.023,'mullion')
-        if self.near:
-            self.box(9.551,0,.976,.259,2.487,.102,'alloy')
-            self.box(9.613,0,1.047,.092,2.534,.047,'satin')

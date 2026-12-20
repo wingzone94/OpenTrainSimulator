@@ -46,8 +46,9 @@
         if (!Routes) {
             BoldText(TEXT("OpenTrain"),X-4,Y+133,Paper,5.06f);
             BoldText(TEXT("Simulator"),X-4,Y+200,Paper,5.06f);
-            Label(TEXT("横須賀線・総武快速線"),X+1,Y+287,Secondary,1.44f);
-            const TCHAR* Options[]={TEXT("運転を再開"),TEXT("路線選択"),TEXT("設定"),TEXT("終了")};
+            Label(TEXT("横須賀線・総武快速線・相鉄本線"),X+1,Y+282,Secondary,1.32f);
+            Label(TEXT("ハピラインふくい   敦賀 → 福井 → 大聖寺"),X+1,Y+310,Secondary,1.15f);
+            const TCHAR* Options[]={TEXT("運転を再開"),TEXT("ダイヤ選択"),TEXT("設定"),TEXT("終了")};
             const TCHAR* Captions[]={TEXT("RESUME"),TEXT("ROUTES"),TEXT("SETTINGS"),TEXT("EXIT")};
             const float Base=Y+(Board.resume?341.f:365.f);
             for (int i=0;i<Board.count();++i) {
@@ -64,31 +65,59 @@
                 }
             }
         } else {
-            Label(TEXT("路線選択"),X-2,Y+81,Paper,2.47f);
-            Label(TEXT("出発駅    /    路線"),X+1,Y+136,Sea,1.16f);
-            Label(TEXT("行先"),X+179,Y+136,Secondary,1.16f);
-            Label(TEXT("車両"),X+333,Y+136,Secondary,1.16f);
-            const int First=FMath::Clamp(Board.selection-5,0,FMath::Max(0,int(Board.services.size())-10));
-            for (int i=First;i<FMath::Min(int(Board.services.size()),First+10);++i) {
-                const auto& Trip=Board.services[i];
-                const bool Chosen=i==Board.selection;
-                const float Top=Y+162+(i-First)*44;
-                if (Chosen)Box(X-10,Top,472.f,41.f,8.f,Sea);
-                else Rect(X,Top+42,453,1,FLinearColor(.365f,.53f,.66f,.155f));
-                Label(U(Trip.origin),X+2.f,Top+10,Chosen?Midnight:Paper,1.15f);
-                Label(Trip.slot==0?TEXT("試作"):U(Trip.corridor()),X+101,Top+12,Chosen?Lead:Secondary,.96f);
-                Label(U(Trip.end),X+179.f,Top+9,Chosen?Midnight:Paper,1.48f);
-                Label(Trip.mixed?TEXT("113＋E217"):Families[Trip.series],X+333,Top+13,Chosen?Lead:Secondary,1.04f);
-            }
+            Label(TEXT("ダイヤ選択"),X-2,Y+78,Paper,2.3f);
             const auto& Trip=Board.current();
-            if(First>0)Center(TEXT("↑"),X+456,Y+145,Sea,1.28f);
-            if(First+10<int(Board.services.size()))Center(TEXT("↓"),X+456,Y+618,Sea,1.28f);
-            Label(FString::Printf(TEXT("%d両   /   %d駅   /   約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60),
-                  X,Y+613,Sea,1.16f);
+            auto OptionText=[&](int Field,int Option)->FString {
+                if(Field==0 && Option==3)return TEXT("ハピラインふくい   敦賀発・JR共用");
+                if(Field && Board.line()==3)return Field==2?TEXT("521系  2両"):
+                    Option?TEXT("快速 1023M   福井行"):TEXT("普通   大聖寺行");
+                if(Field==0)return Option==0?TEXT("横須賀線・総武快速線と直通先"):
+                    Option==1?TEXT("相鉄本線   海老名 → 横浜"):TEXT("相鉄本線   横浜 → 海老名");
+                if(Board.line()){
+                    const char* ValueSO=Field==1?ot::game::sotetsu::Types[Option]:ot::game::sotetsu::Stock[Option];
+                    FString ResultSO(UTF8_TO_TCHAR(ValueSO));
+                    if(Field==2 && Option>=ot::game::sotetsu::RegularStocks)
+                        ResultSO+=FString::Printf(TEXT("   %d両"),ot::game::tokyu::Fleet[Option-ot::game::sotetsu::RegularStocks].cars);
+                    return ResultSO;
+                }
+                const auto& T=Board.services[Option];
+                return U(T.origin)+TEXT(" → ")+U(T.end)+TEXT("    ")+(T.mixed?TEXT("113＋E217"):Families[T.series]);
+            };
+            for(int i=0;i<Board.fields()-1;++i) {
+                const float Top=Y+158+i*88;
+                Label(i==0?TEXT("路線・方向"):i==2?TEXT("車両"):Board.line()?TEXT("種別"):TEXT("運転する列車"),
+                      X,Top-24,Secondary,1.05f);
+                Box(X,Top,456,55,9,Board.field==i?Sea:Lead);
+                const auto OptionInk=Board.field==i?Midnight:Paper;
+                Label(OptionText(i,Board.value(i)),X+15,Top+15,OptionInk,1.23f);
+                Line(X+419,Top+24,X+427,Top+32,OptionInk,2);
+                Line(X+427,Top+32,X+435,Top+24,OptionInk,2);
+            }
+            Label(FString::Printf(TEXT("%d両   /   %d駅   /   約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60),X,Y+421,Paper,1.37f);
+            if(Board.line()) {
+                Label(TEXT("試作ダイヤ   ・   速度・信号は暫定"),X,Y+463,Gold,1.13f);
+                const int Kind=Board.value(1);
+                Label(Board.line()==3?(Kind?TEXT("08:04 敦賀 → 08:45 福井   54 km"):TEXT("敦賀 → 大聖寺   84.3 km")):Kind==1?TEXT("旧急行の停車駅を使用"):Kind==2 && Board.line()==2?
+                      TEXT("下り通勤急行はゲーム用の設定"):Board.value(2)==0?
+                      TEXT("E233系の横浜発着はゲーム用の設定"):ot::game::sotetsu::through(Trip.slot)?
+                      TEXT("東急車の特急  ・  年代をまたぐゲーム用の運用"):TEXT("時刻と配車はゲーム用の設定"),X,Y+489,Secondary,1.02f);
+            }
+            const bool Ready=Board.field==Board.fields()-1;
+            Box(X,Y+527,456,57,10,Ready?Sea:Lead);
+            Center(TEXT("運転開始"),X+228,Y+555,Ready?Midnight:Sea,1.53f);
+            Label(TEXT("‹   タイトルに戻る"),X+6,Y+611,Secondary,1.21f);
+            if(Board.open>=0) {
+                const float Top=Y+217+Board.open*88;
+                const int N=Board.options(Board.open), First=Board.firstOption(),Rows=FMath::Min(6,N);
+                Box(X-4,Top-4,464,Rows*39+8,8,Midnight);
+                for(int r=0;r<Rows;++r) {
+                    const int I=First+r;
+                    Box(X,Top+39*r,456,38,4,Board.option==I?Sea:Lead);
+                    Label(OptionText(Board.open,I),X+14,Top+9+39*r,Board.option==I?Midnight:Paper,1.1f);
+                }
+                if(N>Rows)Rect(X+448,Top+39.f*Rows*First/N,4,39.f*Rows*Rows/N,Secondary);
+            }
         }
         if (!D.Status.IsEmpty())Label(D.Status,X,Y+(Routes?642.f:606.f),Gold,1.12f);
         Rect(0,Height-53,Width,53,FLinearColor(.0026f,.009f,.019f,.94f));
-        Label(Routes?TEXT("↑ ↓  選択    Enter  開始    Esc  戻る    1～3  千葉行    4～6  久里浜行    0  東京行"):
-                     TEXT("↑ ↓  選択    Enter  決定    O  設定    1  久里浜 → 千葉    4  千葉 → 久里浜    0  逗子 → 東京"),X,Height-36,Paper,1.13f);
-        const FString Tag=Routes?FString::Printf(TEXT("%02d   /   %02d"),Board.selection+1,int(Board.services.size())):TEXT("E235系1000番台");
-        Center(Tag,Width-X-63,Height-26,Sea,1.15f);
+        Label(TEXT("クリックで選択・決定    /    ↑ ↓  選択    Enter  決定    Esc  戻る"),X,Height-36,Paper,1.13f);

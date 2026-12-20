@@ -93,7 +93,8 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 		Tex->CompressionSettings = TC_Default;
 		Tex->LODGroup = TEXTUREGROUP_World;
 	}
-    if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards") || AssetName==TEXT("T_OT_PlatformPanels")) {
+    if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards") || AssetName==TEXT("T_OT_PlatformPanels")
+        || AssetName==TEXT("T_OT_SotetsuPanels") || AssetName==TEXT("T_OT_HapiPanels")) {
         // One block-compressed atlas per sign family. Each is shared by all instances.
         // Retain all mips so distant headboards resolve to stable strokes.
         Tex->MaxTextureSize=4096;
@@ -119,8 +120,8 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 	return Tex;
 }
 
-UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false, bool bBed = false, UTexture2D* Reflection = nullptr) {
-	const FString Name = Reflection ? TEXT("M_OT_Coachwork") : bBed ? TEXT("M_OT_TrackBed") : bFleet ? TEXT("M_OT_Enamel") : TEXT("M_OT_PBR_Master");
+UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false, bool bBed = false, UTexture2D* Reflection = nullptr, bool bRegional = false) {
+	const FString Name = bRegional ? TEXT("M_OT_Regional") : Reflection ? TEXT("M_OT_Coachwork") : bBed ? TEXT("M_OT_TrackBed") : bFleet ? TEXT("M_OT_Enamel") : TEXT("M_OT_PBR_Master");
     const FString PkgName = TEXT("/Game/OT/Materials/") + Name;
 	UPackage* Pkg = CreatePackage(*PkgName);
 	UMaterial* Mat = NewObject<UMaterial>(Pkg, *Name, RF_Public | RF_Standalone);

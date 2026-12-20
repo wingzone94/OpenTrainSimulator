@@ -1,0 +1,94 @@
+// Single source for Blender, the gallery and release geometry checks.
+const typesSO=['T3020','T50504000','T3000','T3000R','T5080','S11000','S8000','S9000','S10000'];
+const roleSO=['End','Mid','Pan','Rear','Inland','City'];
+function serviceSign(m,s,city){
+ const F=s.design==='egg'?eggFace(m,s):faceMap(s);
+ const destination=city?(s.name.startsWith('東急')?['新横浜','SHIN-YOKOHAMA']:['横浜','YOKOHAMA']):['海老名','EBINA'];
+ m.part='destination';
+ switch(s.design){
+  case 'egg':display(m,F,0,3.269,1.474,.202,...destination,'各停',.042);break;
+  case 'three':display(m,F,.681,3.195,1.006,.245,...destination,'各停',.068);break;
+  case 'five':
+   display(m,F,-.446,3.237,.664,.201,'各停','LOCAL','',.078);
+   display(m,F,.439,3.237,.76,.201,...destination,'',.078);break;
+  case 'wedge':
+   display(m,F,.193,3.323,.7,.221,...destination,'',.073,'amber');
+   display(m,F,.836,3.323,.55,.221,'各停','LOCAL','',.073,'amber');break;
+  case 'naval':display(m,F,.276,3.281,1.096,.211,...destination,'各停',.077);break;
+  case 'east':display(m,F,0,3.3,1.348,.222,...destination,'各停',.077);break;
+ }
+}
+function commuterSO(m,id,role){
+ const s=stock[id],back=role==='Rear',lead=role==='End'||back;
+ if(role==='Inland'||role==='City')return serviceSign(m,s,role==='City');
+ frameBody(m,s,lead);
+ running(m,s,lead,!lead,back);
+ overhead(m,s,lead,role==='Pan',back);
+ if(lead){
+  sideMark(m,s,back);
+  const fronts={egg,three,five,wedge,naval,east};
+  fronts[s.design](m,s,back);
+ }
+}
+function localHP(m,trailer){
+ const s={...stock.HF01,trailer};
+ frameBody(m,s,true);hokuInterior(m,s);hokuShell(m,s);
+ running(m,s,true,!trailer,trailer);overhead(m,s,true,trailer,trailer);
+}
+function boardHP(m,role){
+ const [type,kind,dst,roman]=role==='Rapid'?['快速','RAPID','福井','FUKUI']:role==='South'?['普通','LOCAL','敦賀','TSURUGA']:['普通','LOCAL','大聖寺','DAISHOJI'];
+ m.part='destination';
+ display(m,hfDoor,0,3.396,.588,.228,type,kind,'',.032,'jade');
+ display(m,hfF,.855,3.109,.563,.168,dst,roman,'',.045,'amber');
+ if(!m.mid)return;
+ for(const a of both){
+  const F=flank(stock.HF01,a),G=(u,z,d)=>F(-a*u,z,d);
+  lettering(m,G,dst,-a*1.623,3.15,.414,.096,.024,'jade');
+ }
+}
+const assets={
+ R521_M:m=>localHP(m,false),R521_T:m=>localHP(m,true),R521_Door:leaf521,
+ HF_Head:m=>hokuLights(m,false),HF_Tail:m=>hokuLights(m,true),Cab521:cab521,
+ HF_Rapid:m=>boardHP(m,'Rapid'),HF_South:m=>boardHP(m,'South'),HF_Local:m=>boardHP(m,'Local')
+};
+for(const p of ['HF','JR','IR'])for(const suffix of ['Band','Leaf'])
+ assets[(p==='HF'?p:p+'521')+'_'+suffix]=m=>hfPaint(m,p,suffix==='Leaf');
+for(const id of typesSO)for(const role of roleSO)assets['Meet'+id+'_'+role]=m=>commuterSO(m,id,role);
+for(const id of ['S12000','S20000'])for(const role of ['End','Rear','Mid','Pan','Leaf','City','Inland','0','1','2','3'])
+ assets['RSO_'+id+'_'+role]=m=>navyBody(m,stock[id],role);
+for(const id of ['J681','J683'])for(const role of ['End','Rear','Mid','Pan'])
+ assets['RSO_'+id+'_'+role]=m=>express(m,stock[id],role);
+for(const id of throughStock)for(const role of ['End','Rear','Mid','Pan','Leaf','City','Inland']){
+ // The two 3000 liveries share doors and destination displays. The narrow
+ // stainless 5080 and 3020 have the same movable leaf.
+ if(id==='T3000R'&&['Leaf','City','Inland'].includes(role))continue;
+ if(id==='T5080'&&role==='Leaf')continue;
+ assets['RSO_'+id+'_'+role]=m=>throughBody(m,id,role);
+}
+for(const name of ['Blue','Red'])for(const role of ['Mid','Cab'])
+ assets['RSO_Ebina'+name+'_'+role]=m=>ebinaVehicle(m,name==='Red',role==='Cab');
+for(const id in odawaraFamilies)for(const role of ['End','Mid','Pan','Rear'])
+ assets['RSO_Oda'+id+'_'+role]=m=>odawaraVehicle(m,id,role);
+function buildMesh(name,lod=0){
+ const m=new Mesh(lod);
+ assets[name](m);
+ if(!m.faces.length)throw Error('empty '+name);
+ return m;
+}
+function assemble(o={}){
+ const {id='T3020',back=false,lod=0,paint='HF',open=0,side=-1,city=false,route='Rapid',middle=false,pan=false}=o;
+ const m=new Mesh(lod);
+ if(stock[id]?.design==='limited'){express(m,stock[id],middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(stock[id]?.rider){navyPreview(m,o)}else if(id==='HF01'){
+  const p=paint==='HF'?paint:paint+'521';
+  localHP(m,back);hokuLights(m,back);boardHP(m,route);
+  hfPaint(m,paint,false);
+  m.add(buildMesh('Cab521',lod),10.05);
+  const leaf=buildMesh('R521_Door',lod);hfPaint(leaf,paint,true);
+  for(const x of stock.HF01.doors)for(const a of both)for(const h of both)
+   m.add(leaf,x+.65*h*(.5+(a===side?open:0)),1.44*a,0,a);
+ }else{
+  commuterSO(m,id,middle?(pan?'Pan':'Mid'):back?'Rear':'End');
+  if(!middle)serviceSign(m,stock[id],city);
+ }
+ return m;
+}

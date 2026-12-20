@@ -1,0 +1,116 @@
+// Ebina: ten-car local trains passing on the adjacent private line.
+// Local axes m: X nose, U right seen head-on, Z above rail.
+// All trim is drawn here and uses the existing 16x16 regional finish atlas.
+const odawaraFamilies={
+ Joban:{half:1.395,roof:3.635,base:.969,join:8.935,crew:8.377,head:'2001',tail:'2001',body:'bright',design:'east',bay:1.99,split:.34,ac:[[0,4.31]],doors:[-7.61,-2.81,1.99,6.79]},
+ Odakyu:{half:1.395,roof:3.645,base:.985,join:8.95,crew:8.425,head:'4051',tail:'4551',body:'inox',design:'oda',bay:2.042,split:.5,ac:[[0,4.24]],doors:[-7.55,-2.75,2.05,6.85]},
+ Chiyoda:{half:1.4,roof:3.651,base:1.012,join:8.934,crew:8.381,head:'16117',tail:'16017',body:'aluminium',design:'metro',bay:1.971,split:.5,ac:[[-1.7,3.456],[3.464,3.456]],doors:[-7.565,-2.765,2.035,6.835]}
+};
+function odawaraVehicle(m,id,role){
+ const lead=role==='End'||role==='Rear',back=role==='Rear',s=odawaraFamilies[id];
+ const jr=id==='Joban',ch=id==='Chiyoda',od=id==='Odakyu';
+ const W=s.half,H=s.roof,j=s.join,main=jr?[.014,.245,.104]:ch?[.018,.36,.259]:[.012,.174,.475];
+ const secondary=ch?[.485,.74,.051]:jr?[.03,.394,.202]:[.069,.405,.852];
+ frameBody(m,s,lead);
+ running(m,s,lead,!lead,back);
+ overhead(m,s,lead,role==='Pan',back);
+ m.part='sash';
+ const doors=lead?s.doors:[-7.2,-2.4,2.4,7.2];
+ for(const sign of both){
+  const F=flank(s,sign),right=lead?j:9.782;
+  const line=(l,r,a,b,tint,d=.009)=>{
+   if(l<r)m.patch('white',F,l,r,a,b,d,0,1,1,sign>0,tint);
+  };
+  if(!od)line(-9.782,right,3.161,3.303,main,.008);
+  if(ch)line(-9.782,right,3.115,3.157,secondary,.01);
+  for(let i=0;i<=doors.length;i++){
+   const l=i?doors[i-1]+.676:-9.782,r=i<4?doors[i]-.676:right;
+   line(l,r,jr?1.398:1.437,1.809,main,i===4&&lead?.032:.009);
+   if(ch)line(l,r,1.384,1.453,secondary,i===4&&lead?.034:.013);
+   if(od)line(l,r,1.763,1.806,secondary,i===4&&lead?.034:.013);
+  }
+  if(ch)for(const pos of doors){
+   for(const k of both){
+    const x=pos+k*.333;
+    line(x-.303,x+.303,1.435,1.809,main,.031);
+    line(x-.303,x+.303,1.382,1.449,secondary,.032);
+   }
+  }
+  if(lead&&m.near)number(m,F,back?s.tail:s.head,5.842,1.248,.411,.115,.019,'shade',sign>0);
+ }
+ if(!lead)return;
+ m.part='cab-face';
+ const nose=(u,z,d=0)=>{
+  const k=abs(u)/W,curve=jr?.129:ch?.338:.195;
+  return [9.746-curve*k**(ch?3:5)-map(z,1.76,H)*(jr?.127:ch?.19:.122)+d,
+          u*(1-(ch?.031:.017)*map(z,2.67,H)),z-crown(k)*map(z,3.18,H)];
+ };
+ const sw=m.L(28,17,11);
+ const surface=(mat,l,r,b,t,d,rad=0,tint=null,n=sw)=>m.patch(mat,nose,l,r,b,t,d,rad,n,m.L(4,3,2),false,tint);
+ const steps=[s.base,1.17,1.55,1.795,2.113,2.68,3.1,3.34,H];
+ const shell=ch?'aluminium':jr?'bright':'porcelain';
+ m.surface(shell,(u,z)=>nose(u,z),samples(-W,W,sw),steps);
+ for(const a of both){
+  const wall=(t,z)=>{
+    const R=nose(a*W,z);
+    return [mix(j,R[0],t),mix(a*W,R[1],t),mix(z-crown(1)*map(z,3.18,H),R[2],t)];
+  };
+  m.surface(shell,wall,[0,.33,.65,1],steps,a>0);
+  if(!jr)m.surface('white',(t,z)=>add(wall(t,z),[0,a*.007,0]),[0,1],[1.445,1.804],a>0,true,main);
+ }
+ m.surface('roof',(u,t)=>{
+  const R=nose(u,H);
+  return [mix(j,R[0],t),mix(u,R[1],t),R[2]];
+ },samples(-W,W,sw),[0,1],true);
+ const frame=ch?1.344:od?1.327:1.36;
+ surface('rubber',-frame,frame,ch?1.24:1.36,H-.061,.014,ch?.241:od?.164:.103);
+ if(ch)surface('white',-1.306,1.306,1.32,H-.083,.024,.213,main);
+ surface('panel',-frame+.046,frame-.046,jr?1.786:ch?1.673:1.822,3.527,.036,.119);
+ if(jr){
+  surface('frost',-1.342,1.342,1.29,1.806,.04,.034);
+  surface('white',-1.337,1.337,1.381,1.748,.05,.012,main);
+ }else{
+  surface('white',-1.336,1.336,ch?1.352:1.425,ch?1.799:1.805,.045,.062,main);
+  surface('white',-1.312,1.312,ch?1.395:1.756,ch?1.474:1.803,.049,.02,secondary);
+ }
+ const left=jr?-1.179:ch?-1.042:-1.146,right=jr?-.503:ch?-.34:-.48;
+ surface('seam',left-.029,right+.024,1.073,3.494,.054,.041,null,6);
+ surface('panel',left,right,1.109,3.47,.059,.035,null,7);
+ surface(jr?'bright':'porcelain',left,right,1.108,1.366,.068,.023,null,6);
+ surface('white',left,right,jr?1.381:ch?1.352:1.425,jr?1.748:ch?1.799:1.805,.068,.007,main,6);
+ if(!jr)surface('white',left,right,ch?1.395:1.756,ch?1.474:1.803,.072,.006,secondary,6);
+ for(const [lo,hi] of [[-1.267,left-.064],[left+.042,right-.042],[right+.074,1.253]]){
+  if(hi-lo<.05)continue;
+  surface('seal',lo,hi,1.97,3.179,.072,.048,null,10);
+  surface('windscreen',lo+.013,hi-.013,1.994,3.144,.079,.061,null,10);
+  surface('visor',lo+.016,hi-.016,2.924,3.137,.085,.036,null,10);
+ }
+ if(m.mid){
+  wiper(m,nose,[.591,1.964],[.18,2.111],[-.279,2.614],.117);
+  wiper(m,nose,[1.051,1.976],[.899,2.167],[.537,2.642],.123);
+  wiper(m,nose,[left+.124,1.958],[left+.21,2.114],[left+.316,2.644],.117,false);
+  m.rod('polish',nose(right-.044,1.433,.108),nose(right-.044,1.668,.108),.011,6);
+ }
+ for(const a of both){
+  const cx=a*(jr?1.161:ch?1.13:1.103),z=jr?3.299:ch?1.878:1.908;
+  const hw=jr?.124:ch?.128:.148;
+  surface('obsidian',cx-hw,cx+hw,z-.09,z+.092,.11,.048,null,5);
+  surface('mirror',cx-hw+.012,cx+hw-.012,z-.065,z+.066,.113,.04,null,5);
+  lens(m,nose,cx-a*.048,z,.052,.126,back?'unlit':'beam');
+  lens(m,nose,cx+a*.061,z,.033,.126,back?'tail':'redglass');
+  if(ch)surface('white',cx-.086,cx+.084,2.997,3.275,.089,.059,secondary,5);
+  const skirt=(u,z,d)=>[9.588-.18*(u/W)**4+.13*map(z,.197,1.01)+d,u,z];
+  m.patch(ch?'gray':'steel',skirt,z=>a<0?-1.305:-.32*(1-map(z,.248,.865))+.801,
+          z=>a<0?.32*(1-map(z,.248,.865))-.801:1.305,.212,.976,0,.033,7,2);
+  m.box('well',9.365,a*.779,.903,.425,.813,.137);
+ }
+ surface('steel',-1.302,1.302,.966,1.078,.039,.026);
+ m.box('cast',9.409,0,.242,.356,1.02,.115);
+ coupling(m,9.985,.685,false,back);
+ if(m.mid){
+  m.part='destination';
+  display(m,nose,.342,3.314,1.149,.199,'海老名','EBINA','各停',.106);
+  lettering(m,nose,jr?'27K':ch?'51S':'15E',(left+right)/2,3.316,.337,.109,.115,'matrix');
+  number(m,nose,back?s.tail:s.head,.69,jr?1.855:1.225,.362,.097,.099,jr?'tin':'shade');
+ }
+}

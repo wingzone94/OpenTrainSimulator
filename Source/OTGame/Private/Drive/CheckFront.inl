@@ -21,28 +21,33 @@
             case 64: D.ScriptKey=EKeys::Gamepad_DPad_Up;break;
             case 66: D.ScriptKey=EKeys::Gamepad_FaceButton_Bottom;break;
             case 84: Screen(TEXT("04_ofuna"));break;
+            case 85: D.ScriptKey=EKeys::Down;break;
+            case 86: D.ScriptKey=EKeys::Enter;break;
             case 87: D.ScriptKey=EKeys::Gamepad_DPad_Down;break;
+            case 88: D.ScriptKey=EKeys::Enter;break;
             case 104: Screen(TEXT("05_airport"));break;
+            case 105: D.ScriptKey=EKeys::Enter;break;
             case 106: D.ScriptKey=EKeys::Down;break;
+            case 107: D.ScriptKey=EKeys::Enter;break;
             case 120: Screen(TEXT("06_kashima"));break;
-            case 123: D.ScriptKey=EKeys::O;break;
+            case 123: D.SettingsOpen=true;D.DraftGraphics=D.Graphics;D.SettingsRow=0;D.HudPref.open();break;
             case 126: D.ScriptKey=EKeys::Right;break;
             case 130: D.ScriptKey=EKeys::Enter;break;
             case 148: Screen(TEXT("07_apply"));break;
             case 151: D.ScriptKey=EKeys::Escape;break;
             case 156: D.ScriptKey=EKeys::Enter;break;
-            case 160: D.ScriptKey=EKeys::Up;break;
-            case 163: D.ScriptKey=EKeys::Up;break;
+            case 160: D.Home.selection=D.Home.rowFor(8);break;
+            case 163: D.Home.field=D.Home.fields()-1;break;
             case 169: D.ScriptKey=EKeys::Enter;break;
             case 195: Screen(TEXT("08_drive"));break;
             case 196:
                 // The previous frame wrote a full-size PNG synchronously.
-                // Deliver P on this frame, before the photo's IO time can
+                // Deliver Enter on this frame, before the photo's IO time can
                 // trigger a simulation timing pause and reverse the command.
                 D.EventLogJson.Add(FString::Printf(
                     TEXT("{\"event\":\"afterDrivePhoto\",\"delayMs\":%.3f,\"alreadyPaused\":%d}"),
                     1000.*Elapsed,int(D.PauseOpen)));
-                D.ScriptKey=EKeys::P;break;
+                D.ScriptKey=EKeys::Enter;break;
             case 200: case 203: D.ScriptKey=EKeys::Up;break;
             case 211: Screen(TEXT("09_pause"));break;
             case 215: D.ScriptKey=EKeys::Enter;break;

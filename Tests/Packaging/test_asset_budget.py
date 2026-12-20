@@ -29,6 +29,31 @@ def pack(path,files):
     path.write_bytes(payload+root+dirs+info)
 
 class AssetAudit(unittest.TestCase):
+    def test_regional_stock(self):
+        for part,route,series in [
+            ('MeetT3020_End','相鉄本線','東急3020系'),
+            ('MeetT3000R_Mid','相鉄本線','東急3000系（リニューアル塗装）'),
+            ('RSO_S20000_3','相鉄本線','相鉄20000系'),
+            ('RSO_T3020_Cab','相鉄本線','東急3020系'),
+            ('RSO_T50504000_Mid','相鉄本線','東急5050系4000番台'),
+            ('RSO_EbinaBlue_Cab','相鉄本線','海老名・青帯留置車'),
+            ('RSO_EbinaRed_Mid','相鉄本線','海老名・展望留置車'),
+            ('RSO_J681_End','ハピラインふくい','681系'),
+            *((k,'ハピラインふくい','521系') for k in ('R521_M','HF_Rapid','Cab521','IR521_Leaf','JR521_Band')),
+        ]:
+            for ext in ('.uasset','.uexp'):
+                r=classify('OpenTrainSimulator/Content/OT/Fleet/SM_OT_'+part+ext)
+                self.assertEqual(r[:4],(CATEGORIES[1],route,series,'メッシュ'))
+        shared=row('Shipping','Content/OT/Textures/T_OT_Regional_ORM.ubulk',42)
+        self.assertEqual((shared['category'],shared['common']),(CATEGORIES[1],1))
+        self.assertEqual(classify('Content/OT/Materials/M_OT_Regional.uasset')[:3],(CATEGORIES[1],'共通','共通'))
+
+    def test_regional_platforms(self):
+        for tag,route in [('Hapi','ハピラインふくい'),('Sotetsu','相鉄本線')]:
+            for ext in ('.uasset','.ubulk','.uexp'):
+                r=classify('OpenTrainSimulator/Content/OT/Textures/T_OT_'+tag+'Panels'+ext)
+                self.assertEqual(r[:4],(CATEGORIES[3],route,'共通','テクスチャ'))
+
     def test_caps(self):
         for scope,rec,mx in [('short',3,5),('standard',8,12),('extended',12,16)]:
             self.assertEqual(budget(scope,rec*GB)['status'],'WITHIN')

@@ -27,6 +27,9 @@ if __name__=='__main__':
         elif arg in ('113','E217','E235'):
             import cars
             cars.generate(arg)
+        elif arg=='regional':
+            import regional
+            regional.generate()
         elif arg=='route':
             import scenery
             scenery.generate()

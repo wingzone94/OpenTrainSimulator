@@ -6,7 +6,7 @@
                 D.World.Quiet=true;
                 D.Run->setAutomatic(true);
                 for(int i=0;i<295;++i)D.Run->advance(ot::sim::kFixedDt,{});
-                D.ScriptKey=EKeys::P;
+                D.ScriptKey=EKeys::Enter;
             } else if(D.TestTicks==2) {
                 D.BeforeBench=D.Run->save();
                 D.BenchSettings=ot::settings::Record{D.Graphics,int(D.HudPref.active)}.encode();

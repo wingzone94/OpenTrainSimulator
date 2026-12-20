@@ -14,6 +14,8 @@ def main():
     p.add_argument('--bve',type=Path)
     p.add_argument('--previous-startup',type=Path,help='copy the previous isolated Startup.csv into a restart test')
     p.add_argument('--audible',action='store_true',help='explicit opt-in to audible manual audio checks')
+    p.add_argument('--utility',action='store_true',
+                   help='Reduce game scheduling priority for functional probes only. Never use for timing.')
     p.add_argument('--arg',action='append',default=[])
     opt=p.parse_args()
     src=opt.archive.resolve()
@@ -42,6 +44,12 @@ def main():
     (dest/'command.json').write_text(json.dumps(args))
     # No new session for the child. CPU, GPU worker and memory supervision
     # by mac_guard therefore continue to cover the whole application.
+    if opt.utility:
+        if opt.mode not in ('chiba','regional','maptest','handles','controls','traffic','gates','landmarks',
+                            'tokyo','weather12','runall','sequence','startup','touchbar','rate'):
+            p.error('--utility is not a performance measurement mode')
+        args=['/usr/bin/nice','-n','10','/usr/sbin/taskpolicy','-c','utility',*args]
+        (dest/'scheduling.json').write_text(json.dumps(dict(nice=10,policy='utility',scored=False)))
     watched=[sys.executable,str(root/'Tests/Probe/drive_watch.py'),str(dest),*args]
     code=guarded(watched,env,dest,opt.timeout,drive=True)
     reports=sorted(dest.glob('*report.json'))

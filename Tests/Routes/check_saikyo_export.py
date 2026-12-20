@@ -54,11 +54,13 @@ def read_glb(path):
         assert len(pts)==len(normals)==len(array(attr['COLOR_0']))
         assert all(.9999<math.hypot(*p)<1.0001 for p in normals)
         # Basis conversion from glTF Y-up to FBX Z-up, both in metres.
-        coords=[(x,z,y) for x,y,z in pts]
+        # This is a rotation with positive determinant. Reversing Y or the
+        # order of the three indices here would hide mirrored cab details.
+        coords=[(x,-z,y) for x,y,z in pts]
         ids=[i for i, in array(prim['indices'])]
         assert prim['mode']==4 and len(ids)%3==0 and min(ids)>=0 and max(ids)<len(pts)
         for j in range(0,len(ids),3):
-            tris[tuple(coords[k] for k in ids[j:j+3][::-1])]+=1
+            tris[tuple(coords[k] for k in ids[j:j+3])]+=1
     return tris
 
 def check(path,parse,glb,expected_cm=295.):

@@ -1,0 +1,23 @@
+{
+  "name": "OpenTrain Simulator Beta2.app",
+  "label": "OpenTrain Simulator Beta2",
+  "version": "0.3.0-Beta2",
+  "engine": "4.27.2",
+  "commit": "04469b39acbe259194adb73ae73f3594508b2131",
+  "architecture": "x86_64",
+  "signing": "unsigned-local",
+  "executable": "OpenTrainSimulator-Mac-Shipping",
+  "executable_sha256": "e82f2f0188f5dd4b4aeb325b15d0da8899f0bf6da27f5bf66e1db677c8ab30e2",
+  "pak_name": "OpenTrainSimulator-MacNoEditor.pak",
+  "pak_sha256": "f140cd87eae836c898aa9f2b475cba92273b4671bd7b7293e44ee1605b5521fa",
+  "pak_bytes": 944514301,
+  "pak_entries": 2550,
+  "regional_meshes": 146,
+  "sound_waves": 60,
+  "pak_payloads_verified": 2550,
+  "cooked_payloads_verified": 1048,
+  "route_fonts_licenses_verified": 11,
+  "regular_files": 25,
+  "regular_bytes": 1201941426,
+  "manifest_sha256": "537569218f39f558c6df5f0bbad6edf33820811f866ae74c2e3e58f5ef73f63a"
+}

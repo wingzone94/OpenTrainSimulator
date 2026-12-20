@@ -51,6 +51,24 @@ def unit(a):
 @lru_cache(maxsize=1)
 def lettering():
     return json.loads(Path(__file__).with_name('saikyo_led.json').read_text(encoding='utf-8'))
+def coach_uv(points):
+    """Continuous UVs across a formed nose. Only the outer edge of each
+    palette swatch has contact shadows: it is not a seam between facets."""
+    p=points[0]
+    n=cross(tuple(q-t for q,t in zip(points[1],p)),tuple(q-t for q,t in zip(points[-1],p)))
+    axis=max(range(3),key=lambda i:abs(n[i]))
+    a,b=((1,2),(0,2),(0,1))[axis]
+    u0=min(v[a] for v in points); v0=min(v[b] for v in points)
+    du=max(1.e-5,max(v[a] for v in points)-u0)
+    dv=max(1.e-5,max(v[b] for v in points)-v0)
+    if min(v[0] for v in points)>9.1:
+        # Keep small screws/letters away from mip bleed and avoid collapsed
+        # half-float UVs. Larger panels sample one region across the cap.
+        if axis==0 and min(du,dv)>.026 and du*dv>.003:
+            return [(.5+.218*y,.19+.17*z) for x,y,z in points]
+        return [(.27+.46*(v[a]-u0)/du,.27+.46*(v[b]-v0)/dv) for v in points]
+    return [((v[a]-u0)/du,(v[b]-v0)/dv) for v in points]
+
 class Body:
     def __init__(self,role,lod):
         self.role=role
@@ -95,7 +113,11 @@ class Body:
             if mat in TINT:
                 mat,t=TINT[mat]
                 ao=[tuple(x*ao for x in t)+(1.,)]*len(poly)
-            m.face(list(poly),mat,ao=ao,smooth=soft)
+            # The inspection mesh has +Y to the viewer's right when looking
+            # at +X. Mesh.build handles legacy left-handed stock, so cancel
+            # its reflection here for the common right-handed rail shells.
+            raw=[(x,-y,z) for x,y,z in reversed(poly)]
+            m.face(raw,mat,tex=coach_uv(poly)[::-1],ao=ao,smooth=soft)
 
 # Reserve the outer 26 mm for the window rubbers, door pockets and trim.
 # The visible face of the door header is the widest part (1.475 m).

@@ -20,6 +20,8 @@ def main():
     cli.add_argument('--serial-shaders',action='store_true',
                      help='Compile locally on a single shader thread inside the editor')
     cli.add_argument('--timeout', type=int, default=900)
+    cli.add_argument('--utility', action='store_true',
+                     help='Keep the worker at utility priority while leaving the guard responsive')
     args = cli.parse_args()
 
     engine = args.ue_root.resolve() / 'Engine'
@@ -83,6 +85,8 @@ def main():
         if args.config == 'Shipping':
             cmd.append('-distribution')
 
+    if args.utility:
+        cmd = ['/usr/bin/nice', '-n', '13', '/usr/sbin/taskpolicy', '-c', 'utility', *cmd]
     (out_dir / 'step.json').write_text(json.dumps(
         dict(version=version, mode=args.mode, config=args.config, cmd=cmd), indent=2))
     return guarded(cmd, env, out_dir, args.timeout, drive=True)

@@ -4,7 +4,8 @@
     auto Left=[&](){return Press(EKeys::Left) || Press(EKeys::Gamepad_DPad_Left);};
     const bool Confirm=Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom);
     const bool Cancel=Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right);
-    const bool PauseKey=Press(EKeys::P) || Press(EKeys::Gamepad_Special_Right);
+    const bool PauseKey=Press(EKeys::Gamepad_Special_Right) ||
+        (Press(EKeys::Enter) && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen && D.TimetablePage<0);
     const bool SystemKey=Press(EKeys::O) || Press(EKeys::Gamepad_Special_Left);
 #include "RunBenchmark.inl"
 #include "SelectDeparture.inl"
@@ -20,9 +21,9 @@
                 D.SettingsOpen=false;
                 D.HudPref.open();
             } else {
-                if (Up()) D.SettingsRow=(D.SettingsRow+13)%14;
-                if (Down()) D.SettingsRow=(D.SettingsRow+1)%14;
-                if((D.SettingsRow==13 && Confirm) || Press(EKeys::F8)) {
+                if (Up()) D.SettingsRow=(D.SettingsRow+14)%15;
+                if (Down()) D.SettingsRow=(D.SettingsRow+1)%15;
+                if((D.SettingsRow==14 && Confirm) || Press(EKeys::F8)) {
                     D.Benchmark=FOTMenuBenchmark{};
                     D.Benchmark.phase=FOTMenuBenchmark::Phase::Offer;
                     return;
@@ -43,6 +44,7 @@
                     case 9: G.RainDrops=!G.RainDrops;break;
                     case 10: G.Foliage=(G.Foliage+3+Delta)%3;break;
                     case 11: G.VSync=!G.VSync;break;
+                    case 13: D.DraftMapStyle=(D.DraftMapStyle+3+Delta)%3;break;
                     case 12: G.MaxFps=((G.MaxFps/30+Delta+3)%3)*30;break;
                     }
                 }
@@ -50,7 +52,7 @@
                 if (Confirm) {
                     G.TemporalUpsampling=G.TemporalUpsampling && ot::settings::temporalPair(G);
                     const bool Resize=D.Graphics.Resolution!=G.Resolution;
-                    D.Graphics=G; D.HudPref.apply(); D.World.ApplyQuality(G);
+                    D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.HudPref.apply(); D.World.ApplyQuality(G);
                     if (Resize) D.ApplyResolution();
                     D.SettingsOpen=false;
                     D.Status=D.SaveGraphicsSettings()?TEXT("設定を保存しました"):TEXT("設定の保存に失敗しました");
@@ -62,7 +64,7 @@
             else if (Up() || Left())D.TimetablePage=(D.TimetablePage+Pages-1)%Pages;
             else if (Right() || Down())D.TimetablePage=(D.TimetablePage+1)%Pages;
         } else if (SystemKey || (D.PauseOpen && D.PauseRow==2 && Confirm)) {
-            D.SettingsOpen=true; D.DraftGraphics=D.Graphics; D.SettingsRow=0; D.HudPref.open();
+            D.SettingsOpen=true; D.DraftGraphics=D.Graphics; D.DraftMapStyle=D.MapStyle; D.SettingsRow=0; D.HudPref.open();
         } else if (!D.PauseOpen) {
             D.PauseOpen=true; D.PauseRow=0; D.HudPref.open();
             D.ShowHelp=false;
@@ -79,16 +81,17 @@
                 ot::sim::Command Command; Command.pauseToggle=true; D.Run->advance(0,Command);
             }
         } else {
-            if (Up()) D.PauseRow=(D.PauseRow+7)%8;
-            if (Down()) D.PauseRow=(D.PauseRow+1)%8;
+            if (Up()) D.PauseRow=(D.PauseRow+8)%9;
+            if (Down()) D.PauseRow=(D.PauseRow+1)%9;
             if (D.PauseRow==1 && (Left() || Right() || Confirm)) {
                 D.HudPref.open(); D.HudPref.toggle(); D.HudPref.apply();
                 D.Status=D.SaveGraphicsSettings()?TEXT(""):TEXT("設定の保存に失敗しました");
             }
             if (D.PauseRow==3 && (Confirm || Left() || Right()))
                 D.Run->setAutomatic(!D.Run->automatic());
-            if (D.PauseRow==6 && Confirm) { D.OpenTitle(true);D.DisplayTrain(Camera);return; }
-            if (D.PauseRow==7 && Confirm) { FPlatformMisc::RequestExit(false); return; }
+            if (D.PauseRow==6 && (Left() || Right() || Confirm))D.Rate.change(D.Run->state(),Left()?-1:1);
+            if (D.PauseRow==7 && Confirm) { D.OpenTitle(true);D.DisplayTrain(Camera);return; }
+            if (D.PauseRow==8 && Confirm) { FPlatformMisc::RequestExit(false); return; }
         }
         if (D.Home.active()) { D.DisplayTrain(Camera);return; }
         D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
@@ -100,6 +103,8 @@
         else FPlatformMisc::RequestExit(false);
         return;
     }
+    if (D.Gallery<0 && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen && Press(EKeys::F7))
+        D.Rate.change(D.Run->state(),1);
     if (D.Gallery<0 && Press(EKeys::N))D.ShowNavigation=!D.ShowNavigation;
     if (Press(EKeys::T)) {
         D.TimeOfDay=static_cast<EOTTimeOfDay>((int(D.TimeOfDay)+1)%4);

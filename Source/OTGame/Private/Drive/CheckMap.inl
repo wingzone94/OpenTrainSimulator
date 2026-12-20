@@ -1,4 +1,6 @@
-        if (D.TestMode==TEXT("maptest") && FParse::Param(FCommandLine::Get(),TEXT("OTAtlas"))) {
+        if (D.TestMode==TEXT("maptest") && FParse::Param(FCommandLine::Get(),TEXT("OTChooser"))) {
+#include "CheckChooser.inl"
+        } else if (D.TestMode==TEXT("maptest") && FParse::Param(FCommandLine::Get(),TEXT("OTAtlas"))) {
             D.ScriptKey=EKeys::Invalid;
             auto Screen=[&](const TCHAR* Name) {
                 D.EventLogJson.Add(FString::Printf(
@@ -11,8 +13,8 @@
             case 8:Screen(TEXT("00_title"));break;
             case 9:D.ScriptKey=EKeys::Enter;break;
             case 13:Screen(TEXT("01_route"));break;
-            case 14:D.ScriptKey=EKeys::One;break;
-            case 18:D.ScriptKey=EKeys::P;break;
+            case 14:D.Home.routesPage();D.Home.selection=D.Home.rowFor(ot::game::ChibaSlot);D.Home.field=D.Home.fields()-1;D.ScriptKey=EKeys::Enter;break;
+            case 18:D.ScriptKey=EKeys::Enter;break;
             case 19:case 20:case 21:D.ScriptKey=EKeys::Up;break;
             case 23:Screen(TEXT("02_pause"));break;
             case 24:D.ScriptKey=EKeys::Enter;break;
@@ -46,8 +48,8 @@
             }
             if (D.TestTicks<25) {
                 switch(D.TestTicks) {
-                case 2:D.ScriptKey=EKeys::Zero;break;
-                case 5:D.ScriptKey=EKeys::P;break;
+                case 2:D.Home.routesPage();D.Home.selection=D.Home.rowFor(ot::game::TokyoSlot);D.Home.field=D.Home.fields()-1;D.ScriptKey=EKeys::Enter;break;
+                case 5:D.ScriptKey=EKeys::Enter;break;
                 case 6:case 7:case 8:D.ScriptKey=EKeys::Up;break;
                 case 10:Event(TEXT("pause"));RequestShot(TEXT("01_pause.png"));break;
                 case 11:D.ScriptKey=EKeys::Enter;break;
@@ -62,7 +64,7 @@
                 }
             } else if (!D.Travel.busy()) {
                 switch(++D.CheckIndex) {
-                case 1:Event(TEXT("arrived"));D.ScriptKey=EKeys::P;break;
+                case 1:Event(TEXT("arrived"));D.ScriptKey=EKeys::Enter;break;
                 case 2:D.ScriptKey=EKeys::M;break;
                 case 3:case 4:D.ScriptKey=EKeys::Left;break;
                 case 5:Event(TEXT("west"));RequestShot(TEXT("04_return.png"));break;

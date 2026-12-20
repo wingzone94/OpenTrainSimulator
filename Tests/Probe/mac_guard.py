@@ -73,7 +73,11 @@ def _sample(pid, thermal, log, low_limit_streak, drive=False):
     swap = _read('sysctl', '-n', 'vm.swapusage').strip()
     shaders = sorted(workers & tracked)
     low_limit_streak = low_limit_streak + 1 if limit < 45 else 0
-    row = dict(shader_worker_pids=shaders, swap=swap, system_process_cpu_pct_one_core=round(
+    # Only an explicitly opted-in Beta2 session uses the power-management
+    # estimate as telemetry. Never change the OS thermal or power settings.
+    advisory = (os.environ.get('OT_BETA2_HOST') == 'cpu-advisory'
+                and Path(getattr(log, 'name', '')).parent.name.startswith('Beta2'))
+    row = dict(cpu_speed_advisory=advisory, shader_worker_pids=shaders, swap=swap, system_process_cpu_pct_one_core=round(
                sum(x[1] for x in procs.values()), 1), time=time.time(), monotonic=time.monotonic(), pgid=pid, thermal=level,
                cpu_speed_limit=limit, memory_free_pct=free, pressure=pressure,
                group_cpu_pct_one_core=round(cpu, 1), group_rss_kib=rss,
@@ -88,9 +92,13 @@ def _sample(pid, thermal, log, low_limit_streak, drive=False):
         tmp = f.with_suffix('.tmp')
         tmp.write_text(f'CPU {cpu/cap:.1f}%    GPU {percent}    RSS {rss/1024:.0f} MiB')
         tmp.replace(f)
-    if drive and (limit < 100 or time.monotonic() - started >= 2):
+    delay = time.monotonic() - started
+    if drive and advisory and delay >= 2:
+        raise RuntimeError('Drive halted: delayed OS response %.3f s: %s' % (delay, row))
+    if drive and ((not advisory and limit < 100) or delay >= 2):
         raise RuntimeError('Drive halted: CPU limit or delayed OS response: ' + str(row))
-    if len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12 or limit < 35 or low_limit_streak >= 10:
+    if (len(shaders) > 1 or level not in (0, 1) or pressure != 1 or free < 12
+            or (not advisory and (limit < 35 or low_limit_streak >= 10))):
         raise RuntimeError('Host load threshold reached: ' + str(row))
     return low_limit_streak
 

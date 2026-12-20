@@ -15,12 +15,22 @@ def main():
     p.add_argument('--surfaces',action='store_true')
     p.add_argument('--sounds',action='store_true')
     p.add_argument('--coat',action='store_true')
+    p.add_argument('--regional',action='store_true')
+    p.add_argument('--regional-panels',action='store_true',help='Import only the two regional station atlases')
+    p.add_argument('--mesh-only',action='store_true',help='Import filtered FBX files without starting a Metal viewport')
+    p.add_argument('--utility',action='store_true',help='Run the worker at utility QoS, keeping the host monitor at normal priority')
     p.add_argument('--filter')
     p.add_argument('--letters',type=Path)
     p.add_argument('--font',type=Path)
     p.add_argument('--engine',type=Path,default=Path('/Users/Shared/Epic Games/UE_4.27'))
     p.add_argument('--blender',type=Path,default=Path('/Applications/Blender.app'))
     args=p.parse_args()
+    if args.regional_panels and (args.step!='import' or args.mesh_only or args.filter or args.regional or
+                                 args.surfaces or args.sounds or args.leaf or args.boards or args.coat):
+        p.error('--regional-panels must run as a separate import')
+    if args.mesh_only and (not args.filter or args.step!='import' or args.regional or args.surfaces
+                            or args.coat or args.sounds or args.boards or args.leaf):
+        p.error('--mesh-only needs a filtered mesh import with all materials already created')
     directory=args.out.resolve()
     if args.step in ('signs','maps','panels'):
         if not args.letters or not args.font or not args.letters.is_file() or not args.font.is_file():
@@ -51,8 +61,14 @@ def main():
         if args.leaf:cmd+=['-OTLeaf']
         if args.boards:cmd+=['-OTBoards']
         if args.coat:cmd+=['-OTCoat']
+        if args.regional:cmd+=['-OTRegional']
+        if args.regional_panels:cmd+=['-OTRegionalPanels','-nullrhi','-NoSplash']
+        if args.regional or args.utility:cmd+=['-noshaderworker']
+        if args.mesh_only:cmd+=['-nullrhi','-NoSplash']
         if args.surfaces:cmd+=['-OTSurfaces']
         if args.filter:cmd+=['-OTFilter='+args.filter]
+    if args.utility:
+        cmd=['/usr/bin/nice','-n','14','/usr/sbin/taskpolicy','-c','utility',*cmd]
     directory.mkdir(parents=True,exist_ok=False)
     (directory/'command.json').write_text(json.dumps(cmd))
     code=guarded(cmd,env,directory,1800, drive=True)

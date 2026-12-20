@@ -36,14 +36,18 @@
             DrawRect(C,X0+Cut,Y0+V-1-i,L-2*Cut,1);
         }
     };
-    auto FitName=[&](const FString& Name,float X,float Y,float Size,float MaxWidth) {
-        auto Info=Face(Size,Mode->BodyFont);
+    auto FitField=[&](const FString& Name,float X,float Y,float Size,float MaxWidth,FLinearColor Color,UFont* Font) {
+        auto Info=Face(Size,Font);
         auto Bounds=Measure->Measure(Name,Info,Dpi);
-        while (Bounds.X>MaxWidth*Scale && Info.Size>6) {
+        while (Bounds.X>MaxWidth*Scale && Info.Size>4) {
             --Info.Size;
             Bounds=Measure->Measure(Name,Info,Dpi);
         }
-        WriteGlyphs(Name,X*Scale,Y*Scale-Bounds.Y*.5f,Paper,Info);
+        WriteGlyphs(Name,X*Scale,Y*Scale-Bounds.Y*.5f,Color,Info);
+        return Bounds.X/Scale;
+    };
+    auto FitName=[&](const FString& Name,float X,float Y,float Size,float MaxWidth) {
+        FitField(Name,X,Y,Size,MaxWidth,Paper,Mode->BodyFont);
     };
 #include "PreparationView.inl"
 #include "BenchmarkView.inl"
@@ -104,6 +108,14 @@
     if (!D.Home.active() && !S.detachBlackout && !D.HideHud) {
         const float X=D.HudPref.position(Width,348,22,D.SettingsOpen), Y=19;
         Box(X,Y,348,72,Pill?36.f:14.f,Pane);
+        if(!D.SettingsOpen && !D.PauseOpen && !D.ShowHelp && (D.Rate.factor>1 || D.Rate.noticeSeconds>0.)){
+            const bool Approach=D.Rate.factor==1 && D.Rate.notice==ot::game::TravelRate::Notice::Approach;
+            const float Half=Approach?128.f:78.f;
+            Box(Width*.5f-Half,101,Half*2,32,10,Pane);
+            const FString Feedback=D.Rate.factor>1?FString::Printf(TEXT("早送り  ×%d     F7"),D.Rate.factor):
+                Approach?FString(TEXT("停車駅に接近　等速で運転")):FString(TEXT("等速  ×1"));
+            Center(Feedback,Width*.5f,117,D.Rate.factor>1?Gold:Teal,1.18f);
+        }
         const bool Over=Hud.limitKmh && Hud.speedKmh>*Hud.limitKmh;
         // Fixed-width digit cells preserve the optical centre when speed
         // changes. Every digit is a native-size Inter Bold outline.
@@ -117,7 +129,7 @@
         }
         Label(TEXT("km/h"),X+102,Y+34,Muted,1.1f);
         Rect(X+145,Y+14,1,44,Muted*.44f);
-        Center(TEXT("制限"),X+183,Y+19,Muted,1.04f);
+        Center(D.LimitBrake?TEXT("制動中"):TEXT("制限"),X+183,Y+19,D.LimitBrake?Gold:Muted,1.04f);
         Center(Value(Hud.limitKmh),X+183,Y+45,Over?Red:Paper,1.96f);
         Rect(X+219,Y+14,1,44,Muted*.44f);
         Center(TEXT("到着予定"),X+278,Y+19,Teal,1.02f);
@@ -127,7 +139,7 @@
         const int Now=ot::game::scheduledSeconds(Service.calls.front().depS+int64(S.tick/60),Service.calls.front().depS,int(D.TimeOfDay));
         const bool Arrived=!Hud.nextStationName;
         const auto& Station=Arrived?(EndName==Sim.nodeNames().end()?End:EndName->second):*Hud.nextStationName;
-        const FString Line=D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Station,End)));
+        const FString Line=ot::game::hapi::active(Service.id)?FString(TEXT("ハピラインふくい")):ot::game::sotetsu::active(Service.id)?FString(TEXT("相鉄本線")):D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Station,End)));
         const bool Navigator=D.ShowNavigation && !D.PauseOpen && !D.SettingsOpen && !D.ShowHelp &&
             D.TimetablePage<0 && D.Gallery<0 && !S.joinPrompt && !Service.calls.empty() && S.callIndex<Service.calls.size();
         if(Navigator) {
@@ -136,28 +148,41 @@
         Box(22,19,322,79,13,Pane);
         Box(36,28,49,19,5,Teal);
         Center(Arrived?TEXT("終着"):TEXT("停車"),60,37,Ink,1.01f);
-        Label(Line,94,28,Teal,1.06f);
-        Label(Clock(Now),263,28,Muted,1.10f);
+        const float LineEnd=94.f+FitField(Line,94,37,1.06f,Arrived?156.f:96.f,Teal,Mode->CaptionFont);
+        Center(Clock(Now),298,37,Muted,1.08f);
         FitName(U(Station),36.f,68,1.86f,194.f);
         if (Hud.remainingM)Center(FString::Printf(TEXT("%.0f m"),*Hud.remainingM),288,68,Paper,1.39f);
-        if (!Arrived) FitName(Destination+TEXT(" 行"),177,37,1.00f,79.f);
+        if (!Arrived) FitName(Destination+TEXT(" 行"),LineEnd+10.f,37,1.02f,245.f-LineEnd);
         Rect(37,90,292,2,Muted*.33f);
         Rect(37,90,float(Hud.legRatio)*292,2,Teal);
         }
         if (const auto* Point=D.Guide.next(S.displayPathM)) {
             if (Point->kind!=ot::game::GuideKind::Stop && Hud.remainingM && Point->atM<S.displayPathM+*Hud.remainingM-.5) {
                 const bool Parallel=Point->kind==ot::game::GuideKind::Parallel;
-                const FString PassLine=D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Point->name,End)));
-                Box(22,105,322,51,11,Pane);
-                Label(Parallel?TEXT("通過案内"):TEXT("通過"),36,110,Parallel?Blue:Gold,1.04f);
-                Label(PassLine,36,130,Muted,.96f);
-                FitName(U(Point->name),117.f,130,1.45f,128.f);
-                Center(FString::Printf(TEXT("%.0f m"),Point->atM-S.displayPathM),288,130,Muted,1.14f);
+                const FString PassLine=ot::game::hapi::active(Service.id)?FString(TEXT("ハピラインふくい")):ot::game::sotetsu::active(Service.id)?FString(TEXT("相鉄本線")):D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Point->name,End)));
+                // Give the line its own row. A long Japanese line name must
+                // never run underneath the station or its distance.
+                Box(22,105,322,61,11,Pane);
+                const float TagWidth=Parallel?72.f:46.f;
+                Box(36,113,TagWidth,19,5,Parallel?Blue:Gold);
+                Center(Parallel?TEXT("通過案内"):TEXT("通過"),36.f+.5f*TagWidth,122.f,Ink,1.02f);
+                const auto* TimingPoint=Parallel?nullptr:D.Timing.target(Point->atM);
+                FitField(PassLine,47.f+TagWidth,122.f,1.02f,(TimingPoint?157.f:278.f)-TagWidth,Muted,Mode->CaptionFont);
+                if(TimingPoint)FitField(FString(TEXT("参考目標 "))+Clock(ot::game::scheduledSeconds(TimingPoint->seconds,Service.calls.front().depS,int(D.TimeOfDay))),206,122,1.04f,125.f,Teal,Mode->CaptionFont);
+                FitName(U(Point->name),36.f,147.f,1.49f,193.f);
+                Center(FString::Printf(TEXT("%.0f m"),Point->atM-S.displayPathM),286.f,147.f,Muted,1.19f);
             }
         }
-        if (D.World.Platforms.Misaligned) {
-            Box(22,162,322,33,9,Pane);
-            Center(TEXT("停止位置ずれ　ホームドア閉鎖中"),183,178,Gold,1.18f);
+        if(D.Timing.last>=0 && S.tick>=D.Timing.shown && S.tick-D.Timing.shown<360 &&
+           !D.World.Platforms.Misaligned && S.pathM>=D.Timing.points[D.Timing.last].m && S.pathM-D.Timing.points[D.Timing.last].m<300.){
+            const bool OnTime=FMath::Abs(D.Timing.delta)<=1;
+            Box(22,172,322,36,9,Pane);
+            FitName(U(D.Timing.points[D.Timing.last].name),36,190,1.23f,103.f);
+            FitField(FString::Printf(TEXT("%s  %+d 秒    定通 %d / %d"),OnTime?TEXT("定通"):D.Timing.delta<0?TEXT("早通"):TEXT("遅通"),
+                     D.Timing.delta,D.Timing.perfect,D.Timing.count),147,190,1.13f,184.f,OnTime?Teal:Paper,Mode->CaptionFont);
+        }else if (D.World.Platforms.Misaligned) {
+            Box(22,172,322,33,9,Pane);
+            Center(TEXT("停止位置ずれ　ホームドア閉鎖中"),183,188,Gold,1.18f);
         }
         if (Hud.showAtcBadge || Hud.showPreview) {
             Box(X+6,99,336,32,10,Pane);
@@ -235,7 +260,7 @@
         }
         if (S.phase==ot::sim::RunPhase::Ready) {
             Box(Width-318,B,296,42,11,Pane);
-            Center(TEXT("D   自動運転     H   操作案内     P   ポーズ"),Width-170,B+21,Paper,1.05f);
+            Center(TEXT("D   自動運転     H   操作案内    Enter ポーズ"),Width-170,B+21,Paper,1.05f);
         }
         Rect(0,Height-2,Width*float(Hud.routeRatio),2,Teal);
     }
@@ -305,16 +330,16 @@
         if (D.Home.active())Rect(0,0,Width,Height,FLinearColor(.002f,.006f,.016f,.68f));
         const bool Settings=D.SettingsOpen;
         const float X=Width*.5f-253;
-        const float Y=(Height-(Settings?542.f:D.PauseOpen?464.f:440.f))*.5f;
-        const float Size=Settings?542:D.PauseOpen?464:440;
+        const float Y=(Height-(Settings?542.f:D.PauseOpen?506.f:440.f))*.5f;
+        const float Size=Settings?542:D.PauseOpen?506:440;
         Box(X,Y,506,Size,21,Ink);
         Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
         if (D.Home.active())Label(TEXT("OPENTRAIN    /    SYSTEM"),X+282,Y+25,Teal,1.04f);
-        else Label(FString::Printf(TEXT("%s   %d 両    %s / %s"),Models[Series],int(S.carCount),Hours[int(D.TimeOfDay)],WeatherNames[int(D.Weather)]),X+251,Y+23,Teal,1.08f);
+        else FitField(FString::Printf(TEXT("%s   %d 両    %s / %s"),ot::game::hapi::active(Service.id)?TEXT("521系"):ot::game::sotetsu::active(Service.id)?UTF8_TO_TCHAR(ot::game::sotetsu::Stock[ot::game::sotetsu::modelOf(D.Index)]):Models[Series],int(S.carCount),Hours[int(D.TimeOfDay)],WeatherNames[int(D.Weather)]),X+200,Y+33,1.08f,284.f,Teal,Mode->CaptionFont);
         Rect(X+24,Y+59,458,1,Muted*.37f);
         auto Row=[&](int I,FString Name,FString V,bool On) {
-            const float Pos=Y+69+I*(Settings?29:41);
-            if (On) Box(X+17,Pos,472,Settings?28:38,7,FLinearColor(.035f,.185f,.213f,.98f));
+            const float Pos=Y+69+I*(Settings?28:41);
+            if (On) Box(X+17,Pos,472,Settings?27:38,7,FLinearColor(.035f,.185f,.213f,.98f));
             const float T=Pos+(Settings?3:8);
             Label(Name,X+33,T,On?Paper:Muted,1.27f);
             if (!V.IsEmpty()) Center((On?TEXT("‹   "):TEXT(""))+V+(On?TEXT("   ›"):TEXT("")),X+377,T+10.5f,On?Teal:Paper,1.23f);
@@ -330,7 +355,9 @@
                 FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),D.World.UsesBakedShadows()?TEXT("固定陰影"):Yes(G.Shadows),Ref[G.Reflections],
                 G.TemporalUpsampling && ot::settings::temporalPair(G)?TEXT("TAAU"):AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
-            Row(13,TEXT("走行ベンチマーク"),TEXT("F8    武蔵小杉 → 西大井"),D.SettingsRow==13);
+            const TCHAR* Styles[]={TEXT("カラー"),TEXT("モノクロ"),TEXT("航空写真")};
+            Row(13,TEXT("ナビの地図"),Styles[D.DraftMapStyle],D.SettingsRow==13);
+            Row(14,TEXT("走行ベンチマーク"),TEXT("F8    武蔵小杉 → 西大井"),D.SettingsRow==14);
             Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 決定     Esc 取消     BS 画質リセット"),Width*.5f,Y+506,Muted,1.08f);
         } else if (D.PauseOpen) {
             Row(0,TEXT("運転に戻る"),TEXT(""),D.PauseRow==0);
@@ -338,19 +365,21 @@
             Row(2,TEXT("システム設定"),TEXT(""),D.PauseRow==2);
             Row(3,TEXT("自動運転"),D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ"),D.PauseRow==3);
             Row(4,TEXT("運転時刻表"),TEXT("F1"),D.PauseRow==4);
-            Row(5,D.Index<0?TEXT("路線図"):TEXT("広域路線図"),TEXT("M    移動"),D.PauseRow==5);
-            Row(6,TEXT("タイトルへ戻る"),TEXT(""),D.PauseRow==6);
-            Row(7,TEXT("終了"),TEXT(""),D.PauseRow==7);
-            Center(TEXT("← → 変更     Enter 決定     P 再開"),Width*.5f,Y+429,Muted,1.17f);
+            Row(5,D.Index<0 || ot::game::hapi::active(Service.id) || ot::game::sotetsu::active(Service.id)?TEXT("路線図"):TEXT("広域路線図"),TEXT("M    移動"),D.PauseRow==5);
+            const bool AtApproach=ot::game::TravelRate::approach(Sim) || ot::game::TravelRate::terminal(S);
+            Row(6,TEXT("走行速度　F7"),AtApproach?FString(TEXT("等速のみ")):D.Rate.factor==1?FString(TEXT("等速")):FString::Printf(TEXT("%d 倍"),D.Rate.factor),D.PauseRow==6);
+            Row(7,TEXT("タイトルへ戻る"),TEXT(""),D.PauseRow==7);
+            Row(8,TEXT("終了"),TEXT(""),D.PauseRow==8);
+            Center(TEXT("← → 変更     Enter 決定     Esc 再開"),Width*.5f,Y+470,Muted,1.17f);
         } else {
             const TCHAR* Rows[]={TEXT("↑ ↓   ノッチ  同時押しで中立     W / S   力行・制動"),
                 TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
                 TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
-                TEXT("V   視点     G   車両展示室     Tab   便     9   大船行    0   逗子発・東京行"),
+                TEXT("V   視点    G   車両展示室    Tab   次の便    F7   等速・2倍・4倍"),
                 D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
                               TEXT("U   消音する     A   ATC     Space   警笛"),
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
-                TEXT("P   ポーズ    P → M   広域路線図    N   ナビ    O   設定    F2   HUD"),
+                TEXT("Enter ポーズ    M   広域路線図    N   ナビ    O   設定    F2   HUD"),
 #if PLATFORM_MAC
                 TEXT("T / Y   時間帯・天候     F3   計測     Touch Bar / F4   画質"),
 #else

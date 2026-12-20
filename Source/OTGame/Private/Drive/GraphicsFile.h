@@ -14,7 +14,7 @@ inline bool temporalPair(const FOTGraphicsSettings& g) {
 }
 struct Record {
     FOTGraphicsSettings graphics;
-    int hud=0,version=CurrentVersion;
+    int hud=0,version=CurrentVersion,mapStyle=0;
     std::string encode() const {
         const auto& g=graphics;
         std::string s;
@@ -30,6 +30,7 @@ struct Record {
         line("vsync",g.VSync);line("max_fps",g.MaxFps);
         line("resolution",g.Resolution);line("reflection",g.Reflections);
         line("hud",hud==1);
+        line("cab_map",std::clamp(mapStyle,0,2));
         return s;
     }
     // Unknown future versions and broken values must leave the current
@@ -64,7 +65,7 @@ struct Record {
             if(k=="preset"){preset=v;hasPreset=true;}
         }) || !hasPreset || preset>3 || ver>CurrentVersion)return false;
         auto g=FOTGraphicsSettings::FromPreset(EOTQualityPreset(preset));
-        int h=0;
+        int h=0,style=0;
         if(!parse([&](auto k,int v) {
             if(k=="view_tiles")g.ViewDistanceTiles=std::clamp(v,2,4);
             if(k=="shadows")g.Shadows=v!=0;
@@ -76,6 +77,7 @@ struct Record {
             if(k=="foliage")g.Foliage=std::min(v,2);
             if(k=="vsync")g.VSync=v!=0;
             if(k=="hud")h=v==1;
+            if(k=="cab_map")style=v<=2?v:0;
             if(k=="resolution"){g.Resolution=std::min(v,4);hasSize=true;}
             if(k=="reflection")g.Reflections=std::min(v,2);
             if(k=="max_fps"){g.MaxFps=std::min(v,240);hasCap=true;}
@@ -83,7 +85,7 @@ struct Record {
         if(!ver)g.UpgradeLegacyTargets(hasSize,hasCap);
         if(g.Preset==EOTQualityPreset::Medium)g.Preset=EOTQualityPreset::Low;
         g.TemporalUpsampling=g.TemporalUpsampling && temporalPair(g);
-        graphics=g;hud=h;version=ver;
+        graphics=g;hud=h;version=ver;mapStyle=style;
         return true;
     }
 };

@@ -416,9 +416,24 @@ int32 ImportArt(const FString& Params) {
     auto Tex = [&](const FString& N, bool bNormal = false, bool bMask = false) {
         return ImportPngTexture(Root / TEXT("Textures") / (N + TEXT(".png")), TEXT("T_OT_") + N, bNormal, bMask);
     };
+    if (FParse::Param(*Params,TEXT("OTRegionalPanels"))) {
+        if (!Tex(TEXT("SotetsuPanels")) || !Tex(TEXT("HapiPanels")))return 1;
+        UE_LOG(LogTemp,Display,TEXT("OTArt imported two regional station atlases"));
+        return 0;
+    }
     UMaterialInterface* Leaf=nullptr;
     UMaterialInterface* Headboard=nullptr;
     UMaterialInterface* StationPanel=nullptr;
+    UMaterialInterface* Regional=nullptr;
+    if (FParse::Param(*Params,TEXT("OTRegional"))) {
+        auto* Map=Tex(TEXT("Regional_BC"));
+        auto* Normal=Tex(TEXT("Regional_N"),true);
+        auto* Mask=Tex(TEXT("Regional_ORM"),false,true);
+        auto* Env=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_Fleet_Refl.T_OT_Fleet_Refl"));
+        if(!Map || !Normal || !Mask || !Env)return 1;
+        Regional=CreatePbrMasterMaterial(Map,Normal,Mask,true,false,Env,true);
+        if(!Regional)return 1;
+    }
     if (FParse::Param(*Params,TEXT("OTLeaf"))) {
         Leaf=MakeLeafMaterial(Tex(TEXT("RailwayFlora")));
         if (!Leaf)return 1;
@@ -472,7 +487,7 @@ int32 ImportArt(const FString& Params) {
         const FString Name = File.LeftChop(7);
         if (Prefixes.Num() && !Prefixes.ContainsByPredicate([&](const FString& P){return Name.StartsWith(P);})) continue;
         auto* Parent=Name==TEXT("Sky")?Sky:Body;
-        if (Name.StartsWith(TEXT("R113_")) || Name.StartsWith(TEXT("RE217_")) || Name.StartsWith(TEXT("RE235_")))
+        if (Name.StartsWith(TEXT("R521_")) || Name.StartsWith(TEXT("R113_")) || Name.StartsWith(TEXT("RE217_")) || Name.StartsWith(TEXT("RE235_")))
             Parent=Coachwork;
         if (Name.StartsWith(TEXT("LandLeaf"))) {
             if(!Leaf) Leaf=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Leaf.M_OT_Leaf"));
@@ -493,6 +508,14 @@ int32 ImportArt(const FString& Params) {
             if(!StationPanel) StationPanel=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_StationPanel.M_OT_StationPanel"));
             if(!StationPanel)return 1;
             Parent=StationPanel;
+        }
+        if(Name.StartsWith(TEXT("MeetT")) || Name.StartsWith(TEXT("MeetS")) ||
+           Name.StartsWith(TEXT("R521_")) || Name.StartsWith(TEXT("HF_")) ||
+           Name.StartsWith(TEXT("JR521_")) || Name.StartsWith(TEXT("IR521_")) ||
+           Name.StartsWith(TEXT("RSO_")) || Name==TEXT("Cab521")) {
+            if(!Regional)Regional=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_Regional.M_OT_Regional"));
+            if(!Regional)return 1;
+            Parent=Regional;
         }
         if (!ImportMesh(Folder,Name,Parent,Glass))return 1;
         for (const auto& Prefix:Prefixes) if (Name.StartsWith(Prefix)) Matched.Add(Prefix);

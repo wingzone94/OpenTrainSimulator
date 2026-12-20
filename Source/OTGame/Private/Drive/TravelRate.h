@@ -1,0 +1,72 @@
+#pragma once
+#include "RunSession.h"
+#include <algorithm>
+#include <cmath>
+
+namespace ot::game {
+// Only the presentation clock changes. Each extra slice uses the normal input
+// log, fixed 60 Hz integrator, train protection and replay path.
+struct TravelRate {
+    int factor=1;
+    double noticeSeconds=0.;
+    enum class Notice { None, Approach, Normal } notice=Notice::None;
+
+    void reset() { *this=TravelRate{}; }
+    static bool terminal(const sim::Snapshot& s){
+        return s.phase==sim::RunPhase::Joining || s.phase==sim::RunPhase::Failed ||
+               s.phase==sim::RunPhase::Completed || s.joinPrompt || s.detachBlackout;
+    }
+    static double returnMetres(double speedMps){
+        // A viewing aid, independent of the traction and brake model.
+        const double v=std::max(0.,speedMps);
+        return std::max(600.,v*v/(2.*.55)+v*4.+80.);
+    }
+    static bool approach(const sim::Simulation& model){
+        const auto& s=model.currentSnapshot();
+        const auto& calls=model.service().calls;
+        if(s.callIndex+1>=calls.size())return true;
+        const size_t index=size_t(calls[s.callIndex+1].vertex);
+        const auto& path=model.resolvedPath();
+        return index>=path.cumulativeM.size() ||
+            path.cumulativeM[index]-s.pathM<=returnMetres(s.speedMps);
+    }
+    void normal(Notice reason) {
+        factor=1;
+        notice=reason;
+        noticeSeconds=2.4;
+    }
+    void change(const sim::Simulation& model,int direction){
+        if(terminal(model.currentSnapshot())){reset();return;}
+        if(approach(model)){normal(Notice::Approach);return;}
+        const int next=direction<0?(factor==1?4:factor/2):(factor==4?1:factor*2);
+        if(next==1)normal(Notice::Normal);
+        else {factor=next;notice=Notice::None;noticeSeconds=0.;}
+    }
+    int advance(RunSession& session,double seconds,const sim::Command& cmd,bool manualJoin){
+        const auto& model=session.state();
+        const auto& s=model.currentSnapshot();
+        if(!std::isfinite(seconds) || seconds<0. || seconds>sim::kMaxFrameDelayS ||
+           cmd.pauseToggle || manualJoin || cmd.joinInput || cmd.retryJoin || terminal(s)){
+            reset();
+            return session.advance(seconds,cmd,manualJoin);
+        }
+        if(s.phase==sim::RunPhase::Paused)return 0;
+        noticeSeconds=std::max(0.,noticeSeconds-seconds);
+        if(factor>1 && approach(model))normal(Notice::Approach);
+        if(factor==1 && seconds<=sim::kFixedDt*sim::kMaxSubstepsPerFrame)return session.advance(seconds,cmd,manualJoin);
+
+        // The base simulation allows four ticks per invocation. Bound the
+        // slices instead of scaling a tick or growing the catch-up debt.
+        const double duration=seconds*factor;
+        const double sliceLimit=sim::kFixedDt*sim::kMaxSubstepsPerFrame;
+        const int slices=std::max(1,int(std::ceil(duration/sliceLimit)));
+        int steps=0;
+        for(int i=0;i<slices;++i){
+            steps+=session.advance(duration/slices,cmd,false);
+            if(terminal(s) || s.phase==sim::RunPhase::Paused || session.finished()){reset();break;}
+            if(factor>1 && approach(model)){normal(Notice::Approach);break;}
+        }
+        return steps;
+    }
+};
+} // namespace ot::game

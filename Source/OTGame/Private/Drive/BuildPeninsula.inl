@@ -185,6 +185,7 @@
         for (double M:Overpasses) if(Own(M))Put(TC_WayFlyover,M,0,0,M==935?-8.f:6.f);
         for (double M:{68.,320.,1134.,2054.,2440.,3052.,3455.,4260.,4790.,5120.,5557.,6310.,6645.,7117.,
                         7650.,8400.,9320.,10037.,10774.,11517.,12038.,12666.,13411.,14022.,14822.,15563.,16242.,16777.,17265.,17953.,18666.,19148.,19545.}) if(Own(M)) {
+            if(Line.down && M==12038.)continue;
             const bool Dark=bore(M)!=nullptr;
             const bool Right=M==68 || M==6310 || M==6645 || M==12038 || M==15563 || M==19545;
             if(Line.down) {
@@ -193,6 +194,10 @@
             } else Put(TC_Signal,M,Right?2.357:Dark?-2.04:-2.317,0,0,1,1,Dark?.74f:1.f);
         }
 
+        if(Line.down && Own(11717.)) {
+            Put(TC_Signal,11717.,Line.southTrack(11717.)+2.317,0,180.f);
+            Put(TC_Signal,11717.,-2.317,0,180.f);
+        }
         // Individual sight lines instead of one neighbourhood per 500 m.
         const bool Dense=ActiveQuality.Foliage==2;
         for (int Side:{-1,1}) {

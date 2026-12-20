@@ -13,19 +13,46 @@ struct CarGeometry {
 };
 #include "StockData.inl"
 
+inline constexpr CarGeometry HFGeometry{20.1f,1.475f,.65f,13.8f,3,{-7.48f,-.96f,5.51f}};
+// Door centres follow the locally generated meshes (PhotoFleet/stock.js).
+inline constexpr CarGeometry TokyuGeometry[][2]={
+    {{20.f,1.394f,.65f,13.8f,4,{-7.75f,-2.95f,1.85f,6.65f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
+    {{20.f,1.410f,.65f,13.8f,4,{-7.51f,-2.71f,2.09f,6.89f}},{20.f,1.410f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
+    {{20.f,1.394f,.65f,13.8f,4,{-7.52f,-2.72f,2.08f,6.88f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
+    {{20.f,1.394f,.65f,13.8f,4,{-7.51f,-2.71f,2.09f,6.89f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}}
+};
 struct CarLayout {
     int series;
     CarKind kind;
     bool reverse, collector;
     bool reserve=false;
     bool additional=false;
-    const CarGeometry& geometry() const { return kGeometry[series][int(kind)]; }
+    bool hf01=false;
+    int tokyuBody=-1;
+    const CarGeometry& geometry() const {
+        if(tokyuBody>=0)return TokyuGeometry[tokyuBody][kind==CarKind::Front?0:1];
+        return hf01?HFGeometry:kGeometry[series][int(kind)];
+    }
     bool green() const { return kind == CarKind::Green4 || kind == CarKind::Green5; }
     bool twoDecks() const { return green() && !(series==0 && kind==CarKind::Green5); }
 };
 
 inline CarLayout carLayout(const data::PhysicalCar& car) {
     const int n=car.unitNumber;
+    if(car.series==data::TrainSeries::Series521)return {2,CarKind::Front,(n==1)!=car.reversed,car.carSpecId=="c_hp520",false,false,true};
+    if(car.series>=data::TrainSeries::Tokyu3020 && car.series<=data::TrainSeries::Tokyu5080){
+        const int index=int(car.series)-int(data::TrainSeries::Tokyu3020);
+        const int body[]={0,1,2,2,3};
+        const bool ten=car.series==data::TrainSeries::Tokyu5050_4000;
+        const bool end=n==1 || n==(ten?10:8);
+        const bool pan=ten?(n==2 || n==5 || n==9):(n==2 || n==5 || n==7);
+        return {2,end?CarKind::Front:CarKind::Coach,(n==1)!=car.reversed,pan,false,false,false,body[index]};
+    }
+    if(car.series>=data::TrainSeries::SeriesE233_7000) {
+        const bool end=n==1 || n==10;
+        return {2,end?CarKind::Front:CarKind::Coach,(n==1)!=car.reversed,
+                car.series==data::TrainSeries::Sotetsu20000?(n==2 || n==5 || n==8):(n==3 || n==7 || n==9)};
+    }
     const bool main=car.unitRole == data::UnitRole::Main;
     const bool cab=n==1 || n==(main?11:4);
     const auto k=cab?CarKind::Front:main && n==4?CarKind::Green4:
@@ -39,4 +66,3 @@ inline float leafCenter(const CarGeometry& g,int door,int side,float open) {
     return g.doors[door]+side*g.leaf*(g.portals==2?open:(.5f+open));
 }
 } // namespace ot::game
-

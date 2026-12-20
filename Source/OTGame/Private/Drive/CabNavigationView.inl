@@ -5,15 +5,17 @@
             const double PrevM=NavPath.cumulativeM[size_t(Service.calls[S.callIndex].vertex)];
             const double NextM=Arrived?NavPath.totalLengthM:NavPath.cumulativeM[size_t(Service.calls[S.callIndex+1].vertex)];
             const ot::nav::View MapView(D.World.DisplayAlignment(),NavM,NavPath.totalLengthM,NextM,
-                D.Index>=0 && ot::nav::supported(NavPath),PrevM);
+                D.Index>=0 && ot::nav::supported(NavPath),PrevM,D.Index>=0?&NavPath:nullptr);
             Box(22,19,322,40,12,Pane);
-            Label(Line,36,30,Teal,1.08f);
-            FitName(Arrived?Destination:Destination+TEXT(" 行"),132,39,1.20f,121.f);
+            const float DestinationX=48.f+FitField(Line,36,39,1.08f,115.f,Teal,Mode->CaptionFont);
+            FitName(Arrived?Destination:Destination+TEXT(" 行"),DestinationX,39,1.20f,254.f-DestinationX);
             Center(Clock(Now),298,39,Muted,1.07f);
             const float MapTop=Height-224,NavX=30,NavY=MapTop+8;
             const FLinearColor Sea(.012f,.042f,.074f,1.f),Lane(.116f,.196f,.241f,1.f);
             Box(22,MapTop,322,136,13,Pane);
             Box(NavX,NavY,162,120,8,Sea);
+            auto* TileMap=D.CabMap.Render(MapView,D.MapStyle);
+            if(TileMap)DrawTexture(TileMap,NavX*Scale,NavY*Scale,162.f*Scale,120.f*Scale,0,0,1,1,FLinearColor::White,BLEND_Opaque);
             auto Trace=[&](ot::nav::Point A,ot::nav::Point B,FLinearColor C,float Thickness) {
                 DrawLine((NavX+float(A.x))*Scale,(NavY+float(A.y))*Scale,
                          (NavX+float(B.x))*Scale,(NavY+float(B.y))*Scale,C,
@@ -21,6 +23,8 @@
             };
             MapView.lines([&](ot::nav::Point A,ot::nav::Point B,ot::nav::Stroke Kind) {
                 using KindOfLine=ot::nav::Stroke;
+                if(TileMap && (Kind==KindOfLine::Passed || Kind==KindOfLine::Ahead || Kind==KindOfLine::Beyond))
+                    Trace(A,B,Ink,Kind==KindOfLine::Ahead?6.8f:4.6f);
                 switch(Kind) {
                     case KindOfLine::Other:Trace(A,B,Lane,1.25f);break;
                     case KindOfLine::River:Trace(A,B,FLinearColor(.028f,.124f,.228f,1.f),13.f);break;
@@ -38,6 +42,11 @@
                 Box(QX-R,QY-R,2*R,2*R,R,Target?Gold:Muted);
                 Box(QX-R+2,QY-R+2,2*R-4,2*R-4,R-2,Sea);
             };
+            if(TileMap){
+                Box(NavX+1,NavY+104,160,16,3,FLinearColor(.003f,.009f,.018f,.87f));
+                FitField(D.MapStyle==2?TEXT("国土地理院　全国最新写真"):TEXT("© OpenStreetMap contributors"),
+                         NavX+5,NavY+112,.91f,151.f,Paper,Mode->CaptionFont);
+            }
             Pin(PrevM,false);
             if(!Arrived)Pin(NextM,true);
             // Upright centre mark capped at the same position in either direction.
@@ -59,3 +68,53 @@
             Label(D.Run->replaying()?TEXT("リプレイ"):Powered?TEXT("自動運転"):TEXT("手動運転"),
                 205,MapTop+107,Powered?Teal:Muted,1.00f);
             Label(TEXT("N 切替"),290,MapTop+107,Muted,.97f);
+            if(D.Index>=0){
+                const auto Landmarks=ot::nav::context(D.World.DisplayAlignment(),NavPath,NavM);
+                float LandmarkY=MapTop-6;
+                if(Landmarks.bore.name){
+                    const auto& Portal=Landmarks.bore;
+                    LandmarkY-=48;
+                    Box(22,LandmarkY,322,48,11,Pane);
+                    // Tunnel pictogram with a flat sill and a rounded crown.
+                    Box(35,LandmarkY+10,23,22,11,Teal);
+                    Rect(35,LandmarkY+21,23,11,Teal);
+                    Box(39,LandmarkY+14,15,16,7,Sea);
+                    Rect(39,LandmarkY+21,15,11,Sea);
+                    Rect(42,LandmarkY+26,9,2,Teal);
+                    FitName(UTF8_TO_TCHAR(Portal.name),69,LandmarkY+21,1.26f,143);
+                    const FString LeftBore=Portal.remaining>=1000.?
+                        FString::Printf(TEXT("%.1f km"),Portal.remaining*.001):
+                        FString::Printf(TEXT("%.0f m"),Portal.remaining);
+                    const FString ToBoreEnd=FString(Portal.terminus?TEXT("終点まで  "):TEXT("出口まで  "))+LeftBore;
+                    FitField(ToBoreEnd,219,LandmarkY+21,1.10f,112,Teal,Mode->CaptionFont);
+                    Rect(36,LandmarkY+38,294,3,Lane);
+                    Rect(36,LandmarkY+38,float(294.*Portal.fraction),3,Teal);
+                    LandmarkY-=5;
+                }
+                for(const auto& Crossed:Landmarks.recent){
+                    if(!Crossed.road)break;
+                    const auto& RoadEvent=*Crossed.road;
+                    const FLinearColor BadgeColor=RoadEvent.motorway?
+                        FLinearColor(.021f,.25f,.126f):FLinearColor(.022f,.143f,.373f);
+                    LandmarkY-=41;
+                    Box(22,LandmarkY,322,41,10,Pane);
+                    if(RoadEvent.number){
+                        // Scanline shields remain legible at the native 720p HUD resolution.
+                        for(int r=-15;r<=15;++r){
+                            const float v=float(r);
+                            const float span=RoadEvent.prefectural?19.5f-.565f*FMath::Abs(v):
+                                r<-10?18.f-.95f*(-10.f-v):r>11?8.55f-1.25f*(v-11.f):18.f-.45f*(v+10.f);
+                            Rect(55-span,LandmarkY+20+v,2*span,1.08f,Paper);
+                            if(FMath::Abs(r)<14)Rect(56.6f-span,LandmarkY+20+v,2*span-3.2f,1.08f,BadgeColor);
+                        }
+                        Center(FString::FromInt(RoadEvent.number),55,LandmarkY+(RoadEvent.prefectural?20:17),Paper,1.05f);
+                    }else{
+                        Box(33,LandmarkY+9,44,23,6,BadgeColor);
+                        Center(RoadEvent.motorway?TEXT("高速"):TEXT("国道"),55,LandmarkY+20,Paper,1.06f);
+                    }
+                    FitName(UTF8_TO_TCHAR(RoadEvent.label),85,LandmarkY+20,1.20f,142);
+                    FitField(FString::Printf(TEXT("%s  %.0f m前"),Crossed.underground?
+                        TEXT("地上交差"):TEXT("通過"),NavM-Crossed.at),235,LandmarkY+20,1.06f,99,Muted,Mode->CaptionFont);
+                    LandmarkY-=4;
+                }
+            }

@@ -35,9 +35,9 @@ void FOTPlatformView::FBank::Add(const FTransform& Closed,const FTransform* Open
     const int32 Index=Poses.Add(Closed);
     if(Open)Motion.Add(FMovement{Index,Closed,*Open});
 }
-void FOTPlatformView::FBank::Apply(float Fraction) {
+void FOTPlatformView::FBank::Apply(float InFraction) {
     if(!Mesh || Motion.Num()==0)return;
-    for(const auto& M:Motion)Poses[M.Index].Blend(M.Closed,M.Opened,Fraction);
+    for(const auto& M:Motion)Poses[M.Index].Blend(M.Closed,M.Opened,InFraction);
     Mesh->BatchUpdateInstancesTransforms(0,Poses,false,true,true);
 }
 

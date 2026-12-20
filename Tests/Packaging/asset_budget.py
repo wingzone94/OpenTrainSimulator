@@ -29,6 +29,9 @@ FLEET={'2090K':'京浜東北線 209系0番台','209500K':'京浜東北線 209系
        'E231900':'E231系900番台','E257500':'E257系500番台','Keikyu1000':'京急1000形',
        '285':'285系','373':'373系','E259':'E259系','N700S':'N700S','N700A':'N700A',
        **{'Metro'+n:'東京メトロ'+n+'系' for n in ('05','07','15000','5000')}}
+REGIONAL={'T3020':'東急3020系','T3000':'東急3000系（従来塗装）','T3000R':'東急3000系（リニューアル塗装）',
+          'T50504000':'東急5050系4000番台','T5080':'東急5080系','J681':'681系','J683':'683系',
+          **{'S'+code:'相鉄'+code+'系' for code in ('8000','9000','10000','11000','12000','20000')}}
 COLUMNS=['stage','path','group','category','route','series','kind','common','logical_bytes',
          'uncompressed_bytes','package','codec','duplicate_of','digest_type','digest','note']
 
@@ -105,6 +108,27 @@ def classify(name):
             code=part[3:].split('_')[0]
             fleet=FLEET.get(code,code or COMMON)
             if code not in FLEET:note='形式名を確認'
+        regional=re.match(r'(?:RSO_|Meet)([A-Z0-9]+)_',part)
+        if regional and regional[1] in REGIONAL:
+            category=1
+            fleet=REGIONAL[regional[1]]
+            route='ハピラインふくい' if regional[1].startswith('J') else '相鉄本線'
+        elif part.startswith(('RSO_EbinaBlue_','RSO_EbinaRed_')):
+            category=1
+            fleet='海老名・青帯留置車' if part.startswith('RSO_EbinaBlue_') else '海老名・展望留置車'
+            route='相鉄本線'
+            note='留置線専用'
+        elif part in ('HapiPanels','SotetsuPanels'):
+            category=3
+            route='ハピラインふくい' if part=='HapiPanels' else '相鉄本線'
+            note='駅名標'
+        elif part=='Cab521' or part.startswith(('HF_','R521_','IR521_','JR521_')):
+            category=1
+            fleet='521系'
+            route='ハピラインふくい'
+        elif part=='Regional' or part.startswith('Regional_'):
+            category=1
+            note='相鉄本線・ハピラインふくい共用'
         if part.startswith(('LandTama','LandTokyo')):route='横須賀線'
         if part.startswith(('LandSubTokyo','LandSubHall','LandSubIsland','LandSubStair')):route='東京地下区間'
         if part.startswith('LandPSDSlide'):route='総武快速線'

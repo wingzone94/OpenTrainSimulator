@@ -302,8 +302,28 @@ bool parseAndCheckSchemaVersion(std::string_view version, int& outMajor, int& ou
 	return true;
 }
 
+static bool singleTen(TrainSeries s) {
+    return s==TrainSeries::SeriesE233_7000 || s==TrainSeries::Sotetsu12000 || s==TrainSeries::Sotetsu20000 ||
+        s==TrainSeries::Tokyu5050_4000;
+}
+static size_t fixedCars(TrainSeries s) {
+    if (s==TrainSeries::Series521)return 2;
+    if (singleTen(s))return 10;
+    if (s==TrainSeries::Tokyu3020 || s==TrainSeries::Tokyu3000 ||
+        s==TrainSeries::Tokyu3000Renewal || s==TrainSeries::Tokyu5080)return 8;
+    return 0;
+}
 bool parseTrainSeries(std::string_view s, TrainSeries& out) {
-	if (s == "113") { out = TrainSeries::Series113; return true; }
+	if (s=="e233_7000") {out=TrainSeries::SeriesE233_7000;return true;}
+    if (s=="sotetsu12000") {out=TrainSeries::Sotetsu12000;return true;}
+    if (s=="tokyu3020") {out=TrainSeries::Tokyu3020;return true;}
+    if (s=="tokyu5050_4000") {out=TrainSeries::Tokyu5050_4000;return true;}
+    if (s=="tokyu3000") {out=TrainSeries::Tokyu3000;return true;}
+    if (s=="tokyu3000renewal") {out=TrainSeries::Tokyu3000Renewal;return true;}
+    if (s=="tokyu5080") {out=TrainSeries::Tokyu5080;return true;}
+    if (s=="hp521") {out=TrainSeries::Series521;return true;}
+    if (s=="sotetsu20000") {out=TrainSeries::Sotetsu20000;return true;}
+    if (s == "113") { out = TrainSeries::Series113; return true; }
 	if (s == "e217") { out = TrainSeries::SeriesE217; return true; }
 	if (s == "e235_1000") { out = TrainSeries::SeriesE235_1000; return true; }
 	return false;
@@ -311,7 +331,16 @@ bool parseTrainSeries(std::string_view s, TrainSeries& out) {
 
 std::string_view trainSeriesToString(TrainSeries s) {
 	switch (s) {
-		case TrainSeries::Series113: return "113";
+		case TrainSeries::SeriesE233_7000:return "e233_7000";
+        case TrainSeries::Sotetsu12000:return "sotetsu12000";
+        case TrainSeries::Tokyu3020:return "tokyu3020";
+        case TrainSeries::Tokyu5050_4000:return "tokyu5050_4000";
+        case TrainSeries::Tokyu3000:return "tokyu3000";
+        case TrainSeries::Tokyu3000Renewal:return "tokyu3000renewal";
+        case TrainSeries::Tokyu5080:return "tokyu5080";
+        case TrainSeries::Series521:return "hp521";
+        case TrainSeries::Sotetsu20000:return "sotetsu20000";
+        case TrainSeries::Series113: return "113";
 		case TrainSeries::SeriesE217: return "e217";
 		case TrainSeries::SeriesE235_1000: return "e235_1000";
 	}
@@ -342,7 +371,7 @@ bool composeFormation(
 	for (const auto& c : carSpecs) specMap[c.id] = &c;
 
 	if (formation.units.empty() || formation.units.size() > 2) {
-		addError(outDiagnostics, "formation_size", "formation." + formation.id, "formation must have 1 or 2 units (11, 4, or 11+4)");
+		addError(outDiagnostics, "formation_size", "formation." + formation.id, "formation must have 1 or 2 units (2, 10, 11, 4, or 11+4)");
 		return false;
 	}
 
@@ -355,8 +384,8 @@ bool composeFormation(
 			return false;
 		}
 		const Unit* u = it->second;
-		if (u->role == UnitRole::Main && u->carIds.size() != 11) {
-			addError(outDiagnostics, "unit_size", "unit." + u->id, "main unit must have 11 cars");
+		if (fixedCars(u->series) ? (formation.units.size()!=1 || u->role!=UnitRole::Main || u->carIds.size()!=fixedCars(u->series)) : (u->role == UnitRole::Main && u->carIds.size() != 11)) {
+			addError(outDiagnostics, "unit_size", "unit." + u->id, "incorrect unit length or role for this stock");
 			return false;
 		}
 		if (u->role == UnitRole::Addon && u->carIds.size() != 4) {
@@ -407,6 +436,10 @@ bool composeFormation(
 					return false;
 				}
 				const CarSpec* cs = sit->second;
+                if (fixedCars(u->series) && cs->series!=u->series) {
+                    addError(outDiagnostics,"unit_series","unit."+u->id,"incorrect fixed formation stock");
+                    return false;
+                }
 				if (!isFinitePositive(cs->lengthM) || !isFinitePositive(cs->massKg)) {
 					addError(outDiagnostics, "invalid_car_spec", "carSpec." + cs->id, "car length and mass must be finite positive");
 					return false;
@@ -425,8 +458,8 @@ bool composeFormation(
 	}
 
 	size_t totalCars = candidate.cars.size();
-	if (totalCars != 11 && totalCars != 4 && totalCars != 15) {
-		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 11, 4, or 15");
+	if (totalCars != 2 && totalCars != 8 && totalCars != 10 && totalCars != 11 && totalCars != 4 && totalCars != 15) {
+		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 2, 4, 8, 10, 11, or 15");
 		return false;
 	}
 
@@ -955,8 +988,8 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 		if (!isValidId(u.id)) addError(res.diagnostics, "invalid_id", "units." + u.id, "invalid unit id");
 		if (unitMap.count(u.id)) addError(res.diagnostics, "duplicate", "units." + u.id, "duplicate unit id");
 		else unitMap[u.id] = &u;
-		if (u.role == UnitRole::Main && u.carIds.size() != 11) {
-			addError(res.diagnostics, "size", "units." + u.id, "main unit must have 11 cars");
+		if (fixedCars(u.series) ? (u.role!=UnitRole::Main || u.carIds.size()!=fixedCars(u.series)) : (u.role == UnitRole::Main && u.carIds.size() != 11)) {
+			addError(res.diagnostics, "size", "units." + u.id, "incorrect unit length or role for this stock");
 		}
 		if (u.role == UnitRole::Addon && u.carIds.size() != 4) {
 			addError(res.diagnostics, "size", "units." + u.id, "addon unit must have 4 cars");

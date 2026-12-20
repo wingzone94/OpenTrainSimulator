@@ -88,7 +88,8 @@ struct Path {
 enum class TrainSeries : uint8_t {
 	Series113,
 	SeriesE217,
-	SeriesE235_1000
+	SeriesE235_1000, SeriesE233_7000, Sotetsu12000, Sotetsu20000, Series521,
+    Tokyu3020, Tokyu5050_4000, Tokyu3000, Tokyu3000Renewal, Tokyu5080
 };
 
 enum class UnitRole : uint8_t {

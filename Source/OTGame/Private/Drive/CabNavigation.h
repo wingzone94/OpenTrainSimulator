@@ -1,6 +1,7 @@
 #pragma once
 #include "Alignment.h"
 #include "RiverSpan.h"
+#include "RasterRoute.h"
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -12,6 +13,16 @@ using Point=rail::XY;
 struct Knot { int cm,east,north; };
 struct Edge { int east0,north0,east1,north1; };
 namespace geo {
+struct TrackMark {double m,east,north;};
+#include "RegionalMapData.inl"
+template<size_t N> inline Point regionalPoint(const TrackMark (&marks)[N],double m){
+    auto hi=std::lower_bound(marks,marks+N,m,[](const TrackMark& p,double at){return p.m<at;});
+    if(hi==marks)return {hi->east,hi->north};
+    if(hi==marks+N)return {marks[N-1].east,marks[N-1].north};
+    const auto& prev=*(hi-1);
+    const double f=(m-prev.m)/(hi->m-prev.m);
+    return {prev.east+f*(hi->east-prev.east),prev.north+f*(hi->north-prev.north)};
+}
 #include "RailMapData.inl"
 static_assert(std::size(Starts)==121 && std::size(Edges)==Starts[120]);
 static_assert(Route[0].cm==0 && Route[std::size(Route)-1].cm==6000000);
@@ -58,9 +69,10 @@ struct View {
     const rail::Alignment& line;
     const double here,total,target;
     const bool geographic;
+    const data::ResolvedPath* rasterPath=nullptr;
     double scale;
     Point focus,direction;
-    View(const rail::Alignment& input,double m,double end,double next,bool allowGeo,double previous=-1000.)
+    View(const rail::Alignment& input,double m,double end,double next,bool allowGeo,double previous=-1000.,const data::ResolvedPath* backdrop=nullptr)
         :line(input),here(std::clamp(m,0.,std::max(end,0.))),total(std::max(end,0.)),
          target(std::clamp(next,here,total)),geographic(allowGeo && input.active()) {
         const double nearCall=std::min(target-here,std::max(0.,here-previous));
@@ -68,6 +80,10 @@ struct View {
         // Ease in while approaching a station. Use speed-independent distances
         // so jumps, reverse services and playback show the same position.
         scale=2.2+6.1*factor*factor*(3.-2.*factor);
+        if(backdrop && raster::locate(input,*backdrop,here).x>0.){
+            rasterPath=backdrop;
+            scale=3.2+2.65*factor*factor*(3.-2.*factor);
+        }
         focus=point(here);
         const auto span=point(std::min(total,here+33.))-point(std::max(0.,here-33.));
         direction=span.length()>.001?span.unit():Point{0.,1.};
@@ -76,6 +92,9 @@ struct View {
     // A labelled stop on the map is the same place in both directions.
     double reference(double m)const{return line.down?total-m:line.chainage(m);}
     Point point(double m)const {
+        if(rasterPath)return raster::locate(line,*rasterPath,m);
+        if(line.sotetsuRoute())return geo::regionalPoint(geo::SagamiLine,24600.-line.ebinaM(m));
+        if(line.fukuiRoute())return geo::regionalPoint(geo::FukuiLine,m);
         if(geographic)return geo::point(reference(m));
         const Point p=line.car(m).p;
         return {p.y,p.x};
@@ -89,7 +108,7 @@ struct View {
         auto segment=[&](Point p,Point q,Stroke type,double pad=Padding){
             if(clip(p,q,pad))draw(p,q,type);
         };
-        if(geographic) {
+        if(geographic && !rasterPath) {
             const double ref=reference(here);
             constexpr double bridge=30460.+rail::RiverSpan::center;
             if(std::abs(ref-bridge)<1300.) {

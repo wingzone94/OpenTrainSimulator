@@ -3,14 +3,16 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>ja</string>
-    <key>CFBundleDisplayName</key><string>OpenTrain Simulator</string>
-    <key>CFBundleName</key><string>OpenTrain Simulator</string>
+    <key>CFBundleDisplayName</key><string>OpenTrain Simulator Beta2</string>
+    <key>CFBundleName</key><string>OpenTrain Simulator Beta2</string>
     <key>CFBundleExecutable</key><string>${EXECUTABLE_NAME}</string>
     <key>CFBundleIconFile</key><string>${ICON_NAME}</string>
     <key>CFBundleIdentifier</key><string>${APP_NAME}</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>${BUNDLE_VERSION}</string>
+    <key>CFBundleShortVersionString</key><string>0.3.0</string>
+    <key>OTRelease</key><string>Beta2</string>
+    <key>OTSourceRevision</key><string>04469b39acbe259194adb73ae73f3594508b2131</string>
     <key>CFBundleVersion</key><string>${BUNDLE_VERSION}</string>
     <key>LSMinimumSystemVersion</key><string>${MACOSX_DEPLOYMENT_TARGET}</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
