@@ -2,48 +2,47 @@
   "builds": [
     {
       "scope": "extended",
-      "logical_bytes": 565783181,
+      "logical_bytes": 1201941426,
       "recommended_bytes": 12000000000,
       "maximum_bytes": 16000000000,
-      "recommended_pct": 4.71486,
-      "maximum_pct": 3.536145,
+      "recommended_pct": 10.016179,
+      "maximum_pct": 7.512134,
       "limit_exceeded": false,
       "status": "WITHIN",
       "board_issues": [
-        "Content/OT/Textures/T_OT_CarSigns.uexp",
-        "Content/OT/Textures/T_OT_SobuBoards.uexp",
-        "missing: t_ot_platformpanels"
+        "missing: t_ot_eastpanels",
+        "missing: t_ot_westpanels"
       ],
-      "allocated_bytes": 565829632,
+      "allocated_bytes": 1201991680,
       "files": 25,
-      "members": 2151,
-      "issues": [],
-      "duplicate_paths": [],
-      "old_files": 3,
-      "vorbis_groups": 60,
-      "build": "03"
-    },
-    {
-      "scope": "extended",
-      "logical_bytes": 652536280,
-      "recommended_bytes": 12000000000,
-      "maximum_bytes": 16000000000,
-      "recommended_pct": 5.437802,
-      "maximum_pct": 4.078352,
-      "limit_exceeded": false,
-      "status": "WITHIN",
-      "board_issues": [],
-      "allocated_bytes": 652587008,
-      "files": 25,
-      "members": 2242,
+      "members": 2550,
       "issues": [],
       "duplicate_paths": [],
       "old_files": 0,
       "vorbis_groups": 60,
-      "build": "Beta1"
+      "build": "Beta2"
+    },
+    {
+      "scope": "extended",
+      "logical_bytes": 1519409039,
+      "recommended_bytes": 12000000000,
+      "maximum_bytes": 16000000000,
+      "recommended_pct": 12.661742,
+      "maximum_pct": 9.496306,
+      "limit_exceeded": false,
+      "status": "WITHIN",
+      "board_issues": [],
+      "allocated_bytes": 1519456256,
+      "files": 25,
+      "members": 3730,
+      "issues": [],
+      "duplicate_paths": [],
+      "old_files": 0,
+      "vorbis_groups": 570,
+      "build": "Beta3"
     }
   ],
-  "inventory_build": "Beta1",
+  "inventory_build": "Beta3",
   "runtime_runs": 8,
   "memory_status": "OBSERVED"
 }

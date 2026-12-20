@@ -1,0 +1,1 @@
+227cb5a0d0ed9f0be01b88978865f4e60a19ac21804299b6cf76d374b30956f3  OpenTrainSimulator-Beta3-Mac-x86_64.zip
