@@ -57,6 +57,7 @@
 #include "Engine/Font.h"
 #include "CanvasItem.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Widgets/SViewport.h"
 #include "Fonts/FontMeasure.h"
 #include "Rendering/SlateRenderer.h"
 #include "Engine/GameViewportClient.h"
@@ -467,6 +468,9 @@ struct FOTDrive {
     // Opt-in liveness marker for manual testing with an isolated profile.
     // Keep TestMode empty: no synthetic input, frame cap or test session.
     bool GuardPlay = false;
+    bool MenuButtonDown = false;
+    int32 MenuClicks = 0;
+    TArray<TWeakObjectPtr<UObject>> MenuGCProbe;
     FString BveTestDir;
     bool TestCaptureArmed = false;
     bool TestFinished = false;
@@ -483,10 +487,10 @@ struct FOTDrive {
         if(GuardPlay) {
             Data.LeftChopInline(1);
             Data+=FString::Printf(
-                TEXT(",\"watch\":1,\"ready\":%d,\"home\":%d,\"list\":%d,\"slot\":%d,\"sky\":%d,\"automatic\":%d,\"paused\":%d,\"focused\":%d,\"cap\":%.1f,\"width\":%d,\"height\":%d,\"audioChannels\":%d}"),
+                TEXT(",\"watch\":1,\"ready\":%d,\"home\":%d,\"list\":%d,\"slot\":%d,\"sky\":%d,\"automatic\":%d,\"paused\":%d,\"focused\":%d,\"cap\":%.1f,\"width\":%d,\"height\":%d,\"audioChannels\":%d,\"menuClicks\":%d,\"timetable\":%d}"),
                 int(PrepLogged && !Startup.interrupted),int(Home.active()),int(Home.routes()),Index,
                 int(Weather),int(Run->automatic()),int(PauseOpen),int(HasFocus),
-                GEngine?GEngine->GetMaxFPS():0.f,OutputPx.X,OutputPx.Y,World.Audio.Playing());
+                GEngine?GEngine->GetMaxFPS():0.f,OutputPx.X,OutputPx.Y,World.Audio.Playing(),MenuClicks,TimetablePage);
         }
         FFileHelper::SaveStringToFile(Data,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }

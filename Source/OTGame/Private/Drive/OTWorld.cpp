@@ -88,6 +88,36 @@ UMaterialInstanceDynamic* FOTWorld::CreatePbrMat(UObject* Outer, const TCHAR* Fa
     return MID;
 }
 
+void FOTWorld::AddReferencedObjects(FReferenceCollector& Collector) {
+    Collector.AddReferencedObject(PbrMaster);
+    for (auto*& Material : Materials) Collector.AddReferencedObject(Material);
+    for (auto*& Mesh : Meshes) Collector.AddReferencedObject(Mesh);
+    Collector.AddReferencedObject(SkyMaterial);
+    Collector.AddReferencedObject(Landscape);
+    Collector.AddReferencedObject(PermanentWay);
+    Collector.AddReferencedObject(River);
+    for (auto& Slot : TilePool) {
+        Collector.AddReferencedObject(Slot.StationPanel);
+        Collector.AddReferencedObject(Slot.LocalPanel);
+    }
+}
+
+int32 FOTWorld::BeginMenuGCProbe(TArray<TWeakObjectPtr<UObject>>& Controls) const {
+    Controls.Reset();
+    if (!Scene || !PbrMaster) return 0;
+    // Only the test runner calls this. Index zero has the same outer and
+    // parent but no owner. Its invalidation proves that GC really ran.
+    Controls.Emplace(UMaterialInstanceDynamic::Create(PbrMaster, Scene));
+    for (auto* Material : Materials) Controls.Emplace(Material);
+    for (auto* Material : {SkyMaterial, Landscape, PermanentWay, River}) Controls.Emplace(Material);
+    for (const auto& Slot : TilePool) {
+        Controls.Emplace(Slot.StationPanel);
+        Controls.Emplace(Slot.LocalPanel);
+    }
+    for (const auto& Ref : Controls) if (!Ref.IsValid()) return 0;
+    return Controls.Num()-1;
+}
+
 void FOTWorld::Init(UWorld* World,bool SoundOnly) {
     Scene = World->SpawnActor<AActor>();
     auto* Root = NewObject<USceneComponent>(Scene);
@@ -336,9 +366,14 @@ void FOTWorld::Close() {
     River=nullptr;
     Landscape=nullptr;
     PermanentWay=nullptr;
+    PbrMaster=nullptr;
+    for (auto*& Material : Materials) Material=nullptr;
+    for (auto*& Mesh : Meshes) Mesh=nullptr;
     Platforms.Close();
     Fleet.Close();
     for (int s = 0; s < kTilePoolSlots; ++s) {
+        TilePool[s].StationPanel=nullptr;
+        TilePool[s].LocalPanel=nullptr;
         TilePool[s].Channels.Empty();
         TilePool[s].AssignedCell = -999999;
     }

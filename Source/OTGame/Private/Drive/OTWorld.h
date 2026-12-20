@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "UObject/GCObject.h"
 #include "CabControl.h"
 #include "GraphicsSettings.h"
 #include "TrainWeather.h"
@@ -21,8 +22,13 @@ class UStaticMesh;
 
 enum class EOTTimeOfDay : int32 { Morning = 0, Day = 1, Evening = 2, Night = 3 };
 // Original PBR right of way, 330 routed tile IDs and a seven-slot ring.
-class FOTWorld {
+class FOTWorld final : public FGCObject {
 public:
+    // This scene lives in a plain C++ session. Outer alone does not keep
+    // materials alive while their mesh or weather is off screen.
+    void AddReferencedObjects(FReferenceCollector& Collector) override;
+    FString GetReferencerName() const override { return TEXT("OpenTrain drive scene"); }
+    int32 BeginMenuGCProbe(TArray<TWeakObjectPtr<UObject>>& Controls) const;
     ot::game::CabControl Cab;
     FOTFleet Fleet;
     FOTPlatformView Platforms;

@@ -61,6 +61,22 @@ if(D.TestMode==TEXT("playcheck")) {
         break;
     case 3:
         if(Board.open>=0 || Board.current().slot!=ServiceSlot || Board.forecast!=Sky){Failed(TEXT("selection"));return;}
+        if (FParse::Param(FCommandLine::Get(),TEXT("OTMenuGC"))) {
+            if (Age==1) {
+                if (!GEngine || !D.World.BeginMenuGCProbe(D.MenuGCProbe)) {Failed(TEXT("materials-before-gc"));return;}
+                GEngine->ForceGarbageCollection(true);
+            }
+            if (Age==7) {
+                if (D.MenuGCProbe.Num()<2 || D.MenuGCProbe[0].IsValid()) {Failed(TEXT("gc-not-observed"));return;}
+                for (int32 I=1; I<D.MenuGCProbe.Num(); ++I) {
+                    if (!D.MenuGCProbe[I].IsValid()) {Failed(TEXT("material-collected"));return;}
+                }
+                D.EventLogJson.Add(FString::Printf(
+                    TEXT("{\"event\":\"menuGC\",\"controlCollected\":1,\"materialsRetained\":%d}"),
+                    D.MenuGCProbe.Num()-1));
+                D.MenuGCProbe.Reset();
+            }
+        }
         if(Age==5)Checkpoint(TEXT("03_selection"),true);
         if(Age==8)Step(EKeys::Down);
         break;

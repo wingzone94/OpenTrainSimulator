@@ -1,13 +1,35 @@
     if (D.Home.active() && !D.SettingsOpen) {
         auto& Menu=D.Home;
         const bool WasRoutes=Menu.routes();
-        float MouseX=0,MouseY=0;
-        const bool Point=PC->GetMousePosition(MouseX,MouseY);
+        // A trackpad can be active even when the platform reports that no
+        // mouse is attached. Map the Slate position into drawable pixels;
+        // never include the window title bar or apply Retina scale twice.
         const FIntPoint Pixels=Client->Viewport->GetSizeXY();
+        float MouseX=0,MouseY=0;
+        bool Point=false;
+        const bool Live=!Scripted && FSlateApplication::IsInitialized();
+        const bool HeldNow=Live && (PC->IsInputKeyDown(EKeys::LeftMouseButton) ||
+            FSlateApplication::Get().GetPressedMouseButtons().Contains(EKeys::LeftMouseButton));
+        const bool Pressed=Live && (Press(EKeys::LeftMouseButton) || (HeldNow && !D.MenuButtonDown));
+        D.MenuButtonDown=HeldNow;
+        if (Pressed) {
+            Point=PC->GetMousePosition(MouseX,MouseY);
+            if (const auto Widget=Client->GetGameViewportWidget()) {
+                const auto& Geometry=Widget->GetCachedGeometry();
+                const auto Size=Geometry.GetLocalSize();
+                if (Size.X>0 && Size.Y>0) {
+                    const auto Local=Geometry.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos());
+                    MouseX=Local.X*Pixels.X/Size.X;
+                    MouseY=Local.Y*Pixels.Y/Size.Y;
+                    Point=MouseX>=0 && MouseY>=0 && MouseX<Pixels.X && MouseY<Pixels.Y;
+                }
+            }
+        }
         const float UIScale=FMath::Max(.4f,FMath::Min(Pixels.X/1280.f,Pixels.Y/720.f));
         const float MX=MouseX/UIScale-FMath::Max(48.f,.049f*Pixels.X/UIScale);
         const float MY=MouseY/UIScale-(Pixels.Y/UIScale-720.f)*.5f;
-        const bool Click=Point && Press(EKeys::LeftMouseButton);
+        const bool Click=Point && Pressed;
+        if (Click && D.GuardPlay) ++D.MenuClicks;
         bool Activate=Confirm;
         bool Start=false;
         if(WasRoutes && Menu.open>=0) {

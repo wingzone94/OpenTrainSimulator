@@ -40,6 +40,10 @@ def verify(directory):
         return items[0]
 
     limits = event('metalSubmission')
+    if '-OTMenuGC' in flags:
+        gc = event('menuGC')
+        require(gc['controlCollected'] == 1 and gc['materialsRetained'] == 44,
+                'unused control must be collected and all weather / board materials retained')
     require(not limits['nullrhi'], 'renderer disabled')
     if 'Intel' in report['gpu'] and 'Iris' in report['gpu']:
         require(limits['iris'] and limits['threadLag'] == 0 and
