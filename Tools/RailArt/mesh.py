@@ -213,6 +213,10 @@ class Mesh:
                 axis_up='Z',global_scale=1.,apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',
                 mesh_smooth_type='FACE',use_triangles=True,colors_type='SRGB',object_types={'MESH'},
                 bake_anim=False,use_custom_props=False,path_mode='STRIP',use_metadata=False)
+            if self.name.startswith(('R113_','RE217_','RE235_','Opp')):
+                from relative_media import localize
+                media='CarSigns.png' if self.name.endswith(('_Signs','_Side')) else 'Fleet_*.png'
+                localize(OUT/(label+'.fbx'),media,match_geometry=True)
         obj.select_set(False)
         obj.hide_viewport=bool(self.lod);obj.hide_render=bool(self.lod)
         return obj

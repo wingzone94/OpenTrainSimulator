@@ -1,0 +1,123 @@
+// The mask lives on a tapered loft but the cab openings are specified in
+// rail-space Y/Z. Solve for the skin under each bead, rather than shifting a
+// point sampled at a different height back onto the edge of the glass.
+function glazingPlane(F,s){
+ if(!s.localStock && !s.profile && s.design==='egg')
+  return (u,z,d=0)=>[F(u,z,d)[0],u,z];
+ return (u,z,d=0)=>{
+  let y=u,h=z,p;
+  for(let k=0;k<4;k++){
+   p=F(y,h);
+   y+=u-p[1];h+=z-p[2];
+  }
+  return [p[0]+d,u,z];
+ };
+}
+
+// All rings share arc stations and straight-edge stations. The outer edge
+// terminates below the painted cutout, the inner edge enters the reveal.
+// The material changes at the lip of the rubber, not on the curved corner.
+function paneReturn(m,F,l,r,b,t,rad,layers,flip=false,flat=false){
+ const w=(r-l)/2,h=(t-b)/2,u=(r+l)/2,z=(b+t)/2;
+ const slices=flat?m.L(3,1,1):m.L(4,2,1);
+ const outline=(shift,d,R)=>{
+  const x=w-shift,y=h-shift,q=Math.max(.0001,Math.min(R,x*.83,y*.83));
+  const pts=[];
+  for(let j=0;j<4;j++){
+   const ix=j===1||j===2?-1:1,iy=j>=2?-1:1;
+   const cx=u+ix*(x-q),cy=z+iy*(y-q);
+   for(let k=0;k<=slices;k++){
+    const a=(j+k/slices)*pi*.5;
+    pts.push(F(cx+q*cos(a),cy+q*sin(a),d));
+   }
+   const count=flat?1:j%2?m.L(7,4,2):m.L(11,5,3);
+   for(let k=1;k<count;k++)
+    pts.push(F(j%2?u+ix*x:mix(cx,2*u-cx,k/count),j%2?mix(cy,2*z-cy,k/count):z+iy*y,d));
+  }
+  pts.push(pts[0]);return pts;
+ };
+ let previous;
+ for(const [mat,gap,depth,R,tint=null] of layers){
+  const ring=outline(gap,depth,R??Math.max(.001,rad-gap));
+  if(previous)m.grid(mat,[previous,ring],flip,true,tint);
+  previous=ring;
+ }
+}
+function setWindscreen(m,s,F,l,r,b,t){
+ const G=glazingPlane(F,s),centre=l<0&&r>0&&r-l<.83;
+ const radius=Math.min((t-b)*.24,(r-l)*.19,
+  centre?.079:s.jnr?.061:s.id==='Y205'?.075:s.id==='G315'?.109:s.id==='U227'?.07:.062);
+ const cap=centre?(s.id==='G313'?.114:s.id==='U227'?.105:.11):
+  s.jnr?.056:s.id==='G313'?.075:s.id==='G315'?.077:s.id==='U227'?.063:.062;
+ const zglass=cap-.027;
+ m.part='windscreen';
+ // Real clear panes from both sides, never an opaque front-view impostor.
+ // The front-glass vertex blue channel is zero. Red carries height
+ // for a subtle sun band, sampled only by the exterior glass shader.
+ m.patch('cabclear',G,l-.004,r+.004,b-.004,t+.004,zglass,0,m.L(14,9,6),m.L(8,5,3),false,
+  ([,,z])=>[map(z,b,t),1,0]);
+ const bead=m.mid?[
+  ['',-.027,cap-.031,.003],
+  ['seal',-.019,cap-.008,.026],['rubber',-.011,cap+.001],
+  ['rubber2',-.004,cap+.002],['rubber',.003,cap-.002],
+  ['seal',.009,cap-.008],['visor',.009,zglass-.007],
+  ['seal',.004,-.022],['rubber2',-.003,-.106,.012]
+ ]:[['',-.02,cap-.006,.002],['rubber',.01,cap],['seal',.011,zglass-.005]];
+ m.part='windshield-seal';
+ paneReturn(m,G,l,r,b,t,radius,bead);
+ if(!m.mid)return;
+ // Thin inner trim. Keep a clear aperture through the complete roof lining.
+ paneReturn(m,G,l,r,b,t,radius,[['',-.026,-.099,.003],['liner',-.006,-.113],
+  ['rubber',.011,-.107],['rubber',.009,zglass]],true);
+ if(!centre && m.near){
+  const w=Math.min(.083,radius);
+  m.patch('rubber',G,l+w,r-w,t-.024,t-.011,zglass-.003,.004,9,1,true);
+ }
+}
+
+function mouldTone(s,p,base,edge=false){
+ const [x,u,z]=p;
+ const q=abs(u)/s.half,cap=map(z,s.roof-.21,s.roof);
+ const lip=1-.19*(1-map(z,s.base,s.base+.099))-.052*(1-map(z,s.base,s.base+.45));
+ const shadow=1-.064*q**6-.055*cap-(edge?.079*(1-map(x,s.join,s.join+.036)):0);
+ const k=lip*shadow;
+ const c=base||[1,1,1];
+ return [c[0]*k,c[1]*k,c[2]*k];
+}
+
+// The side of a pressed, curved windscreen continues past the A pillar's
+// tangent. Follow the cheek into the return, and keep the tinted band behind
+// the visible portion of the front opening. Width is taken from side views.
+function wrapPane(m,s,F,a,start,z0,z1,x0,round,depth=.027){
+ const W=s.half;
+ const K=m.L(13,8,5),N=6;
+ const rows=roundedRows(z0,z1,.063,.113,m.round,7);
+ const P=(k,z,d=0)=>{
+  const end=F(a*W,z);
+  const left=typeof x0==='function'?x0(z):x0;
+  const insetX=inset(z,z0,z1,round,round);
+  if(k<1){
+   const theta=.5*pi*k;
+   const y=mix(start,W,sin(theta));
+   const p=F(a*y,z);
+   return [p[0]+d*cos(theta),p[1]+a*d*sin(theta),p[2]];
+  }
+  const t=k-1;
+  // Continue the downward curve of the roof edge. Interpolating to a
+  // point at the original Z made the return spike upward at the rail joint.
+  const tail=Math.min(end[0]-.019,left+insetX);
+  const slope=s.id==='U227'?.082:s.jnr?.009:.029;
+  const crownDrop=slope*t*t*smooth(map(z,z1-.27,z1));
+  return [mix(end[0],tail,t),end[1]+a*d,end[2]-crownDrop];
+ };
+ const U=samples(0,1,K).concat(samples(1,2,N).slice(1));
+ m.part='wrap-glass';
+ m.surface('windscreen',(u,z)=>P(u,z,depth),U,rows,a<0);
+ if(!m.mid)return;
+ for(const z of [z0,z1]){
+  const sign=z===z0?1:-1;
+  m.surface('seal',(u,h)=>P(u,z+sign*h,depth+.003),U,[-.014,.016],(a<0)!==(z===z1));
+ }
+ m.path('rubber',rows.map(z=>P(2,z,depth+.004)),s.jnr?.011:.015,6);
+ m.surface('seal',(v,z)=>P(2,z,v),[-.006,depth+.002],rows,a<0);
+}

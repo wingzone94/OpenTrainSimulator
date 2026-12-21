@@ -81,6 +81,14 @@ def main():
                 license='Private graphics with BIZ UDGothic Bold (SIL OFL) text',
                 permission_evidence='Tools/RailArt/headboards.py + Tools/RailArt/sobu_boards.py',
                 attribution='BIZ UDGothic Bold (Morisawa), text rasterized, no source font in this sheet')
+        if p.stem.startswith('S_OT_FleetFX'):
+            entry.update(creator='OpenTrainSimulator (synthesized audio)',
+                permission_evidence='Tools/RailArt/stock_fx.py, synthesized without recordings',
+                modification_scope='Horns and door movement, private playback')
+        if p.stem.startswith('S_OT_OnceLink_'):
+            entry.update(creator='OpenTrainSimulator (synthesized audio)',
+                permission_evidence='Tools/RailArt/link_audio.py, original modal synthesis without samples',
+                modification_scope='Coupling contact, separate arrival and parked unit, private playback')
         if p.stem.startswith(('S_OT_OnceNext_', 'S_OT_OnceCrew_', 'S_OT_OnceAuto_', 'S_OT_OnceApproach_')):
             auto=p.stem.startswith(('S_OT_OnceAuto_', 'S_OT_OnceApproach_'))
             actor='四国めたん' if auto else '玄野武宏'

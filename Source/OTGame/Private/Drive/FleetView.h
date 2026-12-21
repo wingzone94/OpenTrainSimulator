@@ -18,6 +18,10 @@ public:
     static float DoorPosition(ot::sim::RunPhase Phase,bool Open,float Previous,float Dt);
     void Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,const FVector& Front,
                 float Power,float Brake,bool Shadows,const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose);
+    void PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FRotator& Rotation,
+                      float Power,float Brake,float Kmh,bool Shadows);
+    void HideCoupling();
+    void MaskCab(bool Hidden);
     void SetHeadboard(int Page,bool Force=false);
     void SetEnvironment(const FLinearColor& Light,float Wet,float Tunnel);
     void Close();
@@ -25,6 +29,10 @@ public:
     int Series=1;
     int PreviewStock=-1;
     int PreviewSlot=-1;
+    // Isolated photo fixture. Never entered from the interactive selector.
+    int ReviewRow=-1,LastReviewRow=-1;
+    FString ReviewBody,ReviewBoard,ReviewBand;
+    float ReviewHalfCm=1000.f;
     float DoorOpen=0;
     int CutCar=-1;
     int Missing=0;
@@ -44,6 +52,8 @@ private:
         bool WithinTaura=true;
     };
     TArray<FAttachment> Attachments;
+    int YardStock=-1;
+    void ClearStock();
     bool CurvedLast=false;
     // Instances remain referenced by registered mesh components.
     UMaterialInstanceDynamic* MetalMID=nullptr;

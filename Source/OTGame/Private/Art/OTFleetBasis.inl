@@ -79,12 +79,49 @@ static bool OTCheckBasis(UStaticMesh* Mesh,bool Repair,bool& Changed) {
     return false;
 }
 
+// Player/local meshes are enumerated in Regional.json. These additional
+// conventional meshes use the earlier importer and a separate swatch atlas.
+static constexpr const TCHAR* OTEastCabs[]={
+    TEXT("205Y"), TEXT("2090K"), TEXT("209500K"),
+    TEXT("E2331000"), TEXT("E2336000"), TEXT("E2337000")
+};
+
+static bool OTAuditOnImport(const FString& Name){
+    if(Name.StartsWith(TEXT("RSO_")) || Name.StartsWith(TEXT("MeetT")) ||
+       Name.StartsWith(TEXT("MeetS")) || Name.StartsWith(TEXT("R521_")) ||
+       Name.StartsWith(TEXT("HF_")) || Name.StartsWith(TEXT("JR521_")) ||
+       Name.StartsWith(TEXT("IR521_")) || Name==TEXT("Cab521"))return true;
+    // A conventional car, bogie cover, or moving leaf carries three full
+    // source levels. Bitmap indicators and legacy cab controls are single-LOD.
+    if(Name.StartsWith(TEXT("Opp")))return true;
+    if(Name.StartsWith(TEXT("R113_")) || Name.StartsWith(TEXT("RE217_")) || Name.StartsWith(TEXT("RE235_")))
+        return !Name.EndsWith(TEXT("_Head")) && !Name.EndsWith(TEXT("_Tail")) &&
+               !Name.EndsWith(TEXT("_Signs")) && !Name.EndsWith(TEXT("_Side"));
+    return false;
+}
+
 static int32 OTAuditFleetBasis(const FString& Params) {
     const bool Repair=FParse::Param(*Params,TEXT("OTFixBasis"));
     auto Folder=FPaths::ProjectContentDir()/TEXT("OT/Fleet");
     TArray<FString> Keys;
     const bool Regional=FParse::Param(*Params,TEXT("OTRegionalBasis"));
-    if(Regional){
+    const bool Bodies=FParse::Param(*Params,TEXT("OTEastBodies"));
+    if(Bodies){
+        if(Regional)return 1;
+        const FString Export=FPaths::ProjectDir()/TEXT("Art/Export");
+        TArray<FString> Sources;
+        IFileManager::Get().FindFiles(Sources,*(Export/TEXT("*_L0.fbx")),true,false);
+        for(const auto& File:Sources){
+            const FString Id=FPaths::GetBaseFilename(File).LeftChop(3);
+            if(!Id.StartsWith(TEXT("Opp")) && !Id.StartsWith(TEXT("R113_")) &&
+               !Id.StartsWith(TEXT("RE217_")) && !Id.StartsWith(TEXT("RE235_")))continue;
+            if(!OTAuditOnImport(Id))continue;
+            for(const TCHAR C:Id)if(C!='_' && !FChar::IsAlnum(C))return 1;
+            if(!FPaths::FileExists(Export/(Id+TEXT("_L1.fbx"))) ||
+               !FPaths::FileExists(Export/(Id+TEXT("_L2.fbx"))))return 1;
+            Keys.Add(TEXT("SM_OT_")+Id+TEXT(".uasset"));
+        }
+    }else if(Regional){
         // Read the same model keys used by the offline exporter. Finding
         // existing packages alone would silently miss a deleted mesh.
         FString Text;
@@ -101,7 +138,15 @@ static int32 OTAuditFleetBasis(const FString& Params) {
     }else{
         IFileManager::Get().FindFiles(Keys,*(Folder/TEXT("SM_OT_RSO_B3*.uasset")),true,false);
     }
-    if(Keys.Num()!=(Regional?230:84))return 1;
+    if(Keys.Num()!=(Bodies?120:Regional?230:84))return 1;
+    if(FParse::Param(*Params,TEXT("OTEastCabs"))){
+        if(!Regional)return 1;
+        for(const auto* Code:OTEastCabs){
+            Keys.Add(FString::Printf(TEXT("SM_OT_Opp%s_Front.uasset"),Code));
+            Keys.Add(FString::Printf(TEXT("SM_OT_Opp%s_Rear.uasset"),Code));
+        }
+        if(Keys.Num()!=242)return 1;
+    }
     Keys.Sort();
     int Count=0,Failures=0,Fixes=0;
     for(const auto& File:Keys){

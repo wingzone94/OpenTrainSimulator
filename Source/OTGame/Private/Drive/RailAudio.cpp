@@ -1,4 +1,7 @@
 #include "RailAudio.h"
+#include "UnoCoupling.h"
+#include "LinkSound.h"
+#include "FleetSound.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "TractionMix.h"
@@ -6,6 +9,7 @@
 #include "Sound/SoundWave.h"
 #include "GameFramework/Actor.h"
 #include "AudioDevice.h"
+#include "AudioThread.h"
 #if PLATFORM_MAC
 #include "Interfaces/IAudioFormat.h"
 #include "VorbisAudioInfo.h"
@@ -17,7 +21,16 @@
 // No new assets, no volume override and no PCM work on the playback path.
 bool FOTRailAudio::DecodeOffline(USoundWave* Wave) {
     if (!Wave) return false;
-    if (!NeedOfflineDecoder || Wave->ResourceID || Wave->RawPCMData) return true;
+    if (!NeedOfflineDecoder) return true;
+    // A newly requested wave can still have the device's PostLoad precache
+    // command in flight. Let that command finish before installing decoded
+    // PCM, otherwise a late DTYPE_Native transition can strand InProgress.
+    // Never fence the real-time device or touch its precache state.
+    if(Wave->GetPrecacheState()==ESoundWavePrecacheState::InProgress){
+        FAudioCommandFence Fence;
+        Fence.BeginFence();Fence.Wait();
+    }
+    if(Wave->ResourceID || Wave->RawPCMData)return Wave->GetPrecacheState()==ESoundWavePrecacheState::Done;
 #if PLATFORM_MAC && WITH_OGGVORBIS
     static const FName Codec(TEXT("OGG"));
     if(Wave->IsStreaming(nullptr) || Wave->AudioDecompressor || !Wave->HasCompressedData(Codec) ||
@@ -32,6 +45,7 @@ bool FOTRailAudio::DecodeOffline(USoundWave* Wave) {
     Wave->RawPCMDataSize=int32(Info.SampleDataSize);
     Wave->RawPCMData=PCM;
     Wave->DecompressionType=DTYPE_Native;
+    Wave->SetPrecacheState(ESoundWavePrecacheState::Done);
     ++OfflineDecoded;
     return true;
 #else
@@ -71,6 +85,7 @@ void FOTRailAudio::Init(AActor* Scene) {
         Bank[Index]->SetSound(Sounds[Index]);
     }
     for (auto& Chan:Channels) Chan=Make();
+    for (auto& Holder:StockBank) Holder=Make();
 }
 
 bool FOTRailAudio::Speaking() const {
@@ -125,15 +140,55 @@ void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Sente
     }
 }
 
+void FOTRailAudio::SetStock(int Row){
+    if(Row<0 || Row>=int(std::size(ot::audio::soundList)) || Row==StockRow || !Channels[Door])return;
+    SetHorn(false);
+    Channels[Door]->Stop();
+    StockRow=Row;
+    const auto& RowInfo=ot::audio::soundList[Row];
+    const FString Doors=UTF8_TO_TCHAR(RowInfo.door),Bell=UTF8_TO_TCHAR(RowInfo.horn);
+    const FString Names[]={TEXT("FleetFXOnceOpen")+Doors,TEXT("FleetFXOnceShut")+Doors,TEXT("FleetFXHorn")+Bell};
+    const Clip Initial[]={Open,Shut,HornLoop};
+    for(int i=0;i<3;++i){
+        USoundWave* Wave=Sounds[Initial[i]];
+        if((i==2?Bell:Doors)!=TEXT("Classic")){
+            const auto Name=FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Names[i],*Names[i]);
+            Wave=LoadObject<USoundWave>(nullptr,*Name);
+        }
+        if(!Wave || bool(Wave->bLooping)!=(i==2) || !DecodeOffline(Wave)){++Missing;Wave=nullptr;}
+        StockBank[i]->SetSound(Wave);
+    }
+}
 void FOTRailAudio::SetHorn(bool On) {
     auto* C=Channels[Horn];
-    if (!C || !Sounds[HornLoop] || HornOn==On) return;
-    HornOn=On;
-    if (!On) { C->FadeOut(.075f,0.f); return; }
+    if(!C || HornOn==On)return;
+    if(!On){HornOn=false;C->FadeOut(.075f,0.f);return;}
+    auto* Sound=StockRow>=0?StockBank[2]->Sound:Sounds[HornLoop];
+    if(!Sound)return;
     C->Stop();
-    C->SetSound(Sounds[HornLoop]);
+    C->SetSound(Sound);
+    C->SetPitchMultiplier(StockRow>=0?ot::audio::soundList[StockRow].pitch:1.f);
     C->SetVolumeMultiplier(.30f);
     C->FadeIn(.032f,1.f);
+    HornOn=true;++HornStarts;
+}
+void FOTRailAudio::PlayDoor(bool IsOpening,float Pitch,float Level){
+    auto* C=Channels[Door];
+    if(!C || StockRow<0)return;
+    auto* Sound=StockBank[IsOpening?0:1]->Sound;
+    if(!Sound)return;
+    C->Stop();C->SetSound(Sound);C->SetPitchMultiplier(Pitch);
+    C->SetVolumeMultiplier(Level);C->Play();
+    if(IsOpening)++Opens;else ++Shuts;
+}
+void FOTRailAudio::StockPreview(int Row,int DoorAction,bool HornKey,bool Muted){
+    if(Row<0 || Muted){
+        SetHorn(false);if(Channels[Door])Channels[Door]->Stop();return;
+    }
+    SetStock(Row);
+    if(Row!=StockRow)return;
+    SetHorn(HornKey);
+    if(DoorAction)PlayDoor(DoorAction>0,ot::audio::soundList[Row].pitch,.44f);
 }
 
 int FOTRailAudio::Playing() const {
@@ -168,6 +223,7 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
         C->SetVolumeMultiplier(Gain);
         if (!C->IsPlaying()) C->Play();
     };
+    if(!Muted)SetStock(ot::audio::driverSound(Context.stock));
     const auto& SoundProfile=ot::audio::voice(Context.stock);
     const auto Cues=Hardware.step(Context,V,Brake,Tunnel,Muted);
     if(Cues.reset){
@@ -222,22 +278,66 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
     const int NewDir=Doors>PreviousDoors+.0001f?1:Doors<PreviousDoors-.0001f?-1:0;
     auto* DoorChan=Channels[Door];
     if (Muted) {if(DoorChan->IsPlaying())DoorChan->Stop();}
-    else if (NewDir!=0 && NewDir!=Dir && Sounds[NewDir>0?Open:Shut]) {
-        DoorChan->Stop();
-        DoorChan->SetSound(Sounds[NewDir>0?Open:Shut]);
-        DoorChan->SetPitchMultiplier(SoundProfile.door);
-        DoorChan->SetVolumeMultiplier((Cabin?.317f:.471f)*(Speech?.52f:1.f));
-        DoorChan->Play();
-    }
+    else if(NewDir && NewDir!=Dir)
+        PlayDoor(NewDir>0,SoundProfile.door,(Cabin?.317f:.471f)*(Speech?.52f:1.f));
     if (NewDir)Dir=NewDir;
     PreviousDoors=Doors;
 }
+void FOTRailAudio::EndCoupling(){
+    if(LinkKey<0)return;
+    for(auto Id:{Latch,Rebound}){
+        if(auto* C=Channels[Id]){
+            C->Stop();C->SetSound(nullptr);
+        }
+    }
+    LinkKey=-1;LinkStruck=false;
+}
+void FOTRailAudio::CouplingTick(const ot::game::UnoCoupling& Link,uint64 Session,float Power,float Brake,bool Contact,bool Muted) {
+    using Effect=ot::game::LinkSound;
+    ot::audio::Mechanical Data{};
+    Data.stock=ot::game::expansion::Drivers[Link.movingModel()].series;
+    Data.session=Session;Data.tick=Link.motion.ticks;Data.m=8.-Link.motion.metres();
+    const bool Silent=Muted || Link.paused() || Link.selecting();
+    Tick(Link.ended()?0.f:float(Link.motion.kmh()/3.6),Power,Brake,Data,false,EOTWeather::Clear,0.f,
+         false,0.f,0,0.f,0.f,0.f,0,Silent);
+    if(!Channels[Latch] || !Channels[Rebound])return;
+    // Hold only two short non-looping waves, on registered components. Fetch
+    // them at selection/ready, before the first power notch or contact.
+    const int Key=Link.movingModel()*ot::game::expansion::StockCount+Link.waitingModel();
+    if(LinkKey!=Key){
+        EndCoupling();LinkKey=Key;
+        for(auto Id:{Latch,Rebound}){
+            const auto Cue=Effect::cue(Link,Id==Rebound);
+            const FString Name=UTF8_TO_TCHAR(Cue.c_str());
+            const FString Path=FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Name,*Name);
+            auto* Sound=LoadObject<USoundWave>(nullptr,*Path);
+            if(!Sound || Sound->bLooping || !DecodeOffline(Sound)){++Missing;continue;}
+            Channels[Id]->SetSound(Sound);
+        }
+    }
+    if(Silent || !Link.ended()){
+        if(LinkStruck)for(auto Id:{Latch,Rebound})Channels[Id]->Stop();
+        LinkStruck=false;
+    }
+    if(!LinkStruck && Effect::contact(Link,Contact,Muted)){
+        auto* C=Channels[Link.motion.failed()?Rebound:Latch];
+        if(!C->Sound)return;
+        C->SetPitchMultiplier(Effect::rate(Link.motion));
+        C->SetVolumeMultiplier(Effect::gain(Link.motion));
+        C->Play();
+        LinkStruck=true;
+        ++LinkPlays;
+    }
+}
 void FOTRailAudio::Close() {
+    EndCoupling();
     for(auto& Cue:SpeechQueue) {
         if(Cue.Pending)Cue.Pending->CancelHandle();
         Cue.Pending.Reset();
     }
     for (auto*& C:Channels) {if(C) C->Stop();C=nullptr;}
     for (auto*& C:Bank) C=nullptr;
+    for (auto*& C:StockBank) C=nullptr;
+    StockRow=-1;HornOn=false;
     for (auto*& S:Sounds) S=nullptr;
 }

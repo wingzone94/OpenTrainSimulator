@@ -53,16 +53,23 @@ if(D.TestMode==TEXT("extension")){
     // Fixed lenses at the starting point for visual regression. These
     // explicit photo frames are never interleaved with scored driving.
     const bool Study=WithPhotos && FParse::Param(FCommandLine::Get(),TEXT("OTVehicleStudy"));
-    const int InitialViews=Study?8:3;
+    const bool Profiles=Study && FParse::Param(FCommandLine::Get(),TEXT("OTCabProfiles"));
+    // Extra sides are opt-in. Keep the existing study order for paired captures.
+    const bool BothSides=Profiles && FParse::Param(FCommandLine::Get(),TEXT("OTCabReturns"));
+    const int InitialViews=BothSides?16:Profiles?10:Study?8:3;
     if(D.CheckIndex<InitialViews){
-        constexpr int Views[]={1,2,0,1,1,1,1,1};
+        constexpr int Views[]={1,2,0,1,1,1,1,1,1,1,1,1,1,1,1,1};
         const TCHAR* Images[]={TEXT("Exterior.png"),TEXT("Saloon.png"),TEXT("Cab.png"),
-            TEXT("Front.png"),TEXT("Quarter.png"),TEXT("Flank.png"),TEXT("Rear.png"),TEXT("Roof.png")};
+            TEXT("Front.png"),TEXT("Quarter.png"),TEXT("Flank.png"),TEXT("Rear.png"),TEXT("Roof.png"),
+            TEXT("Profile.png"),TEXT("Broadside.png"),TEXT("GuardProfile.png"),TEXT("GuardBroadside.png"),
+            TEXT("RearDriver.png"),TEXT("RearGuard.png"),TEXT("EndPocket.png"),TEXT("MiddleBay.png")};
+        static_assert(UE_ARRAY_COUNT(Views)==UE_ARRAY_COUNT(Images), "Inspection lens labels");
         D.World.BoardCamera=D.CheckIndex<3?-1:5+(D.CheckIndex-3);
         // Optional inspection lenses for stations with a board or mast in the sight line.
         // They affect only these photos. Preserve the standard Exterior baseline.
         if(Study && D.CheckIndex>=4 && D.CheckIndex<=6 &&
             FParse::Param(FCommandLine::Get(),TEXT("OTStudyClose")))D.World.BoardCamera+=4;
+        if(Profiles && D.CheckIndex>=8)D.World.BoardCamera=13+D.CheckIndex-8;
         DrawCheck(Views[D.CheckIndex]);
         D.World.BoardCamera=-1;
         if(++D.SettleFrames<(WithPhotos?11:2))return;

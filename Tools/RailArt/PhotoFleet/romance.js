@@ -9,9 +9,12 @@ function romanceFront(m,s){
  const {half:W,roof:H,join:J,blue,back}=s;
  const flat=blue&&!back;
  const Zx=flat?
-  [.314,9.49,.382,9.565,.555,9.617,.982,9.693,1.086,9.747,1.177,9.75,1.649,9.752,2.019,9.75,2.285,9.744,2.978,9.715,3.217,9.685,3.406,9.586,3.562,9.365,3.662,9.151,3.725,8.951,H,8.73]:
-  blue?[.261,9.314,.365,9.448,.478,9.514,.543,9.656,.678,9.79,.918,9.845,1.017,9.86,1.167,9.823,1.364,9.721,1.813,9.415,2.094,9.162,2.367,8.889,2.815,8.415,3.148,7.984,3.393,7.61,3.523,7.34,3.68,6.893,H,6.43]:
-  [.291,9.986,.372,9.981,.643,10.047,.704,10.143,.811,10.282,.935,10.357,1.139,10.384,1.34,10.357,1.488,10.317,1.858,10.154,2.012,10.024,2.12,9.913,2.643,9.318,3.251,8.55,3.519,8.181,3.691,7.893,3.797,7.6,3.865,7.298,H,6.98];
+  [.314,9.49,.382,9.565,.555,9.617,.982,9.693,1.086,9.747,1.177,9.75,1.649,9.752,2.019,9.75,2.285,9.746,2.978,9.732,3.217,9.714,3.316,9.694,3.406,9.652,3.562,9.504,3.662,9.274,3.725,8.996,H,8.73]:
+  blue?[.261,9.314,.365,9.448,.478,9.514,.543,9.656,.678,9.79,.918,9.845,1.017,9.86,1.167,9.823,1.364,9.721,1.813,9.478,2.094,9.287,2.367,9.06,2.815,8.66,3.148,8.285,3.393,7.892,3.523,7.593,3.68,7.073,H,6.43]:
+  [.291,9.986,.372,9.981,.643,10.047,.704,10.143,.811,10.282,.935,10.357,1.139,10.384,1.34,10.357,1.488,10.317,1.858,10.204,2.012,10.115,2.12,10.013,2.643,9.515,3.251,8.868,3.519,8.49,3.691,8.16,3.797,7.878,3.865,7.558,H,6.98];
+ // The two streamlined cabs retain their raked windshields. Use the
+ // local profile normal to offset the glazing and the integral lamp panels.
+ const contour=forebody(Zx);
  const F=(u,z,d=0)=>{
   const q=u/W,y=q*q;
   const rake=flat?0:map(z,1.238,2.1);
@@ -20,11 +23,14 @@ function romanceFront(m,s){
   const edge=flat?.052:blue?.183+.347*rake:.18+.381*rake;
   const radius=flat?.232:blue?.379:.32;
   const flare=1-(flat?.105:blue?.148:.073)*lower**2-.042*trim**2;
-  return [at(z,Zx)-edge*(.57*y+.43*y**3)-cornerOffset(W,radius,u)+d*(1-.52*rake),
-      u*flare,z+.081*lower*y-crown(q)*trim**2+.769*d*rake];
+  const gradient=d?(contour(z-.005)-contour(z+.005))/.01:0;
+  const dn=d/Math.sqrt(1+gradient**2);
+  return [contour(z)-edge*(.57*y+.43*y**3)-cornerOffset(W,radius,u)+dn,
+      u*flare,z+.081*lower*y-crown(q)*trim**2+gradient*dn];
  };
  const U=samples(-pi/2,pi/2,m.L(36,22,14)).map(x=>W*sin(x));
  const Z=Zx.filter((v,i)=>i%2===0);
+ if(m.near)for(let i=Z.length-1;i>0;i--)if(Z[i]-Z[i-1]>.14)Z.splice(i,0,.5*(Z[i]+Z[i-1]));
  const floor=Z[0],body=blue?mseBlue:null;
  m.part=flat?'connecting-cab':blue?'evacuation-cab':'panoramic-cab';
  const split=blue?1.177:1.139;
@@ -41,7 +47,7 @@ function romanceFront(m,s){
     m.surface('gunmetal',(v,z)=>{const p=F(a*outline(z),z);return [p[0]-.658*v,p[1],p[2]]},[0,1],S,a>0);
    }
    for(const z of [b,t])m.surface('gunmetal',(u,v)=>{const p=F(u*outline(z),z);return [p[0]-.658*v,p[1],p[2]]},cutline(-1,1,8),[0,1],z===t);
-   m.box('well',at((b+t)/2,Zx)-.572,0,(b+t)/2,.164,1.253,t-b+.152);
+   m.box('well',contour((b+t)/2)-.572,0,(b+t)/2,.164,1.253,t-b+.152);
   }else m.surface('white',(u,z)=>F(u,z),U,[b,...cuts,t],false,true,tint);
  };
  if(blue){face(body,floor,low);face(body,low,high,true);face(body,high,H)}
@@ -154,8 +160,10 @@ function rseMask(m,F,back,W){
   const c=z=>a*(.689+.233*(z-1.73));
   m.patch('shade',F,z=>c(z)-.236,z=>c(z)+.236,1.625,1.883,.089,.019,7,3);
   m.patch('edge',F,z=>c(z)-.211,z=>c(z)+.211,1.644,1.862,.106,.016,8,4);
-  lens(m,F,a*.58,1.755,.088,.125,back?'marker':'warm');
-  lens(m,F,a*.789,1.755,.063,.122,back?'tail':'unlit');
+  const centre=a*.688;
+  m.patch('obsidian',F,centre-.143,centre+.143,1.639,1.871,.118,.091,8,4);
+  lens(m,F,centre,1.755,.094,.14,back?'tail':'warm');
+  if(m.mid)for(const side of both)washer(m,F,centre+side*.166,1.753,.121,.014,'bright');
  }
  m.surface('white',(u,z)=>F(u,z,.039),samples(-pi/2,pi/2,m.L(44,24,15)).map(v=>Math.sin(v)*W),[1.171,1.201,1.231,1.242],false,true,rsePink);
  m.part='pilot';
@@ -203,6 +211,8 @@ function romanceSide(m,s,a,x0,x1){
   for(let i=0;i<steps;i++){
    const L=mix(l,r,i/steps),R=mix(l,r,(i+1)/steps);
    const br=m.near?.046:.016;
+   if(m.mid)for(const z of [b,t])
+    m.patch('edge',F,L+.012,R-.012,z-.009,z+.009,.032,0,1,1,rev);
    m.patch(i%3===2?'sea':'window',F,L+.032,R-.032,b+.03,t-.036,.039,br,1,3,rev);
    if(m.mid){
     m.patch('glass',F,L+.047,R-.047,b+.068,b+(t-b)*.263,.043,.018,1,1,rev);
@@ -226,7 +236,7 @@ function romanceSide(m,s,a,x0,x1){
   m.box('under',0,0,.381,12.95,2.766,.107);
  }else{
   const l=x+w+(blue?.435:.159),r=x1-(cab?(blue?1.077:.807):.569);
-  const n=Math.round((r-l)/(blue?1.966:1.927));
+  const n=blue&&s.back?7:Math.round((r-l)/(blue?1.966:1.927));
   cabin(l,r,blue?1.994:2.263,blue?2.836:3.222,n,false);
  }
  m.part='coach-door';

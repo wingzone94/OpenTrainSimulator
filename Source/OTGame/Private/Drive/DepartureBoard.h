@@ -25,6 +25,7 @@ inline const char* passengerClass(int slot,const std::string& id,std::string_vie
 struct Departure {
     int slot=-1,series=0,cars=0,stops=0,seconds=0;
     bool mixed=false;
+    int departure=0;
     std::string serviceId,origin,end,node,serviceClass;
     const char* kind()const{return passengerClass(slot,serviceId,serviceClass);}
     const char* destination()const{
@@ -54,7 +55,7 @@ struct DepartureBoard {
     }
     int choice=0,selection=0;
     bool resume=false;
-    int count() const {return resume?4:3;}
+    int count() const {return resume?5:4;}
     bool routes() const {return page==Page::Routes;}
     bool active() const {return page!=Page::Drive;}
     const Departure& current() const {return services[selection];}
@@ -63,7 +64,7 @@ struct DepartureBoard {
         const int n=routes()?int(services.size()):count();
         row=(row+n+delta)%n;
     }
-    void home(bool resumable) {resume=resumable;choice=0;page=Page::Title;}
+    void home(bool resumable) {resume=resumable;choice=0;page=Page::Title;byRoute=false;open=-1;}
     int field=0,open=-1,option=0;
     EOTWeather forecast=EOTWeather::Clear;
     // Canvas and pointer share the same coordinates in the 1280x720 layout.
@@ -88,7 +89,56 @@ struct DepartureBoard {
         if(slot>=expansion::GotembaSlot)return 4;
         return hapi::active(current().serviceId)?3:1+sotetsu::direction(slot);
     }
-    int weatherField()const{return line()?3:2;}
+    // The timetable has stable slot identifiers. Build views over these rows
+    // instead of re-numbering saves or reconstructing trains from filters.
+    bool byRoute=false;
+    enum RouteGroup { East, BosoUchi, BosoSoto, Kashima, Airport, Abiko, Sagami, Fukui, Gotenba, Negishi, Uno, Groups };
+    inline static constexpr const char* names[Groups]={"横須賀線・総武快速線","内房線直通","外房線直通","鹿島線直通",
+        "成田空港方面","成田線　我孫子 → 成田","相鉄本線","ハピラインふくい","御殿場線","根岸線","宇野みなと線"};
+    static RouteGroup routeOf(const Departure& d){
+        if(expansion::unoRow(d.slot)>=0)return Uno;
+        if(d.slot==expansion::AbikoSlot)return Abiko;
+        if(d.slot==expansion::AirportSlot || d.node=="narita_airport")return Airport;
+        if(d.slot>=expansion::NegishiSlot)return Negishi;
+        if(d.slot>=expansion::GotembaSlot)return Gotenba;
+        if(hapi::active(d.serviceId))return Fukui;
+        if(sotetsu::active(d.serviceId))return Sagami;
+        if(d.node=="kashima_jingu" || d.origin=="鹿島神宮")return Kashima;
+        if(d.node=="kimitsu" || d.node=="tateyama" || d.origin=="君津" || d.origin=="館山")return BosoUchi;
+        if(d.node=="kazusa_ichinomiya" || d.node=="ohara" || d.origin=="上総一ノ宮" || d.origin=="大原" ||
+            std::string_view(d.corridor())=="外房線")return BosoSoto;
+        return East;
+    }
+    int rows(RouteGroup g)const{
+        return int(std::count_if(services.begin(),services.end(),[&](const Departure& d){return d.slot>=0 && routeOf(d)==g;}));
+    }
+    int groupCount()const{
+        int n=0;
+        for(int i=0;i<Groups;++i)n+=rows(RouteGroup(i))>0;
+        return n;
+    }
+    RouteGroup groupAt(int optionRow)const{
+        for(int i=0;i<Groups;++i)if(rows(RouteGroup(i))>0 && optionRow--==0)return RouteGroup(i);
+        return East;
+    }
+    int tripAt(RouteGroup g,int position)const {
+        for(size_t i=0;i<services.size();++i)if(services[i].slot>=0 && routeOf(services[i])==g && position--==0)return int(i);
+        return selection;
+    }
+    // The right-hand train and the details follow the highlighted row.
+    // They are read-only until Enter or a click commits the choice.
+    const Departure& preview()const{
+        if(byRoute && open==0){
+            auto g=groupAt(option);
+            if(g!=routeOf(current()))return services[tripAt(g,0)];
+        }
+        if(byRoute && open==1)return services[tripAt(routeOf(current()),option)];
+        return current();
+    }
+    void pickRoute(EOTWeather previous){
+        routesPage(previous);byRoute=true;open=0;option=value(0);
+    }
+    int weatherField()const{return byRoute?2:line()?3:2;}
     int fields()const{return weatherField()+2;}
     int hitField(float x,float y)const{
         if(x<0 || x>=456)return -1;
@@ -101,6 +151,7 @@ struct DepartureBoard {
     }
     int options(int f)const {
         if(f==weatherField())return weather::Count;
+        if(byRoute)return f==0?groupCount():rows(routeOf(current()));
         if(f==0)return expanded()?7:services.size()>hapi::Rapid?4:3;
         if(line()==6)return f==1?1:expansion::UnoChoices;
         if(line()==4)return f==1?1:3;
@@ -112,6 +163,17 @@ struct DepartureBoard {
     }
     int value(int f)const {
         if(f==weatherField())return weather::row(forecast);
+        if(byRoute){
+            const auto g=routeOf(current());
+            if(f==0){
+                int k=0;
+                for(int i=0;i<int(g);++i)k+=rows(RouteGroup(i))>0;
+                return k;
+            }
+            int k=0;
+            for(int i=0;i<selection;++i)k+=services[i].slot>=0 && routeOf(services[i])==g;
+            return k;
+        }
         if(f==0)return line();
         const int slot=current().slot;
         if(!line())return slot>=expansion::AirportSlot?sotetsu::First+slot-expansion::AirportSlot:selection;
@@ -126,6 +188,17 @@ struct DepartureBoard {
     void selectOption(int i) {
         if(open<0 || open>=fields()-1 || i<0 || i>=options(open))return;
         if(open==weatherField()){forecast=weather::Choices[i].kind;open=-1;return;}
+        if(byRoute){
+            if(open==0){
+                const auto next=groupAt(i);
+                if(next!=routeOf(current()))selection=tripAt(next,0);
+                field=open=1;option=value(1);
+            }else{
+                selection=tripAt(routeOf(current()),i);
+                open=-1;field=weatherField();
+            }
+            return;
+        }
         if(open==0) {
             if(i!=line()){
                 if(i>=4)selection=rowFor(expansion::selection(i,0,0));
@@ -149,9 +222,9 @@ struct DepartureBoard {
         open=-1;
     }
     void routesPage(EOTWeather previous=EOTWeather::Clear){
-        page=Page::Routes;field=0;open=-1;forecast=previous;
+        byRoute=false;page=Page::Routes;field=0;open=-1;forecast=previous;
     }
-    void leave(){page=Page::Drive;resume=false;}
+    void leave(){page=Page::Drive;resume=false;byRoute=false;}
     bool read(const data::ScenarioBundle& bundle,bool branch) {
         const auto n=bundle.services.size();
         if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount && n!=DownSlot+DownCount-1 && n!=hapi::Rapid && n!=sotetsu::ThroughLast && n!=expansion::Last && n!=sotetsu::First+sotetsu::Count-1))return false;
@@ -164,6 +237,7 @@ struct DepartureBoard {
             d.serviceId=service.id;
             d.serviceClass=service.serviceClass;
             d.stops=int(service.calls.size());
+            d.departure=int(service.calls.front().depS);
             d.seconds=int(service.calls.back().arrS-service.calls.front().depS);
             d.node=service.calls.back().nodeId;
             for (const auto& node:bundle.nodes) {

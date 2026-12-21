@@ -2,7 +2,7 @@
 // pivot so both the windows and the interior finish move with it.
 function localBands(m,s,F,l,r,d,reverse,door=false){
  m.part='livery';
- const uncovered=door && ['G313','G211','G315','N233','Y233','Y205','U223','U227','A131'].includes(s.id);
+ const uncovered=door && ['G313','G211','G315','N233','Y233','Y205','U223','A131'].includes(s.id);
  if(uncovered||r<=l)return;
  for(const [b,t,tint] of s.scheme){
   m.patch('white',F,l,r,b,t,d,0,1,1,reverse,tint);
@@ -16,24 +16,28 @@ function localBands(m,s,F,l,r,d,reverse,door=false){
     reverse,true,(_,j)=>tint[j]);
  }
 }
-function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false){
- const reverse=a>0,depth=crew?.017:.003;
+function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
+ const reverse=a>0,depth=crew?.017:.003,returned=s.localStock && (m.mid||crew||leaf);
+ const b11=s.id==='U113'&&!crew&&!leaf;
+ const slider=!crew&&!leaf&&(((s.id==='Y205'||s.splitSash)&&r-l>.62) || (b11&&r-l>1.025));
  const mat=crew?'cabclear':'clear',gasket=s.legacy?'gunmetal':'seal';
- m.part=crew?'crew-window':'saloon-window';
+ m.part=quarter?'corner-window':crew?'crew-window':'saloon-window';
  const edge=(x0,x1,z0,z1,k,d)=>m.patch(k,F,x0,x1,z0,z1,d,0,1,1,reverse);
- edge(l,r,b,t,mat,-.026);
+ // The driving side light sits flush. The deeper drop glass in the
+ // sliding leaves and the other passenger windows keeps its own datum.
+ edge(l,r,b,t,mat,quarter&&s.jnr?0:-.026);
  for(const v of [l,r]){
-  edge(v-.023,v+.023,b-.014,t+.014,gasket,depth);
+  if(!returned)edge(v-.023,v+.023,b-.014,t+.014,gasket,depth);
   if(m.mid){
    m.surface('edge',(d,z)=>F(v,z,d),[-.092,depth],[b,t],(v===l)!==reverse);
-   if(m.near)edge(v-.01,v+.01,b,t,'satin',depth+.008);
+   if(m.near&&!returned)edge(v-.01,v+.01,b,t,'satin',depth+.008);
   }
  }
  for(const z of [b,t]){
-  edge(l-.02,r+.02,z-.023,z+.023,gasket,depth);
+  if(!returned)edge(l-.02,r+.02,z-.023,z+.023,gasket,depth);
   if(m.mid){
    m.surface('liner',(x,d)=>F(x,z,d),[l,r],[-.094,depth],(z===t)!==reverse);
-   if(m.near)edge(l,r,z-.006,z+.006,'tin',depth+.009);
+   if(m.near&&!returned)edge(l,r,z-.006,z+.006,'tin',depth+.009);
   }
  }
  // The outside seals are one-sided. Line the same aperture from the saloon.
@@ -65,17 +69,44 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false){
     }
    }
   }
-  if(!crew && (s.id==='Y205'||s.splitSash) && r-l>.62){
-   const z=mix(b,t,s.splitSash?.52:.61);
+  if(slider){
+   const z=mix(b,t,s.splitSash?.52:b11?.497:.61);
    strip(l,r,z-.025,z+.021,'satin');
    strip(l,r,z-.026,z-.016,'gunmetal',.002);
   }
-  m.part=crew?'crew-window':'saloon-window';
+  m.part=quarter?'corner-window':crew?'crew-window':'saloon-window';
  }
- if((s.id==='Y205'||s.splitSash)&&m.mid&&!crew&&r-l>.62){
-  const h=mix(b,t,s.splitSash?.52:.61);
+ // Raised rubber just inside the opening covers the square corners of
+ // the underlying clear polygon. Preserve the separate moving leaf pivot.
+ if(returned){
+  const radius=quarter?(s.legacy?.047:.104):crew?.044:leaf?.076:r-l<.59?(s.jnr?.083:.071):s.legacy?.026:.071;
+  // Sloped corner infill in the surrounding body colour. A separate
+  // rectangular frame would leave a square shadow on the round gasket.
+  const band=s.id==='G315'&&!crew&&!leaf,white=s.id==='G313'&&crew;
+  const skin=band?'white':white?'porcelain':s.id==='U227'?'satin':s.body;
+  const tint=band?paintB3('fa7418'):s.tone;
+  paneReturn(m,F,l,r,b,t,radius,m.near?[
+   ['',-.018,depth+.004,.001],[skin,-.014,depth+.005,radius+.014,tint],
+   [s.jnr&&!crew&&r-l>.61?'polish':gasket,-.006,depth+.011],
+   [gasket,.009,depth+.013],['rubber',.015,depth+.007],['seal',.015,-.031]
+  ]:[['',-.012,depth+.008,.001],[gasket,.01,depth+.014],['seal',.01,-.03]],reverse,true);
+ }
+ if(slider&&m.mid){
+  const h=mix(b,t,s.splitSash?.52:b11?.497:.61);
   edge(l+.01,r-.01,h-.014,h+.014,'polish',depth+.008);
   edge(l+.01,r-.01,h-.032,h-.014,'edge',depth+.007);
+ }
+ // Light rounded metal frames on the B cars, dark rubber on pocket lights.
+ if(b11&&r-l>.51&&m.mid){
+  m.part='40N-frame';
+  paneReturn(m,F,l,r,b,t,.048,[
+   ['',-.026,.009],['satin',-.021,.019],['tin',.004,.024],
+   ['gunmetal',.012,.018],['rubber',.018,.009]],reverse,true);
+  if(slider){
+   const h=mix(b,t,.497);
+   edge(l+.013,r-.013,h-.025,h+.021,'satin',.025);
+   edge(l+.014,r-.014,h+.012,h+.021,'tin',.03);
+  }
  }
  if(!crew && m.mid && s.id==='U227'){
   edge(l,r,t-.095,t-.015,'shade',depth-.009);
@@ -95,11 +126,95 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false){
   edge(l+.128,l+.301,t-.096,t-.063,'sblue',depth+.011);
  }
 }
+// In the photos of the D-22 set facing Uno, KuHa 115-348 has one
+// large opaque lavatory light and a narrow two-part sash, with the pocket
+// nearest the doorway plated over. JS +Y is mirrored at UE import.
+function d22TrailingBay(m,s,F,a,l,r,steel){
+ const reverse=a>0;
+ const frost0=l+.388,frost1=l+1.053,sash0=r-.899,sash1=r-.364;
+ const b=2.153,t=2.821;
+ steel(l,frost0,1.117,3.087);
+ steel(frost0,frost1,1.117,b);
+ steel(frost0,frost1,t,3.087);
+ steel(frost1,sash0,1.117,3.087);
+ steel(sash0,sash1,1.117,1.917);
+ steel(sash0,sash1,2.895,3.087);
+ steel(sash1,r,1.117,3.087);
+ localBay(m,s,F,a,sash0,sash1,1.917,2.895,1);
+ m.part='lavatory-window';
+ paneReturn(m,F,frost0,frost1,b,t,.093,[
+   ['',-.019,.003,.005],['seal',-.012,.014],['rubber',.013,.024],
+   ['rubber2',.021,.013],['edge',.021,-.043]],reverse,true);
+ m.patch('frost',F,frost0,frost1,b,t,-.031,.004,2,4,reverse,([,,z])=>{
+  const k=.728+.225*map(z,b,t);return [k*.89,k*.949,k];
+ });
+ if(!m.mid)return;
+ m.patch('liner',F,frost0-.036,frost1+.036,b-.033,t+.031,-.092,.066,3,3,!reverse);
+ m.patch('satin',F,frost0+.014,frost1-.014,2.587,2.609,-.017,0,1,1,reverse);
+ m.part='lavatory-fittings';
+ m.patch('satin',F,sash0+.006,sash1-.006,2.389,2.425,.016,0,1,1,reverse);
+ for(const [x,y,u,v] of [[frost0-.026,frost1+.018,3.119,3.329],[l+.979,l+1.438,1.267,1.639]]){
+  m.patch('ochre',F,x,y,u,v,.009,.029,3,3,reverse);
+  m.patch('white',F,x+.01,y-.01,u+.01,v-.01,.014,.024,3,3,reverse,s.tone);
+ }
+}
+// B-11 after the 40N work. Both cars retain a narrow glass pocket at
+// the end door. Only KuHa 111-2071 has a small horizontal opaque light,
+// a destination blind immediately above it and a narrow fixed sash.
+function b11EndBay(m,s,F,a,l,r,steel,blind){
+ const rev=a>0,wc=s.jnrWC&&a<0,b=1.926,t=2.897;
+ const x0=r-.525,x1=r-.179;
+ const fixed0=wc?l+1.291:l+.322,fixed1=x0-.148;
+ steel(l,r,1.117,b);
+ steel(l,r,t,3.087);
+ steel(fixed1,x0,b,t);
+ steel(x1,r,b,t);
+ localBay(m,s,F,a,x0,x1,b,t,1);
+ localBay(m,s,F,a,fixed0,fixed1,b,t,1);
+ if(wc){
+  const L=l+.231,R=l+.914,B=2.516,T=2.831;
+  steel(l,L,b,t);steel(L,R,b,B);steel(L,R,T,t);
+  steel(R,fixed0,b,t);
+  m.part='lavatory-window';
+  paneReturn(m,F,L,R,B,T,.078,[
+   ['',-.019,.004,.002],['satin',-.012,.018],['seal',.009,.026],
+   ['edge',.015,.012],['liner',.015,-.045]],rev,true);
+  m.patch('frost',F,L,R,B,T,-.028,.003,2,2,rev);
+  if(m.mid)m.patch('ivory',F,L-.024,R+.024,B-.02,T+.02,-.096,.029,2,2,!rev);
+ }else steel(l,fixed0,b,t);
+ if(!blind)return;
+ m.part='end-blind';
+ const cx=wc?l+.569:(fixed0+fixed1)*.5;
+ m.patch('seal',F,cx-.414,cx+.414,3.013,3.315,.017,.037,3,2,rev);
+ m.patch(wc?'frost':'screen',F,cx-.39,cx+.39,3.04,3.29,.021,.028,3,2,rev);
+ if(!wc&&m.near){
+  // Read left to right from outside on either flank. The fixed blind is
+  // also used on the reciprocal working and in the joining exercise.
+  const sign=(u,z,d)=>F(cx-a*u,z,d);
+  lettering(m,sign,'普通',0,3.192,.318,.134,.026,'frost');
+  lettering(m,sign,'LOCAL',0,3.09,.271,.043,.026,'frost');
+ }
+}
+
 function branchSide(m,s,a,x0,x1,lead){
- const F=flank(s,a),reverse=a>0;
+ // The fixed window ahead of the driver is absent on the guard's side.
+ // Keep the longitudinal datum for each passenger door and the cab desk.
+ const driverBay=s.jnr&&lead&&a>0;
+ if(driverBay)s={...s,crew:s.driverDoor,quarter:s.driverLight};
+ // Splay the rear edge of the inner opening toward the driver's eye.
+ // Keep the upright outside contour, the adjoining door and the forward
+ // post stationary. Use one map for the lining, the reveal and its seal.
+ const skin=flank(s,a),reverse=a>0;
+ const F=!driverBay?skin:(x,z,d=0)=>{
+  const [l,r]=s.quarter;
+  const fraction=map(x,s.crew+.21,l-.034)*(1-map(x,l+.041,r-.047));
+  return skin(x-.169*fraction*clamp(-d/.096),z,d);
+ };
  const eave=s.roof-crown(1),base=s.base,doors=lead?s.doors:s.midDoors;
- const high=s.id==='G315',airport=s.id==='U223';
- const bandEnd=lead?s.crew-.41:x1;
+ const high=s.id==='G315',airport=s.id==='U223',urara=s.id==='U227';
+ const east=s.design==='east';
+ const whiteCab=s.id==='G313',tokai=whiteCab||s.id==='G211';
+ const bandEnd=lead?s.crew-.369:x1;
  const orange=high?paintB3('fa7418'):null;
  const steel=(l,r,b,t)=>{
   if(l>=r||b>=t)return;
@@ -109,6 +224,14 @@ function branchSide(m,s,a,x0,x1,lead){
    const k=.67+.33*map(z,s.base,1.52)-.08*map(z,3.09,eave);
    return s.tone?s.tone.map(x=>x*k):[k,k,k];
   });
+  // On a 313 the colour joint lies behind the white guard's door.
+  // Stop at each aperture, including the small opening in that door.
+  if(lead && whiteCab && r>8.052){
+   m.part='cab-side-moulding';
+   m.surface('porcelain',(x,z)=>F(x,z,.004),[Math.max(l,8.052),r],h,reverse,true,
+     ([,,z])=>{const k=.816+.184*map(z,base,1.576);return [k,k,k]});
+   m.part='coachwork';
+  }
   // Clip the orange window band to each piece of the 315 body. Applying
   // it across a complete bay would paint the windows and open doorways.
   if(high && l<bandEnd && t>1.941 && b<3.027){
@@ -133,33 +256,72 @@ function branchSide(m,s,a,x0,x1,lead){
  steel(x0,x1,base,1.117);
  steel(x0,x1,3.087,eave);
  const hi=s.scheme.filter(k=>k[0]>3.);
- localBands(m,{...s,scheme:hi},F,x0,lead?s.crew-.391:x1,.007,reverse);
+ localBands(m,{...s,scheme:hi},F,x0,lead&&!s.quarter?(whiteCab?8.045:s.crew-.391):x1,.007,reverse);
  for(let i=0;i<=doors.length;i++){
   const l=i?doors[i-1]+.656:x0,r=i===doors.length?x1:doors[i]-.656;
   const cab=lead&&i===doors.length;
   const end=i===0||i===doors.length;
   const small=s.jnr;
-  const b=cab?2.022:high?1.978:s.legacy?1.924:1.942,t=cab?2.984:small?2.888:2.973;
-  const margin=end?.217:high?.589:airport?.104:s.legacy?.183:s.windows===4?.293:.39;
-  const left=cab?s.crew-.253:l+margin+(i===0?.044:0);
-  const right=cab?s.crew+.253:r-margin;
-  const wc=i===0&&a>0&&(s.splitSash?lead&&!s.back:
-    s.back&&['U227','U223','G313','G315','A131'].includes(s.id));
-  if(wc||right-left<.47){
+  const b=cab?(urara?2.074:small?2.071:2.022):high?1.978:s.legacy?1.924:1.942,t=cab?(urara?2.917:2.969):small?2.888:2.973;
+  const eastWidth=end?.718:lead&&i===doors.length-1?.725:2.068;
+  const margin=east?Math.max(.135,(r-l-eastWidth)*.5):end?(tokai?.148:.217):urara?.837:high?.783:whiteCab?.712:airport?.104:s.legacy?.183:s.windows===4?.293:.39;
+  const cabGlass=urara?.18:small?.176:whiteCab?.194:high?.172:.214;
+  const left=cab?s.crew-cabGlass:urara&&end?l+(i===0?.26:.835):l+margin+(i===0&&!east?.044:0);
+  const right=cab?s.crew+cabGlass:urara&&end?r-(i===0?.835:.26):r-margin;
+  const wc=i===0&&a>0&&s.back&&['U227','U223','G313','G315','A131'].includes(s.id);
+  if(!cab && end && s.id==='U113'){
+   if(i===0)b11EndBay(m,s,F,a,l,r,steel,true);
+   else {
+    // At the other end reverse both the glazing and its cutouts.
+    const reflected=(x,y,b,t)=>steel(l+r-y,l+r-x,b,t);
+    b11EndBay(m,s,(x,z,d)=>F(l+r-x,z,d),-a,l,r,reflected,false);
+   }
+  }else if(i===0 && a<0 && s.jnrWC && s.splitSash){
+   d22TrailingBay(m,s,F,a,l,r,steel);
+  }else if(wc||(!cab&&right-left<.47)){
    steel(l,r,1.117,3.087);
    if(wc&&m.mid){
     stripe('grill',l+.37,r-.31,2.272,2.477);
     for(let k=0;k<5;k++)stripe('steel',l+.37,r-.31,2.28+k*.04,2.291+k*.04,.014);
    }
   }else{
-   steel(l,r,1.117,b);steel(l,r,t,3.087);
+   const oldBay=cab&&small;
+   if(!oldBay){steel(l,r,1.117,b);steel(l,r,t,3.087);}
    const frontEnd=s.crew-.662,dx=frontEnd-l;
    const separate=small||high||s.id==='G211'||s.id==='U227'||airport;
    const row=(x,y,n)=>{
-    if(n>1 && (airport||s.splitSash)){
+    if(east){
+     // One continuous rounded opening. A narrow lite in the bay next
+     // to the fourth entrance replaces the two equal saloon windows.
+     localBay(m,s,F,a,x,y,b,t,1);
+     if(y-x>1.6)for(const k of [.37,.65]){
+      const u=mix(x,y,k);
+      stripe('seal',u-.018,u+.018,b,t,.016);
+      if(m.mid)stripe('satin',u-.009,u+.009,b,t,.024);
+     }
+     return;
+    }
+    if(urara && n===4){
+     // The two outer lights are noticeably narrower than the centre pair.
+     const outer=.212*(y-x),c=(x+y)*.5;
+     for(const [l,r] of [[x,x+outer],[x+outer+.104,c-.019],[c+.019,y-outer-.104],[y-outer,y]])
+      localBay(m,s,F,a,l,r,b,t,1);
+     steel(x+outer,x+outer+.104,b,t);steel(c-.019,c+.019,b,t);steel(y-outer-.104,y-outer,b,t);
+     return;
+    }
+    if(high && n===3){
+     // Three independently framed lights, two small ones flanking
+     // the wide centre. No mullion or orange skin across the glazing.
+     const span=y-x,unit=(span-.6)/4;
+     for(const [l,r] of [[x,x+unit],[x+unit+.3,y-unit-.3],[y-unit,y]])
+      localBay(m,s,F,a,l,r,b,t,1);
+     steel(x+unit,x+unit+.3,b,t);steel(y-unit-.3,y-unit,b,t);
+     return;
+    }
+    if(n>2 && (airport||small||tokai)){
      // Pocket lights directly beside the sliding doors. The central
      // pair is much wider and has a horizontal sash only on the D set.
-     const pocket=airport?.545:.412,post=s.splitSash?.137:.095;
+     const pocket=airport?.545:tokai?(y-x)*.134:.512,post=s.splitSash?.177:whiteCab?.083:small?.13:.102;
      const middle=(x+y)*.5;
      const gaps=[x+pocket,middle,y-pocket];
      let start=x;
@@ -182,44 +344,103 @@ function branchSide(m,s,a,x0,x1,lead){
      localBay(m,s,F,a,l+gap*.5,r-gap*.5,b,t,1);
     }
    };
-   if(cab&&dx>.624){
+   if(cab&&(urara||whiteCab||high||s.id==='Y205'||s.design==='east')){
+    steel(l,left,b,t);
+   }else if(cab && s.id==='G211'){
+    const cut=l+.593;
+    steel(l,l+.109,b,t);localBay(m,s,F,a,l+.109,cut-.047,b,t,1);
+    steel(cut-.047,cut+.047,b,t);localBay(m,s,F,a,cut+.047,frontEnd,b,t,1);
+    steel(frontEnd,left,b,t);
+   }else if(cab&&small){
+    // A narrow pocket light beside the doorway, plus a taller unit sash.
+    const p=l+.555,last=Math.min(driverBay?s.crew-.464:frontEnd,p+.144+(s.splitSash?.747:.772));
+    const lo=1.924,hi=2.888;
+    steel(l,last,1.117,lo);steel(l,last,hi,3.087);
+    steel(l,l+.143,lo,hi);localBay(m,s,F,a,l+.143,p,lo,hi,1);
+    steel(p,p+.144,lo,hi);localBay(m,s,F,a,p+.144,last,lo,hi,1);
+    steel(last,left,1.117,3.087);
+    steel(left,r,1.117,b);steel(left,r,t,3.087);
+   }else if(cab&&dx>.624){
     const u=l+.207;
     steel(l,u,b,t);steel(frontEnd,left,b,t);
     row(u,frontEnd,small&&dx>1.025?2:1);
    }else steel(l,left,b,t);
-   steel(right,r,b,t);
+   if(cab && s.quarter){
+    // Cut the quarter light through both the exterior and the lining.
+    const [x,y,lo,hi]=s.quarter;
+    if(!(right<x && x<y && y<r && b<=lo && lo<hi && hi<=t))throw Error('cab corner '+s.id);
+    steel(right,x,b,t);steel(y,r,b,t);steel(x,y,b,lo);steel(x,y,hi,t);
+    localBay(m,s,F,a,x,y,lo,hi,1,true,false,true);
+   }else steel(right,r,b,t);
    if(cab)localBay(m,s,F,a,left,right,b,t,1,true);
-   else row(left,right,end?1:s.windows);
+   else if(s.splitSash && end && right-left>1.38){
+    const cuts=i===0?[left,right-.963,right-.397,right]:[left,left+.397,left+.963,right];
+    for(let j=0;j<3;j++){
+     const x=cuts[j]+(j?.052:0),y=cuts[j+1]-(j===2?0:.052);
+     if(j)steel(x-.104,x,b,t);
+     localBay(m,s,F,a,x,y,b,t,1);
+    }
+   }else row(left,right,end?1:s.windows);
   }
   if(high){
    m.part='window-band';
    const edge=Math.min(r,bandEnd);
    m.patch('white',F,l,edge,1.817,1.942,.009,0,1,1,reverse);
+   for(const z of [1.831,1.879])
+    m.patch('white',F,l,edge,z,z+.021,.013,0,1,1,reverse,orange);
    stripe('bright',l,edge,1.797,1.819,.006);
    stripe('satin',l,edge,3.028,3.044,.008);
   }
-  localBands(m,{...s,scheme:s.scheme.filter(k=>k[0]<3.)},F,l,cab?s.crew-.376:r,.011,reverse);
+  if(cab&&urara)uraraPanel(m,s,a,F,l+.098,s.crew-.451);
+  else localBands(m,{...s,scheme:s.scheme.filter(k=>k[0]<3.)},F,l,cab&&!whiteCab?s.crew-.376:r,.011,reverse);
+  if(cab&&s.quarter){
+   localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew+.379,r,.011,reverse);
+   if(east)localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew-.274,s.crew+.274,.013,reverse);
+  }
   if(cab){
-   const x=s.crew;
+   const x=s.crew,half=small?.274:urara?.279:high?.287:whiteCab?.311:.331;
    m.part='cab-access';
    for(const sign of both){
-    const u=x+sign*.351;
+    const u=x+sign*half;
     stripe('rubber',u-.013,u+.013,1.147,3.081,.019);
     if(m.mid){
-     const v=x+sign*.409;
+     const v=x+sign*(half+.051);
      m.rod('polish',F(v,1.375,.069),F(v,2.306,.054),.016,5);
      for(const z of [1.375,2.306])m.rod('steel',F(v,z,.009),F(v,z,.077),.013,5);
     }
    }
-   stripe('seam',x-.348,x+.348,1.132,1.155,.014);
-   stripe('seam',x-.348,x+.348,3.068,3.091,.014);
+   stripe('seam',x-half,x+half,1.132,1.155,.014);
+   stripe('seam',x-half,x+half,3.068,3.091,.014);
+   if(whiteCab || high){
+    stripe('satin',x-half-.05,x+half+.05,3.104,3.131,.026);
+    for(const h of both){
+     const v=x+h*(half+.017);
+     stripe(whiteCab?'porcelain':'bright',v-.005,v+.005,1.237,3.011,.019);
+    }
+    if(m.mid){
+     stripe('satin',x-half,x+half,1.095,1.126,.026);
+     stripe('bright',x-half+.044,x-half+.128,1.766,1.856,.023);
+    }
+   }
+   if(urara){
+    stripe('satin',x-half,x+half,1.166,1.445,.018);
+    // The cab door light is a single pane in a thin stainless surround.
+    stripe('tin',x-.179,x+.179,2.842,2.896,.029);
+    if(m.mid){
+     stripe('satin',x-.329,x+.329,3.081,3.116,.028);
+     const plate=(u,z,d)=>F(x+u-.165*z,3.191+z+.376*u,d);
+     m.patch('steel',plate,-.107,.107,-.052,.052,.011,.048,6,2,reverse);
+     m.patch('satin',plate,-.098,.098,-.047,.047,.019,.041,6,2,reverse);
+    }
+   }
    if(s.id==='Y233'&&m.near){
     m.part='crew-door-mark';
     const G=(u,z,depth)=>F(x-.775-a*u,z,depth);
     lettering(m,G,'H006',0,3.017,.265,.058,.022,'frost');
    }
-   stripe('gunmetal',x+.136,x+.267,1.716,1.821,.017);
-   stripe('tin',x+.155,x+.259,1.759,1.785,.028);
+   stripe('gunmetal',x-half+.019,x-half+.074,1.717,1.811,.017);
+   m.rod('tin',F(x-half+.026,1.79,.026),F(x-half+.152,1.79,.043),.016,7);
+   if(urara)m.rod('polish',F(x-half+.045,1.563,.021),F(x-half+.172,1.563,.046),.012,6);
    if(m.mid)m.box('cast',x,a*(s.half-.05),.79,.733,.168,.054);
   }
   if(m.mid){
@@ -242,21 +463,40 @@ function branchSide(m,s,a,x0,x1,lead){
  }
  for(const d of doors){
   m.part='entrance';
-  if(s.id==='U227'){
-   m.patch('white',F,d-.817,d+.817,3.101,eave,.019,0,2,3,reverse,paintB3('ef897b'));
-   for(const b of both){
-    const c=d+b*.749;
-    m.patch('white',F,c-.072,c+.072,1.186,3.114,.019,0,1,7,reverse,paintB3('f39489'));
-    m.patch('white',F,c-.073,c+.073,1.662,1.714,.025,0,1,2,reverse,paintB3('f6c281'));
+  if(urara){
+   stripe('gold',d-.645,d+.645,1.122,1.15,.021);
+   m.part='pocket-inset';
+   for(const k of both){
+    if(lead && d===doors.at(-1) && k>0)continue;
+    const s0=d+k*1.075;
+    // A low-gloss grey insert stays distinct from brushed metal even
+    // in the sky reflection. Do not cover the outermost saloon light.
+    m.patch('liner',F,s0-.388,s0+.388,1.977,2.965,.016,.016,3,2,reverse);
+    if(m.mid && k<0){
+     const pos=d+k*.836;
+     m.patch('frost',F,pos-.067,pos+.067,2.324,2.383,.021,.028,3,2,reverse);
+     m.patch('edge',F,pos-.058,pos-.019,2.334,2.372,.024,.018,3,2,reverse);
+    }
    }
-  }else if(high && m.mid){
+  }else if(high){
+   m.part='entrance';
+   m.patch('white',F,d-.65,d+.65,3.113,3.188,.012,0,1,1,reverse,orange);
+   if(m.mid){
    const x=d+.761;
    stripe('indigo',x-.082,x+.082,2.818,3.021,.02);
    stripe('frost',x-.031,x+.031,2.859,2.987,.024);
+   }
   }else if(s.splitSash && m.mid){
    const x=d+.726;
    stripe('steel',x-.044,x+.044,2.152,2.304,.023);
    stripe('jade',x-.025,x+.025,2.191,2.249,.031);
+  }
+  if(s.jnr&&m.mid){
+   m.part='rain-rail';
+   m.patch('white',F,d-.704,d+.704,3.109,3.137,.028,0,1,1,reverse,s.tone);
+   stripe('ochre',d-.704,d+.704,3.098,3.109,.024);
+   for(const x of [d-.689,d+.689])stripe('satin',x-.006,x+.006,1.128,3.082,.014);
+   m.part='entrance';
   }
   stripe('rubber',d-.69,d+.69,3.062,3.105,.012);
   stripe('satin',d-.695,d+.695,1.092,1.127,.018);
@@ -267,6 +507,11 @@ function branchSide(m,s,a,x0,x1,lead){
    if(m.mid){
     m.surface('satin',(v,z)=>F(x,z,v),[-.117,.011],[1.112,1.885,3.078],(b===1)!==reverse);
     if(m.near){
+     if(urara){
+      for(let j=0;j<=15;j++)m.rod('tin',F(x+b*.023,1.182+j*.121,.012),F(x+b*.023,1.182+j*.121,.021),.005,5);
+      continue;
+     }
+     if(s.jnr)continue;
      stripe('steel',x+b*.074-.037,x+b*.074+.037,2.023,2.176,.018);
      stripe('gold',x+b*.074-.026,x+b*.074+.026,2.083,2.128,.023);
     }
@@ -281,7 +526,7 @@ function branchSide(m,s,a,x0,x1,lead){
 function branchLeaf(m,s){
  m.part='door-leaf';
  const F=(x,z,d)=>[x,radiusAt(s,z)-s.half-.032+d,z];
- const b=s.legacy?1.932:1.907,t=s.legacy?2.831:2.926;
+ const b=s.legacy?1.932:s.id==='U227'?1.968:1.907,t=s.jnr?2.879:s.legacy?2.831:s.id==='U227'?2.943:2.926;
  const panel=(l,r,z,y,mat=s.id==='G315'?'inox':s.body,d=0,tint=s.tone)=>{
   const h=z<1.885&&y>1.885?[z,1.885,y]:[z,y];
   m.surface(mat,(x,u)=>F(x,u,d),[l,r],h,true,true,tint);
@@ -314,8 +559,15 @@ function branchLeaf(m,s){
  localBands(m,s,F,-.315,.315,.009,true,true);
  if(m.mid){
   panel(-.313,.313,1.128,1.145,'satin',.011,null);
-  panel(-.108,.108,2.138,2.195,'frost',.014,null);
-  panel(-.091,.091,2.163,2.177,'tky',.016,null);
-  if(s.legacy)panel(-.152,.152,b-.197,b-.152,'steel',.016,null);
+  if(s.id==='U227'){
+   panel(-.116,-.041,2.466,2.584,'frost',.011,null);
+   panel(-.104,-.055,2.492,2.557,'panel',.014,null);
+   m.patch('redglass',F,-.184,-.109,1.978,2.053,.007,.036,4,2,true);
+   m.patch('frost',F,-.17,-.123,1.992,2.039,.009,.023,4,2,true);
+  }else{
+   panel(-.108,.108,2.138,2.195,'frost',.014,null);
+   panel(-.091,.091,2.163,2.177,'tky',.016,null);
+  }
+  if(s.legacy&&s.id!=='U113')panel(-.152,.152,b-.197,b-.152,'steel',.016,null);
  }
 }

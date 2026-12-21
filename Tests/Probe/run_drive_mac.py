@@ -11,12 +11,18 @@ def headless_flags(mode,extra):
         raise ValueError('Not a headless probe')
     allowed=set()
     if mode=='soundmix':
-        allowed={'OTRoute','OTVoice'}
+        allowed={'OTRoute','OTVoice','OTLinkPair','OTListenGroup'}
     for option in extra:
-        match=re.fullmatch(r'-(OTRoute|OTVoice)=([0-9]{1,3})',option)
+        match=re.fullmatch(r'-(OTRoute|OTVoice|OTLinkPair|OTListenGroup)=([0-9]{1,3})',option)
         if not match or match[1] not in allowed:
             raise ValueError('Unexpected or repeated argument for '+mode)
+        if match[1]=='OTLinkPair' and not 0<=int(match[2])<11:
+            raise ValueError('Unknown coupling combination')
+        if match[1]=='OTListenGroup' and not 0<=int(match[2])<5:
+            raise ValueError('Unknown sound preview group')
         allowed.remove(match[1])
+    if mode=='soundmix' and not allowed.intersection({'OTListenGroup','OTLinkPair'}):
+        raise ValueError('Choose either a fleet preview or a coupling exercise')
     audio='-DeterministicAudio' if mode=='soundmix' else '-NoSound'
     return ['-nullrhi',audio,'-NoLoadingScreen','-NoSplash','-NoScreenMessages',
             '-NoStartupMovies','-NoMoviePlayer','-unattended','-NoPause',
@@ -58,6 +64,7 @@ def main():
     p.add_argument('--height',type=int,default=720)
     p.add_argument('--bve',type=Path)
     p.add_argument('--previous-startup',type=Path,help='copy the previous isolated Startup.csv into a restart test')
+    p.add_argument('--previous-wheel',type=Path,help='resume wheel controls from a completed isolated wheel run')
     p.add_argument('--audible',action='store_true',help='explicit opt-in to audible manual audio checks')
     p.add_argument('--utility',action='store_true',
                    help='Reduce game scheduling priority for functional probes only. Never use for timing.')
@@ -71,7 +78,19 @@ def main():
         src=choices[0]
     if not src.is_file():raise RuntimeError(str(src)+' missing')
     dest=opt.out.resolve()
+    if opt.previous_wheel:
+        if opt.mode!='wheel' or opt.arg:
+            p.error('--previous-wheel requires wheel mode and no extra arguments')
+        old=opt.previous_wheel.resolve()
+        source=old/'OTGraphicsSettings.txt'
+        if (not (old/'wheel_report.json').is_file() or (old/'drive_stop.json').exists() or
+                not (old/'exit.json').is_file() or json.loads((old/'exit.json').read_text())['code']!=0 or
+                source.is_symlink() or not source.is_file() or not 0<source.stat().st_size<=16384):
+            p.error('missing or incomplete wheel settings from previous run')
     dest.mkdir(parents=True,exist_ok=False)
+    if opt.previous_wheel:
+        (dest/'OTGraphicsSettings.txt').write_bytes(source.read_bytes())
+        opt.arg.append('-OTWheelRestart')
     if opt.previous_startup:
         if opt.mode!='startup':p.error('--previous-startup requires startup mode')
         import shutil
@@ -115,7 +134,7 @@ def main():
         (dest/'scheduling.json').write_text(json.dumps(dict(nice=19,policy='utility',scored=False)))
     elif opt.utility:
         if opt.mode not in ('chiba','regional','maptest','handles','controls','traffic','gates','landmarks',
-                            'tokyo','weather12','weather20','runall','sequence','startup','touchbar','rate','extension','playcheck'):
+                            'tokyo','weather12','weather20','runall','sequence','startup','touchbar','rate','extension','playcheck','unolink','wheel'):
             p.error('--utility is not a performance measurement mode')
         args=['/usr/bin/nice','-n','10','/usr/sbin/taskpolicy','-c','utility',*args]
         (dest/'scheduling.json').write_text(json.dumps(dict(nice=10,policy='utility',scored=False)))

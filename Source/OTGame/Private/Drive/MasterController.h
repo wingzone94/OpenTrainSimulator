@@ -23,6 +23,20 @@ struct MasterController {
         else notch=std::clamp(notch+int(up)-int(down),-BrakeSteps,PowerSteps);
         return selected={double(std::max(notch,0))/PowerSteps,double(std::max(-notch,0))/BrakeSteps};
     }
+    // Prefer a discrete scroll edge to its duplicate wheel-axis event.
+    // Trackpads may report an axis alone. Never jump multiple notches in
+    // one rendered frame, and give explicit keys and triggers priority.
+    static int wheelStep(int mode,bool up,bool down,float axis=0.f) {
+        if(mode!=1 && mode!=2)return 0;
+        int delta=int(up)-int(down);
+        if(!up && !down && std::isfinite(axis) && std::abs(axis)>=.1f)
+            delta=axis>0.f?1:-1;
+        return mode==2?-delta:delta;
+    }
+    Output detents(bool up,bool down,int wheel,bool joining,double power,double brake) {
+        if(!up && !down){up=wheel>0;down=wheel<0;}
+        return input(up,down,joining,power,brake);
+    }
     struct Axis {
         double fraction;
         int step; // 0 = neutral or released, -1 = between detents

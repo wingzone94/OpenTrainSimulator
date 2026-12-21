@@ -52,6 +52,7 @@
     auto RemainingText=[&](double M){return U(ot::settings::remaining(M,D.DistanceUnit));};
 #include "PreparationView.inl"
 #include "BenchmarkView.inl"
+#include "UnoLinkView.inl"
     if (D.Home.active() && !D.SettingsOpen) {
 #include "DepartureScene.inl"
         return;
@@ -243,7 +244,11 @@
             Box(22,TopHandle-37,112,30,9,FLinearColor(.006f,.12f,.14f,.95f));
             Center(D.Run->replaying()?TEXT("リプレイ"):TEXT("自動運転"),78,TopHandle-22,Teal,1.22f);
         }
-        if (!D.Status.IsEmpty() || D.Run->finished()) {
+        const int Task=D.StationTask();
+        if(Task>=0){
+            Box(358,B,316,42,11,Pane);
+            Center(Task==0?TEXT("J    国府津で連結ゲーム"):TEXT("J    御殿場で連結ゲーム"),516,B+21,Teal,1.28f);
+        }else if (!D.Status.IsEmpty() || D.Run->finished()) {
             Box(358,B,316,42,11,Pane);Label(D.Run->finished()?TEXT("再生終了"):D.Status,373,B+11,Paper,1.07f);
         }
         ot::game::Interchange ChangeAt;
@@ -353,8 +358,8 @@
         if (D.Home.active())Rect(0,0,Width,Height,FLinearColor(.002f,.006f,.016f,.68f));
         const bool Settings=D.SettingsOpen;
         const float X=Width*.5f-253;
-        const float Y=(Height-(Settings?598.f:D.PauseOpen?506.f:514.f))*.5f;
-        const float Size=Settings?598:D.PauseOpen?506:514;
+        const float Y=(Height-(Settings?626.f:D.PauseOpen?506.f:514.f))*.5f;
+        const float Size=Settings?626:D.PauseOpen?506:514;
         Box(X,Y,506,Size,21,Ink);
         Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
         if (D.Home.active())Label(TEXT("OPENTRAIN    /    SYSTEM"),X+282,Y+25,Teal,1.04f);
@@ -385,7 +390,9 @@
             Row(14,TEXT("残距離の単位"),DistanceUnits[D.DraftDistanceUnit],D.SettingsRow==14);
             Row(15,TEXT("車内放送"),PaModes[D.DraftAnnouncementMode],D.SettingsRow==15);
             Row(16,TEXT("走行ベンチマーク"),TEXT("F8    武蔵小杉 → 西大井"),D.SettingsRow==16);
-            Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 決定     Esc 取消     BS 画質リセット"),Width*.5f,Y+562,Muted,1.08f);
+            const TCHAR* WheelModes[]={TEXT("オフ"),TEXT("上で力行"),TEXT("下で力行")};
+            Row(17,TEXT("マスコンのホイール操作"),WheelModes[D.DraftWheel],D.SettingsRow==17);
+            Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 決定     Esc 取消     BS 画質リセット"),Width*.5f,Y+590,Muted,1.08f);
         } else if (D.PauseOpen) {
             Row(0,TEXT("運転に戻る"),TEXT(""),D.PauseRow==0);
             Row(1,TEXT("運転情報の配置"),Location,D.PauseRow==1);
@@ -405,6 +412,8 @@
                 TEXT("V   視点    G   車両展示室    Tab   次の便    F7   等速・2倍・4倍"),
                 D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
                               TEXT("U   消音する     A   ATC     Space   警笛"),
+                D.WheelMode==1?TEXT("ホイール   上で力行・下で制動    手動運転中のみ"):
+                D.WheelMode==2?TEXT("ホイール   下で力行・上で制動    手動運転中のみ"):
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
                 TEXT("Enter ポーズ    M   広域路線図    N   ナビ    O   設定    F2   HUD"),
 #if PLATFORM_MAC

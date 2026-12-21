@@ -6,6 +6,19 @@ const odawaraFamilies={
  Odakyu:{half:1.395,roof:3.645,base:.985,join:8.95,crew:8.425,head:'4051',tail:'4551',body:'inox',design:'oda',bay:2.042,split:.5,ac:[[0,4.24]],doors:[-7.55,-2.75,2.05,6.85]},
  Chiyoda:{half:1.4,roof:3.651,base:1.012,join:8.934,crew:8.381,head:'16117',tail:'16017',body:'aluminium',design:'metro',bay:1.971,split:.5,ac:[[-1.7,3.456],[3.464,3.456]],doors:[-7.565,-2.765,2.035,6.835]}
 };
+function odawaraForm(id){
+ const {base,roof:H,half:W}=odawaraFamilies[id];
+ const jr=id==='Joban',ch=id==='Chiyoda';
+ const X=forebody(jr?
+  [base,9.651,1.156,9.713,1.463,9.754,1.897,9.761,2.083,9.756,3.208,9.713,3.436,9.692,3.54,9.654,3.605,9.584,H,9.469]:
+  ch?[base,9.634,1.277,9.72,1.641,9.753,1.871,9.762,2.184,9.751,3.188,9.689,3.408,9.672,3.543,9.631,3.626,9.544,H,9.468]:
+  [base,9.655,1.176,9.723,1.506,9.761,1.872,9.764,2.092,9.758,3.21,9.703,3.391,9.692,3.502,9.658,3.611,9.561,H,9.461]);
+ return (u,z,d=0)=>{
+  const k=abs(u)/W,curve=jr?.118:ch?.248:.157;
+  return [X(z)-curve*k**(ch?3:4)-cornerOffset(W,ch?.133:.121,u)+d,
+    u*(1-(ch?.031:.017)*map(z,2.67,H)),z-crown(k)*map(z,3.18,H)];
+ };
+}
 function odawaraVehicle(m,id,role){
  const lead=role==='End'||role==='Rear',back=role==='Rear',s=odawaraFamilies[id];
  const jr=id==='Joban',ch=id==='Chiyoda',od=id==='Odakyu';
@@ -40,14 +53,10 @@ function odawaraVehicle(m,id,role){
  }
  if(!lead)return;
  m.part='cab-face';
- const nose=(u,z,d=0)=>{
-  const k=abs(u)/W,curve=jr?.129:ch?.338:.195;
-  return [9.746-curve*k**(ch?3:5)-map(z,1.76,H)*(jr?.127:ch?.19:.122)+d,
-          u*(1-(ch?.031:.017)*map(z,2.67,H)),z-crown(k)*map(z,3.18,H)];
- };
+ const nose=odawaraForm(id);
  const sw=m.L(28,17,11);
  const surface=(mat,l,r,b,t,d,rad=0,tint=null,n=sw)=>m.patch(mat,nose,l,r,b,t,d,rad,n,m.L(4,3,2),false,tint);
- const steps=[s.base,1.17,1.55,1.795,2.113,2.68,3.1,3.34,H];
+ const steps=[s.base,1.17,1.55,1.795,2.113,2.68,3.1,3.34,3.465,3.528,H-.036,H];
  const shell=ch?'aluminium':jr?'bright':'porcelain';
  m.surface(shell,(u,z)=>nose(u,z),samples(-W,W,sw),steps);
  for(const a of both){
@@ -84,6 +93,9 @@ function odawaraVehicle(m,id,role){
   surface('seal',lo,hi,1.97,3.179,.072,.048,null,10);
   surface('windscreen',lo+.013,hi-.013,1.994,3.144,.079,.061,null,10);
   surface('visor',lo+.016,hi-.016,2.924,3.137,.085,.036,null,10);
+  if(m.mid)paneReturn(m,nose,lo+.01,hi-.01,1.994,3.144,.059,[
+   ['',-.021,.059,.023],['seal',-.011,.077],['rubber2',-.003,.086],['rubber',.01,.088],['rubber',.012,.076]
+  ]);
  }
  if(m.mid){
   wiper(m,nose,[.591,1.964],[.18,2.111],[-.279,2.614],.117);

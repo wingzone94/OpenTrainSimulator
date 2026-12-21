@@ -1,4 +1,10 @@
-    if (D.Home.active() && !D.SettingsOpen) {
+    // The title shortcut opens a practice copy. A station stop permits
+    // exactly the same activity without changing the live RunSession.
+    if(!D.Home.active() && !D.Link.active() && Press(EKeys::J) && D.StationTask()>=0){
+        if(D.OpenTask(D.Index,Camera))PC->FlushPressedKeys();
+        return;
+    }
+    if ((D.Home.active() || D.Link.active()) && !D.SettingsOpen) {
         auto& Menu=D.Home;
         const bool WasRoutes=Menu.routes();
         // A trackpad can be active even when the platform reports that no
@@ -30,21 +36,37 @@
         const float MY=MouseY/UIScale-(Pixels.Y/UIScale-720.f)*.5f;
         const bool Click=Point && Pressed;
         if (Click && D.GuardPlay) ++D.MenuClicks;
+#include "UnoLinkInput.inl"
+#include "StockPreviewInput.inl"
+        const float RightEdge=Pixels.X/UIScale-FMath::Max(48.f,.049f*Pixels.X/UIScale);
+        const float ExtraX=MouseX/UIScale;
+        const bool TaskClick=Click && ExtraX>=RightEdge-316 && ExtraX<RightEdge && MY>=578 && MY<639;
+        if(WasRoutes && Menu.open<0 && (Press(EKeys::J) || TaskClick) &&
+           ot::game::UnoCoupling::task(Menu.current().serviceId)>=0){
+            if(D.OpenTask(Menu.current().slot,Camera))PC->FlushPressedKeys();
+            return;
+        }
         bool Activate=Confirm;
         bool Start=false;
         if(WasRoutes && Menu.open>=0) {
             const int N=Menu.options(Menu.open);
             const int Delta=(Down() || Press(EKeys::MouseScrollDown)?1:0)-(Up() || Press(EKeys::MouseScrollUp)?1:0);
             Menu.option=(Menu.option+Delta+N)%N;
-            if(Cancel)Menu.open=-1;
+            auto Back=[&](){
+                if(Menu.byRoute && Menu.open==0)Menu.home(Menu.resume);
+                else if(Menu.byRoute && Menu.open==1){Menu.field=Menu.open=0;Menu.option=Menu.value(0);}
+                else Menu.open=-1;
+            };
+            if(Cancel)Back();
             else if(Confirm)Menu.selectOption(Menu.option);
             else if(Click) {
                 const int Hit=Menu.hitOption(MX,MY);
                 if(Hit>=0)Menu.selectOption(Hit);
-                else Menu.open=-1;
+                else Back();
             }
         } else if(Cancel) {
-            if(WasRoutes)Menu.home(Menu.resume);
+            if(WasRoutes && Menu.byRoute){Menu.field=Menu.open=1;Menu.option=Menu.value(1);}
+            else if(WasRoutes)Menu.home(Menu.resume);
             else Menu.choice=Menu.count()-1;
         } else {
             if(WasRoutes) {
@@ -88,11 +110,19 @@
                     return;
                 }
                 D.Status=TEXT("運転データを読み込めません");
-            } else if (SystemKey || (!WasRoutes && Activate && Action==1)) {
+            } else if (!WasRoutes && Activate && Action==1 && !SystemKey) {
+                if (D.Yard || D.Switch(ot::game::expansion::UnoSlot,false,nullptr,false,false,false,true)) {
+                    ++D.Generation;
+                    D.World.ApplyEnvironment(EOTTimeOfDay::Day,EOTWeather::Clear);
+                    D.Link.select();D.ShowLink(Camera);
+                    PC->FlushPressedKeys();D.LastTime=FPlatformTime::Seconds();
+                    return;
+                }
+            } else if (SystemKey || (!WasRoutes && Activate && Action==2)) {
                 D.SettingsOpen=true;D.DraftGraphics=D.Graphics;D.OpenPreferences();
                 D.SettingsRow=0;D.HudPref.open();D.Status.Empty();
             } else if (!WasRoutes && Activate && Action==0) {
-                if (D.DeparturesLoaded) { Menu.routesPage(D.Weather);D.Status.Empty(); }
+                if (D.DeparturesLoaded) { Menu.pickRoute(D.Weather);D.Status.Empty(); }
             } else if (!WasRoutes && Activate && Action==-1 && D.Run) {
                 if (D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
                     ot::sim::Command Command;Command.pauseToggle=true;
@@ -104,7 +134,7 @@
                 D.LastTime=FPlatformTime::Seconds();
                 PC->FlushPressedKeys();
                 return;
-            } else if (!WasRoutes && Activate && Action==2) {
+            } else if (!WasRoutes && Activate && Action==3) {
                 FPlatformMisc::RequestExit(false);
                 return;
             }

@@ -5,6 +5,7 @@
 #include "GraphicsSettings.h"
 #include "TrainWeather.h"
 #include "FleetView.h"
+#include "UnoCoupling.h"
 #include "PlatformView.h"
 #include "RailAudio.h"
 #include "TrafficView.h"
@@ -19,6 +20,7 @@ class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class USkyLightComponent;
 class UStaticMesh;
+class UTexture2D;
 
 enum class EOTTimeOfDay : int32 { Morning = 0, Day = 1, Evening = 2, Night = 3 };
 // Original PBR right of way, 330 routed tile IDs and a seven-slot ring.
@@ -30,7 +32,8 @@ public:
     FString GetReferencerName() const override { return TEXT("OpenTrain drive scene"); }
     int32 BeginMenuGCProbe(TArray<TWeakObjectPtr<UObject>>& Controls) const;
     ot::game::CabControl Cab;
-    FOTFleet Fleet;
+    FOTFleet Fleet,Waiting;
+    bool LinkContact=false,LinkScene=false;
     FOTPlatformView Platforms;
     int32 GateCamera=-1;
     FOTRailAudio Audio;
@@ -67,7 +70,7 @@ public:
     void ApplyDiagnostic(int Shadows,float InstanceScale,float MeshScale,bool NoBloom);
     void Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
                 uint64 Generation, int View, int Gallery, float Angle, float Radius,
-                float Throttle = 0.f, float Brake = 0.f);
+                float Throttle = 0.f, float Brake = 0.f,const ot::game::UnoCoupling* Link=nullptr);
     void Close();
 
     int32 TileSwapCount() const { return TotalTileSwaps; }
@@ -184,6 +187,10 @@ private:
     UMaterialInterface* PbrMaster = nullptr;
     FLinearColor ProbeLight=FLinearColor::White;
     UMaterialInstanceDynamic* SkyMaterial = nullptr;
+    // The skydome and the river sample the same three images. FGCObject
+    // retains the inactive images too, including across a menu GC.
+    enum ESkyImage { ClearSky, OvercastSky, SunsetSky, SkyImageCount };
+    UTexture2D* SkyTextures[SkyImageCount] = {};
     UMaterialInstanceDynamic* River = nullptr;
     UMaterialInstanceDynamic* Landscape = nullptr;
     UMaterialInstanceDynamic* PermanentWay = nullptr;
@@ -220,6 +227,9 @@ private:
     TSharedPtr<FStreamableHandle> SoLoad;
     int HapiStyle=-1,HapiCars=0;
     bool HpRequested=false;
+    int PassageStep=-1;
+    UInstancedStaticMeshComponent* Passage[2]={};
+    void HidePassage();
     UInstancedStaticMeshComponent* RainBatch = nullptr;
     FTileSlot TilePool[kTilePoolSlots];
 

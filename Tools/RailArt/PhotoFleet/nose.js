@@ -3,43 +3,78 @@
 function form(s){
  if(s.profile)return s.profile;
  switch(s.design){
- case 'three':return {knots:[.915,9.816,1.093,9.841,1.166,9.817,1.837,9.801,2.16,9.823,2.83,9.764,3.41,9.721,3.496,9.703,3.557,9.654,3.612,9.574,3.65,9.444],curve:.151,rad:.127,cap:.221};
- case 'five':return {knots:[.925,9.767,1.14,9.801,1.424,9.815,1.817,9.783,2.219,9.737,3.21,9.599,3.443,9.556,3.538,9.493,3.601,9.384,3.645,9.258],curve:.083,rad:.184,cap:.274};
- case 'wedge':return {knots:[.96,9.539,1.507,9.846,1.648,9.877,1.986,9.765,3.343,9.397,3.542,9.286,3.663,9.154,3.695,9.064],curve:.065,rad:.104,cap:.243};
- case 'naval':return {knots:[.961,9.604,1.172,9.728,1.672,9.835,1.941,9.842,2.132,9.823,3.255,9.579,3.51,9.491,3.635,9.384,3.705,9.186],curve:.123,rad:.211,cap:.244};
- case 'east':return s.longCab?
-  {knots:[.96,9.644,1.14,9.799,1.42,9.868,1.951,9.844,3.066,9.676,3.372,9.594,3.485,9.54,3.556,9.451,3.62,9.315,3.646,9.168],curve:.183,rad:.258,cap:.274}:
-  {knots:[.97,9.654,1.13,9.766,1.39,9.839,1.957,9.84,2.135,9.799,3.19,9.724,3.451,9.693,3.538,9.621,3.595,9.513,3.63,9.329],curve:.145,rad:.233,cap:.209};
+ case 'three':return {knots:[.915,9.795,1.092,9.847,1.175,9.818,1.586,9.791,1.827,9.802,1.98,9.827,2.154,9.828,2.762,9.777,3.332,9.734,3.442,9.716,3.522,9.683,3.601,9.607,3.642,9.51,3.65,9.445],curve:.136,rad:.141,cap:.189};
+ case 'five':return {knots:[.925,9.689,1.051,9.761,1.146,9.802,1.447,9.827,1.83,9.822,2.123,9.8,2.864,9.757,3.224,9.726,3.425,9.686,3.524,9.639,3.6,9.558,3.632,9.456,3.645,9.343],curve:.091,rad:.194,cap:.197};
+ case 'wedge':return {knots:[.98,9.613,1.183,9.697,1.5,9.824,1.597,9.863,1.638,9.87,1.68,9.864,1.983,9.796,2.663,9.647,3.323,9.502,3.5,9.454,3.587,9.4,3.657,9.31,3.695,9.203],curve:.062,rad:.114,cap:.179};
+ case 'naval':return {knots:[.974,9.732,1.132,9.777,1.349,9.802,1.678,9.817,1.947,9.814,2.26,9.794,2.814,9.735,3.186,9.68,3.438,9.637,3.56,9.593,3.631,9.534,3.684,9.447,3.705,9.294],curve:.114,rad:.184,cap:.182};
+ case 'east':
+  // 11000 has a longer crew bay and its own rolled blue pillar.
+  if(s.longCab&&!s.localStock)return {knots:[.962,9.671,1.144,9.737,1.354,9.799,1.66,9.827,1.965,9.813,2.428,9.763,3.147,9.661,3.393,9.614,3.5,9.552,3.594,9.483,3.646,9.306],curve:.112,rad:.186,cap:.16};
+  return s.longCab?
+  // Keep a standing lower rim. The upper third of the E233 screen
+  // recedes faster than the sill, unlike the return on a 205.
+  {knots:eastSections.E233,curve:.098,rad:.169,cap:.183}:
+  {knots:[.987,9.681,1.232,9.77,1.526,9.816,1.849,9.824,2.062,9.817,2.578,9.773,2.956,9.722,3.194,9.675,3.441,9.603,3.539,9.537,3.598,9.461,3.63,9.345],curve:.118,rad:.195,cap:.168};
  }
 }
+// Monotone Hermite interpolation preserves the flange shoulders and the
+// designed station ordinates, without long, flat segments reflecting the sky.
+function forebody(knots){
+ const D=[],V=[];
+ for(let i=0;i<knots.length-2;i+=2)
+  D.push((knots[i+3]-knots[i+1])/(knots[i+2]-knots[i]));
+ V.push(D[0]);
+ for(let i=1;i<D.length;i++){
+  const a=D[i-1],b=D[i];
+  V.push(a*b>0?2*a*b/(a+b):0);
+ }
+ V.push(D[D.length-1]);
+ return z=>{
+  if(z<=knots[0])return knots[1];
+  for(let j=0;j<D.length;j++){
+   const i=j*2,h=knots[i+2]-knots[i];
+   if(z>knots[i+2])continue;
+   const t=(z-knots[i])/h;
+   return mix(knots[i+1],knots[i+3],smooth(t))+h*t*(1-t)*((1-t)*V[j]-t*V[j+1]);
+  }
+  return knots[knots.length-1];
+ };
+}
 function faceMap(s){
- const P=form(s),W=s.half,H=s.roof;
+ const P=form(s),W=s.half,H=s.roof,X=forebody(P.knots);
  return (u,z,d=0)=>{
   const q=abs(u)/W,f=map(z,2.57,H);
   const drop=P.cap*(.58*q*q+.42*q**9)*f*f;
-  return [at(z,P.knots)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u)+d,
+  return [X(z)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u)+d,
           u*radiusAt(s,z)/W,z-drop];
  };
 }
 function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  m.part='moulding';
  const H=s.roof,J=s.join,W=s.half;
- const Z=form(s).knots.filter((z,i)=>i%2===0);
+ const stations=form(s).knots.filter((z,i)=>i%2===0);
+ const Z=[...stations];
+ if(m.mid)for(let i=1;i<stations.length;i++){
+  const l=stations[i-1],r=stations[i];
+  if(r-l>.24 || (m.near && r>3.27))Z.push((l+r)*.5);
+ }
  const U=samples(-pi/2,pi/2,m.L(52,26,14)).map(v=>W*sin(v));
  if(!Z.includes(1.885))Z.push(1.885);
  if(tint)Z.push(1.2,1.339,1.562,1.67,1.84,1.978,2.096,2.483,2.82,3.136,3.278);
  Z.sort((a,b)=>a-b);
- m.surface(paint,(u,z)=>F(u,z),U,Z,false,true,tint);
+ for(let n=Z.length-1;n>=1;n--)if(abs(Z[n]-Z[n-1])<.0004)Z.splice(n,1);
+ const dye=edge=>(p,i,j)=>mouldTone(s,p,typeof tint==='function'?tint(p,i,j):tint,edge);
+ m.surface(paint,(u,z)=>F(u,z),U,Z,false,true,dye(false));
  for(const a of both){
   m.surface(edgePaint,(k,z)=>{
    const p=F(a*W,z);
    return [mix(J,p[0],k),p[1],mix(z-crown(1)*map(z,2.57,H)**2,p[2],k)];
-  },[0,.28,.65,1],Z,a>0,true,tint);
-  if(m.mid)m.path('edge',Z.map(z=>[J,a*radiusAt(s,z),z-crown(1)*map(z,2.57,H)**2]),.007,5);
+  },[0,.041,.27,.64,1],Z,a>0,true,dye(true));
+  if(m.mid&&!s.jnr&&s.id!=='U227')m.path('edge',Z.map(z=>[J,a*radiusAt(s,z),z-crown(1)*map(z,2.57,H)**2]),.007,5);
  }
  m.surface(s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
   const p=F(u,H);return [mix(p[0],J,v),u,mix(p[2],H-crown(u/W),smooth(v))+.013*sin(v*pi)];
- },U,[0,.25,.65,1]);
+ },U,[0,.16,.49,.82,1],false,true,s.jnr?s.tone:null);
  m.surface('gunmetal',(u,v)=>{const p=F(u,Z[0]);return [mix(p[0],J,v),p[1],p[2]]},U,[0,1],true);
 }
 function flange(m,F,w,b,t,col,depth=.072,lift=.014){

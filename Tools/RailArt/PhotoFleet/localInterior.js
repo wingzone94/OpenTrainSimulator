@@ -106,7 +106,8 @@ function tokaiCabinBay(m,x,y,a,W){
 }
 
 function localInterior(m,s,lead){
- const left=-9.652,right=lead?7.249:9.647,L=right-left,C=(left+right)/2;
+ // Clear the full stepping area of the front pair of sliding doors.
+ const left=-9.652,right=lead?Math.max(7.249,s.doors.at(-1)+.925):9.647,L=right-left,C=(left+right)/2;
  const doors=lead?s.doors:s.midDoors;
  const W=s.half-.19,old=s.legacy;
  const colour=s.id==='N233'||s.id==='G315'?'navseat':s.id==='Y233'||s.id==='Y205'?'grassIR':
@@ -114,7 +115,7 @@ function localInterior(m,s,lead){
  m.part='saloon-shell';
  m.box(old?'ivory':'frost',C,0,3.265,L,2*W,.064);
  if(lead){
-  const z=7.266;
+  const z=right+.017;
   m.panel('liner',0,z,0,1.514,s.half*2-.19,.881,.035,.062);
   m.box('liner',z,0,3.125,.069,s.half*2-.192,.35);
   for(const sign of both){
@@ -143,8 +144,8 @@ function localInterior(m,s,lead){
   for(let i=0;i<=doors.length;i++){
    const x=i===0?left:doors[i-1]+.823,y=i===doors.length?right:doors[i]-.823;
    const l=y-x,o=(x+y)/2;
-   if(l<.98 || (i===0 && a>0 && (s.splitSash?lead&&!s.back:
-       s.back&&['G313','G315','U227','U223','A131'].includes(s.id))))continue;
+   if(l<.98 || (i===0 && (s.jnr?a<0&&s.jnrWC:
+       a>0&&s.back&&['G313','G315','U227','U223','A131'].includes(s.id))))continue;
    const cross=s.layout==='box'||s.layout==='cross'||s.layout==='semi'&&i===1;
    m.box('edge',o,a*(W-.106),2.918,l,.436,.044);
    m.rod('polish',[x,a*.807,2.863],[y,a*.807,2.863],.019,6);
@@ -194,7 +195,13 @@ function localInterior(m,s,lead){
    }
   }
  }
- if(s.back&&['G313','U227','U223','A131'].includes(s.id)){
+ if(s.jnrWC){
+  m.part='lavatory-partition';
+  m.panel('ivory',2,-8.994,-.827,2.151,1.264,1.031,.072,2.101);
+  m.panel('sand',1,-8.991,-.29,2.073,.718,1.789,.027,.036);
+  m.box('steel',-8.755,-.252,2.028,.092,.033,.037);
+ }
+ if(s.back&&['G313','G315','U227','U223','A131'].includes(s.id)){
   m.panel('ivory',2,-8.944,.764,2.189,1.503,1.253,.162,2.125);
   m.panel('edge',1,-8.921,.132,2.043,.901,1.738,.062,.034);
   m.panel('frost',1,-8.921,.104,2.05,.85,1.677,.043,.039);
@@ -230,7 +237,8 @@ function innerCabShell(m,s){
  }
  sheet(left,W,floor,roof);
  for(const a of both){
-  const X=Math.min(s.join-.034,9.035);
+  // Start the lining beyond the edge of the driver's fixed side light.
+  const X=a>0&&s.driverLight?s.driverLight[1]:Math.min(s.join-.034,9.035);
   m.surface(wall,(v,z)=>{const p=G(W*a,z);return [mix(X,p[0],v),W*a,z]},
    [0,1],[floor,1.19,1.384,1.827,2.38,2.733,2.913,roof],a<0);
   if(m.near){

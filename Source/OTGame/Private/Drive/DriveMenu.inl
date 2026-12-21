@@ -21,8 +21,8 @@
                 D.SettingsOpen=false;
                 D.HudPref.open();
             } else {
-                if (Up()) D.SettingsRow=(D.SettingsRow+16)%17;
-                if (Down()) D.SettingsRow=(D.SettingsRow+1)%17;
+                if (Up()) D.SettingsRow=(D.SettingsRow+17)%18;
+                if (Down()) D.SettingsRow=(D.SettingsRow+1)%18;
                 if((D.SettingsRow==16 && Confirm) || Press(EKeys::F8)) {
                     D.Benchmark=FOTMenuBenchmark{};
                     D.Benchmark.phase=FOTMenuBenchmark::Phase::Offer;
@@ -47,6 +47,7 @@
                     case 13: D.DraftMapStyle=(D.DraftMapStyle+3+Delta)%3;break;
                     case 14: D.DraftDistanceUnit=(D.DraftDistanceUnit+3+Delta)%3;break;
                     case 15: D.DraftAnnouncementMode=(D.DraftAnnouncementMode+4+Delta)%4;break;
+                    case 17: D.DraftWheel=(D.DraftWheel+3+Delta)%3;break;
                     case 12: G.MaxFps=((G.MaxFps/30+Delta+3)%3)*30;break;
                     }
                 }
@@ -55,6 +56,7 @@
                     G.TemporalUpsampling=G.TemporalUpsampling && ot::settings::temporalPair(G);
                     const bool Resize=D.Graphics.Resolution!=G.Resolution;
                     D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.DistanceUnit=D.DraftDistanceUnit;
+                    D.WheelMode=D.DraftWheel;
                     D.AnnouncementMode=D.DraftAnnouncementMode; D.World.AnnouncementMode=D.AnnouncementMode;
                     D.HudPref.apply(); D.World.ApplyQuality(G);
                     if (Resize) D.ApplyResolution();

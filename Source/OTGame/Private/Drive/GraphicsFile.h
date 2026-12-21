@@ -28,7 +28,7 @@ inline std::string remaining(double metres,int unit) {
 }
 struct Record {
     FOTGraphicsSettings graphics;
-    int hud=0,version=CurrentVersion,mapStyle=0,distanceUnit=0,announcementMode=0;
+    int hud=0,version=CurrentVersion,mapStyle=0,distanceUnit=0,announcementMode=0,wheelMode=0;
     std::string encode() const {
         const auto& g=graphics;
         std::string s;
@@ -47,6 +47,7 @@ struct Record {
         line("cab_map",std::clamp(mapStyle,0,2));
         line("distance_unit",std::clamp(distanceUnit,0,2));
         line("announcement_mode",std::clamp(announcementMode,0,3));
+        line("master_wheel",wheelMode==1 || wheelMode==2?wheelMode:0);
         return s;
     }
     // Unknown future versions and broken values must leave the current
@@ -81,7 +82,7 @@ struct Record {
             if(k=="preset"){preset=v;hasPreset=true;}
         }) || !hasPreset || preset>3 || ver>CurrentVersion)return false;
         auto g=FOTGraphicsSettings::FromPreset(EOTQualityPreset(preset));
-        int h=0,style=0,range=0,pa=0;
+        int h=0,style=0,range=0,pa=0,wheel=0;
         if(!parse([&](auto k,int v) {
             if(k=="view_tiles")g.ViewDistanceTiles=std::clamp(v,2,4);
             if(k=="shadows")g.Shadows=v!=0;
@@ -95,6 +96,7 @@ struct Record {
             if(k=="hud")h=v==1;
             if(k=="cab_map")style=v<=2?v:0;
             if(k=="distance_unit")range=v<=2?v:0;
+            if(k=="master_wheel")wheel=v<=2?v:0;
             if(k=="announcement_mode")pa=v<=3?v:0;
             if(k=="resolution"){g.Resolution=std::min(v,4);hasSize=true;}
             if(k=="reflection")g.Reflections=std::min(v,2);
@@ -103,7 +105,7 @@ struct Record {
         if(!ver)g.UpgradeLegacyTargets(hasSize,hasCap);
         if(g.Preset==EOTQualityPreset::Medium)g.Preset=EOTQualityPreset::Low;
         g.TemporalUpsampling=g.TemporalUpsampling && temporalPair(g);
-        graphics=g;hud=h;version=ver;mapStyle=style;distanceUnit=range;announcementMode=pa;
+        graphics=g;hud=h;version=ver;mapStyle=style;distanceUnit=range;announcementMode=pa;wheelMode=wheel;
         return true;
     }
 };

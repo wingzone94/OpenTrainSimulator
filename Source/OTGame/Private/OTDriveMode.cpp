@@ -10,6 +10,10 @@
 #include "ShaderPipelineCache.h"
 #include "HAL/IConsoleManager.h"
 #include "Drive/MasterController.h"
+#include "Drive/UnoCoupling.h"
+#include "Drive/LinkSound.h"
+#include "Drive/FleetSound.h"
+#include "Drive/LinkTake.h"
 #include "Drive/OTWorld.h"
 #include "Drive/HudLayout.h"
 #include "Drive/RouteGuide.h"
@@ -239,7 +243,48 @@ struct FOTDrive {
 #endif
     uint64 Generation = 0;
     ot::game::MasterController Handle;
+    ot::game::UnoCoupling Link;
+    std::unique_ptr<ot::game::RunSession> Yard;
+    int StationTask()const{
+        using Phase=ot::sim::RunPhase;
+        if(!Run || Run->replaying() || Home.active() || SettingsOpen || PauseOpen || Gallery>=0 ||
+           Departure.pending() || Travel.busy() || ShowHelp || MapRow>=0 || Benchmark.active() || Link.active())return -1;
+        const auto& State=Run->state();
+        const auto& S=State.currentSnapshot();
+        if(S.phase!=Phase::Ready && S.phase!=Phase::Stopped && S.phase!=Phase::Running)return -1;
+        return ot::game::UnoCoupling::atStation(State.service().id,S.callIndex,S.pathM,S.speedMps);
+    }
+    bool OpenTask(int Slot,ACameraActor* Camera){
+        const auto* Job=ot::game::expansion::atSlot(Slot);
+        const int T=Job?ot::game::UnoCoupling::task(Job->id):-1;
+        if(T<0 || Link.active() || (!Home.active() && StationTask()!=T) ||
+            !Switch(Slot,false,nullptr,false,false,false,true))return false;
+        if(!Link.startTask(T)){Yard.reset();return false;}
+        ReleaseControls();Rate.reset();World.Audio.StopSpeech();
+        ++Generation;
+        World.ApplyEnvironment(TimeOfDay,Home.active()?Home.forecast:Weather);
+        ShowLink(Camera);LastTime=FPlatformTime::Seconds();
+        return true;
+    }
+    void CloseTask(ACameraActor* Camera){
+        Link.close();Yard.reset();ReleaseControls();++Generation;
+        World.ApplyEnvironment(TimeOfDay,Weather);
+        if(Home.active())DisplayTrain(Camera);
+        else if(Run){
+            World.TitleCamera=false;
+            World.Update(Camera,Run->state(),Run->pack().get(),Generation,View,Gallery,Angle,Radius,0.f,0.f);
+        }
+        LastTime=FPlatformTime::Seconds();
+    }
+    void ShowLink(ACameraActor* Camera) {
+        if (!Yard || !Link.active())return;
+        const auto& A=Link.lever.selected;
+        World.Update(Camera,Yard->state(),Yard->pack().get(),Generation,1,-1,0.f,0.f,
+            float(A.power),float(A.brake),&Link);
+    }
     bool HornMuted=false;
+    int SoundRow=-1;
+    int SoundAction=0;
     void ReleaseControls() {
         Handle.release();
         World.Audio.SetHorn(false);
@@ -275,7 +320,9 @@ struct FOTDrive {
     int MapStyle=0,DraftMapStyle=0;
     int DistanceUnit=0,DraftDistanceUnit=0;
     int AnnouncementMode=0,DraftAnnouncementMode=0;
+    int WheelMode=0,DraftWheel=0;
     void OpenPreferences(){
+        DraftWheel=WheelMode;
         DraftMapStyle=MapStyle;
         DraftDistanceUnit=DistanceUnit;
         DraftAnnouncementMode=AnnouncementMode;
@@ -321,7 +368,7 @@ struct FOTDrive {
         // row or the live train. The drop-down immediately takes precedence.
         const auto* CoverTrip=DeparturesLoaded && Home.expanded()?
             &Home.services[Home.rowFor(ot::game::expansion::UnoSlot+2)]:nullptr;
-        const auto* PreviewTrip=Home.routes() && DeparturesLoaded?&Home.current():CoverTrip;
+        const auto* PreviewTrip=Home.routes() && DeparturesLoaded?&Home.preview():CoverTrip;
         World.Fleet.PreviewStock=PreviewTrip && PreviewTrip->series>=3?PreviewTrip->series-3:-1;
         World.Fleet.PreviewSlot=World.Fleet.PreviewStock>=0?PreviewTrip->slot:-1;
         const int Preview=PreviewTrip?std::min(2,PreviewTrip->series):2;
@@ -333,7 +380,7 @@ struct FOTDrive {
         // follows the timetable even when two choices use the same model.
         const bool Selected=Home.routes() && DeparturesLoaded;
         World.Fleet.SetHeadboard(ot::game::headboardPage(
-            Selected?std::string_view(Home.current().node):
+            Selected?std::string_view(Home.preview().node):
             (TestMode.IsEmpty() || TestMode==TEXT("startup"))?std::string_view("chiba"):std::string_view("ofuna"),false));
     }
     ot::game::TransferClock TransferTime;
@@ -434,7 +481,7 @@ struct FOTDrive {
     }
 
     bool WriteSettings(const FOTGraphicsSettings& Candidate,int Hud) const {
-        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle,DistanceUnit,AnnouncementMode};
+        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle,DistanceUnit,AnnouncementMode,WheelMode};
         const auto Path=GraphicsPath(),Temp=Path+TEXT(".pending");
         if(!FFileHelper::SaveStringToFile(U(Record.encode()),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
             return false;
@@ -452,7 +499,7 @@ struct FOTDrive {
         if(!Record.load(TCHAR_TO_UTF8(*Body)))return false;
         Graphics=Record.graphics;
         HudPref.load(Record.hud);MapStyle=Record.mapStyle;
-        DistanceUnit=Record.distanceUnit;AnnouncementMode=Record.announcementMode;OpenPreferences();
+        DistanceUnit=Record.distanceUnit;AnnouncementMode=Record.announcementMode;WheelMode=Record.wheelMode;OpenPreferences();
         if(Record.version<ot::settings::CurrentVersion) {
             auto Backup=Path+FString::Printf(TEXT(".v%d.bak"),Record.version);
             auto& Files=IFileManager::Get();
@@ -519,6 +566,8 @@ struct FOTDrive {
     size_t LastLoggedCallIndex = 0;
     int32 LastStationShot = -1;
     int32 CheckIndex=0,SettleFrames=0,PassIndex=0;
+    int TaskFrame=0;
+    uint64 TaskBaseTick=0;
     TArray<int32> ProbeStops; // ordered photo points for a single test session
     uint64 NextPageTick=0;
     bool AutoViolation=false;
@@ -530,7 +579,7 @@ struct FOTDrive {
 
     // A saved tape carries the exact scenario digest. Resolve the previous
     // bundle only for a pre-revision tape or the original acceptance fixture.
-    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false,bool PreviousUno=false) {
+    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false,bool PreviousUno=false,bool YardOnly=false) {
         using namespace ot::data;
         if(PreviousUno && (!Tape || !ot::game::expansion::previousUnoAvailable(Next)))return false;
         TArray<uint8> File;
@@ -583,6 +632,9 @@ struct FOTDrive {
             ot::game::RunSession::start(Pack, sha256Hex(Json), Pack->services[Slot].id,
             TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
         if (!Candidate) return false;
+        if (YardOnly) {
+            Yard=std::move(Candidate);Status.Empty();return true;
+        }
         ReleaseControls();
         Run.swap(Candidate);
         Guide.build(Run->state().resolvedPath(),Run->state().service(),Run->state().nodeNames());
@@ -905,6 +957,7 @@ void AOTDriveMode::BeginPlay() {
 #endif
 #include "Drive/CheckWeatherMenu.inl"
     const bool PlayCheck=Drive->TestMode==TEXT("playcheck");
+    const bool LinkTest=Drive->TestMode==TEXT("unolink") || Drive->TestMode==TEXT("wheel");
     const bool Prepare=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("startup") || PlayCheck;
     const bool MenuTest=Drive->TestMode==TEXT("menubench");
     Drive->Switch(Prepare?ot::game::ChibaSlot:MenuTest?ot::game::ChibaSlot+1:Drive->TestMode==TEXT("front")?8:0);
@@ -969,7 +1022,7 @@ void AOTDriveMode::BeginPlay() {
         PC->bAutoManageActiveCameraTarget = false;
         PC->SetViewTarget(Camera);
     }
-    if (Prepare || Drive->TestMode==TEXT("front") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("touchbar")) {
+    if (Prepare || LinkTest || Drive->TestMode==TEXT("front") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("touchbar")) {
         Drive->OpenTitle(false);
         if (Prepare && Drive->DeparturesLoaded) Drive->Home.selection=Drive->Home.rowFor(ot::game::ChibaSlot);
         if(!Prepare)Drive->DisplayTrain(Camera);
@@ -1014,8 +1067,15 @@ void AOTDriveMode::BeginPlay() {
         if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("gates") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
             Drive->TestMode==TEXT("extension") || Drive->TestMode==TEXT("rate") || Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") || Drive->TestMode==TEXT("regional") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
-            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("weather20") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest) {
-            Drive->Graphics.MaxFps=9;
+            Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("weather20") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest || LinkTest) {
+            // Saving a PNG every other simulation tick competes for time
+            // with the Metal driver on an integrated Mac. Let the recorder
+            // idle between writes. Game time, playback FPS, and the external
+            // frame / host watchdogs are independent of this offline cap.
+            const bool PacingLink=Drive->TestMode==TEXT("unolink") &&
+                (FParse::Param(FCommandLine::Get(),TEXT("OTLinkFilm")) ||
+                 FParse::Param(FCommandLine::Get(),TEXT("OTLinkSlow")));
+            Drive->Graphics.MaxFps=PacingLink?2:9;
             Drive->World.ApplyQuality(Drive->Graphics);
         }
         if (Prepare || MenuTest || Drive->TestMode==TEXT("touchbar")) {
@@ -1164,6 +1224,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/CheckExtension.inl"
 #include "Drive/CheckSoundMix.inl"
 #include "Drive/CheckSequence.inl"
+#include "Drive/CheckUnoLink.inl"
 #include "Drive/CheckGates.inl"
 #include "Drive/CheckLandmarks.inl"
 #include "Drive/CheckMap.inl"
@@ -1175,6 +1236,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/CheckFront.inl"
 #include "Drive/CheckDescent.inl"
 #include "Drive/PhotoDrive.inl"
+#include "Drive/CheckFleetReview.inl"
 #include "Drive/CheckTraffic.inl"
 #include "Drive/CheckRuns.inl"
 #include "Drive/CheckBoards.inl"
@@ -1461,7 +1523,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         return;
     }
-    const bool Scripted=D.TestMode==TEXT("playcheck") || D.TestMode==TEXT("rate") || D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
+    const bool Scripted=D.TestMode==TEXT("unolink") || D.TestMode==TEXT("wheel") || D.TestMode==TEXT("playcheck") || D.TestMode==TEXT("rate") || D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
     const bool Focused=Client->Viewport->HasFocus();
 #if PLATFORM_MAC
     // The in-menu benchmark owns its own cap and validity checks.
@@ -1471,7 +1533,10 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #if PLATFORM_MAC
         D.QualityBar.Hide();
 #endif
-        if (D.HasFocus) PC->FlushPressedKeys();
+        if (D.HasFocus) { PC->FlushPressedKeys();D.World.Audio.StockPreview(-1,0,false,true); }
+        if (D.Link.driving()) D.Link.pause();
+        if (D.Link.active() && D.HasFocus)
+            D.World.Audio.CouplingTick(D.Link,D.Generation,0.f,0.f,false,true);
         D.ReleaseControls();
         D.World.Audio.StopSpeech();
         D.HasFocus = false;
@@ -1489,11 +1554,11 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             if (const auto Native=Window->GetNativeWindow()) BarHost=Native->GetOSWindowHandle();
         }
     }
-    const bool Driving=BarHost && D.Run && !D.Home.active() && !D.SettingsOpen && !D.PauseOpen && D.Gallery<0;
+    const bool Driving=BarHost && D.Run && !D.Link.active() && !D.Home.active() && !D.SettingsOpen && !D.PauseOpen && D.Gallery<0;
     D.QualityBar.Sync(Driving?BarHost:nullptr,OTQualityIndex(D.Graphics.Preset));
 #include "Drive/CheckTouchBar.inl"
 #endif
-    const bool PointMenu=D.Home.active() && !D.SettingsOpen && !Scripted;
+    const bool PointMenu=(D.Home.active() || D.Link.active()) && !D.SettingsOpen && !Scripted;
     if(PC->bShowMouseCursor!=PointMenu) {
         PC->bShowMouseCursor=PointMenu;
         if(PointMenu) {
@@ -1514,11 +1579,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     }
     if (D.PauseOpen || D.SettingsOpen || D.Home.active() || Press(EKeys::O) ||
         Press(EKeys::Gamepad_Special_Left)) D.World.Audio.StopSpeech();
-    if (D.Home.active() || D.PauseOpen || D.SettingsOpen || D.Gallery>=0 ||
+    if ((D.Home.active() && !D.Link.driving() && D.SoundRow<0) || D.PauseOpen || D.SettingsOpen || D.Gallery>=0 ||
         Press(EKeys::Enter) || Press(EKeys::O) || Press(EKeys::F1) || Press(EKeys::G) ||
         Press(EKeys::Gamepad_Special_Right) || Press(EKeys::Gamepad_Special_Left) ||
         Press(EKeys::B) || Press(EKeys::F9) || Press(EKeys::F6) || Press(EKeys::Escape)) D.ReleaseControls();
     if (!Held(EKeys::SpaceBar) || D.HornMuted) D.World.Audio.SetHorn(false);
+    auto WheelInput=[&]()->int {
+        return ot::game::MasterController::wheelStep(D.WheelMode,Press(EKeys::MouseScrollUp),
+            Press(EKeys::MouseScrollDown),Scripted?0.f:PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis));
+    };
 #include "Drive/DriveMenu.inl"
     if (Press(EKeys::B)) {
         D.Import();
@@ -1596,7 +1665,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             const bool ArrowUp=Press(EKeys::Up),ArrowDown=Press(EKeys::Down);
             const bool FailedJoin=Joining && D.Run->coupling().failed();
             Input.retryJoin=FailedJoin && ArrowUp && !ArrowDown;
-            const auto Action=D.Handle.input(ArrowUp && (!FailedJoin || Input.retryJoin),ArrowDown && !FailedJoin,Joining,
+            const int Scroll=FailedJoin || D.Run->automatic() || D.ShowHelp?0:WheelInput();
+            const auto Action=D.Handle.detents(ArrowUp && (!FailedJoin || Input.retryJoin),ArrowDown && !FailedJoin,Scroll,Joining,
                 Held(EKeys::W)?1.:Trigger(EKeys::Gamepad_RightTriggerAxis),
                 Held(EKeys::S)?1.:Trigger(EKeys::Gamepad_LeftTriggerAxis));
             Input.throttle=Action.power;
@@ -1615,7 +1685,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         const bool Check=D.TestMode==TEXT("controls") || D.TestMode==TEXT("handles");
         const double BeforePassM=S.pathM;
         const auto BeforePassTick=S.tick;
-        const double DriveSeconds=Check?(Joining?4.:1.)/60.:D.TestMode==TEXT("rate")?1./30.:CabSeconds;
+        // Visual fixtures only. PNG readback may occupy a full frame on
+        // Intel Metal. Step the shot sequence by ten normal 60 Hz ticks.
+        // The live cab, real-time playcheck and host guard retain wall time.
+        const bool CabPictures=(D.TestMode==TEXT("maptest") && FParse::Param(FCommandLine::Get(),TEXT("OTChooser"))) ||
+            (D.TestMode==TEXT("playcheck") &&
+            FParse::Param(FCommandLine::Get(),TEXT("OTManualFrame")) &&
+            FParse::Param(FCommandLine::Get(),TEXT("OTPlayPhotos")));
+        const double DriveSeconds=Check?(Joining?4.:1.)/60.:D.TestMode==TEXT("rate")?1./30.:
+            CabPictures && CabSeconds>0.?10./60.:CabSeconds;
         D.Rate.advance(*D.Run,DriveSeconds,Input,Joining);
         const auto& AfterPass=D.Run->state().currentSnapshot();
         D.Timing.observe(BeforePassM,BeforePassTick,AfterPass.pathM,AfterPass.tick);

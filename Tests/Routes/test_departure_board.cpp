@@ -30,9 +30,9 @@ int main() {
     check(board.read(local,false) && board.read(slice,true),"read both packaged timetables");
     check(!board.active(),"benchmarks bypass title");
     board.home(false);
-    check(board.active() && !board.routes() && board.count()==3 && board.choice==0,"new title has three actions");
+    check(board.active() && !board.routes() && board.count()==4 && board.choice==0,"new title includes coupling");
     board.move(-1);
-    check(board.choice==2,"title wraps to exit");
+    check(board.choice==3,"title wraps to exit");
     board.move(1);
     board.routesPage();
     check(board.routes() && board.selection==0 && board.current().node=="ofuna","default is Ofuna");
@@ -66,7 +66,7 @@ int main() {
     board.home(false);board.routesPage();
     check(board.selection==4 && board.current().node=="tateyama","return to the highlighted row");
     board.home(true);
-    check(board.count()==4 && board.resume && board.choice==0,"resume is first after a pause");
+    check(board.count()==5 && board.resume && board.choice==0,"resume is first after a pause");
     board.leave();
     check(!board.active() && !board.resume,"resume dismisses the menu");
     DepartureBoard invalid;

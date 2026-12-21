@@ -4,7 +4,9 @@ const crown=(q)=>.113*q*q+.106*Math.pow(q,6)+.112*Math.pow(q,20);
 function eggFace(m,s){
  const W=s.half,H=s.roof;
  function taper(z){return .911+.089*smooth((z-.245)/1.18)}
- function edge(z){return at(z,[.245,9.725,.337,9.735,.62,9.759,1.07,9.804,1.32,9.877,1.84,9.802,2.77,9.566,3.2,9.39,3.425,9.286,3.572,9.16,H,9.056])}
+ // 3121 keeps its distinctive sloping upper windscreen, with the
+ // line of the waist and the lower door much closer to vertical.
+ const edge=forebody([.245,9.708,.337,9.744,.62,9.774,1.07,9.813,1.32,9.855,1.596,9.841,1.84,9.823,2.172,9.78,2.42,9.735,2.77,9.64,3.064,9.528,3.2,9.463,3.425,9.344,3.53,9.272,3.613,9.18,H,9.071]);
  function F(u,z,d=0){
   const q=abs(u/W),b=map(z,2.36,H),k=map(1.315-z,0,1.07);
   const r=.317-.174*b**4+.053*k;

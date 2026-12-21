@@ -60,7 +60,7 @@ class Saikyo(unittest.TestCase):
                 ac=[x for part,pts,*_ in m.faces if part=='rooftop climate unit' for x,y,z in pts]
                 self.assertAlmostEqual((max(ac)+min(ac))/2,-.804 if m.cab else 0.,delta=.01)
     def test_cab_fairing(self):
-        from saikyo import FRP_BOTTOM,FRP_BROW
+        from saikyo import BLACK,FRP_BOTTOM,FRP_BROW,wind
         for role in ('Front','Rear','Coach'):
             for lod in range(3):
                 m=Body(role,lod)
@@ -75,7 +75,26 @@ class Saikyo(unittest.TestCase):
                     side=[(x,z) for x,y,z in cheeks if sign*y>0]
                     self.assertAlmostEqual(min(x for x,z in side),m.b)
                     self.assertGreater(max(x for x,z in side if z<1.81)-m.b,.46)
-                    self.assertLess(max(x for x,z in side if z>3.4)-m.b,.27)
+                    # Compare the shoulder above the same lateral station as
+                    # the top of the green band. The visor turns inward from
+                    # 1.141 to .883 m, so its innermost point is not the
+                    # outboard shoulder. Interpolate even on the coarse LOD.
+                    brow=sorted(set((abs(y),x) for x,y,z in cheeks
+                                    if sign*y>0 and abs(z-FRP_BROW)<1.e-8))
+                    station=dict(BLACK)[1.817]
+                    segment=next(((a,x,b,y) for (a,x),(b,y) in zip(brow,brow[1:])
+                                  if a<=station<b),None)
+                    self.assertIsNotNone(segment)
+                    a,x,b,y=segment
+                    shoulder=x+(station-a)*(y-x)/(b-a)-m.b
+                    self.assertGreater(shoulder,.22)
+                    self.assertLess(shoulder,.27)
+                    # Check the inboard lip separately. It must follow the
+                    # new glazing, exactly 14 mm forward of the visor surface.
+                    self.assertAlmostEqual(brow[0][0],dict(BLACK)[FRP_BROW])
+                    self.assertAlmostEqual(brow[0][1]-wind(brow[0][0],FRP_BROW)[0],.014)
+                    self.assertGreater(brow[0][1]-m.b,.30)
+                    self.assertLess(brow[0][1]-m.b,.34)
                     self.assertTrue(all(x>=m.b and x<=m.tip+.001 for x,z in side))
     def test_actual_actor_conversion(self):
         class Receiver:

@@ -1,0 +1,148 @@
+#pragma once
+#include "MasterController.h"
+#include "BranchStock.h"
+#include "BranchLines.h"
+#include "Sim/CouplingApproach.h"
+#include <array>
+
+namespace ot::game {
+// A closed exercise at Chayamachi, Kozu or Gotemba. The timetable, service formation,
+// position, save/replay stream and automatic driver are never advanced.
+struct UnoCoupling {
+    using Approach=sim::CouplingApproach;
+    using Result=Approach::Result;
+    enum class Page { Closed, Select, Ready, ApproachRun, Pause, ResultCard };
+    enum class View { Front, Side };
+    static constexpr std::array<int,3> types{{expansion::Uno113,expansion::Uno115,expansion::Uno227}};
+    static constexpr int combinations=int(types.size()*types.size());
+    // Fictional extra work on two specific trains only. No train may
+    // inherit a task just because the user selected a similar model.
+    struct Task {
+        const char* id;
+        int stop,approach,parked;
+    };
+    static constexpr int g313=expansion::stock(data::TrainSeries::Series313_3000);
+    static constexpr int g211=expansion::stock(data::TrainSeries::Series211_5000);
+    static constexpr std::array<Task,2> tasks{{
+        {"svc_b3_gt_numazu_313",0,g313,g211},
+        {"svc_b3_gt_numazu_211",10,g211,g313},
+    }};
+    static constexpr int total=combinations+int(tasks.size());
+    static int task(std::string_view id){
+        for(int i=0;i<int(tasks.size());++i)if(tasks[i].id==id)return i;
+        return -1;
+    }
+    static int atStation(std::string_view id,size_t call,double pathM,double speed){
+        const int t=task(id);
+        if(t<0 || size_t(tasks[t].stop)!=call || !std::isfinite(pathM) || !std::isfinite(speed))return -1;
+        const double stop=expansion::GotembaStops[tasks[t].stop].m;
+        return std::abs(pathM-stop)<=5. && std::abs(speed)<.001?t:-1;
+    }
+    int event=-1;
+    bool onBranch()const{return event>=0 && event<int(tasks.size());}
+    double location()const{
+        // Place the coupling faces inside the platform, allowing the
+        // parked unit to extend towards Numazu. Driving coordinates stay put.
+        return onBranch()?expansion::GotembaStops[tasks[event].stop].m-23.:stationM;
+    }
+    static constexpr double stationM=expansion::UnoStops[7].m-23.;
+    // In regionalPilots.js the metal face is at +9.964 m, while the
+    // legacy coach pitch is 20 m. Mate the sockets, not the car shells.
+    static constexpr double setbackM=.036;
+    Page page=Page::Closed;
+    View view=View::Front;
+    int moving=0,standing=2,field=0;
+    Approach motion;
+    MasterController lever;
+    double carry=0.;
+    std::array<int,total> best{};
+    bool newBest=false,cab=false;
+    bool active()const{return page!=Page::Closed;}
+    bool selecting()const{return page==Page::Select;}
+    bool driving()const{return page==Page::Ready || page==Page::ApproachRun;}
+    bool ended()const{return page==Page::ResultCard;}
+    bool paused()const{return page==Page::Pause;}
+    int pair()const{return onBranch()?combinations+event:moving*3+standing;}
+    int movingModel()const{return onBranch()?tasks[event].approach:types[moving];}
+    int waitingModel()const{return onBranch()?tasks[event].parked:types[standing];}
+    int joinedCars()const{return motion.result==Result::Joined?
+        expansion::Drivers[movingModel()].cars+expansion::Drivers[waitingModel()].cars:0;}
+    int cleared()const{
+        const auto split=best.begin()+combinations;
+        return int(std::count_if(onBranch()?split:best.begin(),onBranch()?best.end():split,[](int x){return x>0;}));
+    }
+    bool startTask(int t){
+        if(active() || t<0 || t>=int(tasks.size()))return false;
+        resetRound();event=t;cab=false;view=View::Front;page=Page::Ready;
+        return true;
+    }
+    int centimetres()const{return (motion.gap+(Approach::unitsPerMetre/100)-1)/(Approach::unitsPerMetre/100);}
+    int tenths()const{return (Approach::duration-motion.ticks+5)/6;}
+    // Cosmetic, outside the fixed approach timer and the scoring system.
+    double finishSeconds=0.;
+    bool hasPassage()const{
+        return ended() && motion.result==Result::Joined &&
+            (movingModel()==expansion::Uno113 || movingModel()==expansion::Uno115) &&
+            (waitingModel()==expansion::Uno113 || waitingModel()==expansion::Uno115);
+    }
+    void afterContact(double seconds){
+        if(!hasPassage() || !std::isfinite(seconds) || seconds<=0.)return;
+        finishSeconds=std::min(1.3,finishSeconds+std::min(seconds,.25));
+    }
+    float passage()const{
+        if(!hasPassage())return 0.f;
+        const float u=std::clamp(float((finishSeconds-.21)/.95),0.f,1.f);
+        return u*u*(3.f-2.f*u);
+    }
+    void select(){
+        event=-1;page=Page::Select;field=0;cab=false;
+        resetRound();
+    }
+    void close(){resetRound();event=-1;page=Page::Closed;}
+    void resetRound(){finishSeconds=0.;motion=Approach{};lever.release();carry=0.;newBest=false;}
+    void start(){
+        if(!selecting() && !ended() && !paused())return;
+        resetRound();
+        page=Page::Ready;
+    }
+    void cycleView(){cab=false;view=view==View::Front?View::Side:View::Front;}
+    void choose(int row,int value){
+        if(!selecting() || value<0 || value>2 || row<0 || row>2 || (row==2 && value==2))return;
+        field=row;
+        if(!row)moving=value;
+        else if(row==1)standing=value;
+        else view=View(value);
+    }
+    void menu(int y,int x){
+        if(!selecting())return;
+        field=(field+y+3)%3;
+        if(x && field==2)cycleView();
+        else if(x)choose(field,((field?standing:moving)+3+x)%3);
+    }
+    void pause(){
+        if(!driving())return;
+        lever.release();page=Page::Pause;
+    }
+    void resume(){if(paused())page=motion.ticks?Page::ApproachRun:Page::Ready;}
+    // Apply detents on the input edge even if there is no simulation step.
+    // A stalled frame cannot consume the entire challenge on resume.
+    void drive(double seconds,bool up,bool down,int wheel=0){
+        if(!driving())return;
+        if(!std::isfinite(seconds) || seconds<0. || seconds>.5){pause();return;}
+        const auto out=lever.detents(up,down,wheel,true,0.,0.);
+        if(page==Page::Ready && !(out.power>0.))return;
+        page=Page::ApproachRun;
+        carry+=seconds*60.;
+        while(carry+1.e-9>=1. && page==Page::ApproachRun){
+            carry=std::max(0.,carry-1.);
+            motion.step(out.power,out.brake);
+            if(motion.result!=Result::Closing){
+                page=Page::ResultCard;lever.release();carry=0.;
+                auto& record=best[pair()];
+                newBest=motion.score()>record;
+                record=std::max(record,motion.score());
+            }
+        }
+    }
+};
+}

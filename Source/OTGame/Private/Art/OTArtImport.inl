@@ -108,12 +108,21 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
             Entry.Input.Expression=E;
             C->Inputs.Add(Entry);
         };
+        // Windscreen surfaces have their own thickness/height metadata.
+        // Stock imported before the side-profile pass uses white vertices.
+        // TwoSidedSign keeps the view through the driving eye unobstructed.
+        auto* Laminated=NewObject<UMaterialExpressionVertexColor>(Mat);
+        Mat->Expressions.Add(Laminated);
         auto* Alpha=NewObject<UMaterialExpressionCustom>(Mat);
         Alpha->Inputs.Reset();
+        Input(Alpha,TEXT("Pane"),Laminated);
         Input(Alpha,TEXT("Outward"),Side);
         Input(Alpha,TEXT("Edge"),F);
         Alpha->OutputType=CMOT_Float1;
-        Alpha->Code=TEXT("return lerp(Outward>0.0?0.69:0.025,Outward>0.0?0.92:0.11,Edge);");
+        Alpha->Code=TEXT("float front=1.-step(0.07,Pane.b);")
+            TEXT("float top=smoothstep(0.72,0.95,Pane.r*Pane.r);")
+            TEXT("float outside=lerp(0.72,0.855+0.082*top,front);")
+            TEXT("return Outward>0.0?lerp(outside,0.955,Edge):lerp(.025,.11,Edge);");
         Mat->Expressions.Add(Alpha);
         Mat->Opacity.Expression=Alpha;
         // The sin-elevation mapping preserves thin overhead wires near the
@@ -126,12 +135,15 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
         Input(Surface,TEXT("Edge"),F);
         Input(Surface,TEXT("ProbeLight"),Tint);
         Input(Surface,TEXT("Outward"),Side);
+        Input(Surface,TEXT("Pane"),Laminated);
         Surface->OutputType=CMOT_Float3;
         Surface->Code=TEXT("float2 uv=float2(atan2(ReflDir.y,ReflDir.x)*0.159154943,0.5-0.499*ReflDir.z);")
             TEXT("float3 reflected=Texture2DSample(EnvMap,EnvMapSampler,uv).rgb;")
-            TEXT("float3 tint=float3(0.010,0.026,0.031);")
-            TEXT("float3 coat=reflected*float3(0.84,0.95,1.0)*(0.101+0.47*Edge);")
-            TEXT("return ProbeLight.rgb*(tint+coat*(Outward>0.0?1.0:0.14));");
+            TEXT("float front=(1.-step(0.07,Pane.b))*step(0.,Outward);")
+            TEXT("float top=front*smoothstep(.72,.95,Pane.r*Pane.r);")
+            TEXT("float3 tint=lerp(float3(.010,.026,.031),float3(.006,.016,.020),front);")
+            TEXT("float3 coat=reflected*float3(.84,.95,1.)*(.101+.47*Edge+.035*front);")
+            TEXT("return ProbeLight.rgb*(tint+coat*(Outward>0.0?1.0:.14))*(1.-.36*top);");
         Tint->ParameterName=TEXT("ProbeLight");
         Tint->DefaultValue=FLinearColor::White;
         Mat->Expressions.Add(Surface);
@@ -233,7 +245,7 @@ bool ImportMesh(const FString& Folder, const FString& Name, UMaterialInterface* 
     }
     Mesh->Build(false);
     Mesh->PostEditChange();
-    if(Name.StartsWith(TEXT("RSO_B3"))){
+    if(OTAuditOnImport(Name)){
         bool Changed=false;
         if(!OTCheckBasis(Mesh,true,Changed))return false;
     }
@@ -435,6 +447,8 @@ int32 ImportArt(const FString& Params) {
         UE_LOG(LogTemp,Display,TEXT("OTArt imported new station atlases, including the Abiko junction at Narita"));
         return 0;
     }
+    if(FParse::Param(*Params,TEXT("OTGlazing")))
+        return BuildSurface(TEXT("M_OT_Glass"),nullptr)?0:1;
     if(FParse::Param(*Params,TEXT("OTRegionalPaint"))) {
         auto Existing=[](const TCHAR* Text){
             return LoadObject<UTexture2D>(nullptr,*FString::Printf(

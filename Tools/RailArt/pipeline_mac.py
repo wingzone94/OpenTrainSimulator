@@ -16,6 +16,7 @@ def main():
     p.add_argument('--sounds',action='store_true')
     p.add_argument('--coat',action='store_true')
     p.add_argument('--regional',action='store_true')
+    p.add_argument('--glazing',action='store_true',help='Rebuild M_OT_Glass only from the shared reflection texture')
     p.add_argument('--regional-panels',action='store_true',help='Import only the two regional station atlases')
     p.add_argument('--mesh-only',action='store_true',help='Import filtered FBX files without starting a Metal viewport')
     p.add_argument('--utility',action='store_true',help='Run the worker at utility QoS, keeping the host monitor at normal priority')
@@ -62,6 +63,7 @@ def main():
         if args.boards:cmd+=['-OTBoards']
         if args.coat:cmd+=['-OTCoat']
         if args.regional:cmd+=['-OTRegional']
+        if args.glazing:cmd+=['-OTGlazing','-nullrhi','-NoSplash']
         if args.regional_panels:cmd+=['-OTRegionalPanels','-nullrhi','-NoSplash']
         if args.regional or args.utility:cmd+=['-noshaderworker']
         if args.mesh_only:cmd+=['-nullrhi','-NoSplash']

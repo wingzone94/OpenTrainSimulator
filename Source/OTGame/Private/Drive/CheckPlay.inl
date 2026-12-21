@@ -103,6 +103,9 @@ if(D.TestMode==TEXT("playcheck")) {
                 TEXT("{\"event\":\"navigator\",\"visible\":%d,\"configured\":%d,\"drawn\":%d,\"raster\":%d}"),
                 int(D.ShowNavigation),D.MapStyle,D.CabMap.PreviousStyle,int(D.CabMap.Image!=nullptr)));
             Checkpoint(TEXT("05_running"),true);
+            if(FParse::Param(FCommandLine::Get(),TEXT("OTManualFrame"))){
+                D.CheckIndex=14;D.SettleFrames=0;D.ScriptKey=EKeys::D;break;
+            }
             // The screenshot is taken after the key handler. Leave this
             // frame in the cab, then pause only after the frame is drawn.
             Step(EKeys::Invalid);
@@ -154,6 +157,30 @@ if(D.TestMode==TEXT("playcheck")) {
             D.ScriptKey=EKeys::Enter;
         }
         break;
+    case 14: {
+        // Move the actual controller, with the HUD drawn by the normal game.
+        // The initial part of the run uses assistance. Disable it before the
+        // wheel check, without editing a snapshot, the camera or the HUD.
+        if(D.Run->automatic() || D.PauseOpen || D.Gallery>=0 || D.ShowHelp ||
+           State.speedMps<1. || D.Run->replaying() || D.View!=0){Failed(TEXT("manual-approach"));return;}
+        if(Age==1)D.WheelMode=1;
+        if(Age==1 || Age==3)D.ScriptKey=EKeys::MouseScrollUp;
+        if(Age>=11 && Age<=14)D.ScriptKey=EKeys::MouseScrollDown;
+        if(Age==9 || Age==19){
+            if(D.Handle.notch!=(Age==9?2:-2) || !D.ShowNavigation || !D.CabMap.Image || D.HideHud){
+                Failed(TEXT("manual-notch"));return;
+            }
+            D.EventLogJson.Add(FString::Printf(
+                TEXT("{\"event\":\"manual_cab\",\"metres\":%.3f,\"kmh\":%.2f,\"notch\":%d,\"auto\":%d,\"wheel\":%d,\"map\":%d,\"paused\":%d}"),
+                State.pathM,3.6*State.speedMps,D.Handle.notch,int(D.Run->automatic()),D.WheelMode,D.MapStyle,int(D.PauseOpen)));
+            Checkpoint(Age==9?TEXT("power"):TEXT("brake"),true);
+        }
+        if(Age==22){
+            D.WheelMode=0;D.ScriptKey=EKeys::D;
+            D.CheckIndex=7;D.SettleFrames=0;
+        }
+        break;
+    }
     default:Failed(TEXT("unexpected"));return;
     }
 }

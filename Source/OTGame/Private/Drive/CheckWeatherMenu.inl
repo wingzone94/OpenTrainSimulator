@@ -14,7 +14,7 @@ if(Drive->TestMode==TEXT("weathermenu")) {
     FString Records;
     int Checked=0,Started=0;
     if(Good){
-        Board.routesPage();
+        Board.pickRoute(EOTWeather::Clear);
         for(int Slot=0;Slot<=ot::game::expansion::Last && Good;++Slot) {
             const int Row=Board.rowFor(Slot);
             auto Target=Board;
@@ -24,7 +24,7 @@ if(Drive->TestMode==TEXT("weathermenu")) {
                 Board.option=Target.value(Field);
                 const float Y=Board.listTop(Field)+(Board.option-Board.firstOption()+.5f)*Board.rowHeight;
                 Board.selectOption(Board.hitOption(28.f,Y));
-                Good=Good && Board.open<0;
+                Good=Good && Board.open==(Field==0?1:-1);
             }
             Good=Good && Board.current().slot==Slot;
             for(int K=0;K<ot::weather::Count && Good;++K) {

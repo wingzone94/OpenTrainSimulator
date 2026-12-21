@@ -6,7 +6,8 @@ The four photographic views are visual references, not orthographic drawings.
 The same loft is used at all distances with fewer crown and fillet segments.
 """
 from math import pi, sin, cos, sqrt
-from saikyo import TINT, blend, rounded, ring, lettering, PROFILE
+from saikyo import TINT, blend, rounded, ring, lettering, PROFILE, wind
+import east_sections
 
 TINT.update({
     'frost': ('white',(.94,.986,1.)), 'snow': ('white',(.78,.84,.93)),
@@ -44,6 +45,15 @@ ALPHABET={
     'T':'72222','U':'55552','Y':'55222','Z':'71247',' ':'00000',
 }
 KANA={
+    # Small original LED patterns, independent of the station signage.
+    '千':('00000000110','00001111000','01111000000','00000100000','00000100000','11111111111','00000100000','00000100000','00000100000','00000100000','00000100000'),
+    '葉':('00010001000','11111111111','00110001000','11111111111','00101001000','00101111000','00111111110','00000100000','11111111111','00110101100','11000100011'),
+    '外':('00100001000','00100001000','01111001000','01001001100','10101001010','00101001001','00010001000','00010001000','00100001000','01000001000','10000001000'),
+    '房':('00001100000','01111111110','01000000010','01111111110','01000100000','01111111111','01001000000','01001111100','01001000100','10010000100','10100001100'),
+    '普':('00100000100','01111111110','00001010000','00101010100','00001010000','11111111111','00111111100','00100000100','00111111100','00100000100','00111111100'),
+    '通':('10001111110','01000001000','00000110000','00011111110','11010010010','01011111110','01010010010','01011111110','01010010010','01010010110','10111111111'),
+    '三':('00000000000','01111111110','00000000000','00000000000','00000000000','00111111100','00000000000','00000000000','00000000000','11111111111','00000000000'),
+    '鷹':('00000100000','01111111111','01010010010','01110111111','01011100100','01010111111','01010010000','01001111110','01001111111','10000000001','10101010101'),
     '桜':('00100010001','00101010101','00100100010','11111001000','00100010000','01101111111',
           '01111010010','10100100100','10100011000','00100100100','00111000011'),
     '木':('00000100000','00000100000','00000100000','11111111111','00001110000','00010101000',
@@ -85,13 +95,12 @@ class Cab:
 
     def p(self,y,z,d=0.):
         if self.e:
-            lift=max(0.,z-1.672)
-            drop=max(0.,1.672-z)
-            x=9.814-.09*lift*lift-.292*drop*drop-.043*(y/1.32)**2-.019*(y/1.32)**6
-        elif self.old:
-            x=9.717-.012*(z-2.27)-.014*(abs(y)/1.32)**2
+            return wind(y,z,d)
+        if self.old:
+            x=east_sections.y205(z)+east_sections.y205_delta-.041*(y/1.4)**2
         else:
-            x=9.761-.026*(z-2.27)-.029*(abs(y)/1.3)**2-.026*(abs(y)/1.3)**8
+            shape=east_sections.k500 if self.wide else east_sections.k209
+            x=shape(z)-.029*(abs(y)/1.3)**2-.026*(abs(y)/1.3)**8
         return (x+d,y,z)
 
     def strip(self,a,b,l1,r1,l2,r2,k,d=.0,ao=1.,n=None):
@@ -286,10 +295,14 @@ class Cab:
         m.part='209 route blind and run display'
         self.panel(0,3.279,1.064,.261,'windowHead' if not wide else 'blackBrow',.042,.024)
         if wide:
-            self.text('大宮',0,3.286,.522,.157,'orangeLED',.053)
+            self.text('三鷹' if m.variant=='209500' else '大宮',0,3.286,.522,.157,'orangeLED',.053)
             self.text('38',-.871,3.274,.226,.097,'smokedRose',.058)
             self.panel(-.896,3.048,.241,.138,'violet',.048,.009)
             self.text(m.unit_label,-.893,3.045,.15,.078,'notice',.053)
+        elif m.variant=='2092000':
+            self.text('千葉',0,3.345,.551,.167,'orangeLED',.05)
+            self.text('CHIBA',0,3.208,.39,.052,'signWhite',.052)
+            self.text('03',-.867,3.293,.254,.109,'smokedRose',.053)
         else:
             self.text('大船',0,3.345,.567,.162,'signWhite',.05)
             self.text('OFUNA',0,3.208,.393,.046,'signWhite',.05)
@@ -311,14 +324,14 @@ class Cab:
             self.panel(0,1.704,2.358,.309,'blue0',.029,.024)
             self.panel(0,1.871,2.338,.016,'blackBrow',.031)
             self.panel(0,1.546,2.294,.01,'windowHead',.033)
-            if m.near:
+            if m.near and m.variant=='2090K':
                 # An original, small six-door notice. No operating-company mark.
                 self.m.q([self.p(y,z,.038) for y,z in ((-1.002,1.597),(-.599,1.597),(-.533,1.808),(-.936,1.808))],'frost')
                 self.text('6',-.866,1.702,.111,.144,'wine',.049)
                 for j in range(2):self.panel(-.711+j*.018,1.676+j*.064,.158,.041,'blue0',.048)
         m.part='low beam units in separate lamp recesses'
         for s in (-1,1):
-            y=s*(.759 if wide else .668)
+            y=s*(.759 if wide else .647 if m.variant=='209900' else .668)
             z=1.35 if wide else 1.404
             self.panel(y+s*.073,z,.414,.183,'blackBrow',.032,.034)
             self.panel(y+s*.073,z,.394,.166,'darkCab',.038,.026)

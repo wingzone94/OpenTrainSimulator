@@ -5,6 +5,7 @@
 #include "TrainWeather.h"
 struct FStreamableHandle;
 
+namespace ot::game { struct UnoCoupling; }
 class FAudioDevice;
 class UAudioComponent;
 class USoundWave;
@@ -21,6 +22,11 @@ public:
               float Doors,int Direction,float Distance,float OtherLength,float OtherSpeed,int OtherTone,
               bool Muted);
     void SetHorn(bool On);
+    void StockPreview(int Row,int DoorAction,bool HornKey,bool Muted);
+    int HornStarts=0,Opens=0,Shuts=0;
+    int LinkPlays=0;
+    void EndCoupling();
+    void CouplingTick(const ot::game::UnoCoupling& Link,uint64 Session,float Power,float Brake,bool Contact,bool Muted);
     void NextStop(uint64 Generation,size_t Call,const ot::audio::Sentence* Row,double Distance,
                   double Length,int Mode,bool Moving,bool Audible);
     void StopSpeech();
@@ -32,9 +38,13 @@ public:
     int Playing() const;
     float PassGain=0.f;
 private:
+    void SetStock(int Row);
+    void PlayDoor(bool IsOpening,float Pitch,float Level);
     bool DecodeOffline(USoundWave* Wave);
+    int StockRow=-1;
+    UAudioComponent* StockBank[3]={};
     bool NeedOfflineDecoder=false;
-    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Count };
+    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Count };
     enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut,
                 CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, HornLoop, Compressor, Flange, TunnelBed, Points, Release, Num };
     UAudioComponent* Channels[Count]={};
@@ -42,6 +52,8 @@ private:
     UAudioComponent* Bank[Num]={};
     USoundWave* Sounds[Num]={};
     ot::audio::Equipment Hardware;
+    int LinkKey=-1;
+    bool LinkStruck=false;
     int ImpactIndex=0;
     float PreviousDoors=0.f;
     float Gains[Count]={};

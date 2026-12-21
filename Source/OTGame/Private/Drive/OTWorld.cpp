@@ -93,6 +93,7 @@ void FOTWorld::AddReferencedObjects(FReferenceCollector& Collector) {
     for (auto*& Material : Materials) Collector.AddReferencedObject(Material);
     for (auto*& Mesh : Meshes) Collector.AddReferencedObject(Mesh);
     Collector.AddReferencedObject(SkyMaterial);
+    for (auto*& Image : SkyTextures) Collector.AddReferencedObject(Image);
     Collector.AddReferencedObject(Landscape);
     Collector.AddReferencedObject(PermanentWay);
     Collector.AddReferencedObject(River);
@@ -110,6 +111,7 @@ int32 FOTWorld::BeginMenuGCProbe(TArray<TWeakObjectPtr<UObject>>& Controls) cons
     Controls.Emplace(UMaterialInstanceDynamic::Create(PbrMaster, Scene));
     for (auto* Material : Materials) Controls.Emplace(Material);
     for (auto* Material : {SkyMaterial, Landscape, PermanentWay, River}) Controls.Emplace(Material);
+    for (auto* Image : SkyTextures) Controls.Emplace(Image);
     for (const auto& Slot : TilePool) {
         Controls.Emplace(Slot.StationPanel);
         Controls.Emplace(Slot.LocalPanel);
@@ -226,6 +228,9 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
         SkyDomeComp->SetCastShadow(false);
         SkyDomeComp->SetRelativeScale3D(FVector(31.f));
         SkyMaterial=SkyDomeComp->CreateDynamicMaterialInstance(0);
+        SkyTextures[ClearSky]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkyClear.T_OT_SkyClear"));
+        SkyTextures[OvercastSky]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkyOvercast.T_OT_SkyOvercast"));
+        SkyTextures[SunsetSky]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkySunset.T_OT_SkySunset"));
         SkyDomeComp->RegisterComponent();
     }
 
@@ -327,6 +332,8 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
     Audio.Init(Scene);
     Traffic.Init(Scene); FastLine.Init(Scene);CityLine.Init(Scene);CrossLine.Init(Scene);CommuterLine.Init(Scene);
     HapiStyle=-1;
+    Passage[0]=MakeISM(MeshCube,MatSteelDark);
+    Passage[1]=MakeISM(MeshCube,MatRail);
     RainBatch = MakeISM(MeshCube, MatWhiteBand);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
@@ -361,6 +368,7 @@ void FOTWorld::Close() {
         SoCurved[i]=SoVisible[i]=false;
         for(auto*& Part:SoParts[i])Part=nullptr;
     }
+    Passage[0]=Passage[1]=nullptr;PassageStep=-1;
     RainBatch = nullptr;
     SkyMaterial=nullptr;
     River=nullptr;
@@ -370,7 +378,7 @@ void FOTWorld::Close() {
     for (auto*& Material : Materials) Material=nullptr;
     for (auto*& Mesh : Meshes) Mesh=nullptr;
     Platforms.Close();
-    Fleet.Close();
+    Waiting.Close();Fleet.Close();
     for (int s = 0; s < kTilePoolSlots; ++s) {
         TilePool[s].StationPanel=nullptr;
         TilePool[s].LocalPanel=nullptr;
@@ -381,6 +389,7 @@ void FOTWorld::Close() {
 
 void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     if(SkyInitialized && ActiveTime==Time && ActiveWeather==Weather)return;
+    const bool CaptureSky=!SkyInitialized || ActiveTime!=Time;
     ActiveTime = Time;
     ActiveWeather = Weather;
     if (!SunLight || !FillLight || !FogComp) return;
@@ -456,9 +465,9 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     FillLight->SetLightColor(FillCol);
     FillLight->SetIntensity(FillInt);
     if (SkyMaterial) {
-        FString Id=Weather!=EOTWeather::Clear?TEXT("SkyOvercast"):
-            Time==EOTTimeOfDay::Evening || Time==EOTTimeOfDay::Morning?TEXT("SkySunset"):TEXT("SkyClear");
-        if (auto* Tex=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),*Id,*Id))) {
+        const auto Id=Weather!=EOTWeather::Clear ? OvercastSky :
+            (Time==EOTTimeOfDay::Evening || Time==EOTTimeOfDay::Morning) ? SunsetSky : ClearSky;
+        if (auto* Tex=SkyTextures[Id]) {
             SkyMaterial->SetTextureParameterValue(TEXT("Sky"),Tex);
             if(River)River->SetTextureParameterValue(TEXT("Sky"),Tex);
         }
@@ -473,9 +482,10 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     if (SkyLight) {
         SkyLight->SetLightColor(SkyCol);
         SkyLight->SetIntensity(SkyInt);
-        // The dome texture changes only on an explicit time/weather change.
-        // No capture at a tile swap or on entering an underground platform.
-        SkyLight->RecaptureSky();
+        // Retain the time-of-day irradiance during live weather changes.
+        // Climate already updates the fill, light intensity, fog, dome and
+        // water. A full cubemap capture here can stall the simulation clock.
+        if (CaptureSky) SkyLight->RecaptureSky();
         SkyInitialized=true;
     }
     FogComp->SetFogInscatteringColor(FogCol);
@@ -613,6 +623,12 @@ void FOTWorld::ApplyDiagnostic(int Shadows,float InstanceScale,float MeshScale,b
     if(InstanceScale>0)SetCVarFloat(TEXT("foliage.LODDistanceScale"),FMath::Clamp(InstanceScale,.32f,1.4f));
     if(MeshScale>0)SetCVarFloat(TEXT("r.StaticMeshLODDistanceScale"),FMath::Clamp(MeshScale,.50f,1.5f));
     if(NoBloom)SetCVarInt(TEXT("r.BloomQuality"),0);
+}
+
+void FOTWorld::HidePassage(){
+    if(PassageStep<0)return;
+    for(auto* Batch:Passage)if(Batch)Batch->SetVisibility(false);
+    PassageStep=-1;
 }
 
 void FOTWorld::AddInst(TArray<UInstancedStaticMeshComponent*>& Target, int32 Channel, FVector CenterM, FVector Scale, FRotator Rot) {
@@ -766,7 +782,7 @@ void FOTWorld::UpdateAudio(const ot::sim::Simulation& Sim,uint64 Generation,floa
 }
 
 void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, const ot::data::ScenarioBundle* Bundle,
-                      uint64 Generation, int View, int Gallery, float Angle, float Radius, float Throttle, float Brake) {
+                      uint64 Generation, int View, int Gallery, float Angle, float Radius, float Throttle, float Brake,const ot::game::UnoCoupling* Link) {
     PlacementMs=SubmissionMs=AsyncReadyMs=0.;
     AssetWaits=RegistrationCount=0;
     if (!Scene || !Camera) return;
@@ -796,7 +812,8 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     }
     if (Changed || CurrentCell==-999999)
         Line.reset(Sim.resolvedPath(),bGallery || Traffic.Inspect>=0,Sim.service().serviceClass=="so_trial_3");
-    const double JourneyM = bGallery?0.:S.pathM;
+    LinkScene=Link!=nullptr;
+    const double JourneyM = Link?Link->location():bGallery?0.:S.pathM;
     const double HeadM = Line.location(JourneyM);
     const int32 Cell = static_cast<int32>(std::floor(HeadM / 500.0));
     const double OriginM = static_cast<double>(Cell) * 500.0;
@@ -899,7 +916,21 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const double WeatherSeconds=bGallery?FPlatformTime::Seconds():double(S.tick)/60.;
     const auto Storm=ot::weather::stormAt(ActiveWeather,WeatherSeconds,Tunnel || bGallery);
     SetTunnelLight(Depth,Station,Storm.light);
-    Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
+    if(Link){
+        const FRotator Forward(float(Line.carPitch(JourneyM-10.)),float(CabPose.axis.degrees()),0.f);
+        const float Offset=float(100.*Link->setbackM);
+        const auto Moving=FrontCm+Forward.RotateVector(FVector(Offset-100.f*Link->motion.metres(),0,0));
+        const auto Fixed=FrontCm+Forward.RotateVector(FVector(-Offset,0,0));
+        Fleet.PoseCoupling(Scene,Link->movingModel(),Moving,Forward,Throttle,Brake,float(Link->motion.kmh()),ActiveQuality.Shadows);
+        const auto FacingBack=(Forward.Quaternion()*FRotator(0,180,0).Quaternion()).Rotator();
+        Waiting.PoseCoupling(Scene,Link->waitingModel(),Fixed,FacingBack,0.f,1.f,0.f,ActiveQuality.Shadows);
+#include "LinkGangway.inl"
+        Fleet.MaskCab(!Link->selecting() && Link->view==ot::game::UnoCoupling::View::Front && !Link->cab);
+        Waiting.SetEnvironment(ProbeLight,0.f,0.f);
+    }else{
+        Fleet.HideCoupling();Waiting.HideCoupling();LinkContact=false;Audio.EndCoupling();HidePassage();
+        Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
+    }
     Platforms.Update(Sim,Line,Generation,HeadM,Cell,Origin,Fleet.DoorOpen);
     Fleet.SetEnvironment(FMath::Lerp(ProbeLight,FLinearColor(.83f,.89f,.955f),Station),
         ot::weather::get(ActiveWeather).wet*(1.f-Depth),Depth*(1.f-.65f*Station));
@@ -936,7 +967,11 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         AssetWaits+=Stream->Awaited?1:0;
     }
     const auto& Other=RegionalAudio.direction?RegionalAudio:Nearby();
-    UpdateAudio(Sim,Generation,Throttle,Brake,View!=1,bGallery,Tunnel,HeadM,Storm.rumble,Other);
+    if(Link) {
+        const bool Contact=Link->ended() && Link->motion.gap==0;
+        Audio.CouplingTick(*Link,Generation,Throttle,Brake,Contact && !LinkContact,Quiet);
+        LinkContact=Contact;
+    }else UpdateAudio(Sim,Generation,Throttle,Brake,View!=1,bGallery,Tunnel,HeadM,Storm.rumble,Other);
     if (SkyDomeComp) SkyDomeComp->SetRelativeLocation(FrontCm);
 
     const int Group=Gallery<0?-1:Gallery/3;
@@ -944,8 +979,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         // Use the same track-space datum as the meshes even while rebasing.
         const float Extent=bGallery?(Group==4?20.f:10.f):0.f;
         const float Length=bGallery?Extent*2.f:(Line.coastal(HeadM)?32.f:FMath::Min(240.f,float(S.totalLengthM)));
-        const FVector Foot=TrackDatum+FrontCm+FVector(Extent*100.f,ShowOther?400.f:0.f,0);
-        PermanentWay->SetVectorParameterValue(TEXT("FrontCm"),FLinearColor(Foot.X,Foot.Y,Length));
+        const FVector Foot=TrackDatum+FrontCm+FVector(Extent*100.f,ShowOther?400.f:0.f,0)+
+            (Link?Cm(CabPose.axis*double(20*ot::game::expansion::Drivers[Link->waitingModel()].cars)):FVector::ZeroVector);
+        PermanentWay->SetVectorParameterValue(TEXT("FrontCm"),FLinearColor(Foot.X,Foot.Y,Link?float(20*(ot::game::expansion::Drivers[Link->movingModel()].cars+ot::game::expansion::Drivers[Link->waitingModel()].cars)+Link->motion.metres()):Length));
         PermanentWay->SetVectorParameterValue(TEXT("Axis"),
             FLinearColor(float(CabPose.axis.x),float(CabPose.axis.y),ActiveQuality.Shadows?.62f:1.f));
     }
@@ -1030,6 +1066,32 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
             const float Tail=-100.f*float(S.totalLengthM);
             Eye=FVector(Tail-1050.f,0.f,Rz+212.f);
             Aim=FVector(Tail+49.f,0.f,Rz+214.f);Fov=42.f;
+        } else if (!bGallery && BoardCamera>=13 && BoardCamera<=20) {
+            // Matched elevations. Look along Y without pitching towards the
+            // train. The rear cab faces away, so its driving side is +Y.
+            const float Tail=-100.f*float(S.totalLengthM);
+            const bool Full=BoardCamera==14 || BoardCamera==16 || BoardCamera==20;
+            const bool Right=BoardCamera==15 || BoardCamera==16 || BoardCamera==17 || BoardCamera==19;
+            const float Cx=BoardCamera==20?-3000.f:BoardCamera==19?-1810.f:
+                BoardCamera>=17?Tail+292.f:Full?-1000.f:-292.f;
+            const float Height=Rz+(Full?206.f:198.f);
+            Eye=FVector(Cx,(Right?1.f:-1.f)*(Full?1132.f:792.f),Height);
+            Aim=FVector(Cx,0.f,Height);Fov=Full?96.f:57.f;
+        }
+    }
+    if (bGallery && BoardCamera>=21 && BoardCamera<=24 && Fleet.ReviewRow>=0) {
+        // Keep the coupler datum fixed for head-on, three-quarter and cab
+        // side views. Only the full broadside follows first-car length.
+        const float X=Fleet.ReviewHalfCm;
+        const float Z=Rz+202.f;
+        if(BoardCamera==21){
+            Eye=FVector(X+1460.f,0.f,Z);Aim=FVector(X,0.f,Z);Fov=29.f;
+        }else if(BoardCamera==22){
+            Eye=FVector(X+968.f,-792.f,Z+54.f);Aim=FVector(X-364.f,0.f,Z);Fov=41.f;
+        }else if(BoardCamera==23){
+            Eye=FVector(X-301.f,-934.f,Z);Aim=FVector(X-301.f,0.f,Z);Fov=51.f;
+        }else{
+            Eye=FVector(0.f,-X*1.919f,Z);Aim=FVector(0.f,0.f,Z);Fov=61.f;
         }
     }
     if (!bGallery && GateCamera>=0) {
@@ -1061,6 +1123,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Aim=FVector(100.f*MeetCameraM+430.f,100.f*OffsetM,Rz+207.f);
         Fov=42.f;
     }
+#include "UnoLinkCamera.inl"
     FRotator Facing=(Aim-Eye).Rotation();
     if (bDriver) Facing.Yaw+=Cab.yaw;
     if (bDriver || (!bGallery && View>=2)) {

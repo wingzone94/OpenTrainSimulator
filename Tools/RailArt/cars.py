@@ -4,6 +4,7 @@ from pathlib import Path
 from mesh import Mesh, setup, save, pi, sin, cos
 import sign_layout
 import sections
+import side_bays
 from faces import nose,lamps,side_colours
 from fittings import skin,plane,ring,pane,light,bogie,coupler,cable
 STOCK=json.loads(Path(__file__).with_name('stock.json').read_text())
@@ -21,7 +22,7 @@ def config(series,role):
     d['weld']=series=='E235'
     d['ax']=-d['body']*.5
     d['bx']=d['ax']+(d['cabLength'] if cab else d['body'])
-    d['tip']=d['bx']-({'113':.378,'E217':.675,'E235':.59}[series] if cab else 0)
+    d['tip']=d['bx']-(side_bays.OFFSETS[series][0] if cab else 0)
     return d
 
 def bands(d,center=False):
@@ -48,7 +49,14 @@ def wall(m,d,s,a,b,z0,z1,center=False,y=None,slope=0.,basez=0.,door=False):
     for lo,hi in zip(cuts,cuts[1:]):
         mid=(lo+hi)*.5
         mat=next((ma for l,h,ma in strips if l<=mid<h),base)
-        skin(m,'y',s,((a+b)/2,pos(mid),mid),b-a,hi-lo,mat,skew=s*slope)
+        # Painted belt ends on the stainless sheet, short of the crew
+        # hatch. The blue moulding itself is continuous down the outer edge.
+        last = b
+        if d['cab'] and d['weld'] and mat!=base:
+            last=min(b, max(a, d['bx']-(1.597 if mid>3. else 2.344)))
+            if b>last:
+                skin(m,'y',s,((last+b)/2,pos(mid),mid),b-last,hi-lo,base,skew=s*slope)
+        skin(m,'y',s,((a+last)/2,pos(mid),mid),last-a,hi-lo,mat,skew=s*slope)
     if not m.lod:
         mid=(z0+z1)*.5
         skin(m,'y',-s,((a+b)/2,pos(mid)-s*(.032 if door else .056),mid),b-a,z1-z0,
@@ -208,30 +216,46 @@ def sides(m,d):
                     skin(m,'y',s,(mid,s*(h+.004),1.34),.418,.067,'grille')
                 continue
             if d['cab'] and j==len(doors):
-                # Narrow driver's door and separate corner light.
-                center=b-1.297
-                xs=[(center,.41),(b-.465,.728 if not old else .64)]
-                if center-.298-l>.44:xs.insert(0,((l+center-.347)*.5,min(.815,center-.446-l)))
-                fenestration(m,d,s,l,u,f-.17,top,xs,2.131,3.035,.133 if not old else .068,0 if not old else 2)
+                bays=side_bays.cab_bays(d['series'],d['bx'],l)
+                for x0,x1,xs,lo,hi,rad,t in bays:
+                    fenestration(m,d,s,x0,x1,f-.17,top,xs,lo,hi,rad,t)
+                center=bays[1][2][0][0]
                 if m.lod!=2:
-                    ring(m,'y',s,(center,s*(h+.012),f+.955),.629,1.906,.047,.023,0,'frame')
-                    for e in [-1,1]:
-                        m.rod((center+e*.357,s*(h+.04),1.336),(center+e*.357,s*(h+.04),2.033),.013,'trim',6)
-                    m.box(center,s*(h-.117),f-.223,.541,.164,.032,'frame')
-                    m.box(center-.214,s*(h+.019),2.021,.122,.033,.025,'alloy')
+                    # The crew door and quarter light have independent frames.
+                    m.part='crew door'
+                    ring(m,'y',s,(center,s*(h+.007),f+.969),.683,1.964,.038,.022,.006,'rubber')
+                    ring(m,'y',s,(center,s*(h+.014),f+.969),.645,1.925,.031,.018,.004,'cream' if old else 'alloy')
+                    for e in (-1,1):
+                        m.rod((center+e*.359,s*(h+.04),1.337),(center+e*.359,s*(h+.04),2.037),.012,'trim',6)
+                    m.box(center,s*(h-.051),f-.193,.602,.173,.031,'frame')
+                    m.box(center-.214,s*(h+.027),2.021,.118,.025,.023,'alloy')
+                    if not m.lod:
+                        m.panel('y',(center-.214,s*(h+.01),1.997),.127,.093,.014,.013,'frame')
+                        for z in (1.33,1.868,2.26,2.941):
+                            m.box(center+.325,s*(h+.019),z,.044,.027,.059,'alloy')
+                        for k in range(2):
+                            m.box(center,s*(h+.026),f-.195+k*.178,.539,.05,.014,'trim')
+                        if d['weld']:
+                            m.box(u-.005,s*(h+.004),2.123,.009,.008,2.245,'frame')
+                    m.part='side sheets'
                 continue
             if green:
                 xs=[(l+span*(k+.5)/8,span/8-.181) for k in range(8)] if j==1 else ([(mid,.522)] if j==0 and s==1 else [])
-            elif old:
-                n=3 if j and j<len(doors) else 1
-                xs=[(l+(k+.5)*span/n,min(1.583,span/n-.147)) for k in range(n)]
-            elif j==0 or j==len(doors):
-                xs=[(mid,min(1.23,span-.26))]
+                fenestration(m,d,s,l,u,f-.17,top,xs,1.962,2.906,.051,3)
             else:
-                xs=[(mid,min(3.06,span-.287))]
-            fenestration(m,d,s,l,u,f-.17,top,xs,1.962 if old else 1.989,2.906 if old else 2.977,
-                          .051 if old else .093,3 if old else (1 if span>2.4 else 0))
-            if not m.lod and j==1 and not green:
+                bays=side_bays.saloon_bays(d['series'],d['cab'],j,len(doors),l,u)
+                lo,hi=(1.962,2.906) if old else (1.941,2.967)
+                for k,(xc,w,sash,rails) in enumerate(bays):
+                    left=(xc+bays[k-1][0])/2 if k else l
+                    right=(xc+bays[k+1][0])/2 if k+1<len(bays) else u
+                    fenestration(m,d,s,left,right,f-.17,top,[(xc,w)],lo,hi,
+                                 (.046 if sash else .082) if old else .151,sash)
+                    if m.lod<2:
+                        for dx in rails:
+                            m.box(xc+dx,s*(h-.004),(lo+hi)/2,.039,.032,hi-lo-.052,'frame')
+                        if old and sash:
+                            m.box(xc,s*(h+.012),lo+.027,w-.009,.03,.023,'trim')
+            if not m.lod and j==(1 if old or not d['cab'] else 2) and not green:
                 key,sw,sh = ('side113',.654,.174) if old else (
                     ('rapid',.814,.136) if d['weld'] else ('side217',.788,.124))
                 skin(m,'y',s,(mid,s*(h+.008),3.128),sw+.052,sh+.046,'ink',.015)

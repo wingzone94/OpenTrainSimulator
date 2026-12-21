@@ -106,6 +106,18 @@ def classify(name):
             category=5
             kind='音源'
             if part.startswith(PA_PREFIX):note='車内放送'
+            elif part.startswith('FleetFX'):
+                note='共用警笛' if part.startswith('FleetFXHorn') else '共用ドア開閉音'
+            elif part.startswith('OnceLink_'):
+                # One payload per ordered pair. Never charge it to both cars.
+                codes=part.split('_')
+                if len(codes)==4 and codes[3] in ('Hard','Lock'):
+                    first=EXTENSIONS.get('B3'+codes[1])
+                    second=EXTENSIONS.get('B3'+codes[2])
+                    if first and second and first[0]==second[0]:
+                        route=first[0]
+                        fleet=first[1]+' → '+second[1]
+                        note='連結音・'+('強い接触' if codes[3]=='Hard' else '成功')
         elif part.startswith(('LandSub','LandPlatform','LandStation','LandWayGate','LandGantry','LandWayMast','LandLine',
                'LandBore','LandPortal','LandSignal','LandPole','LandTarget','LandWayStop','LandBench','Station',
                'LandWayWire','LandBoard','LandWayTrack','LandTrack','LandWayMotor','LandWayWing','LandWayBed','LandWayShaft',

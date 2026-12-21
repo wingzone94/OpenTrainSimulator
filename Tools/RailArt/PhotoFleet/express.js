@@ -7,13 +7,14 @@ function expressNose(m,s,rear){
  const late=s.later, W=s.half,H=s.roof, J=rear?8.52:5.36;
  // The lateral returns narrow rapidly at the streamlined end. The gangway end
  // has a separate, nearly vertical lower casting and a raised driver position.
- const profile=rear?[1,9.62,1.28,9.713,1.84,9.74,2.83,9.742,3.062,9.71,3.47,9.13,3.581,8.987,H,8.661]:
- late?[1,10.238,1.12,10.339,1.204,10.351,1.422,10.292,1.719,10.141,1.983,9.967,2.23,9.717,2.672,9.139,3.223,8.291,3.494,7.732,3.59,7.343,H,6.673]:
- [1,10.211,1.138,10.316,1.287,10.319,1.571,10.228,1.946,10.021,2.365,9.621,2.843,9.031,3.192,8.473,3.474,7.871,3.599,7.354,H,6.783];
+ const profile=rear?[1,9.638,1.28,9.705,1.84,9.74,2.65,9.733,2.899,9.715,3.062,9.672,3.248,9.55,3.47,9.259,3.581,9.084,3.632,8.935,H,8.698]:
+ late?[1,10.238,1.12,10.339,1.204,10.351,1.422,10.292,1.719,10.141,1.983,9.967,2.23,9.761,2.672,9.239,3.223,8.453,3.494,7.879,3.59,7.463,H,6.745]:
+ [1,10.211,1.138,10.316,1.287,10.319,1.571,10.228,1.946,10.021,2.365,9.679,2.843,9.178,3.192,8.631,3.474,8.018,3.599,7.517,H,6.893];
+ const X=forebody(profile);
  const F=(u,z,d=0)=>{
   const q=abs(u/W);
   const extent=rear?.102:(.638+.429*map(z,1.14,2.537));
-  const base=at(z,profile);
+  const base=X(z);
   const w=1-.056*(1-map(z,1.012,1.911))**2-.041*map(z,2.94,H)**2;
   const rake=rear?0:map(z,1.42,3.076);
   return [base-extent*(.63*q*q+.37*q**6)-cornerOffset(W,rear?.257:.424,u)+d*(1-.58*rake),
@@ -21,6 +22,7 @@ function expressNose(m,s,rear){
  };
  const U=samples(-pi/2,pi/2,m.L(38,24,12)).map(v=>W*sin(v));
  const Z=profile.filter((q,i)=>i%2===0);
+ if(m.near)for(let i=Z.length-1;i>0;i--)if(Z[i]-Z[i-1]>.18)Z.splice(i,0,(Z[i]+Z[i-1])*.5);
  m.part=rear?'gangway':'streamlined-cab';
  m.surface('porcelain',(u,z)=>F(u,z),U,Z);
  for(const a of both){

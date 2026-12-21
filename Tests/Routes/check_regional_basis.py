@@ -39,10 +39,29 @@ def main():
     p.add_argument('--history',nargs='*',type=Path,default=[])
     p.add_argument('--imported',nargs='+',type=Path,default=[],
                    help='Import logs from the last write of each changed model')
+    p.add_argument('--east-cabs',action='store_true',help='Also verify the 12 conventional Tokyo passing end meshes')
+    p.add_argument('--east-bodies',action='store_true',help='Read a separate -OTEastBodies pass of the three-level conventional meshes')
+    p.add_argument('--all-imported',action='store_true',help='Require an import log for every mesh')
     p.add_argument('--out',type=Path)
     args=p.parse_args()
     meshes=json.loads((ROOT/'Art/Regional.json').read_text())['meshes']
     assert len(meshes)==230 and all(len(v)==3 for v in meshes.values())
+    if args.east_bodies:
+        assert not args.east_cabs
+        files=(ROOT/'Art'/'Export').glob('*_L0.fbx')
+        names={p.name[:-7] for p in files if p.name.startswith(('R113_','RE217_','RE235_','Opp'))
+               and not p.name.endswith(('_Head_L0.fbx','_Tail_L0.fbx','_Signs_L0.fbx','_Side_L0.fbx'))}
+        assert len(names)==120 and sum(n.startswith('Opp') for n in names)==98
+        for name in names:
+            assert all((ROOT/'Art/Export'/(name+f'_L{i}.fbx')).is_file() for i in range(3)),name
+        meshes={name:[0,1,2] for name in names}
+    if args.east_cabs:
+        for code in ('205Y','2090K','209500K','E2331000','E2336000','E2337000'):
+            for role in ('Front','Rear'):
+                name='Opp'+code+'_'+role
+                assert all((ROOT/'Art/Export'/(name+f'_L{i}.fbx')).is_file() for i in range(3))
+                meshes[name]=[0,1,2]
+        assert len(meshes)==242
     expected={(k,n,0) for k in meshes for n in range(3)}
     old={}
     saved={}
@@ -67,6 +86,8 @@ def main():
     summary,final=parse(args.fresh)
     assert summary==(len(meshes),0,0)
     assert set(final)==expected, (expected-set(final),set(final)-expected)
+    if args.all_imported:
+        assert set(saved)==expected, (expected-set(saved),set(saved)-expected)
     for key,vertices in saved.items():
         assert vertices==final[key][0],(key,vertices,final[key][0])
     if saved:print('Imported and reread',len(saved)//3,'meshes including all LODs')

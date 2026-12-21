@@ -60,7 +60,13 @@ int main(int argc,char** argv){
                 mark("rail","",-1,x,y,tx,ty,width,active);
             };
             auto label=[&](const char* type,area::Point p,int n,float x,float y,float z,bool below,float dy){
-                require(named.insert(p.name).second,id+" duplicate label "+p.name);
+                // The two Ashigara stations are unrelated. Both transfer
+                // diagrams also show Fujisawa and Odawara in line order.
+                const auto name=std::string_view(p.name);
+                const bool repeats=wide && diagram.kind==area::Region::Gotemba &&
+                    (name=="足柄" || name=="藤沢" || name=="小田原");
+                if(repeats && !*p.id)require(n<0,"reference-only interchange is selectable");
+                require(named.insert(p.name).second || repeats,id+" duplicate label "+p.name);
                 require(n==network.call(p),id+" wrong state for "+p.name);
                 if(n>=0){
                     require(size_t(n)<service.calls.size() && network.matches(p,service.calls[n].nodeId),id+" mismatched id");
@@ -94,6 +100,36 @@ int main(int argc,char** argv){
                     require(network.call(diagram.stop(1))<0 && network.call(diagram.stop(13))<0,"non-stop or out of run accessible");
                 }
                 if(ot::game::sotetsu::active(id))require(named.count("湘南台") && named.count("新横浜") && named.count("羽沢横浜国大"),"Sagami branches");
+                auto includes=[&](std::initializer_list<const char*> nodes){
+                    for(const char* s:nodes)require(named.count(s)==1,id+" missing "+s);
+                };
+                auto excludes=[&](std::initializer_list<const char*> nodes){
+                    for(const char* s:nodes)require(!named.count(s),id+" unexpected "+s);
+                };
+                if(diagram.kind==area::Region::Sagami){
+                    includes({"新横浜","新綱島","日吉","浦和美園","西高島平","小川町","和光市","渋谷","川越","八王子","高麗川",
+                        "寄居","高崎","羽生","三峰口","新川崎","東京","品川","久里浜","大垣"});
+                    excludes({"修善寺","甲府","福井","京都","成田空港"});
+                }
+                if(diagram.kind==area::Region::Gotemba){
+                    includes({"東京","静岡","清水","東田子の浦","藤沢","小田原","国府津","新松田","松田","唐木田","新宿",
+                        "片瀬江ノ島","代々木上原","北綾瀬","新御茶ノ水","修善寺","三島田町","伊東","網代","甲府","身延","富士宮"});
+                    excludes({"箱根湯本","浜松","大垣","久里浜","伊豆急下田","大雄山","取手","横須賀"});
+                    require(calls.size()==19,"Gotemba destinations");
+                }
+                if(diagram.kind==area::Region::Fukui || diagram.kind==area::Region::Uno){
+                    includes({"大垣","近江塩津","米原","下関","神戸","新宮","和歌山市","名古屋","亀山","柘植","関",
+                        "加茂","奈良","平城山","王寺","天王寺","JR難波"});
+                    excludes({"小倉","門司","松阪","多気","尾鷲","岐阜","高山","松本","白馬"});
+                }
+                if(diagram.kind==area::Region::Fukui){
+                    includes({"直江津","市振","大聖寺","富山","高岡","新高岡","宇奈月温泉","電鉄富山","南小谷","猪谷","新疋田","長野"});
+                }
+                if(diagram.kind==area::Region::Uno){
+                    for(const char* stop:{"倉敷","広島","下関","神戸","山科","京都","米原","近江塩津","豊岡","松江","児島"})
+                        require(named.count(stop)==1,"missing western network node");
+                    require(!named.count("高松") && !named.count("東京") && calls.size()==15,"Uno selectable stations");
+                }
                 ++regional;++services;targets+=int(calls.size());
                 std::cout<<"PASS regional "<<id<<" stations="<<diagram.count<<" enabled="<<calls.size()<<" grey="<<named.size()-calls.size()<<"\n";
                 continue;

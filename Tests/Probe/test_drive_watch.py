@@ -21,6 +21,25 @@ class TestStop(unittest.TestCase):
             if rc==83:self.assertIsNotNone(json.loads((root/'drive_stop.json').read_text())['last_observed'])
     def test_success(self):
         self.exercise('mark.write_text(json.dumps(dict(frame=5,thermal=1,finishing=1)));time.sleep(.7)',0)
+    def test_finish_without_another_render(self):
+        # FinishTestAndExit writes the shutdown bit on the last rendered tick.
+        self.exercise('mark.write_text(json.dumps(dict(frame=8,thermal=1,finishing=0)));'
+                      'time.sleep(.25);mark.write_text(json.dumps(dict(frame=8,thermal=1,finishing=1)));'
+                      'time.sleep(.65)',0)
+    def test_same_tick_updates_are_not_frames(self):
+        self.exercise('mark.write_text(json.dumps(dict(frame=8,thermal=1,finishing=0)));'
+                      'time.sleep(.26);mark.write_text(json.dumps(dict(frame=8,thermal=1,finishing=0,tick=99)));'
+                      'time.sleep(.36)',83)
+    def test_same_tick_shutdown_still_times_out(self):
+        with TemporaryDirectory() as name:
+            folder=Path(name)
+            child=('import pathlib,time,json;mark=pathlib.Path('+repr(str(folder/'drive_frame.json'))+');'
+                   'mark.write_text(json.dumps(dict(frame=8,thermal=1,finishing=0)));time.sleep(.25);'
+                   'mark.write_text(json.dumps(dict(frame=8,thermal=1,finishing=1)));time.sleep(3)')
+            result=watch(folder,[sys.executable,'-c',child],stall=.44,reset_reader=set,exit_timeout=.6)
+            self.assertEqual(result,83)
+            reason=json.loads((folder/'drive_stop.json').read_text())['stop']
+            self.assertIn('Shutdown did not finish',reason)
     def test_stuck(self):
         self.exercise('mark.write_text(json.dumps(dict(frame=2,thermal=1)));time.sleep(3)',83)
     def test_thermal(self):
@@ -54,6 +73,11 @@ class HeadlessTest(unittest.TestCase):
                       ['-NoSound'],['-OTDriveOut=/'],['-UserDir=other']]:
             with self.assertRaises(ValueError):headless_flags('soundmix',extra)
         with self.assertRaises(ValueError):headless_flags('weathermenu',['-OTRoute=0'])
+        self.assertIn('-DeterministicAudio',headless_flags('soundmix',['-OTListenGroup=4','-OTVoice=3']))
+        self.assertIn('-DeterministicAudio',headless_flags('soundmix',['-OTLinkPair=10','-OTVoice=3']))
+        for extra in (['-OTLinkPair=11'],['-OTListenGroup=5'],['-OTListenGroup=-1'],['-OTListenGroup=1','-OTListenGroup=2'],
+                      ['-OTListenGroup=0','-OTLinkPair=0']):
+            with self.assertRaises(ValueError):headless_flags('soundmix',extra)
 
     def test_report_does_not_prove_clean_shutdown(self):
         result={'checked':1,'sessions':1,'pass':1,'render':0,'nullrhi':1,'selections':[{'started':1}]}

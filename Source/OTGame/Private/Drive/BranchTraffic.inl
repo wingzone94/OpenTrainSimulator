@@ -3,7 +3,7 @@
 // before reaching the first loop, never by a blocking load during a crossing.
 {
     namespace B3=ot::game::expansion;
-    const int ActiveRoute=bGallery?0:int(Line.Branch.kind());
+    const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
     auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
         const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board()};
         const FString AssetName=FString::Printf(TEXT("RSO_B3%s_%s"),UTF8_TO_TCHAR(Entry.mesh()),UTF8_TO_TCHAR(Parts[PartIndex]));

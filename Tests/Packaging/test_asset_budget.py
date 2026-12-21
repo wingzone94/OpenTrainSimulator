@@ -29,6 +29,26 @@ def pack(path,files):
     path.write_bytes(payload+root+dirs+info)
 
 class AssetAudit(unittest.TestCase):
+    def test_coupling_audio_is_charged_once_per_ordered_pair(self):
+        entries=[]
+        for route, pairs in (
+                ('宇野みなと線',[(a,b) for a in ('U113','U115','U227') for b in ('U113','U115','U227')]),
+                ('御殿場線',[('G211','G313'),('G313','G211')])):
+            for a,b in pairs:
+                for sound in ('Hard','Lock'):
+                    name=f'Content/OT/Audio/S_OT_OnceLink_{a}_{b}_{sound}.uexp'
+                    item=row('Shipping',name,100)
+                    self.assertEqual((item['category'],item['route'],item['kind']),(CATEGORIES[5],route,'音源'))
+                    self.assertIn('→',item['series'])
+                    self.assertEqual(item['note'],'連結音・'+('成功' if sound=='Lock' else '強い接触'))
+                    entries.append(item)
+        self.assertEqual(len({item['series'] for item in entries}),11)
+        results=list(aggregate(entries,'extended'))
+        self.assertEqual(sum(e['logical_bytes'] for e in results if e['dimension']=='series'),2200)
+        self.assertEqual(sum(e['logical_bytes'] for e in results if e['dimension']=='route'),2200)
+        for sound in ('FleetFXHornWest','FleetFXOnceOpenWest','FleetFXOnceShutWest'):
+            self.assertEqual(row('Shipping','Content/OT/Audio/S_OT_'+sound+'.uasset',7)['common'],1)
+
     def test_regional_stock(self):
         for part,route,series in [
             ('MeetT3020_End','相鉄本線','東急3020系'),

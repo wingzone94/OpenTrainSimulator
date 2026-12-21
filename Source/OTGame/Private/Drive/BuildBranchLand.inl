@@ -51,6 +51,13 @@
                 for(float Face:{-1.f,1.f}){
                     const float EdgeY=Centre+Face*(Span*.5f-.203f);
                     Floor(TC_Viaduct,EdgeY,-1.04f,.543f,.82f,.22f);
+                    // The exercise owns these short spans. A low kerb marks
+                    // the edge without occluding either drawbar from the side.
+                    if(LinkScene && Uno && Face<0.f && std::abs(M-ot::game::UnoCoupling::stationM)<33.){
+                        Floor(TC_Viaduct,EdgeY,.135f,.25f,.486f,.41f);
+                        Floor(TC_Viaduct,EdgeY,.391f,.302f,.032f,.43f);
+                        continue;
+                    }
                     Floor(TC_Viaduct,EdgeY,.32f,.25f,.905f,.41f);
                     if(NearPlatform)Floor(TC_Viaduct,EdgeY,1.82f,.16f,2.21f,.31f);
                 }

@@ -48,23 +48,7 @@ function throughGlass(m,s,source){
   for(const p of pieces)for(let j=1;j+1<p.length;++j)m.tri(mat,p[0],p[j],p[j+1]);
  }
  const F=s.design==='egg'?eggFace(m,s):faceMap(s);
- // A wraparound reveal avoids exposed edges on the cab side.
- m.part='windscreen';
- for(const [l,r,b,t] of windows){
-  const G=(u,z,d=0)=>{
-   const p=F(u,z,d);
-   return [p[0],u,z];
-  };
-  m.patch('cabclear',G,l-.01,r+.01,b-.01,t+.01,.022,.009,14,6);
-  for(const u of [l,r]){
-   m.surface('rubber',(d,z)=>G(u,z,d),[-.088,.067],samples(b,t,7),u===r);
-   m.patch('liner',G,u-.021,u+.021,b-.03,t+.03,-.091,0,2,5,true);
-  }
-  for(const z of [b,t]){
-   m.surface('rubber',(u,d)=>G(u,z,d),samples(l,r,12),[-.088,.067],z===t);
-   m.patch('liner',G,l-.01,r+.01,z-.022,z+.023,-.091,0,9,1,true);
-  }
- }
+ for(const [l,r,b,t] of windows)setWindscreen(m,s,F,l,r,b,t);
 }
 function limitedSigns(m,s,city){
  const F=s.design==='egg'?eggFace(m,s):faceMap(s);

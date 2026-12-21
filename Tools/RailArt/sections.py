@@ -81,16 +81,23 @@ def shape(m,d,leaf=False):
                 # The waist transition belongs on the side, not across the door.
                 cheek=(q/1.473)**2 if metro else ramp(q,.422,1.478)
                 lower=.085*(waist/.83)**2 if metro else (.015+.056*cheek)*min(.845,waist)
-                dx-=weight*(R*cheek+roof*(.055 if metro else .047)+lower)
-                if not metro:inset+=weight*f*.029*ramp(z,2.664,3.524)
+                dx-=weight*(R*cheek+roof*(.023 if metro else .047)+lower)
+                if not metro:
+                    # The shoulder rolls over the upper glass. At the lower
+                    # mask the central door stands nearly upright. Apply this
+                    # once to the glass, seals, lamps, lettering and skin.
+                    dx+=weight*(.044*ramp(z,1.96,2.76)-.117*ramp(z,2.91,3.68))
+                    inset+=weight*f*.026*ramp(z,2.664,3.524)
             else:
-                dx-=weight*(R*(q/1.457)**2+roof*.096+.05*ramp(waist,.04,.815))
+                dx-=weight*(R*(q/1.457)**2+roof*.061+.05*ramp(waist,.04,.815))
                 inset+=weight*f*.043*ramp(z,2.886,3.39)
         return (x+dx,y-g*inset,z)
     original=m.data;m.data=[]
     ignore={'running gear','tightlock','hvac','recliners','box seats','long seats','stairwell and handrails',
             'luggage racks','cab bulkhead','current collector'}
     zcuts=[a for a,_ in slope[1:-1]] if m.lod==0 else ([1.28,1.74,3.16,3.34] if m.lod==1 else [1.67,3.22])
+    if cab and not old and not metro and m.lod<2:
+        zcuts=sorted(set(zcuts+[1.96,2.368,2.76,2.91,3.346]))
     ycuts=[-1.355,-1.268,-1.168,-1.017,-.828,-.621,-.355,0,.355,.621,.828,1.017,1.168,1.268,1.355]
     if m.lod:ycuts=ycuts[1::2] if m.lod==1 else [-1.,0,1.]
     for part,pts,mat,uv,ao,smooth in original:

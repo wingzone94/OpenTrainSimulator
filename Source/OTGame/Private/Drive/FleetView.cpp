@@ -174,9 +174,11 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     }
     if(P.hf01){
         Attach(Batch(P.collector?TEXT("R521_T"):TEXT("R521_M")),T);
-        Attach(Batch(TEXT("HF_Band")),T);
+        const bool Alternate=ReviewRow>=0 && !ReviewBand.IsEmpty();
+        const FString Livery=Alternate?ReviewBand:FString(TEXT("HF"));
+        Attach(Batch(Livery+TEXT("_Band")),T);
         Attach(Batch(First?TEXT("HF_Head"):TEXT("HF_Tail")),T);
-        Attach(Batch(Rapid521?TEXT("HF_Rapid"):TEXT("HF_Local")),T);
+        Attach(Batch(Alternate?TEXT("HF_South"):Rapid521?TEXT("HF_Rapid"):TEXT("HF_Local")),T);
         const FVector Face((Centre+Dir*10.05f)*100,0,0);
         Attach(Batch(TEXT("Cab521")),FTransform(Yaw,Face));
         if(First){
@@ -191,8 +193,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         for(int k=0;k<Layout.portals;++k)for(int Side:{-1,1})for(int Half:{-1,1}){
             const float X=Centre+Dir*ot::game::leafCenter(Layout,k,Half,0);
             const FTransform Leaf(FRotator(0,Side>0?180.f:0.f,0),FVector(X*100,Side*144.f,0));
-            for(auto Id:{TEXT("R521_Door"),TEXT("HF_Leaf")})
-                Attach(Batch(Id),Leaf,Dir*Half*Layout.leaf*100,Side);
+            Attach(Batch(TEXT("R521_Door")),Leaf,Dir*Half*Layout.leaf*100,Side);
+            Attach(Batch(Livery+TEXT("_Leaf")),Leaf,Dir*Half*Layout.leaf*100,Side);
         }
         return;
     }
@@ -260,14 +262,60 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         }
     }
 }
-void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
-    using namespace ot::game;
+void FOTFleet::ClearStock() {
     for (auto& Pair:Groups) Pair.Value->ClearInstances();
     DualAxis=false;
     for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle,DemandPointer,RightController}) Part->SetVisibility(false);
     Green4M=Green5M=DoorOpen=0.f;
     CutCar=-1;
     Attachments.Reset();
+    CurvedLast=false;
+}
+void FOTFleet::MaskCab(bool Hidden) {
+    // Only the following camera looks through the driven body.
+    if(Root)Root->SetHiddenInGame(Hidden,true);
+}
+void FOTFleet::HideCoupling() {
+    if(YardStock<0)return;
+    MaskCab(false);
+    ClearStock();
+    YardStock=-1;
+    LastGallery=-2;
+}
+void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FRotator& Rotation,
+                            float Power,float Brake,float Kmh,bool Shadows) {
+    using namespace ot::game;
+    if(!Root)Init(Owner);
+    if(YardStock!=Model || Cast!=Shadows){
+        ClearStock();Cast=Shadows;YardStock=Model;
+        for(auto& Pair:Groups)Pair.Value->SetCastShadow(Cast && !IsDisplay(Pair.Key));
+        const auto& Spec=expansion::Drivers[Model];
+        // Use the same individual end, trailer, pantograph, cab and door
+        // assemblies as the timetabled trains. No scaled proxy geometry.
+        for(int I=0;I<Spec.cars;++I){
+            ot::data::PhysicalCar Car{};
+            Car.series=Spec.series;Car.unitNumber=Spec.cars-I;
+            const auto Layout=carLayout(Car);
+            const float Pitch=Layout.geometry().pitch;
+            AddCar(Layout,-(I+.5f)*Pitch,Pitch,I,I==0,I+1==Spec.cars);
+        }
+    }
+    Root->SetRelativeLocationAndRotation(Face+FVector(0,0,RailZ),Rotation);
+    Needle->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(-2.33f+4.66f*Kmh/140.f)));
+    PowerHandle->SetRelativeRotation(FRotator(0,Power*74.f-15.f,0));
+    BrakeHandle->SetRelativeRotation(FRotator(0,18.f-Brake*83.f,0));
+    Main->SetRelativeRotation(FRotator(35.f*Power,0,0));
+    RightController->SetRelativeRotation(FRotator(45.f*Brake,180.f,0.f));
+    DemandPointer->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(2.33f*(Brake-Power))));
+}
+void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
+    using namespace ot::game;
+    ClearStock();
+    if(Gallery>=0 && ReviewRow>=0 && !ReviewBody.IsEmpty()){
+        Batch(ReviewBody)->AddInstance(FTransform::Identity);
+        if(!ReviewBoard.IsEmpty())Batch(ReviewBoard)->AddInstance(FTransform::Identity);
+        return;
+    }
     Rapid521=Gallery>=0?PreviewSlot==hapi::Rapid:Sim.service().id=="svc_hp_1023m";
     const int SlotSO=Gallery>=0?PreviewSlot:
         (sotetsu::active(Sim.service().id)?int(Sim.service().seed)-24000+sotetsu::First:sotetsu::First);
@@ -399,11 +447,12 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const int NextStock=Gallery>=0?PreviewStock:(Sim.service().id.rfind("svc_so_",0)==0 || Sim.service().id.rfind("svc_hp_",0)==0)?
         int(Sim.resolvedFormation().cars.front().series)-3:-1;
     const bool Use233=NextStock==0 && (Gallery>=0 || View==1);
-    if ((Gallery>=0 && LastPreviewSlot!=PreviewSlot) || Use233!=Exterior233 || Commuter!=NextStock || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
+    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         Exterior233=Use233;
         if(Use233)Series=2;
         LastPreviewSlot=PreviewSlot;
+        LastReviewRow=ReviewRow;
         Commuter=NextStock;
         LeadingOnly=Only;
         Assemble(Sim,Gallery);

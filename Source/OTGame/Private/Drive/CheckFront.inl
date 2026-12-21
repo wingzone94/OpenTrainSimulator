@@ -12,13 +12,13 @@
             };
             switch (D.TestTicks) {
             case 28: Screen(TEXT("01_title"));break;
-            case 32: D.ScriptKey=EKeys::Down;break;
+            case 32: case 33: D.ScriptKey=EKeys::Down;break;
             case 35: D.ScriptKey=EKeys::Enter;break;
             case 48: Screen(TEXT("02_settings"));break;
             case 51: D.ScriptKey=EKeys::Right;break;
             case 54: D.ScriptKey=EKeys::Gamepad_FaceButton_Right;break;
             case 62: Screen(TEXT("03_cancel"));break;
-            case 64: D.ScriptKey=EKeys::Gamepad_DPad_Up;break;
+            case 64: case 65: D.ScriptKey=EKeys::Gamepad_DPad_Up;break;
             case 66: D.ScriptKey=EKeys::Gamepad_FaceButton_Bottom;break;
             case 84: Screen(TEXT("04_ofuna"));break;
             case 85: D.ScriptKey=EKeys::Down;break;
@@ -36,7 +36,7 @@
             case 148: Screen(TEXT("07_apply"));break;
             case 151: D.ScriptKey=EKeys::Escape;break;
             case 156: D.ScriptKey=EKeys::Enter;break;
-            case 160: D.Home.selection=D.Home.rowFor(8);break;
+            case 160: D.Home.selection=D.Home.rowFor(8);D.Home.open=-1;break;
             case 163: D.Home.field=D.Home.fields()-1;break;
             case 169: D.ScriptKey=EKeys::Enter;break;
             case 195: Screen(TEXT("08_drive"));break;

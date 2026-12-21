@@ -70,7 +70,8 @@
             CurrentRegion.draw(Network,Track,PlaceName,LowText);
             if(CurrentRegion.kind==ar::Region::Negishi)
                 FitName(Destination+TEXT("行   運転は横浜まで"),X+42,Y+550,1.18f,331.f);
-            Center(TEXT("周辺路線は主要駅を表示"),X+1111,Y+552,Muted,1.04f);
+            if(CurrentRegion.kind!=ar::Region::Fukui && CurrentRegion.kind!=ar::Region::Uno &&
+               CurrentRegion.kind!=ar::Region::Gotemba)Center(TEXT("周辺路線は主要駅を表示"),X+1111,Y+552,Muted,1.04f);
         } else ar::draw(Network,Track,Upright,Marker,LowText,PlaceName,Flat);
         Rect(0,Y+584,Width,92,Bottom);
         const float LO=X+36.f;

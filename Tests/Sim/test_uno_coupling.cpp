@@ -1,0 +1,130 @@
+#include "UnoCoupling.h"
+#include "LinkSound.h"
+#include <set>
+#include "GraphicsFile.h"
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+using ot::game::UnoCoupling;
+using ot::game::MasterController;
+static void verify(bool value,const char* why){
+    if(!value){std::cerr<<why<<"\n";std::exit(1);}
+}
+static void finish(UnoCoupling& game,int ticks,bool reverse){
+    for(int t=0;t<576;t+=ticks){
+        const int dir=t==0 || t==6 || t==12?1:t==108 || t==114 || t==120 ||
+            t==504 || t==510 || t==516?-1:0;
+        if(t==240)game.cycleView();
+        const int old=game.motion.gap;
+        const int wheel=MasterController::wheelStep(reverse?2:1,reverse?dir<0:dir>0,reverse?dir>0:dir<0);
+        game.drive(ticks/60.,false,false,wheel);
+        verify(game.motion.gap<=old && game.motion.gap>=0,"nonnegative monotone gap");
+        if(t<570)verify(game.centimetres()>0,"positive gap must not look joined");
+    }
+}
+int main(){
+    using Game=UnoCoupling;
+    using Phase=Game::Page;
+    using Result=Game::Result;
+    using Fx=ot::game::LinkSound;
+    std::set<std::string> sounds;
+    Game g;
+    verify(!g.active(),"not part of regular driving");
+    g.select();
+    g.menu(-1,1);
+    verify(g.field==2 && g.view==Game::View::Side,"choose side");
+    g.choose(1,3);g.choose(-1,-2);g.choose(2,2);
+    verify(g.standing==2 && g.view==Game::View::Side,"bad menu coordinates");
+    for(int a=0;a<3;a++)for(int b=0;b<3;b++){
+        g.select();g.choose(0,a);g.choose(1,b);
+        verify(g.pair()==3*a+b,"ordered pair");
+        verify(!Fx::contact(g,true,false),"silent picker");
+        for(bool hard:{false,true})verify(sounds.insert(Fx::cue(g,hard)).second,"distinct contact sounds");
+        g.start();g.drive(.15,false,true);
+        verify(g.motion.ticks==0 && g.centimetres()==800,"no countdown until powered");
+        g.pause();g.drive(.25,true,false);g.resume();
+        verify(g.page==Phase::Ready && !g.lever.notch,"ready pause");
+        finish(g,2,false);
+        verify(g.motion.result==Result::Joined && g.joinedCars()==6+(a==0)+(b==0),"correct total cars");
+        const auto ticks=g.motion.ticks;
+        verify(g.hasPassage()==(a<2 && b<2) && g.passage()==0,"only legacy through connections");
+        for(int i=0;i<46;++i){
+            const auto before=g.passage();g.afterContact(1./30.);
+            verify(g.passage()>=before && g.passage()<=1,"automatic extension only");
+        }
+        verify(g.motion.ticks==ticks && g.passage()==(a<2 && b<2?1:0),"animation independent of physics");
+        verify(Fx::contact(g,true,false) && !Fx::contact(g,false,false) && !Fx::contact(g,true,true),"contact edge and mute");
+        auto slow=g;
+        slow.motion.speed=0;
+        verify(Fx::gain(slow.motion)<Fx::gain(g.motion) && Fx::rate(slow.motion)<Fx::rate(g.motion),"speed response");
+        slow.motion.result=Result::Timeout;
+        verify(!Fx::contact(slow,true,false),"no phantom time-out sound");
+        slow.motion.result=Result::TooFast;
+        verify(Fx::contact(slow,true,false) && Fx::gain(slow.motion)>Fx::gain(g.motion),"hard contact");
+        verify(g.motion.score()==96 && g.newBest && g.cleared()==3*a+b+1,"score and pair lifetime");
+        g.start();finish(g,6,true);
+        verify(!g.passage(),"retry retracts passage");
+        verify(!g.newBest && g.best[g.pair()]==96 && g.motion.gap==0 && g.motion.ticks==576,"same result at 10 and 30 fps");
+        g.start();finish(g,1,false);
+        verify(g.motion.score()==96 && g.motion.ticks==576,"same result at 60 fps");
+    }
+    g.start();g.drive(.1,true,false);g.pause();g.drive(.3,true,false);
+    verify(g.paused() && g.motion.ticks==6 && g.lever.notch==0,"pause releases controls");
+    g.resume();g.drive(0.,true,false);
+    verify(g.motion.ticks==6 && g.lever.notch==1,"zero dt input");
+    g.drive(1.,false,false);verify(g.paused(),"protect against a lost frame");
+    g.start();
+    for(int i=0;i<100 && !g.ended();++i)g.drive(.16,true,false);
+    verify(g.motion.result==Result::TooFast && g.joinedCars()==0 && !g.newBest,"hard impact");
+    g.start();g.drive(1./60.,true,false);
+    for(int i=0;i<160 && !g.ended();++i)g.drive(.1,false,true);
+    verify(g.motion.result==Result::Timeout && g.tenths()==0 && !g.motion.score() && g.cleared()==9,"timeout");
+    g.start();g.drive(.05,true,false);g.drive(.3,false,true);g.drive(.2,false,true);
+    verify(!g.motion.speed && !g.ended(),"stopped short");
+    g.drive(.25,true,false);g.drive(.1,true,false);
+    verify(g.motion.speed>0,"can reapply traction");
+    g.close();verify(!g.active() && g.lever.notch==0,"closed");
+    using Handle=MasterController;
+    verify(!Handle::wheelStep(0,true,false,1.f) && !Handle::wheelStep(5,true,false),"opt-in input");
+    verify(Handle::wheelStep(1,true,false,3.f)==1 && Handle::wheelStep(2,true,false)==-1,"one edge");
+    verify(!Handle::wheelStep(1,true,true,4.f) && !Handle::wheelStep(1,false,false,.01f),"conflicts/jitter");
+    verify(Handle::wheelStep(1,false,false,-.5f)==-1 && !Handle::wheelStep(2,false,false,std::numeric_limits<float>::quiet_NaN()),"axis");
+    Handle h;
+    for(int i=0;i<12;i++)h.detents(false,false,1,false,0,0);
+    verify(h.notch==5,"clamp power");
+    h.detents(false,true,1,false,0,0);verify(h.notch==4,"key wins duplicate edge");
+    h.detents(true,true,1,false,0,0);verify(h.notch==0,"neutral");
+    for(int i=0;i<20;i++)h.detents(false,false,-1,false,0,0);
+    verify(h.notch==-8,"clamp brake");
+    verify(h.detents(false,false,1,false,.3,.54).brake==.54 && h.notch==0,"trigger wins");
+    ot::settings::Record pref,loaded;
+    for(int mode=0;mode<3;++mode){
+        pref.wheelMode=mode;
+        verify(loaded.load(pref.encode()) && loaded.wheelMode==mode,"save wheel");
+    }
+    verify(loaded.load("target_version=2\npreset=0\nmax_fps=0\n") && loaded.wheelMode==0 && !loaded.graphics.MaxFps,"old profile");
+    verify(loaded.load("preset=0\nmaster_wheel=92\n") && loaded.wheelMode==0,"unknown setting");
+    Game line;
+    verify(!line.startTask(-1) && !line.startTask(2),"invalid work");
+    verify(Game::task("svc_b3_gt_numazu_315")==-1 && Game::task("svc_b3_un_uno_113")==-1,"no unassigned services");
+    for(int i:{0,1}){
+        const auto& task=Game::tasks[i];
+        int at=i?10:0;
+        double m=i?35500.:0.;
+        verify(Game::atStation(task.id,at,m,0.)==i && Game::atStation(task.id,at,m-1.,0.)==i,"station assignment");
+        verify(Game::atStation(task.id,at,m,1.)<0 && Game::atStation(task.id,at+1,m,0.)<0 &&
+               Game::atStation(task.id,at,m+6.,0.)<0,"exclude moving or wrong stop");
+        verify(line.startTask(i) && !line.startTask(1-i) && line.pair()==9+i,"dedicated pairing");
+        verify(line.location()+23.==m && line.joinedCars()==0,"station and formation");
+        using ot::game::LinkSound;
+        const std::string prefix=i?"OnceLink_G211_G313":"OnceLink_G313_G211";
+        verify(LinkSound::cue(line,false)==prefix+"_Lock" && LinkSound::cue(line,true)==prefix+"_Hard","asset order");
+        finish(line,6,false);
+        verify(line.joinedCars()==5 && line.motion.score()==96 && line.cleared()==1+i && !line.hasPassage(),"station round");
+        line.start();
+        verify(!line.joinedCars() && line.pair()==9+i,"same job retry");
+        line.close();
+        verify(!line.active() && !line.onBranch() && line.cleared()==0,"do not leak to Uno");
+    }
+    std::cout<<"PASS 9 Uno and 2 Gotemba pairs, 10/30/60 fps, pause, time, score, wheel, profile\n";
+}

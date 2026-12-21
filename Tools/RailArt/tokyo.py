@@ -2,7 +2,6 @@
 N700 lead and intermediate datums follow Nippon Sharyo. Loft details remain estimates.
 See docs/Revision2/Fleet.md. No logos or reference pixels.
 """
-from math import cos, sin, pi
 from mesh import Mesh, setup, save
 from fittings import skin
 import traffic
@@ -10,85 +9,130 @@ import traffic
 def bullet(m, code, role):
     cab=role!='Coach'
     supreme=code=='N700S'
-    top=3.60
     half=13.675 if cab else 12.5
     tail=-half+.17
-    # Extend the passenger saloon between the rear door and the cab. Keep
-    # window pitch, truck centres, windscreen and individual fittings rigid.
-    # Lofted shoulder, flared side ridges, low central beak and raised canopy.
-    # Ring coordinates: longitudinal position, half-width, sill and crown.
-    sections=[(tail,1.59,.40,3.48),(tail+.16,1.68,.30,top)]
+    from bullet_profile import Nose
+    from fittings import plane
+    nose=Nose(supreme)
+    stations=list(nose.cuts(m.lod)) if cab else [tail,tail+.16,12.17,12.33]
+
+    def ring(x):
+        sample=x if cab or x<=0 else -13.505+12.33-x
+        p=nose.section(sample)
+        if m.lod==2:p=[p[j] for j in (0,2,4,6,8,9,11,13,14)]
+        return [(x,y,z) for y,z in p[1:][::-1]+[(-y,z) for y,z in p]]
+    m.part='formed body and integrated lower cover'
+    rings=[ring(x) for x in stations]
+    for i,r in enumerate((rings[0],rings[-1])):
+        m.face(r if i else r[::-1],'white')
+    seam=2 if m.lod==2 else 3
+    for a,b in zip(rings,rings[1:]):
+        for j in range(len(a)):
+            k=(j+1)%len(a)
+            mat='alloy' if j<seam or j>=len(a)-1-seam else 'white'
+            m.face([a[j],a[k],b[k],b[j]],mat,smooth=True)
     if cab:
-        sections += [(-4.93,1.68,.30,top),(-.285,1.677,.30,3.58),
-                     (1.525,1.664,.30,3.40),(2.825,1.64,.30,3.04),
-                     (4.295,1.625,.31,2.58),(5.825,1.58,.32,2.13),
-                     (7.575,1.545 if supreme else 1.47,.34,1.88),
-                     (9.575,1.427 if supreme else 1.31,.37,1.55),
-                     (11.075,1.255 if supreme else 1.10,.43,1.29),
-                     (12.275,.914 if supreme else .829,.49,1.09),
-                     (13.095,.59,.56,.951),(13.435,.318,.63,.857),(13.675,.065,.70,.799)]
-    else:
-        sections += [(12.17,1.68,.30,top),(12.33,1.59,.40,3.48)]
-    def shape(x,w,b,z):
-        shoulder=min(1,max(0,(x-2.175)/4))*min(1,max(0,(13.475-x)/3)) if cab else 0
-        fin=(.19 if supreme else .065)*shoulder
-        side=[(.81,0),(.916,.035),(.986,.211),(1,.488),(.995,.662+fin),
-              (.951,.781+fin),(.853,.871+fin*.57),(.689,.942),(.412,.987)]
-        if m.lod==2:side=side[::2]
-        return [(x,u*w,b+(z-b)*v) for u,v in side+[(0,1)]+[(-a,h) for a,h in reversed(side)]]
-    m.part='fluted aerodynamic skin'
-    m.shell([shape(*r) for r in sections],'white',smooth=True)
-    m.part='coupler cover and glazing'
-    if cab:
-        # Curved windscreen with black gasket, separate panes and centre mullion.
+        # The panoramic middle screen, its two returns and the lamp bezels
+        # follow the same surface as the painted skin. No flat billboard
+        # across the front, no vertical bar through the centre of the screen.
+        def patch(sg,bounds,coat,gap):
+            rows=[]
+            for x,u0,u1 in bounds:
+                us=[u0]+[k for k in (.28,.48,.62,.735,.83,.90,.962) if u0<k<u1]+[u1]
+                rows.append([nose.upper(x,sg*u,gap) for u in us])
+            for a,b in zip(rows,rows[1:]):
+                # Both edges change width. Walk the two sorted rows without
+                # generating degenerate triangles at the corner of a lens.
+                ia=ib=0
+                while ia<len(a)-1 or ib<len(b)-1:
+                    if ib==len(b)-1 or (ia<len(a)-1 and abs(a[ia+1][1])<abs(b[ib+1][1])):
+                        tri=[a[ia],b[ib],a[ia+1]];ia+=1
+                    else:
+                        tri=[a[ia],b[ib],b[ib+1]];ib+=1
+                    m.face(tri if sg>0 else tri[::-1],coat,smooth=True)
         for sg in (-1,1):
-            for frame in (True,False):
-                rows=[]
-                for x,z,w,rise in [(-1.28,3.57,.615,.12),(-.68,3.54,.952,.145),(.52,3.37,1.08,.18),
-                                   (1.83,3.00,.99,.14),(2.89,2.65,.72,.09),(3.43,2.49,.21,.02)]:
-                    f=1 if frame else .918
-                    rows.append([(x+1.175,sg*(.023+u*w*f),z+.023+rise*(1-u**2)-.105*u**2+(.012 if not frame else 0))
-                                 for u in (0,.32,.64,.89,1.)])
-                for a,b in zip(rows,rows[1:]):
-                    for j in range(4):
-                        q=[a[j],b[j],b[j+1],a[j+1]]
-                        m.face(q if sg>0 else q[::-1],'ink' if frame else 'cabglass',smooth=True)
-            m.part='recessed light clusters'
-            y=sg*(1.485 if supreme else 1.385)
-            m.panel('y',(8.835,y,1.065),1.37,.235,.108,.055,'darkglass',.012)
-            for j in range(3 if supreme else 2):
-                skin(m,'y',sg,(8.585+j*.266,y+sg*.035,1.066),.21,.132,
-                     'red' if role=='Rear' else 'lamp',.046)
+            m.part='swept windscreen and quarter lights'
+            pad=(.016,.027,.052)[m.lod]
+            onset=7.46 if supreme else 7.54
+            patch(sg,[(onset,.35,.49),(7.62,.31,.56),(7.79,0,.594),(7.96,0,.606),
+                      (8.32,0,.598),(8.62,0,.57),(8.97,0,.532),(9.26,0,.456),
+                      (9.41,0,.361),(9.515,0,.21),(9.554,0,.04)],'rubber',pad)
+            patch(sg,[(7.868,0,.321),(7.96,0,.332),(8.32,0,.351),(8.62,0,.375),
+                      (8.97,0,.393),(9.218,0,.396),(9.344,0,.342),(9.44,0,.19),
+                      (9.475,0,.035)],'cabglass',pad+.013)
+            patch(sg,[(onset+.087,.379,.469),(7.73,.357,.538),(7.96,.369,.579),
+                      (8.32,.39,.567),(8.62,.416,.539),(8.97,.434,.501),
+                      (9.163,.436,.451)],'darkglass',pad+.013)
+            if not m.lod and sg>0:
+                a=nose.upper(9.43,.10,.062)
+                b=nose.upper(8.29,-.203,.057)
+                m.rod(a,b,.014,'ink',6)
+                m.rod(nose.upper(8.29,-.296,.075),nose.upper(8.29,-.09,.075),.011,'ink',6)
+            m.part='faired front lights'
+            if supreme:
+                patch(sg,[(12.24,.741,.822),(12.40,.696,.891),(12.62,.683,.923),
+                          (12.81,.694,.914),(12.973,.736,.867),(13.043,.799,.84)],'frame',pad)
+                for c in (.755,.864):
+                    patch(sg,[(12.58,c-.02,c+.02),(12.685,c-.049,c+.049),
+                              (12.81,c-.046,c+.046),(12.882,c-.021,c+.021)],
+                          'red' if role=='Rear' else 'lamp',pad+.017)
+            else:
+                patch(sg,[(12.118,.803,.86),(12.24,.724,.906),(12.56,.733,.908),
+                          (12.81,.778,.902),(12.98,.843,.863)],'frame',pad)
+                patch(sg,[(12.583,.773,.859),(12.56,.768,.873),(12.81,.813,.87),
+                          (12.87,.84,.857)],'red' if role=='Rear' else 'lamp',pad+.015)
             if not m.lod:
-                m.rod((2.945,sg*.15,3.194),(3.935,sg*.498,2.72),.018,'ink',5)
-                m.rod((11.805,sg*1.08,.816),(12.825,sg*.712,.807),.022,'trim',5)
+                m.part='access cover joint'
+                path=[nose.upper(x,sg*u,.01) for x,u in
+                      [(13.41,0),(13.367,.26),(13.285,.48),(13.182,.675),
+                       (13.149,.841),(13.121,.957),(13.11,1.)]]
+                path.append((13.11,sg*nose.sample(13.11)[0]*.987,1.08))
+                for a,b in zip(path,path[1:]):m.rod(a,b,.007,'trim',5)
     for sg in (-1,1):
         def plate(x,z,b,h,mat,r=.02,off=0.):
             skin(m,'y',sg,(x,sg*(1.68+off),z),b,h,mat,r if m.lod<2 else 0)
         m.part='parallel blue waistlines'
-        end=1.725 if cab else 12.13
+        end=5.025 if cab else 12.13
         start=tail+.20
-        for z,h in ((1.18,.20),(1.37,.042)):
-            plate((end+start)/2,z,end-start,h,'azure',0.)
+        # Dark band immediately under the passenger windows. The flying tip
+        # on the S breaks upward behind the crew door, not under the lamps.
+        for z,h in ((2.166,.202),(1.957,.078)):
+            plate((end+start)/2,z,end-start,h,'azure',0.,.009)
         if cab:
-            for (x,w,b,z),(xx,ww,bb,zz) in zip(sections[4:10],sections[5:11]):
-                def p(t,u):
-                    return (t,sg*((w if t==x else ww)+.009),u-max(0,t-1.525)*.036)
-                q=[p(x,1.08),p(xx,1.08),p(xx,1.28),p(x,1.28)]
-                m.face(q if sg<0 else q[::-1],'azure')
+            for z,h,reach in ((2.166,.202,6.393 if supreme else 5.994),
+                              (1.957,.078,5.349)):
+                plane(m,'y',sg,(0,sg*1.694,0),[(end,z-h/2),(reach,z+h*.42),(end,z+h/2)],'azure')
+            if supreme:
+                m.part='raised belt terminus'
+                points=[(5.206,2.31),(6.26,2.283),(7.196,2.217),(8.64,2.081)]
+                for (x,z),(xx,zz) in zip(points,points[1:]):
+                    def top_side(a,k):return (a,sg*(nose.sample(a)[0]+.012),k)
+                    def edge(a):return max(.012,.175*(1-abs(a-6.26)/(1.16 if a<6.26 else 2.46)))
+                    quad=[top_side(x,z),top_side(xx,zz),top_side(xx,zz+edge(xx)),top_side(x,z+edge(x))]
+                    m.face(quad if sg<0 else quad[::-1],'azure')
+            m.part='crew access'
+            plate(5.65,2.35,.539,1.823,'trim',.072,.006)
+            plate(5.65,2.35,.513,1.78,'white',.068,.008)
+            plate(5.65,2.741,.264,.608,'rubber',.078,.02)
+            plate(5.65,2.741,.228,.574,'cabglass',.071,.024)
+            plate(5.65,2.16,.506,.198 if supreme else .123,'azure',0,.027)
+            if not m.lod:
+                plate(5.385,2.693,.029,.622,'frame',.011,.024)
+                plate(3.33,3.161,.701,.196,'rubber',.019,.003)
+                plate(3.33,3.164,.612,.024,'lamp',.005,.006)
         m.part='flush doors'
-        for x in ([-12.175,-1.525] if cab else [-11.,11.]):
-            plate(x,2.054,.875,1.976,'frame',.079,.013)
-            plate(x,2.054,.828,1.922,'white',.073,.017)
-            plate(x,2.409,.336,.624,'darkglass',.082,.021)
-            plate(x,1.18,.821,.20,'azure',.005,.024)
-            if supreme:plate(x+.614,1.74,.28,.092,'bronze',.026,.026)
+        for x in ([-12.175,4.696] if cab else [-11.,11.]):
+            plate(x,2.365,.789,1.828,'frame',.079,.013)
+            plate(x,2.365,.744,1.783,'white',.073,.017)
+            plate(x,2.864,.35,.557,'darkglass',.082,.021)
+            for z,h in ((2.166,.202),(1.957,.078)):
+                plate(x,z,.744,h,'azure',.005,.024)
         m.part='passenger windows'
-        for i in range(9 if cab else 20):
-            x=(-10.855 if cab else -9.68)+1.016*i
-            if m.lod==0:plate(x,2.243,.553,.583,'rubber',.096)
-            plate(x,2.243,.513,.544,'darkglass',.091,.006)
-            if not m.lod:plate(x,2.445,.47,.048,'skyblue',.017,.01)
+        for i in range(15 if cab else 20):
+            x=(-11.076 if cab else -9.68)+1.016*i
+            if m.lod==0:plate(x,2.583,.553,.583,'rubber',.096)
+            plate(x,2.583,.513,.544,'darkglass',.091,.006)
+            if not m.lod:plate(x,2.782,.47,.048,'skyblue',.017,.01)
         m.part='underfloor skirts'
         for j in range(7 if cab else 8):
             x=tail+1.83+3*j
@@ -106,13 +150,13 @@ def bullet(m, code, role):
     if m.lod<2:
         m.part='door recesses and continuous sill'
         for sg in (-1,1):
-            reach=1.14 if cab else 12.012
+            reach=6.15 if cab else 12.012
             m.box(.5*(reach+tail+.35),sg*1.649,.737,reach-tail-.35,.036,.031,'roof')
-            for x in ([-12.175,-1.525] if cab else [-11.,11.]):
+            for x in ([-12.175,4.696] if cab else [-11.,11.]):
                 for j in (-1,1):
-                    m.box(x+j*.454,sg*1.707,2.083,.021,.009,1.971,'roof')
-                m.box(x,sg*1.693,1.054,.914,.075,.037,'alloy')
-                m.box(x+.514,sg*1.686,2.92,.038,.02,.123,'red')
+                    m.box(x+j*.405,sg*1.707,2.365,.021,.009,1.819,'roof')
+                m.box(x,sg*1.693,1.441,.845,.075,.037,'alloy')
+                m.box(x-.514,sg*1.686,3.08,.038,.02,.123,'red')
         if cab:
             m.part='undercarriage fairings and roof seals'
             for sg in (-1,1):
@@ -135,15 +179,13 @@ def commuter(m,code,role):
         Body(role,m.lod).send(m)
         return
     d=traffic.spec(code,role)
-    rake=traffic.body(m,d)
-    for s in (-1,1):traffic.sides(m,d,s)
-    if d['cab']:traffic.nose(m,d,rake)
-    traffic.running(m,d)
+    traffic.build(m,d)
 
-def generate():
-    setup()
+def assemble(selected=None):
+    """Build whole families. Subsets keep deterministic row and column positions."""
     from kanagawa import CODES,roles
     for i,code in enumerate(['N700S','N700A','E2337000','E1311000','Keikyu1000',*CODES]):
+        if selected is not None and code not in selected:continue
         for j,role in enumerate(roles(code)):
             for lod in range(3):
                 m=Mesh('Opp'+code+'_'+role,lod)
@@ -155,4 +197,9 @@ def generate():
                 obj['role']=role
                 obj['game_length_m']=(27.35 if role!='Coach' else 25.) if i<2 else 18 if i==4 else 20
                 traffic.datums(obj,obj['game_length_m'],code,role)
+
+
+def generate():
+    setup()
+    assemble()
     save('TokyoTraffic')

@@ -7,8 +7,13 @@ from math import sqrt,cos,sin,pi
 from saikyo import Body,rounded,ring,roof,chassis,TINT,blend,shell,sidewall
 from kanagawa_faces import Cab,roof_detail,yokohama_lettering
 
+# Reuse the formed 209 and E233 mouldings only where they match.
+# Keep the route, passenger bays, front labels and camera units independent.
+VERSIONS={'209500':'209500K','209900':'2090K','2092000':'2090K','E233Boso':'E2331000'}
 CODES=('2090K','209500K','E2331000','205Y','E2336000')
 TINT.update({
+    'soubuYellow': ('white',(.958,.626,.075)), 'bosoSky': ('skystripe',(.857,.93,1.)),
+    'bosoGold': ('white',(1.,.824,.15)), 'bosoBlue': ('skyblue',(.498,.652,.919)),
     'keihin':('skystripe',(.323,.839,1.)), 'sea':('skyblue',(.54,.95,1.)),
     'grassBand':('white',(.358,.708,.058)), 'pineBand':('green',(.135,.63,.52)),
     'honey':('led',(1.,.422,.124)), 'steel205':('trim',(.438,.429,.405)),
@@ -33,12 +38,46 @@ def split(poly,z,upper):
 class Regional(Body):
     variable_order=True
     def __init__(self,code,role,lod):
+        self.variant=code
+        code=VERSIONS.get(code,code)
         assert code in CODES and role in roles(code)
         self.code=code
         self.yokohama=code in ('205Y','E2336000')
         self.route_label='横浜線' if self.yokohama else '京浜東北線'
         self.unit_label=dict(zip(CODES,('10','80','152','H1','H001')))[code]
+        if self.variant in VERSIONS:
+            self.unit_label={'209500':'50','209900':'90','2092000':'03','E233Boso':'03'}[self.variant]
+            if self.variant=='E233Boso':self.route_label='外房線'
         super().__init__(role,lod)
+        if self.variant in VERSIONS:self.bands()
+
+    def bands(self):
+        """Divide the actual band faces so the band follows the return at every LOD."""
+        boso=self.variant=='E233Boso'
+        tinted=self.faces
+        self.faces=[]
+        for label,pts,key,ao,smooth in tinted:
+            self.part=label
+            if self.variant=='209500' and key=='blue500':key='soubuYellow'
+            if self.variant=='2092000' and key=='blue0' or boso and key in ('keihin','sea'):
+                base,cap=min(p[2] for p in pts),max(p[2] for p in pts)
+                top=base>2.5
+                if boso:
+                    if label=='continuous tinted glass and headlight visor' or base>3.21:
+                        self.q(pts,'red',ao,smooth)
+                        continue
+                    bottom,upper,level=('bosoGold','bosoSky',3.129) if top else ('bosoSky','bosoGold',1.691)
+                else:
+                    bottom,upper,level=('yellow','bosoBlue',3.183) if top else ('bosoBlue','yellow',1.64)
+                if base<level<cap:
+                    # The cut can pass through a bevel vertex. Retain only
+                    # polygons with an area and do not duplicate whole bands.
+                    for high,k in ((False,bottom),(True,upper)):
+                        cut=split(pts,level,high)
+                        if len(cut)>=3:self.q(cut,k,ao,smooth)
+                    continue
+                key=bottom if cap<=level else upper
+            self.q(pts,key,ao,smooth)
 
     def build(self):
         if self.code.startswith('E233'):
@@ -167,13 +206,20 @@ class Regional(Body):
             x=(a+b)*.5;w=b-a
             self.part='window bays and waist stripes'
             if j==len(self.doors) and self.cab:
-                self.part='recessed cab door, step and quarter light'
+                self.part='short cab door and recessed step'
                 stripe(x,w)
-                crew=7.921
+                crew=8.808 if self.old else 8.811 if self.wide else 8.839
                 plate(crew,2.09,.704,1.929,'seam',.017,.038,True)
                 plate(crew,2.09,.668,1.895,'inox',.019,.035,True)
                 glass(crew,2.46,.472,.778,'blueShade',True)
-                glass(8.85,2.483,.745,.929,'skyglass')
+                # The 205 and 209 have short cabs. There is no E233-style
+                # extra corner window between the door and the moulding.
+                if self.near:
+                    plate(crew+.467,2.123,.024,1.973,'frame',.022,0.,True)
+                    plate(crew+.425,2.108,.017,1.82,'satin',.023,0.,True)
+                    if self.old:
+                        for level in range(3):
+                            plate((a+crew-.394)*.5,1.161+.112*level,crew-.4-a,.023,'ribLight',.012)
                 if self.near:
                     plate(crew+.239,1.907,.042,.163,'frame',.026,0.,True)
                     plate(crew+.214,1.957,.124,.024,'polish',.028,0.,True)
@@ -191,10 +237,12 @@ class Regional(Body):
                 plate(x,3.056,w,.021,'ribLight',.009)
                 plate(x,3.082,w,.013,'mullion',.008)
             leftEnd=j==0 or j==len(self.doors)
-            count=1 if leftEnd or len(self.doors)==6 else 2
+            count=2 if self.old and not leftEnd and len(self.doors)!=6 else 1
             edge=.14 if self.old else .178
-            span=min(w-2*edge,1.021 if leftEnd else .904 if len(self.doors)==6 else
-                     2.148 if self.old else 2.884 if self.wide else 2.736)
+            fixed=(self.variant in ('209900','2090K')) or (
+                self.variant=='2092000' and self.cab and j==len(self.doors)-1)
+            span=min(w-2*edge,(1.021 if self.old else .796) if leftEnd else .904 if len(self.doors)==6 else
+                     2.148 if self.old else (1.717 if self.wide and self.cab and j==len(self.doors)-1 else 2.102))
             for k in range(count):
                 cx=x+span*((k+.5)/count-.5)
                 width=span/count-(.079 if self.old else .055)
@@ -203,8 +251,9 @@ class Regional(Body):
                 if self.old and self.near:
                     plate(cx,2.897,width-.015,.027,'ribLight',.026)
                     if k==0 and count==2:plate(cx+.5*width+.038,2.408,.028,.992,'polish',.026)
-                elif self.near and not leftEnd and k==0:
-                    plate(cx,2.585,width,.023,'mullion',.025)
+                elif self.near and not leftEnd and width>1.141 and not fixed:
+                    plate(cx+.143*width,2.412,.042,.984,'mullion',.027)
+                    plate(cx+.143*width-.024,2.412,.008,.975,'satin',.028)
                 if self.fine:
                     plate(cx,2.563,width-.03,.126,'windowGlimmer',.0245)
                     plate(cx,2.066,width-.035,.109,'tintedGlass',.025)

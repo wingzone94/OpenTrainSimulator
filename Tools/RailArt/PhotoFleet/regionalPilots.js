@@ -16,7 +16,7 @@ function localMoulding(m,F,s){
  m.patch(mat,F,-w,w,b,t,d+.012,.075,9,7,false,old?s.tone:null);
  const inset=old?.046:boso?.044:.035;
  const l=w-inset;
- m.patch(flat?'satin':old?'white':boso?'panel':'edge',F,-l,l,b+.033,t-.039,d+.018,.057,9,7,false,s.tone);
+ m.patch(flat?'satin':old?'white':boso?'panel':peach?'bright':'edge',F,-l,l,b+.033,t-.039,d+.018,.057,9,7,false,s.tone);
  const [L,,B,H]=s.frontWindows[1];
  const lb=old&&!s.splitSash?-.35:L-.045;
  m.patch('seal',F,lb-.027,-lb+.027,B-.062,H+.087,.096,.071,7,5);
@@ -24,9 +24,9 @@ function localMoulding(m,F,s){
  if(peach){
   m.patch('panel',F,-l,l,2.149,3.183,.094,.045,8,6);
   m.patch('rubber2',F,-l+.036,l-.036,H+.071,H+.123,.109,.016,4,2);
-  frontStripe(m,F,-l,l,1.668,1.94,'e67879',.115);
+
  }
- if(old && s.splitSash && !s.back){
+ if(old && !s.back){
   cabRim(m,F,.475,1.136,3.159,.068,[
    ['rubber2',0,.073,.024,.108],['seal',.024,.108,.046,.132],
    ['steel',.046,.132,.06,.144],['rubber',.06,.144,.083,.108]
@@ -52,26 +52,65 @@ function localMoulding(m,F,s){
   m.patch('steel',F,-.259,.259,1.275,1.363,.15,.032,6,2);
   if(m.mid)for(const a of both)washer(m,F,a*.246,1.217,.156,.022);
  }
- if(peach&&m.mid)lettering(m,F,'URARA',0,1.727,.331,.053,.129,'white');
+}
+// The lower valance on the original 0 series is open on both sides
+// above the shallow sill. Leave the gear and the coupler cradle visible.
+function hinenoSkirt(m,s){
+ const F=(u,z,d=0)=>{
+  const q=abs(u)/1.303,k=map(z,.267,.997);
+  return [9.658-.094*q*q-.077*(1-k)**2-cornerOffset(1.311,.156,u)+d,
+    u*(1-.098*(1-k)**2),z+.021*q*q];
+ };
+ m.part='valance';
+ m.box('under',9.187,0,.767,.36,2.346,.673);
+ m.box('well',9.322,0,.917,.182,2.662,.17);
+ for(const a of both){
+  const panel=(l,r,b,t,mat,depth=0)=>{
+   const U=samples(l,r,m.L(12,7,4));
+   m.surface(mat,(u,z)=>F(a*u,z,depth),U,[b,(b+t)*.5,t],a<0,true,
+    ([,,z])=>.7+.27*map(z,b,t));
+  };
+  panel(.311,1.302,.268,.553,'satin');
+  panel(.311,1.302,.548,.567,'steel',.003);
+  panel(1.164,1.302,.552,.986,'satin');
+  for(const [lo,hi] of [[.311,.369],[.822,.85]]){
+   panel(lo,hi,.553,.966,'steel',-.069);
+   m.surface('cast',(d,z)=>F(a*lo,z,d),[-.179,-.064],[.554,.961],a>0);
+  }
+  m.surface('steel',(d,u)=>F(a*u,.562,d),[-.237,0],samples(.313,1.281,9),a<0);
+  m.surface('gunmetal',(d,z)=>F(a*1.167,z,d),[-.387,0],[.56,.975],a>0);
+  m.surface('satin',(v,z)=>{const p=F(a*1.301,z);return [p[0]-v,p[1],p[2]+v*.158]},
+    [0,.142,.407,.688],[.268,.53,.716,.983],a<0);
+  if(m.mid){
+   m.panel('cast',0,9.414,a*.529,.793,.16,.192,.015,.101);
+   m.rod('tar',[9.466,a*.534,.792],[9.513,a*.534,.792],.056,9);
+   m.path('tar',[[9.385,a*1.036,.944],[9.449,a*.987,.702],[9.475,a*.913,.612],[9.37,a*.767,.642]],.028,7);
+   m.box('steel',9.429,a*.304,.746,.119,.362,.084);
+  }
+ }
+ coupling(m,9.964,.843,false,s.back);
+ m.panel('gunmetal',0,9.703,0,.557,.47,.223,.052,.402);
+ m.panel('satin',0,9.916,0,.56,.387,.145,.03,.063);
 }
 function pilot3(m,s){
+ if(s.id==='U223')return hinenoSkirt(m,s);
  const T=s.id,old=s.jnr,flat=T==='G211',peach=T==='U227',boso=T==='A131';
- const x=old?9.592:peach?9.744:9.686;
+ const x=old?9.652:peach?9.697:9.686;
  const W=old?1.232:flat?1.234:1.357;
  const cut=old?.594:flat?.493:.406;
  const B=old?.309:flat?.274:peach?.232:.255;
  const gap=peach?.464:old?.422:flat?.622:.527;
  const top=s.base+.016;
- const mat=old||peach?'satin':T==='U223'?'aluminium':'edge';
+ const mat=old||peach?'satin':'edge';
  const F=(u,z,d=0)=>{
   const q=abs(u/W),k=map(z,B,top);
-  const down=old||flat?0:.057*q*q;
-  return [x-.081*(1-k)**2-.079*q*q-cornerOffset(W,.113,u)+d,
-   u*(1-(old?.013:flat?.059:.068)*(1-k)**2),z+down*(1-k)];
+  const down=old||flat||peach?0:.057*q*q;
+  return [x-(peach?.018:old?.027:.081)*(1-k)**2-.079*q*q-cornerOffset(W,.113,u)+d,
+   u*(1-(old?.013:peach?.018:flat?.059:.068)*(1-k)**2),z+down*(1-k)];
  };
  m.part='pilot';
  const U=samples(-pi/2,pi/2,m.L(28,18,10)).map(u=>W*sin(u));
- const span=z=>boso?mix(.413,.77,map(z,.282,.92)):gap+(flat?.091:.057)*map(z,.54,.677);
+ const span=z=>peach?.419+.182*map(z,.628,.693):boso?mix(.413,.77,map(z,.282,.92)):gap+(flat?.091:.057)*map(z,.54,.677);
  // Dark tunnel and cheek returns behind the coupler. Deepen the top flange
  // to keep sky from cutting through when viewed from across a platform.
  m.box('well',x-.424,0,.713,.197,2*W-.363,.615);
@@ -82,34 +121,32 @@ function pilot3(m,s){
   m.surface('satin',(u,d)=>F(u,cut,d),U,[-.2,0],true);
  }
  const low=peach||boso?B:cut;
- const rows=Array.from(new Set([low,...[.527,.542,.664,.686,.909].filter(v=>v>low),top])).sort((a,b)=>a-b);
+ const rows=Array.from(new Set([low,...[.32,.527,.542,.628,.652,.676,.693,.909].filter(v=>v>low),top])).sort((a,b)=>a-b);
  for(const a of both){
-  m.surface(mat,(v,z)=>F(a*mix(span(z),W,v),z),cutline(0,1,m.L(13,8,5)).map(t=>sin(t*pi/2)),rows,a<0);
+  m.surface(mat,(v,z)=>F(a*mix(span(z),W,v),z),cutline(0,1,m.L(19,10,5)).map(t=>sin(t*pi/2)),rows,a<0,true,
+    old||peach?([,u,z])=>.74+.19*map(z,B,B+.124)-.16*map(z,.879,top)-.09*map(abs(u),W-.104,W):null);
   m.surface('gunmetal',(v,z)=>F(a*span(z),z,-v),[0,.419],rows,a>0);
-  m.surface(mat,(v,z)=>{const p=F(a*W,z);return [p[0]-v,p[1],p[2]+v*.149]},[0,.476,.979],[B,.599,top],a>0);
+  if(old||peach)pilotReturn(m,s,F,a,W,B,top);
+  else m.surface(mat,(v,z)=>{const p=F(a*W,z);return [p[0]-v,p[1],p[2]+v*.149]},[0,.476,.979],[B,.599,top],a<0);
   m.surface('under',(v,u)=>F(u*a,top,-v),[0,.426],samples(gap,W,9),a>0);
   if(peach){
-   const c=a*.892;
-   m.patch('cast',F,c-.149,c+.149,.422,.97,.013,.024,4,2);
-   m.patch(mat,F,c-.134,c+.134,.44,.976,.023,.018,4,3);
+   const c=a*.858;
+   m.patch('cast',F,c-.134,c+.134,.588,.962,.008,.008,5,2);
+   m.patch(mat,F,c-.129,c+.129,.595,.956,.013,.006,6,3);
+   if(m.mid)for(const z of [.687,.873])washer(m,F,c+a*.101,z,.017,.012,'steel');
+   m.surface('cast',(u,d)=>F(u,B,d),samples(a*.421,a*W,10),[-.35,0],a<0);
    m.path('tar',[[x+.01,a*.464,.938],[x+.012,a*.454,.664],[x+.032,a*.362,.605],[x+.046,a*.308,.652],[x+.125,a*.229,.808]],.033,5);
-  }else if(old){
-   for(const v of [.697,.995]){
-    m.patch('under',F,a*v-.128,a*v+.128,.531,.997,.017,.017,4,2);
-    m.panel('cast',0,x+.018,a*v,.796,.189,.309,.018,.132);
-    if(m.mid){
-     m.rod('steel',[x+.014,a*v,.768],[x+.175,a*v,.768],.073,m.sides);
-     m.rod('tin',[x+.165,a*v,.768],[x+.199,a*v,.768],.058,m.sides);
-     m.path('tar',[[x+.074,a*v,.753],[x+.018,a*v,.595],[x-.054,a*v,.421]],.019,5);
-    }
-   }
-  }
+  }else if(old)jnrJumpers(m,s,F,a,x);
  }
- coupling(m,9.964,.843,false,s.back);
+ if(old||peach)unoSocket(m);
+ else coupling(m,9.964,.843,false,s.back);
  if(!old){
-  m.panel('gunmetal',0,9.692,0,.549,.481,.254,.037,.527);
-  m.panel('steel',0,9.953,0,.568,.401,.181,.03,.046);
-  if(m.mid)for(const z of [.486,.618])m.box('satin',9.977,0,z,.041,.383,.013);
+  // Leave the rubber housing clear of the working contact plane.
+  const shift=peach?-.044:0;
+  m.part='socket';
+  m.panel('gunmetal',0,9.692+shift,0,.549,.481,.254,.037,.527);
+  m.panel('steel',0,9.953+shift,0,.568,.401,.181,.03,.046);
+  if(m.mid)for(const z of [.486,.618])m.box('satin',9.977+shift,0,z,.041,.383,.013);
  }
 }
 function wingGlass(m,F,a,l,r,b,t,border='seal',rb=.092,rt=.076){
@@ -132,7 +169,15 @@ function localTokai(m,s,F){
    m.patch('satin',F,v-.24,v+.24,1.204,1.249,.059,.012,7,2);
   }
   const l=a>0?.431:-1.462,r=a>0?1.462:-.431;
-  for(const [b,t,tint] of s.scheme.filter(d=>d[1]<2))frontStripe(m,F,l,r,b,t,tint,.057);
+  for(const [b,t,tint] of s.scheme.filter(d=>d[1]<2)){
+   frontStripe(m,F,l,r,b,t,tint,.057);
+   returnBelt(m,s,F,a,1.274,b,t,tint,.044);
+  }
+  if(m.mid){
+   m.part='frame-trim';
+   m.path('bright',samples(1.147,3.298,10).map(z=>F(a*1.411,z,.027)),.014,5);
+   for(const z of [1.331,1.861])m.rod('polish',F(a*.614,z,.081),F(a*1.258,z,.063),.009,5);
+  }
   m.part='lamps';
   m.patch('shade',F,a*.92-.279,a*.92+.279,1.557,1.822,.064,.039,9,3);
   m.patch('satin',F,a*.92-.252,a*.92+.252,1.583,1.796,.074,.031,7,2);
@@ -149,15 +194,18 @@ function localBoso(m,s,F){
   wingGlass(m,F,a,.489,1.309,1.884,3.47,'shade',.055,.198);
   m.patch('panel',F,.906*a-.402,.906*a+.402,1.846,1.986,.057,.014,12,2);
   m.part='lamps';
-  lens(m,F,a*1.065,3.253,.065,.088,s.back?'tail':'beam');
+  const head=.961*a;
+  m.patch('panel',F,head-.166,head+.166,3.134,3.361,.058,.073,8,3);
+  lens(m,F,a*.905,3.252,.054,.084,s.back?'tail':'beam');
+  lens(m,F,a*1.029,3.252,.047,.081,s.back?'tail':'led');
   if(m.mid)m.patch('screen',F,a*.902-.378,a*.902+.378,1.829,1.846,.067,.007,9,1);
   m.part='dot-pattern';
   for(let j=0;j<4;j++){
-   const n=4+(j%2);
+   const n=5+(j%2);
    for(let i=0;i<n;i++){
-    const u=.546+.148*i+(j%2?0:.074)+.032*j;
-    const z=1.451+.095*j;
-    const tint=j===3?'ffde23':j===2&&i===0?'fbe238':(i+j)%2?'46a5d3':'74caed';
+    const u=.534+.137*i+(j%2?0:.069)+.016*j;
+    const z=1.452+.103*j;
+    const tint=j===3 && i>1&&i<5||j===1&&i===0?'ffde23':(i+j)%2?'46a5d3':'74caed';
     m.patch('white',F,u*a-.04,u*a+.04,z-.039,z+.039,.069,.038,2,1,false,paintB3(tint));
    }
   }
@@ -166,58 +214,7 @@ function localBoso(m,s,F){
 }
 function localOkayama(m,s,F){
  if(s.id==='U223')return face223(m,s,F);
- const old=s.jnr,peach=s.id==='U227',back=s.back;
- if(!old)m.patch('panel',F,peach?-1.374:-1.313,peach?1.374:1.313,peach?2.124:1.982,3.577,.029,[.109,.244],32,12);
- for(const a of both){
-  if(old){
-   wingGlass(m,F,a,.482,1.41,2.368,3.017,'rubber',.044,.071);
-   m.part='lamps';
-   const x=(s.splitSash?1.043:.988)*a;
-   lens(m,F,x,2.021,.11,.089,back?'marker':'warm');
-   lens(m,F,x,1.513,.077,.069,back?'tail':'redglass');
-   m.patch('white',F,.629*a-.107,.629*a+.107,1.891,2.12,.074,.106,7,5,false,paintB3('e29b27'));
-   m.patch('white',F,.629*a-.097,.629*a+.097,1.911,2.107,.091,.094,7,5,false,s.tone);
-   for(const [z,c,l] of [[1.247,.958,.599],[1.594,.586,.204],[2.247,.885,.583]]){
-    m.patch('edge',F,a*c-l/2,a*c+l/2,z-.021,z+.004,.052,.009,8,2);
-    m.patch('white',F,a*c-l/2,a*c+l/2,z,z+.031,.071,.012,8,2,false,s.tone);
-   }
-   m.part='typhon';
-   if(s.splitSash){
-    for(let j=-2;j<=2;j++){
-     const w=.078-Math.abs(j)*.011;
-     m.patch('gunmetal',F,.629*a-w,.629*a+w,1.998+j*.027,2.008+j*.027,.099,.004,3,1);
-    }
-   }
-   if(m.mid){
-    m.rod('polish',F(a*.513,3.161,.047),F(a*.196,3.161,.103),.015,6);
-    for(const z of [1.733,2.277])m.rod('satin',F(.499*a,z,.067),F(.626*a,z,.11),.009,5);
-   }
-   continue;
-  }
-  wingGlass(m,F,a,peach?.475:.426,peach?1.386:1.328,peach?2.143:1.997,peach?3.506:3.416,'shade',peach?.028:.149,.192);
-  if(peach){
-   const q=z=>.519+.794*Math.sqrt(map(z,1.672,2.122));
-   frontStripe(m,F,a<0?z=>-q(z):.415,a<0?-.415:q,1.672,2.131,'ef8586',.059);
-   m.part='deflector';
-   const w=a*1.301;
-   m.patch('gunmetal',F,w-.049,w+.049,1.267,2.34,.078,.034,3,5);
-   // Soft anti-fall wings on either side of the leading saloon.
-   const X=[1.219,1.301,1.646,1.913,2.283,2.374];
-   const edge=z=>.086+.153*Math.sin(Math.PI*map(z,1.219,2.374));
-   const face=(v,z)=>F(w+v*.038,z,edge(z));
-   m.surface('rubber2',face,[-1,1],X);
-   for(const h of both)m.surface('rubber',(v,z)=>F(w+h*.038,z,mix(.019,edge(z),v)),[0,1],X,h>0);
-   for(const z of [1.476,1.886,2.19])m.panel('steel',0,F(w,z,.028)[0],w,z,.134,.105,.016,.124);
-   m.part='lamps';
-   const G=(u,z,d)=>F(u,z+.321*(abs(u)-.844),d);
-   m.patch('rubber',G,a*.862-.276,a*.862+.276,1.398,1.581,.073,.09,9,4);
-   m.patch('shade',G,a*.862-.26,a*.862+.26,1.409,1.569,.089,.079,9,4);
-   lens(m,G,a*.702,1.489,.053,.103,back?'marker':'warm');
-   lens(m,G,a*.822,1.489,.069,.113,back?'marker':'beam');
-   lens(m,G,a*.993,1.489,.048,.102,back?'tail':'unlit');
-  }
- }
- localMoulding(m,F,s);
- if(old)localSign(m,s);
- else if(peach)flange(m,F,s.half-.103,.994,1.076,'bright',.071,.015);
+ if(s.jnr)return okayamaSteel(m,s,F);
+ if(s.id==='U227')return uraraFront(m,s,F);
+ throw Error('unknown cab '+s.id);
 }

@@ -64,7 +64,12 @@ def watch(folder,args,clock=time.monotonic,stall=1.9,reset_reader=resets,exit_ti
         while process.poll() is None:
             now=clock()
             frame=last_frame(marker)
-            if frame and (not latest or frame['frame']>latest['frame']):
+            # FinishTestAndExit marks the *current* tick after the render
+            # flush. Accept just that one transition without requiring a
+            # new frame. Other same-tick writes cannot postpone a stall.
+            ended=bool(frame and latest and frame['frame']==latest['frame'] and
+                       frame.get('finishing')==1 and not latest.get('finishing'))
+            if frame and (not latest or frame['frame']>latest['frame'] or ended):
                 latest=frame
                 updated=now
                 if manual:

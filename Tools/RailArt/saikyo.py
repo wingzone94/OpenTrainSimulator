@@ -8,6 +8,7 @@ are applied to the mesh. X faces the cab and Z is height above rail.
 from math import sin,cos,pi,sqrt
 from pathlib import Path
 from functools import lru_cache
+import east_sections
 import json
 
 # All surfaces use the shared ORM, normal map and base swatches. Vertex
@@ -172,6 +173,7 @@ def sidewall(m,s):
     def waist(x,w,d,door=False):
         # The same paint line crosses the two moving leaves and crew door.
         if door:
+            if getattr(m,'variant','')=='E233Boso':return
             flat(x,1.628,w,.363,'jade',d)
             if m.near:flat(x,1.454,w,.018,'jadeEdge',d+.004)
         else:
@@ -343,11 +345,8 @@ BLACK=((.991,1.085),(1.446,1.106),(1.817,1.141),(2.148,1.174),
        (3.62,.011))
 def wind(y,z,depth=0.):
     # Recessed glazing between FRP shoulders. No kink at the belt line.
-    upper=max(0.,z-1.59)
-    lower=max(0.,1.59-z)
-    rake=.098*upper*upper+.345*lower*lower
-    crown=.043*(y/1.32)**2+.018*(y/1.32)**6
-    return (9.816-rake-crown+depth,y,z)
+    crown=.074*(y/1.475)**2+.022*(y/1.475)**6
+    return (east_sections.e233(z)-crown+depth,y,z)
 
 def mask(m):
     across=18 if m.fine else 12 if m.near else 8
@@ -477,7 +476,10 @@ def mask(m):
             return
         stride=width/len(word)
         for j,c in enumerate(word):
-            w,rows=lettering()[c]
+            if c in lettering():w,rows=lettering()[c]
+            else:
+                from kanagawa_faces import glyph
+                w,rows=glyph(c)
             dx=stride*.87/w
             for r,maskrow in enumerate(rows):
                 z=cz+height*(.5-(r+.5)/len(rows))
@@ -488,8 +490,11 @@ def mask(m):
                     while k<w and (maskrow>>k)&1:k+=1
                     y=cy-width*.5+stride*(j+.5)+((l+k-w)*.5)*dx
                     panel(y,z,dx*(k-l)*.94,height/len(rows)*.92,key,depth)
-    matrix('各駅',-.394,3.295,.228,.073,'polish',.042)
-    matrix('停車',-.394,3.205,.228,.073,'polish',.042)
+    if getattr(m,'variant','')=='E233Boso':
+        matrix('普通',-.394,3.25,.317,.133,'polish',.042)
+    else:
+        matrix('各駅',-.394,3.295,.228,.073,'polish',.042)
+        matrix('停車',-.394,3.205,.228,.073,'polish',.042)
     route=getattr(m,'route_label','埼京線')
     matrix(route,.192 if len(route)>3 else .176,3.25,.783 if len(route)>3 else .673,.158,'ledwhite',.041)
     if m.near:

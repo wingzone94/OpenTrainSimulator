@@ -5,6 +5,7 @@ converts from the right handed frame. Do not reflect the second axis here.
 """
 from pathlib import Path
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -128,9 +129,12 @@ def generate():
                         str(SRC/'export.cjs'), tmp], check=True)
         manifest = json.loads((root/'assets.json').read_text())
         archive = ROOT/'Regional.json'
-        extra = all(k.startswith('RSO_') for k in manifest['meshes']) and archive.exists()
-        previous = json.loads(archive.read_text()) if extra else {}
-        if extra and previous['palette'] != manifest['palette']:
+        # A partial export can contain the original R521 / Meet* set. It
+        # must not remove other material / mesh records from the shared index.
+        merge = bool(os.environ.get('OT_EXPORT_ONLY')) and archive.exists()
+        extra = all(k.startswith('RSO_') for k in manifest['meshes'])
+        previous = json.loads(archive.read_text()) if merge else {}
+        if merge and previous['palette'] != manifest['palette']:
             raise ValueError('A new palette requires a full export')
         surfaces(manifest['palette'])
         for i, (name, records) in enumerate(manifest['meshes'].items()):
@@ -150,7 +154,7 @@ def generate():
             groups=sorted(set(k.split('_')[1][2:] for k in manifest['meshes']))
             name='Branch_'+('_'.join(groups))
         save(name)
-        if extra:
+        if merge:
             previous['meshes'].update(manifest['meshes'])
             manifest['meshes'] = previous['meshes']
         archive.write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+'\n')

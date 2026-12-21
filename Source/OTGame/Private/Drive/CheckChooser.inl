@@ -16,7 +16,7 @@ auto MoveToward=[&](int field){
     const int delta=(n+TargetChoice.value(field)-D.Home.option)%n;
     if(delta)D.ScriptKey=delta*2>n?EKeys::Up:EKeys::Down;
 };
-const bool WithStock=TargetChoice.line()!=0;
+TargetChoice.byRoute=true;
 int TargetWeather=0;
 FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),TargetWeather);
 TargetChoice.forecast=ot::weather::fromId(TargetWeather);
@@ -37,27 +37,25 @@ auto MenuShot=[&](const TCHAR* FileName){
 // timetable, including newly added airport and Abiko services.
 const int ListTick=D.TestTicks<=35?D.TestTicks:D.TestTicks<=41?35:D.TestTicks-6;
 const int ChooserTick=ListTick<56?ListTick:ListTick<59?0:ListTick-3;
+if(ChooserTick>=26 && ChooserTick<=47)MoveToward(1);
+const bool PracticeTest=FParse::Param(FCommandLine::Get(),TEXT("OTTaskPractice"));
+const bool OnRunTest=FParse::Param(FCommandLine::Get(),TEXT("OTTaskStop"));
+const int TaskId=ot::game::UnoCoupling::task(TargetChoice.current().serviceId);
+const int FirstTask=PracticeTest?70:TaskId==0?83:106;
+if((PracticeTest || OnRunTest) && ChooserTick>=FirstTask){
+#include "CheckBranchTask.inl"
+}else{
 switch(ChooserTick){
 case 8:MenuShot(TEXT("01_title"));break;
-case 10:case 14:case 24:case 30:case 40:case 71:case 97:
+case 10:case 24:case 50:case 60:case 65:case 71:case 97:
     D.ScriptKey=EKeys::Enter;break;
-case 18:case 19:case 20:MoveToward(0);break;
+case 13:case 14:case 15:case 16:case 17:case 18:case 19:case 20:MoveToward(0);break;
 case 22:MenuShot(TEXT("02_line"));break;
-case 27:case 43:D.ScriptKey=EKeys::Down;break;
-case 46:case 56:if(WithStock)D.ScriptKey=EKeys::Enter;break;
-case 59:if(WithStock)D.ScriptKey=EKeys::Down;break;
-case 60:case 65:D.ScriptKey=EKeys::Enter;break;
+case 43:MenuShot(TEXT("03_class"));break;
+case 0:if(ListTick==57)MenuShot(TEXT("04_train"));break;
 case 61:case 62:MoveToward(TargetChoice.weatherField());break;
 case 64:MenuShot(TEXT("04_weather"));break;
 case 67:D.ScriptKey=EKeys::Down;break;
-case 33:case 34:case 35:
-    MoveToward(1);
-    break;
-case 38:MenuShot(TEXT("03_class"));break;
-case 49:case 50:case 51:case 52:case 53:case 54:case 55:
-    if(WithStock)MoveToward(2);
-    break;
-case 0:if(ListTick==57)MenuShot(TEXT("04_train"));break;
 case 69:MenuShot(TEXT("05_departure"));break;
 case 83:
     MenuShot(TEXT("06_cab"));
@@ -83,4 +81,5 @@ case 119:{
     D.FinishTestAndExit(ValidTrip?TEXT("chooser_report.json"):TEXT("chooser_failed_report.json"));return;
 }
 default:break;
+}
 }

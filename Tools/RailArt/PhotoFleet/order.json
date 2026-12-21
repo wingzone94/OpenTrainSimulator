@@ -1,5 +1,6 @@
 [
   "stock",
+  "eastSections",
   "mesh",
   "lettering",
   "details",
@@ -9,6 +10,7 @@
   "crew",
   "running",
   "roof",
+  "cabReturn",
   "nose",
   "tokyu3000",
   "tokyu5000",
@@ -29,6 +31,8 @@
   "localInterior",
   "cabFaces",
   "regionalPilots",
+  "okayama",
+  "hamasen",
   "localNose",
   "localDesks",
   "localConsist",

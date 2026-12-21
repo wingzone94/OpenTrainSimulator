@@ -10,11 +10,11 @@ from fittings import skin,plane,ring,pane,light,cable
 from sign_layout import mark
 
 # Half width at the start of the corner return, rake above the waist, crown
-# spring height, half gangway opening. These are photogrammetric estimates.
+# spring height, half gangway opening. These are photo-guided approximations.
 SHAPES={
-    '113':(1.309,-.034,3.278,.469),
+    '113':(1.309,-.018,3.278,.469),
     'E217':(1.232,-.137,3.323,.354),
-    'E235':(commuter_rim.HALF,-.024,commuter_rim.SPRING,0.)
+    'E235':(commuter_rim.HALF,-.009,commuter_rim.SPRING,0.)
 }
 def side_colours(series):
     if series=='113':
@@ -178,7 +178,10 @@ class Face:
             self.rod(s*.614,2.446,s*1.243,2.446,.026,.011,'cream')
             self.panel(s*1.241,2.869,.031,.587,.012,.024,'ink',.029)
             self.panel(s*1.228,2.869,.012,.569,.004,.018,'trim',.04)
-            self.panel(s*1.039,2.149,.269,.268,.133,.062,'cream',.026,.012)
+            self.panel(s*1.039,2.149,.278,.278,.139,.066,'cream',.024,.012)
+            if m.lod<2:
+                ring(m,'x',1,self.pos(s*1.039,2.149,.085),.248,.248,.124,.014,.012,'trim',self.rake,n=8)
+                ring(m,'x',1,self.pos(s*1.039,2.149,.097),.22,.22,.11,.017,-.016,'rubber',self.rake,n=8)
             light(m,*self.pos(s*1.039,2.149,.056),.113,'metal',.078,skew=self.rake)
             light(m,*self.pos(s*1.05,1.601,.033),.088,'wine',.048)
             ring(m,'x',1,self.pos(s*1.05,1.601,.068),.202,.202,.101,.024,.007,'ink',n=6)
@@ -321,6 +324,12 @@ class Face:
                 [(u,v-toe) for u,v in (poly if s>0 else poly[::-1])],'white',skew=self.rake)
             self.panel(s*(g-.015),1.577,.012,.789,.004,.016,'rubber',.017)
             self.panel(s*(g-.015),2.605,.019,1.301,.008,.027,'rubber',.028)
+            if m.lod<2:
+                # Raised lip of the emergency door with a narrow shadow
+                # below the screen. Preserve a clear view from the cab.
+                self.panel(s*(g-.039),2.646,.012,1.356,.005,.024,'frame',.044)
+                self.panel(s*(g-.009),1.585,.012,.744,.005,.017,'alloy',.025)
+                self.panel(s*.811,2.433,.806,.026,.009,.015,'rubber',.025)
             self.panel(s*.737,1.203,.754,.018,.005,.021,'metal',.005)
             self.panel(s*1.163,1.221,.089,.079,.021,.024,'white',.009)
             # Dark glazing full-height at the outer edges. The top edge rises
@@ -352,6 +361,8 @@ class Face:
         for j in [-1,0,1]:
             self.panel(.211*j,3.452,.205,.164,.061,.027,'bronze',.107,.008)
             self.rect(.211*j,3.452,.182,.141,'glass',.124,.054)
+            if not m.lod:
+                ring(m,'x',1,self.pos(.211*j,3.452,.123),.201,.161,.061,.011,-.01,'alloy',self.rake,n=5)
         self.panel(0,3.289,.688,.04,.013,.031,'rubber',.051)
         m.part='windscreen'
         self.glass(0,2.302,3.162,.548,.087,.056)
@@ -399,6 +410,9 @@ class Face:
         for s in [-1,1]:
             self.panel(s*.918,3.368,.193,.174,.036,.035,'rubber',.083,.007)
             self.panel(s*.84,3.364,.017,.167,.006,.019,'alloy',.102)
+            if m.lod<2:
+                ring(m,'x',1,self.pos(s*.918,3.368,.101),.174,.157,.027,.013,-.008,'frame',self.rake,n=4)
+                self.rect(s*.918,3.368,.146,.131,'darkglass',.095,.019)
         self.panel(0,3.371,1.321,.226,.018,.019,'ink',.082)
         self.panel(0,3.371,1.281,.213,.012,.013,'darkglass',.091)
         self.legend('rapid',0,3.373,1.249,.202,.104)

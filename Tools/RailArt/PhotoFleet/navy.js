@@ -115,11 +115,12 @@ function navyLeaf(m,s){
 function navyF(s){
  const w=s.half;
  const p=s.passage;
- const knots=p?[.96,9.79,1.59,9.84,1.9,9.825,2.1,9.812,3.21,9.69,3.56,9.669,3.654,9.583,3.705,9.392]:
- [.95,9.692,1.29,9.797,1.758,9.847,1.912,9.841,2.17,9.765,3.386,9.558,3.519,9.51,3.625,9.408,3.668,9.236];
+ const knots=p?[.968,9.735,1.216,9.783,1.586,9.807,1.917,9.8,2.104,9.797,2.747,9.771,3.283,9.743,3.518,9.722,3.597,9.685,3.665,9.613,3.705,9.452]:
+ [.958,9.662,1.181,9.76,1.431,9.812,1.721,9.839,1.872,9.833,2.092,9.804,2.835,9.726,3.29,9.686,3.457,9.654,3.552,9.594,3.624,9.499,3.668,9.327];
+ const edge=forebody(knots);
  return (u,z,d=0)=>{
   const q=abs(u/w);
-  return [at(z,knots)-(p?.115:.19)*q*q-cornerOffset(w,p?.159:.225,u)+d,
+  return [edge(z)-(p?.104:.162)*q*q-cornerOffset(w,p?.159:.225,u)+d,
    u*radiusAt(s,z)/w,z-(.147*q*q+.075*q**7)*map(z,2.81,s.roof)**2+.084*q**4*map(z,1.765,2.289)*clamp((3.128-z)/.857)];
  };
 }
@@ -146,7 +147,11 @@ function navyFace(m,s,back){
  m.surface('liner',(u,z)=>F(u,z,-.071),U,[t,H-.08],true);
  m.part='windscreen';
  const edge=W-(P?.088:.144);
- m.patch('cabclear',F,-edge,edge,b-.008,t+.02,.016,.021,18,5);
+ m.patch('cabclear',F,-edge,edge,b-.008,t+.02,.016,.021,m.L(34,22,15),6,false,
+    ([,,z])=>[map(z,b,t),1,0]);
+ if(m.mid)paneReturn(m,F,-edge,edge,b-.008,t+.02,.046,[
+  ['',-.018,.003,.008],['nightTrim',-.007,.026],['rubber',.007,.031],['seal',.009,.014]
+ ]);
  m.patch('seal',F,-edge,edge,b-.015,b+.014,.035,.009,20,2);
  if(P){
   for(const u of [l,r]){

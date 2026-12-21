@@ -11,7 +11,9 @@ const localRoles=id=>{
 };
 function localCar(m,id,role){
  const back=role==='Rear',lead=role==='End'||back;
- const s={...localShapes[id],back};
+ // Both services run towards Uno. KuHa 111-2071 and KuHa 115-348 are
+ // the leading cars, with the toilet on local -Y at the gangway end.
+ const s={...localShapes[id],back,jnrWC:role==='End'&&!!localShapes[id].jnr};
  if(role==='Desk')return branchDesk(m,id);
  if(role==='Leaf')return branchLeaf(m,s);
  if(['Omiya','Urawa','Board','Return','Chiba'].includes(role))return localSign(m,s,role);

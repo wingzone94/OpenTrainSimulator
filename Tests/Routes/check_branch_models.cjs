@@ -125,6 +125,35 @@ for(const name of all){
    if(role==='End')assert.equal(glass,rays.length,name+' holes in front glass');
    checked+=rays.length;
   }
+  if(local&&local.driverLight&&['End','Rear','Desk'].includes(role)){
+   const [l,r,b,t]=local.driverLight,desk=role==='Desk';
+   const eye=[desk?-2.15:7.85,.82,2.655];
+   const side=[];
+   // Extend just beyond the side skin. Detect accidental fillers in either
+   // the glazing cutout, the inner cab return or the moving desk frame.
+   for(const x of [l+.079,(l+r)/2,r-.079])for(const z of [b+.103,t-.105])
+    side.push([(x-7.85)*1.37,(local.half-.82)*1.37,(z-2.655)*1.37]);
+   const panes=pathTest(faces,name,eye,side);
+   if(!desk)assert.equal(panes,side.length,name+' side light missing');
+   checked+=side.length;
+  }
+  if(local&&local.jnr&&['End','Rear','Mid','Pan'].includes(role)){
+   // Probe the centre of every separate clear opening. A frame on top
+   // of an uncut sheet otherwise passes the vertex and material checks.
+   const apertures=new Map();
+   for(const [mat,p,q,r,part] of faces){
+    if(part!=='saloon-window'||mat!=='clear')continue;
+    const a=Math.sign(p[1]);
+    const x=(Math.min(p[0],q[0],r[0])+Math.max(p[0],q[0],r[0]))*.5;
+    const z=Math.min(p[2],q[2],r[2])*.309+Math.max(p[2],q[2],r[2])*.691;
+    apertures.set(a+'_'+x.toFixed(4),[a,x,z]);
+   }
+   assert(apertures.size>=20,name+' missing side apertures');
+   for(const [a,x,z] of apertures.values()){
+    assert.equal(pathTest(faces,name+' x='+x,[x,a*1.54,z],[[0,-a*.206,0]]),1,name+' opaque bay');
+    checked++;
+   }
+  }
   levels.push(faces.length);
  }
  assert(levels[2]<levels[0],name+' distant LOD too heavy');

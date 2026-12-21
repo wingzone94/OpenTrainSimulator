@@ -72,6 +72,14 @@ def verify(directory):
     path = [e for e in events if e['event'] == 'play']
     names = ['01_title','02_list','03_selection','04_cab','05_running','pause_request','06_paused',
              '07_timetable','08_resumed','09_exit']
+    manual = '-OTManualFrame' in flags
+    if manual:
+        names[5:5] = ['power','brake']
+        shots = [e for e in events if e['event'] == 'manual_cab']
+        require(len(shots) == 2 and [s['notch'] for s in shots] == [2, -2] and
+                all(s['metres'] > 0 and s['kmh'] > 0 and s['wheel'] == 1 and s['auto'] == 0
+                    and not s['paused'] and s['map'] == 0 for s in shots)
+                and shots[0]['metres'] < shots[1]['metres'], 'manual wheel run')
     order = [0, 2, 3, 1, 4]
     keys = ['clear', 'rain', 'thunderstorm', 'cloudy', 'snow']
     start = order.index(sky)
@@ -80,7 +88,12 @@ def verify(directory):
             'screen sequence')
     require([s['sky'] for s in path[4:10]] == [order[k] for k in indices], 'weather transitions')
     require(all(s['slot'] == slot for s in path[3:]) and path[3]['sky'] == sky, 'selected service and sky')
-    running, request, paused, table, resumed, quit_row = path[-6:]
+    running = path[10]
+    if manual:
+        require([p['state'] for p in path[11:13]] == ['power','brake']
+                and all(p['stage'] == 14 and not p['paused'] and p['m'] == s['metres']
+                        for p,s in zip(path[11:13],shots)), 'manual screenshots')
+    request, paused, table, resumed, quit_row = path[-5:]
     require(not running['paused'] and not request['paused'] and running['frame'] < request['frame']
             and running['m'] <= request['m'] and paused['paused'] and table['tab'] >= 0 and table['paused']
             and request['m'] == paused['m'] == table['m']
@@ -90,13 +103,14 @@ def verify(directory):
             quit_row['stage'] == 13 and quit_row['presented'] > running['presented'], 'resume or quit')
     require(read('last_frame.json')['finishing'] == 1, 'missing final marker')
     if '-OTPlayPhotos' in flags:
-        for name in ('01_title','02_list','03_selection','05_running','06_paused','07_timetable','09_exit',*keys):
+        for name in ('01_title','02_list','03_selection','05_running','06_paused','07_timetable','09_exit',*keys,*(['power','brake'] if manual else [])):
             with (root/(name+'.png')).open('rb') as picture:
                 header = picture.read(24)
             require(header[:8] == b'\x89PNG\r\n\x1a\n' and
                     struct.unpack('>II', header[16:24]) == (width, height), name)
     print('PASS playcheck', report['final_service'], resumed['m'], 'm', width, height,
-          'five skies / pause / timetable / resume / exit', exit_info['code'])
+          'five skies / pause / timetable / resume / exit', exit_info['code'],
+          'manual P2 / B2 stills, not scored' if manual else 'real time')
 
 
 if __name__ == '__main__':
