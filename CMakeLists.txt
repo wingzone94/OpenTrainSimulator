@@ -231,6 +231,10 @@ add_executable(test_equipment Tests/Routes/test_equipment.cpp)
 target_include_directories(test_equipment PRIVATE Source/OTGame/Private/Drive Source/OTCore/Public)
 add_test(NAME EquipmentLayers COMMAND test_equipment)
 
+add_executable(test_uno_coupling Tests/Sim/test_uno_coupling.cpp)
+target_include_directories(test_uno_coupling PRIVATE Source/OTGame/Private/Drive Source/OTCore/Public)
+add_test(NAME UnoCouplingAndWheel COMMAND test_uno_coupling)
+
 # Offline timetable audit. The launcher supplies an empty report folder.
 add_executable(audit_timetable EXCLUDE_FROM_ALL Tests/Routes/audit_timetable.cpp Source/OTGame/Private/Drive/RunSession.cpp)
 target_include_directories(audit_timetable PRIVATE Source/OTGame/Private/Drive)
