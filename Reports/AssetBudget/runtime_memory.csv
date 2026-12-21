@@ -1,9 +1,5 @@
 ﻿run,exit,guard_samples,memory_samples,group_rss_median_mib,group_rss_peak_mib,min_speed_pct,min_free_pct,max_pressure,max_thermal,status
-Beta3FixShipSmall,0,7,6,297.604,521.152,97,66,1,1,OBSERVED
-Beta3FixShipBoot,0,5,4,289.398,435.758,78,64,1,1,OBSERVED
-Beta3FixShipReboot,0,6,5,252.48,438.793,56,64,1,1,OBSERVED
-Beta3FixShipGt,0,67,65,422.402,569.332,60,62,1,1,OBSERVED
-Beta3FixShipHp,0,66,65,463.605,480.223,58,58,1,1,OBSERVED
-Beta3FixShipRain,0,35,34,416.566,459.531,53,62,1,1,OBSERVED
-Beta3FixShipInput,0,107,106,434.844,461.391,56,57,1,1,OBSERVED
-Beta3FixShipMix,0,61,60,247.848,261.094,78,57,1,1,OBSERVED
+Beta3FixB4PlayGt,0,67,66,514.459,579.176,60,63,1,1,OBSERVED
+Beta3FixB4PlayUno,0,78,77,512.77,546.336,63,61,1,1,OBSERVED
+Beta3FixB4PlayHp,0,67,65,472.367,507.082,63,61,1,1,OBSERVED
+Beta3FixB4Rain2,0,34,33,416.75,458.602,63,53,1,1,OBSERVED

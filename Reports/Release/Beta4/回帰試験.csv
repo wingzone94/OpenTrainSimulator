@@ -1,0 +1,53 @@
+﻿検査,件数,判定,秒,検査内容
+N02_DataContract,1,PASS,0.0150017,
+N03_SimDeterminismAndEvents,1,PASS,1.03555,
+N03_HudContract,1,PASS,0.0232187,
+M4_RouteNetwork,1,PASS,0.0236954,
+N08_BveImporter,1,PASS,0.0536117,
+M5_ThroughRunsAndReplay,1,PASS,11.0792,
+M5_RunSession,1,PASS,3.0235,
+M6_AutoDrive,1,PASS,41.5737,
+M5_BveLimits,1,PASS,0.896634,
+M8_KisarazuDetach,1,PASS,4.33047,
+M5_CabControls,1,PASS,0.0084068,
+M6_FleetAndHud,1,PASS,0.0176796,
+M6_OpposingTraffic,1,PASS,0.027072,
+M6_CabRideAlignment,1,PASS,0.0850533,
+M6_TractionAudio,1,PASS,0.011615,
+M6_DepartureBoard,1,PASS,0.0212586,
+DepartureWeather,1,PASS,0.0179671,65ダイヤと5種類の天気
+Tokyo_Local,1,PASS,2.22807,
+P02_PresentationBudgets,1,PASS,0.0101502,
+P02_StationTravel,1,PASS,111.41,17件と3件に分けて実行。20ダイヤ、延べ299停車点。秒数は監視を含む合計
+P02_AreaMap,1,PASS,0.0814605,旧記録用を含む72ダイヤ
+P03_Announcements,1,PASS,0.531824,
+P03_KurihamaChiba,1,PASS,10.0172,
+P03_ChibaKurihama,1,PASS,8.39794,
+P03_PlatformDoors,1,PASS,0.540114,
+P02_BenchmarkCourse,1,PASS,3.30682,
+Beta1_RouteLimits,1,PASS,0.493621,
+SotetsuThrough,1,PASS,6.28808,
+TokyuLimitedExpress,1,PASS,2.47896,
+NavigationFeatures,1,PASS,0.491779,
+TravelRate,1,PASS,0.257807,
+HapiThrough,1,PASS,0.357445,
+RegionalStock,1,PASS,0.0165213,
+BranchJourneys,1,PASS,11.8836,追加13運行、保存、再開、旧版の宇野行き3運行を復元
+EquipmentLayers,1,PASS,0.00933098,
+Guard,10,PASS,5.106,監視の模擬プロセス
+Packaging,18,PASS,0.069,容量と形式名、Cookと出荷検査
+NamePolicy,4,PASS,0.807,駅名と表示の回帰
+ProbeReports,5,PASS,0.436,検査記録の判定
+UnoCrossVersion,3,PASS,,Beta 3出荷コミットの運行コードで生成した113系、223系、227系の記録を再開・再生し、再保存後も照合
+BranchLOD,84,PASS,,各3段階のLODと465項目の視線検査
+RegionalBasis,230,PASS,,"UE再読込後に690段階、17,929,892頂点を検査。異常なし"
+StreetMap,650,PASS,,カラー地図と航空写真を照合
+VoicePack,544,PASS,,放送をUEアセットから復号して点検。実機のスピーカー聴取は未実施
+Timetable,65,PASS,,60 Hzの運行計算。全848到着。ゲーム内設定の速度超過0 tick
+EquipmentLayers旧試験,1,FAIL,,音響の登録数を22に固定していたため失敗。25形式、23組の音程設定と形式別の差を再検査して合格
+CalFull01,1,STOP,,初回20件目でOS応答2.083秒。状況確認後、短い試験から再開し分割実行
+Steady60,0,NOT TESTED,,通常速度、上限なしでの実提示性能と画質の比較
+PhotoCompliance,0,NOT TESTED,,現車全号車の寸法、配色と艤装の完全一致
+Windows,0,NOT TESTED,,実機での同等性
+ExtendedRun,0,NOT TESTED,,連続長時間の安定性
+Speaker,0,NOT TESTED,,実機スピーカーでの全駅の聴感

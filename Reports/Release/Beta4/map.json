@@ -1,0 +1,9 @@
+{
+  "format": "OTM2",
+  "bytes": 57147924,
+  "sha256": "8d395ec8362219b3302941b4fea04f29044518cbb55beeec9aeb75a8570100e4",
+  "paired_tiles": 650,
+  "deflate_frames": 1300,
+  "source_files": 902,
+  "checks": "PASS"
+}

@@ -14,6 +14,8 @@ import stat
 import zipfile
 from pathlib import Path, PurePosixPath
 
+from mac_bundle import check_runtime_dirs
+
 ROOT = 'OpenTrain Simulator Beta4/'
 MAC = 'OpenTrain Simulator Beta4.app/'
 DOC = '検証資料/'
@@ -41,8 +43,11 @@ def audit(archive, sums):
     with archive.open('rb') as stream:
         require(digest(stream) == match[1], 'Package digest mismatch')
     with zipfile.ZipFile(archive) as z:
+        check_runtime_dirs(z, ROOT + MAC)
         files = {}
         for entry in z.infolist():
+            if entry.is_dir():
+                continue
             name = entry.filename
             path = PurePosixPath(name)
             require(name.startswith(ROOT) and name == path.as_posix()

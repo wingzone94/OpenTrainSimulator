@@ -1,0 +1,18 @@
+{
+  "archive": "OpenTrainSimulator-Beta4-Mac-x86_64.zip",
+  "sha256": "a1be6ea6180b5dd69e2257581f96ed503163122c9af9da017077ba78352f080c",
+  "source": "34d3ef2dbd415400ddc83f6c61a2dc25fb76a86a",
+  "Mac_unzip": "PASS",
+  "runtime_directories": 2,
+  "initial_archive_launch": "FAIL - missing empty directories",
+  "permissions_and_hashes": "PASS",
+  "local_guide_and_gallery": "PASS",
+  "startup": "PASS",
+  "drive": {
+    "service": "svc_b3_un_uno_115",
+    "m": 300.08,
+    "hardware_presentations": 7,
+    "exit_code": 0
+  },
+  "download_with_quarantine": "NOT TESTED"
+}
