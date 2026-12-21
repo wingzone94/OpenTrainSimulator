@@ -1007,9 +1007,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
             Eye=FVector(1440.f,0.f,Rz+197.f);
             Aim=FVector(-18.f,0.f,Rz+211.f);Fov=30.f;
         } else if (!bGallery && BoardCamera==6) {
-            // The driver-side platform board would obscure most of the train.
-            Eye=FVector(1730.f,-473.f,Rz+203.f);
-            Aim=FVector(-534.f,0.f,Rz+209.f);Fov=28.f;
+            // Stay on the train side of the nearest catenary mast at Kozu.
+            Eye=FVector(997.f,-338.f,Rz+209.f);
+            Aim=FVector(-436.f,0.f,Rz+213.f);Fov=44.f;
         } else if (!bGallery && BoardCamera==7) {
             Eye=FVector(-467.f,-1014.f,Rz+338.f);
             Aim=FVector(-547.f,0.f,Rz+177.f);Fov=66.f;
@@ -1020,6 +1020,16 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         } else if (!bGallery && BoardCamera==9) {
             Eye=FVector(903.f,-796.f,Rz+1120.f);
             Aim=FVector(-1251.f,0.f,Rz+306.f);Fov=50.f;
+        } else if (!bGallery && BoardCamera==10) {
+            Eye=FVector(768.f,-268.f,Rz+222.f);
+            Aim=FVector(-303.f,0.f,Rz+212.f);Fov=54.f;
+        } else if (!bGallery && BoardCamera==11) {
+            Eye=FVector(-594.f,-729.f,Rz+263.f);
+            Aim=FVector(-584.f,0.f,Rz+177.f);Fov=81.f;
+        } else if (!bGallery && BoardCamera==12) {
+            const float Tail=-100.f*float(S.totalLengthM);
+            Eye=FVector(Tail-1050.f,0.f,Rz+212.f);
+            Aim=FVector(Tail+49.f,0.f,Rz+214.f);Fov=42.f;
         }
     }
     if (!bGallery && GateCamera>=0) {

@@ -19473,13 +19473,16 @@
     ],
     "RSO_B3G313_End": [
       {
-        "count": 55444,
+        "count": 55784,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -19514,9 +19517,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 184,
+          "coachwork": 92,
+          "inside-wall": 124,
           "livery": 92,
-          "saloon-window": 272,
+          "saloon-window": 288,
+          "inner-window": 120,
+          "inside-sill": 172,
           "crew-window": 52,
           "cab-access": 244,
           "entrance": 300,
@@ -19548,8 +19554,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 55444,
-        "vertices": 35034,
+        "exported": 55784,
+        "vertices": 35694,
         "glass": 1424,
         "bounds_cm": [
           [
@@ -19565,13 +19571,16 @@
         ]
       },
       {
-        "count": 24340,
+        "count": 24460,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -19605,9 +19614,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 184,
+          "coachwork": 92,
+          "inside-wall": 92,
           "livery": 72,
           "saloon-window": 192,
+          "inner-window": 80,
+          "inside-sill": 40,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 252,
@@ -19638,8 +19650,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 24340,
-        "vertices": 15959,
+        "exported": 24460,
+        "vertices": 16179,
         "glass": 992,
         "bounds_cm": [
           [
@@ -19737,13 +19749,16 @@
     ],
     "RSO_B3G313_Rear": [
       {
-        "count": 56034,
+        "count": 56344,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -19779,9 +19794,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 184,
+          "coachwork": 98,
+          "inside-wall": 118,
           "livery": 92,
-          "saloon-window": 246,
+          "saloon-window": 262,
+          "inner-window": 108,
+          "inside-sill": 154,
           "crew-window": 52,
           "cab-access": 244,
           "entrance": 300,
@@ -19814,8 +19832,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 56034,
-        "vertices": 35304,
+        "exported": 56344,
+        "vertices": 35906,
         "glass": 1422,
         "bounds_cm": [
           [
@@ -19831,13 +19849,16 @@
         ]
       },
       {
-        "count": 25154,
+        "count": 25262,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -19872,9 +19893,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 184,
+          "coachwork": 98,
+          "inside-wall": 86,
           "livery": 72,
           "saloon-window": 174,
+          "inner-window": 72,
+          "inside-sill": 36,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 252,
@@ -19906,8 +19930,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 25154,
-        "vertices": 16443,
+        "exported": 25262,
+        "vertices": 16641,
         "glass": 990,
         "bounds_cm": [
           [
@@ -20007,24 +20031,28 @@
     ],
     "RSO_B3G313_Leaf": [
       {
-        "count": 68,
+        "count": 100,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 6
         },
-        "exported": 68,
-        "vertices": 112,
+        "exported": 100,
+        "vertices": 176,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.021599769592285,
+            -15.380499839782715,
             111.5
           ],
           [
@@ -20035,24 +20063,28 @@
         ]
       },
       {
-        "count": 60,
+        "count": 76,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 6
         },
-        "exported": 60,
-        "vertices": 96,
+        "exported": 76,
+        "vertices": 128,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.021599769592285,
+            -15.380499839782715,
             111.5
           ],
           [
@@ -20365,13 +20397,16 @@
     ],
     "RSO_B3G211_End": [
       {
-        "count": 49417,
+        "count": 50101,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -20401,9 +20436,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 312,
+          "coachwork": 156,
+          "inside-wall": 188,
           "livery": 272,
           "saloon-window": 520,
+          "inner-window": 264,
+          "inside-sill": 388,
           "crew-window": 52,
           "cab-access": 308,
           "entrance": 300,
@@ -20430,8 +20468,8 @@
           "windscreen": 1632,
           "cab-lining": 1604
         },
-        "exported": 49417,
-        "vertices": 32590,
+        "exported": 50101,
+        "vertices": 33914,
         "glass": 1448,
         "bounds_cm": [
           [
@@ -20447,13 +20485,16 @@
         ]
       },
       {
-        "count": 19991,
+        "count": 20255,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -20482,9 +20523,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 312,
+          "coachwork": 156,
+          "inside-wall": 156,
           "livery": 252,
           "saloon-window": 360,
+          "inner-window": 176,
+          "inside-sill": 88,
           "crew-window": 36,
           "cab-access": 308,
           "entrance": 252,
@@ -20510,8 +20554,8 @@
           "windscreen": 1296,
           "cab-lining": 1068
         },
-        "exported": 19991,
-        "vertices": 14203,
+        "exported": 20255,
+        "vertices": 14687,
         "glass": 1016,
         "bounds_cm": [
           [
@@ -20603,13 +20647,16 @@
     ],
     "RSO_B3G211_Rear": [
       {
-        "count": 48921,
+        "count": 49605,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -20639,9 +20686,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 312,
+          "coachwork": 156,
+          "inside-wall": 188,
           "livery": 272,
           "saloon-window": 520,
+          "inner-window": 264,
+          "inside-sill": 388,
           "crew-window": 52,
           "cab-access": 308,
           "entrance": 300,
@@ -20668,8 +20718,8 @@
           "windscreen": 1632,
           "cab-lining": 1604
         },
-        "exported": 48921,
-        "vertices": 32270,
+        "exported": 49605,
+        "vertices": 33594,
         "glass": 1448,
         "bounds_cm": [
           [
@@ -20685,13 +20735,16 @@
         ]
       },
       {
-        "count": 19867,
+        "count": 20131,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -20720,9 +20773,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 312,
+          "coachwork": 156,
+          "inside-wall": 156,
           "livery": 252,
           "saloon-window": 360,
+          "inner-window": 176,
+          "inside-sill": 88,
           "crew-window": 36,
           "cab-access": 308,
           "entrance": 252,
@@ -20748,8 +20804,8 @@
           "windscreen": 1296,
           "cab-lining": 1068
         },
-        "exported": 19867,
-        "vertices": 14131,
+        "exported": 20131,
+        "vertices": 14615,
         "glass": 1016,
         "bounds_cm": [
           [
@@ -20841,24 +20897,28 @@
     ],
     "RSO_B3G211_Leaf": [
       {
-        "count": 70,
+        "count": 102,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 8
         },
-        "exported": 70,
-        "vertices": 116,
+        "exported": 102,
+        "vertices": 180,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.058600425720215,
+            -15.4173002243042,
             111.5
           ],
           [
@@ -20869,24 +20929,28 @@
         ]
       },
       {
-        "count": 62,
+        "count": 78,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 8
         },
-        "exported": 62,
-        "vertices": 100,
+        "exported": 78,
+        "vertices": 132,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.058600425720215,
+            -15.4173002243042,
             111.5
           ],
           [
@@ -21045,13 +21109,16 @@
     ],
     "RSO_B3G211_Pan": [
       {
-        "count": 36642,
+        "count": 37274,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -21069,9 +21136,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 184,
           "livery": 340,
           "saloon-window": 536,
+          "inner-window": 240,
+          "inside-sill": 360,
           "entrance": 300,
           "sills": 72,
           "end-wall": 2104,
@@ -21086,8 +21156,8 @@
           "inside-trim": 1458,
           "interior": 8400
         },
-        "exported": 36642,
-        "vertices": 23728,
+        "exported": 37274,
+        "vertices": 24952,
         "glass": 40,
         "bounds_cm": [
           [
@@ -21103,13 +21173,16 @@
         ]
       },
       {
-        "count": 11904,
+        "count": 12144,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -21126,9 +21199,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 152,
           "livery": 320,
           "saloon-window": 360,
+          "inner-window": 160,
+          "inside-sill": 80,
           "entrance": 252,
           "sills": 72,
           "end-wall": 1256,
@@ -21142,8 +21218,8 @@
           "saloon-shell": 12,
           "interior": 1840
         },
-        "exported": 11904,
-        "vertices": 8284,
+        "exported": 12144,
+        "vertices": 8724,
         "glass": 40,
         "bounds_cm": [
           [
@@ -21215,13 +21291,16 @@
     ],
     "RSO_B3G315_End": [
       {
-        "count": 53138,
+        "count": 53582,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -21252,9 +21331,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 248,
+          "coachwork": 124,
+          "inside-wall": 156,
           "window-band": 144,
           "saloon-window": 312,
+          "inner-window": 168,
+          "inside-sill": 244,
           "livery": 40,
           "crew-window": 52,
           "cab-access": 244,
@@ -21282,8 +21364,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 53138,
-        "vertices": 34058,
+        "exported": 53582,
+        "vertices": 34918,
         "glass": 1432,
         "bounds_cm": [
           [
@@ -21299,13 +21381,16 @@
         ]
       },
       {
-        "count": 21524,
+        "count": 21692,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -21335,9 +21420,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 248,
+          "coachwork": 124,
+          "inside-wall": 124,
           "window-band": 144,
           "saloon-window": 216,
+          "inner-window": 112,
+          "inside-sill": 56,
           "livery": 20,
           "crew-window": 36,
           "cab-access": 244,
@@ -21364,8 +21452,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 21524,
-        "vertices": 14550,
+        "exported": 21692,
+        "vertices": 14858,
         "glass": 1000,
         "bounds_cm": [
           [
@@ -21457,13 +21545,16 @@
     ],
     "RSO_B3G315_Rear": [
       {
-        "count": 52738,
+        "count": 53152,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -21494,9 +21585,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 248,
+          "coachwork": 130,
+          "inside-wall": 150,
           "window-band": 138,
           "saloon-window": 286,
+          "inner-window": 156,
+          "inside-sill": 226,
           "livery": 40,
           "crew-window": 52,
           "cab-access": 244,
@@ -21524,8 +21618,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 52738,
-        "vertices": 33798,
+        "exported": 53152,
+        "vertices": 34600,
         "glass": 1430,
         "bounds_cm": [
           [
@@ -21541,13 +21635,16 @@
         ]
       },
       {
-        "count": 21448,
+        "count": 21604,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -21577,9 +21674,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 248,
+          "coachwork": 130,
+          "inside-wall": 118,
           "window-band": 138,
           "saloon-window": 198,
+          "inner-window": 104,
+          "inside-sill": 52,
           "livery": 20,
           "crew-window": 36,
           "cab-access": 244,
@@ -21606,8 +21706,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 21448,
-        "vertices": 14482,
+        "exported": 21604,
+        "vertices": 14768,
         "glass": 998,
         "bounds_cm": [
           [
@@ -21699,24 +21799,28 @@
     ],
     "RSO_B3G315_Leaf": [
       {
-        "count": 68,
+        "count": 100,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 6
         },
-        "exported": 68,
-        "vertices": 112,
+        "exported": 100,
+        "vertices": 176,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -15.305999755859375,
+            -16.656600952148438,
             111.5
           ],
           [
@@ -21727,24 +21831,28 @@
         ]
       },
       {
-        "count": 60,
+        "count": 76,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 6
         },
-        "exported": 60,
-        "vertices": 96,
+        "exported": 76,
+        "vertices": 128,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -15.305999755859375,
+            -16.656600952148438,
             111.5
           ],
           [
@@ -21909,13 +22017,16 @@
     ],
     "RSO_B3G315_Pan": [
       {
-        "count": 36110,
+        "count": 36502,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -21934,9 +22045,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 240,
+          "coachwork": 120,
+          "inside-wall": 152,
           "window-band": 144,
           "saloon-window": 360,
+          "inner-window": 144,
+          "inside-sill": 216,
           "livery": 44,
           "entrance": 324,
           "sills": 72,
@@ -21952,8 +22066,8 @@
           "inside-trim": 1170,
           "interior": 8400
         },
-        "exported": 36110,
-        "vertices": 22896,
+        "exported": 36502,
+        "vertices": 23656,
         "glass": 24,
         "bounds_cm": [
           [
@@ -21969,13 +22083,16 @@
         ]
       },
       {
-        "count": 11648,
+        "count": 11792,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -21993,9 +22110,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 240,
+          "coachwork": 120,
+          "inside-wall": 120,
           "window-band": 144,
           "saloon-window": 216,
+          "inner-window": 96,
+          "inside-sill": 48,
           "livery": 24,
           "entrance": 276,
           "sills": 72,
@@ -22010,8 +22130,8 @@
           "saloon-shell": 12,
           "interior": 1840
         },
-        "exported": 11648,
-        "vertices": 7668,
+        "exported": 11792,
+        "vertices": 7932,
         "glass": 24,
         "bounds_cm": [
           [
@@ -22083,13 +22203,16 @@
     ],
     "RSO_B3G315_Mid": [
       {
-        "count": 34738,
+        "count": 35130,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -22107,9 +22230,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 240,
+          "coachwork": 120,
+          "inside-wall": 152,
           "window-band": 144,
           "saloon-window": 360,
+          "inner-window": 144,
+          "inside-sill": 216,
           "livery": 44,
           "entrance": 324,
           "sills": 72,
@@ -22124,8 +22250,8 @@
           "inside-trim": 1170,
           "interior": 8400
         },
-        "exported": 34738,
-        "vertices": 22084,
+        "exported": 35130,
+        "vertices": 22844,
         "glass": 24,
         "bounds_cm": [
           [
@@ -22141,13 +22267,16 @@
         ]
       },
       {
-        "count": 10728,
+        "count": 10872,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "window-band",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -22164,9 +22293,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 240,
+          "coachwork": 120,
+          "inside-wall": 120,
           "window-band": 144,
           "saloon-window": 216,
+          "inner-window": 96,
+          "inside-sill": 48,
           "livery": 24,
           "entrance": 276,
           "sills": 72,
@@ -22180,8 +22312,8 @@
           "saloon-shell": 12,
           "interior": 1840
         },
-        "exported": 10728,
-        "vertices": 7100,
+        "exported": 10872,
+        "vertices": 7364,
         "glass": 24,
         "bounds_cm": [
           [
@@ -22399,13 +22531,16 @@
     ],
     "RSO_B3N233_End": [
       {
-        "count": 46724,
+        "count": 47068,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -22433,9 +22568,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 68,
-          "saloon-window": 268,
+          "saloon-window": 280,
+          "inner-window": 120,
+          "inside-sill": 172,
           "crew-window": 52,
           "cab-access": 244,
           "entrance": 400,
@@ -22460,8 +22598,8 @@
           "windscreen": 544,
           "cab-lining": 772
         },
-        "exported": 46724,
-        "vertices": 30028,
+        "exported": 47068,
+        "vertices": 30696,
         "glass": 640,
         "bounds_cm": [
           [
@@ -22477,13 +22615,16 @@
         ]
       },
       {
-        "count": 17896,
+        "count": 18016,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -22510,9 +22651,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 48,
           "saloon-window": 180,
+          "inner-window": 80,
+          "inside-sill": 40,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 336,
@@ -22536,8 +22680,8 @@
           "windscreen": 432,
           "cab-lining": 580
         },
-        "exported": 17896,
-        "vertices": 12010,
+        "exported": 18016,
+        "vertices": 12230,
         "glass": 432,
         "bounds_cm": [
           [
@@ -22625,13 +22769,16 @@
     ],
     "RSO_B3N233_Rear": [
       {
-        "count": 46956,
+        "count": 47300,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -22659,9 +22806,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 68,
-          "saloon-window": 268,
+          "saloon-window": 280,
+          "inner-window": 120,
+          "inside-sill": 172,
           "crew-window": 52,
           "cab-access": 244,
           "entrance": 400,
@@ -22686,8 +22836,8 @@
           "windscreen": 544,
           "cab-lining": 772
         },
-        "exported": 46956,
-        "vertices": 30172,
+        "exported": 47300,
+        "vertices": 30840,
         "glass": 640,
         "bounds_cm": [
           [
@@ -22703,13 +22853,16 @@
         ]
       },
       {
-        "count": 18008,
+        "count": 18128,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -22736,9 +22889,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 48,
           "saloon-window": 180,
+          "inner-window": 80,
+          "inside-sill": 40,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 336,
@@ -22762,8 +22918,8 @@
           "windscreen": 432,
           "cab-lining": 580
         },
-        "exported": 18008,
-        "vertices": 12074,
+        "exported": 18128,
+        "vertices": 12294,
         "glass": 432,
         "bounds_cm": [
           [
@@ -22851,24 +23007,28 @@
     ],
     "RSO_B3N233_Leaf": [
       {
-        "count": 68,
+        "count": 100,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 6
         },
-        "exported": 68,
-        "vertices": 112,
+        "exported": 100,
+        "vertices": 176,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.457300186157227,
+            -15.813400268554688,
             111.5
           ],
           [
@@ -22879,24 +23039,28 @@
         ]
       },
       {
-        "count": 60,
+        "count": 76,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 6
         },
-        "exported": 60,
-        "vertices": 96,
+        "exported": 76,
+        "vertices": 128,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.457300186157227,
+            -15.813400268554688,
             111.5
           ],
           [
@@ -23061,13 +23225,16 @@
     ],
     "RSO_B3N233_Pan": [
       {
-        "count": 36382,
+        "count": 36734,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -23085,9 +23252,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 72,
-          "saloon-window": 320,
+          "saloon-window": 332,
+          "inner-window": 120,
+          "inside-sill": 180,
           "entrance": 400,
           "sills": 72,
           "end-wall": 2104,
@@ -23102,8 +23272,8 @@
           "inside-trim": 1818,
           "interior": 8128
         },
-        "exported": 36382,
-        "vertices": 22978,
+        "exported": 36734,
+        "vertices": 23662,
         "glass": 20,
         "bounds_cm": [
           [
@@ -23119,13 +23289,16 @@
         ]
       },
       {
-        "count": 12000,
+        "count": 12120,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -23142,9 +23315,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 52,
           "saloon-window": 216,
+          "inner-window": 80,
+          "inside-sill": 40,
           "entrance": 336,
           "sills": 72,
           "end-wall": 1256,
@@ -23158,8 +23334,8 @@
           "saloon-shell": 12,
           "interior": 2272
         },
-        "exported": 12000,
-        "vertices": 7788,
+        "exported": 12120,
+        "vertices": 8008,
         "glass": 20,
         "bounds_cm": [
           [
@@ -23231,13 +23407,16 @@
     ],
     "RSO_B3N233_Mid": [
       {
-        "count": 35010,
+        "count": 35362,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -23254,9 +23433,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 72,
-          "saloon-window": 320,
+          "saloon-window": 332,
+          "inner-window": 120,
+          "inside-sill": 180,
           "entrance": 400,
           "sills": 72,
           "end-wall": 2104,
@@ -23270,8 +23452,8 @@
           "inside-trim": 1818,
           "interior": 8128
         },
-        "exported": 35010,
-        "vertices": 22166,
+        "exported": 35362,
+        "vertices": 22850,
         "glass": 20,
         "bounds_cm": [
           [
@@ -23287,13 +23469,16 @@
         ]
       },
       {
-        "count": 11080,
+        "count": 11200,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -23309,9 +23494,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 52,
           "saloon-window": 216,
+          "inner-window": 80,
+          "inside-sill": 40,
           "entrance": 336,
           "sills": 72,
           "end-wall": 1256,
@@ -23324,8 +23512,8 @@
           "saloon-shell": 12,
           "interior": 2272
         },
-        "exported": 11080,
-        "vertices": 7220,
+        "exported": 11200,
+        "vertices": 7440,
         "glass": 20,
         "bounds_cm": [
           [
@@ -23617,13 +23805,16 @@
     ],
     "RSO_B3Y233_End": [
       {
-        "count": 49228,
+        "count": 49572,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "crew-door-mark",
@@ -23653,9 +23844,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 92,
-          "saloon-window": 268,
+          "saloon-window": 280,
+          "inner-window": 120,
+          "inside-sill": 172,
           "crew-window": 52,
           "cab-access": 208,
           "crew-door-mark": 228,
@@ -23682,8 +23876,8 @@
           "windscreen": 544,
           "cab-lining": 772
         },
-        "exported": 49228,
-        "vertices": 31827,
+        "exported": 49572,
+        "vertices": 32495,
         "glass": 640,
         "bounds_cm": [
           [
@@ -23699,13 +23893,16 @@
         ]
       },
       {
-        "count": 18016,
+        "count": 18136,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -23732,9 +23929,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 72,
           "saloon-window": 180,
+          "inner-window": 80,
+          "inside-sill": 40,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 336,
@@ -23758,8 +23958,8 @@
           "windscreen": 432,
           "cab-lining": 580
         },
-        "exported": 18016,
-        "vertices": 12122,
+        "exported": 18136,
+        "vertices": 12342,
         "glass": 432,
         "bounds_cm": [
           [
@@ -23847,13 +24047,16 @@
     ],
     "RSO_B3Y233_Rear": [
       {
-        "count": 49460,
+        "count": 49804,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "crew-door-mark",
@@ -23883,9 +24086,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 92,
-          "saloon-window": 268,
+          "saloon-window": 280,
+          "inner-window": 120,
+          "inside-sill": 172,
           "crew-window": 52,
           "cab-access": 208,
           "crew-door-mark": 228,
@@ -23912,8 +24118,8 @@
           "windscreen": 544,
           "cab-lining": 772
         },
-        "exported": 49460,
-        "vertices": 31971,
+        "exported": 49804,
+        "vertices": 32639,
         "glass": 640,
         "bounds_cm": [
           [
@@ -23929,13 +24135,16 @@
         ]
       },
       {
-        "count": 18128,
+        "count": 18248,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -23962,9 +24171,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 72,
           "saloon-window": 180,
+          "inner-window": 80,
+          "inside-sill": 40,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 336,
@@ -23988,8 +24200,8 @@
           "windscreen": 432,
           "cab-lining": 580
         },
-        "exported": 18128,
-        "vertices": 12186,
+        "exported": 18248,
+        "vertices": 12406,
         "glass": 432,
         "bounds_cm": [
           [
@@ -24077,24 +24289,28 @@
     ],
     "RSO_B3Y233_Leaf": [
       {
-        "count": 68,
+        "count": 100,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 6
         },
-        "exported": 68,
-        "vertices": 112,
+        "exported": 100,
+        "vertices": 176,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.457300186157227,
+            -15.813400268554688,
             111.5
           ],
           [
@@ -24105,24 +24321,28 @@
         ]
       },
       {
-        "count": 60,
+        "count": 76,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 6
         },
-        "exported": 60,
-        "vertices": 96,
+        "exported": 76,
+        "vertices": 128,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.457300186157227,
+            -15.813400268554688,
             111.5
           ],
           [
@@ -24287,13 +24507,16 @@
     ],
     "RSO_B3Y233_Pan": [
       {
-        "count": 36406,
+        "count": 36758,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -24311,9 +24534,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 96,
-          "saloon-window": 320,
+          "saloon-window": 332,
+          "inner-window": 120,
+          "inside-sill": 180,
           "entrance": 400,
           "sills": 72,
           "end-wall": 2104,
@@ -24328,8 +24554,8 @@
           "inside-trim": 1818,
           "interior": 8128
         },
-        "exported": 36406,
-        "vertices": 23022,
+        "exported": 36758,
+        "vertices": 23706,
         "glass": 20,
         "bounds_cm": [
           [
@@ -24345,13 +24571,16 @@
         ]
       },
       {
-        "count": 12024,
+        "count": 12144,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -24368,9 +24597,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 76,
           "saloon-window": 216,
+          "inner-window": 80,
+          "inside-sill": 40,
           "entrance": 336,
           "sills": 72,
           "end-wall": 1256,
@@ -24384,8 +24616,8 @@
           "saloon-shell": 12,
           "interior": 2272
         },
-        "exported": 12024,
-        "vertices": 7832,
+        "exported": 12144,
+        "vertices": 8052,
         "glass": 20,
         "bounds_cm": [
           [
@@ -24457,13 +24689,16 @@
     ],
     "RSO_B3Y233_Mid": [
       {
-        "count": 35034,
+        "count": 35386,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -24480,9 +24715,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 96,
-          "saloon-window": 320,
+          "saloon-window": 332,
+          "inner-window": 120,
+          "inside-sill": 180,
           "entrance": 400,
           "sills": 72,
           "end-wall": 2104,
@@ -24496,8 +24734,8 @@
           "inside-trim": 1818,
           "interior": 8128
         },
-        "exported": 35034,
-        "vertices": 22210,
+        "exported": 35386,
+        "vertices": 22894,
         "glass": 20,
         "bounds_cm": [
           [
@@ -24513,13 +24751,16 @@
         ]
       },
       {
-        "count": 11104,
+        "count": 11224,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -24535,9 +24776,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 76,
           "saloon-window": 216,
+          "inner-window": 80,
+          "inside-sill": 40,
           "entrance": 336,
           "sills": 72,
           "end-wall": 1256,
@@ -24550,8 +24794,8 @@
           "saloon-shell": 12,
           "interior": 2272
         },
-        "exported": 11104,
-        "vertices": 7264,
+        "exported": 11224,
+        "vertices": 7484,
         "glass": 20,
         "bounds_cm": [
           [
@@ -24769,13 +25013,16 @@
     ],
     "RSO_B3Y205_End": [
       {
-        "count": 47094,
+        "count": 47470,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -24802,9 +25049,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 576,
-          "saloon-window": 300,
+          "saloon-window": 312,
+          "inner-window": 120,
+          "inside-sill": 204,
           "crew-window": 52,
           "cab-access": 372,
           "entrance": 400,
@@ -24828,8 +25078,8 @@
           "windscreen": 1088,
           "cab-lining": 1140
         },
-        "exported": 47094,
-        "vertices": 31066,
+        "exported": 47470,
+        "vertices": 31798,
         "glass": 1032,
         "bounds_cm": [
           [
@@ -24845,13 +25095,16 @@
         ]
       },
       {
-        "count": 17920,
+        "count": 18072,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -24877,9 +25130,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 320,
           "saloon-window": 212,
+          "inner-window": 80,
+          "inside-sill": 72,
           "crew-window": 36,
           "cab-access": 308,
           "entrance": 336,
@@ -24902,8 +25158,8 @@
           "windscreen": 864,
           "cab-lining": 836
         },
-        "exported": 17920,
-        "vertices": 12550,
+        "exported": 18072,
+        "vertices": 12834,
         "glass": 712,
         "bounds_cm": [
           [
@@ -24989,13 +25245,16 @@
     ],
     "RSO_B3Y205_Rear": [
       {
-        "count": 46598,
+        "count": 46974,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -25022,9 +25281,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 576,
-          "saloon-window": 300,
+          "saloon-window": 312,
+          "inner-window": 120,
+          "inside-sill": 204,
           "crew-window": 52,
           "cab-access": 372,
           "entrance": 400,
@@ -25048,8 +25310,8 @@
           "windscreen": 1088,
           "cab-lining": 1140
         },
-        "exported": 46598,
-        "vertices": 30746,
+        "exported": 46974,
+        "vertices": 31478,
         "glass": 1032,
         "bounds_cm": [
           [
@@ -25065,13 +25327,16 @@
         ]
       },
       {
-        "count": 17796,
+        "count": 17948,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -25097,9 +25362,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 320,
           "saloon-window": 212,
+          "inner-window": 80,
+          "inside-sill": 72,
           "crew-window": 36,
           "cab-access": 308,
           "entrance": 336,
@@ -25122,8 +25390,8 @@
           "windscreen": 864,
           "cab-lining": 836
         },
-        "exported": 17796,
-        "vertices": 12478,
+        "exported": 17948,
+        "vertices": 12762,
         "glass": 712,
         "bounds_cm": [
           [
@@ -25209,19 +25477,23 @@
     ],
     "RSO_B3Y205_Leaf": [
       {
-        "count": 70,
+        "count": 102,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 8
         },
-        "exported": 70,
-        "vertices": 116,
+        "exported": 102,
+        "vertices": 180,
         "glass": 2,
         "bounds_cm": [
           [
@@ -25237,19 +25509,23 @@
         ]
       },
       {
-        "count": 62,
+        "count": 78,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 8
         },
-        "exported": 62,
-        "vertices": 100,
+        "exported": 78,
+        "vertices": 132,
         "glass": 2,
         "bounds_cm": [
           [
@@ -25413,13 +25689,16 @@
     ],
     "RSO_B3Y205_Pan": [
       {
-        "count": 36934,
+        "count": 37326,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -25437,9 +25716,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 708,
-          "saloon-window": 360,
+          "saloon-window": 372,
+          "inner-window": 120,
+          "inside-sill": 220,
           "entrance": 400,
           "sills": 72,
           "end-wall": 2104,
@@ -25454,8 +25736,8 @@
           "inside-trim": 1818,
           "interior": 8128
         },
-        "exported": 36934,
-        "vertices": 24078,
+        "exported": 37326,
+        "vertices": 24842,
         "glass": 20,
         "bounds_cm": [
           [
@@ -25471,13 +25753,16 @@
         ]
       },
       {
-        "count": 12296,
+        "count": 12456,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -25494,9 +25779,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 388,
           "saloon-window": 256,
+          "inner-window": 80,
+          "inside-sill": 80,
           "entrance": 336,
           "sills": 72,
           "end-wall": 1256,
@@ -25510,8 +25798,8 @@
           "saloon-shell": 12,
           "interior": 2272
         },
-        "exported": 12296,
-        "vertices": 8488,
+        "exported": 12456,
+        "vertices": 8788,
         "glass": 20,
         "bounds_cm": [
           [
@@ -25583,13 +25871,16 @@
     ],
     "RSO_B3Y205_Mid": [
       {
-        "count": 36190,
+        "count": 36582,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -25606,9 +25897,12 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 708,
-          "saloon-window": 360,
+          "saloon-window": 372,
+          "inner-window": 120,
+          "inside-sill": 220,
           "entrance": 400,
           "sills": 72,
           "end-wall": 2104,
@@ -25622,8 +25916,8 @@
           "inside-trim": 1818,
           "interior": 8128
         },
-        "exported": 36190,
-        "vertices": 23674,
+        "exported": 36582,
+        "vertices": 24438,
         "glass": 20,
         "bounds_cm": [
           [
@@ -25639,13 +25933,16 @@
         ]
       },
       {
-        "count": 11636,
+        "count": 11796,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "entrance",
           "sills",
           "end-wall",
@@ -25661,9 +25958,12 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 388,
           "saloon-window": 256,
+          "inner-window": 80,
+          "inside-sill": 80,
           "entrance": 336,
           "sills": 72,
           "end-wall": 1256,
@@ -25676,8 +25976,8 @@
           "saloon-shell": 12,
           "interior": 2272
         },
-        "exported": 11636,
-        "vertices": 8072,
+        "exported": 11796,
+        "vertices": 8372,
         "glass": 20,
         "bounds_cm": [
           [
@@ -25895,12 +26195,15 @@
     ],
     "RSO_B3U113_End": [
       {
-        "count": 49860,
+        "count": 50588,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -25931,8 +26234,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 344,
+          "coachwork": 172,
+          "inside-wall": 204,
           "saloon-window": 580,
+          "inner-window": 288,
+          "inside-sill": 408,
           "livery": 12,
           "crew-window": 52,
           "cab-access": 244,
@@ -25960,8 +26266,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 49860,
-        "vertices": 32340,
+        "exported": 50588,
+        "vertices": 33748,
         "glass": 1452,
         "bounds_cm": [
           [
@@ -25977,12 +26283,15 @@
         ]
       },
       {
-        "count": 22558,
+        "count": 22846,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -26012,8 +26321,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 344,
+          "coachwork": 172,
+          "inside-wall": 172,
           "saloon-window": 396,
+          "inner-window": 192,
+          "inside-sill": 96,
           "livery": 12,
           "crew-window": 36,
           "cab-access": 244,
@@ -26040,8 +26352,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 22558,
-        "vertices": 15377,
+        "exported": 22846,
+        "vertices": 15905,
         "glass": 1020,
         "bounds_cm": [
           [
@@ -26129,12 +26441,15 @@
     ],
     "RSO_B3U113_Rear": [
       {
-        "count": 49364,
+        "count": 50092,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -26165,8 +26480,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 344,
+          "coachwork": 172,
+          "inside-wall": 204,
           "saloon-window": 580,
+          "inner-window": 288,
+          "inside-sill": 408,
           "livery": 12,
           "crew-window": 52,
           "cab-access": 244,
@@ -26194,8 +26512,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 49364,
-        "vertices": 32020,
+        "exported": 50092,
+        "vertices": 33428,
         "glass": 1452,
         "bounds_cm": [
           [
@@ -26211,12 +26529,15 @@
         ]
       },
       {
-        "count": 22434,
+        "count": 22722,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -26246,8 +26567,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 344,
+          "coachwork": 172,
+          "inside-wall": 172,
           "saloon-window": 396,
+          "inner-window": 192,
+          "inside-sill": 96,
           "livery": 12,
           "crew-window": 36,
           "cab-access": 244,
@@ -26274,8 +26598,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 22434,
-        "vertices": 15305,
+        "exported": 22722,
+        "vertices": 15833,
         "glass": 1020,
         "bounds_cm": [
           [
@@ -26363,19 +26687,23 @@
     ],
     "RSO_B3U113_Leaf": [
       {
-        "count": 70,
+        "count": 102,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 8
         },
-        "exported": 70,
-        "vertices": 116,
+        "exported": 102,
+        "vertices": 180,
         "glass": 2,
         "bounds_cm": [
           [
@@ -26391,19 +26719,23 @@
         ]
       },
       {
-        "count": 62,
+        "count": 78,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 8
         },
-        "exported": 62,
-        "vertices": 100,
+        "exported": 78,
+        "vertices": 132,
         "glass": 2,
         "bounds_cm": [
           [
@@ -26567,12 +26899,15 @@
     ],
     "RSO_B3U113_Pan": [
       {
-        "count": 34222,
+        "count": 34854,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -26592,8 +26927,11 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 184,
           "saloon-window": 536,
+          "inner-window": 240,
+          "inside-sill": 360,
           "livery": 16,
           "entrance": 300,
           "sills": 72,
@@ -26610,8 +26948,8 @@
           "inside-trim": 954,
           "interior": 6832
         },
-        "exported": 34222,
-        "vertices": 21722,
+        "exported": 34854,
+        "vertices": 22946,
         "glass": 40,
         "bounds_cm": [
           [
@@ -26627,12 +26965,15 @@
         ]
       },
       {
-        "count": 12680,
+        "count": 12920,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -26651,8 +26992,11 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 152,
           "saloon-window": 360,
+          "inner-window": 160,
+          "inside-sill": 80,
           "livery": 16,
           "entrance": 252,
           "sills": 72,
@@ -26668,8 +27012,8 @@
           "saloon-shell": 12,
           "interior": 2928
         },
-        "exported": 12680,
-        "vertices": 8298,
+        "exported": 12920,
+        "vertices": 8738,
         "glass": 40,
         "bounds_cm": [
           [
@@ -26741,12 +27085,15 @@
     ],
     "RSO_B3U113_Mid": [
       {
-        "count": 33502,
+        "count": 34134,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -26764,8 +27111,11 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 184,
           "saloon-window": 536,
+          "inner-window": 240,
+          "inside-sill": 360,
           "livery": 16,
           "entrance": 300,
           "sills": 72,
@@ -26780,8 +27130,8 @@
           "inside-trim": 954,
           "interior": 6832
         },
-        "exported": 33502,
-        "vertices": 21352,
+        "exported": 34134,
+        "vertices": 22576,
         "glass": 40,
         "bounds_cm": [
           [
@@ -26797,12 +27147,15 @@
         ]
       },
       {
-        "count": 12028,
+        "count": 12268,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -26819,8 +27172,11 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 152,
           "saloon-window": 360,
+          "inner-window": 160,
+          "inside-sill": 80,
           "livery": 16,
           "entrance": 252,
           "sills": 72,
@@ -26834,8 +27190,8 @@
           "saloon-shell": 12,
           "interior": 2928
         },
-        "exported": 12028,
-        "vertices": 7900,
+        "exported": 12268,
+        "vertices": 8340,
         "glass": 40,
         "bounds_cm": [
           [
@@ -26903,12 +27259,15 @@
     ],
     "RSO_B3U223_End": [
       {
-        "count": 49976,
+        "count": 50628,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "airport-gradient",
           "crew-window",
@@ -26939,8 +27298,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 232,
+          "coachwork": 116,
+          "inside-wall": 148,
           "saloon-window": 552,
+          "inner-window": 264,
+          "inside-sill": 356,
           "livery": 64,
           "airport-gradient": 104,
           "crew-window": 52,
@@ -26968,8 +27330,8 @@
           "windscreen": 1632,
           "cab-lining": 1592
         },
-        "exported": 49976,
-        "vertices": 32316,
+        "exported": 50628,
+        "vertices": 33576,
         "glass": 1448,
         "bounds_cm": [
           [
@@ -26985,12 +27347,15 @@
         ]
       },
       {
-        "count": 21958,
+        "count": 22222,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "airport-gradient",
           "crew-window",
@@ -27020,8 +27385,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 232,
+          "coachwork": 116,
+          "inside-wall": 116,
           "saloon-window": 360,
+          "inner-window": 176,
+          "inside-sill": 88,
           "livery": 64,
           "airport-gradient": 84,
           "crew-window": 36,
@@ -27048,8 +27416,8 @@
           "windscreen": 1296,
           "cab-lining": 1056
         },
-        "exported": 21958,
-        "vertices": 14964,
+        "exported": 22222,
+        "vertices": 15448,
         "glass": 1016,
         "bounds_cm": [
           [
@@ -27141,12 +27509,15 @@
     ],
     "RSO_B3U223_Rear": [
       {
-        "count": 50922,
+        "count": 51544,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "airport-gradient",
           "crew-window",
@@ -27178,8 +27549,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 232,
+          "coachwork": 122,
+          "inside-wall": 142,
           "saloon-window": 526,
+          "inner-window": 252,
+          "inside-sill": 338,
           "livery": 64,
           "airport-gradient": 104,
           "crew-window": 52,
@@ -27208,8 +27582,8 @@
           "windscreen": 1632,
           "cab-lining": 1592
         },
-        "exported": 50922,
-        "vertices": 32829,
+        "exported": 51544,
+        "vertices": 34031,
         "glass": 1446,
         "bounds_cm": [
           [
@@ -27225,12 +27599,15 @@
         ]
       },
       {
-        "count": 22772,
+        "count": 23024,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "airport-gradient",
           "crew-window",
@@ -27261,8 +27638,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 232,
+          "coachwork": 122,
+          "inside-wall": 110,
           "saloon-window": 342,
+          "inner-window": 168,
+          "inside-sill": 84,
           "livery": 64,
           "airport-gradient": 84,
           "crew-window": 36,
@@ -27290,8 +27670,8 @@
           "windscreen": 1296,
           "cab-lining": 1056
         },
-        "exported": 22772,
-        "vertices": 15448,
+        "exported": 23024,
+        "vertices": 15910,
         "glass": 1014,
         "bounds_cm": [
           [
@@ -27385,24 +27765,28 @@
     ],
     "RSO_B3U223_Leaf": [
       {
-        "count": 68,
+        "count": 100,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 6
         },
-        "exported": 68,
-        "vertices": 112,
+        "exported": 100,
+        "vertices": 176,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -13.049699783325195,
+            -14.414899826049805,
             111.5
           ],
           [
@@ -27413,24 +27797,28 @@
         ]
       },
       {
-        "count": 60,
+        "count": 76,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 6
         },
-        "exported": 60,
-        "vertices": 96,
+        "exported": 76,
+        "vertices": 128,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -13.049699783325195,
+            -14.414899826049805,
             111.5
           ],
           [
@@ -27743,12 +28131,15 @@
     ],
     "RSO_B3U227_End": [
       {
-        "count": 52756,
+        "count": 53440,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -27779,8 +28170,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 312,
+          "coachwork": 156,
+          "inside-wall": 188,
           "saloon-window": 560,
+          "inner-window": 264,
+          "inside-sill": 388,
           "livery": 120,
           "crew-window": 52,
           "cab-access": 244,
@@ -27808,8 +28202,8 @@
           "windscreen": 1632,
           "cab-lining": 1618
         },
-        "exported": 52756,
-        "vertices": 34589,
+        "exported": 53440,
+        "vertices": 35913,
         "glass": 1448,
         "bounds_cm": [
           [
@@ -27825,12 +28219,15 @@
         ]
       },
       {
-        "count": 22984,
+        "count": 23248,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -27860,8 +28257,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 312,
+          "coachwork": 156,
+          "inside-wall": 156,
           "saloon-window": 400,
+          "inner-window": 176,
+          "inside-sill": 88,
           "livery": 100,
           "crew-window": 36,
           "cab-access": 244,
@@ -27888,8 +28288,8 @@
           "windscreen": 1296,
           "cab-lining": 1082
         },
-        "exported": 22984,
-        "vertices": 16084,
+        "exported": 23248,
+        "vertices": 16568,
         "glass": 1016,
         "bounds_cm": [
           [
@@ -27981,12 +28381,15 @@
     ],
     "RSO_B3U227_Rear": [
       {
-        "count": 53700,
+        "count": 54354,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -28018,8 +28421,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 312,
+          "coachwork": 162,
+          "inside-wall": 182,
           "saloon-window": 532,
+          "inner-window": 252,
+          "inside-sill": 370,
           "livery": 120,
           "crew-window": 52,
           "cab-access": 244,
@@ -28048,8 +28454,8 @@
           "windscreen": 1632,
           "cab-lining": 1618
         },
-        "exported": 53700,
-        "vertices": 35098,
+        "exported": 54354,
+        "vertices": 36364,
         "glass": 1446,
         "bounds_cm": [
           [
@@ -28065,12 +28471,15 @@
         ]
       },
       {
-        "count": 23796,
+        "count": 24048,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -28101,8 +28510,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 312,
+          "coachwork": 162,
+          "inside-wall": 150,
           "saloon-window": 380,
+          "inner-window": 168,
+          "inside-sill": 84,
           "livery": 100,
           "crew-window": 36,
           "cab-access": 244,
@@ -28130,8 +28542,8 @@
           "windscreen": 1296,
           "cab-lining": 1082
         },
-        "exported": 23796,
-        "vertices": 16564,
+        "exported": 24048,
+        "vertices": 17026,
         "glass": 1014,
         "bounds_cm": [
           [
@@ -28225,24 +28637,28 @@
     ],
     "RSO_B3U227_Leaf": [
       {
-        "count": 70,
+        "count": 102,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 28,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 6
         },
-        "exported": 70,
-        "vertices": 116,
+        "exported": 102,
+        "vertices": 180,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -13.410099983215332,
+            -14.77299976348877,
             111.5
           ],
           [
@@ -28253,24 +28669,28 @@
         ]
       },
       {
-        "count": 62,
+        "count": 78,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 20,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 6
         },
-        "exported": 62,
-        "vertices": 100,
+        "exported": 78,
+        "vertices": 132,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -13.410099983215332,
+            -14.77299976348877,
             111.5
           ],
           [
@@ -28583,13 +29003,16 @@
     ],
     "RSO_B3A131_End": [
       {
-        "count": 48708,
+        "count": 49052,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -28618,9 +29041,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 148,
           "livery": 92,
-          "saloon-window": 268,
+          "saloon-window": 280,
+          "inner-window": 120,
+          "inside-sill": 172,
           "crew-window": 52,
           "cab-access": 244,
           "entrance": 400,
@@ -28646,8 +29072,8 @@
           "windscreen": 1632,
           "cab-lining": 1592
         },
-        "exported": 48708,
-        "vertices": 31541,
+        "exported": 49052,
+        "vertices": 32209,
         "glass": 1424,
         "bounds_cm": [
           [
@@ -28663,13 +29089,16 @@
         ]
       },
       {
-        "count": 20220,
+        "count": 20340,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -28697,9 +29126,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 108,
+          "inside-wall": 108,
           "livery": 72,
           "saloon-window": 180,
+          "inner-window": 80,
+          "inside-sill": 40,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 336,
@@ -28724,8 +29156,8 @@
           "windscreen": 1296,
           "cab-lining": 1056
         },
-        "exported": 20220,
-        "vertices": 13839,
+        "exported": 20340,
+        "vertices": 14059,
         "glass": 992,
         "bounds_cm": [
           [
@@ -28815,13 +29247,16 @@
     ],
     "RSO_B3A131_Rear": [
       {
-        "count": 49654,
+        "count": 49968,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -28851,9 +29286,12 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 216,
+          "coachwork": 114,
+          "inside-wall": 142,
           "livery": 92,
-          "saloon-window": 242,
+          "saloon-window": 254,
+          "inner-window": 108,
+          "inside-sill": 154,
           "crew-window": 52,
           "cab-access": 244,
           "entrance": 400,
@@ -28880,8 +29318,8 @@
           "windscreen": 1632,
           "cab-lining": 1592
         },
-        "exported": 49654,
-        "vertices": 32054,
+        "exported": 49968,
+        "vertices": 32664,
         "glass": 1422,
         "bounds_cm": [
           [
@@ -28897,13 +29335,16 @@
         ]
       },
       {
-        "count": 21034,
+        "count": 21142,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "livery",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "crew-window",
           "cab-access",
           "entrance",
@@ -28932,9 +29373,12 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 216,
+          "coachwork": 114,
+          "inside-wall": 102,
           "livery": 72,
           "saloon-window": 162,
+          "inner-window": 72,
+          "inside-sill": 36,
           "crew-window": 36,
           "cab-access": 244,
           "entrance": 336,
@@ -28960,8 +29404,8 @@
           "windscreen": 1296,
           "cab-lining": 1056
         },
-        "exported": 21034,
-        "vertices": 14323,
+        "exported": 21142,
+        "vertices": 14521,
         "glass": 990,
         "bounds_cm": [
           [
@@ -29053,24 +29497,28 @@
     ],
     "RSO_B3A131_Leaf": [
       {
-        "count": 68,
+        "count": 100,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 6
         },
-        "exported": 68,
-        "vertices": 112,
+        "exported": 100,
+        "vertices": 176,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.285499572753906,
+            -15.642800331115723,
             111.5
           ],
           [
@@ -29081,24 +29529,28 @@
         ]
       },
       {
-        "count": 60,
+        "count": 76,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 6
         },
-        "exported": 60,
-        "vertices": 96,
+        "exported": 76,
+        "vertices": 128,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -14.285499572753906,
+            -15.642800331115723,
             111.5
           ],
           [
@@ -30727,12 +31179,15 @@
     ],
     "RSO_B3U227_Mid": [
       {
-        "count": 36242,
+        "count": 36874,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -30750,8 +31205,11 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 184,
           "saloon-window": 560,
+          "inner-window": 240,
+          "inside-sill": 360,
           "livery": 124,
           "entrance": 588,
           "sills": 72,
@@ -30766,8 +31224,8 @@
           "inside-trim": 1458,
           "interior": 9152
         },
-        "exported": 36242,
-        "vertices": 23228,
+        "exported": 36874,
+        "vertices": 24452,
         "glass": 40,
         "bounds_cm": [
           [
@@ -30783,12 +31241,15 @@
         ]
       },
       {
-        "count": 12536,
+        "count": 12776,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -30805,8 +31266,11 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 304,
+          "coachwork": 152,
+          "inside-wall": 152,
           "saloon-window": 400,
+          "inner-window": 160,
+          "inside-sill": 80,
           "livery": 104,
           "entrance": 540,
           "sills": 72,
@@ -30820,8 +31284,8 @@
           "saloon-shell": 12,
           "interior": 3200
         },
-        "exported": 12536,
-        "vertices": 8548,
+        "exported": 12776,
+        "vertices": 8988,
         "glass": 40,
         "bounds_cm": [
           [
@@ -30891,12 +31355,15 @@
     ],
     "RSO_B3U115_End": [
       {
-        "count": 50590,
+        "count": 51396,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -30929,8 +31396,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 256,
+          "coachwork": 134,
+          "inside-wall": 154,
           "saloon-window": 690,
+          "inner-window": 324,
+          "inside-sill": 450,
           "livery": 12,
           "crew-window": 52,
           "cab-access": 244,
@@ -30960,8 +31430,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 50590,
-        "vertices": 33120,
+        "exported": 51396,
+        "vertices": 34678,
         "glass": 1458,
         "bounds_cm": [
           [
@@ -30977,12 +31447,15 @@
         ]
       },
       {
-        "count": 23148,
+        "count": 23508,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -31014,8 +31487,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 256,
+          "coachwork": 134,
+          "inside-wall": 122,
           "saloon-window": 486,
+          "inner-window": 216,
+          "inside-sill": 144,
           "livery": 12,
           "crew-window": 36,
           "cab-access": 244,
@@ -31044,8 +31520,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 23148,
-        "vertices": 15957,
+        "exported": 23508,
+        "vertices": 16623,
         "glass": 1026,
         "bounds_cm": [
           [
@@ -31139,12 +31615,15 @@
     ],
     "RSO_B3U115_Rear": [
       {
-        "count": 50138,
+        "count": 50978,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -31176,8 +31655,11 @@
         "counts": {
           "underframe": 36,
           "roof": 344,
-          "coachwork": 256,
+          "coachwork": 128,
+          "inside-wall": 160,
           "saloon-window": 724,
+          "inner-window": 336,
+          "inside-sill": 472,
           "livery": 12,
           "crew-window": 52,
           "cab-access": 244,
@@ -31206,8 +31688,8 @@
           "windscreen": 1632,
           "cab-lining": 1632
         },
-        "exported": 50138,
-        "vertices": 32848,
+        "exported": 50978,
+        "vertices": 34472,
         "glass": 1460,
         "bounds_cm": [
           [
@@ -31223,12 +31705,15 @@
         ]
       },
       {
-        "count": 22820,
+        "count": 23196,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "crew-window",
           "cab-access",
@@ -31259,8 +31744,11 @@
         "counts": {
           "underframe": 36,
           "roof": 104,
-          "coachwork": 256,
+          "coachwork": 128,
+          "inside-wall": 128,
           "saloon-window": 508,
+          "inner-window": 224,
+          "inside-sill": 152,
           "livery": 12,
           "crew-window": 36,
           "cab-access": 244,
@@ -31288,8 +31776,8 @@
           "windscreen": 1296,
           "cab-lining": 1096
         },
-        "exported": 22820,
-        "vertices": 15769,
+        "exported": 23196,
+        "vertices": 16465,
         "glass": 1028,
         "bounds_cm": [
           [
@@ -31381,24 +31869,28 @@
     ],
     "RSO_B3U115_Leaf": [
       {
-        "count": 70,
+        "count": 102,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 26,
+          "door-reveal": 12,
+          "door-lining": 20,
           "livery": 8
         },
-        "exported": 70,
-        "vertices": 116,
+        "exported": 102,
+        "vertices": 180,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -12.600000381469727,
+            -12.759499549865723,
             111.5
           ],
           [
@@ -31409,24 +31901,28 @@
         ]
       },
       {
-        "count": 62,
+        "count": 78,
         "parts": [
           "door-leaf",
           "saloon-window",
+          "door-reveal",
+          "door-lining",
           "livery"
         ],
         "counts": {
           "door-leaf": 36,
           "saloon-window": 18,
+          "door-reveal": 8,
+          "door-lining": 8,
           "livery": 8
         },
-        "exported": 62,
-        "vertices": 100,
+        "exported": 78,
+        "vertices": 132,
         "glass": 2,
         "bounds_cm": [
           [
             -32.5,
-            -12.600000381469727,
+            -12.759499549865723,
             111.5
           ],
           [
@@ -31585,12 +32081,15 @@
     ],
     "RSO_B3U115_Pan": [
       {
-        "count": 34274,
+        "count": 34922,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -31610,8 +32109,11 @@
         "counts": {
           "underframe": 36,
           "roof": 288,
-          "coachwork": 224,
+          "coachwork": 112,
+          "inside-wall": 144,
           "saloon-window": 616,
+          "inner-window": 240,
+          "inside-sill": 376,
           "livery": 44,
           "entrance": 324,
           "sills": 72,
@@ -31628,8 +32130,8 @@
           "inside-trim": 954,
           "interior": 6832
         },
-        "exported": 34274,
-        "vertices": 21906,
+        "exported": 34922,
+        "vertices": 23162,
         "glass": 40,
         "bounds_cm": [
           [
@@ -31645,12 +32147,15 @@
         ]
       },
       {
-        "count": 12680,
+        "count": 12968,
         "parts": [
           "underframe",
           "roof",
           "coachwork",
+          "inside-wall",
           "saloon-window",
+          "inner-window",
+          "inside-sill",
           "livery",
           "entrance",
           "sills",
@@ -31669,8 +32174,11 @@
         "counts": {
           "underframe": 36,
           "roof": 72,
-          "coachwork": 224,
+          "coachwork": 112,
+          "inside-wall": 112,
           "saloon-window": 408,
+          "inner-window": 160,
+          "inside-sill": 128,
           "livery": 24,
           "entrance": 276,
           "sills": 72,
@@ -31686,8 +32194,8 @@
           "saloon-shell": 12,
           "interior": 2928
         },
-        "exported": 12680,
-        "vertices": 8378,
+        "exported": 12968,
+        "vertices": 8914,
         "glass": 40,
         "bounds_cm": [
           [

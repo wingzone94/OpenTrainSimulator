@@ -49,7 +49,9 @@ function checkCalibration(faces,name,id,role,lod){
  const has=(part,k=null)=>faces.some(([mat,,,,group])=>group===part&&(!k||mat===k));
  if(id==='U115'&&role==='Pan')assert(has('diamond-collector'),name);
  if(id==='G315'&&role==='Leaf')assert(!has('window-band'),name);
+ if(role==='Leaf' && lod<2)assert(has('door-reveal')&&has('door-lining'),name);
  if(!body)return;
+ if(lod<2)assert(has('inside-wall')&&has('inside-sill')&&has('inner-window'),name);
  if(id==='G313' && lod<2)assert(has('tokai-box')&&has('tokai-bench'),name);
  if(!lod)assert(has('inside-trim'),name);
  if(id==='G315'){

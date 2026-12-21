@@ -59,6 +59,10 @@ if(D.TestMode==TEXT("extension")){
         const TCHAR* Images[]={TEXT("Exterior.png"),TEXT("Saloon.png"),TEXT("Cab.png"),
             TEXT("Front.png"),TEXT("Quarter.png"),TEXT("Flank.png"),TEXT("Rear.png"),TEXT("Roof.png")};
         D.World.BoardCamera=D.CheckIndex<3?-1:5+(D.CheckIndex-3);
+        // Optional inspection lenses for stations with a board or mast in the sight line.
+        // They affect only these photos. Preserve the standard Exterior baseline.
+        if(Study && D.CheckIndex>=4 && D.CheckIndex<=6 &&
+            FParse::Param(FCommandLine::Get(),TEXT("OTStudyClose")))D.World.BoardCamera+=4;
         DrawCheck(Views[D.CheckIndex]);
         D.World.BoardCamera=-1;
         if(++D.SettleFrames<(WithPhotos?11:2))return;

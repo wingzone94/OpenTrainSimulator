@@ -16,7 +16,7 @@ function localBands(m,s,F,l,r,d,reverse,door=false){
     reverse,true,(_,j)=>tint[j]);
  }
 }
-function localBay(m,s,F,a,l,r,b,t,lights,crew=false){
+function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false){
  const reverse=a>0,depth=crew?.017:.003;
  const mat=crew?'cabclear':'clear',gasket=s.legacy?'gunmetal':'seal';
  m.part=crew?'crew-window':'saloon-window';
@@ -36,6 +36,42 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false){
    if(m.near)edge(l,r,z-.006,z+.006,'tin',depth+.009);
   }
  }
+ // The outside seals are one-sided. Line the same aperture from the saloon.
+ // No strip spans a door pocket or a separate moving leaf.
+ if(m.mid){
+  const inside=leaf?-.051:-.102;
+  const strip=(x0,x1,z0,z1,k,d=0)=>m.patch(k,F,x0,x1,z0,z1,inside-d,0,1,1,!reverse);
+  m.part=leaf?'door-reveal':'inner-window';
+  for(const x of [l,r]){
+   strip(x-.025,x+.025,b-.018,t+.021,gasket);
+   if(m.near)strip(x-.012,x+.012,b-.004,t+.005,s.legacy?'polish':'edge',.003);
+  }
+  strip(l-.025,r+.025,b-.024,b+.018,gasket);
+  strip(l-.025,r+.025,t-.021,t+.028,gasket);
+  if(!leaf){
+   m.part='inside-sill';
+   strip(l-.016,r+.016,b-.083,b-.024,s.legacy?'ivory':'liner');
+   strip(l-.016,r+.016,b-.093,b-.083,'satin');
+   if(m.near){
+    strip(l-.016,r+.016,t+.028,t+.069,'edge');
+    strip(l-.016,r+.016,t+.032,t+.048,'satin',.009);
+    m.surface('tin',(x,d)=>F(x,b-.013,d),[l-.012,r+.012],[-.133,-.092],reverse);
+    strip(l-.012,r+.012,b-.038,b-.012,'satin',.031);
+    strip(l-.012,r+.012,b-.048,b-.037,'edge',.027);
+    if(!crew && r-l>.86){
+     const x=(l+r)/2;
+     strip(x-.085,x+.085,t-.031,t+.009,'steel',.013);
+     strip(x-.065,x+.065,t-.023,t-.011,'rubber',.015);
+    }
+   }
+  }
+  if(!crew && (s.id==='Y205'||s.splitSash) && r-l>.62){
+   const z=mix(b,t,s.splitSash?.52:.61);
+   strip(l,r,z-.025,z+.021,'satin');
+   strip(l,r,z-.026,z-.016,'gunmetal',.002);
+  }
+  m.part=crew?'crew-window':'saloon-window';
+ }
  if((s.id==='Y205'||s.splitSash)&&m.mid&&!crew&&r-l>.62){
   const h=mix(b,t,s.splitSash?.52:.61);
   edge(l+.01,r-.01,h-.014,h+.014,'polish',depth+.008);
@@ -50,7 +86,8 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false){
   edge(u-v,u+v,b,t,s.legacy?'satin':'seal',depth+.009);
   if(m.mid){
    edge(u-v*.54,u+v*.54,b,t,s.legacy?'polish':'edge',depth+.013);
-   edge(u-v,u+v,b,t,'liner',-.086);
+   m.patch(s.legacy?'tin':'edge',F,u-v,u+v,b,t,-.103,0,1,1,!reverse);
+   if(m.near)m.patch(s.legacy?'polish':'satin',F,u-v*.53,u+v*.53,b,t,-.109,0,1,1,!reverse);
   }
  }
  if(m.near&&!crew&&r-l>1.8){
@@ -79,7 +116,18 @@ function branchSide(m,s,a,x0,x1,lead){
    m.patch('white',F,l,Math.min(r,bandEnd),Math.max(b,1.941),Math.min(t,3.027),.005,0,1,1,reverse,orange);
    m.part='coachwork';
   }
-  if(m.mid)m.surface(s.legacy?'ivory':'frost',(x,z)=>F(x,z,-.096),[l,r],h,!reverse);
+  if(m.mid){
+   m.part='inside-wall';
+   m.surface(s.legacy?'ivory':'frost',(x,z)=>F(x,z,-.096),[l,r],h,!reverse,true,([,,z])=>{
+    const k=.51+.48*map(z,1.103,1.88)-.22*map(z,2.92,eave);
+    return [k,k*.99,k*.966];
+   });
+   if(m.near && b<1.223 && t>1.43){
+    m.patch('edge',F,l,r,1.113,1.213,-.099,0,1,1,!reverse);
+    m.patch('satin',F,l,r,1.212,1.226,-.102,0,1,1,!reverse);
+   }
+   m.part='coachwork';
+  }
  };
  const stripe=(mat,l,r,b,t,d=.008)=>m.patch(mat,F,l,r,b,t,d,0,1,1,reverse);
  steel(x0,x1,base,1.117);
@@ -246,7 +294,23 @@ function branchLeaf(m,s){
   panel(x-.008,x+.008,1.122,3.083,'seal',.006,null);
   m.surface('edge',(d,z)=>F(dir*.324,z,d),[-.041,0],[1.115,1.885,3.081],dir>0);
  }
- localBay(m,s,F,1,-.217,.217,b,t,1);
+ localBay(m,s,F,1,-.217,.217,b,t,1,false,true);
+ if(m.mid){
+  m.part='door-lining';
+  const trim=(l,r,z,t,mat,d=.05)=>m.patch(mat,F,l,r,z,t,-d,0,1,1,false);
+  for(const a of both){
+   trim(a*.315-.009,a*.315+.009,1.12,3.081,'gunmetal',.059);
+   if(m.near)trim(a*.298-.007,a*.298+.007,1.143,3.076,'satin',.057);
+  }
+  trim(-.302,.302,1.123,1.259,'tin',.055);
+  trim(-.302,.302,1.249,1.264,'edge',.061);
+  if(m.near){
+   trim(-.115,.115,2.13,2.2,'seal',.056);
+   trim(-.11,.11,2.134,2.196,'frost',.06);
+   trim(-.107,.107,2.172,2.194,'marker',.061);
+   trim(-.078,.078,2.146,2.154,'sblue',.062);
+  }
+ }
  localBands(m,s,F,-.315,.315,.009,true,true);
  if(m.mid){
   panel(-.313,.313,1.128,1.145,'satin',.011,null);
