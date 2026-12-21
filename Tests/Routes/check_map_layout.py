@@ -55,6 +55,6 @@ if __name__=='__main__':
     for name,data in services.items():
         for x in check(data):issues[x].add(name)
     for x,names in issues.items():print(*x,len(names),next(iter(sorted(names))))
-    assert len(services)==71,len(services)
+    assert len(services)==72 and 'svc_b3_un_uno_115' in services,len(services)
     if issues:raise SystemExit(str(len(issues))+' collisions')
     print('PASS map label clearance across',len(services),'services')

@@ -2,10 +2,10 @@
 // centres and angular ranges are used by FleetView. P/B are command ratios,
 // deliberately not a pretend measurement of brake cylinder pressure.
 function branchDesk(m,id){
- const traditional=id==='U113'||id==='G211'||id==='Y205';
+ const traditional=localShapes[id].jnr||id==='G211'||id==='Y205';
  const west=id==='U223'||id==='U227',gauges=traditional||id==='A131'||id==='G313'||id==='U223';
- const wide=id==='N233'||id==='Y233'||id==='Y205',legacy=id==='U113';
- const tint=paintB3({U113:'71978a',G211:'728b8c',Y205:'6e8491',G313:'55757b',G315:'434d51',U223:'555550',U227:'4e5359',A131:'58666d',N233:'4f6676',Y233:'4f6676'}[id]);
+ const wide=id==='N233'||id==='Y233'||id==='Y205',legacy=localShapes[id].jnr;
+ const tint=paintB3({U115:'67927d',U113:'71978a',G211:'728b8c',Y205:'6e8491',G313:'55757b',G315:'434d51',U223:'555550',U227:'4e5359',A131:'58666d',N233:'4f6676',Y233:'4f6676'}[id]);
  const F=(u,z,d=0)=>[-1.018-d,-u,z],center=-.796,h=2.123;
  const key=traditional?'cast':'desk',face=legacy?'gunmetal':'liner',plate=traditional?'ivory':'rubber';
  m.part='desk';

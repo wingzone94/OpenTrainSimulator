@@ -19,9 +19,9 @@ def stock(k, key):
         return '普通　521系' if k == 40 else '快速1023M　521系'
     if k < 52:
         return '特急　東急' + ('3020系','5050系4000番台','3000系 通常','3000系 リニューアル','5080系')[(k-42) % 5]
-    return ('313系', '211系', '315系', '大宮行　E233系1000番台', '南浦和行　E233系1000番台',
-            '八王子行　E233系6000番台', '八王子行　205系', '113系', '223系', '227系 Urara',
-            'E235系1000番台', 'E131系0番台')[k-52]
+    return ('313系3000番台', '211系5000番台', '315系3000番台', '大宮行　E233系1000番台', '南浦和行　E233系1000番台',
+            '八王子行　E233系6000番台', '八王子行　205系', '113系 B編成（2023年）', '223系0番台（特別運用）', '227系 Urara L編成（2024年）',
+            'E235系1000番台', 'E131系0番台', '115系 D編成（2019年）')[k-52]
 
 def duration(s):
     # Display tenths without carrying a 60.0-second label.
@@ -72,8 +72,8 @@ def table(head, rows):
 
 def render(p):
     master = read(p,'ダイヤ別')
-    order = list(range(52,64)) + [41,40] + list(range(16,40)) + list(range(42,52)) + list(range(16))
-    assert len(master) == len(order) == 64
+    order = list(range(52,59)) + [64] + list(range(59,64)) + [41,40] + list(range(16,40)) + list(range(42,52)) + list(range(16))
+    assert len(master) == len(set(order)) == len(order) == 65
     bands,stops = defaultdict(list),defaultdict(list)
     for row in read(p,'速度帯別'):
         bands[row['ダイヤ']].append(row)
@@ -134,7 +134,7 @@ th:first-child,td:first-child{text-align:left}tr:hover{background:#f0faf5}footer
 @media(max-width:620px){main,header div,footer{padding:16px 13px}section{padding:16px 10px}dl{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}dd{font-size:17px}select{font-size:.9rem}}
 @media print{main,header div{padding:0}label,footer{display:none}section{border:0;padding:0}.scroll{overflow:visible}svg{min-width:0}header{background:white;color:black}tr{break-inside:avoid}}
 </style></head><body>
-<header><div><small>OPENTRAIN SIMULATOR　/　BETA 3</small>
+<header><div><small>OPENTRAIN SIMULATOR　/　BETA 4</small>
 <h1>ダイヤ別の試走記録</h1>
 <p>ゲーム内で自動運転を有効にし、1秒を60分割して運行を計算しました。実際の列車の記録や運転用の資料には使えません。描画速度は別に測定します。</p></div></header>
 <main><label for="trip">ダイヤを選ぶ<select id="trip"><!--options--></select></label>

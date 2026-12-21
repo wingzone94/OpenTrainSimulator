@@ -66,6 +66,15 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
         }
         LastWet=-1.f;
     }
+    // Branch meshes use a separate atlas on slot zero. Bind just the
+    // translucent layer, including doors, to one component-owned material.
+    // Retain the exterior tint when a menu changes coaches or time of day.
+    if (!Display && Id.StartsWith(TEXT("RSO_B3")) && C->GetStaticMesh() && C->GetNumMaterials()>1) {
+        if (!BranchGlassMID) BranchGlassMID=C->CreateDynamicMaterialInstance(1);
+        else C->SetMaterial(1,BranchGlassMID);
+        if (!BranchGlassMID) ++Missing;
+        LastWet=-1.f;
+    }
     if (Display) {
         C->SetCullDistances(14000,18000);
         auto* DisplayMat=C->CreateDynamicMaterialInstance(0);
@@ -82,6 +91,10 @@ void FOTFleet::SetEnvironment(const FLinearColor& Light,float Wet,float Tunnel) 
     if (LastWet==Wet && LastProbe.Equals(Probe,.001f))return;
     LastWet=Wet;LastProbe=Probe;
     if (GlassMID) GlassMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe);
+    if (BranchGlassMID) {
+        const FLinearColor GlassTint(.58f,.64f,.68f);
+        BranchGlassMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe*GlassTint);
+    }
     if (MetalMID) {
         MetalMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe);
         MetalMID->SetScalarParameterValue(TEXT("Wetness"),Wet*.38f);
@@ -124,7 +137,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         if(First || Last){
             if(Type.series==ot::data::TrainSeries::SeriesE233_1000)
                 Attach(Batch(Code+(SouthUrawa?TEXT("Urawa"):TEXT("Omiya"))),T);
-            else if(Type.series!=ot::data::TrainSeries::Series113_Okayama && Type.series!=ot::data::TrainSeries::Series211_5000)
+            else if(!ot::game::expansion::fixedBoard(P.branch))
                 Attach(Batch(Code+TEXT("Board")),T);
             // Formation indicators differ even on the two E233 variants.
             const auto DeskId=Code+TEXT("Desk");
@@ -132,8 +145,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             Attach(Batch(DeskId),FTransform(Yaw,Face));
             if(First){
                 Series=P.series;
-                DualAxis=Type.series==ot::data::TrainSeries::Series223_5000 ||
-                         Type.series==ot::data::TrainSeries::Series227_500;
+                DualAxis=P.branch==ot::game::expansion::Uno223 || P.branch==ot::game::expansion::Uno227;
                 const bool Rotary=Series==0;
                 Needle->SetRelativeLocation(Face+FVector(-105.6f,-79.6f,212.3f));
                 Needle->SetRelativeScale3D(FVector(.957f));
@@ -432,7 +444,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     }
 }
 void FOTFleet::Close() {
-    MetalMID=GlassMID=nullptr;LastWet=-1.f;
+    MetalMID=GlassMID=BranchGlassMID=nullptr;LastWet=-1.f;
     Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;
     Needle=Main=PowerHandle=BrakeHandle=DemandPointer=RightController=nullptr;
 }

@@ -9,7 +9,11 @@ function localWipers(m,s,F){
  for(const a of both){
   if(s.id==='Y205'){
    wiper(m,F,[.424+.421*a,2.252],[.413+.324*a,2.479],[.49+.11*a,2.78],.097,false);
-  }else if(s.id==='U113'){
+  }else if(s.id==='G313'){
+   wiper(m,F,[a*.721,2.078],[a*.691,2.336],[a*.674,2.881],.099,true);
+  }else if(s.id==='G315'){
+   wiper(m,F,[a*.677,2.059],[a*.921,2.103],[a*1.234,2.113],.093,true);
+  }else if(s.jnr){
    wiper(m,F,[a*.903,2.337],[a*.922,2.521],[a*1.243,2.871],.122,false);
   }else if(s.id==='U227'){
    wiper(m,F,[a*.919,1.995],[a*.766,2.212],[a*.722,2.729],.123,true);
@@ -23,7 +27,7 @@ function localSign(m,s,board){
  const F=faceMap(s),T=s.id;
  m.part='destination';
  const places={G211:['普通','LOCAL'],G313:['沼津','NUMAZU'],G315:['沼津','NUMAZU'],Y205:['八王子','HACHIOJI'],Y233:['八王子','HACHIOJI'],
-  U113:['普通','LOCAL'],U223:['宇野','UNO'],U227:['宇野','UNO'],A131:['成田','NARITA'],
+  U113:['普通','LOCAL'],U115:['普通','LOCAL'],U223:['宇野','UNO'],U227:['宇野','UNO'],A131:['成田','NARITA'],
   N233:board==='Urawa'?['南浦和','MINAMI-URAWA']:['大宮','OMIYA']};
  const reverse=board==='Return'||board==='Chiba';
  const back=board==='Chiba'?['千葉','CHIBA']:T.startsWith('G')?['国府津','KOZU']:
@@ -38,10 +42,16 @@ function localSign(m,s,board){
  }else if(T==='Y205'){
   display(m,F,.474,3.235,1.234,.203,ja,'','',.067,'amber');
   display(m,F,-.831,3.235,.511,.189,reverse?'32K':'31K','','',.067,'amber');
- }else if(T==='U113'){
+ }else if(s.jnr){
   m.patch('rubber2',F,-.351,.351,3.206,3.49,.051,.047,8,3);
   m.patch('white',F,-.32,.32,3.239,3.455,.063,.033,8,3,false,paintB3('f6c55c'));
-  if(m.mid)lettering(m,F,ja,0,3.346,.35,.133,.076,'gunmetal');
+  m.patch('ivory',F,-.299,.299,3.248,3.447,.069,.021,7,2);
+  if(m.mid)lettering(m,F,ja,0,3.346,.35,.133,.078,'gunmetal');
+  if(s.splitSash){
+   m.part='cab-placard';
+   m.patch('panel',F,-1.264,-.84,2.346,2.507,.102,.011,5,2);
+   if(m.near)lettering(m,F,'D-22',-1.046,2.418,.299,.084,.11,'ivory');
+  }
  }else if(T==='G211'){
   serviceBox(m,F,0,3.351,.601,.238,'普通','steel');
  }else if(T==='U227'||T==='A131'){
@@ -52,7 +62,7 @@ function localSign(m,s,board){
   display(m,F,.852,3.267,.558,.198,ja,en,'',.084,'amber');
   m.patch('panel',F,-1.149,-.531,3.133,3.424,.07,.048,7,3);
  }else{
-  const u=T==='G315'?.749:.918,z=T==='G315'?3.342:3.274;
+  const u=T==='G315'?.768:.912,z=T==='G315'?3.345:3.292;
   display(m,F,u,z,.556,.183,ja,en,'',.091,'snow');
   display(m,F,-u,z,.545,.183,'普通','LOCAL','',.091,T==='G315'?'snow':'jade');
  }
@@ -60,13 +70,13 @@ function localSign(m,s,board){
 function localFace(m,s){
  const F=faceMap(s),W=s.half,T=s.id,back=s.back;
  const high=T==='G315',flat=T==='G211',west=T==='U227'||T==='U223';
- const east=s.design==='east',y205=T==='Y205',old=T==='U113',boso=T==='A131';
- const shell=old?'white':east||west||high?'tin':y205?'bright':flat?'frost':'porcelain';
+ const east=s.design==='east',y205=T==='Y205',old=s.jnr,boso=T==='A131';
+ const shell=old?'white':east?'frost':west?'tin':y205?'aluminium':flat?'frost':'porcelain';
  baseNose(m,s,F,shell,shell,s.tone);
  if(east){
-  // The FRP is widest at the belt, tapering inward around the arched roof.
+  // Broad FRP cheeks at the waist taper into the narrow crown.
   // Keep the light cheeks visible all the way down to the metallic chin.
-  const w=z=>1.109+.136*map(z,1.343,3.309)-.087*map(z,3.341,3.629)**2;
+  const w=z=>1.135+.158*map(z,1.38,3.284)-.066*map(z,3.341,3.629)**2;
   const ns=z=>-w(z);
   m.patch('obsidian',F,ns,w,1.416,3.616,.026,[.033,.214],29,11);
   m.patch('glaze',F,z=>ns(z)+.062,z=>w(z)-.062,1.985,3.119,.044,[.036,.108],22,6);
@@ -76,15 +86,19 @@ function localFace(m,s){
    for(const a of both)noseSeam(m,F,1.108*a,2.025,2.932,.051,'edge',.007);
   }
   for(const a of both){
-   m.surface('frost',(u,z)=>F(a*mix(w(z),W-.004,u),z,.028),[0,.15,.44,.71,.895,1],
-    [1.36,1.446,1.887,2.116,2.748,3.253,3.451,3.528],a<0);
+   m.part='frp-cheek';
+   m.surface('porcelain',(u,z)=>F(a*mix(w(z),W-.004,u),z,.024+.016*sin(pi*u)),[0,.1,.36,.61,.79,.897,.962,1],
+    [1.396,1.446,1.887,2.116,2.748,3.253,3.451,3.528],a<0);
+   if(m.mid)m.path('seal',[1.42,1.88,2.148,2.6,3.01,3.198,3.323].map(z=>F(a*w(z),z,.042)),.008,5);
    m.part='lamps';
    m.patch('shade',F,a*.968-.155,a*.968+.155,3.202,3.435,.051,.089,7,3);
-   lens(m,F,a*.96,3.318,.075,.076,back?'tail':'beam');
+   lens(m,F,a*.968,3.318,.067,.076,back?'marker':'beam');
+   lens(m,F,a*1.073,3.314,.031,.079,back?'tail':'unlit');
   }
   for(const [b,t,tint] of s.scheme.filter(d=>d[1]<2))
    frontStripe(m,F,ns,w,b,t,tint,.063);
-  flange(m,F,W-.055,1.133,1.398,'satin',.043,.009);
+  flange(m,F,W-.009,1.113,1.402,'satin',.042,.029);
+  flange(m,F,W-.031,.994,1.113,'aluminium',.037,.021);
   m.patch('seam',F,-1.331,1.331,1.168,1.187,.056,0,20,1);
   if(T==='Y233'&&m.near){
    m.part='side-lettering';
@@ -92,12 +106,18 @@ function localFace(m,s){
    for(let k=0;k<3;k++)frontStripe(m,F,-.174+.03*k,-.123+.03*k,1.929+.008*k,1.948+.008*k,'98bb52',.064,.005);
   }
  }else if(y205){
-  m.patch('shade',F,-1.323,1.323,1.992,3.553,.023,[.008,.136],26,8);
+  m.patch('shade',F,-1.326,1.326,1.991,3.54,.023,[.008,.164],26,8);
+  if(m.mid)for(const a of both){
+   m.rod('satin',F(1.327*a,1.14,.021),F(1.327*a,3.329,.022),.012,6);
+   m.patch('edge',F,a*.789-.362,a*.789+.362,1.083,1.145,.029,.011,9,2);
+   m.patch('polish',F,a*.789-.355,a*.789+.355,1.115,1.14,.044,.006,9,1);
+  }
   m.patch('windscreen',F,-1.251,-.451,2.245,3.419,.042,.066,7,4);
   m.patch('windscreen',F,-.372,1.257,2.245,3.419,.042,.071,13,4);
   noseSeam(m,F,-.415,2.203,3.443,.053,'seal',.025);
   for(const [b,t,tint] of s.scheme.filter(d=>d[1]<2))frontStripe(m,F,-1.303,1.303,b,t,tint,.048);
   flange(m,F,1.335,1.105,1.407,'bright',.039);
+  m.patch('gunmetal',F,-.359,.359,.997,1.122,.046,.026,8,2);
   for(const a of both){
    m.part='lamps';
    lens(m,F,.991*a,1.627,.112,.088,back?'marker':'warm');
@@ -129,6 +149,7 @@ function localFace(m,s){
    if(a>0)for(const z of [.612,.697])m.patch('well',guard,.992,1.262,z,z+.032,.021,.012,6,1);
   }
  }else if(y205)plough(m,s,{mat:'satin',b:.284,hole:.543,cut:.463,rad:.082,rake:.059,taper:.082,access:false});
+ else if(high||T==='G313')return tokaiSkirt(m,s);
  else return pilot3(m,s);
  m.box('well',9.235,0,.721,.231,2.318,.656);
  m.box('under',9.448,0,.942,.534,2.588,.102);

@@ -35,7 +35,8 @@ if(Drive->TestMode==TEXT("weathermenu")) {
                 const auto& Entry=Board.current();
                 Good=Board.open<0 && Entry.slot==Slot && Board.forecast==ot::weather::Choices[K].kind &&
                     Board.hitField(215.f,Board.startTop+28.f)==Board.fields()-1;
-                const bool Launch=Slot==ot::game::hapi::Rapid || Slot==ot::game::expansion::NegishiSlot+2;
+                const bool Launch=Slot==ot::game::hapi::Rapid || Slot==ot::game::expansion::NegishiSlot+2 ||
+                                  ot::game::expansion::unoRow(Slot)>=0;
                 if(Launch && Good){
                     Good=Drive->BeginSelectedTrip() && Drive->Index==Slot && Drive->Run &&
                         Drive->Run->state().service().id==Entry.serviceId && Drive->Weather==Board.forecast;
@@ -49,7 +50,7 @@ if(Drive->TestMode==TEXT("weathermenu")) {
             }
         }
     }
-    Good=Good && Checked==(ot::game::expansion::Last+1)*ot::weather::Count && Started==10;
+    Good=Good && Checked==(ot::game::expansion::Last+1)*ot::weather::Count && Started==(2+ot::game::expansion::UnoChoices)*ot::weather::Count;
     const FString Report=FString::Printf(TEXT("{\"nullrhi\":%d,\"render\":%d,\"pass\":%d,\"checked\":%d,\"sessions\":%d,\"selections\":[%s]}"),
         int(GUsingNullRHI),int(FApp::CanEverRender()),int(Good),Checked,Started,*Records);
     FFileHelper::SaveStringToFile(Report,*FPaths::Combine(Directory,Good?TEXT("weathermenu_report.json"):TEXT("weathermenu_failed_report.json")),

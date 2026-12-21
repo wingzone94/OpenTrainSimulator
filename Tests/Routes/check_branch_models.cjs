@@ -37,13 +37,55 @@ const expected={
  G313:'End Rear Leaf Desk Board Return',G211:'End Rear Leaf Desk Pan',
  G315:'End Rear Leaf Desk Mid Pan Board Return',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return',
  Y233:'End Rear Leaf Desk Mid Pan Board Return',Y205:'End Rear Leaf Desk Mid Pan Board Return',
- U113:'End Rear Leaf Desk Mid Pan',U223:'End Rear Leaf Desk Board Return',
- U227:'End Rear Leaf Desk Board Return',A131:'End Rear Leaf Desk Board Return Chiba',
+ U113:'End Rear Leaf Desk Mid Pan',U115:'End Rear Leaf Desk Pan',U223:'End Rear Leaf Desk Board Return',
+ U227:'End Rear Leaf Desk Mid Board Return',A131:'End Rear Leaf Desk Board Return Chiba',
  MSE:'End Rear Mid Pan',RSE:'End Rear Mid Pan Upper'
 };
 const all=Object.entries(expected).flatMap(([id,r])=>r.split(' ').map(role=>'RSO_B3'+id+'_'+role)).sort();
 assert.deepEqual(Object.keys(assets).filter(k=>k.startsWith('RSO_B3')).sort(),all);
 const rays=[[-.19,-.144],[0,-.169],[.21,-.137],[0,.041],[-.22,.1]].map(([y,z])=>[2.28,y,z]);
+function checkCalibration(faces,name,id,role,lod){
+ const end=role==='End',rear=role==='Rear',body=end||rear||role==='Mid'||role==='Pan';
+ const has=(part,k=null)=>faces.some(([mat,,,,group])=>group===part&&(!k||mat===k));
+ if(id==='U115'&&role==='Pan')assert(has('diamond-collector'),name);
+ if(id==='G315'&&role==='Leaf')assert(!has('window-band'),name);
+ if(!body)return;
+ if(id==='G313' && lod<2)assert(has('tokai-box')&&has('tokai-bench'),name);
+ if(!lod)assert(has('inside-trim'),name);
+ if(id==='G315'){
+  const bands=faces.filter(f=>f[4]==='window-band');
+  assert(bands.length>0,name);
+  let orange=false;
+  for(const [,a,b,c] of bands){
+   for(const pt of [a,b,c]){
+    assert(pt[2]>=1.79 && pt[2]<=3.05,name+' missing belt at window height');
+    if(pt[2]>2.2&&pt[6]>.8&&pt[7]<.4&&pt[8]<.1)orange=true;
+    const doors=end||rear?localShapes.G315.doors:localShapes.G315.midDoors;
+    assert(doors.every(x=>Math.abs(x-pt[0])>=.65),name+' band across moving door');
+   }
+  }
+  assert(orange,name+' missing orange window surround');
+ }
+ if(id==='U223'){
+  assert(has('airport-gradient'),name);
+  const blues=faces.filter(f=>f[4]==='airport-gradient').flatMap(f=>f.slice(1,4));
+  assert(blues.some(p=>p[8]>.9)&&blues.some(p=>p[8]>p[6]*3),name+' missing colour gradient');
+ }
+ if(!end&&!rear)return;
+ if(['G313','G315','U223','U115','U113'].includes(id)){
+  const on=faces.filter(f=>f[4]==='lamps'&&['beam','led','warm','tail'].includes(f[0]));
+  assert(on.length,name+' no lamps');
+  assert(on.every(f=>(f[0]==='tail')===rear),name+' head and tail lamps interchanged');
+  for(const side of [-1,1])assert(on.some(f=>f[1][1]*side>.5),name+' asymmetric marker');
+  if(id==='U223')assert(on.every(f=>f[1][2]<(rear?1.21:1.61)),name+' original lamp positions');
+  if(id==='G313'){
+   assert(has('gangway-surround')&&has('cheek')&&has('bridge-plate'),name);
+   assert(rear||on.some(f=>f[1][2]>3.25),name+' upper lamps');
+   assert(on.every(f=>f[1][2]>3.25||(f[1][2]>1.65&&f[1][2]<1.89)),name+' lower lamps outside stripe');
+  }
+  if(id==='G315')assert(has('bridge-plate')&&has('gangway-surround'),name);
+ }
+}
 let checked=0,count=0;
 for(const name of all){
  const [,series,role]=name.split('_'),local=localShapes[series.slice(2)];
@@ -52,6 +94,7 @@ for(const name of all){
  for(let lod=0;lod<3;lod++){
   const {faces}=buildMesh(name,lod);
   assert(faces.length,name);
+  if(local)checkCalibration(faces,name,local.id,role,lod);
   const groups=new Set();
   let xmin=20,xmax=-20,zmin=8,zmax=0;
   for(const [mat,a,b,c,part] of faces){

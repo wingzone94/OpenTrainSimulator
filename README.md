@@ -1,10 +1,24 @@
-# OpenTrain Simulator ｜ Beta 3
+# OpenTrain Simulator ｜ Beta 4
 
-UE 4.27.2 / C++　個人利用限定・非公開。Intel Mac 用のプレリリースです。[Beta 3 の配布ページ](https://github.com/wingzone94/OpenTrainSimulator/releases/tag/v0.4.0-beta.3)から Mac 用の ZIP を入手し、展開後に同梱の遊び方と検証結果を確認してください。
+UE 4.27.2 / C++　個人利用限定・非公開。Intel Mac 用のプレリリースです。[Beta 4 の配布ページ](https://github.com/wingzone94/OpenTrainSimulator/releases/tag/v0.5.0-beta.4)から Mac 用の ZIP を入手し、展開後に同梱の遊び方と検証結果を確認してください。
+
+ZIP を展開したフォルダで `車両比較.html` を開くと、ゲームを起動せずに11形式を見比べられます。「重ねて比較」の境界を左右に動かすか、「8つの視点」で車内や屋根を確認してください。車両ごとの走行映像、65ダイヤの試走記録、Mac の実提示間隔も同じページから開けます。画像などの相対パスを保つため、フォルダごと展開してください。
+
+出荷ZIPは、リリースタグのチェックサムを使ってオフラインで検証できます。リポジトリのルートで次のコマンドを実行します。ZIPのパスは保存先に合わせてください。
+
+```sh
+python3 Tests/Packaging/check_beta4_release.py /path/to/OpenTrainSimulator-Beta4-Mac-x86_64.zip Reports/Release/Beta4/SHA256SUMS.txt
+```
 
 ## 最初の運転
 
 「ダイヤ選択」で御殿場線の国府津発、普通 沼津行を選びます。「運転開始」で運転台に移り、D で自動運転を切り替えられます。Enter で一時停止し、F1 で運転時刻表、M で広域路線図を開けます。終了するときはポーズメニューの「終了」を選びます。
+
+## Beta 4 の車両を試す
+
+御殿場線で313系と315系を選び、車外視点で貫通扉の縁、灯具の高さ、オレンジ帯の位置を見比べられます。宇野みなと線は115系D編成、113系B編成、223系0番台、227系Uraraの4便です。列車選択時に参考年代を表示し、223系0番台はゲーム用の特別運用としました。全線で65通りの運転と5種類の天気を選べます。
+
+[車両の変更点、参照した写真と運用記録、旧セーブの扱い](docs/UnoCalibration.md)
 
 ## Intel Mac での起動と終了
 
@@ -16,7 +30,7 @@ UE 4.27.2 / C++　個人利用限定・非公開。Intel Mac 用のプレリリ�
 
 - [ダイヤ選択・天気と検査範囲](docs/WeatherSelection.md)
 - [運転の手引き](docs/運転の手引き.md) とアプリ同梱の画像付きPDF
-- [収録ダイヤ・駅構内・資料](docs/Beta3Timetables.md) ／ [車両のモデルと資料](docs/Beta3RollingStock.md) ／ [相鉄本線のホーム](docs/SotetsuPlatforms.md)
+- [Beta 3 時点のダイヤ・駅構内・資料](docs/Beta3Timetables.md) ／ [Beta 3 時点の車両資料](docs/Beta3RollingStock.md) ／ [相鉄本線のホーム](docs/SotetsuPlatforms.md)
 - [地図と道路案内](docs/Navigation.md) ／ [放送・話者・利用条件](docs/Revision2/Voice.md) ／ [各駅の原稿](docs/Announcements/routes.csv)
 - [容量方針](docs/ASSET_BUDGET.md) ／ [品質基準](docs/ASSET_QUALITY_STANDARD.md) ／ [容量監査](Reports/AssetBudget/STATUS.md)
 - [M5〜M9の試験条件](docs/Astra-M5-M9.md) ／ [過去の時刻表出典](docs/timetable_sources.csv)

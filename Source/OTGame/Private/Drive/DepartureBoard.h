@@ -82,8 +82,8 @@ struct DepartureBoard {
     }
     int line()const {
         const int slot=current().slot;
+        if(expansion::unoRow(slot)>=0)return 6;
         if(slot<sotetsu::First || slot>=expansion::AirportSlot)return 0;
-        if(slot>=expansion::UnoSlot)return 6;
         if(slot>=expansion::NegishiSlot)return 5;
         if(slot>=expansion::GotembaSlot)return 4;
         return hapi::active(current().serviceId)?3:1+sotetsu::direction(slot);
@@ -102,7 +102,8 @@ struct DepartureBoard {
     int options(int f)const {
         if(f==weatherField())return weather::Count;
         if(f==0)return expanded()?7:services.size()>hapi::Rapid?4:3;
-        if(line()==4 || line()==6)return f==1?1:3;
+        if(line()==6)return f==1?1:expansion::UnoChoices;
+        if(line()==4)return f==1?1:3;
         if(line()==5)return f==1?3:value(1)==2?2:1;
         if(line()==3)return f==1?2:1;
         if(!line())return sotetsu::First+(expanded()?2:0);
@@ -114,7 +115,8 @@ struct DepartureBoard {
         if(f==0)return line();
         const int slot=current().slot;
         if(!line())return slot>=expansion::AirportSlot?sotetsu::First+slot-expansion::AirportSlot:selection;
-        if(line()==4 || line()==6)return f==1?0:slot-(line()==4?expansion::GotembaSlot:expansion::UnoSlot);
+        if(line()==6)return f==1?0:expansion::unoRow(slot);
+        if(line()==4)return f==1?0:slot-expansion::GotembaSlot;
         if(line()==5)return f==1?std::min(2,slot-expansion::NegishiSlot):std::max(0,slot-expansion::NegishiSlot-2);
         if(line()==3)return f==1?current().slot-hapi::First:0;
         return f==1?sotetsu::kindOf(current().slot):sotetsu::modelOf(current().slot);
@@ -178,7 +180,7 @@ struct DepartureBoard {
                     d.cars+=int(unit->carIds.size());
                 }
             }
-            if (!d.cars || d.seconds<=0 || d.origin.empty() || d.end.empty() || d.series<0 || d.series>int(data::TrainSeries::SeriesE131_0))return false;
+            if (!d.cars || d.seconds<=0 || d.origin.empty() || d.end.empty() || d.series<0 || d.series>int(data::TrainSeries::Series227_500_L))return false;
             // Keep the slice at 8 and Tokyo last so Up from Ofuna stays Tokyo.
             const int row=branch?8:d.slot>=sotetsu::First?d.slot:d.slot==8?0:d.slot==TokyoSlot?std::min(int(n),sotetsu::First-1):
                           d.slot>=ChibaSlot?d.slot-1:d.slot;

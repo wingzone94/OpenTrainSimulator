@@ -48,6 +48,7 @@ private:
     // Instances remain referenced by registered mesh components.
     UMaterialInstanceDynamic* MetalMID=nullptr;
     UMaterialInstanceDynamic* GlassMID=nullptr;
+    UMaterialInstanceDynamic* BranchGlassMID=nullptr;
     FLinearColor LastProbe=FLinearColor::Black;
     float LastWet=-1.f;
     int32 PlatformSide=-1;

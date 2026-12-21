@@ -13,6 +13,7 @@ import zlib
 import bpy
 import numpy as np
 from mesh import setup, save, ROOT, OUT
+from relative_media import localize
 
 SRC = Path(__file__).resolve().parent / 'PhotoFleet'
 
@@ -112,6 +113,7 @@ def build(root, label, lod, keys, collection, record):
         bake_anim=False, use_custom_props=False, path_mode='STRIP', use_metadata=False)
     if 'FINISHED' not in result:
         raise RuntimeError(label+' FBX export failed')
+    localize(OUT/(label+'.fbx'))
     obj.select_set(False)
     obj.hide_viewport = bool(lod)
     obj.hide_render = bool(lod)

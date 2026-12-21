@@ -1,4 +1,4 @@
-// Deterministic cab footage. No frame interpolation, state injection or
+// Fixed-step vehicle footage. No frame interpolation, state injection or
 // benchmark mode. Pre-roll every edit point before requesting GPU frames.
 if(D.TestMode==TEXT("sequence")){
     constexpr int FramesPerCut=96;
@@ -23,7 +23,12 @@ if(D.TestMode==TEXT("sequence")){
             }
             D.ProbeStops.Add(CutM);
         }
-        D.View=0;D.World.Cab.yaw=0.f;D.HideHud=!FParse::Param(FCommandLine::Get(),TEXT("OTFilmHud"));
+        int ViewFilm=0;
+        FParse::Value(FCommandLine::Get(),TEXT("OTFilmView="),ViewFilm);
+        if(ViewFilm<0 || ViewFilm>2){
+            D.FinishTestAndExit(TEXT("sequence_view_failed_report.json"));return;
+        }
+        D.View=ViewFilm;D.World.Cab.yaw=0.f;D.HideHud=!FParse::Param(FCommandLine::Get(),TEXT("OTFilmHud"));
         D.ShowNavigation=!D.HideHud;D.ShowTelemetry=false;D.World.Quiet=true;
         D.TimeOfDay=EOTTimeOfDay(FMath::Clamp(HourFilm,0,3));
         D.Weather=ot::weather::fromId(WeatherFilm);
@@ -50,15 +55,15 @@ if(D.TestMode==TEXT("sequence")){
             (Advanced%64==0 && FPlatformTime::Seconds()-BeganFilm>.01)))break;
     }
     ot::present::UpdateContext(FilmState.pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
-    D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,0,-1,D.Angle,D.Radius,
+    D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,-1,D.Angle,D.Radius,
         float(D.Run->controls().throttle),float(D.Run->controls().brake));
     if(FilmState.pathM<CutAt)return;
     if(++D.SettleFrames<=14)return;
     const int FrameFilm=D.SettleFrames-15;
     const int NumberFilm=FramesPerCut*D.CheckIndex+FrameFilm;
-    D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"film\",\"frame\":%d,\"shot\":%d,\"start\":%.0f,\"tick\":%llu,\"m\":%.5f,\"kmh\":%.3f,\"fast\":%d,\"local\":%d,\"cross\":%d}"),
+    D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"film\",\"frame\":%d,\"shot\":%d,\"start\":%.0f,\"tick\":%llu,\"m\":%.5f,\"kmh\":%.3f,\"fast\":%d,\"local\":%d,\"cross\":%d,\"view\":%d}"),
         NumberFilm,D.CheckIndex,CutAt,static_cast<unsigned long long>(FilmState.tick),FilmState.pathM,
-        FilmState.speedMps*3.6,D.World.FastLine.Current.family,D.World.CityLine.Current.family,D.World.CrossLine.Current.family));
+        FilmState.speedMps*3.6,D.World.FastLine.Current.family,D.World.CityLine.Current.family,D.World.CrossLine.Current.family,D.View));
     RequestShot(*FString::Printf(TEXT("frame_%04d.png"),NumberFilm));
     if(FrameFilm+1==FramesPerCut){
         ++D.CheckIndex;D.SettleFrames=0;

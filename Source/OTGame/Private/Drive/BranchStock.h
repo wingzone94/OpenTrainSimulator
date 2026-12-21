@@ -24,22 +24,46 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::SeriesE233_1000,"e233_1000","E233系1000番台",10,32400.,0.9,20.,4,"N233",274},
     {data::TrainSeries::SeriesE233_6000,"e233_6000","E233系6000番台",8,32700.,0.84,20.,4,"Y233",82},
     {data::TrainSeries::Series205_Yokohama,"205_yokohama","205系 横浜線",8,34100.,0.71,20.,4,"Y205",18},
-    {data::TrainSeries::Series113_Okayama,"113_okayama","113系 岡山",4,39000.,0.59,20.,3,"U113",2},
-    {data::TrainSeries::Series223_5000,"223_5000","223系5000番台",2,36800.,0.74,20.,3,"U223",1},
-    {data::TrainSeries::Series227_500,"227_500","227系500番台 Urara",2,36200.,0.77,20.,3,"U227",1},
-    {data::TrainSeries::SeriesE131_0,"e131_0","E131系0番台",2,34000.,0.82,20.,4,"A131",1}
+    {data::TrainSeries::Series113_Okayama,"113_okayama","113系 B編成",4,39000.,0.59,20.,3,"U113",2},
+    {data::TrainSeries::Series223_0,"223_0","223系0番台",2,36800.,0.74,20.,3,"U223",1},
+    {data::TrainSeries::Series227_500_L,"227_500_l","227系 Urara L編成",3,36200.,0.77,20.,3,"U227",1},
+    {data::TrainSeries::SeriesE131_0,"e131_0","E131系0番台",2,34000.,0.82,20.,4,"A131",1},
+    {data::TrainSeries::Series115_Okayama,"115_okayama","115系 D編成",3,39100.,0.60,20.,3,"U115",2}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {
-    const int i=int(series)-int(Drivers[0].series);
-    return i>=0 && i<StockCount && Drivers[i].series==series?i:-1;
+    // Earlier recordings retain their unit IDs and physics. Only the
+    // corresponding visual family is shared with the revised trains.
+    if(series==data::TrainSeries::Series223_5000)series=data::TrainSeries::Series223_0;
+    if(series==data::TrainSeries::Series227_500)series=data::TrainSeries::Series227_500_L;
+    for(int i=0;i<StockCount;++i)if(Drivers[i].series==series)return i;
+    return -1;
 }
-static_assert(stock(data::TrainSeries::SeriesE131_0)==StockCount-1,"Train series order");
-inline bool addRollingStock(data::ScenarioBundle& bundle){
+constexpr int Uno113=stock(data::TrainSeries::Series113_Okayama);
+constexpr int Uno115=stock(data::TrainSeries::Series115_Okayama);
+constexpr int Uno223=stock(data::TrainSeries::Series223_0);
+constexpr int Uno227=stock(data::TrainSeries::Series227_500_L);
+constexpr bool fixedBoard(int model){
+    return model==Uno113 || model==Uno115 || model==stock(data::TrainSeries::Series211_5000);
+}
+constexpr Train specFor(int model,bool previousUno){
+    Train item=Drivers[model];
+    if(previousUno && model==Uno223){
+        item.series=data::TrainSeries::Series223_5000;
+        item.code="223_5000";
+    }else if(previousUno && model==Uno227){
+        item.series=data::TrainSeries::Series227_500;
+        item.code="227_500";
+        item.cars=2;
+    }
+    return item;
+}
+inline bool addRollingStock(data::ScenarioBundle& bundle,bool previousUno=false){
     const auto it=std::find_if(bundle.carSpecs.begin(),bundle.carSpecs.end(),[](const auto& spec){return spec.id=="c_e235";});
     if(it==bundle.carSpecs.end())return false;
     const auto base=*it;
-    for(const auto& item:Drivers){
+    for(int model=0;model<StockCount;++model){
+        const auto item=specFor(model,previousUno);
         const std::string code=item.code;
         auto car=base;
         car.series=item.series;

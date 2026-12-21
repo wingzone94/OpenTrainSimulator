@@ -7,7 +7,7 @@ supplies any estimate of runtime memory. No game is launched.
 from collections import defaultdict,Counter
 from pathlib import Path,PurePosixPath
 from statistics import median
-import argparse,csv,hashlib,json,os,re,sys
+import argparse,csv,hashlib,json,os,plistlib,re,sys
 from inventory import allocated,BUDGET_GB
 from pak_catalog import catalog,MissingCatalog
 
@@ -37,7 +37,8 @@ EXTENSIONS={
     'B3G315':('御殿場線','315系3000番台'),'B3MSE':('御殿場線','小田急60000形 MSE'),
     'B3RSE':('御殿場線','小田急20000形 RSE'),'B3Y205':('根岸線',FLEET['205Y']),
     'B3Y233':('根岸線',FLEET['E2336000']),'B3N233':('根岸線',FLEET['E2331000']),
-    'B3U113':('宇野みなと線','113系 岡山'),'B3U223':('宇野みなと線','223系5000番台'),
+    'B3U113':('宇野みなと線','113系 B編成'),'B3U115':('宇野みなと線','115系 D編成'),
+    'B3U223':('宇野みなと線','223系0番台'),
     'B3U227':('宇野みなと線','227系500番台 Urara'),'B3A131':('成田線',FLEET['E1310']),
     'OdaJoban':('相鉄本線','E233系2000番台'),'OdaOdakyu':('相鉄本線','小田急4000形'),
     'OdaChiyoda':('相鉄本線','東京メトロ16000系')}
@@ -284,6 +285,15 @@ def read_candidate(root,scope):
         stable(p,s)
     if not files or any(seen.values()):raise ValueError('empty candidate or external hard links')
     paths(rows,loose)
+    # Beta 4 reuses the cooked package paths to keep existing references valid.
+    # Label earlier payloads from the shipped metadata, never a CLI display name.
+    plist=root/'Contents/Info.plist'
+    if plist.is_file() and plistlib.loads(plist.read_bytes()).get('OTRelease')=='Beta3':
+        for r in rows:
+            if '/SM_OT_RSO_B3U223_' in r['path']:
+                r['series']='223系5000番台'
+            if '/SM_OT_RSO_B3U113_' in r['path']:
+                r['series']='113系 岡山'
     label_duplicates(rows)
     if sum(r['logical_bytes'] for r in rows)!=raw:raise ValueError('payload does not reconcile')
     collisions=Counter(r['path'] for r in rows if r['package'])

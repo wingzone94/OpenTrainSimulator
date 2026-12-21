@@ -12,7 +12,7 @@ function lens(m,F,u,z,r,base,lit='led',shape=1){
  if(m.near){
   m.loft(bright&&lit!=='tail'?'beam':lit,[ring(.16,.44),ring(.18,.32)],true,false,true);
   const line=samples(.31,2.67,9).map(a=>F(u+r*.67*cos(a),z+shape*r*.68*sin(a),base+.178*r));
-  m.path(bright?'led':'edge',line,r*.029,4);
+  m.path(m.localNose&&lit==='tail'?'tail':bright?'led':'edge',line,r*.029,4);
  }
 }
 function lineOn(m,F,uvs,base,r,mat='seal',n=5){

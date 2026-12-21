@@ -45,7 +45,7 @@ inline CarLayout carLayout(const data::PhysicalCar& car) {
     const int n=car.unitNumber;
     const int type=expansion::stock(car.series);
     if(type>=0){
-        const auto& entry=expansion::Drivers[type];
+        const auto entry=expansion::specFor(type,car.series==data::TrainSeries::Series227_500);
         const bool cab=n==1 || n==entry.cars;
         const bool collector=n>0 && n<=entry.cars && (entry.pantographs&(1<<(n-1)))!=0;
         return {BranchCab[type],cab?CarKind::Front:CarKind::Coach,(n==1)!=car.reversed,collector,false,false,false,-1,type};

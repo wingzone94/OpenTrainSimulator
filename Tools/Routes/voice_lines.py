@@ -106,7 +106,7 @@ def compile_plan(legsfile,out):
         assert a!=b and a in lex and b in lex,(a,b)
         legs.add((a,b))
         incoming[b].append(terminal(item))
-    assert len(set(t['service'] for t in doc))>=64
+    assert len(set(t['service'] for t in doc))>=65
     # Preserve original recording keys for shared stations. Duplicate names
     # have one announcement per phrase when the transfer text also matches.
     prefer={}

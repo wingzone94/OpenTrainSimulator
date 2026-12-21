@@ -55,6 +55,24 @@ function raiseCollector(m,s,x,reverse=false,hf=false){
   m.box('gunmetal',x,a*.481,h,1.803,.118,.113);
  }
  for(const a of both)m.box('steel',x+a*.685,0,h+.036,.121,1.106,.106);
+ if(s.jnr){
+  // Scissor-frame collector with one end horn at each side of the shoe.
+  m.part='diamond-collector';
+  for(const sign of both){
+   const elbow=sign*1.061,mid=h+.491;
+   m.rod('steel',p(elbow,-.341,mid),p(elbow,.341,mid),.037,m.sides);
+   for(const a of both){
+    m.rod('gunmetal',p(sign*.187,a*.38,h+.064),p(elbow,a*.306,mid),.032,m.sides);
+    m.rod('steel',p(elbow,a*.306,mid),p(sign*.089,a*.215,apex-.122),.023,m.sides);
+   }
+   if(m.mid)m.rod('wire',p(sign*.23,-.329,h+.092),p(elbow,.291,mid),.014,5);
+   m.box('steel',x+sign*.112,0,apex-.076,.072,1.334,.046);
+   m.box('tar',x+sign*.112,0,apex-.028,.081,1.324,.056);
+   m.box('wire',x,sign*.331,apex-.109,.332,.089,.064);
+   m.path('steel',[p(0,sign*.589,apex-.072),p(0,sign*.798,apex-.08),p(0,sign*.929,apex-.22)],.023);
+  }
+  return;
+ }
  m.rod('steel',p(-.681,0,h+.073),p(.488,0,h+.504),.058);
  m.rod('gunmetal',p(.488,-.228,h+.504),p(.488,.228,h+.504),.058);
  for(const a of both){

@@ -50,10 +50,17 @@ if(D.TestMode==TEXT("extension")){
         ot::present::UpdateContext(SnapCheck.pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
         D.World.Update(Camera,SimCheck,D.Run->pack().get(),D.Generation,D.View,-1,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
     };
-    if(D.CheckIndex<3){
-        constexpr int Views[]={1,2,0};
-        const TCHAR* Images[]={TEXT("Exterior.png"),TEXT("Saloon.png"),TEXT("Cab.png")};
+    // Fixed lenses at the starting point for visual regression. These
+    // explicit photo frames are never interleaved with scored driving.
+    const bool Study=WithPhotos && FParse::Param(FCommandLine::Get(),TEXT("OTVehicleStudy"));
+    const int InitialViews=Study?8:3;
+    if(D.CheckIndex<InitialViews){
+        constexpr int Views[]={1,2,0,1,1,1,1,1};
+        const TCHAR* Images[]={TEXT("Exterior.png"),TEXT("Saloon.png"),TEXT("Cab.png"),
+            TEXT("Front.png"),TEXT("Quarter.png"),TEXT("Flank.png"),TEXT("Rear.png"),TEXT("Roof.png")};
+        D.World.BoardCamera=D.CheckIndex<3?-1:5+(D.CheckIndex-3);
         DrawCheck(Views[D.CheckIndex]);
+        D.World.BoardCamera=-1;
         if(++D.SettleFrames<(WithPhotos?11:2))return;
         if(WithPhotos)RequestShot(Images[D.CheckIndex]);
         ++D.CheckIndex;D.SettleFrames=0;return;
@@ -66,8 +73,8 @@ if(D.TestMode==TEXT("extension")){
         if(!HitCheck.train || (D.PassIndex & (1<<int(HitCheck.train-B3Check::Traffic))))return 1.e9;
         return HitCheck.front-Here;
     };
-    const bool FocusPending=D.ProbeStops.IsValidIndex(D.CheckIndex-3);
-    if(FocusPending)FocusM=D.ProbeStops[D.CheckIndex-3];
+    const bool FocusPending=D.ProbeStops.IsValidIndex(D.CheckIndex-InitialViews);
+    if(FocusPending)FocusM=D.ProbeStops[D.CheckIndex-InitialViews];
     auto ReachedCheck=[&](){
         return SnapCheck.phase==ot::sim::RunPhase::Completed || (UntilM>=0 && SnapCheck.pathM>=UntilM);
     };

@@ -84,7 +84,7 @@ int main(int argc,char** argv){
                 }else REQUIRE(destination==trip.end);
                 if(!line){
                     if(slot==expansion::AirportSlot)REQUIRE(kind=="快速"&&destination=="成田空港");
-                    else if(slot==expansion::Last)REQUIRE(kind=="普通"&&destination=="成田");
+                    else if(slot==expansion::AbikoSlot)REQUIRE(kind=="普通"&&destination=="成田");
                     else if(slot>0&&slot<8)REQUIRE(kind=="快速");
                     else if(slot>=ChibaSlot)REQUIRE(kind=="快速");
                     else if(slot==0)REQUIRE(kind=="普通");
@@ -107,7 +107,7 @@ int main(int argc,char** argv){
             }
         }
     }
-    REQUIRE(found.size()==64&&options==320);
+    REQUIRE(found.size()==65&&options==325);
     board.routesPage(EOTWeather::Rain);
     board.open=board.weatherField();board.option=4;board.open=-1;
     REQUIRE(board.forecast==EOTWeather::Rain);

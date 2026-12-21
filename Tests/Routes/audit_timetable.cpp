@@ -66,7 +66,7 @@ int main(int argc,char** argv){
                 if(b.endM>14900.)CHECK(cap<=95.00001);
             }
             if(k==game::expansion::AirportSlot)CHECK(cap<=120.00001);
-            if(k==game::expansion::Last)CHECK(cap<=110.00001);
+            if(k==game::expansion::AbikoSlot)CHECK(cap<=110.00001);
             if(game::hapi::active(tr.id))CHECK(cap<110.);
             prev=b.endM;
         }

@@ -19,7 +19,15 @@ int main(){
             for(auto x:{a.runGain,a.driveGain,a.crawlGain})VERIFY(x>=0 && x<.66f && (v>0 || x==0));
         }
     }
-    VERIFY(index==22 && styles.size()>=19);
+    VERIFY(index==int(Vehicle::Series227_500_L)+1 && styles.size()>=21);
+    // The 227 formation change retains the same drive. The two Uno
+    // substitutions must not fall back to the old stock's carrier.
+    const auto carrier=[](Vehicle v){
+        return tuned(voice(v),12.f,.7f,0.f,true,false).driveRate;
+    };
+    VERIFY(carrier(Vehicle::Series113_Okayama)!=carrier(Vehicle::Series115_Okayama));
+    VERIFY(carrier(Vehicle::Series223_5000)!=carrier(Vehicle::Series223_0));
+    VERIFY(carrier(Vehicle::Series227_500)==carrier(Vehicle::Series227_500_L));
     int sum=0;
     for(int pace:{1,2,4}){
         Equipment e;

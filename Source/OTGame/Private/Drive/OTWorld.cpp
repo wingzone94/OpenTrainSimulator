@@ -1003,6 +1003,23 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         } else if (BoardCamera==4) {
             const float X=Fleet.Series==0?-1368.5f:Fleet.Series==1?-1507.f:-1503.f;
             Eye=FVector(X,345.f,Rz+308.f);Aim=FVector(X,142.f,Rz+312.f);Fov=36.f;
+        } else if (!bGallery && BoardCamera==5) {
+            Eye=FVector(1440.f,0.f,Rz+197.f);
+            Aim=FVector(-18.f,0.f,Rz+211.f);Fov=30.f;
+        } else if (!bGallery && BoardCamera==6) {
+            // The driver-side platform board would obscure most of the train.
+            Eye=FVector(1730.f,-473.f,Rz+203.f);
+            Aim=FVector(-534.f,0.f,Rz+209.f);Fov=28.f;
+        } else if (!bGallery && BoardCamera==7) {
+            Eye=FVector(-467.f,-1014.f,Rz+338.f);
+            Aim=FVector(-547.f,0.f,Rz+177.f);Fov=66.f;
+        } else if (!bGallery && BoardCamera==8) {
+            const float Tail=-100.f*float(S.totalLengthM);
+            Eye=FVector(Tail-1220.f,-324.f,Rz+206.f);
+            Aim=FVector(Tail+255.f,0.f,Rz+219.f);Fov=37.f;
+        } else if (!bGallery && BoardCamera==9) {
+            Eye=FVector(903.f,-796.f,Rz+1120.f);
+            Aim=FVector(-1251.f,0.f,Rz+306.f);Fov=50.f;
         }
     }
     if (!bGallery && GateCamera>=0) {

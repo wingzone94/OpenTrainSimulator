@@ -21,16 +21,37 @@ inline constexpr Working Workings[]={
     {Route::Negishi,3,"南浦和",359,"svc_b3_ng_minamiurawa"},
     {Route::Negishi,4,"八王子",1295,"svc_b3_ng_hachioji_e233"},
     {Route::Negishi,5,"八王子",1295,"svc_b3_ng_hachioji_205"},
-    {Route::Uno,6,"宇野",975,"svc_b3_un_uno_113"},
-    {Route::Uno,7,"宇野",975,"svc_b3_un_uno_223"},
-    {Route::Uno,8,"宇野",975,"svc_b3_un_uno_227"},
+    {Route::Uno,Uno113,"宇野",915,"svc_b3_un_uno_113"},
+    {Route::Uno,Uno223,"宇野",975,"svc_b3_un_uno_223"},
+    {Route::Uno,Uno227,"宇野",975,"svc_b3_un_uno_227"},
     {Route::Airport,-1,"成田空港",1002,"svc_b3_na_airport"},
     {Route::Abiko,9,"成田",367,"svc_b3_ab_narita"},
+    // Append only. In particular, keep the airport and Abiko slots fixed.
+    {Route::Uno,Uno115,"宇野",975,"svc_b3_un_uno_115"},
 };
 inline constexpr int Count=int(std::size(Workings));
 inline constexpr int Last=First+Count-1;
-inline constexpr int AirportSlot=Last-1;
 inline constexpr int GotembaSlot=First,NegishiSlot=First+3,UnoSlot=First+7;
+inline constexpr int AirportSlot=First+10,AbikoSlot=First+11;
+inline constexpr int UnoMenu[]={First+12,UnoSlot,UnoSlot+1,UnoSlot+2};
+inline constexpr int UnoChoices=int(std::size(UnoMenu));
+inline constexpr int unoRow(int slot){
+    for(int i=0;i<UnoChoices;++i)if(UnoMenu[i]==slot)return i;
+    return -1;
+}
+inline constexpr bool previousUnoAvailable(int slot){
+    return slot>=UnoSlot && slot<AirportSlot;
+}
+inline constexpr const char* versionFor(int slot,bool previousUno=false){
+    return !previousUno && unoRow(slot)>=0?"/uno-services-v2":Revision;
+}
+inline constexpr const char* unoEdition(int model){
+    return model==Uno113?"2023年 653M 参考":model==Uno115?"2019年 661M 参考":
+           model==Uno227?"2024年 657M 参考":"ゲーム用の特別運用";
+}
+static_assert(Workings[AirportSlot-First].route==Route::Airport &&
+              Workings[AbikoSlot-First].route==Route::Abiko &&
+              Workings[UnoMenu[0]-First].model==Uno115,"Stable replay and menu order");
 inline const Working* working(std::string_view id){
     for(const auto& w:Workings)if(id==w.id)return &w;
     return nullptr;
@@ -41,7 +62,7 @@ inline const Working* atSlot(int slot){
 inline constexpr int selection(int line,int run,int model){
     if(line==4)return GotembaSlot+model;
     if(line==5)return NegishiSlot+run+(run==2?model:0);
-    if(line==6)return UnoSlot+model;
+    if(line==6 && model>=0 && model<UnoChoices)return UnoMenu[model];
     return -1;
 }
 inline const char* zone(Route r,double m){
@@ -106,14 +127,14 @@ inline bool appendPath(data::ScenarioBundle& bundle,const Corridor& c){
     bundle.paths.push_back(path);
     return true;
 }
-inline bool append(data::ScenarioBundle& bundle){
-    if(bundle.services.size()!=First-1 || !addRollingStock(bundle))return false;
+inline bool append(data::ScenarioBundle& bundle,bool previousUno=false){
+    if(bundle.services.size()!=First-1 || !addRollingStock(bundle,previousUno))return false;
     for(const auto& c:Corridors)if(!appendPath(bundle,c))return false;
     for(int i=0;i<Count;++i){
         const auto& w=Workings[i];
         const auto& c=*get(w.route);
         data::Service trip;
-        int start=w.minute*60,vertex=0;
+        int start=(previousUno && w.route==Route::Uno?975:w.minute)*60,vertex=0;
         if(w.route==Route::Airport){
             // Same cut and four-car coupling as the E235 rapid from Kurihama.
             // The 60 km inherited portion stays save-compatible.
@@ -129,16 +150,21 @@ inline bool append(data::ScenarioBundle& bundle){
             for(auto& event:trip.events)event.id+="_airport";
             vertex=int(trip.calls.back().vertex);start=int(trip.calls.back().depS);
         }else{
-            trip.formationId=std::string("f_")+Drivers[w.model].code;
+            trip.formationId=std::string("f_")+specFor(w.model,previousUno).code;
             trip.calls.push_back({0,c.stops[0].id,start,start});
         }
         trip.pathId=std::string("p_b3_")+c.key;
         trip.id=w.id;trip.serviceClass=std::string("mixed_trial_")+c.key;
         trip.seed=4272000+First+i;trip.era="fictional_mixed_era";
+        if(w.route==Route::Uno && !previousUno && w.model!=Uno223)
+            trip.era=w.model==Uno113?"reference_2023_653M":w.model==Uno115?"reference_2019_661M":"reference_2024_657M";
         for(int j=1;j<c.count;++j){
             const auto& stop=c.stops[j];
             if(stop.arrive<0)continue;
             int a=stop.arrive,d=stop.depart;
+            // Only the endpoints of the older 661M are documented here.
+            // Keep intermediate times provisional, including the last leg.
+            if(w.route==Route::Uno && w.model==Uno115 && j==c.count-1)a=d=58*60;
             if(w.route==Route::Negishi){
                 constexpr int south[]={0,4,7,10,13,16,20,22,25,27,29,33};
                 constexpr int west[]={0,4,7,10,13,16,19,22,24,26,28,31};

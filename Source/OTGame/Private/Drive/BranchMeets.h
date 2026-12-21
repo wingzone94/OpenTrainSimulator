@@ -26,7 +26,7 @@ struct Passing {
     }
     const char* mesh()const{return model==MSE?"MSE":model==RSE?"RSE":Drivers[model].mesh;}
     const char* board()const {
-        if(model>=StockCount || model==1 || model==6)return "";
+        if(model>=StockCount || fixedBoard(model))return "";
         return route==Route::Airport?"Chiba":"Return";
     }
     enum Piece{Front,Middle,Power,Tail,DoubleDeck};
@@ -58,8 +58,8 @@ inline constexpr Passing Traffic[]={
     {Route::Negishi,-1,3,7170},{Route::Negishi,-1,5,10050},
     {Route::Negishi,-1,3,13780},{Route::Negishi,-1,4,15840},
     {Route::Negishi,-1,3,18130},{Route::Negishi,-1,3,21270},
-    {Route::Uno,2,6,0},{Route::Uno,3,7,0},{Route::Uno,7,8,0},
-    {Route::Uno,9,7,0},{Route::Uno,12,8,0},
+    {Route::Uno,2,Uno115,0},{Route::Uno,3,Uno223,0},{Route::Uno,7,Uno227,0},
+    {Route::Uno,9,Uno115,0},{Route::Uno,12,Uno113,0},
     {Route::Abiko,2,9,0},{Route::Abiko,5,9,0},{Route::Abiko,7,9,0},
     {Route::Airport,-1,9,6230},{Route::Airport,-1,9,14320},
     {Route::Airport,-1,9,24270}

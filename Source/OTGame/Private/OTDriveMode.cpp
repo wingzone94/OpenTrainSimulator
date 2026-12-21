@@ -530,8 +530,9 @@ struct FOTDrive {
 
     // A saved tape carries the exact scenario digest. Resolve the previous
     // bundle only for a pre-revision tape or the original acceptance fixture.
-    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false) {
+    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false,bool PreviousUno=false) {
         using namespace ot::data;
+        if(PreviousUno && (!Tape || !ot::game::expansion::previousUnoAvailable(Next)))return false;
         TArray<uint8> File;
         const TCHAR* Name = Next==0 ? TEXT("Data/Slice/kurihama_zushi_slice.json") :
             Legacy ? TEXT("Data/Routes/yokosuka_sobu_network.json") : TEXT("Data/Routes/yokosuka_local.json");
@@ -560,8 +561,8 @@ struct FOTDrive {
                                 if(!ot::game::tokyu::append(*Pack))return false;
                                 Json+=ot::game::tokyu::Revision;
                                 if(Next>=ot::game::expansion::First){
-                                    if(!ot::game::expansion::append(*Pack))return false;
-                                    Json+=ot::game::expansion::Revision;
+                                    if(!ot::game::expansion::append(*Pack,PreviousUno))return false;
+                                    Json+=ot::game::expansion::versionFor(Next,PreviousUno);
                                 }
                             }
                         }
@@ -702,6 +703,10 @@ struct FOTDrive {
         }
         auto Candidate = ot::game::RunSession::open(Run->pack(), Run->hash(), Id, Bytes(File), Play);
         if (!Candidate && Index>=0) {
+            if(ot::game::expansion::previousUnoAvailable(Index) && Switch(Index,false,&File,Play,false,true)){
+                Status=Play?TEXT("旧版の宇野行きを再生"):TEXT("旧版の宇野行きを再開");
+                return true;
+            }
             if (!Switch(Index,false,&File,Play,true) && !Switch(Index,false,&File,Play,false))return false;
             Status=TEXT("保存時の速度設定を復元しました");
             return true;

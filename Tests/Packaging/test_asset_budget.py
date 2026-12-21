@@ -1,4 +1,4 @@
-import csv,hashlib,json,struct,unittest
+import csv,hashlib,json,plistlib,struct,unittest
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from asset_budget import (GB,PROFILES,CATEGORIES,parser,audit,read_candidate,logs,
@@ -54,8 +54,22 @@ class AssetAudit(unittest.TestCase):
                 r=classify('OpenTrainSimulator/Content/OT/Textures/T_OT_'+tag+'Panels'+ext)
                 self.assertEqual(r[:4],(CATEGORIES[3],route,'共通','テクスチャ'))
 
+    def test_legacy_uno_rolling_stock(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            folder=root/'Contents'
+            folder.mkdir()
+            pack(folder/'Mac.pak',{'OpenTrainSimulator/Content/OT/Fleet/SM_OT_RSO_B3U223_End.uasset':b'Uno'})
+            for release,expected in (('Beta3','223系5000番台'),('Beta4','223系0番台')):
+                (root/'Contents/Info.plist').write_bytes(plistlib.dumps({'OTRelease':release}))
+                _,records,_=read_candidate(root,'extended')
+                self.assertEqual([r['series'] for r in records if r['path'].endswith('.uasset')],[expected])
+
     def test_extension_ownership(self):
         for part,line,series in (
+                ('B3U115_End','宇野みなと線','115系 D編成'),
+                ('B3U113_Mid','宇野みなと線','113系 B編成'),
+                ('B3U223_Return','宇野みなと線','223系0番台'),
                 ('B3U227_Desk','宇野みなと線','227系500番台 Urara'),
                 ('B3RSE_Upper','御殿場線','小田急20000形 RSE'),
                 ('B3N233_Urawa','根岸線','京浜東北線 E233系1000番台'),

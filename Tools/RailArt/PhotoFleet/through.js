@@ -20,11 +20,13 @@ function throughGlass(m,s,source){
   }
   return out;
  };
+ const bottom=s.localStock?Math.min(...windows.map(w=>w[2])):2;
+ const top=s.localStock?Math.max(...windows.map(w=>w[3])):3.05;
  for(const [mat,a,b,c,part] of source.faces){
   m.part=part;
-  if(Math.max(a[2],b[2],c[2])<2 || Math.min(a[2],b[2],c[2])>3.05 ||
+  if(Math.max(a[2],b[2],c[2])<bottom || Math.min(a[2],b[2],c[2])>top ||
      Math.min(a[0],b[0],c[0])<s.join-.012 || part.includes('wiper') ||
-     (s.localStock?part==='lamps':['grill','wire','steel','snow','led','tin','warm','beam','tail','tky'].includes(mat))){
+     (s.localStock?(part==='lamps'||part==='cab-placard'):['grill','wire','steel','snow','led','tin','warm','beam','tail','tky'].includes(mat))){
    m.faces.push([mat,a,b,c,part]);continue;
   }
   let pieces=[[a,b,c]];

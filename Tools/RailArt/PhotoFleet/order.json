@@ -27,6 +27,7 @@
   "locals",
   "localBody",
   "localInterior",
+  "cabFaces",
   "regionalPilots",
   "localNose",
   "localDesks",

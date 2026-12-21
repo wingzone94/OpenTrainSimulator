@@ -42,7 +42,7 @@ def inspect(engine, strict):
     for directory,base in [(PROJECT/'Content',PROJECT),(engine/'Engine/Content/BasicShapes',engine)]:
         for obj in directory.rglob('*'):
             if obj.suffix in ('.umap','.uasset') and obj.relative_to(base).as_posix() not in sources:
-                errors.append('unlisted asset in '+directory.name)
+                errors.append('unlisted asset: '+obj.relative_to(base).as_posix())
     for key in ['Engine/Content/Maps/Entry.umap','Engine/Content/Slate/Fonts/DroidSansFallback.ttf',
                 'Source/OTGame/Private/Drive/OTWorld.cpp']:
         if key not in sources:

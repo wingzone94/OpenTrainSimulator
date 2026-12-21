@@ -101,7 +101,7 @@ static int32 OTAuditFleetBasis(const FString& Params) {
     }else{
         IFileManager::Get().FindFiles(Keys,*(Folder/TEXT("SM_OT_RSO_B3*.uasset")),true,false);
     }
-    if(Keys.Num()!=(Regional?224:78))return 1;
+    if(Keys.Num()!=(Regional?230:84))return 1;
     Keys.Sort();
     int Count=0,Failures=0,Fixes=0;
     for(const auto& File:Keys){

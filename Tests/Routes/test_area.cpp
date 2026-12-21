@@ -118,6 +118,6 @@ int main(int argc,char** argv){
             std::cout<<"PASS "<<id<<" targets="<<calls.size()<<" inactive="<<named.size()-calls.size()<<" labels="<<named.size()<<"\n";
         }
     }
-    require(services==23+34+2+12 && regional==34+2+10 && priorTargets==403 && additions==12,"service coverage");
+    require(services==23+34+2+13 && regional==34+2+11 && priorTargets==403 && additions==13,"service coverage");
     std::cout<<"PASS all "<<services<<" services and "<<targets<<" permitted destinations, single sheet\n";
 }

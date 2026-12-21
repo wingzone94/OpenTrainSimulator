@@ -43,7 +43,7 @@
         };
         Mark(X+1,Y+46);
         BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Y+48,Paper,1.1f);
-        BoldText(TEXT("BETA 3"),X+275,Y+48,Sea,1.08f);
+        BoldText(TEXT("BETA 4"),X+275,Y+48,Sea,1.08f);
         if (!Routes) {
             BoldText(TEXT("OpenTrain"),X-4,Y+104,Paper,5.06f);
             BoldText(TEXT("Simulator"),X-4,Y+171,Paper,5.06f);
@@ -128,6 +128,8 @@
                     const auto* Work=ot::game::expansion::atSlot(ot::game::expansion::selection(Board.line(),Board.value(1),Option));
                     if(!Work)return FString();
                     const auto& Stock=ot::game::expansion::Drivers[Work->model];
+                    if(Board.line()==6)return FString::Printf(TEXT("%s   %d両   %02d:%02d発"),
+                        UTF8_TO_TCHAR(Stock.name),Stock.cars,Work->minute/60,Work->minute%60);
                     return FString::Printf(TEXT("%s   %d両"),UTF8_TO_TCHAR(Stock.name),Stock.cars);
                 }
                 if(Field==0 && Option==3)return TEXT("ハピラインふくい   敦賀発・JR共用");
@@ -144,7 +146,7 @@
                 }
                 const auto& T=Board.services[Board.mainRow(Option)];
                 if(T.slot==ot::game::expansion::AirportSlot)return TEXT("久里浜 → 成田空港   快速   E235系");
-                if(T.slot==ot::game::expansion::Last)return TEXT("我孫子 → 成田   E131系0番台");
+                if(T.slot==ot::game::expansion::AbikoSlot)return TEXT("我孫子 → 成田   E131系0番台");
                 return U(T.origin)+TEXT(" → ")+U(T.end)+TEXT("    ")+(T.mixed?TEXT("113＋E217"):Families[T.series]);
             };
             for(int i=0;i<Board.fields()-1;++i) {
@@ -163,8 +165,10 @@
                 const FString RunSummary=FString::Printf(TEXT("%02d:%02d発    %s → %s    %.1f km"),
                     Work->minute/60,Work->minute%60,*U(Trip.origin),*U(Trip.end),double(Road->length()+Road->offset())*.001);
                 FitField(RunSummary,X,Y+483,1.12f,450.f,Secondary,Mode->CaptionFont);
-                Label(Board.line()==5?TEXT("横浜まで運転   ・   速度と信号は暫定"):
-                    Trip.slot==ot::game::expansion::Last?TEXT("ゲーム用の車両運用   ・   速度と信号は暫定"):
+                if(Board.line()==6)FitField(U(ot::game::expansion::unoEdition(Work->model))+TEXT("   ・   速度と信号は暫定"),
+                    X,Y+500,1.10f,450.f,Gold,Mode->CaptionFont);
+                else Label(Board.line()==5?TEXT("横浜まで運転   ・   速度と信号は暫定"):
+                    Trip.slot==ot::game::expansion::AbikoSlot?TEXT("ゲーム用の車両運用   ・   速度と信号は暫定"):
                     TEXT("試作ダイヤ   ・   速度と信号は暫定"),X,Y+500,Gold,1.10f);
             }else if(Board.line()) {
                 Label(TEXT("試作ダイヤ   ・   速度・信号は暫定"),X,Y+473,Gold,1.13f);

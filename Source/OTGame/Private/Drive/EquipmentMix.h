@@ -36,9 +36,12 @@ inline constexpr Voice voices[]={
     {Vehicle::Series113_Okayama,0,.989f,1.035f,1.054f,.91f,1.061f,1.023f,.963f},
     {Vehicle::Series223_5000,1,.901f,1.128f,1.07f,1.105f,.95f,.953f,1.114f},
     {Vehicle::Series227_500,2,.912f,.965f,.938f,.98f,.973f,.914f,.907f},
-    {Vehicle::SeriesE131_0,2,.994f,1.143f,.904f,.931f,1.054f,.997f,1.01f}
+    {Vehicle::SeriesE131_0,2,.994f,1.143f,.904f,.931f,1.054f,.997f,1.01f},
+    {Vehicle::Series115_Okayama,0,.998f,1.061f,1.042f,.962f,1.039f,.994f,.981f},
+    {Vehicle::Series223_0,1,.941f,1.091f,1.044f,1.065f,.974f,.969f,1.073f},
+    {Vehicle::Series227_500_L,2,.912f,.965f,.938f,.98f,.973f,.914f,.907f}
 };
-static_assert(sizeof(voices)/sizeof(*voices)==int(Vehicle::SeriesE131_0)+1,"Voice row for each series");
+static_assert(sizeof(voices)/sizeof(*voices)==int(Vehicle::Series227_500_L)+1,"Voice row for each series");
 inline const Voice& voice(Vehicle v){
     const auto i=static_cast<size_t>(v);
     return i<sizeof(voices)/sizeof(*voices)?voices[i]:voices[0];

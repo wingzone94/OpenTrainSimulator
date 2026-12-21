@@ -29,6 +29,9 @@ int main(int argc,char** argv){
     REQUIRE(game::sotetsu::append(*pack)&&game::hapi::append(*pack)&&game::tokyu::append(*pack));
     game::DepartureBoard original;
     REQUIRE(original.read(*pack,false));
+    auto previous=std::make_shared<data::ScenarioBundle>(*pack);
+    REQUIRE(ex::append(*previous,true));
+    REQUIRE(data::validateScenarioBundle(*previous).ok);
     REQUIRE(ex::append(*pack) && !ex::append(*pack));
     REQUIRE(pack->services.size()==ex::Last);
     for(auto& svc:pack->services)if(ex::working(svc.id))REQUIRE(game::applyRestrictions(*pack,svc));
@@ -57,6 +60,38 @@ int main(int argc,char** argv){
         }
     }
     REQUIRE(picks.size()==board.services.size());
+    REQUIRE(ex::AirportSlot==62 && ex::AbikoSlot==63 && ex::Last==64);
+    board.open=0;board.selectOption(0);board.open=0;board.selectOption(6);
+    REQUIRE(board.current().slot==64 && board.options(2)==4);
+    const int slots[]={64,59,60,61},models[]={ex::Uno115,ex::Uno113,ex::Uno223,ex::Uno227};
+    const int starts[]={975,915,975,975},ends[]={1033,972,1032,1032},carCounts[]={3,4,2,3};
+    for(int m=0;m<4;++m){
+        board.open=2;board.selectOption(m);
+        const int slot=slots[m];
+        const auto& train=pack->services[slot-1];
+        REQUIRE(board.current().slot==slot && board.current().cars==carCounts[m]);
+        REQUIRE(ex::atSlot(slot)->model==models[m] && ex::unoRow(slot)==m);
+        REQUIRE(train.calls.front().depS==starts[m]*60 && train.calls.back().arrS==ends[m]*60);
+        REQUIRE(train.calls.size()==15 && train.calls[7].nodeId=="un_chayamachi");
+        if(!m){REQUIRE(!ex::previousUnoAvailable(slot));continue;}
+        auto& old=previous->services[slot-1];
+        REQUIRE(game::applyRestrictions(*previous,old));
+        REQUIRE(old.id==train.id && old.calls.front().depS==975*60 && old.seed==train.seed);
+        REQUIRE(old.formationId==(m==1?"f_113_okayama":m==2?"f_223_5000":"f_227_500"));
+        const auto oldHash=data::sha256Hex(raw.str()+ex::versionFor(slot,true));
+        const auto nowHash=data::sha256Hex(raw.str()+ex::versionFor(slot));
+        auto oldRun=game::RunSession::start(previous,oldHash,old.id,"beta3");
+        REQUIRE(oldRun && oldRun->setAutomatic(true));
+        for(int t=0;t<700;++t)REQUIRE(oldRun->advance(4./60.,{}));
+        const auto tape=oldRun->save();
+        REQUIRE(!game::RunSession::open(pack,nowHash,old.id,tape,false));
+        auto resumed=game::RunSession::open(previous,oldHash,old.id,tape,false);
+        REQUIRE(resumed && resumed->state().currentSnapshot().pathM==oldRun->state().currentSnapshot().pathM);
+        auto cars=game::renderConsist(resumed->state().resolvedFormation().cars);
+        REQUIRE(cars.size()==size_t(m==1?4:2));
+        REQUIRE(cars.front().layout.kind==game::CarKind::Front && cars.back().layout.kind==game::CarKind::Front);
+        REQUIRE(cars.front().layout.branch==models[m] && cars.back().tail==-20.*cars.size());
+    }
     for(const auto& t:ex::Drivers){
         data::TrainSeries read{};
         REQUIRE(data::parseTrainSeries(t.code,read) && read==t.series);

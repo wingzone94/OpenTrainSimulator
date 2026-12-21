@@ -1,9 +1,11 @@
 const localRoles=id=>{
  const s=localShapes[id],roles=['End','Rear','Leaf','Desk'];
- if(s.cars>2)roles.push('Pan');
- if(s.cars>3)roles.push('Mid');
+ for(let i=1;i<s.cars-1;i++){
+  const role=(s.pan&(1<<i))?'Pan':'Mid';
+  if(!roles.includes(role))roles.push(role);
+ }
  if(id==='N233')roles.push('Omiya','Urawa','Return');
- else if(id!=='U113'&&id!=='G211')roles.push('Board','Return');
+ else if(!s.jnr&&id!=='G211')roles.push('Board','Return');
  if(id==='A131')roles.push('Chiba');
  return roles;
 };
@@ -20,6 +22,7 @@ function localCar(m,id,role){
  localInterior(m,s,lead);
  if(lead){
   const nose=new Mesh(m.lod);
+  nose.localNose=true;
   localFace(nose,s);
   throughGlass(m,s,nose);
   if(m.mid)innerCabShell(m,s);
@@ -30,7 +33,7 @@ function localPreview(m,o){
  const s=localShapes[id],role=middle?(pan?'Pan':'Mid'):back?'Rear':'End';
  localCar(m,id,role);
  if(!middle)m.add(buildMesh('RSO_B3'+id+'_Desk',m.lod),10.);
- if(!middle && id!=='U113' && id!=='G211')localSign(m,s,o.board||'Board');
+ if(!middle && !s.jnr && id!=='G211')localSign(m,s,o.board||'Board');
  const leaf=new Mesh(m.lod);
  branchLeaf(leaf,s);
  for(const x of middle?s.midDoors:s.doors)for(const a of both)for(const h of both)

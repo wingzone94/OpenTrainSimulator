@@ -10,6 +10,7 @@ inline constexpr CarGeometry BranchGeometry[][2]={
     {{20.f,1.475f,.65f,13.8f,3,{-7.48f,-0.96f,5.56f}}, {20.f,1.475f,.65f,13.8f,3,{-7.39f,0.0f,7.39f}}}, // U223
     {{20.f,1.475f,.65f,13.8f,3,{-7.48f,-0.96f,5.56f}}, {20.f,1.475f,.65f,13.8f,3,{-7.39f,0.0f,7.39f}}}, // U227
     {{20.f,1.475f,.65f,13.8f,4,{-7.63f,-2.83f,1.97f,6.77f}}, {20.f,1.475f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}}, // A131
+    {{20.f,1.45f,.65f,13.8f,3,{-6.75f,-0.62f,5.51f}}, {20.f,1.45f,.65f,13.8f,3,{-6.75f,0.0f,6.75f}}}, // U115
 };
-inline constexpr int BranchCab[]={2,0,2,2,2,0,0,1,2,2};
+inline constexpr int BranchCab[]={2,0,2,2,2,0,0,1,2,2,0};
 static_assert(std::size(BranchGeometry)==expansion::StockCount && std::size(BranchCab)==expansion::StockCount,"Branch datums");
