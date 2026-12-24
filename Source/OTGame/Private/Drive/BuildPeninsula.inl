@@ -374,7 +374,7 @@
                         StationPlate(Rel(DownStart+45.+j*77.),float(DownY+DownSide*3.994),StationIndex,TC_SubStanding);
             }
             if(!Short && StationIndex>=0 && StationIndex<28)
-                StationPlate(Rel(Mark+16.),Side*3.742f,StationIndex,TC_SubStanding,Side*13.f);
+                StationPlate(Rel(Mark+16.),Side*3.742f,StationIndex,TC_SubStanding,0.f);
             for(int j=0;j<4;++j) {
                 const double M=Last-(Short?16.:29.)-j*(Short?48.:82.);
                 const int I=int((Last-M)/PanelLength);
@@ -383,7 +383,7 @@
                     (Id!="kita_kamakura" || (I>4 && I<11)) && I<Length-1 &&
                     (!HasBridge || std::abs(Mid-Footbridge)>=14);
                 if(StationIndex>=0 && StationIndex<28)
-                    StationPlate(Rel(M),Side*(Covered?3.91f:4.706f),StationIndex,Covered?TC_SubBracket:TC_SubStanding);
+                    StationPlate(Rel(M),Side*(Covered?3.25f:4.706f),StationIndex,Covered?TC_SubBracket:TC_SubStanding);
                 else {
                     Put(TC_Board,M,Side*5.95f,0,Side>0?180.f:0.f);
                     Sign(Rel(M),Label,Side);

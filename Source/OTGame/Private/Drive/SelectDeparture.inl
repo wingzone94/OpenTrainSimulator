@@ -67,7 +67,7 @@
         } else if(Cancel) {
             if(WasRoutes && Menu.byRoute){Menu.field=Menu.open=1;Menu.option=Menu.value(1);}
             else if(WasRoutes)Menu.home(Menu.resume);
-            else Menu.choice=Menu.count()-1;
+            else Menu.choice=0; // quitting is in the pause menu only
         } else {
             if(WasRoutes) {
                 const int Count=Menu.fields();
@@ -133,9 +133,6 @@
                 D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius);
                 D.LastTime=FPlatformTime::Seconds();
                 PC->FlushPressedKeys();
-                return;
-            } else if (!WasRoutes && Activate && Action==3) {
-                FPlatformMisc::RequestExit(false);
                 return;
             }
         }

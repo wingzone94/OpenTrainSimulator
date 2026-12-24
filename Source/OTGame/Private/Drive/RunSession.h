@@ -2,6 +2,7 @@
 
 #include "Sim/OTSimulation.h"
 #include "Sim/CouplingApproach.h"
+#include "DriveReview.h"
 #include <memory>
 
 namespace ot::game {
@@ -11,7 +12,7 @@ class RunSession final {
 public:
     using Pack = std::shared_ptr<const data::ScenarioBundle>;
     static std::unique_ptr<RunSession> start(Pack pack, std::string digest,
-        const std::string& service, const std::string& run);
+        const std::string& service, const std::string& run, bool responsive=true);
     static std::unique_ptr<RunSession> open(Pack pack, const std::string& digest,
         const std::string& service, const std::string& bytes, bool playback);
     RunSession(const RunSession&) = delete;
@@ -30,10 +31,13 @@ public:
     const sim::CouplingApproach& coupling() const { return approach; }
     bool distanceMode() const { return heldDistance; }
     std::string save() const;
+    // Rebuilt from the input tape, so a resumed run keeps its marks.
+    const DriveReview& review() const { return marks; }
 private:
     friend class StationTravel;
     RunSession(Pack pack, std::string digest);
     enum class Op { Controls, Signal, Pause, Retry, TimingFault };
+    static constexpr int DistanceFlag=4, AssistFlag=8;
     struct Entry {
         uint64_t tick;
         Op op;
@@ -51,7 +55,9 @@ private:
     uint64_t endTick = 0;
     sim::Command held, pending;
     sim::CouplingApproach approach;
+    DriveReview marks;
     bool heldDistance = false;
+    bool heldAssist = false;
     bool playing = false, assistance = false, refreshAssist = false;
 };
 

@@ -21,7 +21,8 @@
             const bool Terminus=Uno && StationNo+1==BranchLine.info->count;
             const int StairsAt=std::min(Sections-2,(Sections/2)+(StationNo%3)-1);
             const auto Nameplate=[&](float X,float Y,bool Roof,float Yaw){
-                const float Z=Roof?3.457f:2.415f;
+                const float Z=Roof?3.72f:2.415f;
+                Yaw+=90.f;
                 Place(BoardChannel,X,Y,Z,Yaw);
                 Place(Roof?TC_SubBracket:TC_SubStanding,X,Y,Z,Yaw);
             };
@@ -53,7 +54,7 @@
             }
             const float F=Layout.right?1.f:-1.f;
             if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
-            Nameplate(StopX+5.2f,3.872f*F,false,-12.5f*F);
+            Nameplate(StopX+5.2f,3.872f*F,false,0.f);
             if(Terminus){
                 for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,StopX+8.5f,float(Layout.tracks[r]),0,180.f);
                 Place(TC_Viaduct,StopX+17.f,Central,.54f,0,14.f,Width,.92f);

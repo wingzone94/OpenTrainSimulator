@@ -4,7 +4,10 @@
     auto Left=[&](){return Press(EKeys::Left) || Press(EKeys::Gamepad_DPad_Left);};
     const bool Confirm=Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom);
     const bool Cancel=Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right);
-    const bool PauseKey=Press(EKeys::Gamepad_Special_Right) ||
+    // Escape while driving opens the pause menu. It never closes the game.
+    const bool EscapePause=Press(EKeys::Escape) && D.Run && !D.Home.active() && !D.Link.active() && !D.PauseOpen &&
+        !D.SettingsOpen && D.TimetablePage<0 && D.MapRow<0 && !D.ShowHelp && D.Gallery<0 && !D.Benchmark.active();
+    const bool PauseKey=EscapePause || Press(EKeys::Gamepad_Special_Right) ||
         (Press(EKeys::Enter) && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen && D.TimetablePage<0);
     const bool SystemKey=Press(EKeys::O) || Press(EKeys::Gamepad_Special_Left);
 #include "RunBenchmark.inl"
@@ -13,7 +16,7 @@
     if (!D.Home.active() && Press(EKeys::H)) D.ShowHelp=!D.ShowHelp;
     if (!D.Home.active() && Press(EKeys::F3)) D.ShowTelemetry=!D.ShowTelemetry;
     if (!D.Home.active() && Press(EKeys::F2)) D.HideHud=!D.HideHud;
-    if (!D.Run && !D.Home.active()) { if (Cancel) FPlatformMisc::RequestExit(false); return; }
+    if (!D.Run && !D.Home.active()) { if (Cancel || Confirm) D.OpenTitle(false); return; }
     const bool ScheduleKey=Press(EKeys::F1);
     if (D.SettingsOpen || D.PauseOpen || PauseKey || SystemKey || ScheduleKey) {
         if (D.SettingsOpen) {
@@ -103,10 +106,9 @@
         D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
         return;
     }
-    if (Cancel) {
+    if (Cancel && (D.ShowHelp || D.Gallery>=0)) {
         if (D.ShowHelp) D.ShowHelp=false;
-        else if (D.Gallery>=0) D.Gallery=-1;
-        else FPlatformMisc::RequestExit(false);
+        else D.Gallery=-1;
         return;
     }
     if (D.Gallery<0 && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen && Press(EKeys::F7))

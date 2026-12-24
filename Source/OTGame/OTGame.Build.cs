@@ -12,7 +12,9 @@ public class OTGame : ModuleRules
 		{
 			// The 4.27 Mac offline mixer lacks the native Core Audio codec.
 			PrivateDependencyModuleNames.Add("Vorbis");
-			PublicFrameworks.AddRange(new string[] { "Metal", "QuartzCore", "AppKit", "IOKit" });
+			PublicFrameworks.AddRange(new string[] { "Metal", "QuartzCore", "AppKit", "IOKit", "CoreAudio" });
+			// Controller input and touch. Each use is guarded by the system version.
+			PublicWeakFrameworks.AddRange(new string[] { "GameController", "CoreHaptics" });
 		}
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 			PublicSystemLibraries.Add("Comdlg32.lib");
@@ -27,6 +29,7 @@ public class OTGame : ModuleRules
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_sobu_network.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_local.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/CabMap.bin", StagedFileType.UFS);
+		RuntimeDependencies.Add("$(ProjectDir)/Data/Haptics/PadBank.bin", StagedFileType.UFS);
 		// Local, pinned OFL originals. Include the licenses with every staged package.
 		foreach (var Face in new [] { "Inter-Bold.ttf", "Inter-SemiBold.ttf", "Inter-OFL.txt",
 				"NotoSansJP-Medium.otf", "NotoSansJP-OFL.txt", "MPLUS1p-Bold.ttf", "MPLUS1p-OFL.txt" })

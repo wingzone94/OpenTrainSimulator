@@ -2,6 +2,8 @@
 #include "Alignment.h"
 #include "Sobu.h"
 #include <algorithm>
+#include <cmath>
+#include <iterator>
 #include <string_view>
 
 namespace ot::nav {
@@ -32,6 +34,22 @@ struct Features {
         if(!row)return ahead[0];
         if(showPass && std::string_view(passed.road->label)!=ahead[0].road->label)return passed;
         return ahead[1];
+    }
+    // Shown only from five seconds before a crossing to five seconds after,
+    // at the present speed. The nearer road leads when two overlap.
+    static constexpr double Seconds=5.;
+    RoadNotice passing(int row,double m,double speed)const{
+        const double reach=Seconds*std::max(0.,speed);
+        const RoadNotice* list[]={&ahead[0],&ahead[1],&recent[0],&recent[1]};
+        std::stable_sort(std::begin(list),std::end(list),[m](const RoadNotice* a,const RoadNotice* b){
+            return (a->road?std::abs(a->at-m):1.e9)<(b->road?std::abs(b->at-m):1.e9);});
+        const RoadNotice* first=nullptr;
+        for(const auto* r:list){
+            if(!r->road || std::abs(r->at-m)>reach)continue;
+            if(!first){first=r;if(!row)return *r;}
+            else if(row==1 && std::string_view(first->road->label)!=r->road->label)return *r;
+        }
+        return {};
     }
     BoreNotice bore;
 };

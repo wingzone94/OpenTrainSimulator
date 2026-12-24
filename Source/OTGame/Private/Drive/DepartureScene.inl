@@ -43,15 +43,15 @@
         };
         Mark(X+1,Y+46);
         BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Y+48,Paper,1.1f);
-        BoldText(TEXT("BETA 5"),X+275,Y+48,Sea,1.08f);
+        BoldText(TEXT("BETA 6"),X+275,Y+48,Sea,1.08f);
         if (!Routes) {
             BoldText(TEXT("OpenTrain"),X-4,Y+104,Paper,5.06f);
             BoldText(TEXT("Simulator"),X-4,Y+171,Paper,5.06f);
             Label(TEXT("横須賀線・総武快速線・成田線"),X+1,Y+253,Secondary,1.19f);
             Label(TEXT("相鉄本線・ハピラインふくい"),X+1,Y+277,Secondary,1.19f);
             Label(TEXT("御殿場線・根岸線・宇野みなと線"),X+1,Y+301,Secondary,1.19f);
-            const TCHAR* Options[]={TEXT("運転を再開"),TEXT("ダイヤ選択"),TEXT("連結ゲーム"),TEXT("設定"),TEXT("終了")};
-            const TCHAR* Captions[]={TEXT("RESUME"),TEXT("ROUTES"),TEXT("COUPLING"),TEXT("SETTINGS"),TEXT("EXIT")};
+            const TCHAR* Options[]={TEXT("運転を再開"),TEXT("ダイヤ選択"),TEXT("連結ゲーム"),TEXT("設定")};
+            const TCHAR* Captions[]={TEXT("RESUME"),TEXT("ROUTES"),TEXT("COUPLING"),TEXT("SETTINGS")};
             const float Base=Y+(Board.resume?341.f:365.f);
             for (int i=0;i<Board.count();++i) {
                 const int Id=i+(Board.resume?0:1);

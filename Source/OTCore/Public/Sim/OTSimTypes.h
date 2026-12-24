@@ -93,12 +93,19 @@ struct Snapshot {
 	std::string failReason;
 	bool timingFaultRecorded = false;
 	bool detachBlackout = false;
+	// Effort at the wheels. Equal to the command unless the response model is on.
+	double appliedPower = 0.0;
+	double appliedBrake = 0.0;
+	double accelMps2 = 0.0;
 };
 
 struct SaveState {
 	RunPhase phaseBeforePause = RunPhase::Ready;
 	double accumulatorS = 0;
 	double beyondEndM = 0;
+	double appliedPower = 0;
+	double appliedBrake = 0;
+	double accelMps2 = 0;
 	std::vector<Command> scheduled;
 	std::optional<ActiveDoorCut> activeDoorCut;
 	std::optional<JoinPromptState> joinPrompt;

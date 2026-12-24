@@ -1,6 +1,7 @@
         // Work in 25 m sections. Adjacent tile instances use the same graded
         // endpoints as the rails. Land use is taken separately on each side.
         const auto& Land=ot::rail::cover(BranchLine.info->key);
+        if(Slot.Channels.IsValidIndex(TC_Ground))Slot.Channels[TC_Ground]->SetMaterial(0,Materials[MatLand]);
         for(int Strip=0;Strip<20;++Strip) {
             const double A=TileStartM+Strip*25.,B=A+25.,M=A+12.5;
             const double Along=BranchLine.local(M);
@@ -123,6 +124,8 @@
                 const bool Workshop=Close=='i' || (Wharf && Side>0 && Close!='w');
                 const bool Apart=Close=='c' || Downtown || (Negishi && Close=='r' && Strip%3==1);
                 const bool Homes=!Wood && !Workshop && !Fields && (Close=='r' || (AtStation && Close=='.'));
+                const int Plot=FMath::Max(0,int(M/25.));
+                const auto Vary=[&](int Salt){return float((Plot*7919+Salt*104729+(Side>0?3571:0))%997)/997.f;};
                 if(!Elevated && !OpenGrade){
                     for(int j=0;j<4;++j)Place(TC_WayVerge,X-12.5f+6.25f*j,Y(1.24f),0.f,Facing,1.035f,1.242f,1.f);
                     if(AtStation || Homes || Apart || Workshop){
@@ -130,6 +133,28 @@
                     }else{
                         Place(TC_LeafGrass,X-5.8f,Y(2.22f),-.16f,Facing,1.23f,1.26f,1.f);
                         if(Strip%2)Place(TC_LeafSedge,X+5.81f,Y(3.03f),-.19f,Facing);
+                    }
+                    // Uneven growth hides the straight seam between the verge and
+                    // the flat land. Strip arithmetic leaves the shared random
+                    // sequence, hence every existing building, where it was.
+                    if(!AtStation && !NearPlatform && Close!='w'){
+                        const bool Tame=Homes || Apart || Workshop;
+                        for(int n=0;n<(Tame?1:3);++n){
+                            const float Size=.74f+.62f*Vary(n+11);
+                            Place((Plot+n)%3?TC_LeafGrass:TC_LeafSedge,X-8.2f+7.9f*n+2.8f*(Vary(n)-.5f),
+                                  Y(Tame?1.72f:3.35f+1.05f*n+.85f*Vary(n+5)),-.2f,
+                                  Facing+34.f*(Vary(n+23)-.5f),1.04f*Size,1.1f,Size);
+                        }
+                    }
+                    // Signal cable trough with lid joints, and a relay case at intervals.
+                    if(Side<0 && !NearPlatform && !AtStation){
+                        Place(TC_Viaduct,X,Y(.47f),-.215f,0,25.6f,.31f,.15f);
+                        for(int j=0;j<5;++j)Place(TC_Viaduct,X-10.2f+5.1f*j,Y(.47f),-.133f,0,.055f,.335f,.026f);
+                    }
+                    if(!NearPlatform && !AtStation && Plot%14==(Side<0?5:11)){
+                        Place(TC_Viaduct,X+2.1f,Y(1.05f),-.18f,0,1.16f,.72f,.2f);
+                        Place(TC_Viaduct,X+2.1f,Y(1.05f),.47f,0,.94f,.5f,1.13f);
+                        Place(TC_Viaduct,X+2.1f,Y(1.05f),1.055f,0,1.05f,.61f,.05f);
                     }
                 }
                 if(Water || OpenGrade || AtGradePoint ||
@@ -151,6 +176,20 @@
                         Place(TC_Viaduct,X,Y(24.63f),Low+.16f,0,.22f,39.46f,.273f);
                     }
                     if(Strip%5==2 && !Elevated)Place(TC_Pole,X+6.32f,Y(7.46f),0,Facing);
+                    // Field margins, a farmhouse in its grove, and a broken
+                    // tree line so that the plain ends in something.
+                    for(int n=0;n<3;++n)Place((Plot+n)%4?TC_LeafGrass:TC_LeafSedge,X-8.3f+8.2f*n+2.f*(Vary(n+61)-.5f),
+                        Y(6.2f+13.5f*Vary(n+64)),Low-.12f,Facing+50.f*(Vary(n+67)-.5f),1.12f,1.5f,.62f+.4f*Vary(n+70));
+                    if(Plot%9==(Side<0?3:7)){
+                        Place(TC_HomeA+int(2.99f*Vary(81)),X,Y(49.f+9.f*Vary(82)),Low,Facing+24.f*(Vary(83)-.5f),1.05f,1.02f,1.f);
+                        for(int n:{-1,1})Place(TC_LeafOak,X+10.4f*n,Y(56.f+5.f*Vary(n+85)),Low-.06f,300.f*Vary(n+88),.95f,.95f,1.03f);
+                        Place(TC_LeafBush,X-3.f,Y(43.6f),Low,Facing,1.5f,.8f,.8f);
+                    }
+                    for(int n=0;n<3;++n)if(Vary(n+91)>.44f){
+                        const float Size=.86f+.62f*Vary(n+94);
+                        Place((Plot+n)%3?TC_LeafOak:TC_LeafElm,X-8.4f+8.3f*n+3.f*Vary(n+97),
+                            Y(76.f+15.f*Vary(n+100)),Low-.1f,360.f*Vary(n+103),Size,Size,Size+.1f);
+                    }
                 }else if(Workshop){
                     if(Strip%2==0)Place(TC_Shed,X,Y(22.3f),Low+.091f,Facing,1.44f,1.61f,1.58f);
                     Place(TC_Viaduct,X,Y(6.75f),Low+1.14f,0,25.97f,.19f,2.35f);
@@ -168,6 +207,25 @@
                         Place(TC_HomeA+Rng.RandRange(0,2),X+5.95f*n,Y(Back+Rng.FRandRange(-2.f,2.8f)),Low,HouseAngle,H,.99f,H);
                     }
                     if(Strip%3==1)Place(TC_LeafElm,X-6.83f,Y(11.21f),Low,Facing,.75f,.78f,.83f);
+                    // A town has depth: hedges at the plots, a second and a
+                    // third row behind, garden trees between them. Positions
+                    // come from Vary, so the shared sequence is untouched.
+                    if(!NearPlatform && !Apart){
+                        for(int n:{-1,1})if(Vary(n+61)>.38f)
+                            Place(TC_LeafBush,X+6.1f*n,Y(9.1f+.7f*Vary(n+71)),Low-.12f,Facing,.84f,.52f,.46f+.21f*Vary(n+75));
+                        if(Vary(41)>.52f)Place(TC_LeafOak,X+5.f*(Vary(42)-.5f),Y(24.6f+1.8f*Vary(43)),Low-.05f,360.f*Vary(44),.55f+.2f*Vary(45),.55f+.2f*Vary(45),.58f+.24f*Vary(46));
+                    }
+                    if(Close=='r' || Close=='.'){
+                        for(int Row=0;Row<2;++Row)for(int n:{-1,1}){
+                            const int Seed=80+7*Row+n;
+                            if(Vary(Seed)<.17f)continue;
+                            const float Size=.86f+.2f*Vary(Seed+20);
+                            Place(TC_HomeA+int(2.99f*Vary(Seed+30)),X+6.05f*n+1.4f*(Vary(Seed+40)-.5f),
+                                Y(Back+14.6f+13.9f*Row+1.9f*Vary(Seed+50)),Low,
+                                Facing+(Row%2?180.f:0.f)+7.f*(Vary(Seed+60)-.5f),Size,.98f,Size);
+                        }
+                        if(Strip%3==0)Place(TC_Pole,X-11.2f,Y(8.05f),Low,Facing,.9f,.9f,.96f);
+                    }
                 }
                 if(Strip%2==0 && (Farther=='r' || Farther=='c' || Downtown)){
                     const float Floors=Rng.FRandRange(.86f,Downtown?2.11f:1.34f);

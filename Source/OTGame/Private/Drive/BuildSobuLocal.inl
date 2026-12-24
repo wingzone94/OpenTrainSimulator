@@ -29,10 +29,10 @@
                     const float X=float(A+10.-TileStartM);
                     if(Roof && (j==3 || j==7))Place(TC_Bench,X,Y+.63f,0,Isle?180.f:0.f);
                     if(j==1 || j==4 || j==8){
-                        const float Z=Roof?3.457f:2.415f;
+                        const float Z=Roof?3.72f:2.415f;
                         for(int Side:{-1,1}){
                             const float SideY=Y+Side*1.42f;
-                            const float Yaw=Side>0?0.f:180.f;
+                            const float Yaw=Side>0?90.f:270.f;
                             Place(TC_LocalName,X,SideY,Z,Yaw);
                             Place(Roof?TC_SubBracket:TC_SubStanding,X,SideY,Z,Yaw);
                         }

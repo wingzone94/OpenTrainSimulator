@@ -84,6 +84,9 @@ bool Simulation::initialize(
 	pathM_ = 0.0;
 	displayPathM_ = 0.0;
 	speedMps_ = 0.0;
+	appliedPower_ = appliedBrake_ = accelMps2_ = 0.0;
+	responsive_ = false;
+	response_ = resolvedFormation_.cars.empty() ? ControlResponse{} : ControlResponse::of(resolvedFormation_.cars.front().series);
 	callIndex_ = 0;
 	stopHoldCounter_ = 0;
 	formationGeneration_ = 0;
@@ -272,8 +275,17 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 	// a = sum(drive - brake - drag) / sum(mass)
 	// v' = max(0, v + a*dt)
 	// s' = min(end, s + (v + v')*dt/2)
+	if (responsive_) {
+		// Brake demand cuts traction, as on a real interlocked controller.
+		const double power = cmd.brake > 0.0 ? 0.0 : std::clamp(cmd.throttle, 0.0, 1.0);
+		appliedPower_ = ControlResponse::approach(appliedPower_, power, response_.powerRiseS, response_.powerFallS, kFixedDt);
+		appliedBrake_ = ControlResponse::approach(appliedBrake_, std::clamp(cmd.brake, 0.0, 1.0), response_.brakeRiseS, response_.brakeFallS, kFixedDt);
+	} else {
+		appliedPower_ = cmd.throttle;
+		appliedBrake_ = cmd.brake;
+	}
 	double netForceN = 0.0;
-	computeTotalForces(speedMps_, cmd.throttle, cmd.brake, netForceN);
+	computeTotalForces(speedMps_, appliedPower_, appliedBrake_, netForceN);
 	double accel = netForceN / resolvedFormation_.totalMassKg;
 	accel += ofuna::acceleration(resolvedPath_, resolvedFormation_, pathM_);
 	double newV = std::max(0.0, speedMps_ + accel * kFixedDt);
@@ -281,6 +293,7 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 	double newS = std::min(resolvedPath_.totalLengthM, rawM);
 	beyondEndM_ = rawM - newS;
 
+	accelMps2_ = (newV - speedMps_) / kFixedDt;
 	speedMps_ = newV;
 	pathM_ = newS;
 	displayPathM_ = pathM_;
@@ -305,6 +318,7 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 				// Stop established!
 				stopHoldCounter_ = 0;
 				speedMps_ = 0.0;
+				appliedPower_ = appliedBrake_ = accelMps2_ = 0.0;
 				callIndex_ = nextIdx;
 				displayPathM_ = targetM; // Display distance snaps to stop point; actual pathM_ keeps real error
 				stopRecords_.push_back({callIndex_, service_.calls[callIndex_].nodeId, errM, tick_});
@@ -482,6 +496,7 @@ void Simulation::retryFromLastStop() {
 	pathM_ = resolvedPath_.cumulativeM[static_cast<size_t>(v)];
 	displayPathM_ = pathM_;
 	speedMps_ = 0.0;
+	appliedPower_ = appliedBrake_ = accelMps2_ = 0.0;
 	stopHoldCounter_ = 0;
 	failReason_.clear();
 	phase_ = (callIndex_ == 0) ? RunPhase::Ready : RunPhase::Stopped;
@@ -493,6 +508,9 @@ SaveState Simulation::exportSaveState() const {
 	st.phaseBeforePause = phaseBeforePause_;
 	st.accumulatorS = accumulatorS_;
 	st.beyondEndM = beyondEndM_;
+	st.appliedPower = appliedPower_;
+	st.appliedBrake = appliedBrake_;
+	st.accelMps2 = accelMps2_;
 	for (const auto& entry : scheduled_) st.scheduled.push_back(entry.second);
 	st.activeDoorCut = activeDoorCut_;
 	st.joinPrompt = joinPrompt_;
@@ -538,6 +556,8 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 		return false;
 	}
 	auto valid = [&]() {
+		if (!(state.appliedPower >= 0 && state.appliedPower <= 1 && state.appliedBrake >= 0 && state.appliedBrake <= 1) ||
+		    !std::isfinite(state.accelMps2)) return false;
 		if (state.runId.empty() || state.phase > RunPhase::Paused || state.phaseBeforePause >= RunPhase::Paused ||
 		    state.mode > SignalMode::Atc || (state.commandMps && *state.commandMps < 0) ||
 		    !std::isfinite(state.beyondEndM) || state.beyondEndM < 0 ||
@@ -648,6 +668,9 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 	commandMps_ = state.commandMps;
 	accumulatorS_ = state.accumulatorS;
 	beyondEndM_ = state.beyondEndM;
+	appliedPower_ = state.appliedPower;
+	appliedBrake_ = state.appliedBrake;
+	accelMps2_ = state.accelMps2;
 	scheduled_.clear();
 	for (const auto& cmd : state.scheduled) scheduled_[cmd.targetTick] = cmd;
 	phaseBeforePause_ = state.phaseBeforePause;
@@ -703,6 +726,9 @@ void Simulation::rebuildSnapshot() {
 	snapshot_.joinPrompt = joinPrompt_;
 	snapshot_.failReason = failReason_;
 	snapshot_.timingFaultRecorded = timingFaultRecorded_;
+	snapshot_.appliedPower = appliedPower_;
+	snapshot_.appliedBrake = appliedBrake_;
+	snapshot_.accelMps2 = accelMps2_;
 	refreshSpeedAndNotice();
 }
 

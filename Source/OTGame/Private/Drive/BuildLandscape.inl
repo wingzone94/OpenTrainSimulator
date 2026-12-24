@@ -96,9 +96,10 @@
             FVector(float(P.x),float(P.y),Z)*100.f,FVector(float((std::hypot(Plan,Rise)+Overlap)/Len),1.f,Height));
     };
     auto StationPlate=[&](float X,float Y,int Id,int Mount,float Yaw=0.f) {
-        // Faces are aligned along the increasing route axis in both directions.
-        // Position the face and the housing from the same transform.
-        const float Z=Mount==TC_SubStanding?2.415f:Mount==TC_SubCeiling?3.48f:3.457f;
+        // The board is read from the train and from across the tracks, so it
+        // hangs parallel to the rails. Under a canopy two rods carry it.
+        Yaw+=90.f;
+        const float Z=Mount==TC_SubStanding?2.415f:Mount==TC_SubCeiling?3.48f:3.72f;
         Id=(InFukui || Line.sotetsuRoute())?Id:ot::game::platformSlot(Id);
         if(!Slot.StationPanel || Id<0)return;
         Slot.StationPanel->SetScalarParameterValue(TEXT("StationIndex"),float(Id));
@@ -534,14 +535,14 @@
         Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
         const float BoardYaw=0.f;
         if(!Short && ot::game::platformSlot(StationIndex)>=0)
-            StationPlate(float(Rel)+16.f,-3.742f,StationIndex,TC_SubStanding,BoardYaw-13.f);
+            StationPlate(float(Rel)+16.f,-3.742f,StationIndex,TC_SubStanding,BoardYaw);
         for (int n=0;n<4;++n) {
             const float Back=Short?14.f+n*49.f:27.f+n*82.f;
             const float X=End-Back;
             const int Panel=int(Back/(Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f));
             const bool Covered=(Panel>=2 && Panel<Length-1 && Panel!=Length/2);
             if(ot::game::platformSlot(StationIndex)>=0)
-                StationPlate(X,Covered?-3.91f:-4.706f,StationIndex,Covered?TC_SubBracket:TC_SubStanding,BoardYaw);
+                StationPlate(X,Covered?-3.25f:-4.706f,StationIndex,Covered?TC_SubBracket:TC_SubStanding,BoardYaw);
             else {
                 Place(TC_Board,X,-5.95f);
                 Sign(X,Label);

@@ -33,6 +33,18 @@ struct FOTCabMap {
         if(Archive->IsError()){Catalog.Reset();return false;}
         return true;
     }
+    // Dusk palette. Weights are continuous, so anti-aliased map edges stay smooth.
+    static FColor Night(int R,int G,int B){
+        const auto Part=[](float V){return FMath::Clamp(V,0.f,1.f);};
+        const float Water=Part((B-R)/52.f),Park=Part((G-FMath::Max(R,B))/26.f);
+        const float Major=Part((R-B-22)/64.f),Street=Part((FMath::Min3(R,G,B)-238)/14.f);
+        FVector C(27.f,24.f,46.f);
+        C=FMath::Lerp(C,FVector(74.f,64.f,104.f),Street);
+        C=FMath::Lerp(C,FVector(28.f,47.f,54.f),Park);
+        C=FMath::Lerp(C,FVector(134.f,82.f,116.f),Major);
+        C=FMath::Lerp(C,FVector(22.f,62.f,98.f),Water);
+        return FColor(uint8(C.X),uint8(C.Y),uint8(C.Z),255);
+    }
     const FColor* Tile(int X,int Y,int Style){
         auto& C=Cache[(X&1)+2*(Y&1)];
         if(C.X==X && C.Y==Y && C.Style==Style)return C.Pixels.GetData();
@@ -50,7 +62,7 @@ struct FOTCabMap {
             for(int i=0;i<65536;++i){
                 const int V=RGB[i],R=(V>>11)*255/31,G=((V>>5)&63)*255/63,B=(V&31)*255/31;
                 const int Grey=(54*R+183*G+19*B)/256;
-                C.Pixels[i]=Style==1?FColor(Grey,Grey,Grey,255):FColor(R,G,B,255);
+                C.Pixels[i]=Style==1?FColor(Grey,Grey,Grey,255):Style==2?FColor(R,G,B,255):Night(R,G,B);
             }
             return C.Pixels.GetData();
         }
@@ -58,9 +70,9 @@ struct FOTCabMap {
     }
     UTexture2D* Render(const ot::nav::View& Map,int Style){
         if(!Map.rasterPath || !Open())return nullptr;
-        if(Image && PreviousStyle==Style && (LastPoint-Map.focus).length()<.7 &&
+        if(Image && PreviousStyle==Style && (LastPoint-Map.focus).length()<1.4 &&
             (LastAxis-Map.direction).length()<.002 && FMath::Abs(LastScale-Map.scale)<.015)return Image;
-        constexpr int W=162,H=120;
+        constexpr int Fine=2,W=162*Fine,H=120*Fine;
         const auto P=Map.focus*(1./ot::nav::raster::pixel);
         const int Left=int(P.x-95.)/256,Top=int(-P.y-95.)/256;
         const FColor* Blocks[4]={};
@@ -75,12 +87,21 @@ struct FOTCabMap {
         auto* Buffer=new FColor[W*H];
         const auto Step=Map.direction*(Map.scale/ot::nav::raster::pixel);
         for(int y=0;y<H;++y){
-            const double X0=P.x-Left*256.-81.*Step.y+(84.-y)*Step.x;
-            const double Y0=-P.y-Top*256.-81.*Step.x-(84.-y)*Step.y;
+            const double X0=P.x-Left*256.-81.*Step.y+(84.-double(y)/Fine)*Step.x;
+            const double Y0=-P.y-Top*256.-81.*Step.x-(84.-double(y)/Fine)*Step.y;
             for(int x=0;x<W;++x){
-                const int a=int(X0+x*Step.y),b=int(Y0+x*Step.x);
-                auto* Block=Blocks[(a>>8)+2*(b>>8)];
-                Buffer[y*W+x]=Block?Block[(b&255)*256+(a&255)]:FColor(26,48,60,255);
+                // Fixed-point bilinear reading across the four resident tiles.
+                const int u=int((X0+double(x)/Fine*Step.y)*16.),v=int((Y0+double(x)/Fine*Step.x)*16.);
+                const int a=u>>4,b=v>>4,fu=u&15,fv=v&15;
+                const auto Read=[&](int i,int j){
+                    i=FMath::Clamp(i,0,511);j=FMath::Clamp(j,0,511);
+                    auto* Block=Blocks[(i>>8)+2*(j>>8)];
+                    return Block?Block[(j&255)*256+(i&255)]:FColor(27,24,46,255);
+                };
+                const FColor p=Read(a,b),q=Read(a+1,b),r=Read(a,b+1),s=Read(a+1,b+1);
+                const int w0=(16-fu)*(16-fv),w1=fu*(16-fv),w2=(16-fu)*fv,w3=fu*fv;
+                Buffer[y*W+x]=FColor(uint8((p.R*w0+q.R*w1+r.R*w2+s.R*w3)>>8),uint8((p.G*w0+q.G*w1+r.G*w2+s.G*w3)>>8),
+                    uint8((p.B*w0+q.B*w1+r.B*w2+s.B*w3)>>8),255);
             }
         }
         if(PreviousStyle<0){

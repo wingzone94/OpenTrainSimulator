@@ -153,6 +153,7 @@
             D.TimetablePage<0 && D.Gallery<0 && !S.joinPrompt && !Service.calls.empty() && S.callIndex<Service.calls.size();
         if(Navigator) {
 #include "CabNavigationView.inl"
+#include "LegDiagramView.inl"
         } else {
         Box(22,19,322,79,13,Pane);
         Box(36,28,49,19,5,Teal);
@@ -294,7 +295,7 @@
     }
     using ot::sim::RunPhase;
     FString Prompt;
-    if (S.phase==RunPhase::Failed) Prompt=TEXT("停止位置超過    R で再試行");
+    if (S.phase==RunPhase::Failed) Prompt=D.PadNow.connected?(D.PadNow.nintendo?TEXT("停止位置超過    A で再試行"):TEXT("停止位置超過    × で再試行")):TEXT("停止位置超過    R で再試行");
     else if (D.Run->coupling().score() && !S.joinPrompt &&
              (S.phase==RunPhase::Completed || S.phase==RunPhase::Stopped) &&
              !Sim.stopRecords().empty() && Sim.stopRecords().back().tick==D.Run->coupling().startTick) {
@@ -332,7 +333,70 @@
         }
     }
     else if (S.activeDoorCut) Prompt=S.carCount>11?TEXT("田浦    ホーム外の扉は開きません"):TEXT("田浦    先頭車・2両目の一番前は開きません");
-    else if (S.phase==RunPhase::Stopped) Prompt=TEXT("停車完了");
+    else if (S.phase==RunPhase::Stopped) Prompt=ot::game::DoorCycle::closing(Sim)?TEXT("戸閉め    発車できます"):TEXT("停車完了");
+    // Marks for the last stop, then a sheet for the whole run at the terminus.
+    const auto& Review=D.Run->review();
+    const auto* Leg=Review.latest();
+    const bool Clear=!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && D.TimetablePage<0 && D.Gallery<0 && !S.joinPrompt;
+    const auto Late=[](int Seconds) {
+        return FMath::Abs(Seconds)<=15?FString(TEXT("定時")):
+            FString::Printf(TEXT("%d秒%s"),FMath::Abs(Seconds),Seconds>0?TEXT("遅れ"):TEXT("早着"));
+    };
+    using EAts=ot::game::AtsConfirm::State;
+    if (Clear && D.Ats.state!=EAts::Clear) {
+        const bool Trip=D.Ats.emergency(),Alarm=D.Ats.state==EAts::Alarm;
+        const TCHAR* Button=!D.PadNow.connected?TEXT("X"):D.PadNow.nintendo?TEXT("A"):TEXT("×");
+        const float X=Width*.5f-215;
+        Box(X,163,430,66,14,Pane);
+        Box(X+14,176,82,40,8,Alarm || Trip?Red:Teal);
+        Center(TEXT("ATS"),X+55,196,Paper,1.6f);
+        const FString Line=Trip?(S.speedMps<.05?FString::Printf(TEXT("非常制動    %s で復帰"),Button):FString(TEXT("非常制動    停止まで待機"))):
+            Alarm?FString::Printf(TEXT("%s で確認    あと %.1f 秒"),Button,D.Ats.secondsLeft()):FString(TEXT("確認しました"));
+        Center(Line,X+262,Alarm && D.Ats.cutPower?186:196,Trip?Red:Paper,1.4f);
+        if (Alarm && D.Ats.cutPower) Center(TEXT("力行を切ってから確認"),X+262,212,Gold,1.05f);
+    }
+    if (Clear && Leg && !Leg->assisted && S.phase==RunPhase::Stopped && !Sim.stopRecords().empty() &&
+        S.tick-Sim.stopRecords().back().tick<60*7) {
+        const float X=Width*.5f-250;
+        Box(X,163,500,76,14,Pane);
+        Label(FString::Printf(TEXT("%d"),Leg->total()),X+20,172,Leg->total()>=80?Teal:Gold,2.9f);
+        Label(TEXT("点"),X+91,196,Muted,1.2f);
+        const FString Names[]={FString::Printf(TEXT("停止 %+.0f cm"),Leg->errorM*100.),Late(Leg->lateS),
+            Leg->overKmh>0.?FString::Printf(TEXT("超過 %.0f km/h"),Leg->overKmh):FString(TEXT("速度")),TEXT("乗り心地")};
+        const int Points[]={Leg->stop,Leg->time,Leg->speed,Leg->comfort},Full[]={40,20,20,20};
+        for (int I=0;I<4;++I) {
+            const float Px=X+172+I*86;
+            Center(Names[I],Px,184,Muted,1.02f);
+            Center(FString::Printf(TEXT("%d / %d"),Points[I],Full[I]),Px,211,Points[I]*5>=Full[I]*4?Paper:Gold,1.22f);
+        }
+    }
+    if (Clear && S.phase==RunPhase::Completed && !Review.legs().empty()) {
+        const auto& Legs=Review.legs();
+        const int Shown=FMath::Min(8,int(Legs.size())),First=int(Legs.size())-Shown;
+        const float Tall=132+Shown*27,X=Width*.5f-300,Y=170;
+        Box(X,Y,600,Tall,18,FLinearColor(.005f,.015f,.032f,.95f));
+        Label(TEXT("運転成績"),X+26,Y+18,Paper,1.7f);
+        const int Mean=Review.average();
+        if (Mean>=0) {
+            Center(UTF8_TO_TCHAR(ot::game::DriveReview::grade(Mean)),X+448,Y+37,Mean>=80?Teal:Gold,2.7f);
+            Center(FString::Printf(TEXT("平均 %d 点"),Mean),X+530,Y+37,Paper,1.3f);
+        } else Center(TEXT("自動運転のため採点なし"),X+470,Y+35,Muted,1.2f);
+        const TCHAR* Heads[]={TEXT("停止位置"),TEXT("時刻"),TEXT("速度超過"),TEXT("点")};
+        const float Cols[]={264,362,460,552};
+        for (int I=0;I<4;++I) Center(Heads[I],X+Cols[I],Y+77,Muted,1.04f);
+        for (int I=0;I<Shown;++I) {
+            const auto& Row=Legs[First+I];
+            const float Py=Y+103+I*27;
+            const auto Name=Sim.nodeNames().find(Service.calls[Row.call].nodeId);
+            Label(U(Name==Sim.nodeNames().end()?Service.calls[Row.call].nodeId:Name->second),X+26,Py-10,Paper,1.2f);
+            const FString Cells[]={FString::Printf(TEXT("%+.0f cm"),Row.errorM*100.),Late(Row.lateS),
+                Row.overKmh>0.?FString::Printf(TEXT("%.0f km/h"),Row.overKmh):FString(TEXT("なし")),
+                Row.assisted?FString(TEXT("自動")):FString::FromInt(Row.total())};
+            for (int J=0;J<4;++J)
+                Center(Cells[J],X+Cols[J],Py,J==3 && !Row.assisted?(Row.total()>=80?Teal:Gold):Row.assisted?Muted:Paper,1.12f);
+        }
+        if (First) Center(FString::Printf(TEXT("最後の %d 駅を表示    全 %d 駅"),Shown,int(Legs.size())),X+300,Y+Tall-13,Muted,1.f);
+    }
     if (S.phase==RunPhase::Stopped && D.Run->automatic()) {
         Prompt+=FString::Printf(TEXT("    発車まで %d 秒"),int(std::ceil(ot::game::waitForDeparture(Sim))));
     }
@@ -383,7 +447,7 @@
                 FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),D.World.UsesBakedShadows()?TEXT("固定陰影"):Yes(G.Shadows),Ref[G.Reflections],
                 G.TemporalUpsampling && ot::settings::temporalPair(G)?TEXT("TAAU"):AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
             for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
-            const TCHAR* Styles[]={TEXT("カラー"),TEXT("モノクロ"),TEXT("航空写真")};
+            const TCHAR* Styles[]={TEXT("ナイト"),TEXT("モノクロ"),TEXT("航空写真")};
             Row(13,TEXT("ナビの地図"),Styles[D.DraftMapStyle],D.SettingsRow==13);
             const TCHAR* DistanceUnits[]={TEXT("標準（自動）"),TEXT("km 固定"),TEXT("m 固定")};
             const TCHAR* PaModes[]={TEXT("自動＋車掌"),TEXT("自動放送"),TEXT("車掌"),TEXT("オフ")};
@@ -410,8 +474,8 @@
                 TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
                 TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
                 TEXT("V   視点    G   車両展示室    Tab   次の便    F7   等速・2倍・4倍"),
-                D.World.Quiet?TEXT("U   音を出す     A   ATC     Space   警笛"):
-                              TEXT("U   消音する     A   ATC     Space   警笛"),
+                D.World.Quiet?TEXT("U   音を出す    X   ATS確認    A   ATC    Space   警笛"):
+                              TEXT("U   消音する    X   ATS確認    A   ATC    Space   警笛"),
                 D.WheelMode==1?TEXT("ホイール   上で力行・下で制動    手動運転中のみ"):
                 D.WheelMode==2?TEXT("ホイール   下で力行・上で制動    手動運転中のみ"):
                 TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
@@ -422,7 +486,7 @@
                 TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
 #endif
                 TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),
-                TEXT("F1   運転時刻表      H   案内を閉じる      Esc   終了")};
+                TEXT("F1   運転時刻表      H   案内を閉じる      Esc   ポーズ")};
             for (int i=0;i<int(UE_ARRAY_COUNT(Rows));++i) Label(Rows[i],X+29,Y+73+i*30,Paper,1.21f);
             Rect(X+24,Y+398,458,1,Muted*.37f);
             Center(TEXT("VOICEVOX:四国めたん   /   VOICEVOX:玄野武宏"),Width*.5f,Y+417,Muted,1.02f);

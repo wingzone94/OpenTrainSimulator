@@ -3,6 +3,7 @@
 #include "BranchServices.h"
 #include "Tokyu.h"
 #include "PlatformDoors.h"
+#include "DoorCycle.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -422,6 +423,7 @@ bool FOTFleet::DoorsMayOpen(const ot::sim::Simulation& Sim,const ot::rail::Align
     const bool AtStop=S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining || S.phase==RunPhase::Completed;
     const double Head=Line.location(S.pathM);
     const auto Site=Line.Gates.here(Head);
+    if(ot::game::DoorCycle::closing(Sim))return false;
     return AtStop && (!Site.kind ||
         (ot::game::doors::callAt(Site,Sim.service()) && ot::game::doors::aligned(Site,Line.down,Head)));
 }
@@ -488,7 +490,9 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     Main->SetRelativeRotation(FRotator(35.f*Power-(DualAxis?0.f:Brake*45.f),0,0));
     if(DualAxis)RightController->SetRelativeRotation(FRotator(45.f*Brake,180.f,0.f));
     if(DemandPointer->IsVisible()){
-        const float Demand=FMath::Clamp(Brake-Power,-1.f,1.f);
+        // While running, show the effort that has built up, not the handle.
+        const float Demand=Gallery<0 && S.phase==RunPhase::Running?
+            float(S.appliedBrake-S.appliedPower):FMath::Clamp(Brake-Power,-1.f,1.f);
         DemandPointer->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(2.33f*Demand)));
     }
 }

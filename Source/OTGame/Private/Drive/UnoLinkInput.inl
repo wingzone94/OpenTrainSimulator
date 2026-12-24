@@ -49,6 +49,6 @@
             }
             D.ShowLink(Camera);
             D.World.Audio.SetHorn(L.driving() && !D.World.Quiet && !D.HornMuted &&
-                (Held(EKeys::SpaceBar) || Press(EKeys::SpaceBar)));
+                HornKey());
             return;
         }

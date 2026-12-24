@@ -4,6 +4,7 @@
 
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimTypes.h"
+#include "Sim/ControlResponse.h"
 
 #include <functional>
 #include <map>
@@ -42,6 +43,12 @@ public:
 	// Save & Restore (prevents duplicate event execution on resume).
 	SaveState exportSaveState() const;
 	bool restoreSaveState(const SaveState& state, std::vector<data::Diagnostic>& outDiagnostics);
+
+	// Off by default: earlier saves replay with instantaneous effort. Choose it
+	// once after initialize(), before the first tick.
+	void setControlResponse(bool enabled) { responsive_ = enabled; }
+	bool controlResponse() const { return responsive_; }
+	const ControlResponse& response() const { return response_; }
 
 	// Read-only accessors
 	const Snapshot& currentSnapshot() const { return snapshot_; }
@@ -85,6 +92,11 @@ private:
 	double speedMps_ = 0.0;
 	size_t callIndex_ = 0;
 	int stopHoldCounter_ = 0;
+	bool responsive_ = false;
+	ControlResponse response_;
+	double appliedPower_ = 0.0;
+	double appliedBrake_ = 0.0;
+	double accelMps2_ = 0.0;
 	uint32_t formationGeneration_ = 0;
 
 	SignalMode signalMode_ = SignalMode::Normal;

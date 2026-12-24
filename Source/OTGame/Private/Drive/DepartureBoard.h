@@ -55,7 +55,7 @@ struct DepartureBoard {
     }
     int choice=0,selection=0;
     bool resume=false;
-    int count() const {return resume?5:4;}
+    int count() const {return resume?4:3;}
     bool routes() const {return page==Page::Routes;}
     bool active() const {return page!=Page::Drive;}
     const Departure& current() const {return services[selection];}

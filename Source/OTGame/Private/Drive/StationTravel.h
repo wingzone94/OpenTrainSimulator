@@ -21,7 +21,7 @@ public:
         if (busy() || call<0 || size_t(call)>=src.state().service().calls.size())return false;
         const auto& sim=src.state();
         auto state=sim.exportSaveState();
-        auto next=RunSession::start(src.bundle,src.packHash,sim.service().id,state.runId);
+        auto next=RunSession::start(src.bundle,src.packHash,sim.service().id,state.runId,sim.controlResponse());
         if (!next)return false;
         target=size_t(call);
         back=target<=state.callIndex;
@@ -51,6 +51,7 @@ public:
             state.accumulatorS=0.;
             if (!next->simulation.restoreSaveState(state,errors))return false;
             next->held=src.held;next->heldDistance=src.heldDistance;
+            next->heldAssist=src.heldAssist;next->marks=src.marks;
             next->approach=src.approach;
             const size_t count=src.playing?src.cursor:src.log.size();
             next->log.assign(src.log.begin(),src.log.begin()+count);

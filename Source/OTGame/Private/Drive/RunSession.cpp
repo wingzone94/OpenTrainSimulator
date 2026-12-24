@@ -14,11 +14,12 @@ RunSession::RunSession(Pack p, std::string digest)
     : bundle(std::move(p)), packHash(std::move(digest)) {}
 
 std::unique_ptr<RunSession> RunSession::start(Pack pack, std::string digest,
-    const std::string& service, const std::string& run) {
+    const std::string& service, const std::string& run, bool responsive) {
     if (!pack || digest.empty() || !data::isValidId(run)) return {};
     std::unique_ptr<RunSession> result(new RunSession(std::move(pack), std::move(digest)));
     std::vector<data::Diagnostic> errors;
     if (!result->simulation.initialize(*result->bundle, service, run, errors)) return {};
+    result->simulation.setControlResponse(responsive);
     return result;
 }
 
@@ -36,6 +37,7 @@ void RunSession::retry() {
     if (!playing && simulation.currentSnapshot().phase == RunPhase::Failed) {
         append(Op::Retry);
         simulation.retryFromLastStop();
+        marks.retry();
     }
 }
 
@@ -59,7 +61,8 @@ bool RunSession::apply() {
         case Op::Controls:
             if (s.tick >= endTick || e.a > 1 || e.b > 1 || s.phase == RunPhase::Paused ||
                 s.phase == RunPhase::Failed || s.phase == RunPhase::Completed) return false;
-            heldDistance = (e.flags&4)!=0;
+            heldDistance = (e.flags&DistanceFlag)!=0;
+            heldAssist = (e.flags&AssistFlag)!=0;
             if (heldDistance && (s.phase!=RunPhase::Joining || (e.flags&1))) return false;
             held = {s.tick+1, e.a, e.b, bool(e.flags&1), false, bool(e.flags&2)};
             break;
@@ -76,6 +79,7 @@ bool RunSession::apply() {
         case Op::Retry:
             if (s.phase != RunPhase::Failed) return false;
             simulation.retryFromLastStop();
+            marks.retry();
             break;
         case Op::TimingFault:
             simulation.advanceFrame(1, {});
@@ -90,6 +94,7 @@ bool RunSession::consume() {
     if (t >= endTick) return false;
     held.targetTick = t+1;
     simulation.stepFixedTick(held,heldDistance?&approach:nullptr);
+    marks.observe(simulation,heldAssist);
     held.joinInput = held.retryJoin = false;
     return simulation.currentSnapshot().tick == t+1 && apply();
 }
@@ -126,12 +131,16 @@ int RunSession::advance(double dt, Command input, bool manualJoin) {
         // Do not let a final coupling notch depart on the next substep.
         if (manualJoin && !distance && !assistance) pending={};
         pending.targetTick = tick;
-        if (heldDistance!=distance || held.throttle != pending.throttle || held.brake != pending.brake ||
+        // Older tapes keep their format when resumed, without the assist mark.
+        const bool assisted=assistance && simulation.controlResponse();
+        if (heldDistance!=distance || heldAssist!=assisted || held.throttle != pending.throttle || held.brake != pending.brake ||
             pending.joinInput || pending.retryJoin)
             append(Op::Controls, pending.throttle, pending.brake,
-                int(pending.joinInput) | (pending.retryJoin ? 2 : 0) | (distance ? 4 : 0));
+                int(pending.joinInput) | (pending.retryJoin ? 2 : 0) | (distance ? DistanceFlag : 0) | (assisted ? AssistFlag : 0));
         heldDistance=distance;
+        heldAssist=assisted;
         simulation.stepFixedTick(pending,distance?&approach:nullptr);
+        marks.observe(simulation,assistance);
         pending.joinInput = pending.retryJoin = false;
         held = pending;
         if (assistance && (simulation.currentSnapshot().phase==RunPhase::Completed ||
@@ -152,8 +161,10 @@ std::string RunSession::save() const {
     // 2.08e-17 s. Only canonicalize sub-femtosecond roundoff in the save
     // header. No time is discarded in the live physics accumulator.
     const double remainder=s.accumulatorS<1.e-15?0.:s.accumulatorS;
-    const bool extended = std::any_of(log.begin(),log.end(),[](const Entry& e){return (e.flags&4)!=0;});
-    out << std::setprecision(17) << (extended?"OTRUN 1 physics3 ":"OTRUN 1 physics2 ") << packHash << ' ' << svc.id << ' '
+    const bool extended = std::any_of(log.begin(),log.end(),[](const Entry& e){return (e.flags&DistanceFlag)!=0;});
+    // physics4: jerk-limited controls. The formats below it stay readable.
+    const char* physics=simulation.controlResponse()?"physics4 ":extended?"physics3 ":"physics2 ";
+    out << std::setprecision(17) << "OTRUN 1 " << physics << packHash << ' ' << svc.id << ' '
         << s.runId << ' ' << svc.seed << ' ' << svc.formationId << ' ' << s.tick << ' '
         << remainder << ' ' << int(pending.joinInput) + 2*int(pending.retryJoin)
         << ' ' << log.size() << '\n';
@@ -177,9 +188,11 @@ std::unique_ptr<RunSession> RunSession::open(Pack pack, const std::string& diges
     double remainder;
     if (!(in >> tag >> version >> physics >> hash >> id >> run >> seed >> formation
           >> ticks >> remainder >> edges >> count) || tag != "OTRUN" || version != 1 ||
-        (physics != "physics2" && physics != "physics3") || hash != digest || id != service || ticks > 4000000 ||
+        (physics != "physics2" && physics != "physics3" && physics != "physics4") || hash != digest || id != service || ticks > 4000000 ||
         count > 2000000 || edges < 0 || edges > 3 || !std::isfinite(remainder) || remainder < 0) return {};
-    auto result = start(pack, digest, service, run);
+    const bool responsive = physics=="physics4";
+    const int controlFlags = responsive?15:physics=="physics3"?7:3;
+    auto result = start(pack, digest, service, run, responsive);
     if (!result || result->simulation.service().seed != seed ||
         result->simulation.service().formationId != formation) return {};
     result->endTick = ticks;
@@ -190,7 +203,7 @@ std::unique_ptr<RunSession> RunSession::open(Pack pack, const std::string& diges
         if (!(in >> seq >> e.tick >> op >> e.a >> e.b >> e.flags) || seq != i ||
             e.tick > ticks || (i && e.tick < result->log.back().tick) ||
             op < 0 || op > int(Op::TimingFault) || !std::isfinite(e.a) || !std::isfinite(e.b) ||
-            e.a < 0 || e.b < 0 || e.flags < 0 || e.flags > ((op==int(Op::Controls) && physics=="physics3")?7:3)) return {};
+            e.a < 0 || e.b < 0 || e.flags < 0 || e.flags > (op==int(Op::Controls)?controlFlags:3)) return {};
         e.op = Op(op);
         result->log.push_back(e);
     }
@@ -199,7 +212,7 @@ std::unique_ptr<RunSession> RunSession::open(Pack pack, const std::string& diges
         if (!result->consume()) return {};
     if (result->cursor != count) return {};
     if (playback) {
-        auto replay = start(pack, digest, service, run);
+        auto replay = start(pack, digest, service, run, responsive);
         if (!replay) return {};
         replay->playing = true;
         replay->endTick = ticks;

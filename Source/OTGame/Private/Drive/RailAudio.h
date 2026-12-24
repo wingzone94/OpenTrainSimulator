@@ -22,6 +22,17 @@ public:
               float Doors,int Direction,float Distance,float OtherLength,float OtherSpeed,int OtherTone,
               bool Muted);
     void SetHorn(bool On);
+    // The next Tick rings or stops the bell. It follows mute and pause.
+    void SetAts(bool Alarm) { AtsOn=Alarm; }
+    void AtsConfirmed() { AtsAnswer=true; }
+    bool DoorWarning=false; // set before Tick, shortly before the doors shut
+    // One-shot sounds of this frame for a controller. Drained by the game.
+    struct FTouch {
+        enum EKind { Play, Release, Knock } Kind;
+        FString Clip;
+        float Gain=1.f,Pitch=1.f;
+    };
+    TArray<FTouch> Touch;
     void StockPreview(int Row,int DoorAction,bool HornKey,bool Muted);
     int HornStarts=0,Opens=0,Shuts=0;
     int LinkPlays=0;
@@ -40,13 +51,17 @@ public:
 private:
     void SetStock(int Row);
     void PlayDoor(bool IsOpening,float Pitch,float Level);
+    int DoorChime() const;
+    void Feel(FTouch::EKind Kind,const USoundWave* Wave,float Gain,float Pitch);
+    bool AtsOn=false,AtsAnswer=false,ChimeWarned=false;
     bool DecodeOffline(USoundWave* Wave);
     int StockRow=-1;
     UAudioComponent* StockBank[3]={};
     bool NeedOfflineDecoder=false;
-    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Count };
+    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Count };
     enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut,
-                CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, HornLoop, Compressor, Flange, TunnelBed, Points, Release, Num };
+                CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, HornLoop, Compressor, Flange, TunnelBed, Points, Release,
+                AtsBell, AtsAnswered, ChimeEast, ChimeMetro, ChimeWest, DoorLatch, DoorBuzzer, Num };
     UAudioComponent* Channels[Count]={};
     // A registered component holds every sound even between changes of train.
     UAudioComponent* Bank[Num]={};

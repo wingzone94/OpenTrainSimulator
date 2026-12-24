@@ -121,7 +121,19 @@ if(D.TestMode==TEXT("extension")){
     if(FocusPending && (SnapCheck.pathM>=FocusM || ReachedCheck())){
         int ViewCheck=0;
         FParse::Value(FCommandLine::Get(),TEXT("OTView="),ViewCheck);
+        // -OTLens=x+y+z+x+y+z (cm): eye and aim for station and lineside photos.
+        FString LensText;
+        if(FParse::Value(FCommandLine::Get(),TEXT("OTLens="),LensText,false)){
+            TArray<FString> Lens;
+            LensText.ParseIntoArray(Lens,TEXT("+"),true);
+            if(Lens.Num()==6){
+                D.World.LensEye=FVector(FCString::Atof(*Lens[0]),FCString::Atof(*Lens[1]),FCString::Atof(*Lens[2]));
+                D.World.LensAim=FVector(FCString::Atof(*Lens[3]),FCString::Atof(*Lens[4]),FCString::Atof(*Lens[5]));
+                D.World.BoardCamera=40;ViewCheck=1;
+            }
+        }
         DrawCheck(FMath::Clamp(ViewCheck,0,2));
+        D.World.BoardCamera=-1;
         if(++D.SettleFrames<(WithPhotos?10:2))return;
         const auto FocusHud=ot::sim::buildHudDisplay(SnapCheck,ServiceCheck,PathCheck,SimCheck.nodeNames());
         const double LeftM=FocusHud.remainingM.value_or(-1.);
@@ -134,7 +146,7 @@ if(D.TestMode==TEXT("extension")){
         const double NavAt=SnapCheck.displayPathM;
         const auto NavState=ot::nav::context(LineCheck,PathCheck,NavAt);
         for(int RowIdx=0;RowIdx<2;++RowIdx){
-            const auto Badge=NavState.display(RowIdx,NavAt);
+            const auto Badge=NavState.passing(RowIdx,NavAt,SnapCheck.speedMps);
             if(!Badge.road)break;
             D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"road\",\"key\":%d,\"m\":%.6f,\"row\":%d,\"name\":\"%s\",\"at\":%.5f,\"left\":%d,\"under\":%d}"),
                 FocusM,NavAt,RowIdx,UTF8_TO_TCHAR(Badge.road->label),Badge.at,Badge.metresLeft(NavAt),int(Badge.underground)));

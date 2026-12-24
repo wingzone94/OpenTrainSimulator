@@ -10,9 +10,20 @@
             const float DestinationX=48.f+FitField(Line,36,39,1.08f,115.f,Teal,Mode->CaptionFont);
             FitName(Arrived?Destination:Destination+TEXT(" 行"),DestinationX,39,1.20f,254.f-DestinationX);
             Center(Clock(Now),298,39,Muted,1.07f);
+            // Dusk accents run from rose to amber along the line ahead.
+            const FLinearColor Rose(.94f,.09f,.36f,1.f),Amber(1.f,.42f,.075f,1.f),Dusk(.013f,.009f,.034f,.93f);
+            const auto Glow=[&](float T){return FLinearColor::LerpUsingHSV(Rose,Amber,FMath::Clamp(T,0.f,1.f));};
+            const auto Sweep=[&](float X0,float Y0,float Wide,float Tall,float Part=1.f){
+                constexpr int N=24;
+                for(int i=0;i<N;++i){
+                    const float A=float(i)/N,E=FMath::Min(float(i+1)/N,Part);
+                    if(A>=Part)break;
+                    Rect(X0+Wide*A,Y0,Wide*(E-A)+.6f,Tall,Glow((A+E)*.5f));
+                }
+            };
             const float MapTop=Height-224,NavX=30,NavY=MapTop+8;
-            const FLinearColor Sea(.012f,.042f,.074f,1.f),Lane(.116f,.196f,.241f,1.f);
-            Box(22,MapTop,322,136,13,Pane);
+            const FLinearColor Sea(.011f,.009f,.027f,1.f),Lane(.115f,.09f,.17f,1.f);
+            Box(22,MapTop,322,136,13,Dusk);
             Box(NavX,NavY,162,120,8,Sea);
             auto* TileMap=D.CabMap.Render(MapView,D.MapStyle);
             if(TileMap)DrawTexture(TileMap,NavX*Scale,NavY*Scale,162.f*Scale,120.f*Scale,0,0,1,1,FLinearColor::White,BLEND_Opaque);
@@ -23,13 +34,16 @@
             };
             MapView.lines([&](ot::nav::Point A,ot::nav::Point B,ot::nav::Stroke Kind) {
                 using KindOfLine=ot::nav::Stroke;
-                if(TileMap && (Kind==KindOfLine::Passed || Kind==KindOfLine::Ahead || Kind==KindOfLine::Beyond))
-                    Trace(A,B,Ink,Kind==KindOfLine::Ahead?6.8f:4.6f);
+                if(Kind==KindOfLine::Ahead){
+                    Trace(A,B,FLinearColor(.055f,.012f,.052f,1.f),9.2f);
+                    Trace(A,B,FLinearColor(.20f,.026f,.105f,1.f),6.6f);
+                }else if(TileMap && (Kind==KindOfLine::Passed || Kind==KindOfLine::Beyond))
+                    Trace(A,B,FLinearColor(.014f,.01f,.03f,1.f),4.8f);
                 switch(Kind) {
                     case KindOfLine::Other:Trace(A,B,Lane,1.25f);break;
                     case KindOfLine::River:Trace(A,B,FLinearColor(.028f,.124f,.228f,1.f),13.f);break;
-                    case KindOfLine::Passed:Trace(A,B,FLinearColor(.242f,.42f,.48f,1.f),3.1f);break;
-                    case KindOfLine::Ahead:Trace(A,B,Teal,4.3f);break;
+                    case KindOfLine::Passed:Trace(A,B,FLinearColor(.28f,.23f,.42f,1.f),2.8f);break;
+                    case KindOfLine::Ahead:Trace(A,B,Glow(1.f-float((A.y+B.y)*.5-6.)/78.f),3.7f);break;
                     case KindOfLine::Beyond:Trace(A,B,Muted,2.f);break;
                 }
             });
@@ -38,8 +52,12 @@
                 if(!ot::nav::inside(P,9.) || (P-ot::nav::Point{81.,84.}).length()<13.)return;
                 const float QX=NavX+float(P.x),QY=NavY+float(P.y);
                 const float R=Target?6.f:4.f;
+                if(Target && !Arrived && NextM-NavM<700.){
+                    const float Beat=FMath::Frac(float(S.tick%72)/72.f),Halo=R+2.f+9.f*Beat;
+                    Box(QX-Halo,QY-Halo,2*Halo,2*Halo,Halo,FLinearColor(1.f,.42f,.075f,.34f*(1.f-Beat)));
+                }
                 Box(QX-R-1,QY-R-1,2*R+2,2*R+2,R+1,Ink);
-                Box(QX-R,QY-R,2*R,2*R,R,Target?Gold:Muted);
+                Box(QX-R,QY-R,2*R,2*R,R,Target?Amber:Muted);
                 Box(QX-R+2,QY-R+2,2*R-4,2*R-4,R-2,Sea);
             };
             Pin(PrevM,false);
@@ -53,15 +71,23 @@
                 Trace({74.,90.},{81.,86.},Tint,Thick);
                 Trace({81.,86.},{88.,90.},Tint,Thick);
             }
-            Label(Arrived?TEXT("終着駅"):TEXT("次の停車駅"),205,MapTop+12,Teal,1.07f);
-            FitName(U(Station),205,MapTop+46,1.72f,127.f);
+            // The new name settles from the right as the train starts away.
+            const bool Near=!Arrived && NextM-NavM<700. && S.speedMps>.1;
+            const float Moved=Arrived?1.f:FMath::Clamp(float((NavM-PrevM)/9.),0.f,1.f);
+            const float Settle=S.phase==ot::sim::RunPhase::Running?1.f-FMath::Pow(1.f-Moved,3.f):1.f;
+            Label(Arrived?TEXT("終着駅"):Near?TEXT("まもなく"):TEXT("次は"),205,MapTop+11,Near?Amber:Rose*1.25f,1.12f);
+            FitField(U(Station),205+15*(1.f-Settle),MapTop+45,2.05f,127.f,FLinearColor(Paper.R,Paper.G,Paper.B,.25f+.75f*Settle),Mode->BodyFont);
             const FString RangeText=Arrived?TEXT("到着"):RemainingText(Hud.remainingM.value_or(0.));
             Label(RangeText,205,MapTop+63,Paper,1.39f);
-            Rect(205,MapTop+94,125,3,Lane);
-            if(Hud.legRatio>0.)Rect(205,MapTop+94,125*float(Hud.legRatio),3,Teal);
+            Box(205,MapTop+92,125,5,2.5f,Lane);
+            if(Hud.legRatio>0.){
+                const float Part=FMath::Clamp(float(Hud.legRatio),0.f,1.f);
+                Sweep(205,MapTop+92,125,5,Part);
+                Box(205+125*Part-5,MapTop+89.5f,10,10,5,Paper);
+            }
             const bool Powered=D.Run->automatic() || D.Run->replaying();
             Label(D.Run->replaying()?TEXT("リプレイ"):Powered?TEXT("自動運転"):TEXT("手動運転"),
-                205,MapTop+107,Powered?Teal:Muted,1.00f);
+                205,MapTop+107,Powered?Amber:Muted,1.00f);
             Label(TEXT("N 切替"),290,MapTop+107,Muted,.97f);
             if(D.Index>=0){
                 const auto Landmarks=ot::nav::context(D.World.DisplayAlignment(),NavPath,NavM);
@@ -85,7 +111,7 @@
                     LandmarkY-=5;
                 }
                 for(int Badge=0;Badge<2;++Badge){
-                    const auto Crossed=Landmarks.display(Badge,NavM);
+                    const auto Crossed=Landmarks.passing(Badge,NavM,S.speedMps);
                     if(!Crossed.road)break;
                     const auto& RoadEvent=*Crossed.road;
                     const FLinearColor BadgeColor=RoadEvent.motorway?

@@ -66,7 +66,9 @@ void FOTRailAudio::Init(AActor* Scene) {
         TEXT("PassExpress"),TEXT("OnceOpen"),TEXT("OnceClose"),
         TEXT("Crawl113"),TEXT("CrawlE217"),TEXT("CrawlE235"),
         TEXT("Drive113"),TEXT("DriveE217"),TEXT("DriveE235"),TEXT("Horn"),
-        TEXT("MechPump"),TEXT("MechFlange"),TEXT("MechTunnel"),TEXT("MechOncePoint"),TEXT("MechOnceRelease")};
+        TEXT("MechPump"),TEXT("MechFlange"),TEXT("MechTunnel"),TEXT("MechOncePoint"),TEXT("MechOnceRelease"),
+        TEXT("AtsBell"),TEXT("OnceAtsConfirm"),TEXT("OnceDoor_ChimeEast"),TEXT("OnceDoor_ChimeMetro"),TEXT("OnceDoor_ChimeWest"),
+        TEXT("OnceDoor_Latch"),TEXT("OnceDoor_Buzzer")};
     static_assert(UE_ARRAY_COUNT(Names)==Num,"sound bank");
     auto Make=[&](){
         auto* C=NewObject<UAudioComponent>(Scene);
@@ -159,10 +161,23 @@ void FOTRailAudio::SetStock(int Row){
         StockBank[i]->SetSound(Wave);
     }
 }
+void FOTRailAudio::Feel(FTouch::EKind Kind,const USoundWave* Wave,float Gain,float Pitch) {
+    if(Touch.Num()>=16 || (Kind!=FTouch::Knock && !Wave))return;
+    FTouch Item;
+    Item.Kind=Kind;Item.Gain=Gain;Item.Pitch=Pitch;
+    if(Wave)Item.Clip=Wave->GetName().RightChop(5); // S_OT_
+    Touch.Add(MoveTemp(Item));
+}
+// Stock with a chime over the doors. Older cars have the air and panels only.
+int FOTRailAudio::DoorChime() const {
+    if(StockRow<0)return -1;
+    const std::string_view Kind=ot::audio::soundList[StockRow].door;
+    return Kind=="East"?ChimeEast:Kind=="Metro"?ChimeMetro:Kind=="West"?ChimeWest:-1;
+}
 void FOTRailAudio::SetHorn(bool On) {
     auto* C=Channels[Horn];
     if(!C || HornOn==On)return;
-    if(!On){HornOn=false;C->FadeOut(.075f,0.f);return;}
+    if(!On){HornOn=false;Feel(FTouch::Release,C->Sound?Cast<USoundWave>(C->Sound):nullptr,0.f,1.f);C->FadeOut(.075f,0.f);return;}
     auto* Sound=StockRow>=0?StockBank[2]->Sound:Sounds[HornLoop];
     if(!Sound)return;
     C->Stop();
@@ -171,6 +186,7 @@ void FOTRailAudio::SetHorn(bool On) {
     C->SetVolumeMultiplier(.30f);
     C->FadeIn(.032f,1.f);
     HornOn=true;++HornStarts;
+    Feel(FTouch::Play,Cast<USoundWave>(Sound),.8f,StockRow>=0?ot::audio::soundList[StockRow].pitch:1.f);
 }
 void FOTRailAudio::PlayDoor(bool IsOpening,float Pitch,float Level){
     auto* C=Channels[Door];
@@ -179,6 +195,7 @@ void FOTRailAudio::PlayDoor(bool IsOpening,float Pitch,float Level){
     if(!Sound)return;
     C->Stop();C->SetSound(Sound);C->SetPitchMultiplier(Pitch);
     C->SetVolumeMultiplier(Level);C->Play();
+    Feel(FTouch::Play,Cast<USoundWave>(Sound),.7f,Pitch);
     if(IsOpening)++Opens;else ++Shuts;
 }
 void FOTRailAudio::StockPreview(int Row,int DoorAction,bool HornKey,bool Muted){
@@ -227,9 +244,9 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
     const auto& SoundProfile=ot::audio::voice(Context.stock);
     const auto Cues=Hardware.step(Context,V,Brake,Tunnel,Muted);
     if(Cues.reset){
-        for(auto Id:{ImpactA,ImpactB,Pressure,Door})
+        for(auto Id:{ImpactA,ImpactB,Pressure,Door,Chime,Lock})
             if(Channels[Id]->IsPlaying())Channels[Id]->Stop();
-        Dir=0;PreviousDoors=Doors;
+        Dir=0;PreviousDoors=Doors;ChimeWarned=DoorWarning;
     }
     auto PlayMoment=[&](Layer Index,Clip Cue,float Gain,float Pitch){
         if(!Sounds[Cue] || Muted)return;
@@ -245,7 +262,15 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
         ImpactIndex=1-ImpactIndex;
         const float Hit=(.154f+.34f*FMath::Min(1.f,Running))*Level*(Cues.strikes>1?1.14f:1.f);
         PlayMoment(ImpactIndex?ImpactA:ImpactB,Points,Hit,.82f+.223f*Running);
+        Feel(FTouch::Knock,nullptr,.35f+.5f*FMath::Min(1.f,Running),1.f);
     }
+    // The bell is not lowered under an announcement.
+    Loop(Ats,AtsBell,AtsOn?(Speech?1.f:.337f):0.f,1.f,60.f);
+    if(AtsAnswer && !Muted){
+        PlayMoment(Chime,AtsAnswered,.36f,1.f);
+        Feel(FTouch::Play,Sounds[AtsAnswered],.55f,1.f);
+    }
+    AtsAnswer=false;
     Loop(Pump,Compressor,Cues.pump*Level,SoundProfile.fan,7.f);
     Loop(Curve,Flange,Cues.curve*Level*Echo,.934f+.126f*Running,8.f);
     Loop(Reverb,TunnelBed,Cues.tunnel*Level,.76f+.439f*Running,Tunnel?9.f:5.f);
@@ -279,7 +304,20 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
     auto* DoorChan=Channels[Door];
     if (Muted) {if(DoorChan->IsPlaying())DoorChan->Stop();}
     else if(NewDir && NewDir!=Dir)
-        PlayDoor(NewDir>0,SoundProfile.door,(Cabin?.317f:.471f)*(Speech?.52f:1.f));
+        PlayDoor(NewDir>0,SoundProfile.door,(Cabin?.58f:.72f)*(Speech?.52f:1.f));
+    auto DoorMoment=[&](Layer Index,int Cue,float Gain,float Hand){
+        PlayMoment(Index,Clip(Cue),Gain,1.f);
+        if(!Muted)Feel(FTouch::Play,Sounds[Cue],Hand,1.f);
+    };
+    const int Bell=DoorChime();
+    const bool OpensNow=NewDir>0 && Dir!=1,Warns=DoorWarning && !ChimeWarned && Doors>.5f;
+    if(Bell>=0 && (OpensNow || Warns))DoorMoment(Chime,Bell,Cabin?.30f:.42f,.45f);
+    ChimeWarned=DoorWarning;
+    if(PreviousDoors>0.f && Doors<=0.f) {
+        DoorMoment(Lock,DoorLatch,Cabin?.52f:.6f,.8f);
+        // Bell code from the guard: every door is shut.
+        if(Cabin && V<.05f)DoorMoment(Chime,DoorBuzzer,.27f,.6f);
+    }
     if (NewDir)Dir=NewDir;
     PreviousDoors=Doors;
 }
@@ -338,6 +376,7 @@ void FOTRailAudio::Close() {
     for (auto*& C:Channels) {if(C) C->Stop();C=nullptr;}
     for (auto*& C:Bank) C=nullptr;
     for (auto*& C:StockBank) C=nullptr;
-    StockRow=-1;HornOn=false;
+    StockRow=-1;HornOn=AtsOn=AtsAnswer=false;
+    Touch.Reset();
     for (auto*& S:Sounds) S=nullptr;
 }

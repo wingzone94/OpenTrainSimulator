@@ -53,6 +53,8 @@ public:
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
     int32 BoardCamera=-1;
+    // Free photo lens relative to the front of the train (BoardCamera 40).
+    FVector LensEye=FVector::ZeroVector,LensAim=FVector::ZeroVector;
     float MeetCameraM=-1.f;
     int32 RegionalSeen=0;
     int32 EbinaLocalType=-1,EbinaCars=0;
@@ -111,6 +113,7 @@ private:
         MatEmissiveRed,
         MatSignalAmber,
         MatSkyDome,
+        MatLand,
         kNumMats
     };
 

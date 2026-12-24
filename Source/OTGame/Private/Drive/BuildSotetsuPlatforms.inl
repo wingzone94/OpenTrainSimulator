@@ -33,7 +33,7 @@
                     for(int FaceSO=0;FaceSO<LayoutSO.roads;++FaceSO) {
                         const float Toward=float(LayoutSO.tracks[FaceSO])-YSO;
                         if(FMath::Abs(Toward)>5.81f)continue;
-                        StationPlate(X,YSO+(Toward>0?1.13f:-1.13f),StationSO,
+                        StationPlate(X,YSO+(Toward>0?1.46f:-1.46f),StationSO,
                             Shelter?TC_SubBracket:TC_SubStanding,BoardAngleSO+(Toward>0.f?0.f:180.f));
                     }
                 }
@@ -68,4 +68,4 @@
         }
         const float OpenSide=LayoutSO.right?1.f:-1.f;
         Place(TC_Target,DatumSO+1.64f,OpenSide*1.894f);
-        StationPlate(DatumSO+4.f,OpenSide*3.92f,StationSO,TC_SubStanding,BoardAngleSO-13.f*OpenSide);
+        StationPlate(DatumSO+4.f,OpenSide*3.92f,StationSO,TC_SubStanding,BoardAngleSO);

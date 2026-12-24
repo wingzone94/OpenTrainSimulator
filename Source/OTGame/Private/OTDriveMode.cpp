@@ -24,8 +24,12 @@
 #include "Drive/BranchMeets.h"
 #include "Drive/NavFeatures.h"
 #include "Drive/CabMapTexture.h"
+#include "Drive/LegDiagram.h"
 #include "Drive/PassTiming.h"
 #include "Drive/TravelRate.h"
+#include "Drive/AtsConfirm.h"
+#include "Drive/DoorCycle.h"
+#include "Drive/PadDevice.h"
 #include "Drive/Transfers.h"
 #include "Drive/DepartureBoard.h"
 #include "Drive/SotetsuMeets.h"
@@ -317,6 +321,7 @@ struct FOTDrive {
     ot::game::RouteGuide Guide;
     ot::game::PassTiming Timing;
     mutable FOTCabMap CabMap;
+    mutable ot::nav::LegDiagram Leg;
     int MapStyle=0,DraftMapStyle=0;
     int DistanceUnit=0,DraftDistanceUnit=0;
     int AnnouncementMode=0,DraftAnnouncementMode=0;
@@ -573,6 +578,83 @@ struct FOTDrive {
     bool AutoViolation=false;
     bool CurrentLimits=false;
     bool LimitBrake=false;
+    ot::game::AtsConfirm Ats;
+    // Declared before the device, whose audio callback reads it.
+    ot::pad::Bank PadClips;
+    std::unique_ptr<ot::pad::Device> Pad;
+    ot::pad::Reading PadNow,PadWas;
+    ot::pad::BrakeAim PadAim;
+    ot::pad::NotchKeys PadNotch;
+    double PadAccel=0;
+    bool PadRunning=false;
+    void OpenPad() {
+        TArray<uint8> File;
+        if(!TestMode.IsEmpty() && TestMode!=TEXT("pad"))return;
+        // Without the bank the controller still drives and brakes by touch.
+        if(!FFileHelper::LoadFileToArray(File,*FPaths::Combine(FPaths::ProjectDir(),TEXT("Data/Haptics/PadBank.bin"))) ||
+           !PadClips.read(File.GetData(),size_t(File.Num())))
+            UE_LOG(LogTemp,Warning,TEXT("Controller sound bank unavailable"));
+        Pad.reset(new ot::pad::Device(PadClips));
+    }
+    static int PadKey(const FKey& K) {
+        using ot::pad::Key;
+        // Confirm and Cancel follow the letters on a Nintendo pad.
+        struct FRow { FKey Name; Key Place; };
+        const FRow Map[]={
+            {EKeys::Gamepad_FaceButton_Bottom,Key::Confirm},{EKeys::Gamepad_FaceButton_Right,Key::Cancel},
+            {EKeys::Gamepad_FaceButton_Left,Key::West},{EKeys::Gamepad_FaceButton_Top,Key::North},
+            {EKeys::Gamepad_DPad_Up,Key::Up},{EKeys::Gamepad_DPad_Down,Key::Down},
+            {EKeys::Gamepad_DPad_Left,Key::Left},{EKeys::Gamepad_DPad_Right,Key::Right},
+            {EKeys::Gamepad_LeftShoulder,Key::L1},{EKeys::Gamepad_RightShoulder,Key::R1},
+            {EKeys::Gamepad_LeftThumbstick,Key::L3},{EKeys::Gamepad_RightThumbstick,Key::R3},
+            {EKeys::Gamepad_Special_Right,Key::Menu},{EKeys::Gamepad_Special_Left,Key::Options}};
+        for(const auto& Row:Map)if(Row.Name==K)return int(Row.Place);
+        return -1;
+    }
+    float PadAxis(const FKey& K) const {
+        if(K==EKeys::Gamepad_LeftTriggerAxis)return PadNow.digitalTriggers?0.f:PadNow.l2;
+        if(K==EKeys::Gamepad_RightTriggerAxis)return PadNow.digitalTriggers?0.f:PadNow.r2;
+        if(K==EKeys::Gamepad_RightX)return PadNow.rightX;
+        return K==EKeys::Gamepad_RightY?PadNow.rightY:0.f;
+    }
+    void PollPad(float Dt) {
+        if(!Pad)return;
+        using ot::sim::RunPhase;
+        PadWas=PadNow;
+        PadNow=Pad->poll();
+        // A button already held when the pad appears is not a new press.
+        if(!PadWas.connected)PadWas=PadNow;
+        ot::pad::Feel F;
+        const bool Menus=PauseOpen || SettingsOpen || Gallery>=0 || ShowHelp || Benchmark.active();
+        if(Link.active()) {
+            F.live=Link.driving() && !Menus;
+            F.speed=float(Link.motion.kmh()/3.6);
+            F.power=float(Link.lever.selected.power);F.brake=float(Link.lever.selected.brake);
+        } else if(Run && !Home.active() && !Menus) {
+            const auto& S=Run->state().currentSnapshot();
+            F.live=S.phase==RunPhase::Ready || S.phase==RunPhase::Running || S.phase==RunPhase::Stopped || S.phase==RunPhase::Joining;
+            F.speed=float(S.speedMps);F.power=float(S.appliedPower);F.brake=float(S.appliedBrake);
+            const bool Moving=S.phase==RunPhase::Running;
+            F.ideal=Moving?PadAim.update(S.speedMps,ot::game::AtsConfirm::distance(Run->state()),S.appliedBrake,S.accelMps2):-1.f;
+            F.alarm=Ats.state==ot::game::AtsConfirm::State::Alarm;
+            F.emergency=Ats.emergency();
+            if(PadRunning && S.phase==RunPhase::Stopped)
+                Pad->synth().knock(FMath::Clamp(float(FMath::Abs(PadAccel))*.75f,.08f,1.f));
+            PadRunning=Moving;
+            if(Moving)PadAccel=S.accelMps2;
+        }
+        if(!F.live)Pad->rest();
+        else {
+            for(const auto& T:World.Audio.Touch) {
+                using ETouch=FOTRailAudio::FTouch;
+                const int Clip=T.Kind==ETouch::Knock?-1:PadClips.find(TCHAR_TO_UTF8(*T.Clip));
+                if(T.Kind==ETouch::Knock)Pad->synth().knock(T.Gain);
+                else if(T.Kind==ETouch::Play)Pad->synth().play(Clip,T.Gain,T.Pitch);
+                else Pad->synth().release(Clip);
+            }
+            Pad->feel(F,Dt);
+        }
+    }
     FString PendingPhoto;
     bool PreviousCut=false, PreviousJoin=false, PreviousDetach=false;
     float MeasureSec=50.f;
@@ -1010,6 +1092,7 @@ void AOTDriveMode::BeginPlay() {
         TEXT("{\"event\":\"typefaces\",\"body\":%s,\"caption\":%s,\"speed\":%s}"),
         BodyFont?TEXT("true"):TEXT("false"),CaptionFont?TEXT("true"):TEXT("false"),SpeedFont?TEXT("true"):TEXT("false")));
     Drive->World.Init(GetWorld());
+    Drive->OpenPad();
     Drive->World.Quiet=Drive->TestMode.IsEmpty() || Drive->TestMode==TEXT("runall") || Drive->TestMode==TEXT("guide") || Drive->TestMode==TEXT("transfers") || Drive->TestMode==TEXT("ofuna");
     Drive->World.ShowRuler=Drive->TestMode==TEXT("m6gallery");
     if (Drive->TestMode.IsEmpty()) {
@@ -1148,6 +1231,7 @@ void AOTDriveMode::EndPlay(const EEndPlayReason::Type Reason) {
         Drive->WindowFocus(true);
         Drive->QualityBar.Hide();
 #endif
+        Drive->Pad.reset();
         Drive->Monitor.Close();
         Drive->World.Close();
     }
@@ -1534,6 +1618,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.QualityBar.Hide();
 #endif
         if (D.HasFocus) { PC->FlushPressedKeys();D.World.Audio.StockPreview(-1,0,false,true); }
+        if (D.Pad) D.Pad->rest();
         if (D.Link.driving()) D.Link.pause();
         if (D.Link.active() && D.HasFocus)
             D.World.Audio.CouplingTick(D.Link,D.Generation,0.f,0.f,false,true);
@@ -1547,6 +1632,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         return;
     }
     D.HasFocus = true;
+    D.PollPad(DeltaSeconds);
+    D.World.Audio.Touch.Reset();
 #if PLATFORM_MAC
     void* BarHost=nullptr;
     if (!GIsEditor && (D.TestMode.IsEmpty() || D.TestMode==TEXT("touchbar"))) {
@@ -1568,8 +1655,24 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             PC->SetInputMode(MenuInput);
         } else PC->SetInputMode(FInputModeGameOnly());
     }
-    auto Press = [PC,&D,Scripted](FKey K) { return Scripted?D.ScriptKey==K:PC->WasInputKeyJustPressed(K); };
-    auto Held = [PC,&D](FKey K) { return D.TestMode.IsEmpty() && PC->IsInputKeyDown(K); };
+    // Our reader replaces the engine's gamepad keys while a pad is present.
+    // macOS may publish a second, virtual pad for the same device.
+    auto PadHas = [&D](const FKey& K) { return D.PadNow.connected && K.IsGamepadKey(); };
+    auto Press = [PC,&D,Scripted,PadHas](FKey K) {
+        if(Scripted)return D.ScriptKey==K;
+        if(!PadHas(K))return PC->WasInputKeyJustPressed(K);
+        const int I=D.PadKey(K);
+        return I>=0 && D.PadNow.down[I] && !D.PadWas.down[I];
+    };
+    auto Held = [PC,&D,PadHas](FKey K) {
+        if(!D.TestMode.IsEmpty())return false;
+        if(!PadHas(K))return PC->IsInputKeyDown(K);
+        const int I=D.PadKey(K);
+        return I>=0 && D.PadNow.down[I];
+    };
+    auto Analog = [PC,&D,PadHas](FKey K) { return PadHas(K)?D.PadAxis(K):PC->GetInputAnalogKeyState(K); };
+    auto HornKey = [&]() { return Held(EKeys::SpaceBar) || Held(EKeys::Gamepad_FaceButton_Right) ||
+        Press(EKeys::SpaceBar) || Press(EKeys::Gamepad_FaceButton_Right); };
     // The game switch never adjusts system output.
     if (Press(EKeys::U)) {
         D.World.Quiet=!D.World.Quiet;
@@ -1583,7 +1686,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         Press(EKeys::Enter) || Press(EKeys::O) || Press(EKeys::F1) || Press(EKeys::G) ||
         Press(EKeys::Gamepad_Special_Right) || Press(EKeys::Gamepad_Special_Left) ||
         Press(EKeys::B) || Press(EKeys::F9) || Press(EKeys::F6) || Press(EKeys::Escape)) D.ReleaseControls();
-    if (!Held(EKeys::SpaceBar) || D.HornMuted) D.World.Audio.SetHorn(false);
+    if (!HornKey() || D.HornMuted) D.World.Audio.SetHorn(false);
     auto WheelInput=[&]()->int {
         return ot::game::MasterController::wheelStep(D.WheelMode,Press(EKeys::MouseScrollUp),
             Press(EKeys::MouseScrollDown),Scripted?0.f:PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis));
@@ -1617,7 +1720,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             D.Angle += X * .012f;
             D.World.GalleryElevation=FMath::Clamp(D.World.GalleryElevation-Y*2.f,64.f,1050.f);
         }
-        D.Angle+=PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX)*DeltaSeconds*1.9f;
+        D.Angle+=Analog(EKeys::Gamepad_RightX)*DeltaSeconds*1.9f;
         D.Radius = FMath::Clamp(D.Radius - 140.f * PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis), 1060.f, 4900.f);
     } else if (Press(EKeys::F5) || Press(EKeys::F9) || Press(EKeys::F6)) {
         const bool Ok=D.FileAction(Press(EKeys::F5), Press(EKeys::F6), Held(EKeys::LeftShift) || Held(EKeys::RightShift));
@@ -1637,10 +1740,11 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             D.View = 0;
             D.World.Cab.resetLook();
         } else if (D.View == 0) {
-            D.World.Cab.update(C, R3, PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),
-                               PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY), DeltaSeconds);
+            D.World.Cab.update(C, R3, Analog(EKeys::Gamepad_RightX),
+                               Analog(EKeys::Gamepad_RightY), DeltaSeconds);
         }
-        if (Press(EKeys::R)) {D.Run->retry();D.Rate.reset();D.Timing.build(D.Guide,D.Run->state().resolvedPath(),D.Run->state().service());}
+        const bool AtsKey=Press(EKeys::X) || Press(EKeys::Gamepad_FaceButton_Bottom);
+        if (Press(EKeys::R) || (D.Run->state().currentSnapshot().phase==RunPhase::Failed && Press(EKeys::Gamepad_FaceButton_Bottom))) {D.Run->retry();D.Rate.reset();D.Timing.build(D.Guide,D.Run->state().resolvedPath(),D.Run->state().service());}
         if (!D.Run->state().currentSnapshot().joinPrompt &&
             (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left))) {
             D.Handle.release();
@@ -1654,15 +1758,17 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         }
         Command Input;
         // Pause is consumed by DriveMenu before simulation input.
-        auto Trigger = [PC,Scripted](FKey Key) {
+        auto Trigger = [&Analog,Scripted](FKey Key) {
             if (Scripted) return 0.f;
-            return FMath::Clamp((PC->GetInputAnalogKeyState(Key) - .08f)/.92f, 0.f, 1.f);
+            return FMath::Clamp((Analog(Key) - .08f)/.92f, 0.f, 1.f);
         };
         const bool Live=!D.Run->replaying() && !S.detachBlackout && S.phase!=RunPhase::Paused &&
                         S.phase!=RunPhase::Failed && S.phase!=RunPhase::Completed;
         const bool Joining=S.phase==RunPhase::Joining && S.joinPrompt.has_value();
         if (Live) {
-            const bool ArrowUp=Press(EKeys::Up),ArrowDown=Press(EKeys::Down);
+            const int Shift=D.PadNow.digitalTriggers?D.PadNotch.step(D.PadNow.r2>.5f,D.PadNow.l2>.5f,DeltaSeconds):0;
+            const bool ArrowUp=Press(EKeys::Up) || Press(EKeys::Gamepad_DPad_Up) || Shift>0;
+            const bool ArrowDown=Press(EKeys::Down) || Press(EKeys::Gamepad_DPad_Down) || Shift<0;
             const bool FailedJoin=Joining && D.Run->coupling().failed();
             Input.retryJoin=FailedJoin && ArrowUp && !ArrowDown;
             const int Scroll=FailedJoin || D.Run->automatic() || D.ShowHelp?0:WheelInput();
@@ -1674,7 +1780,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             if (ArrowUp && ArrowDown) D.Run->setAutomatic(false);
             // The horn is a deliberate local sound, independent of traction
             // ambience at startup. Explicit mute, focus and menus take priority.
-            D.World.Audio.SetHorn(!D.HornMuted && (Held(EKeys::SpaceBar) || Press(EKeys::SpaceBar)));
+            D.World.Audio.SetHorn(!D.HornMuted && HornKey());
         } else D.ReleaseControls();
         D.LimitBrake=Live && D.CurrentLimits && !D.Run->automatic() &&
             ot::game::restrictionBrake(S);
@@ -1682,6 +1788,17 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             Input.throttle=0.;
             Input.brake=std::max(Input.brake,.85);
         }
+        // Other functional tests keep the driving they were recorded with.
+        const bool AtsOn=D.TestMode.IsEmpty() || D.TestMode==TEXT("pad");
+        const auto AtsBefore=D.Ats.state;
+        D.Ats.step(D.Run->state(),AtsOn && AtsKey,Input.throttle,!AtsOn || D.Run->automatic() || D.Run->replaying());
+        if(D.Ats.emergency()) {
+            Input.throttle=0.;
+            Input.brake=1.;
+        }
+        using EAts=ot::game::AtsConfirm::State;
+        D.World.Audio.SetAts(D.Ats.state==EAts::Alarm || D.Ats.state==EAts::Tripped);
+        if(D.Ats.state==EAts::Confirmed && AtsBefore!=EAts::Confirmed)D.World.Audio.AtsConfirmed();
         const bool Check=D.TestMode==TEXT("controls") || D.TestMode==TEXT("handles");
         const double BeforePassM=S.pathM;
         const auto BeforePassTick=S.tick;

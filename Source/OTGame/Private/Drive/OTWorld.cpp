@@ -1,4 +1,5 @@
 #include "OTWorld.h"
+#include "DoorCycle.h"
 #include "MacRenderPolicy.h"
 #include "Hapi.h"
 #include "SotetsuMeets.h"
@@ -194,6 +195,9 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
 
     // Create PBR Material Instances sharing 1 single compiled PBR parent shader
     Materials[MatGround]       = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.32f, 0.31f, 0.22f), 89.f, 114.f, 1.0f, 0.0f);
+    // Branch lines lay their ground in 25 m strips. The coarse repeat of the
+    // 500 m plains blurred into one flat dark green there.
+    Materials[MatLand]         = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.66f, 0.63f, 0.44f), 5.f, 21.f, 1.0f, 0.0f);
     Materials[MatBallast]      = CreatePbrMat(Scene, TEXT("Ballast"),        FLinearColor(0.95f, 0.93f, 0.90f), 1.0f, 1.0f, 1.0f, 0.0f);
     Materials[MatRail]         = CreatePbrMat(Scene, TEXT("SteelRail"),      FLinearColor::White,                1.0f, 1.0f, 1.0f, 1.0f);
     Materials[MatSleeper]      = CreatePbrMat(Scene, TEXT("WoodSleeper"),    FLinearColor::White,                1.0f, 1.0f, 1.0f, 0.0f);
@@ -498,7 +502,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         Landscape->SetScalarParameterValue(TEXT("Wetness"),Wet);
         Landscape->SetScalarParameterValue(TEXT("EmissiveStrength"),Time==EOTTimeOfDay::Night?2.05f:1.22f);
     }
-    for (EMatSlot M : {MatBallast, MatRail, MatSleeper, MatConcrete, MatTactile, MatRoof, MatGround, MatHouseWall}) {
+    for (EMatSlot M : {MatBallast, MatRail, MatSleeper, MatConcrete, MatTactile, MatRoof, MatGround, MatLand, MatHouseWall}) {
         if (Materials[M]) Materials[M]->SetScalarParameterValue(TEXT("Wetness"), Wet);
     }
 
@@ -776,6 +780,7 @@ void FOTWorld::UpdateAudio(const ot::sim::Simulation& Sim,uint64 Generation,floa
         if(Line.fromEbina() && JourneyM>=66. && JourneyM<143.)
             EquipmentState.frog=JourneyM<111.?66.:113.;
     }
+    Audio.DoorWarning=!TitleCamera && !bGallery && ot::game::DoorCycle::warning(Sim);
     Audio.Tick(float(S.speedMps),Throttle,Brake,EquipmentState,Cabin,ActiveWeather,Rumble,
         Tunnel,Fleet.DoorOpen,Other.direction,Other.distance,Other.length,Other.speed,Other.tone,
         Quiet || bGallery || S.phase==ot::sim::RunPhase::Paused);
@@ -1093,6 +1098,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         }else{
             Eye=FVector(0.f,-X*1.919f,Z);Aim=FVector(0.f,0.f,Z);Fov=61.f;
         }
+    }
+    if (!bGallery && BoardCamera==40) {
+        Eye=LensEye;Aim=LensAim;Fov=50.f;
     }
     if (!bGallery && GateCamera>=0) {
         // Non-scoring inspection cameras, positioned on the active platform.
