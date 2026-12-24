@@ -43,7 +43,7 @@ function boardHP(m,role){
  if(!m.mid)return;
  for(const a of both){
   const F=flank(stock.HF01,a),G=(u,z,d)=>F(-a*u,z,d);
-  lettering(m,G,dst,-a*1.623,3.15,.414,.096,.024,'jade');
+  lettering(m,G,dst,a*3.2,3.15,.414,.096,.024,'jade');
  }
 }
 const assets={
@@ -54,7 +54,7 @@ const assets={
 for(const p of ['HF','JR','IR'])for(const suffix of ['Band','Leaf'])
  assets[(p==='HF'?p:p+'521')+'_'+suffix]=m=>hfPaint(m,p,suffix==='Leaf');
 for(const id of typesSO)for(const role of roleSO)assets['Meet'+id+'_'+role]=m=>commuterSO(m,id,role);
-for(const id of ['S12000','S20000'])for(const role of ['End','Rear','Mid','Pan','Leaf','City','Inland','0','1','2','3'])
+for(const id of ['S12000','S20000'])for(const role of ['End','Rear','Mid','Pan','Leaf','City','Inland','Ogawa','Kawagoe','0','1','2','3'])
  assets['RSO_'+id+'_'+role]=m=>navyBody(m,stock[id],role);
 for(const id of ['J681','J683'])for(const role of ['End','Rear','Mid','Pan'])
  assets['RSO_'+id+'_'+role]=m=>express(m,stock[id],role);
@@ -65,6 +65,7 @@ for(const id of throughStock)for(const role of ['End','Rear','Mid','Pan','Leaf',
  if(id==='T5080'&&role==='Leaf')continue;
  assets['RSO_'+id+'_'+role]=m=>throughBody(m,id,role);
 }
+assets.RSO_T50504000_Ogawa=m=>throughBody(m,'T50504000','Ogawa');
 for(const name of ['Blue','Red'])for(const role of ['Mid','Cab'])
  assets['RSO_Ebina'+name+'_'+role]=m=>ebinaVehicle(m,name==='Red',role==='Cab');
 for(const id in odawaraFamilies)for(const role of ['End','Mid','Pan','Rear'])
@@ -73,6 +74,18 @@ for(const id in localShapes)for(const role of localRoles(id))
  assets['RSO_B3'+id+'_'+role]=m=>localCar(m,id,role);
 for(const id in romanceRoles)for(const role of romanceRoles[id])
  assets['RSO_B3'+id+'_'+role]=m=>romance(m,id,role);
+for(const role of ['End','Rear','Mid','Pan','Desk','Leaf'])assets['RSO_B3L189_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):asama(m,role);
+for(const role of ['End','Rear'])assets['RSO_B3F63_'+role]=m=>ef63(m,role==='Rear');
+// Header and ceiling of the Toyoko line cabs. The shell is open inside, so
+// the wires showed above the windscreen. Origin: coupling face.
+assets.RSO_CabHood=m=>{
+ m.part='cab-lining';
+ m.box('rubber',-.64,0,3.09,.05,2.56,.20);
+ m.box('liner',-1.95,0,3.205,2.66,2.60,.03);
+ m.box('gunmetal',-.70,0,2.985,.09,2.50,.022);
+ for(const a of both)m.box('liner',-2.1,a*1.29,3.10,2.3,.03,.20);
+};
+for(const id in roadVehicles)assets['RSO_RV_'+id]=roadVehicles[id];
 function buildMesh(name,lod=0){
  const m=new Mesh(lod);
  assets[name](m);
@@ -82,7 +95,7 @@ function buildMesh(name,lod=0){
 function assemble(o={}){
  const {id='T3020',back=false,lod=0,paint='HF',open=0,side=-1,city=false,route='Rapid',middle=false,pan=false}=o;
  const m=new Mesh(lod);
- if(romanceRoles[id]){romance(m,id,o.upper?'Upper':middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(localShapes[id]){localPreview(m,o)}else if(stock[id]?.design==='limited'){express(m,stock[id],middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(stock[id]?.rider){navyPreview(m,o)}else if(id==='HF01'){
+ if(roadVehicles[id]){roadVehicles[id](m)}else if(id==='L189'){asama(m,middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(id==='F63'){ef63(m,back)}else if(romanceRoles[id]){romance(m,id,o.upper?'Upper':middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(localShapes[id]){localPreview(m,o)}else if(stock[id]?.design==='limited'){express(m,stock[id],middle?(pan?'Pan':'Mid'):back?'Rear':'End')}else if(stock[id]?.rider){navyPreview(m,o)}else if(id==='HF01'){
   const p=paint==='HF'?paint:paint+'521';
   localHP(m,back);hokuLights(m,back);boardHP(m,route);
   hfPaint(m,paint,false);

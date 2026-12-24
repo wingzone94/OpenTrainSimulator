@@ -12,7 +12,7 @@
                 D.BenchSettings=ot::settings::Record{D.Graphics,int(D.HudPref.active)}.encode();
                 D.BenchOuter=D.OutputPx;
                 D.ScriptKey=EKeys::O;
-            } else if(D.TestTicks==3)D.ScriptKey=EKeys::Up;
+            } else if(D.TestTicks==3)D.SettingsRow=ot::settings::Measure;
             else if(D.TestTicks==4)RequestShot(TEXT("01_settings.png"));
             else if(D.TestTicks==5)D.ScriptKey=EKeys::Enter;
             else if(D.TestTicks==6)RequestShot(TEXT("02_offer.png"));

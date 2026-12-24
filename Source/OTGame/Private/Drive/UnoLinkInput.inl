@@ -13,7 +13,7 @@
                                   LocalX>=982 && LocalX<1242;
             if(Press(EKeys::V) || Press(EKeys::Gamepad_FaceButton_Top))L.cycleView();
             if(PickCamera){L.cab=false;L.view=LocalX<1112?Exercise::View::Front:Exercise::View::Side;}
-            if(!L.selecting() && (Press(EKeys::C) || Press(EKeys::Gamepad_RightThumbstick) ||
+            if(!L.selecting() && !L.atYokokawa() && (Press(EKeys::C) || Press(EKeys::Gamepad_RightThumbstick) ||
                (Click && MouseY/UIScale>=22 && MouseY/UIScale<72 && LocalX>=788 && LocalX<914))){
                 L.cab=!L.cab;L.view=Exercise::View::Front;
             }

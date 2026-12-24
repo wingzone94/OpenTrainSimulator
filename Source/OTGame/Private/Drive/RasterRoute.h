@@ -5,6 +5,7 @@ namespace ot::nav::raster {
 struct RasterKnot {double m,x,y;};
 struct RasterEdge {const char* id;int first,end;};
 #include "NavigationAxis.inl"
+#include "UnoUpAxis.inl"
 constexpr double pixel=7.75;
 inline rail::XY locate(const rail::Alignment& line,const data::ResolvedPath& p,double metre){
     std::string_view key;
@@ -24,14 +25,14 @@ inline rail::XY locate(const rail::Alignment& line,const data::ResolvedPath& p,d
         }else metre-=p.cumulativeM[i];
         if(const auto* leg=game::rapidLeg(key)){key=leg->source;metre+=leg->offset;}
     }
-    for(const auto& record:RasterSections)if(key==record.id){
-        const auto* begin=RasterTrack+record.first;
-        const auto* end=RasterTrack+record.end;
+    const auto follow=[&](const RasterKnot* begin,const RasterKnot* end)->rail::XY {
         const auto* next=std::lower_bound(begin+1,end-1,metre,[](const RasterKnot& k,double d){return k.m<d;});
         const auto& prev=next[-1];
         const double t=std::clamp((metre-prev.m)/std::max(.0001,next->m-prev.m),0.,1.);
         return {(prev.x+(next->x-prev.x)*t)*pixel,-(prev.y+(next->y-prev.y)*t)*pixel};
-    }
+    };
+    if(key=="uo")return follow(std::begin(UnoUpTrack),std::end(UnoUpTrack));
+    for(const auto& record:RasterSections)if(key==record.id)return follow(RasterTrack+record.first,RasterTrack+record.end);
     return {};
 }
 }

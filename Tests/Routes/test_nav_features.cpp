@@ -1,4 +1,6 @@
 #include "NavFeatures.h"
+#include "EnglishText.h"
+#include "UnoCoupling.h"
 #include "BranchServices.h"
 #include "BranchLand.h"
 #include "CrossingLevel.h"
@@ -20,7 +22,9 @@ using namespace ot;
 #define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
 int main(){
     // Each deck is emitted by one 25 m strip, including at a tile edge.
-    int motorways=0;
+    // The five surveyed corridors keep their reviewed table; later ones follow it.
+    int motorways=0,surveyed=0,later=0,jobs=0;
+    std::set<const nav::Landmark*> sights;
     for(const auto& site:rail::GradeSites) {
         int owners=0;
         for(int j=-3;j<=3;++j){
@@ -30,14 +34,28 @@ int main(){
         }
         REQUIRE(owners==1);
         REQUIRE(std::isfinite(site.skew) && std::abs(site.skew)<90.);
+        const std::string_view key=site.key;
+        const bool old=key=="gt" || key=="ng" || key=="na" || key=="un" || key=="ab";
+        ++(old?surveyed:later);
+        // Bridges never stand on our own viaduct, truss or river span.
+        if(!old && key!="uo")REQUIRE(!rail::cover(key).deck(site.m) && !rail::cover(key).raised(site.m));
         if(site.expressway){
-            ++motorways;
+            motorways+=old;
             REQUIRE(site.kind!=rail::Grade::RailOver);
             REQUIRE(rail::nearestGrade(site.key,site.m-12.5));
             REQUIRE(rail::nearestGrade(site.key,site.m+12.5));
         }
     }
-    REQUIRE(motorways==17 && std::size(rail::GradeSites)==125);
+    REQUIRE(motorways==17 && surveyed==125 && later>400);
+    // The Shinkansen stands on the right at Ueda, before Nagano and at Joetsumyoko.
+    float beside=0.f;
+    REQUIRE(rail::besideDeck("sn",40000.,1,beside) && beside>10.f && beside<22.f);
+    REQUIRE(rail::besideDeck("sn",72000.,1,beside) && beside>9.f && beside<30.f);
+    REQUIRE(rail::besideDeck("my",64400.,1,beside) && beside>20.f && beside<40.f);
+    for(double m=39300.;m<42000.;m+=25.)REQUIRE(rail::besideDeck("sn",m,1,beside));
+    REQUIRE(!rail::besideDeck("sn",40000.,-1,beside) && !rail::besideDeck("sn",10000.,1,beside));
+    REQUIRE(rail::throughTruss("sn",63000.) && rail::throughTruss("st",205800.) && rail::throughTruss("my",38430.));
+    REQUIRE(!rail::throughTruss("tk",63000.) && !rail::throughTruss("gt",63000.));
     auto* railBridge=rail::nearestGrade("gt",1650.);
     auto* highway=rail::nearestGrade("gt",1830.);
     REQUIRE(railBridge && railBridge->kind==rail::Grade::RailOver);
@@ -95,10 +113,12 @@ int main(){
                 const double station=line.Branch.mark(i);
                 REQUIRE(line.Branch.nearest(station)==i);
                 const int panel=line.Branch.board(i);
-                REQUIRE(panel>=-32 && panel<64);
+                // Three sheets of 32 plates follow for Shinetsu, three more for Sotetsu through lines.
+                const bool se=game::expansion::shinetsu(b->route),so=game::expansion::sotokyu(b->route);
+                REQUIRE(se?panel>=64 && panel<160:so?panel>=160 && panel<256:panel>=-32 && panel<64);
                 const auto plan=line.Branch.station(i);
                 const bool twoPairs=b->route==game::expansion::Route::Airport && (i==0 || i==5 || i==7);
-                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=3) && plan.platforms>0 && plan.faces>0);
+                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=(se || so?6:3)) && plan.platforms>0 && plan.faces>0);
                 if(twoPairs)REQUIRE(plan.platforms==2 && plan.faces==4 && line.Branch.hasSiding(station,2));
                 REQUIRE(std::abs(line.Branch.opposite(station)-plan.tracks[plan.other])<.0001);
                 for(int r=0;r<plan.roads;++r)for(int h=0;h<plan.platforms;++h)
@@ -175,6 +195,21 @@ int main(){
         }
         game::PassTiming timer;
         timer.build(g,p,svc);
+        // Every name on the navigator has a Latin spelling.
+        for(const auto& c:svc.calls){
+            const auto name=session->state().nodeNames().find(c.nodeId);
+            REQUIRE(name!=session->state().nodeNames().end());
+            if(nav::english(name->second).empty()){std::cerr<<name->second<<std::endl;return 1;}
+        }
+        for(const auto& pt:g.points)if(nav::english(pt.name).empty() && !pt.name.empty()){std::cerr<<pt.name<<std::endl;return 1;}
+        // The coupling game opens at the real calls, also of an express.
+        if(const int job=game::UnoCoupling::task(svc.id);job>=0){
+            int stops=0;
+            for(const auto& c:svc.calls)
+                stops+=game::UnoCoupling::atStation(svc.id,size_t(c.vertex),p.cumulativeM[size_t(c.vertex)],0.)==job;
+            REQUIRE(stops==1);
+            ++jobs;
+        }
         for(const auto& pt:g.points)if(pt.kind!=game::GuideKind::Pass)REQUIRE(!timer.target(pt.atM));
         for(const auto& pt:timer.points){
             ++targets;
@@ -215,6 +250,15 @@ int main(){
             REQUIRE(at(958.5).display(0,958.5).metresLeft(958.5)==42);
             REQUIRE(at(999.999).display(0,999.999).metresLeft(999.999)==1);
             REQUIRE(at(1000.).recent[0].metresLeft(1000.)==0);
+            // Only a moment from the crossing on, at the present speed.
+            auto shows=[&](double m,double speed){
+                const auto h=at(m);
+                for(int r:{0,1})if(h.passing(r,m,speed).road && std::abs(h.passing(r,m,speed).at-1000.)<.001)return true;
+                return false;
+            };
+            REQUIRE(!shows(999.,20.) && shows(1000.,20.) && shows(1029.,20.) && !shows(1031.,20.));
+            REQUIRE(shows(1014.,10.) && !shows(1016.,10.) && !shows(1001.,0.));
+            REQUIRE(at(2060.).boreShown(20.) && !at(2090.).boreShown(20.) && !at(8100.).boreShown(30.));
             REQUIRE(isRoad(1000.,"国道8号") && at(1000.).recent[1].road->number==210);
             REQUIRE(at(1000.).recent[0].road->number==8 && !at(1000.).recent[0].road->prefectural);
             REQUIRE(isRoad(1400.,"国道8号") && !at(1400.1).recent[0].road);
@@ -282,6 +326,7 @@ int main(){
                 else REQUIRE(notice.metresLeft(m)>0 && notice.metresLeft(m+1.)<notice.metresLeft(m));
             }
             if(h.recent[1].road)REQUIRE(h.recent[0].road && h.recent[1].at<=h.recent[0].at);
+            if(h.mark){REQUIRE(h.markAt<=m && m-h.markAt<=400. && h.mark->english[0]);sights.insert(h.mark);}
             const nav::View view(line,m,p.totalLengthM,p.totalLengthM,nav::supported(p));
             REQUIRE((view.marker(m)-nav::Point{81.,84.}).length()<.01);
             if(line.Branch.active() || line.sotetsuRoute() || line.fukuiRoute()){
@@ -313,4 +358,7 @@ int main(){
     for(const auto& row:nav::RoadTable)if(!found.count(&row))std::cerr<<"missing "<<row.edge<<" "<<row.m<<" "<<row.label<<"\n";
     std::cout<<"navigation: "<<found.size()<<"/"<<std::size(nav::RoadTable)<<" roads, "<<up<<" to Yokohama, "<<down<<" to Ebina, "<<fukui<<" Fukui, "<<reverse<<" reverse"<<std::endl;
     REQUIRE(found.size()==std::size(nav::RoadTable));
+    for(const auto& row:nav::LandmarkTable)if(!sights.count(&row))std::cerr<<"unseen "<<row.edge<<" "<<row.m<<" "<<row.label<<"\n";
+    std::cout<<"sights: "<<sights.size()<<"/"<<std::size(nav::LandmarkTable)<<", coupling jobs "<<jobs<<std::endl;
+    REQUIRE(sights.size()==std::size(nav::LandmarkTable) && jobs==int(game::UnoCoupling::tasks.size()));
 }

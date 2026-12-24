@@ -95,7 +95,7 @@ int main() {
             }
         }
     }
-    check(seen.size()==14 && valid,"original 14 through-service prototypes reachable");
+    check(seen.size()==13 && !seen.count(1) && valid,"13 through-service prototypes reachable, no 115 beside the Yokosuka line");
     auto a=at(p,22100,0);
     check(a.visible() && a.direction==2,"east corridor opposite track");
     auto b=at(p,22100,60);

@@ -96,12 +96,13 @@ class Tile:
                     y[hit]=np.roll(y,shift,axis)[hit]
                     f|=hit
                 full=f
-            y[~full]=[56,77,32]
+            y[~full]=[78,76,40]
         return dst
 
 def spray(s,kind):
     r=s.r;R=r.uniform
-    col=[rgb(63,92,42),rgb(99,121,50),rgb(56,98,55),rgb(102,120,49)][kind]
+    # December: evergreens beside oaks that keep their brown leaves.
+    col=[rgb(60,82,42),rgb(108,104,52),rgb(54,84,48),rgb(112,90,50)][kind]
     twig=rgb(93,75,44)
     leaves=[]
     def branch(x,y,a,L,d,depth):
@@ -115,12 +116,12 @@ def spray(s,kind):
                        L*R(.46,.646),d*.613,depth-1)
             branch(u,v,a*.77-.35,L*R(.43,.599),d*.694,depth-1)
         else:
-            for j in range(7):
-                t=(j+1)*.14
+            for j in range(12):
+                t=(j+1)*.082
                 xx=x+t*(u-x);yy=y+t*(v-y)
-                length=R(.73,1.2)*[38,33,52,43][kind]
+                length=R(.73,1.2)*[27,24,31,28][kind]
                 angle=a+(-1 if j%2 else 1)*R(.51,1.29)
-                if j==6:angle=a
+                if j==11:angle=a
                 if not (16<xx<496 and 16<yy<492):continue
                 length=min(length,(xx-7),(506-xx),(yy-8))
                 if length<6:continue
@@ -135,14 +136,15 @@ def spray(s,kind):
 def canopy(s,shoots,kind):
     # An alternative crown for small screen sizes. Build the outline from
     # several scales, keeping the lower branches jagged rather than spherical.
+    # Drawn at twice the texel density so each leaf is a few centimetres.
     R=s.r.uniform
-    for j in range(6):
-        for k in range(19):
+    for j in range(9):
+        for k in range(47):
             a=k*2.399+j*.391
-            d=R(.22,1.)**.58
-            w=R(110,282);h=R(92,226)
-            x=504+d*381*cos(a);y=255+d*140*sin(a)+R(-23,32)
-            tint=(1.167-.516*y/512-.071*x/1024)*R(.791,1.319)
+            d=R(0.,1.)**.5
+            w=R(104,262);h=R(88,214)
+            x=1010+d*858*cos(a)*R(.93,1.07);y=512+d*338*sin(a)+R(-72,66)
+            tint=(1.147-.486*y/1024-.071*x/2048)*R(.769,1.279)
             s.merge(s.r.choice(shoots[kind:kind+2]),x,y,int(w),int(h),tint,R(-.48,.48))
 
 def grain(s,x,y,a,d,w,col):
@@ -162,10 +164,10 @@ def tuft(s,kind):
     for i in range(n):
         x=R(32,480)
         h=R(226,461)*(.902+.152*cos(x/43))*(1.-.349*((x-256)/256)**2)
-        base=rgb(*r.choice([[(69,90,34),(94,117,44),(102,116,55)],
-                            [(58,87,46),(90,106,46),(114,125,61)],
-                            [(119,118,52),(162,136,65),(126,131,72)],
-                            [(72,105,43),(104,128,68),(93,124,49)]][kind]))*R(.78,1.17)
+        base=rgb(*r.choice([[(112,104,56),(138,124,72),(120,116,62)],
+                            [(104,104,56),(134,118,64),(152,136,82)],
+                            [(150,128,74),(184,154,92),(148,130,80)],
+                            [(106,108,54),(132,124,72),(118,114,58)]][kind]))*R(.78,1.17)
         for j in range(14):
             k=R(.32,1.03);a=R(-1,1)*(.94-k*.45)
             dx=h*sin(a)*k
@@ -203,7 +205,7 @@ def fern(s):
     for j in (0,-1,1,-2,2,-3,3):
         d=R(379,476)/(1+abs(j)*.241)
         old=(256,509)
-        base=rgb(86,115,49)*R(.63,1.22)
+        base=rgb(112,108,54)*R(.63,1.22)
         for i in range(28):
             t=(i+1)/28.
             a=-pi/2+j*(.237+.191*t)
@@ -221,7 +223,7 @@ def vine(s):
     for j in range(11):
         x=R(31,474);y=1.
         a=pi/2
-        base=s.r.choice([rgb(54,96,49),rgb(85,116,45),rgb(74,94,36)])*R(.65,1.24)
+        base=s.r.choice([rgb(56,86,46),rgb(94,80,42),rgb(80,86,40)])*R(.65,1.24)
         steps=s.r.randint(6,23)
         for k in range(steps):
             a=a*.71+.29*pi/2+R(-.498,.498)
@@ -241,22 +243,35 @@ def paper(s,i):
         k=.973+.146*field(w,v,14,4)+.092*field(w,v,66,17)+.134*field(w,v,33,9)
         s.img[:,:,:3]=rgb(79,67,53)*k[:,:,None]
     else:
-        base=[rgb(107,125,55),rgb(74,103,57),rgb(163,141,72),rgb(136,146,62)][i]
+        base=[rgb(146,132,76),rgb(100,106,60),rgb(174,150,90),rgb(150,140,78)][i]
         k=(1.09-.429*v-.217*(u-.5)**2+.116*np.cos(u*7)+.084*field(u,v,23,4)
            +.271*np.exp(-1156*(u-.51)**2))
         s.img[:,:,:3]=base*k[:,:,None]
     s.img[:,:,3]=255
 
+def enlarge(tile):
+    # Bilinear pigment and coverage, cut again at half: smoother leaf edges.
+    p=np.pad(tile,((1,1),(1,1),(0,0)),'edge')
+    h,w=tile.shape[:2]
+    y=(np.arange(2*h)+.5)/2+.5;x=(np.arange(2*w)+.5)/2+.5
+    i,j=y.astype(int),x.astype(int)
+    v,u=(y-i)[:,None,None],(x-j)[None,:,None]
+    q=lambda a,b:p[np.ix_(a,b)]
+    out=(q(i,j)*(1-u)+q(i,j+1)*u)*(1-v)+(q(i+1,j)*(1-u)+q(i+1,j+1)*u)*v
+    out[:,:,3]=np.where(out[:,:,3]>127.5,255,0)
+    return out
+
 def bake():
-    out=np.zeros((SIZE,SIZE,4),np.float32)
+    out=np.zeros((2*SIZE,2*SIZE,4),np.float32)
     def paint(rect,fn,*args,opaque=False):
         x,y,w,h=rect
-        s=Tile(rect,928713+x+113*y)
+        fine=2 if fn is canopy else 1
+        s=Tile((x,y,w*fine,h*fine),928713+x+113*y)
         fn(s,*args)
         tile=s.finish(opaque)
         cov=np.mean(tile[:,:,3]>0)
         assert np.isfinite(tile).all() and cov>.013 and (opaque or cov<.946), (rect,cov)
-        out[y:y+h,x:x+w]=tile
+        out[2*y:2*(y+h),2*x:2*(x+w)]=tile if fine==2 else enlarge(tile)
         print(fn.__name__,rect,round(cov,3),flush=True)
         return tile
     layers=[paint(rect,spray,i) for i,rect in enumerate(SHOOTS)]

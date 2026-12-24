@@ -334,12 +334,15 @@
             const double PanelLength=Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.;
             const double Footbridge=Short?6948.:Id=="higashi_zushi"?9830.:Id=="zushi"?11900.:Last-130;
             const bool HasBridge=Id!="yokosuka" && Id!="kita_kamakura";
+            const auto Roofed=[&](int I){
+                return (I>=2 || (Id=="kinugasa" && I>=1)) && (Id!="kita_kamakura" || (I>4 && I<11)) &&
+                    I<Length-1 && (!HasBridge || std::abs(Last-(I+.5)*PanelLength-Footbridge)>=14);
+            };
             for (int j=0;j<Length;++j) {
                 const double M=Last-(.5+j)*PanelLength;
                 auto PlatformPart=[&](float Lateral) {
                     Span(TC_Platform,M-PanelLength*.5,M+PanelLength*.5,Lateral,Lateral,20,.212f,0,true);
-                    if ((j>=2 || (Id=="kinugasa" && j>=1)) && (Id!="kita_kamakura" || (j>4 && j<11)) && j<Length-1 &&
-                        (!HasBridge || std::abs(M-Footbridge)>=14)) {
+                    if (Roofed(j)) {
                         Span(TC_Shelter,M-PanelLength*.5,M+PanelLength*.5,Lateral,Lateral,20,.205f,0,true);
                         if (j%3==1) Put(TC_Bench,M,Lateral-Side*.424,0,Side>0?180.f:0.f);
                     }
@@ -368,22 +371,21 @@
             const auto Found=Sim.nodeNames().find(Id);
             const int StationIndex=Found==Sim.nodeNames().end()?-1:ot::game::stationIndex(Found->second);
             if(Line.down && !Short && StationIndex>=0 && StationIndex<28) {
-                StationPlate(Rel(DownStart-16.),float(DownY+DownSide*3.742),StationIndex,TC_SubStanding,float(-DownSide*13.));
-                if(Id=="higashi_zushi" || Id=="zushi" || Id=="kita_kamakura" || Id=="ofuna")
-                    for(int j=0;j<3;++j)
-                        StationPlate(Rel(DownStart+45.+j*77.),float(DownY+DownSide*3.994),StationIndex,TC_SubStanding);
+                // Down trains only get their own boards off the shared island.
+                const double DownMid=DownY+DownSide*4.86;
+                const bool Apart=std::abs(DownMid-Y)>2.;
+                const bool Long=Id=="higashi_zushi" || Id=="zushi" || Id=="kita_kamakura" || Id=="ofuna";
+                if(Apart)for(int j:{3,8,11,14})if(Long || j==14)
+                    StationPlate(Rel(Last-(j+.5)*PanelLength),float(DownMid),StationIndex,
+                        Long && Roofed(j)?TC_SubBracket:TC_SubStanding);
             }
-            if(!Short && StationIndex>=0 && StationIndex<28)
-                StationPlate(Rel(Mark+16.),Side*3.742f,StationIndex,TC_SubStanding,0.f);
-            for(int j=0;j<4;++j) {
-                const double M=Last-(Short?16.:29.)-j*(Short?48.:82.);
-                const int I=int((Last-M)/PanelLength);
-                const double Mid=Last-(I+.5)*PanelLength;
-                const bool Covered=(I>=2 || (Id=="kinugasa" && I>=1)) &&
-                    (Id!="kita_kamakura" || (I>4 && I<11)) && I<Length-1 &&
-                    (!HasBridge || std::abs(Mid-Footbridge)>=14);
+            for(int n=Short?1:0;n<5;++n) {
+                int I=Short?std::array<int,5>{0,1,3,6,8}[n]:std::array<int,5>{0,3,8,11,14}[n];
+                if(HasBridge && std::abs(Last-(I+.5)*PanelLength-Footbridge)<14.)++I;
+                const double M=Last-(I+.5)*PanelLength;
+                const bool Covered=Roofed(I);
                 if(StationIndex>=0 && StationIndex<28)
-                    StationPlate(Rel(M),Side*(Covered?3.25f:4.706f),StationIndex,Covered?TC_SubBracket:TC_SubStanding);
+                    StationPlate(Rel(M),Y,StationIndex,Covered?TC_SubBracket:TC_SubStanding);
                 else {
                     Put(TC_Board,M,Side*5.95f,0,Side>0?180.f:0.f);
                     Sign(Rel(M),Label,Side);

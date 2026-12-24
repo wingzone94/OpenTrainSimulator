@@ -92,6 +92,7 @@ inline constexpr const char* stationLine(std::string_view name,std::string_view 
     }
     if (name=="佐原" || name=="香取")return "成田線";
     if (name=="鹿島神宮")return "鹿島線";
+    if (name=="熊ノ平")return "信越本線";
     if (name=="蘇我")return uchiboBound(end)?"内房線":"外房線";
     if (name=="五井" || name=="木更津" || name=="君津" || name=="浜金谷" || name=="館山")return "内房線";
     if (name=="大網" || name=="上総一ノ宮" || name=="大原" || name=="勝浦")return "外房線";

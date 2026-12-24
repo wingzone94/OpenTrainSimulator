@@ -14,27 +14,26 @@ if(Drive->TestMode==TEXT("weathermenu")) {
     FString Records;
     int Checked=0,Started=0;
     if(Good){
-        Board.pickRoute(EOTWeather::Clear);
+        using Menu=ot::game::DepartureBoard;
+        Board.routesPage(EOTWeather::Clear);
+        // Click the line, the train and the weather where they are drawn.
         for(int Slot=0;Slot<=ot::game::expansion::Last && Good;++Slot) {
             const int Row=Board.rowFor(Slot);
-            auto Target=Board;
-            Target.selection=Row;
-            for(int Field=0;Field<Target.weatherField();++Field){
-                Board.open=Board.hitField(30.f,Board.top(Field)+8.f);
-                Board.option=Target.value(Field);
-                const float Y=Board.listTop(Field)+(Board.option-Board.firstOption()+.5f)*Board.rowHeight;
-                Board.selectOption(Board.hitOption(28.f,Y));
-                Good=Good && Board.open==(Field==0?1:-1);
+            const auto Want=Menu::routeOf(Board.services[Row]);
+            for(int Guard=0;Guard<40 && Board.line()!=Want;++Guard){
+                const int Goal=Menu::place(Board.lines(),Want),Shown=FMath::Clamp(Goal-Board.firstLine(),0,Menu::lineRows-1);
+                Board.apply(Board.hit(30.f,Menu::listTop+(Shown+.5f)*Menu::lineHeight));
+            }
+            for(int Guard=0;Guard<40 && Board.selection!=Row;++Guard){
+                const int Goal=Menu::place(Board.trains(Want),Row),Shown=FMath::Clamp(Goal-Board.firstTrain(),0,Menu::trainRows-1);
+                Board.apply(Board.hit(Menu::trainLeft+40.f,Menu::listTop+(Shown+.5f)*Menu::trainHeight));
             }
             Good=Good && Board.current().slot==Slot;
             for(int K=0;K<ot::weather::Count && Good;++K) {
-                const int Field=Board.weatherField();
-                Board.open=Board.hitField(46.f,Board.top(Field)+19.f);
-                Board.option=K;
-                Board.selectOption(Board.hitOption(64.f,Board.listTop(Field)+(K+.5f)*Board.rowHeight));
+                Board.apply(Board.hit((K+.5f)*Menu::weatherWidth,Menu::weatherTop+12.f));
                 const auto& Entry=Board.current();
-                Good=Board.open<0 && Entry.slot==Slot && Board.forecast==ot::weather::Choices[K].kind &&
-                    Board.hitField(215.f,Board.startTop+28.f)==Board.fields()-1;
+                Good=Entry.slot==Slot && Board.forecast==ot::weather::Choices[K].kind &&
+                    Board.apply(Board.hit(Menu::startLeft+80.f,Menu::startTop+20.f));
                 const bool Launch=Slot==ot::game::hapi::Rapid || Slot==ot::game::expansion::NegishiSlot+2 ||
                                   ot::game::expansion::unoRow(Slot)>=0;
                 if(Launch && Good){

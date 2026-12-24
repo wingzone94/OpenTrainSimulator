@@ -1,5 +1,6 @@
 #pragma once
 #include "CabNavigation.h"
+#include "NavTheme.h"
 #include "Engine/Texture2D.h"
 #include "Misc/Compression.h"
 #include "HAL/FileManager.h"
@@ -10,13 +11,13 @@
 struct FOTCabMap {
     struct Index {uint16 X,Y;uint32 Offset,Colour,Air;};
     static_assert(sizeof(Index)==16,"cab atlas index");
-    struct Cell {int X=-1,Y=-1,Style=-1;TArray<FColor> Pixels;};
+    struct Cell {int X=-1,Y=-1,Style=-1,Paint=-1;TArray<FColor> Pixels;};
     TArray<Index> Catalog;
     TUniquePtr<FArchive> Archive;
     Cell Cache[4];
     UTexture2D* Image=nullptr;
     bool Tried=false;
-    int PreviousStyle=-1;
+    int PreviousStyle=-1,PreviousPaint=-1;
     ot::rail::XY LastPoint,LastAxis;
     double LastScale=0.;
     ~FOTCabMap(){if(Image)Image->RemoveFromRoot();}
@@ -34,21 +35,24 @@ struct FOTCabMap {
         return true;
     }
     // Dusk palette. Weights are continuous, so anti-aliased map edges stay smooth.
-    static FColor Night(int R,int G,int B){
+    static FColor Night(int R,int G,int B,const ot::nav::TileInk& Ink){
+        const auto V3=[](const ot::nav::Rgb& C){return FVector(C.r,C.g,C.b);};
         const auto Part=[](float V){return FMath::Clamp(V,0.f,1.f);};
         const float Water=Part((B-R)/52.f),Park=Part((G-FMath::Max(R,B))/26.f);
         const float Major=Part((R-B-22)/64.f),Street=Part((FMath::Min3(R,G,B)-238)/14.f);
-        FVector C(27.f,24.f,46.f);
-        C=FMath::Lerp(C,FVector(74.f,64.f,104.f),Street);
-        C=FMath::Lerp(C,FVector(28.f,47.f,54.f),Park);
-        C=FMath::Lerp(C,FVector(134.f,82.f,116.f),Major);
-        C=FMath::Lerp(C,FVector(22.f,62.f,98.f),Water);
+        FVector C=V3(Ink.ground);
+        C=FMath::Lerp(C,V3(Ink.street),Street);
+        C=FMath::Lerp(C,V3(Ink.park),Park);
+        C=FMath::Lerp(C,V3(Ink.major),Major);
+        C=FMath::Lerp(C,V3(Ink.water),Water);
         return FColor(uint8(C.X),uint8(C.Y),uint8(C.Z),255);
     }
-    const FColor* Tile(int X,int Y,int Style){
+    const FColor* Tile(int X,int Y,int Style,const ot::nav::Theme& Theme){
+        const int Paint=Style==0?Theme.key():0;
+        const auto Ink=ot::nav::tileInk(Theme);
         auto& C=Cache[(X&1)+2*(Y&1)];
-        if(C.X==X && C.Y==Y && C.Style==Style)return C.Pixels.GetData();
-        C.X=X;C.Y=Y;C.Style=Style;C.Pixels.Reset();
+        if(C.X==X && C.Y==Y && C.Style==Style && C.Paint==Paint)return C.Pixels.GetData();
+        C.X=X;C.Y=Y;C.Style=Style;C.Paint=Paint;C.Pixels.Reset();
         for(const auto& Row:Catalog)if(Row.X==X && Row.Y==Y){
             const bool Photo=Style==2 && Row.Air>0;
             const int64 At=int64(Row.Offset)+(Photo?Row.Colour:0);
@@ -62,21 +66,21 @@ struct FOTCabMap {
             for(int i=0;i<65536;++i){
                 const int V=RGB[i],R=(V>>11)*255/31,G=((V>>5)&63)*255/63,B=(V&31)*255/31;
                 const int Grey=(54*R+183*G+19*B)/256;
-                C.Pixels[i]=Style==1?FColor(Grey,Grey,Grey,255):Style==2?FColor(R,G,B,255):Night(R,G,B);
+                C.Pixels[i]=Style==1?FColor(Grey,Grey,Grey,255):Style==2?FColor(R,G,B,255):Night(R,G,B,Ink);
             }
             return C.Pixels.GetData();
         }
         return nullptr;
     }
-    UTexture2D* Render(const ot::nav::View& Map,int Style){
+    UTexture2D* Render(const ot::nav::View& Map,int Style,const ot::nav::Theme& Theme){
         if(!Map.rasterPath || !Open())return nullptr;
-        if(Image && PreviousStyle==Style && (LastPoint-Map.focus).length()<1.4 &&
+        if(Image && PreviousStyle==Style && PreviousPaint==Theme.key() && (LastPoint-Map.focus).length()<1.4 &&
             (LastAxis-Map.direction).length()<.002 && FMath::Abs(LastScale-Map.scale)<.015)return Image;
         constexpr int Fine=2,W=162*Fine,H=120*Fine;
         const auto P=Map.focus*(1./ot::nav::raster::pixel);
         const int Left=int(P.x-95.)/256,Top=int(-P.y-95.)/256;
         const FColor* Blocks[4]={};
-        for(int j=0;j<2;++j)for(int i=0;i<2;++i)Blocks[i+2*j]=Tile(Left+i,Top+j,Style);
+        for(int j=0;j<2;++j)for(int i=0;i<2;++i)Blocks[i+2*j]=Tile(Left+i,Top+j,Style,Theme);
         if(!Blocks[(int(P.x)/256-Left)+2*(int(-P.y)/256-Top)])return nullptr;
         if(!Image){
             Image=UTexture2D::CreateTransient(W,H,PF_B8G8R8A8);
@@ -113,7 +117,7 @@ struct FOTCabMap {
             Image->UpdateTextureRegions(0,1,Area,W*4,4,reinterpret_cast<uint8*>(Buffer),
                 [](uint8* Pixels,const FUpdateTextureRegion2D* Region){delete[] reinterpret_cast<FColor*>(Pixels);delete Region;});
         }
-        PreviousStyle=Style;LastPoint=Map.focus;LastAxis=Map.direction;LastScale=Map.scale;
+        PreviousStyle=Style;PreviousPaint=Theme.key();LastPoint=Map.focus;LastAxis=Map.direction;LastScale=Map.scale;
         return Image;
     }
 };

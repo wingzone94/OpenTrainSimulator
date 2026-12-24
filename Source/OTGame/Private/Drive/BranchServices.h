@@ -6,6 +6,17 @@
 namespace ot::game::expansion {
 inline constexpr int First=sotetsu::ThroughLast+1;
 inline constexpr const char* Revision="/beta3-extensions-v1";
+// Trains of the Sotetsu and Tokyu tables that also run beyond their own line.
+// They keep the bodies, cab and desk of those services, so they are no Drivers.
+struct Guest {const char* formation;const char* name;int cars;};
+inline constexpr Guest Guests[]={
+    {"f_tokyu5050_4000","東急5050系4000番台",10},{"f_sotetsu20000","相鉄20000系",10},
+    {"f_sotetsu12000","相鉄12000系",10},{"f_e233_7000","E233系7000番台",10},
+};
+enum GuestModel:int {Guest5050=-2,Guest20000=-3,Guest12000=-4,Guest233=-5};
+inline constexpr const Guest* guest(int model){return model<=-2 && model>=-1-int(std::size(Guests))?&Guests[-2-model]:nullptr;}
+inline const char* stockName(int model){const auto* g=guest(model);return g?g->name:model>=0?Drivers[model].name:"";}
+inline int stockCars(int model){const auto* g=guest(model);return g?g->cars:model>=0?Drivers[model].cars:15;}
 struct Working {
     Route route;
     int model;
@@ -28,6 +39,26 @@ inline constexpr Working Workings[]={
     {Route::Abiko,9,"成田",367,"svc_b3_ab_narita"},
     // Append only. In particular, keep the airport and Abiko slots fixed.
     {Route::Uno,Uno115,"宇野",975,"svc_b3_un_uno_115"},
+    {Route::Takasaki,stock(data::TrainSeries::Series115_Shonan),"高崎",543,"svc_b3_tk_takasaki_115"},
+    {Route::Usui,stock(data::TrainSeries::Series189),"軽井沢",640,"svc_b3_su_karuizawa_189"},
+    {Route::Usui,stock(data::TrainSeries::Series115_Nagano),"軽井沢",702,"svc_b3_su_karuizawa_115"},
+    {Route::Shinano,stock(data::TrainSeries::SeriesSR1),"長野",612,"svc_b3_sn_nagano_sr1"},
+    {Route::Shinano,stock(data::TrainSeries::Series115_Shinano),"長野",731,"svc_b3_sn_nagano_115"},
+    {Route::Shinano,stock(data::TrainSeries::Series115_Nagano),"長野",851,"svc_b3_sn_nagano_115n"},
+    {Route::Myoko,stock(data::TrainSeries::SeriesET127),"直江津",588,"svc_b3_my_naoetsu_et127"},
+    {Route::Myoko,stock(data::TrainSeries::Series115_Nagano),"直江津",905,"svc_b3_my_naoetsu_115"},
+    {Route::Shinetsu,stock(data::TrainSeries::Series189),"直江津",540,"svc_b3_st_naoetsu_189"},
+    {Route::EbinaOgawa,Guest5050,"小川町",558,"svc_b3_eo_ogawa_5050"},
+    {Route::EbinaOgawa,Guest20000,"小川町",678,"svc_b3_eo_ogawa_20000"},
+    {Route::ShonanOgawa,Guest5050,"小川町",604,"svc_b3_yo_ogawa_5050"},
+    {Route::EbinaKawagoe,Guest12000,"川越",486,"svc_b3_ek_kawagoe_12000"},
+    {Route::EbinaKawagoe,Guest233,"川越",631,"svc_b3_ek_kawagoe_e233"},
+    {Route::ShonanKawagoe,Guest12000,"川越",742,"svc_b3_yk_kawagoe_12000"},
+    // Trial departures from Uno. No published working is reproduced here.
+    {Route::UnoUp,Uno115,"岡山",1046,"svc_b3_uo_okayama_115"},
+    {Route::UnoUp,Uno113,"岡山",985,"svc_b3_uo_okayama_113"},
+    {Route::UnoUp,Uno223,"岡山",1050,"svc_b3_uo_okayama_223"},
+    {Route::UnoUp,Uno227,"岡山",1108,"svc_b3_uo_okayama_227"},
 };
 inline constexpr int Count=int(std::size(Workings));
 inline constexpr int Last=First+Count-1;
@@ -42,6 +73,27 @@ inline constexpr int unoRow(int slot){
 inline constexpr bool previousUnoAvailable(int slot){
     return slot>=UnoSlot && slot<AirportSlot;
 }
+// Menu rows 7.. follow Takasaki, Usui, Shinano, Myoko, the through express
+// the four Sotetsu through lines and Uno to Okayama.
+inline constexpr int ShinetsuFirst=First+13,Lines=17;
+inline constexpr int lineOf(int slot){
+    return slot<ShinetsuFirst || slot>Last?-1:7+int(Workings[slot-First].route)-int(Route::Takasaki);
+}
+inline constexpr int lineRow(int slot){
+    int n=0;
+    for(int i=ShinetsuFirst;i<slot;++i)n+=lineOf(i)==lineOf(slot);
+    return n;
+}
+inline constexpr int lineSlot(int line,int row){
+    for(int i=ShinetsuFirst;i<=Last;++i)if(lineOf(i)==line && row--==0)return i;
+    return -1;
+}
+inline constexpr int lineCount(int line){
+    int n=0;
+    for(int i=ShinetsuFirst;i<=Last;++i)n+=lineOf(i)==line;
+    return n;
+}
+inline constexpr bool express(const Working& w){return w.model==stock(data::TrainSeries::Series189);}
 inline constexpr const char* versionFor(int slot,bool previousUno=false){
     return !previousUno && unoRow(slot)>=0?"/uno-services-v2":Revision;
 }
@@ -62,10 +114,18 @@ inline const Working* atSlot(int slot){
 inline constexpr int selection(int line,int run,int model){
     if(line==4)return GotembaSlot+model;
     if(line==5)return NegishiSlot+run+(run==2?model:0);
+    if(line>=7)return lineSlot(line,model);
     if(line==6 && model>=0 && model<UnoChoices)return UnoMenu[model];
     return -1;
 }
 inline const char* zone(Route r,double m){
+    if(shinetsu(r)){
+        const double g=m+chain(r).metre;
+        if(g<30000 || (g>99000 && g<103500) || (g>179500 && g<184500) || (g>214000 && g<220500) || g>284500)return "se_urban";
+        return (g>129000 && g<144500) || (g>228000 && g<268000)?"se_hills":"se_rural";
+    }
+    if(sotokyu(r))return m>(sotokyuJr(r)?86000.:78000.)?"sk_suburb":"sk_urban";
+    m=fromOkayama(r,m);
     switch(r){
     case Route::Gotemba:
         if(m<2100 || (m>9200 && m<11100) || (m>34200 && m<36800) || m>55900)return "gt_urban";
@@ -73,7 +133,7 @@ inline const char* zone(Route r,double m){
     case Route::Negishi:
         if(m>=9550 && m<=15750)return "ng_industrial";
         return m<1800 || m>17400?"ng_urban":"ng_hills";
-    case Route::Uno:
+    case Route::Uno:case Route::UnoUp:
         if(m<4600 || (m>13800 && m<15650))return "un_urban";
         if(m>=30900)return "un_coast";
         return m>=25100?"un_hills":"un_rural";
@@ -150,7 +210,8 @@ inline bool append(data::ScenarioBundle& bundle,bool previousUno=false){
             for(auto& event:trip.events)event.id+="_airport";
             vertex=int(trip.calls.back().vertex);start=int(trip.calls.back().depS);
         }else{
-            trip.formationId=std::string("f_")+specFor(w.model,previousUno).code;
+            const auto* visitor=guest(w.model);
+            trip.formationId=visitor?std::string(visitor->formation):std::string("f_")+specFor(w.model,previousUno).code;
             trip.calls.push_back({0,c.stops[0].id,start,start});
         }
         trip.pathId=std::string("p_b3_")+c.key;

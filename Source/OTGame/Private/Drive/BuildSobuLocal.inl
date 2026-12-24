@@ -29,13 +29,10 @@
                     const float X=float(A+10.-TileStartM);
                     if(Roof && (j==3 || j==7))Place(TC_Bench,X,Y+.63f,0,Isle?180.f:0.f);
                     if(j==1 || j==4 || j==8){
-                        const float Z=Roof?3.72f:2.415f;
-                        for(int Side:{-1,1}){
-                            const float SideY=Y+Side*1.42f;
-                            const float Yaw=Side>0?90.f:270.f;
-                            Place(TC_LocalName,X,SideY,Z,Yaw);
-                            Place(Roof?TC_SubBracket:TC_SubStanding,X,SideY,Z,Yaw);
-                        }
+                        namespace Boards=ot::game::nameboard;
+                        const auto Spot=Boards::spot(0,Roof);
+                        Place(TC_LocalName,X,Y,Spot.z,Boards::AlongTrack);
+                        Place(Roof?TC_SubBracket:TC_SubStanding,X,Y,Spot.z,Boards::AlongTrack);
                     }
                 }
             }

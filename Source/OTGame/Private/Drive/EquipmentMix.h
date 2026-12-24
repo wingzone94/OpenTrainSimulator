@@ -39,9 +39,15 @@ inline constexpr Voice voices[]={
     {Vehicle::SeriesE131_0,2,.994f,1.143f,.904f,.931f,1.054f,.997f,1.01f},
     {Vehicle::Series115_Okayama,0,.998f,1.061f,1.042f,.962f,1.039f,.994f,.981f},
     {Vehicle::Series223_0,1,.941f,1.091f,1.044f,1.065f,.974f,.969f,1.073f},
-    {Vehicle::Series227_500_L,2,.912f,.965f,.938f,.98f,.973f,.914f,.907f}
+    {Vehicle::Series227_500_L,2,.912f,.965f,.938f,.98f,.973f,.914f,.907f},
+    {Vehicle::Series115_Shinano,0,1.004f,1.066f,1.037f,.968f,1.043f,1.004f,.986f},
+    {Vehicle::Series115_Nagano,0,.994f,1.056f,1.046f,.957f,1.035f,1.01f,.99f},
+    {Vehicle::Series115_Shonan,0,1.f,1.05f,1.051f,.965f,1.03f,1.f,.976f},
+    {Vehicle::SeriesSR1,2,.982f,1.121f,.917f,.94f,1.047f,.99f,1.004f},
+    {Vehicle::SeriesET127,1,1.02f,1.18f,1.03f,1.02f,1.02f,.98f,1.02f},
+    {Vehicle::Series189,0,.93f,1.01f,1.062f,.94f,1.08f,.95f,.96f}
 };
-static_assert(sizeof(voices)/sizeof(*voices)==int(Vehicle::Series227_500_L)+1,"Voice row for each series");
+static_assert(sizeof(voices)/sizeof(*voices)==int(Vehicle::Count),"Voice row for each series");
 inline const Voice& voice(Vehicle v){
     const auto i=static_cast<size_t>(v);
     return i<sizeof(voices)/sizeof(*voices)?voices[i]:voices[0];

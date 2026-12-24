@@ -279,7 +279,7 @@ def frame(m,kind='canopy'):
                     m.rod((x,y,-1.028),(x,y,-.995),.019,'alloy',6)
     else:
         m.part='paired ceiling anchors and electrical conduit'
-        top=2.985 if kind=='concourse' else 1.766
+        top=2.985 if kind=='concourse' else 1.42
         for side in [-1,1]:
             y=side*.895
             m.box(0,y,(top+.665)*.5,.052,.061,top-.665,'frame')

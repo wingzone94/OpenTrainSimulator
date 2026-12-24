@@ -51,10 +51,18 @@ function coupling(m,x,z,hf=false,back=false){
  m.panel('steel',0,x-.107,0,z,.382,.273,.023,.203,.012);
  m.panel('bogie',0,x-.017,0,z,.386,.256,.028,.025,.008);
  m.box('well',x-.002,.061,z,.009,.145,.132);
- m.panel('steel',0,x+.012,-.086,z,.126,.127,.02,.032,.009);
+ // Tapered tongue beside the socket, the face of a tight-lock coupler.
+ if(m.mid)m.loft('steel',[[-.012,.139],[.0,.136],[.047,.094],[.052,.082]].map(([d,w])=>
+  profile(w,w,.016,m.round).map(([u,v])=>[x+d,-.086+u,z+v])),true);
+ else m.panel('steel',0,x+.012,-.086,z,.126,.127,.02,.032,.009);
  if(m.mid){
-  m.box('tyre',x+.028,-.086,z+.055,.013,.126,.012);
-  m.rod('well',[x+.028,-.089,z],[x+.034,-.089,z],.038,8);
+  m.rod('well',[x+.05,-.086,z],[x+.0545,-.086,z],.021,8);
+  // Lock handle on the side and the two air pipes under the face.
+  m.path('tyre',[[x-.17,.2,z+.02],[x-.17,.262,z+.02],[x-.08,.31,z-.01],[x-.03,.31,z-.055]],.013,m.L(7,5,4));
+  if(!hf)for(const a of both){
+   m.rod('cast',[x-.12,a*.066,z-.152],[x-.004,a*.066,z-.152],.031,m.sides);
+   m.rod('brass',[x-.006,a*.066,z-.152],[x+.004,a*.066,z-.152],.022,m.sides);
+  }
   for(const s of both){
    m.rod('cast',[x-.43,s*.306,z-.036],[x-.392,s*.306,z-.036],.055,8);
    m.box('gunmetal',x-.294,s*.207,z,.082,.057,.35);
@@ -86,7 +94,7 @@ function topBeacon(m,x,z,y=0,style=0){
  m.panel('steel',2,x,y,z+.027,.265,.165,.024,.055);
  m.panel('cast',2,x,y,z+.063,.18,.103,.019,.04);
  if(style===1){
-  m.panel('rubber',1,x,y,z+.179,.119,.25,.036,.076,.009);
+  m.panel('rubber',1,x,y,z+.135,.119,.165,.036,.076,.009);
  }else{
   m.rod('rubber',[x,y,z+.06],[x,y,z+.133],.042,8);
   m.rod('gunmetal',[x,y,z+.108],[x,y,z+.28],.024,6,.019);

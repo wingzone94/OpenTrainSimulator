@@ -6,7 +6,11 @@
 #include <array>
 
 namespace ot::game {
-// A closed exercise at Chayamachi, Kozu or Gotemba. The timetable, service formation,
+template<size_t N> constexpr int yokokawaStop(const expansion::Stop (&stops)[N]){
+    for(size_t i=0;i<N;++i)if(std::string_view(stops[i].id)=="se_yokokawa")return int(i);
+    return -1;
+}
+// A closed exercise at Chayamachi, Kozu, Gotemba or Yokokawa. The timetable, service formation,
 // position, save/replay stream and automatic driver are never advanced.
 struct UnoCoupling {
     using Approach=sim::CouplingApproach;
@@ -17,33 +21,53 @@ struct UnoCoupling {
     static constexpr int combinations=int(types.size()*types.size());
     // Fictional extra work on two specific trains only. No train may
     // inherit a task just because the user selected a similar model.
+    // Two EF63 as one shunting consist. Not a timetabled driver's unit.
+    static constexpr int Banker=1000,bankers=2;
+    static constexpr double bankerPitch=18.44;
     struct Task {
         const char* id;
         int stop,approach,parked;
+        double m;
     };
+    static constexpr int usui=yokokawaStop(expansion::UsuiStops),through=yokokawaStop(expansion::ShinetsuStops);
+    static_assert(usui>0 && through>0);
+    static constexpr int g189=expansion::stock(data::TrainSeries::Series189);
+    static constexpr int g115=expansion::stock(data::TrainSeries::Series115_Nagano);
     static constexpr int g313=expansion::stock(data::TrainSeries::Series313_3000);
     static constexpr int g211=expansion::stock(data::TrainSeries::Series211_5000);
-    static constexpr std::array<Task,2> tasks{{
-        {"svc_b3_gt_numazu_313",0,g313,g211},
-        {"svc_b3_gt_numazu_211",10,g211,g313},
+    static constexpr std::array<Task,5> tasks{{
+        {"svc_b3_gt_numazu_313",0,g313,g211,expansion::GotembaStops[0].m},
+        {"svc_b3_gt_numazu_211",10,g211,g313,expansion::GotembaStops[10].m},
+        // Bank engines buffer up to the rear of the standing train.
+        {"svc_b3_su_karuizawa_189",usui,Banker,g189,expansion::UsuiStops[usui].m},
+        {"svc_b3_su_karuizawa_115",usui,Banker,g115,expansion::UsuiStops[usui].m},
+        {"svc_b3_st_naoetsu_189",through,Banker,g189,expansion::ShinetsuStops[through].m},
     }};
     static constexpr int total=combinations+int(tasks.size());
     static int task(std::string_view id){
         for(int i=0;i<int(tasks.size());++i)if(tasks[i].id==id)return i;
         return -1;
     }
-    static int atStation(std::string_view id,size_t call,double pathM,double speed){
+    static int atStation(std::string_view id,size_t vertex,double pathM,double speed){
         const int t=task(id);
-        if(t<0 || size_t(tasks[t].stop)!=call || !std::isfinite(pathM) || !std::isfinite(speed))return -1;
-        const double stop=expansion::GotembaStops[tasks[t].stop].m;
+        if(t<0 || size_t(tasks[t].stop)!=vertex || !std::isfinite(pathM) || !std::isfinite(speed))return -1;
+        const double stop=tasks[t].m;
         return std::abs(pathM-stop)<=5. && std::abs(speed)<.001?t:-1;
     }
     int event=-1;
     bool onBranch()const{return event>=0 && event<int(tasks.size());}
+    static constexpr int cars(int model){return model==Banker?bankers:expansion::Drivers[model].cars;}
+    static constexpr const char* site(int t){return t==0?"国府津":t==1?"御殿場":"横川";}
+    static constexpr bool isYokokawa(int t){return t>=2 && t<int(tasks.size());}
+    bool atYokokawa()const{return isYokokawa(event);}
+    // Set back each body so that the coupler heads meet on the common plane.
+    static constexpr double reach(int model){return model==Banker?.07:model==g189?-.33:model==g115?.022:setbackM;}
     double location()const{
+        // The waiting train keeps its stopping place; its last coach is coupled.
+        if(atYokokawa())return tasks[event].m-20.*cars(tasks[event].parked);
         // Place the coupling faces inside the platform, allowing the
         // parked unit to extend towards Numazu. Driving coordinates stay put.
-        return onBranch()?expansion::GotembaStops[tasks[event].stop].m-23.:stationM;
+        return onBranch()?tasks[event].m-23.:stationM;
     }
     static constexpr double stationM=expansion::UnoStops[7].m-23.;
     // In regionalPilots.js the metal face is at +9.964 m, while the
@@ -66,10 +90,11 @@ struct UnoCoupling {
     int movingModel()const{return onBranch()?tasks[event].approach:types[moving];}
     int waitingModel()const{return onBranch()?tasks[event].parked:types[standing];}
     int joinedCars()const{return motion.result==Result::Joined?
-        expansion::Drivers[movingModel()].cars+expansion::Drivers[waitingModel()].cars:0;}
+        cars(movingModel())+cars(waitingModel()):0;}
+    int rounds()const{return atYokokawa()?int(tasks.size())-2:onBranch()?2:combinations;}
     int cleared()const{
-        const auto split=best.begin()+combinations;
-        return int(std::count_if(onBranch()?split:best.begin(),onBranch()?best.end():split,[](int x){return x>0;}));
+        const auto first=best.begin()+(atYokokawa()?combinations+2:onBranch()?combinations:0);
+        return int(std::count_if(first,first+rounds(),[](int x){return x>0;}));
     }
     bool startTask(int t){
         if(active() || t<0 || t>=int(tasks.size()))return false;

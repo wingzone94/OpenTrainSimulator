@@ -103,7 +103,14 @@ enum class TrainSeries : uint8_t {
     SeriesE131_0,
     Series115_Okayama,
     Series223_0,
-    Series227_500_L
+    Series227_500_L,
+    Series115_Shinano,
+    Series115_Nagano,
+    Series115_Shonan,
+    SeriesSR1,
+    SeriesET127,
+    Series189,
+    Count
 };
 
 enum class UnitRole : uint8_t {

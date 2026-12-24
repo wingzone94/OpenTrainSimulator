@@ -1,4 +1,5 @@
 #include "DepartureBoard.h"
+#include "MenuPath.h"
 #include "Data/OTDataValidator.h"
 #include <algorithm>
 #include <fstream>
@@ -18,19 +19,19 @@ static bool load(const char* name,ot::data::ScenarioBundle& b){
     std::vector<ot::data::Diagnostic> errors;
     return ot::data::loadScenarioBundleFromJson(text.str(),b,errors) && ot::data::validateScenarioBundle(b).ok;
 }
-static bool pick(DepartureBoard& board,int f,int i){
-    if(f<0 || f>=board.fields()-1 || i<0 || i>=board.options(f))return false;
-    board.open=board.hitField(16,board.top(f)+board.height/2);
-    if(board.open!=f)return false;
-    board.option=i;
-    const int y=board.listTop(f)+(i-board.firstOption())*board.rowHeight;
-    if(y<board.listTop(f) || y+board.rowHeight>=667)return false;
-    if(board.hitOption(-1,y)!=-1 || board.hitOption(456,y)!=-1 ||
-       board.hitOption(22,board.listTop(f)-.01f)!=-1 ||
-       board.hitOption(4,board.listTop(f)+board.visibleOptions()*board.rowHeight)!=-1)return false;
-    if(board.hitOption(0,y)!=i || board.hitOption(455.9f,y+board.rowHeight-.05f)!=i)return false;
-    board.selectOption(board.hitOption(15,y+5));
-    return board.open==-1 && board.value(f)==i;
+using Menu=DepartureBoard;
+static bool same(const Menu::Hit& h,Menu::Zone z,int i){return h.zone==z && h.index==i;}
+static bool click(DepartureBoard& board,Menu::Zone zone,int i){
+    if(zone==Menu::Zone::Line){
+        const float y=Menu::listTop+(i-board.firstLine()+.5f)*Menu::lineHeight;
+        return same(board.hit(20,y),zone,i) && !board.apply(board.hit(Menu::lineWidth-1.f,y)) && board.lineRow()==i;
+    }
+    if(zone==Menu::Zone::Train){
+        const float y=Menu::listTop+(i-board.firstTrain()+.5f)*Menu::trainHeight;
+        return same(board.hit(Menu::trainLeft,y),zone,i) && !board.apply(board.hit(Menu::width-1.f,y)) && board.trainRow()==i;
+    }
+    const float x=(i+.5f)*Menu::weatherWidth,y=Menu::weatherTop+1.f;
+    return same(board.hit(x,y),zone,i) && !board.apply(board.hit(x,y)) && sky::row(board.forecast)==i;
 }
 int main(int argc,char** argv){
     ot::data::ScenarioBundle pack,slice;
@@ -59,62 +60,94 @@ int main(int argc,char** argv){
     }
     std::set<int> found;
     int options=0;
-    for(int line=0;line<board.options(0);++line) {
-        REQUIRE(pick(board,0,line));
-        for(int run=0;run<board.options(1);++run) {
-            REQUIRE(pick(board,1,run));
-            const int models=line?board.options(2):1;
-            for(int m=0;m<models;++m){
-                if(line)REQUIRE(pick(board,2,m));
+    for(int n=0;n<int(board.lines().size());++n) {
+        // A row outside the window is reached by the visible edge first.
+        for(int guard=0;guard<20 && board.lineRow()!=n;++guard)
+            REQUIRE(click(board,Menu::Zone::Line,std::clamp(n,board.firstLine(),board.firstLine()+Menu::lineRows-1)));
+        const auto line=board.lines()[n];
+        REQUIRE(board.line()==line);
+        const auto list=board.trains(line);
+        for(int run=0;run<int(list.size());++run) {
+            for(int guard=0;guard<40 && board.trainRow()!=run;++guard)
+                REQUIRE(click(board,Menu::Zone::Train,std::clamp(run,board.firstTrain(),board.firstTrain()+Menu::trainRows-1)));
+            {
+                REQUIRE(board.selection==list[run]);
                 const auto& trip=board.current();
                 const auto slot=trip.slot;
                 const std::string kind=trip.kind(),destination=trip.destination();
                 REQUIRE(!destination.empty()&&found.insert(slot).second);
-                REQUIRE(board.weatherField()==(line?3:2));
-                REQUIRE(board.options(board.weatherField())==5);
-                REQUIRE(board.hitField(0,board.startTop)==board.fields()-1);
-                REQUIRE(board.hitField(455,board.startTop+board.startHeight)==-1);
-                REQUIRE(board.hitField(1,board.top(0)-.01f)==-1 && board.hitField(1,board.top(1)+board.height)==-1);
-                if(line==1||line==2)REQUIRE(kind==sotetsu::Types[run]);
-                if(line==3)REQUIRE(kind==(run?"快速":"普通")&&destination==(run?"福井":"大聖寺"));
-                if(line==4||line==6)REQUIRE(kind=="普通");
-                if(line==5){
-                    const char* end[]={"大宮","南浦和","八王子"};
-                    REQUIRE(kind=="各駅停車"&&destination==end[run]&&trip.end=="横浜");
-                }else REQUIRE(destination==trip.end);
-                if(!line){
-                    if(slot==expansion::AirportSlot)REQUIRE(kind=="快速"&&destination=="成田空港");
-                    else if(slot==expansion::AbikoSlot)REQUIRE(kind=="普通"&&destination=="成田");
-                    else if(slot>0&&slot<8)REQUIRE(kind=="快速");
-                    else if(slot>=ChibaSlot)REQUIRE(kind=="快速");
-                    else if(slot==0)REQUIRE(kind=="普通");
-                    else REQUIRE(kind=="各駅停車");
+                REQUIRE(trip.calls.size()==size_t(trip.stops) && trip.calls.front()==trip.origin && trip.calls.back()==trip.end);
+                REQUIRE(same(board.hit(Menu::startLeft,Menu::startTop),Menu::Zone::Start,0));
+                REQUIRE(board.hit(Menu::width-1.f,Menu::startTop+Menu::startHeight).zone==Menu::Zone::None);
+                REQUIRE(board.hit(-1,200).zone==Menu::Zone::None && board.hit(Menu::width,200).zone==Menu::Zone::None);
+                if(line==Menu::Sagami)REQUIRE(kind==sotetsu::Types[sotetsu::kindOf(slot)]);
+                if(line==Menu::Fukui)REQUIRE(kind==(slot==hapi::Rapid?"快速":"普通")&&destination==(slot==hapi::Rapid?"福井":"大聖寺"));
+                if(line==Menu::SotokyuTokyu)REQUIRE(kind=="急行"&&destination=="小川町");
+                if(line==Menu::SotokyuJr)REQUIRE(kind=="各駅停車"&&destination=="川越");
+                if(line>=Menu::Takasaki&&line<=Menu::Shinetsu){
+                    const char* end[]={"高崎","軽井沢","長野","直江津","直江津"};
+                    const bool asama=expansion::atSlot(slot)->model==ot::game::expansion::stock(ot::data::TrainSeries::Series189);
+                    REQUIRE(destination==end[line-Menu::Takasaki]&&kind==(asama?"特急":"普通"));
                 }
+                if(line==Menu::Uno)REQUIRE(kind=="普通"&&destination==(slot>=80?"岡山":"宇野"));
+                if(line==Menu::Gotenba)REQUIRE(kind=="普通"&&destination=="沼津");
+                if(line==Menu::Negishi)REQUIRE(kind=="各駅停車"&&destination!="横浜"&&trip.end=="横浜");
+                else REQUIRE(destination==trip.end);
+                if(line==Menu::Airport)REQUIRE(kind=="快速"&&destination=="成田空港");
+                if(line==Menu::Abiko)REQUIRE(kind=="普通"&&destination=="成田");
                 std::string train;
                 if(const auto* job=expansion::atSlot(slot);job&&job->model>=0)train=expansion::Drivers[job->model].name;
-                else if(line==1||line==2)train=sotetsu::Stock[m];
-                else if(line==3)train="521系";
+                else if(line==Menu::Sagami)train=sotetsu::Stock[sotetsu::modelOf(slot)];
+                else if(line==Menu::Fukui)train="521系";
                 else train=trip.mixed?"113系＋E217系":trip.series==0?"113系":trip.series==1?"E217系":"E235系1000番台";
                 for(int k=0;k<5;k++) {
-                    REQUIRE(pick(board,board.weatherField(),k));
-                    REQUIRE(board.current().slot==slot&&board.value(1)==run&&board.value(0)==line);
-                    REQUIRE(!line||board.value(2)==m);
+                    REQUIRE(click(board,Menu::Zone::Weather,k));
+                    REQUIRE(board.current().slot==slot&&board.line()==line);
                     REQUIRE(board.forecast==sky::fromId(id[k])&&kind==board.current().kind()&&destination==board.current().destination());
                     if(csv.is_open())csv<<slot<<","<<trip.serviceId<<","<<trip.corridor()<<","<<kind<<","<<trip.origin<<","<<destination<<","<<trip.end
-                         <<","<<labels[k]<<","<<id[k]<<","<<train<<","<<trip.cars<<","<<trip.stops<<","<<trip.seconds<<","<<line<<","<<run<<","<<m<<"\n";
+                         <<","<<labels[k]<<","<<id[k]<<","<<train<<","<<trip.cars<<","<<trip.stops<<","<<trip.seconds<<","<<int(line)<<","<<run<<"\n";
                     options++;
                 }
             }
         }
     }
-    REQUIRE(found.size()==65&&options==325);
+    REQUIRE(board.lines(0).size()==size_t(Menu::Groups)&&found.size()==84&&options==420);
+    // Every train can be reached with the keys alone, from any other one.
+    size_t inAreas=0;
+    for(int a=1;a<Menu::Areas;++a)inAreas+=board.lines(a).size();
+    REQUIRE(inAreas==size_t(Menu::Groups));
     board.routesPage(EOTWeather::Rain);
-    board.open=board.weatherField();board.option=4;board.open=-1;
+    int presses=0,longest=0;
+    for(int k=0;k<84;++k){
+        const int goal=(k*37+5)%84;
+        int used=0;
+        for(auto step=menuStep(board,goal);step!=MenuStep::There;step=menuStep(board,goal)){
+            if(step==MenuStep::Left)board.pane=Menu::Pane::Lines;
+            else if(step==MenuStep::Right)board.pane=Menu::Pane::Trains;
+            else board.move(step==MenuStep::Down?1:-1);
+            REQUIRE(++used<40);
+        }
+        REQUIRE(board.current().slot==goal && board.pane==Menu::Pane::Trains);
+        presses+=used;longest=std::max(longest,used);
+        board.pane=Menu::Pane::Lines;
+    }
+    std::cout<<"keys "<<double(presses)/84<<" average, "<<longest<<" at most\n";
     REQUIRE(board.forecast==EOTWeather::Rain);
-    REQUIRE(pick(board,board.weatherField(),4));
-    REQUIRE(pick(board,0,1)&&board.forecast==EOTWeather::Snow);
+    board.pick(64);
+    for(int a=0;a<Menu::Areas;++a){
+        board.chooseArea(a);
+        const auto shown=board.lines();
+        REQUIRE(std::find(shown.begin(),shown.end(),board.line())!=shown.end());
+        REQUIRE(same(board.hit((a+.5f)*Menu::width/Menu::Areas,Menu::areaTop+3.f),Menu::Zone::Area,a));
+    }
+    // A line remembers the train last looked at.
+    board.pick(80);board.chooseLine(Menu::Negishi);board.chooseLine(Menu::Uno);
+    REQUIRE(board.current().slot==80);
+    board.changeWeather(-1);REQUIRE(board.forecast==EOTWeather::Clear);
+    board.changeWeather(1);
+    REQUIRE(board.hit(Menu::backLeft+5.f,Menu::backTop+5.f).zone==Menu::Zone::Back);
     board.home(true);board.routesPage(EOTWeather::Rain);
-    REQUIRE(board.forecast==EOTWeather::Rain);
+    REQUIRE(board.forecast==EOTWeather::Rain && board.current().slot==80);
     int lights=0,sounds=0;
     float lastLight=0.f,lastSound=0.f;
     for(int tick=0;tick<71*60;tick++) {

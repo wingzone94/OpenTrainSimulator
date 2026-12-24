@@ -9,8 +9,37 @@
 #include <sstream>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 namespace area=ot::game::area;
+struct Seg {float a,b,c,d;bool active;};
+static float reach(const Seg& s,float x,float y){
+    const float u=s.c-s.a,v=s.d-s.b,n=u*u+v*v;
+    const float t=n>0.f?std::min(1.f,std::max(0.f,((x-s.a)*u+(y-s.b)*v)/n)):0.f;
+    return std::hypot(x-s.a-t*u,y-s.b-t*v);
+}
+// Touching ends or tees join. A short break in one vertical makes room for a caption.
+static bool meets(const Seg& p,const Seg& q){
+    if(reach(p,q.a,q.b)<3.f || reach(p,q.c,q.d)<3.f || reach(q,p.a,p.b)<3.f || reach(q,p.c,p.d)<3.f)return true;
+    return p.a==p.c && q.a==q.c && p.a==q.a &&
+        std::max(std::min(p.b,p.d),std::min(q.b,q.d))-std::min(std::max(p.b,p.d),std::max(q.b,q.d))<=23.f;
+}
+struct Spot {std::string name;float x,y;};
+void require(bool ok,const std::string& reason);
+// Ten units cover a marker placed on the corner of a rounded branch.
+static void connected(const std::vector<Seg>& lines,const std::vector<Spot>& spots,const std::string& id){
+    std::vector<char> seen(lines.size());
+    std::vector<size_t> open;
+    for(size_t i=0;i<lines.size();++i)if(lines[i].active){seen[i]=1;open.push_back(i);}
+    while(!open.empty()){
+        const size_t i=open.back();open.pop_back();
+        for(size_t j=0;j<lines.size();++j)if(!seen[j] && meets(lines[i],lines[j])){seen[j]=1;open.push_back(j);}
+    }
+    for(size_t i=0;i<lines.size();++i)require(seen[i],id+" detached line at "+std::to_string(int(lines[i].a))+","+std::to_string(int(lines[i].b)));
+    for(const auto& s:spots)require(std::any_of(lines.begin(),lines.end(),[&](const Seg& l){return reach(l,s.x,s.y)<10.f;}),id+" station off the lines "+s.name);
+}
 void require(bool ok,const std::string& reason){
     if(!ok){std::cerr<<"FAIL "<<reason<<std::endl;std::exit(1);}
 }
@@ -47,6 +76,8 @@ int main(int argc,char** argv){
             if(added)++additions;
             if(!added && !wide)priorTargets+=int(service.calls.size());
             std::set<int> calls;
+            std::vector<Seg> segs;
+            std::vector<Spot> spots;
             std::set<std::string> named;
             int branches=0,lines=0,activeLines=0;
             auto mark=[&](const char* type,const char* label,int call,float x,float y,float a,float b,float c,bool active){
@@ -54,7 +85,7 @@ int main(int argc,char** argv){
                 if(dump)stream<<id<<','<<type<<','<<label<<','<<call<<','<<x<<','<<y<<','<<a<<','<<b<<','<<c<<','<<int(active)<<'\n';
             };
             auto rail=[&](float x,float y,float tx,float ty,bool active=false,float width=4.f){
-                ++lines;
+                ++lines;segs.push_back({x,y,tx,ty,active});
                 if(active)++activeLines;
                 require(tx>=14 && tx<=1250 && ty>=57 && ty<=570,"rail endpoint");
                 mark("rail","",-1,x,y,tx,ty,width,active);
@@ -63,6 +94,7 @@ int main(int argc,char** argv){
                 // The two Ashigara stations are unrelated. Both transfer
                 // diagrams also show Fujisawa and Odawara in line order.
                 const auto name=std::string_view(p.name);
+                spots.push_back({p.name,x,y});
                 const bool repeats=wide && diagram.kind==area::Region::Gotemba &&
                     (name=="足柄" || name=="藤沢" || name=="小田原");
                 if(repeats && !*p.id)require(n<0,"reference-only interchange is selectable");
@@ -91,6 +123,7 @@ int main(int argc,char** argv){
             };
             if(wide){
                 diagram.draw(network,rail,place,tag);
+                connected(segs,spots,id);
                 require(branches==0 && activeLines>=1 && lines>activeLines,id+" muted transfers");
                 require(calls.size()==service.calls.size(),id+" some active stations are missing");
                 require(int(named.size())>diagram.count,id+" no surrounding network");
@@ -107,34 +140,35 @@ int main(int argc,char** argv){
                     for(const char* s:nodes)require(!named.count(s),id+" unexpected "+s);
                 };
                 if(diagram.kind==area::Region::Sagami){
-                    includes({"新横浜","新綱島","日吉","浦和美園","西高島平","小川町","和光市","渋谷","川越","八王子","高麗川",
-                        "寄居","高崎","羽生","三峰口","新川崎","東京","品川","久里浜","大垣"});
-                    excludes({"修善寺","甲府","福井","京都","成田空港"});
+                    includes({"新横浜","新綱島","日吉","浦和美園","小川町","和光市","渋谷","川越","久里浜","湘南台"});
+                    excludes({"西高島平","三峰口","高崎","八王子","大垣","名古屋","新川崎","修善寺","成田空港"});
                 }
                 if(diagram.kind==area::Region::Gotemba){
-                    includes({"東京","静岡","清水","東田子の浦","藤沢","小田原","国府津","新松田","松田","唐木田","新宿",
-                        "片瀬江ノ島","代々木上原","北綾瀬","新御茶ノ水","修善寺","三島田町","伊東","網代","甲府","身延","富士宮"});
-                    excludes({"箱根湯本","浜松","大垣","久里浜","伊豆急下田","大雄山","取手","横須賀"});
+                    includes({"東京","静岡","藤沢","小田原","国府津","三島","沼津","松田"});
+                    excludes({"新宿","新松田","片瀬江ノ島","唐木田","北綾瀬","修善寺","伊東","甲府","富士宮","浜松"});
                     require(calls.size()==19,"Gotemba destinations");
                 }
-                if(diagram.kind==area::Region::Fukui || diagram.kind==area::Region::Uno){
-                    includes({"大垣","近江塩津","米原","下関","神戸","新宮","和歌山市","名古屋","亀山","柘植","関",
-                        "加茂","奈良","平城山","王寺","天王寺","JR難波"});
-                    excludes({"小倉","門司","松阪","多気","尾鷲","岐阜","高山","松本","白馬"});
-                }
                 if(diagram.kind==area::Region::Fukui){
-                    includes({"直江津","市振","大聖寺","富山","高岡","新高岡","宇奈月温泉","電鉄富山","南小谷","猪谷","新疋田","長野"});
+                    includes({"直江津","市振","大聖寺","富山","高岡","新高岡","宇奈月温泉","電鉄富山","南小谷","猪谷","新疋田","米原","長野"});
+                    excludes({"大阪","下関","小浜","九頭竜湖","大垣","名古屋","JR難波","新宮","堅田"});
                 }
                 if(diagram.kind==area::Region::Uno){
-                    for(const char* stop:{"倉敷","広島","下関","神戸","山科","京都","米原","近江塩津","豊岡","松江","児島"})
-                        require(named.count(stop)==1,"missing western network node");
-                    require(!named.count("高松") && !named.count("東京") && calls.size()==15,"Uno selectable stations");
+                    includes({"姫路","東岡山","倉敷","福山","広島","児島"});
+                    excludes({"京都","大阪","下関","松江","豊岡","名古屋","JR難波","新宮","高松","東京"});
+                    require(calls.size()==15,"Uno selectable stations");
+                }
+                if(diagram.kind==area::Region::Shinetsu){
+                    // Nine workings on one continuous sheet; only joining lines beside it.
+                    includes({"上野","高崎","横川","軽井沢","篠ノ井","長野","妙高高原","直江津","糸魚川"});
+                    excludes({"横浜","富山","新潟","小田原","名古屋"});
+                    require(diagram.count==70,"Shin'etsu stations");
                 }
                 ++regional;++services;targets+=int(calls.size());
                 std::cout<<"PASS regional "<<id<<" stations="<<diagram.count<<" enabled="<<calls.size()<<" grey="<<named.size()-calls.size()<<"\n";
                 continue;
             }
             area::draw(network,rail,upright,dot,tag,place,flat);
+            connected(segs,spots,id);
             require(branches==1,"bad layout");
             require(named.count("中野")==0 && named.count("西船橋")==1 && named.count("原木中山")==0,"subway list");
             auto complete=[&](const auto& ps){for(auto p:ps)require(named.count(p.name)==1,id+" missing "+p.name);};
@@ -154,6 +188,6 @@ int main(int argc,char** argv){
             std::cout<<"PASS "<<id<<" targets="<<calls.size()<<" inactive="<<named.size()-calls.size()<<" labels="<<named.size()<<"\n";
         }
     }
-    require(services==23+34+2+13 && regional==34+2+11 && priorTargets==403 && additions==13,"service coverage");
+    require(services==23+34+2+13+19 && regional==34+2+11+19 && priorTargets==403 && additions==13+19,"service coverage");
     std::cout<<"PASS all "<<services<<" services and "<<targets<<" permitted destinations, single sheet\n";
 }

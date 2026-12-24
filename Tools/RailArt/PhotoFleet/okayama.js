@@ -5,9 +5,9 @@ function enamelPot(m,F,s,u,z,r,d,cap){
  const n=m.L(24,14,8);
  const loop=(depth,radius)=>samples(0,tau,n).map(t=>F(u+radius*cos(t),z+radius*sin(t),depth));
  const shades=[.44,.78,.99,.83,.61],shape=[[.002,r*1.19],[.027,r*1.12],[d-.019,r],[d,r*.93],[d+.009,r*.71]];
- m.grid('white',shape.map(([v,w])=>loop(v,w)),false,true,([,,h],i)=>s.tone.map(c=>c*shades[i]*(.84+.16*map(h,z-r,z))));
+ m.grid('white',shape.map(([v,w])=>loop(v,w)),false,true,([,,h],i)=>faceTone(s,z).map(c=>c*shades[i]*(.84+.16*map(h,z-r,z))));
  if(cap){
-  m.grid('white',[loop(d+.006,r*.78),loop(d+.014,r*.36),loop(d+.016,.0001)],false,true,s.tone);
+  m.grid('white',[loop(d+.006,r*.78),loop(d+.014,r*.36),loop(d+.016,.0001)],false,true,faceTone(s,z));
  }else lens(m,F,u,z,r*.805,d+.015,cap===false?(s.back?'marker':'warm'):(s.back?'tail':'unlit'));
 }
 // The cable sockets are behind the thin white apron on the older cars.
@@ -68,10 +68,10 @@ function okayamaSteel(m,s,F){
   m.part='step-ledges';
   for(const [z,c,w,depth] of [[1.24,.941,.641,.117],[1.596,.566,.148,.052],[2.243,.932,.664,.057]]){
    const l=a*c-w*.5,h=a*c+w*.5;
-   m.patch('white',F,l,h,z-.061,z+.006,.005,.016,7,2,false,([,,y])=>s.tone.map(v=>v*(1-.51*map(y,z-.061,z))));
+   m.patch('white',F,l,h,z-.061,z+.006,.005,.016,7,2,false,([,,y])=>faceTone(s,z).map(v=>v*(1-.51*map(y,z-.061,z))));
    for(const b of [-.014,.009])
-    m.surface('white',(u,d)=>F(u,z+b,d),samples(l,h,7),[.002,depth],b>0,true,s.tone);
-   m.patch('white',F,l,h,z-.014,z+.01,depth,.008,8,1,false,s.tone);
+    m.surface('white',(u,d)=>F(u,z+b,d),samples(l,h,7),[.002,depth],b>0,true,faceTone(s,z));
+   m.patch('white',F,l,h,z-.014,z+.01,depth,.008,8,1,false,faceTone(s,z));
    if(m.mid && z>1.3)for(const u of [l+.015,h-.015])
     m.rod('gold',F(u,z,depth),F(u,z+.031,.002),.009,5);
   }
@@ -96,9 +96,13 @@ function okayamaSteel(m,s,F){
   ['',-.025,.002,.051],['ochre',-.011,.075],['gold',.004,.091],['rubber',.028,.094],['seal',.046,.074]]);
  m.patch('liner',F,-.369,.369,3.194,3.511,.061,.046,8,3);
  m.patch(split?'edge':'white',F,-.336,.336,3.215,3.477,.068,.033,8,3,false,split?[.26,.28,.29]:s.tone.map(c=>c*.681));
+ if(s.plain){
+  m.patch('ivory',F,-.31,.31,3.235,3.457,.074,.02,8,3);
+  if(m.mid)lettering(m,F,'普通',0,3.346,.36,.155,.08,'panel');
+ }
  m.part='cab-placard';
  m.patch('panel',F,-1.205,-.871,2.419,2.521,.065,.01,6,2);
- if(m.mid)lettering(m,F,split?'D-22':'B-11',-1.036,2.465,.243,.074,.078,'frost');
+ if(m.mid)lettering(m,F,s.number||(split?'D-22':'B-11'),-1.036,2.465,.243,.074,.078,'frost');
  if(!split&&s.back){
   m.part='bridge-plate';
   const k=z=>.303-.079*map(z,1.239,1.419);
@@ -264,7 +268,7 @@ function uraraPanel(m,s,a,F,l,r){
  m.surface('white',(x,u)=>[x,a*(s.half*u+.011),s.roof-crown(u)+.009],[l,r],arc,a<0,true,paintB3('e37f83'));
 }
 function pilotReturn(m,s,F,a,w,base,top){
- const peach=s.id==='U227';
+ const peach=kinOf(s)==='U227';
  const corner=z=>F(a*w,z);
  const A=z=>peach?8.395+.218*(1-map(z,base,.779)):8.712+.237*(1-map(z,base,top));
  const station=(u,z,d=0)=>{
@@ -275,9 +279,9 @@ function pilotReturn(m,s,F,a,w,base,top){
  m.part='skirt-return';
  // Local X on this wall runs toward the rear, so its winding differs
  // from the side sheets of the passenger compartment.
- const panel=(lo,hi,b,t,mat='satin',d=0)=>{
+ const panel=(lo,hi,b,t,mat=s.skirtTint?'white':'satin',d=0)=>{
   const Z=[b,...height.filter(z=>z>b&&z<t),t];
-  m.surface(mat,(u,z)=>station(u,z,d),[lo,hi],Z,a<0,true,([,,z])=>.64+.34*map(z,base,top));
+  m.surface(mat,(u,z)=>station(u,z,d),[lo,hi],Z,a<0,true,([,,z])=>{const k=.64+.34*map(z,base,top);return s.skirtTint?s.skirtTint.map(c=>c*k):k});
  };
  if(peach){
   panel(0,.588,base,top);panel(.588,1,base,.45);

@@ -117,6 +117,7 @@ function eggMask(m,s,F,back=false){
  for(const a of both){
   m.surface('seam',(u,z)=>F(u,z,.016),samples(1.015,W,28).map(x=>a*x),[.983,.995],a<0);
  }
+ m.part='windscreen-wipers';
  wiper(m,F,[-.858,1.959],[-1.056,2.316],[-1.068,2.814]);
  wiper(m,F,[-.021,1.966],[-.313,2.346],[-.316,2.793]);
  wiper(m,F,[.569,1.971],[.151,2.395],[.123,2.781]);

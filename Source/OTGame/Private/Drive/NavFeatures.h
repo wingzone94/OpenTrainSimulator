@@ -19,10 +19,15 @@ struct RoadNotice {
 };
 struct BoreNotice {
     const char* name=nullptr;
-    double remaining=0.,fraction=0.;
+    double remaining=0.,fraction=0.,into=0.;
     bool terminus=false;
 };
+// Sights beside the line. See Tools/Routes/landmarks.py.
+struct Landmark {const char* edge;double m;const char* label;const char* english;};
+#include "LandmarkTable.inl"
 struct Features {
+    const Landmark* mark=nullptr;
+    double markAt=0.;
     RoadNotice recent[2]={},ahead[2]={};
     RoadNotice display(int row,double m)const{
         if(row<0 || row>1)return {};
@@ -35,17 +40,18 @@ struct Features {
         if(showPass && std::string_view(passed.road->label)!=ahead[0].road->label)return passed;
         return ahead[1];
     }
-    // Shown only from five seconds before a crossing to five seconds after,
-    // at the present speed. The nearer road leads when two overlap.
-    static constexpr double Seconds=5.;
+    // Everything beside the map is named only for a moment as it goes by.
+    static constexpr double Seconds=1.5;
+    static bool flash(double past,double speed){return past>=0. && past<=Seconds*std::max(0.,speed);}
+    bool markShown(double m,double speed)const{return mark && flash(m-markAt,speed);}
+    bool boreShown(double speed)const{return bore.name && flash(bore.into,speed);}
     RoadNotice passing(int row,double m,double speed)const{
-        const double reach=Seconds*std::max(0.,speed);
         const RoadNotice* list[]={&ahead[0],&ahead[1],&recent[0],&recent[1]};
         std::stable_sort(std::begin(list),std::end(list),[m](const RoadNotice* a,const RoadNotice* b){
             return (a->road?std::abs(a->at-m):1.e9)<(b->road?std::abs(b->at-m):1.e9);});
         const RoadNotice* first=nullptr;
         for(const auto* r:list){
-            if(!r->road || std::abs(r->at-m)>reach)continue;
+            if(!r->road || !flash(m-r->at,speed))continue;
             if(!first){first=r;if(!row)return *r;}
             else if(row==1 && std::string_view(first->road->label)!=r->road->label)return *r;
         }
@@ -76,7 +82,7 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
         if(x<a || x>=b || !(a<b))return;
         const double left=line.down?x-a:b-x;
         const bool terminal=left>path.totalLengthM-m;
-        info.bore={name,terminal?path.totalLengthM-m:left,1.-left/(b-a),terminal};
+        info.bore={name,terminal?path.totalLengthM-m:left,1.-left/(b-a),(b-a)-left,terminal};
     };
     line.regionalBores([&](const rail::RegionBore& r){tunnel(r.label,r.start,r.end);});
     if(line.coastal(x)){
@@ -109,14 +115,22 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
             first=hit;
         }else if((!second.road || at>second.at) && std::string_view(first.road->label)!=p.label)second=hit;
     };
+    const auto sight=[&](const Landmark& p,double at){
+        if(at<0 || at>m || m-at>span || (info.mark && info.markAt>at))return;
+        info.mark=&p;info.markAt=at;
+    };
     if(line.Branch.active()){
         for(const auto& p:RoadTable)if(std::string_view(line.Branch.info->key)==p.edge)
             add(p,line.Branch.info->offset()+p.m);
+        for(const auto& p:LandmarkTable)if(std::string_view(line.Branch.info->key)==p.edge)
+            sight(p,line.Branch.info->offset()+p.m);
     }
     if(line.sotetsuRoute() || line.fukuiRoute()){
         const std::string_view route=line.sotetsuRoute()?"so":"hp";
         for(const auto& p:RoadTable)if(route==p.edge)
             add(p,line.fromEbina()?rail::sagamiEnd-p.m:p.m);
+        for(const auto& p:LandmarkTable)if(route==p.edge)
+            sight(p,line.fromEbina()?rail::sagamiEnd-p.m:p.m);
     }else if(path.cumulativeM.size()==path.edgeIds.size()+1){
         for(size_t i=0;i<path.edgeIds.size();++i){
             const double start=path.cumulativeM[i],end=path.cumulativeM[i+1];
@@ -130,6 +144,10 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
             for(const auto& p:RoadTable)if(id==p.edge){
                 const double local=p.m-(leg?leg->offset:0);
                 if(local>=0 && local<end-start)add(p,backwards?end-local:start+local);
+            }
+            for(const auto& p:LandmarkTable)if(id==p.edge){
+                const double local=p.m-(leg?leg->offset:0);
+                if(local>=0 && local<end-start)sight(p,backwards?end-local:start+local);
             }
         }
     }

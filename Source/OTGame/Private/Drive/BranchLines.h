@@ -6,12 +6,38 @@
 namespace ot::game::expansion {
 // Kilometres are station-to-station commercial distances. The line is
 // continuous across published-company boundaries. No timetable codes on signs.
-enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport };
+enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
+    Takasaki, Usui, Shinano, Myoko, Shinetsu,
+    EbinaOgawa, ShonanOgawa, EbinaKawagoe, ShonanKawagoe, UnoUp };
 struct Stop {const char* id;const char* name;int m,arrive,depart;};
 struct Band {int m,kmh;};
 // MLIT line profile, from Narita towards the airport. GSI places
 // the start of the single-track alignment near km 31.3 from Chiba.
 inline constexpr double TsuchiyaM=29200.+2100.;
+// Five workings share one surveyed chain from Ueno to Naoetsu.
+struct Chain {int metre,station;};
+inline constexpr bool shinetsu(Route r){return r>=Route::Takasaki && r<=Route::Shinetsu;}
+// Sotetsu through lines, by way of Hazawa to Tokyu and Tobu or to JR.
+inline constexpr bool sotokyu(Route r){return r>=Route::EbinaOgawa && r<=Route::ShonanKawagoe;}
+inline constexpr bool sotokyuJr(Route r){return r==Route::EbinaKawagoe || r==Route::ShonanKawagoe;}
+#include "SotokyuTrack.inl"
+inline constexpr int sotokyuSingle(Route r){
+    return r==Route::EbinaOgawa?Single_eo:r==Route::ShonanOgawa?Single_yo:r==Route::EbinaKawagoe?Single_ek:Single_yk;
+}
+inline constexpr Chain chain(Route r){
+    return r==Route::Usui?Chain{101400,23}:r==Route::Shinano?Chain{142800,31}:r==Route::Myoko?Chain{217200,53}:Chain{0,0};
+}
+// Kita-Nagano to Kurohime and everything beyond Myoko-Kogen is single.
+inline constexpr bool shinetsuSingle(double m){return (m>221100. && m<246300.) || m>254500.;}
+// Bank engines are attached at Yokokawa and leave after Karuizawa.
+inline constexpr bool banked(Route r,double m){
+    return (r==Route::Usui || r==Route::Shinetsu) && m+chain(r).metre>131099. && m+chain(r).metre<142801.;
+}
+// Uno -> Okayama uses the surveyed line of the other direction, turned round.
+inline constexpr double UnoLength=32800.;
+inline constexpr bool uno(Route r){return r==Route::Uno || r==Route::UnoUp;}
+// Metres from Okayama on either direction of the Uno line.
+inline constexpr double fromOkayama(Route r,double m){return r==Route::UnoUp?UnoLength-m:m;}
 struct Corridor {
     Route route;
     const char* key;
@@ -25,8 +51,10 @@ struct Corridor {
     int offset()const{return route==Route::Airport?60000:0;}
     bool single(double m)const{
         return route==Route::Gotemba || route==Route::Abiko ||
-               (route==Route::Uno && (m<10800. || m>13200.)) ||
-               (route==Route::Airport && m>=TsuchiyaM);
+               (uno(route) && (fromOkayama(route,m)<10800. || fromOkayama(route,m)>13200.)) ||
+               (route==Route::Airport && m>=TsuchiyaM) ||
+               (shinetsu(route) && shinetsuSingle(m+chain(route).metre)) ||
+               (sotokyu(route) && m>sotokyuSingle(route));
     }
 };
 // Seconds between advertised minutes and all intermediate speed changes
@@ -103,6 +131,7 @@ inline constexpr Band UnoLimits[]={
     {24300,75},{26000,60},{26850,85},{28600,70},{30100,55},{30500,70},{31950,45},
     {32500,25},
 };
+#include "UnoUpStops.inl"
 inline constexpr Stop AbikoStops[]={
     {"ab_abiko","我孫子",0,0,0},
     {"ab_higashiabiko","東我孫子",3400,240,260},
@@ -139,12 +168,32 @@ inline constexpr Band AirportLimits[]={
     {22900,100},{25700,95},{27800,75},{28700,55},{29500,65},{30700,90},{32700,100},
     {36600,85},{38300,65},{38840,45},{39300,55},{39750,30},
 };
+#include "ShinetsuStops.inl"
+#include "SotokyuStops.inl"
+// One name at a time for the Joetsu side: the Takasaki line up to Takasaki,
+// then the Shin'etsu line, with the company of today beyond Karuizawa.
+inline constexpr double stopAt(const Stop* stops,int count,std::string_view id){
+    for(int i=0;i<count;++i)if(std::string_view(stops[i].id)==id)return stops[i].m;
+    return -1.;
+}
+inline constexpr double MyokoKogenM=stopAt(ShinetsuStops,int(std::size(ShinetsuStops)),"se_myokokogen");
+static_assert(MyokoKogenM>chain(Route::Myoko).metre,"company border");
+inline constexpr const char* lineAt(Route r,double m){
+    return shinetsu(r)?(m+chain(r).metre<chain(Route::Usui).metre?"高崎線":"信越本線"):nullptr;
+}
+inline constexpr const char* operatorAt(Route r,double m){
+    const double g=m+chain(r).metre;
+    return !shinetsu(r) || g<chain(Route::Shinano).metre?"":g<MyokoKogenM?"しなの鉄道線":"えちごトキめき鉄道線";
+}
 inline constexpr Corridor Corridors[]={
     {Route::Gotemba,"gt","御殿場線","jr_central",GotembaStops,int(std::size(GotembaStops)),GotembaLimits,int(std::size(GotembaLimits))},
     {Route::Negishi,"ng","根岸線","jr_east",NegishiStops,int(std::size(NegishiStops)),NegishiLimits,int(std::size(NegishiLimits))},
     {Route::Uno,"un","宇野みなと線","jr_west",UnoStops,int(std::size(UnoStops)),UnoLimits,int(std::size(UnoLimits))},
     {Route::Abiko,"ab","成田線","jr_east",AbikoStops,int(std::size(AbikoStops)),AbikoLimits,int(std::size(AbikoLimits))},
     {Route::Airport,"na","総武快速線・成田線","jr_east",AirportStops,int(std::size(AirportStops)),AirportLimits,int(std::size(AirportLimits))},
+#include "ShinetsuCorridors.inl"
+#include "SotokyuCorridors.inl"
+    {Route::UnoUp,"uo","宇野みなと線","jr_west",UnoUpStops,int(std::size(UnoUpStops)),UnoUpLimits,int(std::size(UnoUpLimits))},
 };
 inline const Corridor* get(Route r){
     for(const auto& item:Corridors)if(item.route==r)return &item;

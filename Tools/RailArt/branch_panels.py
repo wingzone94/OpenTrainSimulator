@@ -27,7 +27,7 @@ def board(code,entries,i,rev):
     white='#f6f7ef'
     black='#121815'
     green='#46873e'
-    color={'lc':'#efbc18','ng':'#009fcb','ab':'#179475','na':'#18559f','un':'#45b9d7','gt':'#ef6b20'}[code]
+    color={'lc':'#efbc18','ng':'#009fcb','ab':'#179475','na':'#18559f','un':'#45b9d7','gt':'#ef6b20','se':'#ee7b1a'}[code]
     image=Image.new('RGB',(1024,256),white)
     dr=ImageDraw.Draw(image)
     def label(txt,x,y,width,height,c=black,latin=False,size=None):

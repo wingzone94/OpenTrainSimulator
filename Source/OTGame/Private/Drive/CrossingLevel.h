@@ -30,4 +30,15 @@ inline const GradeSite* nearestGrade(std::string_view key,double m) {
     }
     return best;
 }
+// A road bridge comes down on long ramps beside the line. Nothing may be
+// built where they run, up to the depth of a neighbourhood. y: right positive.
+inline bool underRamp(std::string_view key,double m,int side) {
+    for(const auto& site:GradeSites) {
+        if(!site.above() || std::abs(m-site.m)>150. || key!=site.key)continue;
+        const double tan=std::tan(site.skew*.017453292519943295),half=site.expressway?34.:24.;
+        for(double y=15.;y<=75.;y+=10.)
+            if(std::abs(m-(site.m-side*y*tan))<half)return true;
+    }
+    return false;
+}
 } // namespace ot::rail

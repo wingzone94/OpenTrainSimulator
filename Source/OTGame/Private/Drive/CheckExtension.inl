@@ -12,7 +12,7 @@ if(D.TestMode==TEXT("extension")){
             Marks.ParseIntoArray(Tokens,TEXT("+"),true);
             for(const FString& Token:Tokens){
                 int32 MarkM=0;
-                if(!LexTryParseString(MarkM,*Token) || MarkM<0 || D.ProbeStops.Num()>=32 ||
+                if(!LexTryParseString(MarkM,*Token) || MarkM<0 || D.ProbeStops.Num()>=700 ||
                    (D.ProbeStops.Num() && MarkM<=D.ProbeStops.Last())){
                     D.FinishTestAndExit(TEXT("extension_marks_failed_report.json"));return;
                 }

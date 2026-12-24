@@ -19,10 +19,11 @@ struct RiverSpan {
     static bool crossing(double x) {return x>=start && x<finish;}
     static bool open(double x) {return x>=start-38. && x<=finish+38.;}
     static bool near(double x){return std::abs(x-center)<800.;}
-    // A second line approaches the JR tracks from the east after the bank.
-    // Its two rails never cross the water surface on the main line.
+    // The line is a plain double track from Musashi-Kosugi past Nishi-Oi.
+    // Another pair joins from the east only on the approach to Osaki.
+    static constexpr double join=1840.,joined=2040.;
     static double siding(double k) {
-        const double t=k<390.?1.:k>675.?0.:(675.-k)/285.;
+        const double t=k<join?1.:k>joined?0.:(joined-k)/(joined-join);
         return t*t*(3.-2.*t)*42.;
     }
 };

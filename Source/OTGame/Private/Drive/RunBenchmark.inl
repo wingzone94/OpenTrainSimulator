@@ -74,7 +74,8 @@
                 MaxFPS->Set(B.previousCap,ECVF_SetByGameSetting);
             D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
             if(B.output.X>0 && B.output.Y>0 && (D.OutputPx!=B.output || Client->Viewport->GetWindowMode()!=B.window))
-                UGameUserSettings::RequestResolutionChange(B.output.X,B.output.Y,B.window,false);
+                UGameUserSettings::RequestResolutionChange(B.wanted.X>0?B.pane.X:B.output.X,B.wanted.X>0?B.pane.Y:B.output.Y,B.window,false);
+            if(B.wanted.X>0)D.WantOutput(B.wanted);
             if(D.Home.active())D.DisplayTrain(Camera);
             else if(D.Run)D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,
                                           D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
@@ -143,6 +144,9 @@
             if(Cancel || SystemKey) {B.phase=Phase::Off;return;}
             if(!Confirm)return;
             B.previous=D.Graphics;
+            B.wanted=D.WantedOutput;
+            if(const auto Pane=Client->GetWindow())B.pane=FIntPoint(Pane->GetClientSizeInScreen().X,Pane->GetClientSizeInScreen().Y);
+            D.FollowWindow(Client);
             B.previousCap=GEngine->GetMaxFPS();
             B.output=D.OutputPx;
             B.window=Client->Viewport->GetWindowMode();
@@ -183,6 +187,8 @@
             return;
         }
         if(B.phase==Phase::Restore) {
+            // KeepOutput waits while a measurement is open.
+            if(B.wanted.X>0 && Now-B.changed>.6 && D.OutputPx!=B.wanted)if(auto* Scene=Client->GetGameViewport())Scene->SetViewportSize(B.wanted.X,B.wanted.Y);
             if(D.OutputPx==B.output && Client->Viewport->GetWindowMode()==B.window &&
                FMath::IsNearlyEqual(GEngine->GetMaxFPS(),B.previousCap,.01f))++B.steady;
             else B.steady=0;

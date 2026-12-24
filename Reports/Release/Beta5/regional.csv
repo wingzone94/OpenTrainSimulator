@@ -1,0 +1,691 @@
+﻿識別名,距離段階,再読込の頂点数,異常頂点数,修正前の異常頂点数,修正記録,先頭の異常位置 cm,再検査
+Cab521,0,15976,0,0,,,Beta3FixB5AllRegion
+Cab521,1,8904,0,0,,,Beta3FixB5AllRegion
+Cab521,2,4952,0,0,,,Beta3FixB5AllRegion
+HF_Band,0,5191,0,0,,,Beta3FixB5AllRegion
+HF_Band,1,3903,0,0,,,Beta3FixB5AllRegion
+HF_Band,2,2384,0,0,,,Beta3FixB5AllRegion
+HF_Head,0,5541,0,0,,,Beta3FixB5AllRegion
+HF_Head,1,1856,0,0,,,Beta3FixB5AllRegion
+HF_Head,2,593,0,0,,,Beta3FixB5AllRegion
+HF_Leaf,0,8,0,0,,,Beta3FixB5AllRegion
+HF_Leaf,1,8,0,0,,,Beta3FixB5AllRegion
+HF_Leaf,2,8,0,0,,,Beta3FixB5AllRegion
+HF_Local,0,3592,0,0,,,Beta3FixB5AllRegion
+HF_Local,1,1780,0,0,,,Beta3FixB5AllRegion
+HF_Local,2,639,0,0,,,Beta3FixB5AllRegion
+HF_Rapid,0,3215,0,0,,,Beta3FixB5AllRegion
+HF_Rapid,1,1737,0,0,,,Beta3FixB5AllRegion
+HF_Rapid,2,639,0,0,,,Beta3FixB5AllRegion
+HF_South,0,3513,0,0,,,Beta3FixB5AllRegion
+HF_South,1,1822,0,0,,,Beta3FixB5AllRegion
+HF_South,2,639,0,0,,,Beta3FixB5AllRegion
+HF_Tail,0,524,0,0,,,Beta3FixB5AllRegion
+HF_Tail,1,320,0,0,,,Beta3FixB5AllRegion
+HF_Tail,2,212,0,0,,,Beta3FixB5AllRegion
+IR521_Band,0,4916,0,0,,,Beta3FixB5AllRegion
+IR521_Band,1,3256,0,0,,,Beta3FixB5AllRegion
+IR521_Band,2,2665,0,0,,,Beta3FixB5AllRegion
+IR521_Leaf,0,40,0,0,,,Beta3FixB5AllRegion
+IR521_Leaf,1,40,0,0,,,Beta3FixB5AllRegion
+IR521_Leaf,2,40,0,0,,,Beta3FixB5AllRegion
+JR521_Band,0,3364,0,0,,,Beta3FixB5AllRegion
+JR521_Band,1,2076,0,0,,,Beta3FixB5AllRegion
+JR521_Band,2,1769,0,0,,,Beta3FixB5AllRegion
+JR521_Leaf,0,12,0,0,,,Beta3FixB5AllRegion
+JR521_Leaf,1,12,0,0,,,Beta3FixB5AllRegion
+JR521_Leaf,2,12,0,0,,,Beta3FixB5AllRegion
+MeetS10000_City,0,2408,0,0,,,Beta3FixB5AllRegion
+MeetS10000_City,1,1019,0,0,,,Beta3FixB5AllRegion
+MeetS10000_City,2,336,0,0,,,Beta3FixB5AllRegion
+MeetS10000_End,0,105593,0,118,Beta3FixULImp14,X=-601.788 Y=150.000 Z=201.608,Beta3FixB5AllRegion
+MeetS10000_End,1,41240,0,0,,,Beta3FixB5AllRegion
+MeetS10000_End,2,13671,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Inland,0,2324,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Inland,1,1053,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Inland,2,336,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Mid,0,65228,0,132,Beta3FixULImp14,X=-576.788 Y=150.000 Z=201.608,Beta3FixB5AllRegion
+MeetS10000_Mid,1,23377,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Mid,2,5449,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Pan,0,68463,0,132,Beta3FixULImp14,X=-576.788 Y=150.000 Z=201.608,Beta3FixB5AllRegion
+MeetS10000_Pan,1,25475,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Pan,2,6165,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Rear,0,106213,0,118,Beta3FixULImp14,X=-601.788 Y=150.000 Z=201.608,Beta3FixB5AllRegion
+MeetS10000_Rear,1,41494,0,0,,,Beta3FixB5AllRegion
+MeetS10000_Rear,2,13671,0,0,,,Beta3FixB5AllRegion
+MeetS11000_City,0,2318,0,0,,,Beta3FixB5AllRegion
+MeetS11000_City,1,1000,0,0,,,Beta3FixB5AllRegion
+MeetS11000_City,2,335,0,0,,,Beta3FixB5AllRegion
+MeetS11000_End,0,104018,0,96,Beta3FixULImp14,X=-596.121 Y=150.000 Z=201.629,Beta3FixB5AllRegion
+MeetS11000_End,1,41122,0,0,,,Beta3FixB5AllRegion
+MeetS11000_End,2,13563,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Inland,0,2238,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Inland,1,1030,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Inland,2,335,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Mid,0,65226,0,136,Beta3FixULImp14,X=-577.550 Y=150.000 Z=201.600,Beta3FixB5AllRegion
+MeetS11000_Mid,1,23379,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Mid,2,5451,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Pan,0,68438,0,136,Beta3FixULImp14,X=-577.550 Y=150.000 Z=201.600,Beta3FixB5AllRegion
+MeetS11000_Pan,1,25484,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Pan,2,6167,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Rear,0,104574,0,96,Beta3FixULImp14,X=-596.121 Y=150.000 Z=201.629,Beta3FixB5AllRegion
+MeetS11000_Rear,1,41316,0,0,,,Beta3FixB5AllRegion
+MeetS11000_Rear,2,13563,0,0,,,Beta3FixB5AllRegion
+MeetS8000_City,0,3692,0,0,,,Beta3FixB5AllRegion
+MeetS8000_City,1,1617,0,0,,,Beta3FixB5AllRegion
+MeetS8000_City,2,744,0,0,,,Beta3FixB5AllRegion
+MeetS8000_End,0,104072,0,92,Beta3FixULImp14,X=-597.888 Y=149.000 Z=198.508,Beta3FixB5AllRegion
+MeetS8000_End,1,40633,0,0,,,Beta3FixB5AllRegion
+MeetS8000_End,2,13343,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Inland,0,3606,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Inland,1,1657,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Inland,2,744,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Mid,0,64964,0,118,Beta3FixULImp14,X=-575.888 Y=149.000 Z=198.508,Beta3FixB5AllRegion
+MeetS8000_Mid,1,23181,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Mid,2,5435,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Pan,0,68191,0,118,Beta3FixULImp14,X=-575.888 Y=149.000 Z=198.508,Beta3FixB5AllRegion
+MeetS8000_Pan,1,25290,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Pan,2,6151,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Rear,0,103196,0,92,Beta3FixULImp14,X=-597.888 Y=149.000 Z=198.508,Beta3FixB5AllRegion
+MeetS8000_Rear,1,40373,0,0,,,Beta3FixB5AllRegion
+MeetS8000_Rear,2,13343,0,0,,,Beta3FixB5AllRegion
+MeetS9000_City,0,2415,0,0,,,Beta3FixB5AllRegion
+MeetS9000_City,1,1049,0,0,,,Beta3FixB5AllRegion
+MeetS9000_City,2,352,0,0,,,Beta3FixB5AllRegion
+MeetS9000_End,0,118139,0,106,Beta3FixULImp14,X=-595.550 Y=149.000 Z=201.600,Beta3FixB5AllRegion
+MeetS9000_End,1,44135,0,0,,,Beta3FixB5AllRegion
+MeetS9000_End,2,15011,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Inland,0,2362,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Inland,1,1100,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Inland,2,352,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Mid,0,74446,0,124,Beta3FixULImp14,X=-574.050 Y=149.000 Z=201.600,Beta3FixB5AllRegion
+MeetS9000_Mid,1,24328,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Mid,2,5502,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Pan,0,77682,0,124,Beta3FixULImp14,X=-574.050 Y=149.000 Z=201.600,Beta3FixB5AllRegion
+MeetS9000_Pan,1,26438,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Pan,2,6218,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Rear,0,118760,0,106,Beta3FixULImp14,X=-595.550 Y=149.000 Z=201.600,Beta3FixB5AllRegion
+MeetS9000_Rear,1,44389,0,0,,,Beta3FixB5AllRegion
+MeetS9000_Rear,2,15011,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_City,0,3225,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_City,1,1364,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_City,2,380,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_End,0,110795,0,120,Beta3FixULImp14,X=-608.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000R_End,1,43645,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_End,2,14698,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Inland,0,2594,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Inland,1,1210,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Inland,2,380,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Mid,0,64523,0,140,Beta3FixULImp14,X=-576.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000R_Mid,1,22878,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Mid,2,5364,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Pan,0,67754,0,140,Beta3FixULImp14,X=-576.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000R_Pan,1,24984,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Pan,2,6080,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Rear,0,110092,0,120,Beta3FixULImp14,X=-608.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000R_Rear,1,43421,0,0,,,Beta3FixB5AllRegion
+MeetT3000R_Rear,2,14698,0,0,,,Beta3FixB5AllRegion
+MeetT3000_City,0,3225,0,0,,,Beta3FixB5AllRegion
+MeetT3000_City,1,1364,0,0,,,Beta3FixB5AllRegion
+MeetT3000_City,2,380,0,0,,,Beta3FixB5AllRegion
+MeetT3000_End,0,108501,0,120,Beta3FixULImp14,X=-608.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000_End,1,42228,0,0,,,Beta3FixB5AllRegion
+MeetT3000_End,2,13931,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Inland,0,2594,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Inland,1,1210,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Inland,2,380,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Mid,0,64683,0,140,Beta3FixULImp14,X=-576.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000_Mid,1,23038,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Mid,2,5524,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Pan,0,67914,0,140,Beta3FixULImp14,X=-576.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000_Pan,1,25144,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Pan,2,6240,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Rear,0,107799,0,120,Beta3FixULImp14,X=-608.100 Y=141.900 Z=198.500,Beta3FixB5AllRegion
+MeetT3000_Rear,1,42004,0,0,,,Beta3FixB5AllRegion
+MeetT3000_Rear,2,13931,0,0,,,Beta3FixB5AllRegion
+MeetT3020_City,0,3040,0,0,,,Beta3FixB5AllRegion
+MeetT3020_City,1,1246,0,0,,,Beta3FixB5AllRegion
+MeetT3020_City,2,336,0,0,,,Beta3FixB5AllRegion
+MeetT3020_End,0,109075,0,115,Beta3FixULImp14,X=-627.171 Y=141.900 Z=201.629,Beta3FixB5AllRegion
+MeetT3020_End,1,46469,0,0,,,Beta3FixB5AllRegion
+MeetT3020_End,2,19171,0,4,Beta3FixULImp14,X=893.770 Y=140.300 Z=297.598,Beta3FixB5AllRegion
+MeetT3020_Inland,0,2434,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Inland,1,1102,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Inland,2,336,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Mid,0,64851,0,132,Beta3FixULImp14,X=-572.100 Y=141.900 Z=201.600,Beta3FixB5AllRegion
+MeetT3020_Mid,1,23076,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Mid,2,5376,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Pan,0,68092,0,132,Beta3FixULImp14,X=-572.100 Y=141.900 Z=201.600,Beta3FixB5AllRegion
+MeetT3020_Pan,1,25185,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Pan,2,6092,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Rear,0,109868,0,115,Beta3FixULImp14,X=-627.171 Y=141.900 Z=201.629,Beta3FixB5AllRegion
+MeetT3020_Rear,1,46763,0,0,,,Beta3FixB5AllRegion
+MeetT3020_Rear,2,19171,0,4,Beta3FixULImp14,X=893.770 Y=140.300 Z=297.598,Beta3FixB5AllRegion
+MeetT50504000_City,0,3808,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_City,1,1631,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_City,2,668,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_End,0,99760,0,82,Beta3FixULImp14,X=-603.471 Y=143.500 Z=201.629,Beta3FixB5AllRegion
+MeetT50504000_End,1,39276,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_End,2,12696,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Inland,0,3232,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Inland,1,1501,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Inland,2,668,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Mid,0,65214,0,94,Beta3FixULImp14,X=-572.471 Y=143.500 Z=201.629,Beta3FixB5AllRegion
+MeetT50504000_Mid,1,23367,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Mid,2,5439,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Pan,0,68457,0,94,Beta3FixULImp14,X=-572.471 Y=143.500 Z=201.629,Beta3FixB5AllRegion
+MeetT50504000_Pan,1,25471,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Pan,2,6155,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Rear,0,100418,0,82,Beta3FixULImp14,X=-603.471 Y=143.500 Z=201.629,Beta3FixB5AllRegion
+MeetT50504000_Rear,1,39590,0,0,,,Beta3FixB5AllRegion
+MeetT50504000_Rear,2,12696,0,0,,,Beta3FixB5AllRegion
+MeetT5080_City,0,3841,0,0,,,Beta3FixB5AllRegion
+MeetT5080_City,1,1637,0,0,,,Beta3FixB5AllRegion
+MeetT5080_City,2,668,0,0,,,Beta3FixB5AllRegion
+MeetT5080_End,0,99313,0,122,Beta3FixULImp14,X=-604.150 Y=141.900 Z=201.600,Beta3FixB5AllRegion
+MeetT5080_End,1,38898,0,0,,,Beta3FixB5AllRegion
+MeetT5080_End,2,12594,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Inland,0,3245,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Inland,1,1503,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Inland,2,668,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Mid,0,64891,0,136,Beta3FixULImp14,X=-573.150 Y=141.900 Z=201.600,Beta3FixB5AllRegion
+MeetT5080_Mid,1,23116,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Mid,2,5416,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Pan,0,68134,0,136,Beta3FixULImp14,X=-573.150 Y=141.900 Z=201.600,Beta3FixB5AllRegion
+MeetT5080_Pan,1,25220,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Pan,2,6132,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Rear,0,100105,0,122,Beta3FixULImp14,X=-604.150 Y=141.900 Z=201.600,Beta3FixB5AllRegion
+MeetT5080_Rear,1,39188,0,0,,,Beta3FixB5AllRegion
+MeetT5080_Rear,2,12594,0,0,,,Beta3FixB5AllRegion
+R521_Door,0,140,0,0,,,Beta3FixB5AllRegion
+R521_Door,1,140,0,0,,,Beta3FixB5AllRegion
+R521_Door,2,76,0,0,,,Beta3FixB5AllRegion
+R521_M,0,110295,0,0,,,Beta3FixB5AllRegion
+R521_M,1,44972,0,0,,,Beta3FixB5AllRegion
+R521_M,2,13706,0,0,,,Beta3FixB5AllRegion
+R521_T,0,119211,0,0,,,Beta3FixB5AllRegion
+R521_T,1,51797,0,0,,,Beta3FixB5AllRegion
+R521_T,2,15010,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Board,0,2737,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Board,1,1066,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Board,2,326,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Chiba,0,2673,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Chiba,1,954,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Chiba,2,326,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Desk,0,20116,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Desk,1,9002,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Desk,2,2226,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_End,0,130823,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_End,1,52144,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_End,2,15883,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Leaf,0,570,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Leaf,1,215,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Rear,0,132704,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Rear,1,54117,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Rear,2,16775,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Return,0,3109,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Return,1,1122,0,0,,,Beta3FixB5AllRegion
+RSO_B3A131_Return,2,326,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Desk,0,20540,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Desk,1,9952,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Desk,2,2314,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_End,0,134434,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_End,1,51177,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_End,2,13757,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Leaf,0,573,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Leaf,1,217,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Leaf,2,133,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Pan,0,89526,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Pan,1,27279,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Pan,2,4448,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Rear,0,133418,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Rear,1,50905,0,0,,,Beta3FixB5AllRegion
+RSO_B3G211_Rear,2,13757,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Board,0,4097,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Board,1,1512,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Board,2,669,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Desk,0,20116,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Desk,1,9002,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Desk,2,2226,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_End,0,148665,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_End,1,62428,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_End,2,17868,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Leaf,0,570,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Leaf,1,215,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Rear,0,150176,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Rear,1,64682,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Rear,2,18778,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Return,0,4703,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Return,1,1679,0,0,,,Beta3FixB5AllRegion
+RSO_B3G313_Return,2,669,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Board,0,4136,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Board,1,1518,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Board,2,672,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Desk,0,18232,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Desk,1,7774,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Desk,2,1836,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_End,0,140116,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_End,1,54179,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_End,2,16699,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Leaf,0,570,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Leaf,1,215,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Mid,0,83825,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Mid,1,24486,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Mid,2,3700,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Pan,0,87099,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Pan,1,26745,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Pan,2,4624,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Rear,0,139190,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Rear,1,54226,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Rear,2,16655,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Return,0,4742,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Return,1,1686,0,0,,,Beta3FixB5AllRegion
+RSO_B3G315_Return,2,672,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_End,0,83919,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_End,1,32658,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_End,2,12384,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Mid,0,49919,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Mid,1,17344,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Mid,2,3567,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Pan,0,53148,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Pan,1,19451,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Pan,2,4283,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Rear,0,77530,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Rear,1,29279,0,0,,,Beta3FixB5AllRegion
+RSO_B3MSE_Rear,2,10538,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Desk,0,20684,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Desk,1,8688,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Desk,2,2152,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_End,0,118368,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_End,1,44809,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_End,2,13308,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Leaf,0,570,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Leaf,1,215,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Mid,0,81510,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Mid,1,24657,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Mid,2,3382,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Omiya,0,2452,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Omiya,1,942,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Omiya,2,336,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Pan,0,84756,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Pan,1,26920,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Pan,2,4306,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Rear,0,118850,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Rear,1,45051,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Rear,2,13308,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Return,0,2415,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Return,1,1002,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Return,2,336,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Urawa,0,3988,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Urawa,1,1215,0,0,,,Beta3FixB5AllRegion
+RSO_B3N233_Urawa,2,336,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_End,0,72689,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_End,1,33573,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_End,2,13407,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Mid,0,41338,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Mid,1,17114,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Mid,2,3623,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Pan,0,44603,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Pan,1,19040,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Pan,2,4199,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Rear,0,72689,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Rear,1,33573,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Rear,2,13407,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Upper,0,50089,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Upper,1,16500,0,0,,,Beta3FixB5AllRegion
+RSO_B3RSE_Upper,2,3555,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Desk,0,20250,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Desk,1,9770,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Desk,2,2186,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_End,0,152111,0,4,Beta3FixULSideImp7UA,X=954.577 Y=137.430 Z=243.154,Beta3FixB5AllRegion
+RSO_B3U113_End,1,65349,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_End,2,19526,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Leaf,0,570,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Leaf,1,215,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Mid,0,88710,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Mid,1,30235,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Mid,2,3748,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Pan,0,90648,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Pan,1,31924,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Pan,2,4756,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Rear,0,153956,0,4,Beta3FixULSideImp7UA,X=954.577 Y=137.430 Z=243.154,Beta3FixB5AllRegion
+RSO_B3U113_Rear,1,67329,0,0,,,Beta3FixB5AllRegion
+RSO_B3U113_Rear,2,19199,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Desk,0,20250,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Desk,1,9770,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Desk,2,2186,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_End,0,147445,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_End,1,64446,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_End,2,19207,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Leaf,0,574,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Leaf,1,219,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Pan,0,87536,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Pan,1,30355,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Pan,2,4636,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Rear,0,147981,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Rear,1,65383,0,0,,,Beta3FixB5AllRegion
+RSO_B3U115_Rear,2,18410,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Board,0,4374,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Board,1,1718,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Board,2,869,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Desk,0,20649,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Desk,1,9286,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Desk,2,2286,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_End,0,134022,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_End,1,55701,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_End,2,16567,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Leaf,0,570,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Leaf,1,215,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Rear,0,135898,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Rear,1,57672,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Rear,2,17459,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Return,0,4404,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Return,1,1874,0,0,,,Beta3FixB5AllRegion
+RSO_B3U223_Return,2,869,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Board,0,2426,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Board,1,933,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Board,2,296,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Desk,0,18699,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Desk,1,8040,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Desk,2,1896,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_End,0,170504,0,2,Beta3FixULSideImp7UA,X=928.482 Y=151.700 Z=327.920,Beta3FixB5AllRegion
+RSO_B3U227_End,1,74274,0,1,Beta3FixULSideImp7UA,X=917.025 Y=146.425 Z=336.819,Beta3FixB5AllRegion
+RSO_B3U227_End,2,21111,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Leaf,0,969,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Leaf,1,458,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Leaf,2,162,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Mid,0,97064,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Mid,1,29774,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Mid,2,4292,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Rear,0,172371,0,2,Beta3FixULSideImp7UA,X=928.482 Y=151.700 Z=327.920,Beta3FixB5AllRegion
+RSO_B3U227_Rear,1,76236,0,1,Beta3FixULSideImp7UA,X=917.025 Y=146.425 Z=336.819,Beta3FixB5AllRegion
+RSO_B3U227_Rear,2,22003,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Return,0,2455,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Return,1,1025,0,0,,,Beta3FixB5AllRegion
+RSO_B3U227_Return,2,296,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Board,0,2775,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Board,1,1355,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Board,2,636,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Desk,0,20536,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Desk,1,9940,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Desk,2,2302,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_End,0,126746,0,1,Beta3FixULImp8,X=985.735 Y=-44.750 Z=310.300,Beta3FixB5AllRegion
+RSO_B3Y205_End,1,49712,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_End,2,13461,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Leaf,0,573,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Leaf,1,217,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Leaf,2,133,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Mid,0,83814,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Mid,1,25759,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Mid,2,3384,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Pan,0,85821,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Pan,1,27476,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Pan,2,4308,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Rear,0,125728,0,1,Beta3FixULImp8,X=985.735 Y=-44.750 Z=310.300,Beta3FixB5AllRegion
+RSO_B3Y205_Rear,1,49440,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Rear,2,13461,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Return,0,2653,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Return,1,1339,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y205_Return,2,636,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Board,0,2936,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Board,1,986,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Board,2,336,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Desk,0,20272,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Desk,1,8576,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Desk,2,2152,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_End,0,124077,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_End,1,45092,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_End,2,13471,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Leaf,0,570,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Leaf,1,215,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Leaf,2,135,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Mid,0,81558,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Mid,1,24705,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Mid,2,3430,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Pan,0,84804,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Pan,1,26968,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Pan,2,4354,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Rear,0,124559,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Rear,1,45334,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Rear,2,13471,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Return,0,2415,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Return,1,1002,0,0,,,Beta3FixB5AllRegion
+RSO_B3Y233_Return,2,336,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaBlue_Cab,0,39441,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaBlue_Cab,1,15817,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaBlue_Cab,2,3938,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaBlue_Mid,0,34634,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaBlue_Mid,1,12852,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaBlue_Mid,2,1984,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaRed_Cab,0,40917,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaRed_Cab,1,16975,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaRed_Cab,2,4939,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaRed_Mid,0,34510,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaRed_Mid,1,12716,0,0,,,Beta3FixB5AllRegion
+RSO_EbinaRed_Mid,2,1892,0,0,,,Beta3FixB5AllRegion
+RSO_J681_End,0,60711,0,0,,,Beta3FixB5AllRegion
+RSO_J681_End,1,24063,0,0,,,Beta3FixB5AllRegion
+RSO_J681_End,2,7796,0,0,,,Beta3FixB5AllRegion
+RSO_J681_Mid,0,43066,0,2,Beta3FixULImp11,X=-0.400 Y=-147.183 Z=292.034,Beta3FixB5AllRegion
+RSO_J681_Mid,1,15782,0,0,,,Beta3FixB5AllRegion
+RSO_J681_Mid,2,3252,0,0,,,Beta3FixB5AllRegion
+RSO_J681_Pan,0,51610,0,2,Beta3FixULImp11,X=-0.400 Y=-147.183 Z=292.034,Beta3FixB5AllRegion
+RSO_J681_Pan,1,22639,0,0,,,Beta3FixB5AllRegion
+RSO_J681_Pan,2,4840,0,0,,,Beta3FixB5AllRegion
+RSO_J681_Rear,0,63358,0,0,,,Beta3FixB5AllRegion
+RSO_J681_Rear,1,24750,0,0,,,Beta3FixB5AllRegion
+RSO_J681_Rear,2,6866,0,0,,,Beta3FixB5AllRegion
+RSO_J683_End,0,65370,0,0,,,Beta3FixB5AllRegion
+RSO_J683_End,1,25661,0,0,,,Beta3FixB5AllRegion
+RSO_J683_End,2,8646,0,0,,,Beta3FixB5AllRegion
+RSO_J683_Mid,0,43042,0,2,Beta3FixULImp11,X=-0.400 Y=-147.483 Z=292.034,Beta3FixB5AllRegion
+RSO_J683_Mid,1,15758,0,0,,,Beta3FixB5AllRegion
+RSO_J683_Mid,2,3228,0,0,,,Beta3FixB5AllRegion
+RSO_J683_Pan,0,51577,0,2,Beta3FixULImp11,X=-0.400 Y=-147.483 Z=292.034,Beta3FixB5AllRegion
+RSO_J683_Pan,1,22613,0,0,,,Beta3FixB5AllRegion
+RSO_J683_Pan,2,4816,0,0,,,Beta3FixB5AllRegion
+RSO_J683_Rear,0,63349,0,0,,,Beta3FixB5AllRegion
+RSO_J683_Rear,1,24737,0,0,,,Beta3FixB5AllRegion
+RSO_J683_Rear,2,6852,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_End,0,108758,0,124,Beta3FixULImp12,X=-608.950 Y=142.500 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaChiyoda_End,1,39849,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_End,2,11728,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Mid,0,65015,0,140,Beta3FixULImp12,X=-572.450 Y=142.500 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Mid,1,23236,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Mid,2,5536,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Pan,0,68253,0,140,Beta3FixULImp12,X=-572.450 Y=142.500 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Pan,1,25346,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Pan,2,6252,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Rear,0,109420,0,124,Beta3FixULImp12,X=-608.950 Y=142.500 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Rear,1,40119,0,0,,,Beta3FixB5AllRegion
+RSO_OdaChiyoda_Rear,2,11728,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_End,0,97431,0,114,Beta3FixULImp12,X=-614.400 Y=142.000 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaJoban_End,1,36476,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_End,2,10387,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_Mid,0,64837,0,132,Beta3FixULImp12,X=-573.400 Y=142.000 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaJoban_Mid,1,23056,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_Mid,2,5358,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_Pan,0,68077,0,132,Beta3FixULImp12,X=-573.400 Y=142.000 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaJoban_Pan,1,25162,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_Pan,2,6074,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_Rear,0,97913,0,114,Beta3FixULImp12,X=-614.400 Y=142.000 Z=201.600,Beta3FixB5AllRegion
+RSO_OdaJoban_Rear,1,36718,0,0,,,Beta3FixB5AllRegion
+RSO_OdaJoban_Rear,2,10387,0,0,,,Beta3FixB5AllRegion
+RSO_OdaOdakyu_End,0,100158,0,126,Beta3FixULImp12,X=-611.038 Y=142.000 Z=201.608,Beta3FixB5AllRegion
+RSO_OdaOdakyu_End,1,37949,0,0,,,Beta3FixB5AllRegion
+RSO_OdaOdakyu_End,2,11549,0,1,Beta3FixULImp12,X=968.988 Y=122.552 Z=312.853,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Mid,0,64869,0,140,Beta3FixULImp12,X=-576.038 Y=142.000 Z=201.608,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Mid,1,23090,0,0,,,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Mid,2,5392,0,0,,,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Pan,0,68112,0,140,Beta3FixULImp12,X=-576.038 Y=142.000 Z=201.608,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Pan,1,25194,0,0,,,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Pan,2,6108,0,0,,,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Rear,0,100636,0,126,Beta3FixULImp12,X=-611.038 Y=142.000 Z=201.608,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Rear,1,38171,0,0,,,Beta3FixB5AllRegion
+RSO_OdaOdakyu_Rear,2,11549,0,1,Beta3FixULImp12,X=968.988 Y=122.552 Z=312.853,Beta3FixB5AllRegion
+RSO_S12000_0,0,656,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_0,1,346,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_0,2,111,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_1,0,580,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_1,1,308,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_1,2,111,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_2,0,1100,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_2,1,548,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_2,2,111,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_3,0,616,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_3,1,324,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_3,2,111,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_City,0,1864,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_City,1,777,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_City,2,358,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_End,0,105033,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_End,1,41767,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_End,2,12912,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Inland,0,1797,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Inland,1,831,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Inland,2,358,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Leaf,0,140,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Leaf,1,124,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Leaf,2,72,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Mid,0,73340,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Mid,1,25402,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Mid,2,4134,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Pan,0,76559,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Pan,1,27510,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Pan,2,4850,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Rear,0,105691,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Rear,1,42093,0,0,,,Beta3FixB5AllRegion
+RSO_S12000_Rear,2,12912,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_0,0,641,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_0,1,339,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_0,2,110,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_1,0,565,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_1,1,303,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_1,2,110,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_2,0,1085,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_2,1,543,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_2,2,110,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_3,0,601,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_3,1,319,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_3,2,110,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_City,0,2034,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_City,1,856,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_City,2,372,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_End,0,105617,0,1,Beta3FixULImp11,X=969.899 Y=121.642 Z=311.342,Beta3FixB5AllRegion
+RSO_S20000_End,1,41725,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_End,2,13419,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Inland,0,1953,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Inland,1,896,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Inland,2,372,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Leaf,0,140,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Leaf,1,124,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Leaf,2,72,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Mid,0,73288,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Mid,1,25346,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Mid,2,4112,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Pan,0,76508,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Pan,1,27452,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Pan,2,4828,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Rear,0,106275,0,1,Beta3FixULImp11,X=969.899 Y=121.642 Z=311.342,Beta3FixB5AllRegion
+RSO_S20000_Rear,1,42051,0,0,,,Beta3FixB5AllRegion
+RSO_S20000_Rear,2,13419,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_End,0,126946,0,2,Beta3FixULImp10,X=976.907 Y=-121.858 Z=214.700,Beta3FixB5AllRegion
+RSO_T3000R_End,1,49856,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_End,2,14445,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Mid,0,73054,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Mid,1,25238,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Mid,2,4176,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Pan,0,76273,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Pan,1,27344,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Pan,2,4892,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Rear,0,126451,0,2,Beta3FixULImp10,X=976.907 Y=-121.858 Z=214.700,Beta3FixB5AllRegion
+RSO_T3000R_Rear,1,49664,0,0,,,Beta3FixB5AllRegion
+RSO_T3000R_Rear,2,14445,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_City,0,2724,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_City,1,1180,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_City,2,380,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_End,0,125156,0,2,Beta3FixULImp10,X=976.907 Y=-121.858 Z=214.700,Beta3FixB5AllRegion
+RSO_T3000_End,1,48772,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_End,2,13952,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Inland,0,2637,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Inland,1,1231,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Inland,2,380,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Leaf,0,140,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Leaf,1,124,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Leaf,2,72,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Mid,0,73214,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Mid,1,25398,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Mid,2,4336,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Pan,0,76433,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Pan,1,27504,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Pan,2,5052,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Rear,0,124662,0,2,Beta3FixULImp10,X=976.907 Y=-121.858 Z=214.700,Beta3FixB5AllRegion
+RSO_T3000_Rear,1,48580,0,0,,,Beta3FixB5AllRegion
+RSO_T3000_Rear,2,13952,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_City,0,2538,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_City,1,1078,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_City,2,336,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_End,0,121178,0,2,Beta3FixULImp10,X=960.839 Y=1.691 Z=295.400,Beta3FixB5AllRegion
+RSO_T3020_End,1,53202,0,2,Beta3FixULImp10,X=960.839 Y=1.691 Z=295.400,Beta3FixB5AllRegion
+RSO_T3020_End,2,18087,0,7,Beta3FixULImp10,X=955.734 Y=78.226 Z=286.100,Beta3FixB5AllRegion
+RSO_T3020_Inland,0,2474,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Inland,1,1122,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Inland,2,336,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Leaf,0,140,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Leaf,1,124,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Leaf,2,72,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Mid,0,73302,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Mid,1,25408,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Mid,2,4176,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Pan,0,76531,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Pan,1,27517,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Pan,2,4892,0,0,,,Beta3FixB5AllRegion
+RSO_T3020_Rear,0,122179,0,2,Beta3FixULImp10,X=960.839 Y=1.691 Z=295.400,Beta3FixB5AllRegion
+RSO_T3020_Rear,1,53528,0,2,Beta3FixULImp10,X=960.839 Y=1.691 Z=295.400,Beta3FixB5AllRegion
+RSO_T3020_Rear,2,18087,0,7,Beta3FixULImp10,X=955.734 Y=78.226 Z=286.100,Beta3FixB5AllRegion
+RSO_T50504000_City,0,3387,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_City,1,1474,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_City,2,668,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_End,0,112352,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_End,1,45099,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_End,2,12479,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Inland,0,3312,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Inland,1,1521,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Inland,2,668,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Leaf,0,140,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Leaf,1,124,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Leaf,2,72,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Mid,0,73428,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Mid,1,25506,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Mid,2,4238,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Pan,0,76659,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Pan,1,27610,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Pan,2,4954,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Rear,0,113126,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Rear,1,45461,0,0,,,Beta3FixB5AllRegion
+RSO_T50504000_Rear,2,12479,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_City,0,3393,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_City,1,1481,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_City,2,668,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_End,0,112672,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_End,1,44923,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_End,2,12404,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Inland,0,3325,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Inland,1,1523,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Inland,2,668,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Mid,0,73342,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Mid,1,25448,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Mid,2,4216,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Pan,0,76573,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Pan,1,27552,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Pan,2,4932,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Rear,0,113674,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Rear,1,45245,0,0,,,Beta3FixB5AllRegion
+RSO_T5080_Rear,2,12404,0,0,,,Beta3FixB5AllRegion

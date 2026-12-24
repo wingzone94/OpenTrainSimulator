@@ -1,4 +1,6 @@
 #include "RailAudio.h"
+#include "Misc/App.h"
+#include "MotorWave.h"
 #include "UnoCoupling.h"
 #include "LinkSound.h"
 #include "FleetSound.h"
@@ -88,6 +90,8 @@ void FOTRailAudio::Init(AActor* Scene) {
     }
     for (auto& Chan:Channels) Chan=Make();
     for (auto& Holder:StockBank) Holder=Make();
+    MotorTone=NewObject<UOTMotorWave>(Scene);
+    Channels[Traction]->SetSound(MotorTone);
 }
 
 bool FOTRailAudio::Speaking() const {
@@ -208,6 +212,12 @@ void FOTRailAudio::StockPreview(int Row,int DoorAction,bool HornKey,bool Muted){
     if(DoorAction)PlayDoor(DoorAction>0,ot::audio::soundList[Row].pitch,.44f);
 }
 
+uint32 FOTRailAudio::TractionMade(bool Heard) const {
+    return !MotorTone?0u:Heard?MotorTone->Synth.heard.load():MotorTone->Synth.made.load();
+}
+int FOTRailAudio::TractionVoice() const {
+    return MotorTone && Channels[Traction] && Channels[Traction]->IsPlaying()?MotorTone->Synth.voice.load():-1;
+}
 int FOTRailAudio::Playing() const {
     int N=0;
     for (const auto* Chan:Channels) if (Chan && Chan->IsPlaying()) ++N;
@@ -217,7 +227,8 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
                         float Doors,int Direction,float Distance,float OtherLength,float OtherSpeed,int OtherTone,
                         bool Muted) {
     if (!Channels[0])return;
-    const auto Now=FPlatformTime::Seconds();
+    // An offline film runs on its own fixed clock, not on the wall clock.
+    const auto Now=FApp::UseFixedTimeStep()?FApp::GetCurrentTime():FPlatformTime::Seconds();
     const float Dt=FMath::Clamp(float(Now-LastTime),.001f,.116f);
     LastTime=Now;
     const float Running=FMath::Clamp(V/25.f,0.f,1.275f);
@@ -278,7 +289,26 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
     Loop(Wheel,Rail,Motion*(.069f+.421f*FMath::Sqrt(Running))*Echo*Level,Running);
     Loop(Air,Wind,.217f*Running*Running*Level,.63f+.447f*Running);
     const int Series=SoundProfile.family;
-    const auto Bands=ot::audio::tuned(SoundProfile,V,Power,Brake,Cabin,Tunnel);
+    auto Bands=ot::audio::tuned(SoundProfile,V,Power,Brake,Cabin,Tunnel);
+    const int Tone=ot::audio::motorVoice(Context.stock);
+    if(MotorTone && Tone>=0){
+        // Measured lines replace the shared loops of this family.
+        Bands.runGain=Bands.crawlGain=Bands.driveGain=0.f;
+        auto& Synth=MotorTone->Synth;
+        // The oldest cars brake with air alone. The others also use their motors.
+        const float Regen=ot::audio::airOnly(Context.stock)?0.f:Brake*FMath::Clamp((V-1.6f)/1.4f,0.f,1.f);
+        Synth.voice=Tone;
+        Synth.kmh=V*3.6f;
+        Synth.torque=FMath::Clamp(FMath::Max(Power,Regen),0.f,1.f);
+        Synth.cabin=Cabin;
+        Synth.level=Muted?0.f:(Cabin?.74f:1.f)*(Tunnel?1.12f:1.f)*(Speech?.42f:1.f)*.8f;
+        auto* C=Channels[Traction];
+        if(Muted){if(C->IsPlaying())C->Stop();}
+        else{
+            C->SetVolumeMultiplier(1.f);
+            if(!C->IsPlaying())C->Play();
+        }
+    }
     Loop(Motor,DC+Series,Bands.runGain,Bands.runRate);
     Loop(Crawl,CrawlDC+Series,Bands.crawlGain,Bands.crawlRate);
     Loop(DriveTone,Brush+Series,Bands.driveGain,Bands.driveRate,21.f);
@@ -333,7 +363,7 @@ void FOTRailAudio::EndCoupling(){
 void FOTRailAudio::CouplingTick(const ot::game::UnoCoupling& Link,uint64 Session,float Power,float Brake,bool Contact,bool Muted) {
     using Effect=ot::game::LinkSound;
     ot::audio::Mechanical Data{};
-    Data.stock=ot::game::expansion::Drivers[Link.movingModel()].series;
+    Data.stock=ot::game::expansion::Drivers[Link.movingModel()==ot::game::UnoCoupling::Banker?ot::game::UnoCoupling::g115:Link.movingModel()].series;
     Data.session=Session;Data.tick=Link.motion.ticks;Data.m=8.-Link.motion.metres();
     const bool Silent=Muted || Link.paused() || Link.selecting();
     Tick(Link.ended()?0.f:float(Link.motion.kmh()/3.6),Power,Brake,Data,false,EOTWeather::Clear,0.f,
@@ -376,6 +406,7 @@ void FOTRailAudio::Close() {
     for (auto*& C:Channels) {if(C) C->Stop();C=nullptr;}
     for (auto*& C:Bank) C=nullptr;
     for (auto*& C:StockBank) C=nullptr;
+    MotorTone=nullptr;
     StockRow=-1;HornOn=AtsOn=AtsAnswer=false;
     Touch.Reset();
     for (auto*& S:Sounds) S=nullptr;

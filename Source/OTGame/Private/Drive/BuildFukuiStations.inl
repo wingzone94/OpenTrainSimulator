@@ -23,13 +23,15 @@
                         Place(TC_Viaduct,X,Back,1.87f,0,20.13f,.102f,1.18f);
                         Place(TC_Viaduct,X,Back,2.49f,0,20.13f,.142f,.097f);
                     }
-                    if(j%3!=1 && j!=0)continue;
+                    namespace Boards=ot::game::nameboard;
+                    if(!Boards::hasBoard(j,Bays))continue;
+                    int Faces=0;
                     for(int idx=0;idx<HPLayout.roads;++idx){
                         const float Towards=float(HPLayout.tracks[idx])-Y;
-                        if(FMath::Abs(Towards)>4.86f)continue;
-                        StationPlate(X-3.4f,Y+(Towards>0.f?1.46f:-1.46f),HPIndex,
-                            Covered?TC_SubBracket:TC_SubStanding,Towards>0.f?0.f:180.f);
+                        if(FMath::Abs(Towards)<=4.86f)Faces+=Towards>0.f?1:-1;
                     }
+                    StationPlate(X,Y+Boards::spot(Faces,Covered).across,HPIndex,
+                        Covered?TC_SubBracket:TC_SubStanding);
                 }
             }
             const bool StopsHere=std::any_of(Sim.service().calls.begin(),Sim.service().calls.end(),

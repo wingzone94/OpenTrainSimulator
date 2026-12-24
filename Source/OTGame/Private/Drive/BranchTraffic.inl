@@ -6,11 +6,12 @@
     const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
     auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
         const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board()};
-        const FString AssetName=FString::Printf(TEXT("RSO_B3%s_%s"),UTF8_TO_TCHAR(Entry.mesh()),UTF8_TO_TCHAR(Parts[PartIndex]));
+        const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh();
+        const FString AssetName=FString::Printf(TEXT("%s%s_%s"),UTF8_TO_TCHAR(Entry.maker()),UTF8_TO_TCHAR(MeshB3),UTF8_TO_TCHAR(Parts[PartIndex]));
         return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Fleet/SM_OT_%s.SM_OT_%s"),*AssetName,*AssetName));
     };
     auto NeedsB3=[](const B3::Passing& Entry,int Piece) {
-        if(Piece==5)return Entry.model<B3::StockCount;
+        if(Piece==5)return Entry.model<B3::StockCount || B3::visitor(Entry.model);
         if(Piece==6)return Entry.board()[0]!='\0';
         for(int K=0;K<Entry.cars();++K)if(int(Entry.part(K))==Piece)return true;
         return false;
@@ -86,8 +87,15 @@
                 const auto BodyPose=Facing*TrackFrame;
                 SetPiece(int(Entry.part(K)),BodyPose);
                 if((K==0 || IsRear) && Entry.board()[0])SetPiece(6,BodyPose);
-                if(Entry.model<B3::StockCount){
-                    const auto& Datum=ot::game::BranchGeometry[Entry.model][K==0 || IsRear?0:1];
+                const auto* Guest=B3::visitor(Entry.model);
+                if(Entry.model<B3::StockCount || Guest){
+                    auto Datum=ot::game::BranchGeometry[Guest?0:Entry.model][K==0 || IsRear?0:1];
+                    if(Guest){
+                        ot::data::PhysicalCar Coach{};
+                        Coach.series=Guest->series;Coach.unitNumber=K==0?1:IsRear?Guest->cars:2;
+                        Datum=ot::game::carLayout(Coach).geometry();
+                        if(Guest->half>0.)Datum.halfWidth=float(Guest->half);
+                    }
                     for(int D=0;D<Datum.portals;++D)for(int Side:{-1,1})for(int Half:{-1,1}){
                         const float X=ot::game::leafCenter(Datum,D,Half,0);
                         const FTransform Leaf(FRotator(0,Side>0?180.f:0.f,0),FVector(X*100.f,100.f*Side*Datum.halfWidth,0));
@@ -96,7 +104,7 @@
                 }
             }
             for(int K=0;K<7;++K)if(InstanceCounts[K])BranchParts[K]->MarkRenderStateDirty();
-            if(Hit.speedKmh>1.)AudibleTrain(Hit.front-HeadM,Hit.speedKmh,float(Entry.length()),Entry.model>=B3::StockCount?3:1);
+            if(Hit.speedKmh>1.)AudibleTrain(Hit.front-HeadM,Hit.speedKmh,float(Entry.length()),Entry.model==B3::MSE || Entry.model==B3::RSE?3:1);
         }
     }
 }

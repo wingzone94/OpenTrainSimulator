@@ -46,9 +46,9 @@ function paneReturn(m,F,l,r,b,t,rad,layers,flip=false,flat=false){
 function setWindscreen(m,s,F,l,r,b,t){
  const G=glazingPlane(F,s),centre=l<0&&r>0&&r-l<.83;
  const radius=Math.min((t-b)*.24,(r-l)*.19,
-  centre?.079:s.jnr?.061:s.id==='Y205'?.075:s.id==='G315'?.109:s.id==='U227'?.07:.062);
- const cap=centre?(s.id==='G313'?.114:s.id==='U227'?.105:.11):
-  s.jnr?.056:s.id==='G313'?.075:s.id==='G315'?.077:s.id==='U227'?.063:.062;
+  centre?.079:s.jnr?.061:kinOf(s)==='Y205'?.075:kinOf(s)==='G315'?.109:kinOf(s)==='U227'?.07:.062);
+ const cap=centre?(kinOf(s)==='G313'?.114:kinOf(s)==='U227'?.105:.11):
+  s.jnr?.056:kinOf(s)==='G313'?.075:kinOf(s)==='G315'?.077:kinOf(s)==='U227'?.063:.062;
  const zglass=cap-.027;
  m.part='windscreen';
  // Real clear panes from both sides, never an opaque front-view impostor.
@@ -106,7 +106,7 @@ function wrapPane(m,s,F,a,start,z0,z1,x0,round,depth=.027){
   // Continue the downward curve of the roof edge. Interpolating to a
   // point at the original Z made the return spike upward at the rail joint.
   const tail=Math.min(end[0]-.019,left+insetX);
-  const slope=s.id==='U227'?.082:s.jnr?.009:.029;
+  const slope=kinOf(s)==='U227'?.082:s.jnr?.009:.029;
   const crownDrop=slope*t*t*smooth(map(z,z1-.27,z1));
   return [mix(end[0],tail,t),end[1]+a*d,end[2]-crownDrop];
  };

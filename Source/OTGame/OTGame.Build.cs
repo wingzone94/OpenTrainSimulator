@@ -32,7 +32,7 @@ public class OTGame : ModuleRules
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Haptics/PadBank.bin", StagedFileType.UFS);
 		// Local, pinned OFL originals. Include the licenses with every staged package.
 		foreach (var Face in new [] { "Inter-Bold.ttf", "Inter-SemiBold.ttf", "Inter-OFL.txt",
-				"NotoSansJP-Medium.otf", "NotoSansJP-OFL.txt", "MPLUS1p-Bold.ttf", "MPLUS1p-OFL.txt" })
+				"NotoSansJP-Medium.otf", "NotoSansJP-Bold.otf", "NotoSansJP-OFL.txt", "MPLUS1p-OFL.txt" })
 			RuntimeDependencies.Add("$(ProjectDir)/Data/Fonts/" + Face, StagedFileType.UFS);
 		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
 		PublicDependencyModuleNames.AddRange(new string[] {

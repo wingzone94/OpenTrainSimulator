@@ -45,6 +45,9 @@ if __name__=='__main__':
         elif arg=='tokyoway':
             import tokyo_way
             tokyo_way.generate()
+        elif arg=='town':
+            import town
+            town.generate()
         elif arg=='tokyo':
             import tokyo
             tokyo.generate()

@@ -29,13 +29,17 @@
                     const float Back=YSO+(PlatformSO?2.99f:-2.99f);
                     Place(TC_Viaduct,X,Back,2.07f,0,20.04f,.104f,1.37f);
                 }
-                if(j%3==1){
+                // The footbridge or concourse occupies one whole bay.
+                const int StairsSO=!TerminusSO && PatternSO.level==ot::rail::sagami::Level::Surface?3+(StationSO*7)%5:-1;
+                namespace Boards=ot::game::nameboard;
+                if(Boards::hasBoard(j,11,StairsSO)){
+                    int Faces=0;
                     for(int FaceSO=0;FaceSO<LayoutSO.roads;++FaceSO) {
                         const float Toward=float(LayoutSO.tracks[FaceSO])-YSO;
-                        if(FMath::Abs(Toward)>5.81f)continue;
-                        StationPlate(X,YSO+(Toward>0?1.46f:-1.46f),StationSO,
-                            Shelter?TC_SubBracket:TC_SubStanding,BoardAngleSO+(Toward>0.f?0.f:180.f));
+                        if(FMath::Abs(Toward)<=5.81f)Faces+=Toward>0.f?1:-1;
                     }
+                    StationPlate(X+Boards::along(j,Shelter),YSO+Boards::spot(Faces,Shelter).across,StationSO,
+                        Shelter?TC_SubBracket:TC_SubStanding,BoardAngleSO);
                 }
             }
         }
@@ -68,4 +72,3 @@
         }
         const float OpenSide=LayoutSO.right?1.f:-1.f;
         Place(TC_Target,DatumSO+1.64f,OpenSide*1.894f);
-        StationPlate(DatumSO+4.f,OpenSide*3.92f,StationSO,TC_SubStanding,BoardAngleSO);

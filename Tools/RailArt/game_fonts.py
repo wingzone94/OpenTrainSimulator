@@ -24,13 +24,17 @@ SOURCES = {
         "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/JP/NotoSansJP-Medium.otf",
         "f396a3b57256e4515be9cb41f7aac54766d654890082a9f1b5c2451b5c093d8a"
     ],
+    "NotoSansJP-Bold.otf": [
+        "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf",
+        "57a3c947fcf6264e71b82ce9ac6b011083260d6152261612b2529bc3758e95b9"
+    ],
     "NotoSansJP-OFL.txt": [
         "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/LICENSE",
         "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
     ]
 }
 PACK = ('Inter-Bold.ttf','Inter-SemiBold.ttf','Inter-OFL.txt',
-        'NotoSansJP-Medium.otf','NotoSansJP-OFL.txt','MPLUS1p-Bold.ttf','MPLUS1p-OFL.txt')
+        'NotoSansJP-Medium.otf','NotoSansJP-Bold.otf','NotoSansJP-OFL.txt','MPLUS1p-Bold.ttf','MPLUS1p-OFL.txt')
 
 
 def install(cache, fetch=False, check=False):

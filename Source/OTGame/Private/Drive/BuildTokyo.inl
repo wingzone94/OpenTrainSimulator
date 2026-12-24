@@ -33,8 +33,26 @@
                 Slot.Instances[TC_TokyoDeck].Emplace(FRotator(Pitch,float(Delta.degrees()),0),
                     FVector(float(P.x),float(P.y),float(Z))*100.f,
                     FVector(float((std::hypot(Delta.length(),Rise)+.036)/25.),1,1));
-                if ((U< -7. || U>20.) && !(n%2))Place(TC_TokyoPier,X,float(U),float(Z),Yaw);
+                if(U< -11.) {
+                    if(!(n%2))Place(TC_TokyoPier,X,float(U),float(Z),Yaw);
+                } else {
+                    // Portal frames straddle both roads, or the platforms.
+                    const bool Behind=K>=1262.;
+                    const float L=Behind?-9.4f:-5.1f,R=Behind?13.4f:9.1f,Top=float(Z)-2.6f;
+                    for(float C:{L,R})Place(TC_Viaduct,X,C,Top*.5f,0,1.55f,1.35f,Top);
+                    const float Reach=FMath::Min(L,float(U)-5.6f);
+                    Place(TC_Viaduct,X,(Reach+R)*.5f,Top+.55f,0,1.62f,R-Reach+1.4f,1.1f);
+                }
             }
+        }
+        // The joining pair comes out of a short covered way, not from a lawn.
+        const float JoinX=float(City.kosugi+ot::rail::RiverSpan::join-TileStartM);
+        if(JoinX>=0 && JoinX<500) {
+            const float Pair=12.5f+float(ot::rail::RiverSpan::siding(ot::rail::RiverSpan::join));
+            Place(TC_Portal,JoinX+1.f,Pair,0,180.f);
+            for(float Y:{-9.f,9.f})Place(TC_Viaduct,JoinX-9.f,Pair+Y,3.6f,0,19.f,9.f,7.4f);
+            Place(TC_Viaduct,JoinX-9.f,Pair,8.1f,0,19.f,27.f,1.8f);
+            for(int n:{-1,0,1})Place(TC_Office,JoinX-31.f,Pair+17.f*n,0,90.f,1.f,1.1f,1.2f);
         }
         const float CrossX=float(City.yokohama+2350.-TileStartM);
         if (CrossX>=0 && CrossX<500) {

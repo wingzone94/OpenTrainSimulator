@@ -36,8 +36,7 @@
             case 148: Screen(TEXT("07_apply"));break;
             case 151: D.ScriptKey=EKeys::Escape;break;
             case 156: D.ScriptKey=EKeys::Enter;break;
-            case 160: D.Home.selection=D.Home.rowFor(8);D.Home.open=-1;break;
-            case 163: D.Home.field=D.Home.fields()-1;break;
+            case 160: D.Home.pick(8);break;
             case 169: D.ScriptKey=EKeys::Enter;break;
             case 195: Screen(TEXT("08_drive"));break;
             case 196:

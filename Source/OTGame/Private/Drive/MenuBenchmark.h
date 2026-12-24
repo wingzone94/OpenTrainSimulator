@@ -24,7 +24,7 @@ struct FOTMenuBenchmark {
     ot::game::CabControl camera;
     bool quiet=false,title=false,protectedStop=false,baked=false,armed=false,saved=false;
     int inspect=-1,index=0,repetition=0,row=0,question=0;
-    FIntPoint output=FIntPoint::ZeroValue;
+    FIntPoint output=FIntPoint::ZeroValue,wanted=FIntPoint::ZeroValue,pane=FIntPoint::ZeroValue;
     EWindowMode::Type window=EWindowMode::Windowed;
     FString root,folder,reason;
     double changed=0.,start=0.,lastFrame=0.,readyTime=0.,pollAt=0.,pollStart=0.;

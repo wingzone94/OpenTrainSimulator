@@ -24,14 +24,18 @@
                 D.SettingsOpen=false;
                 D.HudPref.open();
             } else {
-                if (Up()) D.SettingsRow=(D.SettingsRow+17)%18;
-                if (Down()) D.SettingsRow=(D.SettingsRow+1)%18;
+                const bool Custom=D.DraftNavTheme.kind==ot::nav::Theme::Custom;
+                if (Up()) D.SettingsRow=ot::settings::step(D.SettingsRow,-1,Custom);
+                if (Down()) D.SettingsRow=ot::settings::step(D.SettingsRow,1,Custom);
+                if (Press(EKeys::Q) || Press(EKeys::Gamepad_LeftShoulder)) D.SettingsRow=ot::settings::turnPage(D.SettingsRow,-1);
+                if (Press(EKeys::E) || Press(EKeys::Gamepad_RightShoulder) || Press(EKeys::Tab)) D.SettingsRow=ot::settings::turnPage(D.SettingsRow,1);
                 if((D.SettingsRow==16 && Confirm) || Press(EKeys::F8)) {
                     D.Benchmark=FOTMenuBenchmark{};
                     D.Benchmark.phase=FOTMenuBenchmark::Phase::Offer;
                     return;
                 }
-                const int Delta=Right()?1:Left()?-1:0;
+                int Delta=Right()?1:Left()?-1:0;
+#include "NavPickerInput.inl"
                 auto& G=D.DraftGraphics;
                 if (Delta) {
                     switch (D.SettingsRow) {
@@ -51,17 +55,34 @@
                     case 14: D.DraftDistanceUnit=(D.DraftDistanceUnit+3+Delta)%3;break;
                     case 15: D.DraftAnnouncementMode=(D.DraftAnnouncementMode+4+Delta)%4;break;
                     case 17: D.DraftWheel=(D.DraftWheel+3+Delta)%3;break;
-                    case 12: G.MaxFps=((G.MaxFps/30+Delta+3)%3)*30;break;
+                    case 18: D.DraftIncidents=(D.DraftIncidents+3+Delta)%3;break;
+                    case 19: D.DraftNavTheme.kind=(D.DraftNavTheme.kind+ot::nav::Theme::Kinds+Delta)%ot::nav::Theme::Kinds;break;
+                    case 20: D.DraftNavEnglish=1-D.DraftNavEnglish;break;
+                    case 21: if(ot::hdr::Offered())D.DraftHdr=1-D.DraftHdr;break;
+                    case 22: D.DraftNavTheme.hue=(D.DraftNavTheme.hue+360+Delta*10)%360;break;
+                    case 23: D.DraftNavTheme.sat=FMath::Clamp(D.DraftNavTheme.sat+Delta*5,0,100);break;
+                    case 24: D.DraftNavTheme.val=FMath::Clamp(D.DraftNavTheme.val+Delta*5,20,100);break;
+                    case 12: G.MaxFps=ot::settings::nextCap(G.MaxFps,Delta);break;
+                    case 25: G.FullScreen=!G.FullScreen;break;
+                    case 26: G.AutoInner=!G.AutoInner;break;
+                    case 27: {
+                        const int Was=ot::settings::targetOf(G),N=ot::settings::TargetCount;
+                        ot::settings::aim(G,Was<0?(Delta>0?0:N-1):(Was+Delta+N)%N);
+                        break;
+                    }
+                    case 28: D.DraftHold=1-D.DraftHold;break;
                     }
                 }
                 if (Press(EKeys::BackSpace)) G=FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
-                if (Confirm) {
+                if (Confirm || Accept) {
                     G.TemporalUpsampling=G.TemporalUpsampling && ot::settings::temporalPair(G);
-                    const bool Resize=D.Graphics.Resolution!=G.Resolution;
-                    D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.DistanceUnit=D.DraftDistanceUnit;
+                    const bool Resize=D.Graphics.Resolution!=G.Resolution || D.Graphics.FullScreen!=G.FullScreen;
+                    D.HoldOnDisplay=D.DraftHold;
+                    D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.NavTheme=D.DraftNavTheme; D.NavEnglish=D.DraftNavEnglish; if(D.HdrOutput!=D.DraftHdr){D.HdrOutput=D.DraftHdr;ot::hdr::Request(D.HdrOutput==1);} D.DistanceUnit=D.DraftDistanceUnit;
                     D.WheelMode=D.DraftWheel;
+                    D.IncidentRate=D.DraftIncidents;
                     D.AnnouncementMode=D.DraftAnnouncementMode; D.World.AnnouncementMode=D.AnnouncementMode;
-                    D.HudPref.apply(); D.World.ApplyQuality(G);
+                    D.HudPref.apply(); D.World.ApplyQuality(G); D.Adapting=false;
                     if (Resize) D.ApplyResolution();
                     D.SettingsOpen=false;
                     D.Status=D.SaveGraphicsSettings()?TEXT("設定を保存しました"):TEXT("設定の保存に失敗しました");

@@ -23,6 +23,12 @@
             Eye=FVector(Mid+642.f*Sweep,-912.f-322.f*Sweep,Rz+152.f+137.f*Sweep);
             Aim=FVector(Mid-115.f*Sweep,0,Rz+(Link->selecting()?108.f:137.f)+24.f*Sweep);
             Fov=61.f+8.f*Sweep;
+            if(Link->atYokokawa()){
+                // A walled side platform stands left of this road. Watch from
+                // its back edge, above the slab, instead of behind the wall.
+                Eye.Y=-655.f;Eye.Z=Rz+268.f+30.f*Sweep;
+                Aim.Z=Rz+118.f;Fov=80.f+3.f*Sweep;
+            }
             if(Link->hasPassage()){
                 const float Slide=FMath::SmoothStep(0.f,.59f,float(Link->finishSeconds));
                 Eye.Y+=Slide*339.f;Eye.Z+=Slide*38.f;

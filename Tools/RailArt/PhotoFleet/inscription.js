@@ -32,10 +32,13 @@ function number(m,F,str,u,z,w,h,d,mat='polish',rev=false,angle=0,weight=.069){
   }
  });
 }
-function countBadge(m,F,u,z,d=.049){
+function countBadge(m,F,u,z,d=.049,cars=8){
  if(!m.mid)return;
+ const before=m.part;m.part='count-badge';
+ const ten=cars>9;
  m.patch('frost',F,u-.23,u+.23,z-.073,z+.073,d,.072,5,1);
  m.patch('pale',F,u-.05,u+.222,z-.064,z+.064,d+.005,.058,3,1);
- number(m,F,'8',u-.122,z,.065,.094,d+.009,'shade',false,-.11,.13);
+ number(m,F,String(cars),u-.122,z,ten?.105:.065,.094,d+.009,'shade',false,-.11,.13);
  if(m.near)lettering(m,F,'CARS',u+.087,z,.186,.054,d+.009,'shade');
+ m.part=before;
 }

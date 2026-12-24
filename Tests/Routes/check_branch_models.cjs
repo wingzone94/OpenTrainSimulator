@@ -39,6 +39,8 @@ const expected={
  Y233:'End Rear Leaf Desk Mid Pan Board Return',Y205:'End Rear Leaf Desk Mid Pan Board Return',
  U113:'End Rear Leaf Desk Mid Pan',U115:'End Rear Leaf Desk Pan',U223:'End Rear Leaf Desk Board Return',
  U227:'End Rear Leaf Desk Mid Board Return',A131:'End Rear Leaf Desk Board Return Chiba',
+ KSR1:'End Rear Leaf Desk Board Return',E127:'End Rear Leaf Desk Board Return',K115:'End Rear Leaf Desk Pan',N115:'End Rear Leaf Desk Pan',S115:'End Rear Leaf Desk Pan Mid',L189:'End Rear Mid Pan Desk Leaf',F63:'End Rear',
+ S233:'End Rear Leaf Desk Mid Pan City Inland Kawagoe',
  MSE:'End Rear Mid Pan',RSE:'End Rear Mid Pan Upper'
 };
 const all=Object.entries(expected).flatMap(([id,r])=>r.split(' ').map(role=>'RSO_B3'+id+'_'+role)).sort();
@@ -108,7 +110,7 @@ for(const name of all){
    }
   }
   if(role==='End'||role==='Rear'){
-   assert(xmin>=-10.6&&xmax<=10.6&&xmax>9.62&&zmin>=-.072&&zmax<5.55,name);
+   assert(xmin>=-10.6&&xmax<=10.6&&xmax>(series==='B3F63'?9:9.62)&&zmin>=-.072&&zmax<5.55,name);
    if(local){
     assert(groups.has('windscreen')&&groups.has('saloon-shell'),name);
     if(lod<2)assert(groups.has('cab-lining'),name);
@@ -117,6 +119,12 @@ for(const name of all){
   if(role==='Desk'){
    assert(groups.has('speedometer')&&groups.has('controller-indicator')&&groups.has('control-binnacles'),name);
    assert(xmin>=-2.82&&xmax<-.124&&zmax<=2.77,name);
+  }
+  if(series==='B3L189'&&role==='End'){
+   // BranchStock.h raises the driving eye by .76 m in the high cab.
+   const glass=pathTest(faces,name,[7.85,.82,2.655+.76],rays);
+   assert.equal(glass,rays.length,name+' holes in front glass');
+   checked+=rays.length;
   }
   if(role==='Upper')assert(groups.has('observation-windows'));
   if(local&&['End','Desk','Board','Urawa','Omiya'].includes(role)){
@@ -156,7 +164,8 @@ for(const name of all){
   }
   levels.push(faces.length);
  }
- assert(levels[2]<levels[0],name+' distant LOD too heavy');
+ // The folding-door 189 has only a fixed step plate here.
+ assert(levels[2]<levels[0]||levels[0]<=12,name+' distant LOD too heavy');
  ++count;
  console.log(name,levels.join('/'));
 }

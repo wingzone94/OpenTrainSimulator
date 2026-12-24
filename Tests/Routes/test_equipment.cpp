@@ -19,7 +19,7 @@ int main(){
             for(auto x:{a.runGain,a.driveGain,a.crawlGain})VERIFY(x>=0 && x<.66f && (v>0 || x==0));
         }
     }
-    VERIFY(index==int(Vehicle::Series227_500_L)+1 && styles.size()>=21);
+    VERIFY(index==int(Vehicle::Count) && styles.size()>=27);
     // The 227 formation change retains the same drive. The two Uno
     // substitutions must not fall back to the old stock's carrier.
     const auto carrier=[](Vehicle v){

@@ -198,7 +198,8 @@ inline bool parallel(Corridor a) {
     return a==Corridor::Tokaido || a==Corridor::Keihin || a==Corridor::Sobu || a==Corridor::Tozai;
 }
 inline int select(Corridor areaId,int slot) {
-    constexpr int east[]={0,2,0,1};
+    // No 115 series here: it never ran beside the Yokosuka line in this era.
+    constexpr int east[]={0,2,0,0};
     constexpr int sobu[]={3,4,6};
     constexpr int metro[]={7,8,9,10,3};
     constexpr int coast[]={11,12,11};
@@ -260,8 +261,13 @@ struct City {
         }
     }
     bool active() const {return yokohama>=0 && kosugi>yokohama;}
-    static double deckY(double x) {return -14.+std::clamp((x-1300.)*.071,0.,36.);}
-    static double deckZ(double x) {return 1.5+std::clamp((x-975.)*.021,0.,8.4);}
+    // The Shinkansen keeps left of the line, climbs over it on portal frames
+    // and is back on the left before the platforms of Nishi-Oi end.
+    static double deckY(double x) {
+        const double t=std::clamp(std::min(x-900.,1450.-x)/200.,0.,1.);
+        return -14.+16.*(t*t*(3.-2.*t));
+    }
+    static double deckZ(double x) {return 1.5+std::clamp((x-600.)*.028,0.,8.4);}
 };
 struct CityTraffic {Encounter fast,local,crossing;};
 inline CityTraffic cityTraffic(const City& city,double head) {
@@ -290,7 +296,8 @@ inline CityTraffic cityTraffic(const City& city,double head) {
         // at the existing 18,832 and 19,104 m camera marks on the curve.
         if (k<680.)r.fast=cue(N700A,float((384.-k)*3.82),46.f,-11.7f,1.5f,0);
         if (k>290.)r.crossing=cue(N700S,float((k-589.)*1.96-trainLength(N700S)),-48.f,-16.3f,1.5f,180);
-        if (k>715.)r.local=cue(Sotetsu,float((k-975.)*1.34-200.),-23.f,10.5f,0,180);
+        // Meets on the down line; there is no third or fourth track here.
+        if (k>=900.)r.local=cue(Sotetsu,float((1230.-k)*2.45),18.f,4.f,0,0);
     }
     r.fast.chain=r.crossing.chain=r.local.chain=float(k);
     return r;

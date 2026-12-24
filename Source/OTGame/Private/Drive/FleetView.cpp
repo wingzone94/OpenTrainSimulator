@@ -3,6 +3,7 @@
 #include "BranchServices.h"
 #include "Tokyu.h"
 #include "PlatformDoors.h"
+#include "UnoCoupling.h"
 #include "DoorCycle.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -139,10 +140,10 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             if(Type.series==ot::data::TrainSeries::SeriesE233_1000)
                 Attach(Batch(Code+(SouthUrawa?TEXT("Urawa"):TEXT("Omiya"))),T);
             else if(!ot::game::expansion::fixedBoard(P.branch))
-                Attach(Batch(Code+TEXT("Board")),T);
+                Attach(Batch(Code+(ForOkayama?TEXT("Return"):TEXT("Board"))),T);
             // Formation indicators differ even on the two E233 variants.
             const auto DeskId=Code+TEXT("Desk");
-            const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,0);
+            const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,float(ot::game::expansion::cabRise(P.branch)*100.));
             Attach(Batch(DeskId),FTransform(Yaw,Face));
             if(First){
                 Series=P.series;
@@ -200,8 +201,18 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         return;
     }
     if(Commuter==0 && Exterior233) {
-        Attach(Batch(First?TEXT("OppE2337000_Front"):Last?TEXT("OppE2337000_Rear"):TEXT("OppE2337000_Coach")),T);
-        if(P.collector)Attach(Batch(TEXT("OppRoof_Single")),FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
+        // Same sculpted ends as the 1000 subclass, in the Saikyo colours.
+        const FString Green(TEXT("RSO_B3S233_"));
+        const int Kin=ot::game::expansion::stock(ot::data::TrainSeries::SeriesE233_1000);
+        const auto& Datum=ot::game::BranchGeometry[Kin][First || Last?0:1];
+        Attach(Batch(Green+(First?TEXT("End"):Last?TEXT("Rear"):P.collector?TEXT("Pan"):TEXT("Mid"))),T);
+        if(First || Last)Attach(Batch(Green+(FarSO?TEXT("Kawagoe"):WestSO?TEXT("Inland"):TEXT("City"))),T);
+        auto* LeafSO=Batch(Green+TEXT("Leaf"));
+        for(int K=0;K<Datum.portals;++K)for(int Side:{-1,1})for(int Half:{-1,1}){
+            const float X=Centre+Dir*ot::game::leafCenter(Datum,K,Half,0);
+            Attach(LeafSO,FTransform(FRotator(0,Side>0?180.f:0.f,0),FVector(X*100.f,Side*Datum.halfWidth*100.f,0)),
+                Dir*Half*Datum.leaf*100.f,Side);
+        }
         return;
     }
     const int TokyuIndex=Commuter-4;
@@ -214,10 +225,11 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         Attach(Batch(Navy+Role),T);
         if(EndCar){
             const FString SignsSO=IsTokyu && TokyuIndex==3?FString(TEXT("RSO_T3000_")):Navy;
-            Attach(Batch(SignsSO+(WestSO?TEXT("Inland"):TEXT("City"))),T);
+            Attach(Batch(SignsSO+(FarSO?FarSO:WestSO?TEXT("Inland"):TEXT("City"))),T);
             if(!IsTokyu)Attach(Batch(Navy+FString::FromInt(ClassSO)),T);
             const FVector Face((Centre+Dir*Pitch*.5f)*100.f,0,0);
             Attach(Batch(TEXT("CabE235")),FTransform(Yaw,Face));
+            if(IsTokyu)Attach(Batch(TEXT("RSO_CabHood")),FTransform(Yaw,Face));
             if(First){
                 Series=2;
                 Needle->SetRelativeLocation(Face+FVector(-102.4f,-79.6f,209.4f));
@@ -290,10 +302,13 @@ void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FR
     if(YardStock!=Model || Cast!=Shadows){
         ClearStock();Cast=Shadows;YardStock=Model;
         for(auto& Pair:Groups)Pair.Value->SetCastShadow(Cast && !IsDisplay(Pair.Key));
-        const auto& Spec=expansion::Drivers[Model];
+        if(Model==UnoCoupling::Banker)for(int K=0;K<UnoCoupling::bankers;++K)
+            Batch(K?TEXT("RSO_B3F63_Rear"):TEXT("RSO_B3F63_End"))->AddInstance(
+                FTransform(FVector(-100.f*float(UnoCoupling::bankerPitch)*(K+.5f),0,0)));
+        const auto& Spec=expansion::Drivers[Model==UnoCoupling::Banker?0:Model];
         // Use the same individual end, trailer, pantograph, cab and door
         // assemblies as the timetabled trains. No scaled proxy geometry.
-        for(int I=0;I<Spec.cars;++I){
+        for(int I=0;Model!=UnoCoupling::Banker && I<Spec.cars;++I){
             ot::data::PhysicalCar Car{};
             Car.series=Spec.series;Car.unitNumber=Spec.cars-I;
             const auto Layout=carLayout(Car);
@@ -325,6 +340,11 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     const auto* Sample=Gallery>=0?expansion::atSlot(PreviewSlot):nullptr;
     SouthUrawa=Gallery>=0?PreviewSlot==expansion::NegishiSlot+1:
         Sim.service().id=="svc_b3_ng_minamiurawa";
+    const auto* Bound=Gallery>=0?Sample:expansion::working(Sim.service().id);
+    ForOkayama=Bound && Bound->route==expansion::Route::UnoUp;
+    const bool AwaySO=Bound && expansion::sotokyu(Bound->route);
+    FarSO=!AwaySO?nullptr:expansion::sotokyuJr(Bound->route)?TEXT("Kawagoe"):TEXT("Ogawa");
+    if(AwaySO)ClassSO=expansion::sotokyuJr(Bound->route)?3:1;
     if(Sample && Sample->model>=0){
         const auto& Vehicle=expansion::Drivers[Sample->model];
         ot::data::PhysicalCar PreviewCar{};
@@ -333,7 +353,7 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         AddCar(carLayout(PreviewCar),0.f,float(Vehicle.pitch),0,true,false);
         return;
     }
-    if(Gallery>=0 && sotetsu::through(SlotSO) && Commuter>=4 && Commuter<4+sotetsu::ThroughTypes){
+    if(Gallery>=0 && (AwaySO || sotetsu::through(SlotSO)) && Commuter>=4 && Commuter<4+sotetsu::ThroughTypes){
         const auto& TypeSO=tokyu::Fleet[Commuter-4];
         ot::data::PhysicalCar PreviewCar{};
         PreviewCar.series=TypeSO.series;PreviewCar.unitNumber=TypeSO.cars;
@@ -368,6 +388,13 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     for (size_t i=0;i<Cars.size() && (!LeadingOnly || i==0);++i) {
         const auto& Car=Cars[i];
         AddCar(Car.layout,Car.centre,Car.nose-Car.tail,int(i),i==0,i+1==Cars.size());
+    }
+    if(Bankers && !LeadingOnly && Cars.size()>0)for(int K=0;K<2;++K){
+        const float Centre=float(Cars.back().tail)-9.22f-18.44f*K;
+        const FTransform Local(FVector(Centre*100.f,0,0));
+        auto* Engine=Batch(K?TEXT("RSO_B3F63_Rear"):TEXT("RSO_B3F63_End"));
+        const int32 Index=Engine->AddInstance(Local);
+        Attachments.Add(FAttachment{Engine,Index,int32(Cars.size())+K,Local,Centre,0.f,0,5.6f,true});
     }
 }
 void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
@@ -446,16 +473,20 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     }
     const bool Only=Gallery<0 && View==0 && !Shadows;
     bool Rebuild=false;
-    const int NextStock=Gallery>=0?PreviewStock:(Sim.service().id.rfind("svc_so_",0)==0 || Sim.service().id.rfind("svc_hp_",0)==0)?
+    const int NextStock=Gallery>=0?PreviewStock:(Sim.service().id.rfind("svc_so_",0)==0 || Sim.service().id.rfind("svc_hp_",0)==0 ||
+        (ot::game::expansion::serviceInfo(Sim.service().id) && ot::game::expansion::sotokyu(ot::game::expansion::serviceInfo(Sim.service().id)->route)))?
         int(Sim.resolvedFormation().cars.front().series)-3:-1;
+    const auto* BranchInfo=Gallery<0?ot::game::expansion::pathInfo(Sim.resolvedPath().id):nullptr;
+    const bool NeedBank=BranchInfo && ot::game::expansion::banked(BranchInfo->route,S.pathM);
     const bool Use233=NextStock==0 && (Gallery>=0 || View==1);
-    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
+    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         Exterior233=Use233;
         if(Use233)Series=2;
         LastPreviewSlot=PreviewSlot;
         LastReviewRow=ReviewRow;
         Commuter=NextStock;
+        Bankers=NeedBank;
         LeadingOnly=Only;
         Assemble(Sim,Gallery);
         const auto& Calls=Sim.service().calls;

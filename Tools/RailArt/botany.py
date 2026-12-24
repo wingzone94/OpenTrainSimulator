@@ -101,11 +101,13 @@ def tree(m,kind):
                 wood(m,[elbow,end.lerp(child,.24),child],[.043,.036,.009],4,.934)
                 for side in (-1,1):
                     wing=a+side*.711+sign*.904
-                    spray(m,SHOOTS[tw.choice([kind,kind,kind+1,3])],
-                          child,wing,tw.uniform(1.224,1.831),tw.uniform(.841,1.659),
-                          .616,tw.uniform(-.24,.41),shade,.226*side,2,.714)
+                    # The fine canopy cells keep a leaf at hand size. A single
+                    # shoot cell stretched over a metre read as a cabbage.
+                    spray(m,CANOPY[kind if tw.random()<.71 else 1-kind],
+                          child-V(0,0,.31),wing,tw.uniform(1.93,2.67),tw.uniform(1.09,1.93),
+                          .616,tw.uniform(-.24,.41),shade*tw.uniform(.87,1.11),.226*side,2,.714)
             spray(m,CANOPY[kind],elbow-V(0,0,.306),a,3.967,3.114,.649,.788,shade*.761,.1,2,.407)
-            spray(m,SHOOTS[kind],end-V(0,0,.113),a,2.137,1.264,1.312,.123,shade,.011,2,.764)
+            spray(m,CANOPY[kind],end-V(0,0,.313),a,2.837,1.564,1.312,.123,shade,.011,2,.764)
     m.part='leader'
     for j in range([7,4,3][lod]):
         a=2.399*j+.918
@@ -130,8 +132,8 @@ def bush(m):
             for j in range(4 if m.lod==0 else 2):
                 tw=random.Random(i*107+j)
                 b=a+j*2.399
-                spray(m,SHOOTS[(0,1,2,2,3,0,2)[i]] if not m.lod else CANOPY[i%2],
-                      p+radial(b,.116,h*.125),b,tw.uniform(1.072,1.63) if not m.lod else 2.34,
+                spray(m,CANOPY[(i+j)%2],
+                      p+radial(b,.116,h*.125),b,tw.uniform(1.472,2.13) if not m.lod else 2.34,
                       h*tw.uniform(.791,1.),.567,.14,tw.uniform(.794,.989),.16,
                       2 if not m.lod else 0,.67,tw.uniform(-.13,.09))
             if not m.lod:

@@ -25,7 +25,7 @@ function throughGlass(m,s,source){
  for(const [mat,a,b,c,part] of source.faces){
   m.part=part;
   if(Math.max(a[2],b[2],c[2])<bottom || Math.min(a[2],b[2],c[2])>top ||
-     Math.min(a[0],b[0],c[0])<s.join-.012 || part.includes('wiper') ||
+     Math.min(a[0],b[0],c[0])<s.join-.012 || part.includes('wiper') || part==='count-badge' ||
      (s.localStock?(part==='lamps'||part==='cab-placard'):['grill','wire','steel','snow','led','tin','warm','beam','tail','tky'].includes(mat))){
    m.faces.push([mat,a,b,c,part]);continue;
   }
@@ -50,15 +50,16 @@ function throughGlass(m,s,source){
  const F=s.design==='egg'?eggFace(m,s):faceMap(s);
  for(const [l,r,b,t] of windows)setWindscreen(m,s,F,l,r,b,t);
 }
-function limitedSigns(m,s,city){
+function limitedSigns(m,s,city,far){
+ const type=far?'急行':'特急',en=far?'EXPRESS':'LTD EXP';
  const F=s.design==='egg'?eggFace(m,s):faceMap(s);
- const dest=city?['横浜','YOKOHAMA']:['海老名','EBINA'];
+ const dest=far?['小川町','OGAWAMACHI']:city?['横浜','YOKOHAMA']:['海老名','EBINA'];
  m.part='destination';
  switch(s.design){
-  case 'egg':display(m,F,0,3.269,1.474,.202,...dest,'特急',.042);break;
-  case 'three':display(m,F,.681,3.195,1.006,.245,...dest,'特急',.068);break;
+  case 'egg':display(m,F,0,3.269,1.474,.202,...dest,type,.042);break;
+  case 'three':display(m,F,.681,3.195,1.006,.245,...dest,type,.068);break;
   case 'five':
-   display(m,F,-.446,3.237,.664,.201,'特急','LTD EXP','',.078,'amber');
+   display(m,F,-.446,3.237,.664,.201,type,en,'',.078,'amber');
    display(m,F,.439,3.237,.76,.201,...dest,'',.078);break;
  }
 }
@@ -67,7 +68,7 @@ function throughBody(m,id,role){
  const base=stock[id];
  const s={...base,head:back?base.tail:base.head,rider:true,operable:true};
  if(role==='Leaf')return navyLeaf(m,s);
- if(role==='Inland'||role==='City')return limitedSigns(m,s,role==='City');
+ if(role==='Inland'||role==='City'||role==='Ogawa')return limitedSigns(m,s,role==='City',role==='Ogawa');
  frameBody(m,s,lead);
  running(m,s,lead,!lead,back);overhead(m,s,lead,role==='Pan',back);
  if(lead){

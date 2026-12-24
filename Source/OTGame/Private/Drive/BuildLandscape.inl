@@ -39,6 +39,9 @@
                 Slot.Heads.Add(FTileSlot::FHead{Slot.Instances[Ch].Last(),Mark,Line.down && Y<0});
         }
     };
+    // Slots are reused: only the tile with the old Usui viaduct turns the
+    // paving cubes, which no open line uses, into brickwork.
+    if(Slot.Channels.IsValidIndex(TC_Pave))Slot.Channels[TC_Pave]->SetMaterial(0,Materials[MatPave]);
     const auto& Path=Line.geography(Sim.resolvedPath());
     const bool InFukui=!bGallery && ot::game::hapi::active(Sim.service().id);
     const bool EbinaEnd=!bGallery && Line.sotetsuRoute() && Line.ebinaM(TileStartM+250.)<850.;
@@ -98,8 +101,9 @@
     auto StationPlate=[&](float X,float Y,int Id,int Mount,float Yaw=0.f) {
         // The board is read from the train and from across the tracks, so it
         // hangs parallel to the rails. Under a canopy two rods carry it.
-        Yaw+=90.f;
-        const float Z=Mount==TC_SubStanding?2.415f:Mount==TC_SubCeiling?3.48f:3.72f;
+        namespace Boards=ot::game::nameboard;
+        Yaw+=Boards::AlongTrack;
+        const float Z=Mount==TC_SubStanding?Boards::StandingZ:Mount==TC_SubCeiling?Boards::CeilingZ:Boards::HungZ;
         Id=(InFukui || Line.sotetsuRoute())?Id:ot::game::platformSlot(Id);
         if(!Slot.StationPanel || Id<0)return;
         Slot.StationPanel->SetScalarParameterValue(TEXT("StationIndex"),float(Id));
@@ -164,8 +168,8 @@
     auto Tracks=[&](float Y,int Count=20) {
         for (int n=0;n<Count;++n) {
             const double A=TileStartM+25.*n,B=A+25.;
-            const bool East=Main && Y>5.f && Kosugi>=-460 && Kosugi<675.;
-            if(East && A-City.kosugi<390.)continue;
+            const bool East=Main && Y>5.f && Kosugi>=-460 && Kosugi<Span::joined;
+            if(East && A-City.kosugi<Span::join)continue;
             auto Lane=[&](double M){
                 if(East)return double(Y)+Span::siding(M-City.kosugi);
                 if((Cutting || Spread || SOTracks || InFukui) && Y==4.f)return Line.opposite(M);
@@ -257,8 +261,8 @@
         Tracks(10.5f);Tracks(14.5f);
         for (int n=0;n<10;++n) {
             const double EndM=TileStartM+n*50.;
-            const bool East=Main && Kosugi>=-460 && Kosugi<675.;
-            if(East && EndM-City.kosugi<390.)continue;
+            const bool East=Main && Kosugi>=-460 && Kosugi<Span::joined;
+            if(East && EndM-City.kosugi<Span::join)continue;
             auto Extra=[&](double M){return East?Span::siding(M-City.kosugi):Line.Gates.widening(M);};
             const float WireScale=1.f+float(Line.Locals.shift(EndM+37.,14.5))/10.652f;
             Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.))+3.326f*(WireScale-1.f),0,0,1.f,WireScale,1.f);
@@ -386,7 +390,7 @@
         const bool Dense=ActiveQuality.Preset!=EOTQualityPreset::Low;
         for (int Side:{-1,1}) {
             const float Turn=Side>0?0.f:180.f;
-            const float Origin=Side>0?(JR?(Yoko<2500.?22.6f:Yoko<4500.?44.f:Kosugi>900.?23.f:14.5f):
+            const float Origin=Side>0?(JR?(Yoko<2500.?22.6f:Yoko<4500.?44.f:Kosugi>=Span::joined?23.f:Kosugi>=-460.?4.f:14.5f):
                 Kurihama || Parallel?14.5f:4.f):City.active() && Kosugi>=-1100. && Kosugi<2300.?-19.5f:0.f;
             const float Clearance=Spread && Side>0?float(Line.Gates.shin.spacing()-4.):0.f;
             float MarginSO=0.f;
@@ -396,7 +400,7 @@
                 if(LocalTracks && Side>0)MarginSO=float(Line.Locals.shift(TileStartM+X,14.5));
                 if (JR && FMath::Abs(float(Yoko+X-2350.))<28.f)continue;
                 if (Main && Span::open(Kosugi+X))continue;
-                if (Side>0 && Main && Kosugi+X>=389. && Kosugi+X<675.)continue;
+                if (Side>0 && Main && Kosugi+X>=Span::join-60. && Kosugi+X<Span::joined)continue;
                 const float FenceY=Lateral(9.04f);
                 Place(TC_Fence,X-6.25f,FenceY);
                 Place(TC_Fence,X+6.25f,FenceY);
@@ -473,11 +477,8 @@
                 Chord(TC_Shelter,A,A+20.,Mid,Mid,20.,.05,0,true);
                 if(j%3==2)Place(TC_Bench,X+4.38f,Mid-.42f);
             }
-            if(j%3==1 || j==0 || j==15) {
-                const bool Canopy=j>=1 && j<15;
-                for(int Side:{-1,1})StationPlate(X+2.f,Mid+Side*1.55f,22,
-                    Canopy?TC_SubBracket:TC_SubStanding);
-            }
+            if(ot::game::nameboard::hasBoard(j,16))
+                StationPlate(X,Mid,22,j>=1 && j<15?TC_SubBracket:TC_SubStanding);
         }
         Place(TC_Target,Stop+1.64f,-1.93f);
         Place(TC_Target,Stop-246.64f,2.f*Mid+1.93f,0.f,180.f);
@@ -499,6 +500,9 @@
         const auto StationName=Sim.nodeNames().find(Id);
         const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIndex(StationName->second);
         const float PlatformY=-4.836f;
+        // Nishi-Oi has two side platforms facing the pair, both walled off at
+        // the back. There is no footbridge; the passage runs underneath.
+        const bool Facing=Id=="nishi_oi" && Main;
         const float End=float(Rel)+(Short?ot::game::tauraEnd:Terminal?55.f:20.f);
         const int Length=Short?10:Terminal?18:16;
         // Avoid a canopy over a tunnel mouth. Station meshes are owned exactly
@@ -507,11 +511,23 @@
             const float PanelLength=Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f;
             const float X=End-(.5f+j)*PanelLength;
             Chord(TC_Platform,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,PlatformY,PlatformY,20,.19,0,true);
-            if ((j>=2 && j<Length-1 && j!=Length/2)) {
+            if ((j>=2 && j<Length-1 && (j!=Length/2 || Facing))) {
                 Chord(TC_Shelter,TileStartM+X-PanelLength*.5,TileStartM+X+PanelLength*.5,PlatformY,PlatformY,20,.18,0,true);
                 if (j%3==0 && j!=Length/2-1) Place(TC_Bench,X,PlatformY+.419f);
             }
-            if (Line.down) {
+            if(Facing) {
+                const double A=TileStartM+X-10.,B=A+20.;
+                constexpr float Down=8.836f;
+                Chord(TC_Platform,A,B,Down,Down,20,.19,0,true);
+                if(j>=2 && j<Length-1) {
+                    Chord(TC_Shelter,A,B,Down,Down,20,.18,0,true);
+                    if(j%3==0)Place(TC_Bench,X,Down-.419f,0,180.f);
+                }
+                for(float Back:{PlatformY-2.97f,Down+2.97f}) {
+                    Place(TC_Viaduct,X,Back,2.51f,0,20.19f,.11f,2.72f);
+                    Place(TC_Viaduct,X,Back,3.91f,0,20.23f,.16f,.1f);
+                }
+            } else if (Line.down) {
                 // The opposite island must also clear the passing line at
                 // y=10.5. Keep both platform edges 1.68 m off track centre.
                 auto SouthIsland=[&](int Channel) {
@@ -523,26 +539,26 @@
                 if(j>=2 && j<Length-1 && j!=Length/2)SouthIsland(TC_Shelter);
             }
         }
-        if (!Underground && !Central) Place(TC_Bridge,End-10-20*(Length/2),2.1f);
+        if (!Underground && !Central && !Facing) Place(TC_Bridge,End-10-20*(Length/2),2.1f);
+        if(Facing && !Line.down)
+            for(int j:{4,7,11,14})StationPlate(End-(j+.5f)*20.f,8.836f,StationIndex,TC_SubBracket);
         if(Line.down) {
             Place(TC_Target,float(Rel)-246.64f,5.894f,0.f,180.f);
             if(ot::game::platformSlot(StationIndex)>=0) {
-                StationPlate(float(Rel)-261.f,6.847f,StationIndex,TC_SubStanding,-13.f);
-                for(int j=0;j<4;++j)StationPlate(float(Rel)-33.f-j*59.f,6.847f,StationIndex,TC_SubStanding);
+                for(int j:{4,7,11,14})StationPlate(End-(j+.5f)*20.f,Facing?8.836f:7.25f,StationIndex,
+                    j<Length-1 && j!=Length/2?TC_SubBracket:TC_SubStanding);
             }
         } else Place(TC_Target,float(Rel)+1.64f,-1.894f);
         FString Label=UTF8_TO_TCHAR(Id.c_str());
         Label=Label.Replace(TEXT("_"),TEXT(" ")).ToUpper();
-        const float BoardYaw=0.f;
-        if(!Short && ot::game::platformSlot(StationIndex)>=0)
-            StationPlate(float(Rel)+16.f,-3.742f,StationIndex,TC_SubStanding,BoardYaw);
-        for (int n=0;n<4;++n) {
-            const float Back=Short?14.f+n*49.f:27.f+n*82.f;
-            const float X=End-Back;
-            const int Panel=int(Back/(Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f));
-            const bool Covered=(Panel>=2 && Panel<Length-1 && Panel!=Length/2);
+        // Boards hang mid-bay, clear of the columns and of the footbridge.
+        for (int n=0;n<5;++n) {
+            const int Panel=Short?(n<4?1+n*2+n/2:-1):(n?std::array<int,4>{4,7,11,14}[n-1]:Terminal?2:0);
+            if(Panel<0)continue;
+            const float X=End-(Panel+.5f)*(Short?(ot::game::tauraEnd-ot::game::tauraBegin)/Length:20.f);
+            const bool Covered=(Panel>=2 && Panel<Length-1 && (Panel!=Length/2 || Facing));
             if(ot::game::platformSlot(StationIndex)>=0)
-                StationPlate(X,Covered?-3.25f:-4.706f,StationIndex,Covered?TC_SubBracket:TC_SubStanding,BoardYaw);
+                StationPlate(X,PlatformY,StationIndex,Covered?TC_SubBracket:TC_SubStanding);
             else {
                 Place(TC_Board,X,-5.95f);
                 Sign(X,Label);

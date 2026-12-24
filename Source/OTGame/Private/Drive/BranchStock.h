@@ -28,7 +28,13 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series223_0,"223_0","223系0番台",2,36800.,0.74,20.,3,"U223",1},
     {data::TrainSeries::Series227_500_L,"227_500_l","227系 Urara L編成",3,36200.,0.77,20.,3,"U227",1},
     {data::TrainSeries::SeriesE131_0,"e131_0","E131系0番台",2,34000.,0.82,20.,4,"A131",1},
-    {data::TrainSeries::Series115_Okayama,"115_okayama","115系 D編成",3,39100.,0.60,20.,3,"U115",2}
+    {data::TrainSeries::Series115_Okayama,"115_okayama","115系 D編成",3,39100.,0.60,20.,3,"U115",2},
+    {data::TrainSeries::Series115_Shinano,"115_shinano","115系 しなの鉄道色",3,39100.,0.60,20.,3,"K115",2},
+    {data::TrainSeries::Series115_Nagano,"115_nagano","115系 長野色",3,39100.,0.60,20.,3,"N115",2},
+    {data::TrainSeries::Series115_Shonan,"115_shonan","115系 湘南色",6,39100.,0.60,20.,3,"S115",18},
+    {data::TrainSeries::SeriesSR1,"sr1","SR1系200番台",2,35900.,0.78,20.,3,"KSR1",1},
+    {data::TrainSeries::SeriesET127,"et127","ET127系",2,33100.,0.72,20.,3,"E127",1},
+    {data::TrainSeries::Series189,"189","189系 あさま色",9,40200.,0.58,20.,2,"L189",82}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {
@@ -43,8 +49,11 @@ constexpr int Uno113=stock(data::TrainSeries::Series113_Okayama);
 constexpr int Uno115=stock(data::TrainSeries::Series115_Okayama);
 constexpr int Uno223=stock(data::TrainSeries::Series223_0);
 constexpr int Uno227=stock(data::TrainSeries::Series227_500_L);
+// The limited express is driven from a raised cab, 0.42 m above a commuter's.
+constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series189)?.76:0.;}
 constexpr bool fixedBoard(int model){
-    return model==Uno113 || model==Uno115 || model==stock(data::TrainSeries::Series211_5000);
+    return (model>=stock(data::TrainSeries::Series115_Shinano) && model!=stock(data::TrainSeries::SeriesSR1) &&
+            model!=stock(data::TrainSeries::SeriesET127)) || model==Uno113 || model==Uno115 || model==stock(data::TrainSeries::Series211_5000);
 }
 constexpr Train specFor(int model,bool previousUno){
     Train item=Drivers[model];

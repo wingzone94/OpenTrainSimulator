@@ -1,5 +1,6 @@
 #pragma once
 #include "GraphicsSettings.h"
+#include "NavTheme.h"
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
@@ -28,7 +29,9 @@ inline std::string remaining(double metres,int unit) {
 }
 struct Record {
     FOTGraphicsSettings graphics;
-    int hud=0,version=CurrentVersion,mapStyle=0,distanceUnit=0,announcementMode=0,wheelMode=0;
+    int hud=0,version=CurrentVersion,mapStyle=0,distanceUnit=0,announcementMode=0,wheelMode=0,incidents=1;
+    nav::Theme navTheme;
+    int english=0,hdr=0,hold=1;
     std::string encode() const {
         const auto& g=graphics;
         std::string s;
@@ -48,6 +51,11 @@ struct Record {
         line("distance_unit",std::clamp(distanceUnit,0,2));
         line("announcement_mode",std::clamp(announcementMode,0,3));
         line("master_wheel",wheelMode==1 || wheelMode==2?wheelMode:0);
+        line("incidents",std::clamp(incidents,0,2));
+        const auto t=navTheme.clean();
+        line("nav_theme",t.kind);line("nav_hue",t.hue);line("nav_sat",t.sat);line("nav_val",t.val);
+        line("nav_english",english==1);line("hdr_output",hdr==1);
+        line("auto_inner",g.AutoInner);line("full_screen",g.FullScreen);line("hold_on_display",hold!=0);
         return s;
     }
     // Unknown future versions and broken values must leave the current
@@ -82,7 +90,9 @@ struct Record {
             if(k=="preset"){preset=v;hasPreset=true;}
         }) || !hasPreset || preset>3 || ver>CurrentVersion)return false;
         auto g=FOTGraphicsSettings::FromPreset(EOTQualityPreset(preset));
-        int h=0,style=0,range=0,pa=0,wheel=0;
+        int h=0,style=0,range=0,pa=0,wheel=0,rate=1;
+        nav::Theme theme;
+        int latin=0,bright=0,wait=1;
         if(!parse([&](auto k,int v) {
             if(k=="view_tiles")g.ViewDistanceTiles=std::clamp(v,2,4);
             if(k=="shadows")g.Shadows=v!=0;
@@ -96,6 +106,16 @@ struct Record {
             if(k=="hud")h=v==1;
             if(k=="cab_map")style=v<=2?v:0;
             if(k=="distance_unit")range=v<=2?v:0;
+            if(k=="incidents")rate=v<=2?v:1;
+            if(k=="nav_theme")theme.kind=v;
+            if(k=="nav_hue")theme.hue=v;
+            if(k=="nav_sat")theme.sat=v;
+            if(k=="nav_val")theme.val=v;
+            if(k=="nav_english")latin=v==1;
+            if(k=="hdr_output")bright=v==1;
+            if(k=="auto_inner")g.AutoInner=v!=0;
+            if(k=="full_screen")g.FullScreen=v==1;
+            if(k=="hold_on_display")wait=v!=0;
             if(k=="master_wheel")wheel=v<=2?v:0;
             if(k=="announcement_mode")pa=v<=3?v:0;
             if(k=="resolution"){g.Resolution=std::min(v,4);hasSize=true;}
@@ -105,7 +125,7 @@ struct Record {
         if(!ver)g.UpgradeLegacyTargets(hasSize,hasCap);
         if(g.Preset==EOTQualityPreset::Medium)g.Preset=EOTQualityPreset::Low;
         g.TemporalUpsampling=g.TemporalUpsampling && temporalPair(g);
-        graphics=g;hud=h;version=ver;mapStyle=style;distanceUnit=range;announcementMode=pa;wheelMode=wheel;
+        graphics=g;hud=h;version=ver;mapStyle=style;distanceUnit=range;announcementMode=pa;wheelMode=wheel;incidents=rate;navTheme=theme.clean();english=latin;hdr=bright;hold=wait;
         return true;
     }
 };

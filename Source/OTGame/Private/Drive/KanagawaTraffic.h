@@ -33,7 +33,7 @@ struct KanagawaTraffic {
         {Zone::Yokohama,Yokohama233,1020.,21.f},
         {Zone::Keihin,KeihinWide,1705.,22.f},
         {Zone::Keihin,Keihin209,2368.,20.5f},
-        {Zone::Keihin,Keihin233,7415.,23.5f}
+        {Zone::Keihin,Keihin233,7500.,23.5f}
     };
     bool usesTrack(double tile) const {
         // Include the length of the train, the approach and the offset of
@@ -41,7 +41,7 @@ struct KanagawaTraffic {
         const double a=tile-ofuna,b=tile-yokohama;
         return (ofuna>=0. && a+500.> -500. && a<2000.) ||
                (yokohama>=0. && ((b+500.> -500. && b<3000.) ||
-                                (b+500.>6500. && b<8000.)));
+                                (b+500.>7000. && b<8000.)));
     }
     Encounter train(double head) const {
         // Head is the track coordinate, not the saved position. The reverse
@@ -53,7 +53,10 @@ struct KanagawaTraffic {
             const double end=first?1570.:(cue.zone==Zone::Yokohama?1490.:8000.);
             const double x=m-start;
             if(start<0. || x<0. || x>=end)continue;
-            const float gap=float((cue.meeting-x)*(down?-2.32:2.32));
+            // Southbound the consist reaches further back, so meet it later:
+            // the second pair starts only 7000 m from Yokohama.
+            const double meeting=cue.meeting+(down && cue.meeting>7000.?210.:0.);
+            const float gap=float((meeting-x)*(down?-2.32:2.32));
             // Keep 200 m for async loading before the 480 m draw distance.
             // The shortest 507 m spacing leaves disjoint reservation windows.
             if(gap>680.f || gap+trainLength(cue.family)<-224.)continue;

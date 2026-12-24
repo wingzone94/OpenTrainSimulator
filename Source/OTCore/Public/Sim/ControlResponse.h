@@ -18,7 +18,11 @@ struct ControlResponse {
 		// Electro-pneumatic straight air brake and stepped resistor control.
 		case TrainSeries::Series113:
 		case TrainSeries::Series113_Okayama:
-		case TrainSeries::Series115_Okayama: return {2.1,.5,1.5,1.3};
+		case TrainSeries::Series115_Okayama:
+		case TrainSeries::Series115_Shinano:
+		case TrainSeries::Series115_Nagano:
+		case TrainSeries::Series115_Shonan:
+		case TrainSeries::Series189: return {2.1,.5,1.5,1.3};
 		// Electrically commanded brake, resistor or field-chopper traction.
 		case TrainSeries::Series211_5000:
 		case TrainSeries::Series205_Yokohama: return {1.8,.5,1.1,.9};

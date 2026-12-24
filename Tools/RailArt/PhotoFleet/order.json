@@ -2,6 +2,7 @@
   "stock",
   "eastSections",
   "mesh",
+  "signGlyphs",
   "lettering",
   "details",
   "tokyu3020",
@@ -37,5 +38,7 @@
   "localDesks",
   "localConsist",
   "romance",
+  "shinetsu",
+  "roadcars",
   "assembly"
 ]

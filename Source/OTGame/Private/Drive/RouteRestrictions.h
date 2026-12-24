@@ -1,5 +1,6 @@
 #pragma once
 #include "Data/OTDataTypes.h"
+#include "RunningTime.h"
 #include <algorithm>
 
 namespace ot::game {
@@ -53,6 +54,6 @@ inline bool applyRestrictions(data::ScenarioBundle& pack, data::Service& train) 
         }
     }
     train.speedBands.swap(merged);
-    return true;
+    return running::fit(pack,train);
 }
 }

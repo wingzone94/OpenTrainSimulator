@@ -24,6 +24,7 @@ inline constexpr TunnelSpan BranchTunnels[]={
     {BranchRoute::Negishi,17392,17752,"第1竹之丸トンネル"},
     {BranchRoute::Negishi,17852,18154,"山手トンネル"},
     {BranchRoute::Uno,28539,29254,"児島トンネル"},
+    {BranchRoute::UnoUp,3546,4261,"児島トンネル"},
     {BranchRoute::Airport,14490,14766,"寺崎トンネル"},
     {BranchRoute::Airport,21136,21333,"下台トンネル"},
     {BranchRoute::Airport,35255,35473,"成田空港支線のトンネル"},
@@ -32,4 +33,6 @@ inline constexpr TunnelSpan BranchTunnels[]={
     {BranchRoute::Airport,37337,37438,"成田空港支線のトンネル"},
     {BranchRoute::Airport,37474,37709,"成田空港支線のトンネル"},
     {BranchRoute::Airport,37793,38000,"成田空港支線のトンネル"},
+#include "SotokyuTunnels.inl"
+#include "ShinetsuTunnels.inl"
 };

@@ -1,7 +1,7 @@
 // Inner edges, luggage racks, end panels and the narrow air outlets are
 // only built where riders can be seen. Keep the outer LOD independent.
 function saloonTrim(m,s,left,right,W,doors){
- const modern=s.id==='G315',W0=W-.106;
+ const modern=kinOf(s)==='G315',W0=W-.106;
  const C=(left+right)*.5,L=right-left;
  m.part='inside-trim';
  if(!m.near)return;
@@ -110,8 +110,8 @@ function localInterior(m,s,lead){
  const left=-9.652,right=lead?Math.max(7.249,s.doors.at(-1)+.925):9.647,L=right-left,C=(left+right)/2;
  const doors=lead?s.doors:s.midDoors;
  const W=s.half-.19,old=s.legacy;
- const colour=s.id==='N233'||s.id==='G315'?'navseat':s.id==='Y233'||s.id==='Y205'?'grassIR':
-  s.id==='U227'||s.jnr?'upholstery':s.id==='G313'?'factory':'seat';
+ const colour=kinOf(s)==='N233'||kinOf(s)==='G315'?'navseat':kinOf(s)==='Y233'||kinOf(s)==='Y205'?'grassIR':
+  kinOf(s)==='U227'||s.jnr?'upholstery':kinOf(s)==='G313'?'factory':'seat';
  m.part='saloon-shell';
  m.box(old?'ivory':'frost',C,0,3.265,L,2*W,.064);
  if(lead){
@@ -145,11 +145,11 @@ function localInterior(m,s,lead){
    const x=i===0?left:doors[i-1]+.823,y=i===doors.length?right:doors[i]-.823;
    const l=y-x,o=(x+y)/2;
    if(l<.98 || (i===0 && (s.jnr?a<0&&s.jnrWC:
-       a>0&&s.back&&['G313','G315','U227','U223','A131'].includes(s.id))))continue;
+       a>0&&s.back&&['G313','G315','U227','U223','A131'].includes(kinOf(s)))))continue;
    const cross=s.layout==='box'||s.layout==='cross'||s.layout==='semi'&&i===1;
    m.box('edge',o,a*(W-.106),2.918,l,.436,.044);
    m.rod('polish',[x,a*.807,2.863],[y,a*.807,2.863],.019,6);
-   if(s.id==='G313' && i>0 && i<doors.length){
+   if(kinOf(s)==='G313' && i>0 && i<doors.length){
     tokaiCabinBay(m,x,y,a,W);
    }else if(cross&&l>2.12){
     const n=Math.max(2,Math.floor(l/.92)),pitch=l/n;
@@ -157,7 +157,7 @@ function localInterior(m,s,lead){
      const u=x+(j+.5)*pitch,sign=s.layout==='cross'?(j===n-1?1:-1):j%2?-1:1;
      // The original airport layout has a wide aisle and a single row
      // of seats on one side. Do not mirror the paired cushions there.
-     const single=s.id==='U223' && a>0;
+     const single=kinOf(s)==='U223' && a>0;
      const count=single?1:2,pairWidth=single?.486:.896;
      const centre=a*(single?1.088:.889);
      m.box('steel',u,centre,1.314,.323,.242,.386);
@@ -201,7 +201,7 @@ function localInterior(m,s,lead){
   m.panel('sand',1,-8.991,-.29,2.073,.718,1.789,.027,.036);
   m.box('steel',-8.755,-.252,2.028,.092,.033,.037);
  }
- if(s.back&&['G313','G315','U227','U223','A131'].includes(s.id)){
+ if(s.back&&['G313','G315','U227','U223','A131'].includes(kinOf(s))){
   m.panel('ivory',2,-8.944,.764,2.189,1.503,1.253,.162,2.125);
   m.panel('edge',1,-8.921,.132,2.043,.901,1.738,.062,.034);
   m.panel('frost',1,-8.921,.104,2.05,.85,1.677,.043,.039);

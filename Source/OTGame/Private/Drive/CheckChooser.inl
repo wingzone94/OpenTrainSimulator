@@ -6,24 +6,37 @@ FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),TargetTrip);
 if(!D.DeparturesLoaded || TargetTrip<0 || TargetTrip>ot::game::expansion::Last){
     D.FinishTestAndExit(TEXT("chooser_start_failed_report.json"));return;
 }
-// Only the copy is used as an oracle. All changes to the live list go
-// through the exact same cursor motion and confirmation as the player's.
-auto TargetChoice=D.Home;
-TargetChoice.selection=TargetChoice.rowFor(TargetTrip);
-auto MoveToward=[&](int field){
-    if(D.Home.open!=field)return;
-    const int n=D.Home.options(field);
-    const int delta=(n+TargetChoice.value(field)-D.Home.option)%n;
-    if(delta)D.ScriptKey=delta*2>n?EKeys::Up:EKeys::Down;
+// Every step comes from the live screen and goes in as a key edge.
+auto MenuKey=[&](int Slot){
+    using ot::game::MenuStep;
+    switch(ot::game::menuStep(D.Home,Slot)){
+        case MenuStep::Up:return EKeys::Up;case MenuStep::Down:return EKeys::Down;
+        case MenuStep::Left:return EKeys::Left;case MenuStep::Right:return EKeys::Right;
+        default:return EKeys::Invalid;
+    }
 };
-TargetChoice.byRoute=true;
+// The cab is not reached until the train stands at the chosen station.
+if(D.Home.active() && D.Travel.busy()){
+    if(D.Travel.progress()>.2 && !D.PassIndex){D.PassIndex=1;RequestShot(TEXT("05_preparing.png"));}
+    // Frames go on counting, so that a real stall still shows.
+    if(!D.CheckHold)D.CheckHoldFrom=Now;
+    // Do not return here: the menu below does the travelling.
+    if(++D.CheckHold>3000){D.FinishTestAndExit(TEXT("chooser_travel_failed_report.json"));return;}
+}else{
+if(D.CheckHold>0 && D.CheckHoldFrom>0.){
+    D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"travelled\",\"frames\":%d,\"s\":%.3f}"),D.CheckHold,Now-D.CheckHoldFrom));
+    D.CheckHoldFrom=0.;D.PassIndex=0;
+}
+const int Tick=D.TestTicks-D.CheckHold;
+int StartCall=0;
+FParse::Value(FCommandLine::Get(),TEXT("OTFrom="),StartCall);
 int TargetWeather=0;
 FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),TargetWeather);
-TargetChoice.forecast=ot::weather::fromId(TargetWeather);
+const auto TargetSky=ot::weather::fromId(TargetWeather);
 auto MenuShot=[&](const TCHAR* FileName){
     const bool OpenTrip=D.Home.routes() && D.DeparturesLoaded;
     D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"chooser\",\"screen\":\"%s\",\"selection\":%d,\"field\":%d,\"list\":%d,\"index\":%d,\"paused\":%d,\"map\":%d,\"auto\":%d,\"channels\":%d}"),
-        FileName,OpenTrip?D.Home.current().slot:-1,D.Home.field,D.Home.open,D.Index,int(D.PauseOpen),D.MapRow,
+        FileName,OpenTrip?D.Home.current().slot:-1,int(D.Home.pane),D.Home.area,D.Index,int(D.PauseOpen),D.MapRow,
         int(D.Run->automatic()),D.World.Audio.Playing()));
     if(OpenTrip){
         const auto& Trip=D.Home.current();
@@ -33,33 +46,34 @@ auto MenuShot=[&](const TCHAR* FileName){
     if(!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))
         RequestShot(*FString::Printf(TEXT("%s.png"),FileName));
 };
-// Cursor input can wrap in either direction. The longest list is the JR
-// timetable, including newly added airport and Abiko services.
-const int ListTick=D.TestTicks<=35?D.TestTicks:D.TestTicks<=41?35:D.TestTicks-6;
+const int ListTick=Tick<=35?Tick:Tick<=41?35:Tick-6;
 const int ChooserTick=ListTick<56?ListTick:ListTick<59?0:ListTick-3;
-if(ChooserTick>=26 && ChooserTick<=47)MoveToward(1);
+if(ChooserTick>=26 && ChooserTick<=54 && D.Home.routes())D.ScriptKey=MenuKey(TargetTrip);
 const bool PracticeTest=FParse::Param(FCommandLine::Get(),TEXT("OTTaskPractice"));
 const bool OnRunTest=FParse::Param(FCommandLine::Get(),TEXT("OTTaskStop"));
-const int TaskId=ot::game::UnoCoupling::task(TargetChoice.current().serviceId);
+const int TaskId=ot::game::UnoCoupling::task(D.Home.services[D.Home.rowFor(TargetTrip)].serviceId);
 const int FirstTask=PracticeTest?70:TaskId==0?83:106;
 if((PracticeTest || OnRunTest) && ChooserTick>=FirstTask){
 #include "CheckBranchTask.inl"
 }else{
 switch(ChooserTick){
 case 8:MenuShot(TEXT("01_title"));break;
-case 10:case 24:case 50:case 60:case 65:case 71:case 97:
+case 10:case 71:case 97:
     D.ScriptKey=EKeys::Enter;break;
-case 13:case 14:case 15:case 16:case 17:case 18:case 19:case 20:MoveToward(0);break;
 case 22:MenuShot(TEXT("02_line"));break;
 case 43:MenuShot(TEXT("03_class"));break;
 case 0:if(ListTick==57)MenuShot(TEXT("04_train"));break;
-case 61:case 62:MoveToward(TargetChoice.weatherField());break;
+case 57:case 58:case 59:case 60:case 61:if(D.Home.forecast!=TargetSky)D.ScriptKey=EKeys::W;break;
 case 64:MenuShot(TEXT("04_weather"));break;
-case 67:D.ScriptKey=EKeys::Down;break;
+case 65:if(StartCall>0)D.ScriptKey=EKeys::Right;break;
+case 66:if(StartCall>0 && D.Home.from<StartCall){D.ScriptKey=EKeys::Down;--D.TestTicks;}break;
 case 69:MenuShot(TEXT("05_departure"));break;
 case 83:
     MenuShot(TEXT("06_cab"));
-    if(D.PauseOpen || D.Home.active() || D.Weather!=TargetChoice.forecast || D.Index!=TargetTrip || D.Departure.pending() ||
+    if(int(D.Run->state().currentSnapshot().callIndex)!=StartCall){
+        D.FinishTestAndExit(TEXT("chooser_station_failed_report.json"));return;
+    }
+    if(D.PauseOpen || D.Home.active() || D.Weather!=TargetSky || D.Index!=TargetTrip || D.Departure.pending() ||
        !D.Run->state().currentSnapshot().tick){
         D.FinishTestAndExit(TEXT("chooser_entry_failed_report.json"));return;
     }
@@ -83,3 +97,4 @@ case 119:{
 default:break;
 }
 }
+} // the train is ready

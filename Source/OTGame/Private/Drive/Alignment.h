@@ -7,6 +7,7 @@
 #include "PlatformSites.h"
 #include "SobuLocal.h"
 #include "BranchTerrain.h"
+#include "NegishiTown.h"
 #include "FukuiSites.h"
 #include <algorithm>
 #include <cmath>

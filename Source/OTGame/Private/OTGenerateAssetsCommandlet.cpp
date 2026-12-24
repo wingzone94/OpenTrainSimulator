@@ -97,7 +97,8 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 	}
     if (AssetName==TEXT("T_OT_CarSigns") || AssetName==TEXT("T_OT_SobuBoards") || AssetName==TEXT("T_OT_PlatformPanels")
         || AssetName==TEXT("T_OT_SotetsuPanels") || AssetName==TEXT("T_OT_HapiPanels")
-        || AssetName==TEXT("T_OT_EastPanels") || AssetName==TEXT("T_OT_WestPanels")) {
+        || AssetName==TEXT("T_OT_EastPanels") || AssetName==TEXT("T_OT_WestPanels")
+        || AssetName.StartsWith(TEXT("T_OT_Shinetsu"))) {
         // One block-compressed atlas per sign family. Each is shared by all instances.
         // Retain all mips so distant headboards resolve to stable strokes.
         Tex->MaxTextureSize=4096;

@@ -13,7 +13,7 @@
             case 8:Screen(TEXT("00_title"));break;
             case 9:D.ScriptKey=EKeys::Enter;break;
             case 13:Screen(TEXT("01_route"));break;
-            case 14:D.Home.routesPage();D.Home.selection=D.Home.rowFor(ot::game::ChibaSlot);D.Home.field=D.Home.fields()-1;D.ScriptKey=EKeys::Enter;break;
+            case 14:D.Home.routesPage();D.Home.pick(ot::game::ChibaSlot);D.ScriptKey=EKeys::Enter;break;
             case 18:D.ScriptKey=EKeys::Enter;break;
             case 19:case 20:case 21:D.ScriptKey=EKeys::Up;break;
             case 23:Screen(TEXT("02_pause"));break;
@@ -48,7 +48,7 @@
             }
             if (D.TestTicks<25) {
                 switch(D.TestTicks) {
-                case 2:D.Home.routesPage();D.Home.selection=D.Home.rowFor(ot::game::TokyoSlot);D.Home.field=D.Home.fields()-1;D.ScriptKey=EKeys::Enter;break;
+                case 2:D.Home.routesPage();D.Home.pick(ot::game::TokyoSlot);D.ScriptKey=EKeys::Enter;break;
                 case 5:D.ScriptKey=EKeys::Enter;break;
                 case 6:case 7:case 8:D.ScriptKey=EKeys::Up;break;
                 case 10:Event(TEXT("pause"));RequestShot(TEXT("01_pause.png"));break;

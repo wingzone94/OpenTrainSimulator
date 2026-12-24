@@ -14,7 +14,7 @@
                 Size.X,Size.Y,static_cast<unsigned long long>(S.tick),int(D.PauseOpen)));
         };
         switch (D.TestTicks) {
-        case 2: InspectBar(TEXT("title")); D.Home.routesPage();D.Home.selection=D.Home.rowFor(ot::game::TokyoSlot);D.Home.field=D.Home.fields()-1;D.ScriptKey=EKeys::Enter;break;
+        case 2: InspectBar(TEXT("title")); D.Home.routesPage();D.Home.pick(ot::game::TokyoSlot);D.ScriptKey=EKeys::Enter;break;
         case 6: D.ScriptKey=EKeys::D;break;
         case 20: InspectBar(TEXT("standard"),1);break;
         case 26: InspectBar(TEXT("ultra"),2);break;

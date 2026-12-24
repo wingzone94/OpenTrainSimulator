@@ -102,10 +102,13 @@ int main(){
         pref.wheelMode=mode;
         verify(loaded.load(pref.encode()) && loaded.wheelMode==mode,"save wheel");
     }
+    pref.navTheme={2,287,64,71};pref.english=1;pref.hdr=1;
+    verify(loaded.load(pref.encode()) && loaded.navTheme==pref.navTheme && loaded.english==1 && loaded.hdr==1,"save navigator colour");
+    verify(loaded.load("preset=0\nnav_theme=9\nnav_hue=900\nnav_sat=300\nnav_val=1\n") && loaded.navTheme==(ot::nav::Theme{0,359,100,20}),"broken navigator colour");
     verify(loaded.load("target_version=2\npreset=0\nmax_fps=0\n") && loaded.wheelMode==0 && !loaded.graphics.MaxFps,"old profile");
     verify(loaded.load("preset=0\nmaster_wheel=92\n") && loaded.wheelMode==0,"unknown setting");
     Game line;
-    verify(!line.startTask(-1) && !line.startTask(2),"invalid work");
+    verify(!line.startTask(-1) && !line.startTask(5),"invalid work");
     verify(Game::task("svc_b3_gt_numazu_315")==-1 && Game::task("svc_b3_un_uno_113")==-1,"no unassigned services");
     for(int i:{0,1}){
         const auto& task=Game::tasks[i];
@@ -126,5 +129,18 @@ int main(){
         line.close();
         verify(!line.active() && !line.onBranch() && line.cleared()==0,"do not leak to Uno");
     }
-    std::cout<<"PASS 9 Uno and 2 Gotemba pairs, 10/30/60 fps, pause, time, score, wheel, profile\n";
+    for(int i:{2,3,4}){
+        const auto& task=Game::tasks[i];
+        const double m=i==4?131100.:29700.;
+        verify(task.m==m && Game::task(task.id)==i && Game::isYokokawa(i),"Yokokawa stop");
+        verify(Game::atStation(task.id,task.stop,m,0.)==i && Game::atStation(task.id,task.stop,m,1.)<0 &&
+               Game::atStation(task.id,task.stop-1,m,0.)<0,"Yokokawa arrival");
+        verify(line.startTask(i) && line.pair()==9+i && line.rounds()==3 && line.cleared()==i-2,"bank engine round");
+        verify(line.location()==m-20.*Game::cars(line.waitingModel()),"couple behind the standing train");
+        finish(line,6,false);
+        verify(line.joinedCars()==(i==3?5:11) && line.motion.score()==96 && !line.hasPassage(),"bank engines joined");
+        verify(ot::game::LinkSound::cue(line,false)=="OnceLink_U113_U115_Lock","borrowed cue");
+        line.close();
+    }
+    std::cout<<"PASS 9 Uno, 2 Gotemba and 3 Yokokawa pairs, 10/30/60 fps, pause, time, score, wheel, profile\n";
 }

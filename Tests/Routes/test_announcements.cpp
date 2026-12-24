@@ -53,7 +53,7 @@ int main() {
         check(early.select(4,0,&row,15,0) && !early.pending());
         check(early.select(4,0,&row,16,2) && !early.pending());
     }
-    check(clips.size()==524);
+    check(clips.size()==1004);
     for(const auto& row:terminals){
         const auto* local=sentence(row.from,row.to,false);
         check(local && &row!=local && &row==sentence(row.from,row.to,true));
@@ -63,7 +63,7 @@ int main() {
             clips.insert(row.clip(mode,true));
         }
     }
-    check(clips.size()==544);
+    check(clips.size()==1032);
     check(std::string(sentence("hp_sabae","hp_fukui",true)->crew)=="OnceCrew_hp_fukui_final");
     check(std::string(sentence("hp_sabae","hp_fukui",false)->crew)=="OnceCrew_hp_fukui");
     check(std::string(sentence("so_hiranumabashi","so_yokohama",true)->crew)=="OnceCrew_yokohama_final");

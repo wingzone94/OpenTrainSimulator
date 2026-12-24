@@ -47,6 +47,8 @@ public:
     void Close();
     int Missing=0;
     int Playing() const;
+    int TractionVoice() const;
+    uint32 TractionMade(bool Heard) const;
     float PassGain=0.f;
 private:
     void SetStock(int Row);
@@ -58,7 +60,7 @@ private:
     int StockRow=-1;
     UAudioComponent* StockBank[3]={};
     bool NeedOfflineDecoder=false;
-    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Count };
+    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Traction, Count };
     enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut,
                 CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, HornLoop, Compressor, Flange, TunnelBed, Points, Release,
                 AtsBell, AtsAnswered, ChimeEast, ChimeMetro, ChimeWest, DoorLatch, DoorBuzzer, Num };
@@ -67,6 +69,7 @@ private:
     UAudioComponent* Bank[Num]={};
     USoundWave* Sounds[Num]={};
     ot::audio::Equipment Hardware;
+    class UOTMotorWave* MotorTone=nullptr; // kept alive by its component
     int LinkKey=-1;
     bool LinkStruck=false;
     int ImpactIndex=0;

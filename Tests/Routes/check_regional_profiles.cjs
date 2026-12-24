@@ -20,8 +20,21 @@ for(const [id,t] of Object.entries(max)){
  }
  console.log(id,(rake*1000).toFixed(1)+' mm');
 }
-const entries=Object.keys(assets).filter(k=>!k.startsWith('RSO_B3'));
-assert.equal(entries.length,146);
+const entries=Object.keys(assets).filter(k=>!/^RSO_(B3|RV_)/.test(k));
+assert.equal(entries.length,151);
+// Cars and buses beside the line: on the ground, legal size, light far LOD.
+const road=Object.keys(assets).filter(k=>k.startsWith('RSO_RV_'));
+assert.equal(road.length,10);
+for(const k of road)for(let i=0;i<3;i++){
+ const {faces}=buildMesh(k,i),lo=[9,9,9],hi=[-9,-9,-9];
+ for(const f of faces)for(const p of f.slice(1,4)){
+  assert(p.slice(0,6).every(Number.isFinite),k);
+  for(let c=0;c<3;c++){lo[c]=Math.min(lo[c],p[c]);hi[c]=Math.max(hi[c],p[c])}
+ }
+ assert(lo[2]>-.03 && lo[2]<.03,k+' ground '+lo[2]);
+ assert(hi[0]-lo[0]<(k.includes('Bus')?11.6:5.1) && hi[2]<3.4 && hi[1]<1.6 && lo[1]>-1.6,k+' size '+[lo,hi]);
+ assert(faces.length<[13000,6500,3400][i],k+' LOD'+i+' '+faces.length);
+}
 let n=0,fronts=0;
 for(const k of entries)for(let i=0;i<3;i++){
  const {faces}=buildMesh(k,i);
@@ -53,6 +66,6 @@ for(const k of entries)for(let i=0;i<3;i++){
  }
  n++;
 }
-assert.equal(n,438);
+assert.equal(n,453);
 assert(fronts>=120);
 console.log('PASS',n,'mesh levels;',fronts,'cab levels');

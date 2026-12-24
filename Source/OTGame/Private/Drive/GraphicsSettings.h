@@ -34,6 +34,8 @@ struct FOTGraphicsSettings {
     int TextureQuality = 1;
     int ScreenPercentage = 100;
     bool TemporalUpsampling=false;
+    bool AutoInner=true;   // lower the inner size when the GPU falls behind
+    bool FullScreen=false;
     bool RainDrops = true;
     int Foliage = 1;
     bool VSync = false;

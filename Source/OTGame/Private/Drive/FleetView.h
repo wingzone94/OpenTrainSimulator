@@ -53,6 +53,8 @@ private:
     };
     TArray<FAttachment> Attachments;
     int YardStock=-1;
+    // Two EF63 on the downhill end between Yokokawa and Karuizawa.
+    bool Bankers=false;
     void ClearStock();
     bool CurvedLast=false;
     // Instances remain referenced by registered mesh components.
@@ -81,6 +83,8 @@ private:
     int Commuter=-1;
     bool Rapid521=false;
     bool WestSO=false;
+    // Destination plate of a Sotetsu / Tokyu body beyond its own line.
+    const TCHAR* FarSO=nullptr;
     int ClassSO=0, LastPreviewSlot=-1;
-    bool Exterior233=false,SouthUrawa=false;
+    bool Exterior233=false,SouthUrawa=false,ForOkayama=false;
 };

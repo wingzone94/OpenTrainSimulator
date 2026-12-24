@@ -1,0 +1,5 @@
+    {Route::Takasaki,"tk","高崎線","jr_east",TakasakiStops,int(std::size(TakasakiStops)),TakasakiLimits,int(std::size(TakasakiLimits))},
+    {Route::Usui,"su","信越本線","jr_east",UsuiStops,int(std::size(UsuiStops)),UsuiLimits,int(std::size(UsuiLimits))},
+    {Route::Shinano,"sn","信越本線（しなの鉄道線）","shinano_railway",ShinanoStops,int(std::size(ShinanoStops)),ShinanoLimits,int(std::size(ShinanoLimits))},
+    {Route::Myoko,"my","信越本線（えちごトキめき鉄道線）","echigo_tokimeki",MyokoStops,int(std::size(MyokoStops)),MyokoLimits,int(std::size(MyokoLimits))},
+    {Route::Shinetsu,"st","信越本線","jr_east",ShinetsuStops,int(std::size(ShinetsuStops)),ShinetsuLimits,int(std::size(ShinetsuLimits))},

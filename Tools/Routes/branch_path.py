@@ -87,7 +87,7 @@ def main(geo,dest):
             assert previous<=a<b<=lines[key][2][-1][1] and name
             items.append('    {BranchRoute::%s,%d,%d,"%s"},'%(names[key],a,b,name))
             previous=b
-    (dest/'BranchTunnels.inl').write_text('\n'.join(items+['};'])+'\n')
+    (dest/'BranchTunnels.inl').write_text('\n'.join(items+['#include "SotokyuTunnels.inl"','#include "ShinetsuTunnels.inl"','};'])+'\n')
     out=['// N02-25 alignment and GSI relief. See Tools/Routes/branch_path.py.']
     for k,(a,b,parts) in lines.items():
         az=bearing(parts)

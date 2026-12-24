@@ -78,8 +78,8 @@ int main() {
             edge.joinInput=true;
             old->advance(.002,edge);
             auto oldResume=open(old->save());
-            check(oldResume && oldResume->save()==old->save() && old->save().find("physics2")!=std::string::npos,
-                  "legacy pending edge at zero steps");
+            check(oldResume && oldResume->save()==old->save() && old->save().find("physics4")!=std::string::npos,
+                  "pending edge at zero steps");
             for(int j=0;j<900;++j) live->advance(kFixedDt,{},true);
             check(s.joinPrompt && s.carCount==11 && live->coupling().result==CouplingApproach::Result::Timeout,
                   "no input no coupling");

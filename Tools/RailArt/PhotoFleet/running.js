@@ -1,10 +1,138 @@
+// Three visible generations. The frames are drawn from general arrangement
+// photographs, not from drawings: spring counts and clearances are estimates.
+const truckKind=s=>s.jnr?'coil':s.legacy&&s.localStock?'cone':'beam';
+// Closed plate between an upper and a lower edge, turned outwards whatever the
+// side of the car. Safe for the cranked, concave outlines of a side frame.
+function sidePlate(m,mat,top,low,y0,y1){
+ const mid=[0,1,2].map(k=>k===1?(y0+y1)/2:0);
+ const face=(p,q,r,t,out)=>{
+  const n=cross(sub(q,p),sub(r,p));
+  m.quad(mat,p,q,r,t,dot(n,out)<0);
+ };
+ for(let i=1;i<top.length;i++){
+  const [a,b,c,d]=[top[i-1],top[i],low[i],low[i-1]];
+  for(const y of [y0,y1])
+   face([a[0],y,a[1]],[b[0],y,b[1]],[c[0],y,c[1]],[d[0],y,d[1]],[0,y-mid[1],0]);
+  face([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],[0,0,1]);
+  face([d[0],y0,d[1]],[c[0],y0,c[1]],[c[0],y1,c[1]],[d[0],y1,d[1]],[0,0,-1]);
+ }
+ for(const i of [0,top.length-1]){
+  const a=top[i],d=low[i];
+  face([a[0],y0,a[1]],[a[0],y1,a[1]],[d[0],y1,d[1]],[d[0],y0,d[1]],[i?1:-1,0,0]);
+ }
+}
+// Steel coil. The far model keeps the same silhouette as a plain cylinder.
+function coil(m,x,y,z0,z1,r,turns=4,wire=.017){
+ if(!m.near){m.rod('hub',[x,y,z0],[x,y,z1],r*.94,8);return;}
+ m.rod('tar',[x,y,z0],[x,y,z1],r*.55,8);
+ m.path('cast',samples(0,1,turns*9).map(t=>[x+r*cos(t*turns*tau),y+r*sin(t*turns*tau),mix(z0+wire,z1-wire,t)]),wire,5);
+}
+function coilTruck(m,x,a,pitch,base){
+ // Pressed frame with pedestal jaws, a pair of springs on each axle box
+ // and an exposed swing bolster between the wheels.
+ const y0=a*.925,y1=a*1.095,yc=a*1.01;
+ const P=pts=>pts.map(([u,z])=>[x+u,z]);
+ sidePlate(m,base,P([[-1.5,.8],[-1.3,.85],[-.52,.85],[-.36,.79],[.36,.79],[.52,.85],[1.3,.85],[1.5,.8]]),
+  P([[-1.5,.7],[-1.3,.66],[-.58,.66],[-.36,.61],[.36,.61],[.58,.66],[1.3,.66],[1.5,.7]]),y0,y1);
+ for(const b of both){
+  const ax=x+b*pitch;
+  for(const c of both){
+   m.box(base,ax+c*.166,yc,.505,.056,.15,.33);
+   coil(m,ax+c*.283,yc,.372,.664,.083,4);
+   m.rod('hub',[ax+c*.283,yc,.652],[ax+c*.283,yc,.676],.1,m.L(14,8,5));
+  }
+  m.box('hub',ax,yc,.355,.75,.17,.04);
+  m.box('steel',ax,yc,.315,.43,.075,.035);
+  if(m.near)for(const c of both)m.rod('steel',[ax+c*.34,a*1.1,.76],[ax+c*.34,a*1.118,.76],.023,6);
+  m.rod('steel',[x+b*.53,a*1.05,.42],[x+b*.53,a*1.05,.7],.024,7);
+  m.box('cast',x+b*.565,a*.76,.45,.09,.26,.27);
+ }
+ // Bolster, its suspension links and the pair of large springs beneath.
+ m.box(base,x,yc,.885,.5,.3,.1);
+ m.box('hub',x,yc,.3,.74,.25,.055);
+ for(const b of both){
+  coil(m,x+b*.152,yc+a*.045,.327,.606,.118,4,.021);
+  m.rod('steel',[x+b*.335,a*1.12,.31],[x+b*.3,a*1.12,.73],.022,7);
+  if(m.near)m.rod('steel',[x+b*.3,a*1.1,.73],[x+b*.3,a*1.155,.73],.036,8);
+ }
+ if(!m.near)return;
+ m.rod('steel',[x+.06,a*1.15,.45],[x+.06,a*1.15,.63],.045,9);
+ m.rod('cast',[x+.06,a*1.15,.63],[x+.06,a*1.15,.86],.031,8);
+ m.path('wire',[[x-.9,a*1.112,.79],[x-.42,a*1.112,.78],[x-.35,a*1.13,.9],[x+.4,a*1.13,.9]],.012);
+}
+function plainTruck(m,x,a,pitch,base,cone,motor){
+ // Bolsterless frame. The air spring sits in the dip of the side beam.
+ const y0=a*.93,y1=a*1.085,yc=a*1.007;
+ const P=pts=>pts.map(([u,z])=>[x+u,z]);
+ sidePlate(m,base,P([[-1.42,.8],[-1.24,.9],[-.72,.9],[-.42,.7],[.42,.7],[.72,.9],[1.24,.9],[1.42,.8]]),
+  P([[-1.42,.68],[-1.24,.65],[-.86,.63],[-.54,.42],[.54,.42],[.86,.63],[1.24,.65],[1.42,.68]]),y0,y1);
+ if(m.near){
+  // Weld flange and access holes break up the plate.
+  for(const b of both){
+   sidePlate(m,base,P([[b*.46,.52],[b*.75,.715]]),P([[b*.5,.495],[b*.79,.69]]),y1,y1+a*.022);
+   m.rod('tar',[x+b*.3,a*1.08,.58],[x+b*.3,a*1.089,.58],.044,12);
+  }
+  m.box('edge',x,a*1.087,.58,.21,.012,.09);
+ }
+ for(const b of both){
+  const ax=x+b*pitch;
+  if(cone){
+   // Conical laminated rubber either side of the axle box.
+   for(const c of both){
+    m.rod('hub',[ax+c*.262,yc,.375],[ax+c*.262,yc,.41],.125,m.L(16,8,5));
+    m.rod('rubber',[ax+c*.262,yc,.41],[ax+c*.262,yc,.6],.118,m.L(16,8,5),.07);
+    m.rod('steel',[ax+c*.262,yc,.6],[ax+c*.262,yc,.71],.055,m.L(10,7,4));
+    if(m.near)for(let j=0;j<3;j++)
+     m.rod('edge',[ax+c*.262,yc,.442+.05*j],[ax+c*.262,yc,.452+.05*j],.118-.0125*j,16);
+   }
+   m.box('hub',ax,yc,.392,.62,.15,.05);
+  }else{
+   // Axle beam pivoted in a rubber bush under the frame, coil above the box.
+   const px=x+b*.47;
+   sidePlate(m,base,[[px-b*.06,.57],[ax-b*.12,.61]],[[px-b*.06,.4],[ax-b*.12,.29]],a*.955,a*1.115);
+   m.panel(base,1,ax,a*1.05,.44,.46,.38,.13,.2,.03);
+   m.rod(base,[ax,yc,.6],[ax,yc,.8],.15,m.L(18,9,5));
+   m.rod('rubber',[px,a*.945,.49],[px,a*1.096,.49],.075,m.L(14,8,5));
+   m.rod('steel',[px,a*1.09,.49],[px,a*1.108,.49],.036,m.L(9,6,4));
+   coil(m,ax,yc,.585,.715,.112,2,.021);
+   m.rod('hub',[ax,yc,.566],[ax,yc,.589],.136,m.L(16,8,5));
+  }
+  // Tread brake unit behind the frame and the lifting stop at its end.
+  m.box('cast',x+b*.545,a*.77,.47,.1,.27,.25);
+  if(m.near){
+   m.rod('steel',[x+b*.545,a*.9,.53],[x+b*.545,a*.956,.53],.07,10);
+   m.rod('steel',[ax+b*.24,a*1.1,.52],[ax+b*.17,a*1.1,.75],.03,8);
+   m.rod('cast',[ax+b*.215,a*1.1,.6],[ax+b*.17,a*1.1,.75],.043,8);
+  }
+ }
+ const p=a*.985;
+ m.rod('hub',[x,p,.672],[x,p,.702],.25,m.L(24,12,6));
+ m.rod('rubber',[x,p,.702],[x,p,.79],.262,m.L(24,12,6),.292);
+ m.rod('rubber',[x,p,.79],[x,p,.876],.292,m.L(24,12,6),.25);
+ m.rod('hub',[x,p,.876],[x,p,.93],.305,m.L(24,12,6));
+ if(m.near){
+  m.rod('rubber2',[x,p,.782],[x,p,.798],.2985,24);
+  // Levelling rod, air pipe, earth lead.
+  m.rod('steel',[x+.31,a*1.135,.69],[x+.31,a*1.135,.94],.015,6);
+  for(const z of [.69,.93])m.rod('cast',[x+.31,a*1.09,z],[x+.31,a*1.155,z],.029,8);
+  m.path('wire',[[x-1.15,a*1.1,.8],[x-.76,a*1.1,.8],[x-.47,a*1.1,.64],[x-.34,a*1.12,.63],[x-.34,a*1.13,.94]],.012);
+ }
+ if(!cone){
+  // Yaw damper between the frame and the car body.
+  m.rod('gunmetal',[x-.42,a*1.17,.74],[x+.02,a*1.17,.74],.05,m.L(12,7,4));
+  m.rod('polish',[x+.02,a*1.17,.74],[x+.36,a*1.17,.74],.025,m.L(9,6,4));
+  m.box(base,x-.44,a*1.13,.72,.075,.12,.13);
+  m.box('hub',x+.39,a*1.13,.82,.09,.13,.25);
+ }
+}
 // Wheel treads straddle the rail heads. Keep heavy equipment inside the gauge,
 // and group repetitive fasteners into the near model only.
 function truck(m,s,x,motor){
  const hf=s.design==='hokuriku',nav=s.design==='naval';
  const pitch=hf?1.05:s.design==='wedge'?1.1:1.05;
- const R=hf?.43:.43, base=nav?'gunmetal':'bogie';
- const n=m.L(24,12,8);
+ const gen=truckKind(s);
+ const R=.43, base=nav?'gunmetal':gen==='cone'?'factory':'bogie';
+ const n=m.L(32,14,8);
  m.part='truck';
  m.box('well',x,0,.736,2.94,1.861,.272);
  m.box('tar',x,0,.612,.447,2.236,.311);
@@ -39,15 +167,11 @@ function truck(m,s,x,motor){
     hub('hub',1.112,1.19,.146,12);
     hub('gunmetal',1.194,1.221,.121,12);
     hub('steel',1.221,1.227,.079,9);
-    m.box('wheel',ax,a*.973,.759,.427,.329,.108);
-    m.rod('rubber',[ax,a*.974,.599],[ax,a*.974,.725],.128,9);
     if(m.near){
-     for(let j=0;j<4;j++)m.rod('hub',[ax,a*.974,.61+.031*j],[ax,a*.974,.629+.031*j],.146,10);
      for(let j=0;j<5;j++){
       const t=j*tau/5;
       m.rod('cast',[ax+.096*cos(t),a*1.218,R+.097*sin(t)],[ax+.096*cos(t),a*1.24,R+.097*sin(t)],.015,6);
      }
-     m.rod('tar',[ax+.058*sign,a*.988,.36],[ax+.322*sign,a*.916,.596],.042,8);
      m.path('rubber',[[ax,a*1.24,.429],[ax+sign*.216,a*1.237,.374],[ax+sign*.316,a*1.21,.519],[ax+sign*.31,a*1.179,.768],[ax+sign*.121,a*1.09,.858]],.014,6);
     }
    }
@@ -56,36 +180,11 @@ function truck(m,s,x,motor){
  }
  for(const a of both){
   m.part='suspension';
-  const v=a*1.021;
-  m.panel(base,1,x,v,.672,2.841,.181,.047,.212,.012,m.L(2,1,1));
   if(!m.mid){
-   m.box('tar',x,v,.798,2.038,.323,.204);
-   continue;
-  }
-  // Cast fork and spring cradle.
-  for(const b of both){
-   const x0=x+b*.063,x1=x+b*.69,x2=x+b*.979;
-   m.loft('hub',[.944,1.15].map(p=>[[x0,a*p,.415],[x1,a*p,.421],[x2,a*p,.666],[x1,a*p,.734],[x0,a*p,.602]]),true,a===b);
-   m.rod('steel',[x+b*.347,a*1.152,.472],[x+b*.803,a*1.14,.68],.042,7);
-   m.rod('cast',[x+b*.428,a*1.161,.526],[x+b*.567,a*1.159,.586],.054,7);
-   if(m.near){
-    m.panel('bogie',1,x+b*.494,a*1.167,.526,.145,.125,.025,.037);
-    m.rod('hub',[x+b*.477,a*1.174,.528],[x+b*.477,a*1.211,.528],.038,8);
-    m.box('steel',x+b*1.399,v,.64,.117,.34,.341);
-    m.box('rubber',x+b*1.464,v,.58,.042,.253,.181);
-   }
-  }
-  const p=a*.941;
-  m.rod('wheel',[x,p,.568],[x,p,.655],.293,12);
-  m.rod('tar',[x,p,.657],[x,p,.883],.289,12);
-  m.rod('wheel',[x,p,.888],[x,p,.944],.324,12);
-  if(!m.near)continue;
-  m.rod('rubber2',[x,p,.705],[x,p,.764],.307,14);
-  m.rod('tar',[x,p,.776],[x,p,.858],.322,14);
-  m.path('wire',[[x-.651,a*1.139,.65],[x-.628,a*1.198,.697],[x-.331,a*1.203,.751],[x-.276,a*1.228,.879],[x+.379,a*1.229,.883],[x+.452,a*1.183,.748]],.013);
-  m.path('tar',[[x+.933,a*1.23,.444],[x+.71,a*1.244,.301],[x+.578,a*1.239,.302],[x+.45,a*1.182,.544]],.015);
-  m.rod('steel',[x,a*1.257,.677],[x,a*1.289,.919],.029,8);
-  for(const z of [.69,.883])m.rod('cast',[x,a*1.244,z],[x,a*1.331,z],.049,8);
+   m.panel(base,1,x,a*1.021,.672,2.841,.181,.047,.212,0,1);
+   m.box('tar',x,a*1.021,.798,2.038,.323,.204);
+  }else if(gen==='coil')coilTruck(m,x,a,pitch,base);
+  else plainTruck(m,x,a,pitch,base,gen==='cone',motor);
  }
 }
 function cabinet(m,a,x,length,height,width,tone,vent,lv=0){
@@ -117,33 +216,118 @@ function cabinet(m,a,x,length,height,width,tone,vent,lv=0){
   }
  }
 }
+// What hangs below the floor follows the traction system. Positions along
+// each particular car are not surveyed.
+function equipmentPlan(s,motor,a){
+ if(truckKind(s)!=='beam')return motor?
+  (a>0?['grid','valve','grid','fan','cam','box']:['cam','box','grid','fan','box','tank']):
+  (a>0?['tank','comp','box','valve','tank','batt','box','box']:['batt','tank','box','valve','comp','box','tank','box']);
+ return motor?
+  (a>0?['box','valve','inverter','box','tank','reactor']:['reactor','box','inverter','valve','box','tank']):
+  (a>0?['valve','tank','box','batt','aux','box','comp','box']:['box','batt','comp','box','aux','valve','tank','box']);
+}
+function equipment(m,a,x,l,kind,old){
+ const tone=old?'factory':'gray',y=a*.86;
+ if(!m.mid){
+  if(kind==='tank')m.rod('cast',[x-l/2,a*.9,.62],[x+l/2,a*.9,.62],.2,5);
+  else m.box(tone,x,a*.7,.64,l,.93,.56);
+  return;
+ }
+ switch(kind){
+ case 'tank':{
+  // Pair of reservoirs with domed ends in hanging straps.
+  const r=l>1.2?.185:.2,yy=a*.93,z=.63;
+  for(const [y1,k] of [[yy,1],[a*.5,0]]){
+   if(!k&&!m.near)continue;
+   m.rod('cast',[x-l*.5+.06,y1,z],[x+l*.5-.06,y1,z],r,m.L(18,10,5),r,false);
+   for(const b of both){
+    const e=x+b*(l*.5-.06);
+    m.rod('cast',[e,y1,z],[e+b*.045,y1,z],r,m.L(18,10,5),r*.72,false);
+    m.rod('cast',[e+b*.045,y1,z],[e+b*.062,y1,z],r*.72,m.L(18,10,5),r*.2);
+   }
+  }
+  for(const b of both){
+   m.rod('steel',[x+b*l*.27-.022,yy,z],[x+b*l*.27+.022,yy,z],r+.011,m.L(18,10,5));
+   m.box('steel',x+b*l*.27,yy,.87,.045,.3,.12);
+  }
+  if(m.near)m.path('wire',[[x,yy,z-r],[x,yy+a*.03,z-r-.05],[x+.1,yy+a*.06,z-r-.05]],.012);
+  break;}
+ case 'grid':{
+  // Starting resistors: open frames of stacked ribbon elements.
+  const n=Math.max(1,Math.round(l/.62)),w=l/n;
+  m.box('tar',x,a*.62,.66,l-.04,.86,.44);
+  for(let j=0;j<n;j++){
+   const X=x-l/2+(j+.5)*w;
+   for(const b of both)m.box('hub',X+b*(w*.5-.025),a*1.09,.65,.045,.1,.54);
+   for(const z of [.4,.9])m.box('hub',X,a*1.09,z,w-.01,.1,.04);
+   if(m.near)for(let k=0;k<8;k++)m.box('rust',X,a*1.085,.445+k*.055,w-.1,.07,.022);
+   else m.box('rust',X,a*1.075,.65,w-.1,.05,.42);
+  }
+  break;}
+ case 'fan':case 'comp':{
+  // A cylindrical machine on a cradle: blower motor or air compressor.
+  const yy=a*.82,z=.6,r=.21;
+  m.rod('gunmetal',[x-l*.42,yy,z],[x+l*.16,yy,z],r,m.L(20,10,5));
+  m.rod('hub',[x+l*.16,yy,z],[x+l*.42,yy,z],r*.78,m.L(16,8,5));
+  for(const b of both)m.box('steel',x+b*l*.25,yy,.86,.06,.42,.15);
+  if(m.near){
+   for(let k=0;k<6;k++){const X=x-l*.36+k*l*.085;m.rod('hub',[X,yy,z],[X+.012,yy,z],r+.018,20);}
+   for(let k=0;k<3;k++)m.rod('cast',[x+l*(.21+.075*k),yy,z],[x+l*(.21+.075*k),yy+a*.24,z+.02],.05,9);
+  }
+  break;}
+ case 'inverter':{
+  // Sealed case with a finned heat sink across the lower half.
+  cabinet(m,a,x,l,.62,.96,tone,false);
+  m.box('tar',x,a*1.17,.53,l*.62,.05,.25);
+  const n=m.L(30,9,3);
+  for(let k=0;k<n;k++)m.box('cast',x+(k/(n-1)-.5)*l*.6,a*1.19,.53,m.near?.012:.05,.07,.24);
+  break;}
+ case 'reactor':{
+  m.box('hub',x,y,.86,l-.05,.6,.09);
+  m.panel('gunmetal',1,x,a*.93,.59,l*.8,.42,.09,.5,.02);
+  if(m.near)for(let k=0;k<5;k++)m.panel('hub',1,x,a*(.76+.09*k),.59,l*.83,.45,.1,.02,0);
+  break;}
+ case 'valve':{
+  // Brake control unit: small valves and pipe unions on a back plate.
+  m.box('steel',x,a*.95,.66,l-.04,.05,.46);
+  m.box(tone,x,a*.7,.66,l-.09,.44,.42);
+  if(m.near){
+   for(let k=0;k<4;k++){
+    const X=x+(k-1.5)*l*.21,z=k%2?.55:.72;
+    m.rod(k===1?'brass':'cast',[X,a*.97,z],[X,a*1.09,z],.05,10);
+    m.rod('steel',[X,a*1.09,z],[X,a*1.12,z],.028,6);
+    m.rod('wire',[X,a*1.03,z],[X,a*1.03,.92],.011,5);
+   }
+   m.rod('ochre',[x-l*.3,a*1.05,.47],[x-l*.12,a*1.05,.47],.011,5);
+  }
+  break;}
+ case 'batt':
+  cabinet(m,a,x,l,.46,.9,old?'cast':tone,true,.02);break;
+ case 'cam':
+  cabinet(m,a,x,l,.6,.95,'cast',false);break;
+ case 'aux':
+  cabinet(m,a,x,l,.57,.95,tone,true);break;
+ default:
+  cabinet(m,a,x,l,l>1.2?.5:.55,.93,tone,false);
+ }
+}
 function running(m,s,lead,motor,back){
- const hf=s.design==='hokuriku',old=s.design==='wedge'||s.design==='three';
+ const hf=s.design==='hokuriku';
  m.part='underframe';
  m.box('well',0,0,.873,18.065,1.737,.165);
  for(const a of both){
-  const pivot=hf?6.9:lead?(a>0?(s.longCab?6.4:6.58):7.088):6.9;
+  // The leading truck sits 2.85 m behind the JR fronts in side elevations.
+  const pivot=hf||s.localStock&&!s.jnr?6.9:lead?(a>0?(s.pivot||(s.longCab?6.4:6.58)):7.088):6.9;
   truck(m,s,a*pivot,motor);
   m.part='floor-equipment';
-  const shift=lead?-.27:0,y=a*.647;
-  const tone=old?'hub':'steel';
+  const shift=lead?-.27:0;
   const gear=hf?(back?[1.17,.83,1.693,1.18,.752,1.22,1.488,.792]:[1.76,.647,1.094,2.189,1.355,1.127,.879]):
    (motor?[1.68,.709,2.66,1.098,1.849,1.34]:[.911,1.29,1.103,.81,1.699,.855,1.528,.967]);
+  const plan=equipmentPlan(s,motor,a);
   let pos=-4.94+shift;
   for(let j=0;j<gear.length;j++){
-   const l=gear[j],x=pos+l/2;
-   const kind=(j+(a>0?2:0)+(hf?3:old?1:0)+(back?2:0))%5;
-   if(kind===1&&m.mid){
-    m.rod('gunmetal',[pos,a*.932,.592],[pos+l,a*.932,.592],.207,12);
-    if(m.near)for(const b of both){
-     const X=x+b*l*.318;
-     m.rod('hub',[X,a*.932,.592],[X+.044,a*.932,.592],.219,12);
-     m.box('steel',X,a*.932,.823,.047,.315,.244);
-    }
-   }else if(kind===3&&m.mid){
-    cabinet(m,a,x,l,.468,.878,'gunmetal',true);
-    m.box('wheel',x,a*.747,.372,l*.71,.633,.066);
-   }else cabinet(m,a,x,l,.52+(kind%3)*.053,.95,kind===0?'cast':tone,kind===2||kind===1);
+   const l=gear[j];
+   equipment(m,a,pos+l/2,l,plan[j%plan.length],truckKind(s)!=='beam');
    pos+=l+.084;
   }
   if(m.near){
@@ -154,19 +338,20 @@ function running(m,s,lead,motor,back){
   }
   for(const sign of both){
    if(lead&&sign>0)continue;
-   m.box('hub',9.142*sign,y,.736,.83,.686,.272);
+   m.box('hub',9.142*sign,a*.647,.736,.83,.686,.272);
    if(m.near){
     m.rod('steel',[9.104*sign,a*.832,.94],[9.095*sign,a*.856,.303],.019);
     m.box('under',9.103*sign,a*.876,.298,.214,.135,.042);
    }
   }
   if(lead){
-   m.box('tar',8.331,.686*a,.79,1.101,.575,.243);
+   const g=hf||s.localStock&&!s.jnr?.38:0;
+   m.box('tar',8.331+g*.5,.686*a,.79,1.101-g*.6,.575,.243);
    if(m.mid)for(const q of [8.063,8.576]){
-    m.rod('gunmetal',[q,a*1.041,.964],[q,a*1.056,.432],.021,6);
-    m.rod('hub',[q,a*1.227,.96],[q,a*1.193,.44],.019,6);
+    m.rod('gunmetal',[q+g,a*1.041,.964],[q+g,a*1.056,.432],.021,6);
+    m.rod('hub',[q+g,a*1.227,.96],[q+g,a*1.193,.44],.019,6);
    }
-   if(m.mid)for(const z of [.414,.717])m.box('steel',8.329,a*1.121,z,.583,.247,.034);
+   if(m.mid)for(const z of [.414,.717])m.box('steel',8.329+g,a*1.121,z,.583,.247,.034);
   }
  }
 }

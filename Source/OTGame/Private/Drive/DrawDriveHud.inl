@@ -86,8 +86,8 @@
     auto Clock=[](int T){return FString::Printf(TEXT("%02d:%02d:%02d"),T/3600,T/60%60,T%60);};
     const FString Arrival=Hud.nextArrivalS?Clock(ot::game::scheduledSeconds(*Hud.nextArrivalS,Service.calls.front().depS,int(D.TimeOfDay))):FString(TEXT("--:--:--"));
     const int Series=FMath::Clamp(D.World.Fleet.Series,0,2);
-    const FString RunModel=Through && Through->model>=0?
-        FString(UTF8_TO_TCHAR(ot::game::expansion::Drivers[Through->model].name)):
+    const FString RunModel=Through && Through->model!=-1?
+        FString(UTF8_TO_TCHAR(ot::game::expansion::stockName(Through->model))):
         ot::game::hapi::active(Service.id)?FString(TEXT("521系")):
         ot::game::sotetsu::active(Service.id)?FString(UTF8_TO_TCHAR(ot::game::sotetsu::Stock[ot::game::sotetsu::modelOf(D.Index)])):
         FString(Models[Series]);
@@ -148,12 +148,19 @@
         const int Now=ot::game::scheduledSeconds(Service.calls.front().depS+int64(S.tick/60),Service.calls.front().depS,int(D.TimeOfDay));
         const bool Arrived=!Hud.nextStationName;
         const auto& Station=Arrived?(EndName==Sim.nodeNames().end()?End:EndName->second):*Hud.nextStationName;
-        const FString Line=NewLine && NewLine->route!=ot::game::expansion::Route::Airport?FString(UTF8_TO_TCHAR(NewLine->name)):ot::game::hapi::active(Service.id)?FString(TEXT("ハピラインふくい")):ot::game::sotetsu::active(Service.id)?FString(TEXT("相鉄本線")):D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Station,End)));
+        const char* Section=NewLine?ot::game::expansion::lineAt(NewLine->route,S.displayPathM):nullptr;
+        const FString Line=Section?FString(UTF8_TO_TCHAR(Section)):NewLine && NewLine->route!=ot::game::expansion::Route::Airport?FString(UTF8_TO_TCHAR(NewLine->name)):ot::game::hapi::active(Service.id)?FString(TEXT("ハピラインふくい")):ot::game::sotetsu::active(Service.id)?FString(TEXT("相鉄本線")):D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Station,End)));
         const bool Navigator=D.ShowNavigation && !D.PauseOpen && !D.SettingsOpen && !D.ShowHelp &&
             D.TimetablePage<0 && D.Gallery<0 && !S.joinPrompt && !Service.calls.empty() && S.callIndex<Service.calls.size();
+        // Names on the navigator and the passing notice take turns in Latin letters.
+        const bool Latin=ot::nav::englishTurn(D.NavEnglish!=0,S.tick);
+        const auto Tongue=[&](const FString& Name){
+            if(!Latin)return Name;
+            const auto Text=ot::nav::english(TCHAR_TO_UTF8(*Name));
+            return Text.empty()?Name:U(Text);
+        };
         if(Navigator) {
 #include "CabNavigationView.inl"
-#include "LegDiagramView.inl"
         } else {
         Box(22,19,322,79,13,Pane);
         Box(36,28,49,19,5,Teal);
@@ -190,11 +197,11 @@
                 }
                 const float TagWidth=Parallel?72.f:46.f;
                 Box(36,113,TagWidth,19,5,Parallel?Blue:Gold);
-                Center(Parallel?TEXT("並走駅"):TEXT("通過"),36.f+.5f*TagWidth,122.f,Ink,1.02f);
+                Center(Latin?(Parallel?TEXT("NEARBY"):TEXT("PASS")):Parallel?TEXT("並走駅"):TEXT("通過"),36.f+.5f*TagWidth,122.f,Ink,1.02f);
                 const auto* TimingPoint=Parallel?nullptr:D.Timing.target(Point->atM);
-                FitField(PassLine,47.f+TagWidth,122.f,1.02f,(TimingPoint?157.f:278.f)-TagWidth,Muted,Mode->CaptionFont);
-                if(TimingPoint)FitField(FString(TEXT("参考目標 "))+Clock(ot::game::scheduledSeconds(TimingPoint->seconds,Service.calls.front().depS,int(D.TimeOfDay))),206,122,1.04f,125.f,Teal,Mode->CaptionFont);
-                FitName(U(Point->name),36.f,147.f,1.49f,193.f);
+                FitField(Tongue(PassLine),47.f+TagWidth,122.f,1.02f,(TimingPoint?157.f:278.f)-TagWidth,Muted,Mode->CaptionFont);
+                if(TimingPoint)FitField(FString(Latin?TEXT("Target "):TEXT("参考目標 "))+Clock(ot::game::scheduledSeconds(TimingPoint->seconds,Service.calls.front().depS,int(D.TimeOfDay))),206,122,1.04f,125.f,Teal,Mode->CaptionFont);
+                FitName(Tongue(U(Point->name)),36.f,147.f,1.49f,193.f);
                 Center(RemainingText(Point->atM-S.displayPathM),286.f,147.f,Muted,1.19f);
             }
         }
@@ -248,7 +255,7 @@
         const int Task=D.StationTask();
         if(Task>=0){
             Box(358,B,316,42,11,Pane);
-            Center(Task==0?TEXT("J    国府津で連結ゲーム"):TEXT("J    御殿場で連結ゲーム"),516,B+21,Teal,1.28f);
+            Center(TEXT("J    ")+FString(UTF8_TO_TCHAR(ot::game::UnoCoupling::site(Task)))+TEXT("で連結ゲーム"),516,B+21,Teal,1.28f);
         }else if (!D.Status.IsEmpty() || D.Run->finished()) {
             Box(358,B,316,42,11,Pane);Label(D.Run->finished()?TEXT("再生終了"):D.Status,373,B+11,Paper,1.07f);
         }
@@ -355,6 +362,19 @@
         Center(Line,X+262,Alarm && D.Ats.cutPower?186:196,Trip?Red:Paper,1.4f);
         if (Alarm && D.Ats.cutPower) Center(TEXT("力行を切ってから確認"),X+262,212,Gold,1.05f);
     }
+    if (Clear && D.Incidents.active() && D.Incidents.event()) {
+        // The order, its reason and what remains of it.
+        using EStage=ot::game::Disruption::Stage;
+        const auto Stage=D.Incidents.stage();
+        const float X=Width*.5f-250;
+        Box(X,238,500,72,14,Pane);
+        Rect(X+14,250,5,48,Stage==EStage::Order?Red:Gold);
+        Label(UTF8_TO_TCHAR(ot::game::Disruption::text(D.Incidents.event()->kind).title),X+32,247,Stage==EStage::Order?Red:Gold,1.5f);
+        FString Line=UTF8_TO_TCHAR(D.Incidents.instruction());
+        if(Stage==EStage::Hold)Line+=FString::Printf(TEXT("    再開まで約 %d 秒"),D.Incidents.remaining(S.tick));
+        if(Stage==EStage::Caution && S.commandMps)Line+=FString::Printf(TEXT("    %.0f km/h 以下"),*S.commandMps*3.6);
+        Label(Line,X+32,277,Paper,1.25f);
+    }
     if (Clear && Leg && !Leg->assisted && S.phase==RunPhase::Stopped && !Sim.stopRecords().empty() &&
         S.tick-Sim.stopRecords().back().tick<60*7) {
         const float X=Width*.5f-250;
@@ -421,43 +441,25 @@
     if (D.SettingsOpen || D.PauseOpen || D.ShowHelp) {
         if (D.Home.active())Rect(0,0,Width,Height,FLinearColor(.002f,.006f,.016f,.68f));
         const bool Settings=D.SettingsOpen;
+        if(Settings) {
+#include "SettingsView.inl"
+            return;
+        }
         const float X=Width*.5f-253;
-        const float Y=(Height-(Settings?626.f:D.PauseOpen?506.f:514.f))*.5f;
-        const float Size=Settings?626:D.PauseOpen?506:514;
+        const float Size=D.PauseOpen?506:514;
+        const float Y=(Height-Size)*.5f;
         Box(X,Y,506,Size,21,Ink);
-        Label(Settings?TEXT("システム設定"):D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
-        if (D.Home.active())Label(TEXT("OPENTRAIN    /    SYSTEM"),X+282,Y+25,Teal,1.04f);
+        Label(D.PauseOpen?TEXT("一時停止"):TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
+        if(D.PauseOpen && !D.PauseNote.IsEmpty())FitField(D.PauseNote,X+200,Y+33,1.12f,284.f,Gold,Mode->CaptionFont);
         else FitField(FString::Printf(TEXT("%s   %d 両    %s / %s"),*RunModel,int(S.carCount),Hours[int(D.TimeOfDay)],*WeatherName),X+200,Y+33,1.08f,284.f,Teal,Mode->CaptionFont);
         Rect(X+24,Y+59,458,1,Muted*.37f);
         auto Row=[&](int I,FString Name,FString V,bool On) {
-            const float Pos=Y+69+I*(Settings?28:41);
-            if (On) Box(X+17,Pos,472,Settings?27:38,7,FLinearColor(.035f,.185f,.213f,.98f));
-            const float T=Pos+(Settings?3:8);
-            Label(Name,X+33,T,On?Paper:Muted,1.27f);
-            if (!V.IsEmpty()) Center((On?TEXT("‹   "):TEXT(""))+V+(On?TEXT("   ›"):TEXT("")),X+377,T+10.5f,On?Teal:Paper,1.23f);
+            const float Pos=Y+69+I*41;
+            if (On) Box(X+17,Pos,472,38,7,FLinearColor(.035f,.185f,.213f,.98f));
+            Label(Name,X+33,Pos+8,On?Paper:Muted,1.27f);
+            if (!V.IsEmpty()) Center((On?TEXT("‹   "):TEXT(""))+V+(On?TEXT("   ›"):TEXT("")),X+377,Pos+18.5f,On?Teal:Paper,1.23f);
         };
-        if (Settings) {
-            const auto& G=D.DraftGraphics;
-            const TCHAR* AAs[]={TEXT("オフ"),TEXT("FXAA"),TEXT("TAA")};
-            const TCHAR* Ref[]={TEXT("オフ"),TEXT("環境"),TEXT("高精細")};
-            auto Yes=[](bool B){return B?TEXT("オン"):TEXT("オフ");};
-            const TCHAR* Names[]={TEXT("運転情報の配置"),TEXT("クオリティモード"),TEXT("解像度"),TEXT("内部解像度"),TEXT("描画距離"),
-                TEXT("影"),TEXT("反射"),TEXT("アンチエイリアス"),TEXT("テクスチャ"),TEXT("雨粒・雪片"),TEXT("植生"),TEXT("垂直同期"),TEXT("フレーム上限")};
-            FString Values[]={Location,QualityName(G.Preset),D.ResolutionName(G.Resolution),
-                FString::FromInt(G.ScreenPercentage)+TEXT("%"),FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m"),D.World.UsesBakedShadows()?TEXT("固定陰影"):Yes(G.Shadows),Ref[G.Reflections],
-                G.TemporalUpsampling && ot::settings::temporalPair(G)?TEXT("TAAU"):AAs[G.AntiAliasing],Textures[G.TextureQuality],Yes(G.RainDrops),G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ"),Yes(G.VSync),G.MaxFps==0?FString(TEXT("無制限")):FString::FromInt(G.MaxFps)+TEXT(" fps")};
-            for (int i=0;i<13;++i) Row(i,Names[i],Values[i],D.SettingsRow==i);
-            const TCHAR* Styles[]={TEXT("ナイト"),TEXT("モノクロ"),TEXT("航空写真")};
-            Row(13,TEXT("ナビの地図"),Styles[D.DraftMapStyle],D.SettingsRow==13);
-            const TCHAR* DistanceUnits[]={TEXT("標準（自動）"),TEXT("km 固定"),TEXT("m 固定")};
-            const TCHAR* PaModes[]={TEXT("自動＋車掌"),TEXT("自動放送"),TEXT("車掌"),TEXT("オフ")};
-            Row(14,TEXT("残距離の単位"),DistanceUnits[D.DraftDistanceUnit],D.SettingsRow==14);
-            Row(15,TEXT("車内放送"),PaModes[D.DraftAnnouncementMode],D.SettingsRow==15);
-            Row(16,TEXT("走行ベンチマーク"),TEXT("F8    武蔵小杉 → 西大井"),D.SettingsRow==16);
-            const TCHAR* WheelModes[]={TEXT("オフ"),TEXT("上で力行"),TEXT("下で力行")};
-            Row(17,TEXT("マスコンのホイール操作"),WheelModes[D.DraftWheel],D.SettingsRow==17);
-            Center(TEXT("↑ ↓ 選択     ← → 変更     Enter 決定     Esc 取消     BS 画質リセット"),Width*.5f,Y+590,Muted,1.08f);
-        } else if (D.PauseOpen) {
+        if (D.PauseOpen) {
             Row(0,TEXT("運転に戻る"),TEXT(""),D.PauseRow==0);
             Row(1,TEXT("運転情報の配置"),Location,D.PauseRow==1);
             Row(2,TEXT("システム設定"),TEXT(""),D.PauseRow==2);

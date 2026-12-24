@@ -15,13 +15,14 @@ struct CarGeometry {
 #include "StockData.inl"
 #include "BranchGeometry.inl"
 
-inline constexpr CarGeometry HFGeometry{20.1f,1.475f,.65f,13.8f,3,{-7.48f,-.96f,5.51f}};
+inline constexpr CarGeometry HFGeometry{20.1f,1.475f,.65f,13.8f,3,{-7.11f,-.11f,6.87f}};
 // Door centres follow the locally generated meshes (PhotoFleet/stock.js).
 inline constexpr CarGeometry TokyuGeometry[][2]={
-    {{20.f,1.394f,.65f,13.8f,4,{-7.75f,-2.95f,1.85f,6.65f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
+    {{20.f,1.394f,.65f,13.8f,4,{-7.65f,-2.85f,1.95f,6.75f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
     {{20.f,1.410f,.65f,13.8f,4,{-7.51f,-2.71f,2.09f,6.89f}},{20.f,1.410f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
     {{20.f,1.394f,.65f,13.8f,4,{-7.52f,-2.72f,2.08f,6.88f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
-    {{20.f,1.394f,.65f,13.8f,4,{-7.51f,-2.71f,2.09f,6.89f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}}
+    {{20.f,1.394f,.65f,13.8f,4,{-7.51f,-2.71f,2.09f,6.89f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}},
+    {{20.f,1.394f,.65f,13.8f,4,{-7.61f,-2.81f,1.99f,6.79f}},{20.f,1.394f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}} // Sotetsu 20000
 };
 struct CarLayout {
     int series;
@@ -62,7 +63,8 @@ inline CarLayout carLayout(const data::PhysicalCar& car) {
     if(car.series>=data::TrainSeries::SeriesE233_7000) {
         const bool end=n==1 || n==10;
         return {2,end?CarKind::Front:CarKind::Coach,(n==1)!=car.reversed,
-                car.series==data::TrainSeries::Sotetsu20000?(n==2 || n==5 || n==8):(n==3 || n==7 || n==9)};
+                car.series==data::TrainSeries::Sotetsu20000?(n==2 || n==5 || n==8):(n==3 || n==7 || n==9),
+                false,false,false,car.series==data::TrainSeries::Sotetsu20000?4:-1};
     }
     const bool main=car.unitRole == data::UnitRole::Main;
     const bool cab=n==1 || n==(main?11:4);

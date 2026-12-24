@@ -31,6 +31,12 @@ inline constexpr FleetSound soundList[]={
     {"U227","岡山・227系500番台","West","WestEM",.996f},
     {"A131","成田線・E131系0番台","East","East",1.014f},
     {"U115","岡山・115系D編成","Jnr","Suburban",1.021f},
+    {"K115","115系 しなの鉄道色","Jnr","Suburban",1.018f},
+    {"N115","115系 長野色","Jnr","Suburban",1.026f},
+    {"S115","115系 湘南色","Jnr","Classic",1.01f},
+    {"KSR1","SR1系200番台","East","East",1.024f},
+    {"E127","ET127系","Early","East",0.988f},
+    {"L189","189系 あさま色","Hinged","Ltd",0.991f},
     {"E231s","E231系近郊タイプ","Early","East",.967f},
     {"115","115系横須賀色","Jnr","Classic",1.013f},
     {"215","215系","Steel","Suburban",.912f},
@@ -105,11 +111,18 @@ constexpr int driverSound(data::TrainSeries s){
     case data::TrainSeries::Series115_Okayama:return soundIndex("U115");
     case data::TrainSeries::Series223_0:return soundIndex("U223");
     case data::TrainSeries::Series227_500_L:return soundIndex("U227");
+    case data::TrainSeries::Series115_Shinano:return soundIndex("K115");
+    case data::TrainSeries::Series115_Nagano:return soundIndex("N115");
+    case data::TrainSeries::Series115_Shonan:return soundIndex("S115");
+    case data::TrainSeries::SeriesSR1:return soundIndex("KSR1");
+    case data::TrainSeries::SeriesET127:return soundIndex("E127");
+    case data::TrainSeries::Series189:return soundIndex("L189");
+    case data::TrainSeries::Count:break;
     }
     return -1;
 }
 static_assert([](){
-    for(int i=0;i<=int(data::TrainSeries::Series227_500_L);++i)
+    for(int i=0;i<int(data::TrainSeries::Count);++i)
         if(driverSound(data::TrainSeries(i))<0)return false;
     return true;
 }(),"every driving and legacy series has audio");

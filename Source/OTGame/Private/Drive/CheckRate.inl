@@ -34,9 +34,10 @@ if(D.TestMode==TEXT("rate")){
     case 34:CheckRate(4,112,false,nullptr);break;
     case 39:CheckRate(1,128,false,TEXT("04_normal.png"));break;
     case 43:case 57:D.ScriptKey=EKeys::O;break;
-    case 44:case 45:case 46:case 47:case 58:case 59:case 60:case 61:D.ScriptKey=EKeys::Up;break;
+    case 47:case 61:D.SettingsRow=13;break;
+    case 51:case 65:D.SettingsRow=15;break;
     case 48:case 50:case 52:case 62:case 64:case 66:D.ScriptKey=EKeys::Right;break;
-    case 49:case 51:case 63:case 65:D.ScriptKey=EKeys::Down;break;
+    case 49:case 63:D.ScriptKey=EKeys::Down;break;
     case 53:
         if(!D.SettingsOpen || D.SettingsRow!=15 || D.DraftMapStyle!=1 ||
            D.DraftDistanceUnit!=1 || D.DraftAnnouncementMode!=1)++D.CheckIndex;

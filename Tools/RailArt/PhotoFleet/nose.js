@@ -60,9 +60,11 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  }
  const U=samples(-pi/2,pi/2,m.L(52,26,14)).map(v=>W*sin(v));
  if(!Z.includes(1.885))Z.push(1.885);
+ if(s.faceRows)for(const [z] of s.faceRows)if(z>Z[0])Z.push(z-.0025,z+.0005);
  if(tint)Z.push(1.2,1.339,1.562,1.67,1.84,1.978,2.096,2.483,2.82,3.136,3.278);
  Z.sort((a,b)=>a-b);
  for(let n=Z.length-1;n>=1;n--)if(abs(Z[n]-Z[n-1])<.0004)Z.splice(n,1);
+ if(s.faceRows)tint=(p,j)=>faceTone(s,Z[j]);
  const dye=edge=>(p,i,j)=>mouldTone(s,p,typeof tint==='function'?tint(p,i,j):tint,edge);
  m.surface(paint,(u,z)=>F(u,z),U,Z,false,true,dye(false));
  for(const a of both){
@@ -70,11 +72,11 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
    const p=F(a*W,z);
    return [mix(J,p[0],k),p[1],mix(z-crown(1)*map(z,2.57,H)**2,p[2],k)];
   },[0,.041,.27,.64,1],Z,a>0,true,dye(true));
-  if(m.mid&&!s.jnr&&s.id!=='U227')m.path('edge',Z.map(z=>[J,a*radiusAt(s,z),z-crown(1)*map(z,2.57,H)**2]),.007,5);
+  if(m.mid&&!s.jnr&&kinOf(s)!=='U227')m.path('edge',Z.map(z=>[J,a*radiusAt(s,z),z-crown(1)*map(z,2.57,H)**2]),.007,5);
  }
  m.surface(s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
   const p=F(u,H);return [mix(p[0],J,v),u,mix(p[2],H-crown(u/W),smooth(v))+.013*sin(v*pi)];
- },U,[0,.16,.49,.82,1],false,true,s.jnr?s.tone:null);
+ },U,[0,.16,.49,.82,1],false,true,s.faceRows?faceTone(s,9):s.jnr?s.tone:s.face?paintB3('8b8e91'):null);
  m.surface('gunmetal',(u,v)=>{const p=F(u,Z[0]);return [mix(p[0],J,v),p[1],p[2]]},U,[0,1],true);
 }
 function flange(m,F,w,b,t,col,depth=.072,lift=.014){

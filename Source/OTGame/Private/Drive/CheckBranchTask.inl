@@ -19,7 +19,7 @@ if(!PracticeTest && TaskId==1 && D.TaskFrame==0 &&
     const auto& Task=D.Link;
     const int F=D.TaskFrame++;
     if(!F){
-        if(PracticeTest?(!D.Home.routes() || D.Home.open!=-1 || D.Home.current().slot!=TargetTrip):
+        if(PracticeTest?(!D.Home.routes() || D.Home.current().slot!=TargetTrip):
             (D.StationTask()!=TaskId || TargetTrip!=D.Index)){FailTask();return;}
         D.TaskBaseTick=Live.tick;
         D.ScriptKey=EKeys::J;
@@ -36,10 +36,10 @@ if(!PracticeTest && TaskId==1 && D.TaskFrame==0 &&
         }
         if(F==91)MenuShot(TEXT("12_task_side"));
         if(F==109){
-            if(!Task.ended() || Task.joinedCars()!=5 || Task.motion.score()!=96 || Task.hasPassage()){FailTask();return;}
+            if(!Task.ended() || Task.joinedCars()!=Exercise::cars(Task.movingModel())+Exercise::cars(Task.waitingModel()) || Task.motion.score()!=96 || Task.hasPassage()){FailTask();return;}
             MenuShot(TEXT("13_task_result"));
             D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"branch_link\",\"site\":%d,\"from_menu\":%d,\"cars\":%d,\"score\":%d,\"station_m\":%.1f,\"held_tick\":%llu}"),
-                TaskId,int(PracticeTest),Task.joinedCars(),Task.motion.score(),Task.location()+23.,static_cast<unsigned long long>(Live.tick)));
+                TaskId,int(PracticeTest),Task.joinedCars(),Task.motion.score(),Exercise::tasks[TaskId].m,static_cast<unsigned long long>(Live.tick)));
         }
         if(F==116)D.ScriptKey=EKeys::Escape;
     }else{

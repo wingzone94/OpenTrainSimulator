@@ -138,7 +138,7 @@ if(D.TestMode==TEXT("wheel")){
             if(!CheckWheel(D.LoadGraphicsSettings() && D.WheelMode==1 && D.DraftWheel==1))return;
             break;
         case 3:D.ScriptKey=EKeys::O;break;
-        case 4:D.ScriptKey=EKeys::Up;break;
+        case 4:D.SettingsRow=ot::settings::Wheel;break;
         case 5:D.ScriptKey=EKeys::Right;break;
         case 7:
             if(!CheckWheel(D.SettingsOpen && D.DraftWheel==2 && D.WheelMode==1))return;
@@ -154,7 +154,7 @@ if(D.TestMode==TEXT("wheel")){
         }
     }else switch(D.TestTicks){
     case 3:D.ScriptKey=EKeys::O;break;
-    case 4:D.ScriptKey=EKeys::Up;break;
+    case 4:D.SettingsRow=ot::settings::Wheel;break;
     case 5:D.ScriptKey=EKeys::Right;break;
     case 7:
         if(!CheckWheel(D.SettingsOpen && D.DraftWheel==1 && D.WheelMode==0))return;
@@ -163,7 +163,7 @@ if(D.TestMode==TEXT("wheel")){
     case 9:
         if(!CheckWheel(!D.SettingsOpen && D.WheelMode==1 && D.LoadGraphicsSettings() && D.WheelMode==1))return;
         D.ScriptKey=EKeys::O;break;
-    case 10:D.ScriptKey=EKeys::Up;break;
+    case 10:D.SettingsRow=ot::settings::Wheel;break;
     case 11:D.ScriptKey=EKeys::Right;break;
     case 12:D.ScriptKey=EKeys::Escape;break;
     case 13:

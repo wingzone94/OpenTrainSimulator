@@ -14,6 +14,7 @@ public:
         size_t call=0;
         double errorM=0.;       // positive is past the marker
         int lateS=0;            // against the timetable arrival
+        int excusedS=0;         // delay ordered by the dispatcher so far
         double overKmh=0.;      // worst excess over the limit
         double overS=0.;        // time spent over the limit
         double roughS=0.;       // time with an uncomfortable change of acceleration
@@ -64,6 +65,10 @@ public:
                 }
             }
         }
+        // A commanded speed below the line limit costs time on every later
+        // leg. The driver is not marked down for that part of the delay.
+        if(b.phase==RunPhase::Running && b.commandMps && b.limitMps && *b.limitMps>0. && *b.commandMps<*b.limitMps-.01)
+            ordered+=sim::kFixedDt*std::clamp(1.-b.speedMps/ *b.limitMps,0.,1.);
         if(b.phase==RunPhase::Running) {
             // A quarter-second window ignores one-tick quantization but still
             // sees a slammed handle. Do not compare across a station stop.
@@ -84,6 +89,7 @@ public:
             // Relative times, as services may start at midnight or at zero.
             current.lateS=int(std::lround(double(record.tick)/60.
                 -(double(calls.at(record.callIndex).arrS)-double(calls.front().depS))));
+            current.excusedS=int(std::lround(ordered));
             mark(current);
             done.push_back(current);
             begin();
@@ -93,7 +99,8 @@ public:
         const double miss=std::abs(leg.errorM);
         leg.stop=int(std::lround(40.*std::clamp((2.-miss)/1.8,0.,1.)));
         // Being early is as unhelpful as being late. Fifteen seconds is free.
-        const double off=std::max(0.,std::abs(double(leg.lateS))-15.);
+        const double late=leg.lateS>0?std::max(0.,double(leg.lateS-leg.excusedS)):double(leg.lateS);
+        const double off=std::max(0.,std::abs(late)-15.);
         leg.time=int(std::lround(20.*std::clamp(1.-off/75.,0.,1.)));
         leg.speed=int(std::lround(20.*std::clamp(1.-leg.overKmh/20.-leg.overS/30.,0.,1.)));
         leg.comfort=int(std::lround(20.*std::clamp(1.-leg.roughS/6.-std::max(0.,leg.stopShock-.35)/.9,0.,1.)));
@@ -106,6 +113,7 @@ private:
     }
     std::vector<Leg> done;
     Leg current;
+    double ordered=0.;
     std::array<double,15> window{};
     size_t head=0,filled=0;
 };

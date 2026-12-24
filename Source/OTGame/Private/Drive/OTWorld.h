@@ -1,4 +1,5 @@
 #pragma once
+#include "EyeAdaptation.h"
 #include "CoreMinimal.h"
 #include "UObject/GCObject.h"
 #include "CabControl.h"
@@ -8,6 +9,7 @@
 #include "UnoCoupling.h"
 #include "PlatformView.h"
 #include "RailAudio.h"
+#include "RoadTraffic.h"
 #include "TrafficView.h"
 #include "Data/OTDataTypes.h"
 #include "Sim/OTSimulation.h"
@@ -50,6 +52,8 @@ public:
     bool Quiet=false;
     int AnnouncementMode=0;
     bool TitleCamera=false;
+    // Turns the title view so that the train clears the selection columns.
+    float TitleShift=0.f;
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
     int32 BoardCamera=-1;
@@ -114,6 +118,7 @@ private:
         MatSignalAmber,
         MatSkyDome,
         MatLand,
+        MatPave,MatGravel,MatBrick,
         kNumMats
     };
 
@@ -136,7 +141,7 @@ private:
 
     // Reusable batches per 500 m cell. Keep the order in sync with LandscapeNames.
     enum ETileChannel : int32 {
-        TC_Ground=0, TC_Calib1m, TC_Viaduct,
+        TC_Ground=0, TC_Calib1m, TC_Viaduct, TC_Pave, TC_Gravel,
         TC_Track,TC_Gantry,TC_Line,TC_Signal,TC_Target,
         TC_Fence,TC_Margin,TC_Pole,TC_HomeA,TC_HomeB,TC_HomeC,
         TC_Apart,TC_Office,TC_Shed,TC_Oak,TC_Elm,TC_Shrub,TC_Hill,
@@ -148,6 +153,7 @@ private:
         TC_SubTube,TC_SubSlab,TC_SubHall,TC_SubTokyo,TC_SubIsland,TC_SubStair,
         TC_SubCut,TC_SubGate,TC_SubEnd,TC_SubBracket,TC_SubStanding,TC_SubCeiling,TC_StationName,TC_LocalName,
         TC_TamaTruss,TC_TamaBed,TC_TamaGirder,TC_TamaPier,TC_TamaWater,TC_TamaShore,TC_TamaTower,TC_TamaBlock,TC_TamaRow,
+        TC_TownFlat3,TC_TownFlat5,TC_TownFlat5B,TC_TownFlat8,TC_TownFlat8B,TC_TownFlat11,TC_TownFlat15,TC_TownFlat28,TC_TownOffice3,TC_TownOffice6,TC_TownOffice10,TC_TownOffice22,TC_TownSchool,TC_TownWorks,TC_TownHomeW,TC_TownHomeC,TC_TownHomeF,TC_TownWall,TC_TownBlueGantry,TC_TownGirder,TC_TownHighway,
         TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         kNumTileChannels
     };
@@ -205,6 +211,7 @@ private:
                      const ot::traffic::Encounter& Other);
     bool IsTunnel=false;
     float SunDay=0.f,FillDay=0.f,SkyDay=0.f,DarkAdaptation=-1.f;
+    ot::present::EyeAdaptation Eye4Hdr;
     float PlatformLight=-1.f;
     bool SkyInitialized=false;
     float StormLight=-1.f;
@@ -216,6 +223,12 @@ private:
     UInstancedStaticMeshComponent* BranchParts[7]={};
     TSharedPtr<FStreamableHandle> BranchLoad;
     int LoadedBranch=0,BranchStyle=-1;
+    UInstancedStaticMeshComponent* RoadParts[ot::road::VehicleCount]={};
+    TSharedPtr<FStreamableHandle> RoadLoad;
+    std::vector<ot::road::Site> RoadSites;
+    bool RoadRequested=false,RoadReady=false;
+    int RoadBlock=MIN_int32;
+    uint64 RoadGeneration=0;
     UInstancedStaticMeshComponent* HapiParts[8]={};
     TSharedPtr<FStreamableHandle> HpLoad;
     UInstancedStaticMeshComponent* SoParts[9][6]={};

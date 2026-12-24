@@ -31,13 +31,10 @@ int main(int argc,char**) {
         const auto& item=tk::Fleet[i];
         const int slot=so::slotOf(d,0,i+3);
         REQUIRE(slot==42+5*d+i && so::kindOf(slot)==0 && so::direction(slot)==d);
-        board.open=0;board.selectOption(1+d);
-        board.open=1;board.selectOption(0);
-        REQUIRE(board.options(2)==8);
-        board.open=2;board.selectOption(i+3);
+        board.pick(slot);
         const auto trip=board.current();
         REQUIRE(trip.slot==slot && trip.series==int(item.series) && trip.cars==item.cars && trip.stops==5);
-        REQUIRE(board.line()==1+d && board.value(1)==0 && board.value(2)==3+i);
+        REQUIRE(board.line()==game::DepartureBoard::Sagami);
         REQUIRE(ids.insert(trip.serviceId).second);
         data::TrainSeries series{};
         REQUIRE(data::parseTrainSeries(item.code,series) && series==item.series && data::trainSeriesToString(series)==item.code);
@@ -63,10 +60,7 @@ int main(int argc,char**) {
             REQUIRE(!car.layout.green() && car.layout.geometry().portals==4);
             for(int k=0;k<4;++k)REQUIRE(car.door(k)>car.tail+1.35 && car.door(k)<car.nose-1.35);
         }
-        board.open=0;board.selectOption(2-d);
-        REQUIRE(board.current().slot==so::slotOf(1-d,0,i+3));
-        board.open=1;board.selectOption(1);
-        REQUIRE(board.options(2)==3 && board.value(2)==0 && so::slotOf(d,1,i+3)<0);
+        REQUIRE(board.trains(game::DepartureBoard::Sagami).size()==34 && so::slotOf(d,1,i+3)<0);
         if(argc>1 && i>1)continue;
         REQUIRE(session->setAutomatic(true));
         for(int step=0;step<55000 && run.currentSnapshot().phase!=sim::RunPhase::Completed;++step){

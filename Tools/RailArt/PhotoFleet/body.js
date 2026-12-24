@@ -45,7 +45,7 @@ function frameBody(m,s,lead){
  const top=(x,q)=>[x,W*q,H-crown(q)];
  const cabStart=lead?x1-.092:x1;
  m.surface(s.design==='naval'?'night':'roof',top,[x0,cabStart],U);
- if(lead)m.surface(s.design==='naval'?'night':HF?'gray':s.design==='east'?'tin':'white',top,[cabStart,x1],U,false,true,s.jnr?s.tone:null);
+ if(lead)m.surface(s.design==='naval'?'night':HF?'gray':s.design==='east'?'tin':'white',top,[cabStart,x1],U,false,true,s.jnr?faceTone(s,9):null);
  if(m.mid){
   for(const a of both){
    const h=H-crown(.937);

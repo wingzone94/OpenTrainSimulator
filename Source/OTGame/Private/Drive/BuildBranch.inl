@@ -3,18 +3,20 @@
         const bool Gotemba=BranchLine.kind()==BranchKind::Gotemba;
         const bool Negishi=BranchLine.kind()==BranchKind::Negishi;
         const bool Airport=BranchLine.kind()==BranchKind::Airport;
-        const bool Uno=BranchLine.kind()==BranchKind::Uno;
+        const bool Uno=ot::game::expansion::uno(BranchLine.kind()),UnoUp=BranchLine.kind()==BranchKind::UnoUp;
         const bool Abiko=BranchLine.kind()==BranchKind::Abiko;
         const auto Within=[&](double M){return M>=TileStartM && M<TileStartM+500.;};
         const auto OffsetX=[&](double M){return float(M-TileStartM);};
-        const double LastRail=Uno?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
+        const double LastRail=Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
+        // The buffers at Uno stand behind the longest train of the other direction.
+        const double FirstRail=UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
             // The airport buffers terminate both running roads underground.
         } else {
         // Generate entry and exit turnout tracks from the very same offsets
         // used by vehicle poses. No long parallel road on a single line.
         for(int Segment=0;Segment<40;++Segment){
-            const double A=TileStartM+12.5*Segment,B=std::min(A+12.5,LastRail);
+            const double A=std::max(TileStartM+12.5*Segment,FirstRail),B=std::min(TileStartM+12.5*(Segment+1),LastRail);
             if(B<=A)break;
             const double M=.5*(A+B);
             const auto RunRail=[&](auto Lateral){
@@ -36,7 +38,8 @@
                 if(RightSide-LeftSide<7.12)Place(TC_WayMast,OffsetX(A),0.f,0.f,(Segment%8==1)?180.f:0.f);
                 else {
                     const float Stretch=float((RightSide-LeftSide)/10.652);
-                    Place(TC_Gantry,OffsetX(A),float(LeftSide)+3.326f*Stretch,0,0,1.f,Stretch,1.f);
+                    Place(Negishi && ot::rail::town::within(ot::rail::town::Blue,BranchLine.local(A))?TC_TownBlueGantry:TC_Gantry,
+                          OffsetX(A),float(LeftSide)+3.326f*Stretch,0,0,1.f,Stretch,1.f);
                 }
             }
         }
@@ -81,8 +84,9 @@
                     const float BaseY=float(CentreY)+Side*(Paired?6.13f:4.1f);
                     Place(TC_WayWing,X,BaseY,0.f,FaceIndex?180.f:0.f,1.f,FaceIndex?-Side:Side,1.f);
                     for(int n=0;n<3;++n){
-                        const float Along=X+(FaceIndex?-1.f:1.f)*(16.f+18.2f*n);
-                        Place(TC_Hill,Along,BaseY+Side*(32.f+n*9.74f),-1.52f,Side>0?0.f:180.f,1.1f,.85f,1.4f);
+                        // The ridge stays behind the portal face. On a curved
+                        // approach a longer one would lie across the rails.
+                        Place(TC_Hill,X+(FaceIndex?-1.f:1.f)*(36.f+18.2f*n),BaseY+Side*(32.f+n*9.74f),-1.52f,Side>0?0.f:180.f,.47f,.85f,1.4f);
                         Place(n==1?TC_LeafElm:TC_LeafOak,X+Rng.FRandRange(-2.7f,2.7f),BaseY+Side*(2.f+2.96f*n),
                             Rng.FRandRange(.3f,2.03f),Rng.FRandRange(0.f,360.f),1.28f,1.31f,1.08f);
                     }
@@ -101,7 +105,7 @@
             for(int Approach=0;Approach<2;++Approach){
                 if(!i && Approach)continue;
                 const double M=At+(Approach?-390.:36.);
-                if(!Within(M) || M>LastRail || Line.Gates.airportBore(M))continue;
+                if(!Within(M) || M>LastRail || M<FirstRail || Line.Gates.airportBore(M))continue;
                 const bool Under=Line.regionalCovered(M);
                 Place(TC_Signal,OffsetX(M),Under?-2.04f:-2.33f,0,0,1,1,Under?.73f:1.f);
                 Slot.Heads.Add(FTileSlot::FHead{Slot.Instances[TC_Signal].Last(),M,false,int(i),bool(Approach)});

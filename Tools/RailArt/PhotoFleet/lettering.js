@@ -33,10 +33,31 @@ const kanji={
  敦:'210 7d0 418 7a7 4be 785 105 78a 109 514 163',
  賀:'100 79f 291 491 0df 3fc 204 3fc 204 3fc 606'
 };
+// Close up, signs use the 24-dot characters. Runs of lit dots are one quad.
+function fineLettering(m,F,glyph,u,z,w,h,d,mat,rev){
+ const set=glyph.map(c=>c===' '?{n:9,rows:[]}:(v=>({n:+v[0],rows:v.slice(1)}))(signGlyphs[c].split(' ')));
+ const total=set.reduce((k,g)=>k+g.n+2,-2),sy=h/21,sx=Math.min(w/total,sy*1.12);
+ let pos=u-sx*total/2;
+ for(const {n,rows} of set){
+  rows.forEach((row,j)=>{
+   const bits=parseInt(row,16),t=z+sy*(12-j),b=t-sy;
+   for(let i=0;i<n;i++){
+    if(!(bits&(1<<(n-1-i))))continue;
+    const start=i;
+    while(i<n-1&&bits&(1<<(n-2-i)))i++;
+    const l=pos+sx*start,r=pos+sx*(i+1);
+    m.quad(mat,F(l,b,d),F(r,b,d),F(r,t,d),F(l,t,d),rev);
+   }
+  });
+  pos+=(n+2)*sx;
+ }
+}
 function lettering(m,F,str,u,z,w,h,d,mat='matrix',rev=false,dots=false){
  if(!m.mid)return;
  const local=c=>!kanji[c] && typeof branchKanji!=='undefined' && branchKanji[c];
- const glyph=[...str],total=glyph.reduce((k,c)=>k+(kanji[c]?12:local(c)?17:6),-1);
+ const glyph=[...str];
+ if(m.near&&glyph.every(c=>c===' '||signGlyphs[c]))return fineLettering(m,F,glyph,u,z,w,h,d,mat,rev);
+ const total=glyph.reduce((k,c)=>k+(kanji[c]?12:local(c)?17:6),-1);
  let pos=u-w/2;
  for(const c of glyph){
   const ja=kanji[c]||local(c),rows=ja?ja.split(' '):glyphs[c].match(/../g),n=ja?rows.length:5;

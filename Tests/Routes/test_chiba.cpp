@@ -82,12 +82,12 @@ int main(int argc,char** argv) {
         check(trackGap<.064 && wallGap<.342,"bridge envelope");
         for(double k=0;k<1600;k+=1.) {
             const auto local=traffic::cityTraffic(corridor,corridor.kosugi+k).local;
-            if(!local.visible() || local.track()!=10.5f)continue;
-            check(k+local.distance>390.,"no free floating parallel on river section");
+            if(!local.visible())continue;
+            check(local.track()==4.f,"only the pair of running lines south of Osaki");
             for(int c=0;c<10;++c) {
                 auto pose=traffic::carPose(line,corridor.kosugi+k,local,c);
-                double u=k+local.distance+local.length-traffic::carCentre(local.family,c);
-                check((pose.p-line.point(u+corridor.kosugi,10.5+Span::siding(u))).length()<.222,"E233 parallel track");
+                double u=k+local.distance+traffic::carCentre(local.family,c);
+                check((pose.p-line.point(u+corridor.kosugi,4.)).length()<.222,"train on the down line");
             }
         }
         for(int f=0;f<traffic::Count;++f) {

@@ -7,6 +7,7 @@
                 if(Bore.island) {
                     for(float RoadY:{0.f,11.6f})Place(TC_SubGate,LocalX,RoadY,0.f,Outward?180.f:0.f);
                 } else Place(TC_Portal,LocalX,2.f,0.f,Outward?180.f:0.f);
+                if(ot::rail::ground::gorge(Line.Branch,M+(Outward?6.:-6.)))return;
                 for(int SlopeSide:{-1,1})for(int n=0;n<3;++n){
                     const float Distance=float(Bore.island?34:29)+21.f*n;
                     Place(TC_Hill,LocalX+(Outward?-1.f:1.f)*(39.f+22.f*n),

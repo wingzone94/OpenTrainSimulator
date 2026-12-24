@@ -134,7 +134,7 @@ def main():
         (dest/'scheduling.json').write_text(json.dumps(dict(nice=19,policy='utility',scored=False)))
     elif opt.utility:
         if opt.mode not in ('chiba','regional','maptest','handles','controls','traffic','gates','landmarks',
-                            'tokyo','weather12','weather20','runall','sequence','startup','touchbar','rate','extension','playcheck','unolink','wheel'):
+                            'tokyo','weather12','weather20','runall','sequence','startup','touchbar','rate','navlook','extension','playcheck','unolink','wheel','chooser'):
             p.error('--utility is not a performance measurement mode')
         args=['/usr/bin/nice','-n','10','/usr/sbin/taskpolicy','-c','utility',*args]
         (dest/'scheduling.json').write_text(json.dumps(dict(nice=10,policy='utility',scored=False)))

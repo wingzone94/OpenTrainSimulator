@@ -447,6 +447,11 @@ int32 ImportArt(const FString& Params) {
         UE_LOG(LogTemp,Display,TEXT("OTArt imported new station atlases, including the Abiko junction at Narita"));
         return 0;
     }
+    if (FParse::Param(*Params,TEXT("OTShinetsuPanels"))) {
+        for(int I=0;I<3;++I)if(!Tex(FString::Printf(TEXT("Shinetsu%dPanels"),I)) ||
+            !Tex(FString::Printf(TEXT("Sotokyu%dPanels"),I)))return 1;
+        return 0;
+    }
     if(FParse::Param(*Params,TEXT("OTGlazing")))
         return BuildSurface(TEXT("M_OT_Glass"),nullptr)?0:1;
     if(FParse::Param(*Params,TEXT("OTRegionalPaint"))) {

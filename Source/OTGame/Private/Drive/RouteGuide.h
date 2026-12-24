@@ -35,7 +35,6 @@ inline constexpr GuideAnchor kAnchors[]={
     {"e_09",3750,"新川崎","横須賀線",false},
     {"e_09",4340,"蒲田","京浜東北線",true},
     {"e_09",4960,"武蔵小杉","横須賀線",false},
-    {"e_09",5770,"大森","京浜東北線",true},
     {"e_09",6550,"西大井","横須賀線",false},
     {"e_09",7190,"大井町","京浜東北線",true},
     {"e_09a",680,"東神奈川","京浜東北線",true},
@@ -43,7 +42,6 @@ inline constexpr GuideAnchor kAnchors[]={
     {"e_09a",2350,"鶴見","京浜東北線",true},
     {"e_09a",3190,"川崎","京浜東北線",true},
     {"e_09b",590,"蒲田","京浜東北線",true},
-    {"e_09c",810,"大森","京浜東北線",true},
     {"e_09d",640,"大井町","京浜東北線",true},
     {"e_10",3140,"新橋","横須賀線",false},
     {"e_11",1080,"新日本橋","総武快速線",false},
@@ -68,7 +66,10 @@ inline constexpr GuideAnchor kAnchors[]={
     {"e_ap_1",3580,"四街道","総武本線",false},
     {"e_ap_1",5360,"物井","総武本線",false},
     {"e_ap_2",3160,"酒々井","成田線",false},
-    {"e_ap_3",4660,"空港第2ビル","成田線",false}
+    {"e_ap_3",4660,"空港第2ビル","成田線",false},
+    // Signal station between the tunnels, 35.8 km from Takasaki.
+    {"su_leg_7",6100,"熊ノ平","信越本線",false},
+    {"st_leg_30",6100,"熊ノ平","信越本線",false}
 };
 class RouteGuide {
 public:

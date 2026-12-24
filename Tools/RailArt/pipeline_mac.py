@@ -14,10 +14,12 @@ def main():
     p.add_argument('--boards',action='store_true')
     p.add_argument('--surfaces',action='store_true')
     p.add_argument('--sounds',action='store_true')
+    p.add_argument('--audio-prefix',help='Limit a --sounds import to staged files with this prefix')
     p.add_argument('--coat',action='store_true')
     p.add_argument('--regional',action='store_true')
     p.add_argument('--glazing',action='store_true',help='Rebuild M_OT_Glass only from the shared reflection texture')
     p.add_argument('--regional-panels',action='store_true',help='Import only the two regional station atlases')
+    p.add_argument('--route-panels',action='store_true',help='Import only the Shinetsu and Sotetsu through line station atlases')
     p.add_argument('--mesh-only',action='store_true',help='Import filtered FBX files without starting a Metal viewport')
     p.add_argument('--utility',action='store_true',help='Run the worker at utility QoS, keeping the host monitor at normal priority')
     p.add_argument('--filter')
@@ -59,12 +61,14 @@ def main():
              '-unattended','-nop4','-nosound','-stdout','-FullStdOutLogOutput',
              '-ABSLog='+str(directory/'editor.log')]
         if args.sounds:cmd+=['-OTAudio']
+        if args.audio_prefix:cmd+=['-OTAudioPrefix='+args.audio_prefix]
         if args.leaf:cmd+=['-OTLeaf']
         if args.boards:cmd+=['-OTBoards']
         if args.coat:cmd+=['-OTCoat']
         if args.regional:cmd+=['-OTRegional']
         if args.glazing:cmd+=['-OTGlazing','-nullrhi','-NoSplash']
         if args.regional_panels:cmd+=['-OTRegionalPanels','-nullrhi','-NoSplash']
+        if args.route_panels:cmd+=['-OTShinetsuPanels','-nullrhi','-NoSplash']
         if args.regional or args.utility:cmd+=['-noshaderworker']
         if args.mesh_only:cmd+=['-nullrhi','-NoSplash']
         if args.surfaces:cmd+=['-OTSurfaces']

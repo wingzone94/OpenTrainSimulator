@@ -111,7 +111,8 @@ function renderCPU(m,opts={}){
   const floor=clamp((1.11-z)*1.35)*clamp((1.36-absU)*1.53)*clamp(9.73-x);
   const geoAO=1-.32*floor;
   for(let c=0;c<3;c++){
-   const tint=Math.pow(Math.max(0,comp(6+c)),.4545);
+   // Pane vertices carry shader data, not a paint colour.
+   const tint=key==='cabclear'?1:Math.pow(Math.max(0,comp(6+c)),.4545);
    const base=mat[c]*tint;
    const env=e*[.86,.967,1.092][c]+(1-sky)*[.037,.024,.009][c];
    const refl=env*reflect*(.76+.26*metal)+.039*pane*(c===0?0:1);

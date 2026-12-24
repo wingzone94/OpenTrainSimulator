@@ -10,7 +10,7 @@ namespace ot::game::area {
 // Each corridor is a single sheet. Calling points are read directly from
 // the running service. A transfer label cannot authorize travel.
 struct Region {
-    enum Kind {East, Sagami, Fukui, Gotemba, Negishi, Uno};
+    enum Kind {East, Sagami, Fukui, Gotemba, Negishi, Uno, Shinetsu, Sotokyu};
     Kind kind=East;
     const char* title="横須賀線・総武快速線";
     const expansion::Corridor* corridor=nullptr;
@@ -25,7 +25,14 @@ struct Region {
             switch(corridor->route){
                 case expansion::Route::Gotemba:kind=Gotemba;break;
                 case expansion::Route::Negishi:kind=Negishi;break;
-                case expansion::Route::Uno:kind=Uno;break;
+                case expansion::Route::Uno:case expansion::Route::UnoUp:
+                    kind=Uno;corridor=expansion::get(expansion::Route::Uno);break;
+                case expansion::Route::Takasaki:case expansion::Route::Usui:case expansion::Route::Shinano:
+                case expansion::Route::Myoko:case expansion::Route::Shinetsu:
+                    kind=Shinetsu;corridor=expansion::get(expansion::Route::Shinetsu);
+                    title="信越本線　上野から直江津";break;
+                case expansion::Route::EbinaOgawa:case expansion::Route::ShonanOgawa:
+                case expansion::Route::EbinaKawagoe:case expansion::Route::ShonanKawagoe:kind=Sotokyu;break;
                 default:return; // Both Narita services use the eastern sheet.
             }
             count=corridor->count;
@@ -57,6 +64,43 @@ struct Region {
         auto track=[&](float a,float b,float c,float d,bool active,float width){line(a,b+drop,c,d+drop,active,width);};
         auto point=[&](Point p,float a,float b,float z,bool below){label(p,a,b+drop,z,below);};
         auto caption=[&](const char* name,float a,float b){text(name,a,b+drop);};
+        if(kind==Shinetsu || kind==Sotokyu){
+            // One chain in up to three rows. Every row starts where the last ended.
+            constexpr int Row=24;
+            auto px=[&](int i){return 50.f+50.6f*(i%Row);};
+            auto py=[&](int i){return 140.f+122.f*(i/Row);};
+            int from=count,to=-1;
+            for(int i=0;i<count;++i)if(network.call(stop(i))>=0){from=std::min(from,i);to=i;}
+            for(int i=1;i<count;++i){
+                const bool on=from<i && i<=to;
+                if(i%Row){track(px(i-1),py(i-1),px(i),py(i),on,7.f);continue;}
+                const float edge=px(i-1)+27.f,side=px(i)-27.f,mid=py(i)-16.f;
+                track(px(i-1),py(i-1),edge,py(i-1),on,7.f);track(edge,py(i-1),edge,mid,on,7.f);
+                track(edge,mid,side,mid,on,7.f);track(side,mid,side,py(i),on,7.f);track(side,py(i),px(i),py(i),on,7.f);
+            }
+            if(kind==Sotokyu){
+                // Lines that leave on the way, one stop each and joined here.
+                const struct{const char* at;const char* name;} exits[]={{"西谷","横浜"},{"日吉","目黒"},{"和光市","新木場"},{"赤羽","上野"},{"大宮","高崎"}};
+                for(const auto& e:exits)for(int i=0;i<count;++i)if(std::string(corridor->stops[i].name)==e.at){
+                    const float a=px(i),b=py(i);
+                    track(a,b,a,b-14.f,false,3.5f);track(a,b-14.f,a+12.f,b-27.f,false,3.5f);
+                    point(Point{e.name},a+12.f,b-27.f,1.f,false);
+                }
+                for(int i=0;i<count;++i)point(stop(i),px(i),py(i),1.1f,true);
+                caption(title,640.f,112.f);
+                return;
+            }
+            // Connecting railways, one stop each, always joined to this line.
+            const struct{int at;const char* name;} links[]={{5,"川越"},{15,"秩父"},{23,"水上"},{41,"別所温泉"},{69,"糸魚川"}};
+            for(const auto& l:links){
+                const float a=px(l.at),b=py(l.at);
+                track(a,b,a,b-14.f,false,3.5f);track(a,b-14.f,a+12.f,b-27.f,false,3.5f);
+                point(Point{l.name},a+12.f,b-27.f,1.f,false);
+            }
+            for(int i=0;i<count;++i)point(stop(i),px(i),py(i),1.1f,true);
+            caption("高崎線　上野から高崎",560.f,112.f);caption("信越本線　高崎から（しなの鉄道線）",560.f,238.f);caption("信越本線（しなの鉄道線・えちごトキめき鉄道線）",640.f,360.f);
+            return;
+        }
         const float baseline=kind==Uno?347.f:kind==Fukui?224.f:kind==Sagami?337.f:kind==Gotemba?214.f:301.f;
         auto x=[&](int i){return kind==Fukui?45.f+34.f*i:63.f+1152.f*i/(count-1);};
         int lo=count,hi=-1;

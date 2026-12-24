@@ -20,16 +20,26 @@ struct BranchTrack{
             case BranchRoute::Gotemba:return Board_gt[i];
             case BranchRoute::Negishi:return Board_ng[i];
             case BranchRoute::Uno:return Board_un[i];
+            case BranchRoute::UnoUp:return Board_un[info->count-1-i];
             case BranchRoute::Abiko:return Board_ab[i];
             case BranchRoute::Airport:return Board_na[i];
-            default:return -1;
+            case BranchRoute::EbinaOgawa:return game::expansion::Board_eo[i];
+            case BranchRoute::ShonanOgawa:return game::expansion::Board_yo[i];
+            case BranchRoute::EbinaKawagoe:return game::expansion::Board_ek[i];
+            case BranchRoute::ShonanKawagoe:return game::expansion::Board_yk[i];
+            default:return info && game::expansion::shinetsu(kind())?64+game::expansion::chain(kind()).station+i:-1;
         }
     }
     int cars()const{
         switch(kind()){
             case BranchRoute::Gotemba:return 8;
             case BranchRoute::Negishi:case BranchRoute::Abiko:return 10;
-            case BranchRoute::Uno:return 6;
+            case BranchRoute::Uno:case BranchRoute::UnoUp:return 6;
+            case BranchRoute::Usui:case BranchRoute::Shinetsu:return 10;
+            case BranchRoute::Shinano:return 8;
+            case BranchRoute::Myoko:return 6;
+            case BranchRoute::EbinaOgawa:case BranchRoute::ShonanOgawa:
+            case BranchRoute::EbinaKawagoe:case BranchRoute::ShonanKawagoe:return 10;
             default:return 15;
         }
     }
@@ -58,18 +68,42 @@ struct BranchTrack{
             Island,FencedTwin,Island,Island,Opposed,Opposed,Opposed,Opposed,Opposed,Island};
         static constexpr Shape na[]={
             FourRoads,Island,Island,SideIsland,Opposed,FourRoads,Opposed,FourRoads,SingleLeft,Island};
+        // Ueno - Naoetsu. Layouts are simplified and partly inferred; long
+        // yards beside the running lines are not platforms of this service.
+        static constexpr Shape se[]={
+            FourRoads,Island,FourRoads,FourRoads,Island,FourRoads,Island,Island,Opposed,SideIsland,
+            SideIsland,SideIsland,Island,SideIsland,Opposed,FourRoads,FourRoads,SideIsland,SideIsland,SideIsland,
+            SideIsland,SideIsland,Island,FourRoads,Opposed,SideIsland,SideIsland,SideIsland,Island,Opposed,
+            SideIsland,FourRoads,Opposed,SideIsland,SideIsland,Opposed,SideIsland,Opposed,SideIsland,SideIsland,
+            Opposed,SideIsland,SideIsland,Opposed,SideIsland,SideIsland,Opposed,SideIsland,Opposed,SideIsland,
+            Island,SideIsland,Opposed,FourRoads,Island,Opposed,SideIsland,Opposed,Opposed,SideIsland,
+            SideIsland,Island,Island,SideIsland,Island,Opposed,SingleRight,SideIsland,Island,FourRoads};
+        static_assert(std::size(se)==std::size(game::expansion::ShinetsuStops),"Shin'etsu stop order changed");
         static_assert(std::size(gt)==std::size(game::expansion::GotembaStops) &&
                       std::size(ng)==std::size(game::expansion::NegishiStops) &&
                       std::size(un)==std::size(game::expansion::UnoStops) &&
                       std::size(ab)==std::size(game::expansion::AbikoStops) &&
                       std::size(na)==std::size(game::expansion::AirportStops),"Station stop order changed");
+        namespace ex=game::expansion;
+        static_assert(std::size(ex::Shape_eo)==std::size(ex::EbinaOgawaStops)+1 && std::size(ex::Shape_yo)==std::size(ex::ShonanOgawaStops)+1 &&
+                      std::size(ex::Shape_ek)==std::size(ex::EbinaKawagoeStops)+1 && std::size(ex::Shape_yk)==std::size(ex::ShonanKawagoeStops)+1,"Through line stop order changed");
+        if(info && ex::sotokyu(kind())){
+            const char* row=kind()==BranchRoute::EbinaOgawa?ex::Shape_eo:kind()==BranchRoute::ShonanOgawa?ex::Shape_yo:
+                            kind()==BranchRoute::EbinaKawagoe?ex::Shape_ek:ex::Shape_yk;
+            return row[i]=='F'?FourRoads:row[i]=='O'?Opposed:row[i]=='T'?TwoIslands:Island;
+        }
         switch(kind()){
             case BranchRoute::Gotemba:return gt[i];
             case BranchRoute::Negishi:return ng[i];
             case BranchRoute::Uno:return un[i];
+            case BranchRoute::UnoUp:{
+                // Left-hand running: islands and loops stay right of the driver.
+                const Shape other=un[info->count-1-i];
+                return other==SingleRight?SingleLeft:other==SingleLeft?SingleRight:other;
+            }
             case BranchRoute::Abiko:return ab[i];
             case BranchRoute::Airport:return na[i];
-            default:return SingleLeft;
+            default:return info && game::expansion::shinetsu(kind())?se[game::expansion::chain(kind()).station+i]:SingleLeft;
         }
     }
     sagami::Plan station(int i)const{return platform(pattern(i),i);}
@@ -124,9 +158,16 @@ struct BranchTrack{
         switch(kind()){
             case BranchRoute::Negishi:return 4.;
             case BranchRoute::Airport:return 4.*ramp(game::expansion::TsuchiyaM-x,245.);
-            case BranchRoute::Uno:return 4.*ramp(x-10600.,220.)*ramp(13400.-x,205.);
-            default:return 0.;
+            case BranchRoute::Uno:case BranchRoute::UnoUp:{
+                const double down=game::expansion::fromOkayama(kind(),x);
+                return 4.*ramp(down-10600.,220.)*ramp(13400.-down,205.);
+            }
+            default:break;
         }
+        if(game::expansion::sotokyu(kind()))return 4.*ramp(game::expansion::sotokyuSingle(kind())-x,220.);
+        if(!game::expansion::shinetsu(kind()))return 0.;
+        const double g=x+game::expansion::chain(kind()).metre;
+        return 4.*std::max({ramp(221100.-g,220.),ramp(g-246300.,220.)*ramp(254500.-g,220.)});
     }
     // Ramps end at exactly zero on the open single line. AI encounters
     // can use the loop only between the two platform clearances.

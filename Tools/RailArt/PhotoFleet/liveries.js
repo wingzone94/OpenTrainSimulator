@@ -5,7 +5,7 @@ function hfPaint(m,paint,leaf){
  const s=stock.HF01;
  m.part=paint+'-colour';
  const bands=hapi?
-  [['hapi',1.029,1.603],['lime',1.603,1.686]]:
+  [['hapi',1.029,1.6],['lime',1.6,1.715]]:
   IR?[['irblue',1.026,1.534],['grassIR',1.534,1.586],['gray',1.586,1.71],['irblue',1.71,1.953]]:
   [['jblue',1.471,1.698],['jcream',1.698,1.757],['jblue',1.757,1.842]];
  if(leaf){
@@ -42,13 +42,13 @@ function hfPaint(m,paint,leaf){
   }
   const C=(u,z,d)=>hfF(a*u,z,d);
   const frontBand=hapi?
-    [['hapi',1.024,1.396],['lime',1.396,1.465],['gray',1.616,1.708],['satin',1.708,1.794]]:
+    [['hapi',1.024,1.452],['lime',1.452,1.532]]:
     IR?[['irblue',1.022,1.857],['irblue',3.463,3.669]]:
      [['jblue',1.59,1.737],['jcream',1.737,1.796],['jblue',1.796,1.85]];
   for(const [mat,b,t] of frontBand){
    const Z=[b,...hfZ.filter(z=>z>b&&z<t),t];
    m.surface(mat,(u,z)=>C(u,z,.016),[.395,...hfU],Z,a<0);
-   const sideBand=hapi?(mat==='hapi'?[1.03,1.603]:mat==='lime'?[1.603,1.686]:null):
+   const sideBand=hapi?(mat==='hapi'?[1.03,1.6]:[1.6,1.715]):
        IR?(t<2?[1.03,1.959]:[3.236,3.351]):bands[frontBand.findIndex(e=>e[0]===mat&&e[1]===b)].slice(1);
    if(sideBand){
     m.surface(mat,(v,q)=>{
@@ -58,14 +58,15 @@ function hfPaint(m,paint,leaf){
    }
   }
   if(hapi||IR){
-   if(m.mid)lettering(m,(x,z,d)=>F(-a*x,z,d),hapi?'HAPI-LINE FUKUI':'IR',-a*3.518,hapi?1.43:1.788,hapi?1.536:.39,hapi?.093:.135,.025,hapi?'white':'frost');
+   if(m.mid)lettering(m,(x,z,d)=>F(-a*x,z,d),hapi?'HAPI-LINE FUKUI':'IR',-a*(hapi?5.06:3.9),hapi?1.42:1.788,hapi?1.82:.39,hapi?.1:.135,.025,hapi?'white':'frost');
   }
-  // Anti-fall guards. The lower bracket angles inward under the lights.
-  const col=hapi?'hapi':IR?'irblue':'gray';
-  const X=(x,y,z)=>[x,a*y,z];
-  m.rod(col,X(9.914,1.185,1.154),X(9.896,1.378,1.546),.078,m.L(12,7,5),.047);
-  m.rod(col,X(9.771,1.192,1.149),X(9.952,1.192,1.149),.078,m.L(12,7,5));
-  m.panel(col,2,9.814,a*1.34,1.854,.192,.201,.033,.063,.014);
+  // Moulded horn in the body colour, rising into the anti-fall hood.
+  const col=hapi?'hapi':IR?'irblue':'satin';
+  const horn=[[1.09,1.13,.15,.05],[1.2,1.17,.18,.09],[1.36,1.235,.19,.13],[1.5,1.29,.18,.145],[1.575,1.32,.15,.12]];
+  m.loft(col,horn.map(([z,u,w,d])=>{
+   const x=hfF(u,z)[0]+.02;
+   return profile(w,d+.1,.045,m.round).map(([i,j])=>[x+j+d*.5-.05,a*(u+i),z]);
+  }),true,a>0,true);
   if(IR)m.panel('grassIR',1,9.871,a*1.494,1.91,.126,1.013,.051,.029,.006);
   if(hapi)hapiMotifs(m,a,F);
   if(IR){
@@ -74,12 +75,11 @@ function hfPaint(m,paint,leaf){
    if(m.mid)lettering(m,(u,z,d)=>F(-a*u,z,d),'IR',-a*7.002,2.557,.646,.416,.017,'irblue');
   }
  }
- for(const [mat,b,t] of hapi?[['hapi',1.164,1.41],['lime',1.41,1.466],['satin',1.709,1.79]]:
-       IR?[['irblue',1.162,1.82]]:[['jblue',1.587,1.737],['jcream',1.737,1.797],['jblue',1.797,1.846]]){
-  m.patch(mat,hfDoor,-.392,.392,b,t,.036,.009,6,2);
+ for(const [mat,b,t] of hapi?[['hapi',1.055,1.452],['lime',1.452,1.532]]:
+       IR?[['irblue',1.055,1.82]]:[['jblue',1.587,1.737],['jcream',1.737,1.797],['jblue',1.797,1.846]]){
+  m.patch(mat,hfDoor,-.471,.471,b,t,.022,0,6,2);
  }
- m.panel(hapi?'hapi':IR?'irblue':'gray',0,9.955,0,1.32,.497,.15,.022,.024,.009);
- for(const a of both)m.rod('steel',[9.952,a*.178,1.279],[9.987,a*.178,1.279],.019,6);
+ m.panel(hapi?'hapi':IR?'irblue':'gray',0,hfDoor(0,1.27)[0]+.048,0,1.27,.62,.14,.03,.014,.004);
 }
 function hapiMotifs(m,a,F){
  // Small overlapping petals and rotated lozenges alternate above the bays,
@@ -90,20 +90,14 @@ function hapiMotifs(m,a,F){
   const pt=(i,j,d=.016)=>F(x+i*u+j*p,z+i*v+j*q,d);
   m.quad(mat,pt(0,-1),pt(1,0),pt(0,1),pt(-1,0),rev);
  };
- for(const [x,z,w,h,k,color] of [
-  [-9.124,3.182,.163,.275,.48,'hapi'],[-8.259,2.417,.207,.405,.067,'hapi'],
-  [-6.477,2.491,.362,.784,.012,'lime'],[-5.709,3.151,.213,.271,-.48,'hapi'],
-  [-3.722,3.13,.211,.287,.395,'lime'],[-2.035,2.578,.279,.624,.034,'hapi'],
-  [-1.86,3.142,.202,.269,-.468,'lime'],[-.031,2.424,.266,.498,-.314,'hapi'],
-  [.62,3.121,.226,.339,.444,'lime'],[2.116,3.14,.197,.239,-.172,'petal'],
-  [3.234,3.147,.344,.353,-.02,'hapi'],[4.493,2.276,.204,.356,-.461,'hapi'],
-  [4.385,3.212,.216,.282,.309,'lime'],[6.521,3.175,.16,.258,-.445,'hapi'],
-  [6.688,2.544,.33,.621,.08,'lime'],[7.71,3.177,.163,.263,.44,'petal']
- ])leaf(x,z,w,h,k,color);
- if(!m.mid)return;
- for(const [x,z,col] of [[-8.234,2.608,'hapi'],[-6.498,2.488,'lime'],[-2.03,2.613,'hapi'],[-.04,2.396,'hapi'],[3.245,3.12,'hapi']]){
-  for(const b of both)leaf(x+b*.129,z-.031,.173,.332,b*.846,col);
- }
- for(const [x,z] of [[7.226,2.784],[6.449,2.247],[-8.294,2.129],[-6.68,2.052],[-3.682,3.198],[2.983,3.174],[.066,3.16]])
-  leaf(x,z,.093,.164,.301,z>3?'hapi':'lime');
+ // Positions read off the side elevation of a sister car.
+ const para=(x,z,c)=>leaf(x,z,.2,.3,-.62,c);
+ const twin=(x,z,c)=>{leaf(x-.105,z-.02,.15,.36,.5,c);leaf(x+.09,z+.03,.2,.3,-.7,c)};
+ const crown=(x,z,c)=>{leaf(x,z+.06,.23,.46,0,c);for(const b of both)leaf(x+b*.24,z-.03,.17,.42,-b*.95,c)};
+ const star=(x,z,c)=>{for(let i=0;i<6;i++){const q=i*pi/3;leaf(x+.235*sin(q),z+.235*cos(q),.21,.4,-q,c)}};
+ for(const [x,z,c] of [[6.17,3.17,'lime'],[5.68,2.32,'hapi'],[1.46,3.17,'lime'],[-1.13,2.26,'hapi'],
+  [-3.95,3.17,'lime'],[-5.52,3.17,'hapi'],[-7.97,3.17,'lime'],[-9.48,1.86,'hapi']])para(x,z,c);
+ for(const [x,z,c] of [[7.91,2.26,'lime'],[2.89,3.1,'hapi'],[-6.13,2.2,'hapi']])leaf(x,z,.2,.38,0,c);
+ for(const [x,z,c] of [[7.91,3.09,'hapi'],[.91,2.64,'hapi'],[-1.65,3.13,'lime']])twin(x,z,c);
+ crown(4.7,3.1,'lime');crown(-4.6,3.1,'hapi');star(-8.27,2.42,'lime');
 }

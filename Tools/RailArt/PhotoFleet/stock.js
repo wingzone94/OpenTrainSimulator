@@ -3,7 +3,7 @@
 // Physical stop datums are kept separate. See references.md for uncertainty.
 const stock={
  T3020:{name:'東急3020系',variant:'通常塗装',head:'3121',tail:'3821',cars:8,half:1.394,roof:3.64,base:.982,join:8.733,
-   doors:[-7.75,-2.95,1.85,6.65],bay:1.964,split:.34,crew:8.37,ac:[[-1.18,4.17]],design:'egg',body:'bright',top:'meguro'},
+   doors:[-7.65,-2.85,1.95,6.75],bay:1.964,split:.34,crew:8.42,pivot:6.45,ac:[[-1.18,4.17]],design:'egg',body:'bright',top:'meguro'},
  T3000:{name:'東急3000系',variant:'従来塗装',head:'3112',tail:'3812',cars:8,half:1.394,roof:3.65,base:.995,join:8.94,
    doors:[-7.52,-2.72,2.08,6.88],bay:2.044,split:.5,crew:8.56,ac:[[.12,4.45]],design:'three',body:'inox',top:'indigo'},
  T3000R:{name:'東急3000系',variant:'リニューアル塗装',head:'3112',tail:'3812',cars:8,half:1.394,roof:3.65,base:.995,join:8.94,
@@ -20,8 +20,8 @@ const stock={
    doors:[-7.45,-2.65,2.15,6.95],bay:2.057,split:.64,crew:8.507,ac:[[-.12,4.2]],design:'east',body:'inox',top:'sblue',flare:.11},
  S11000:{name:'相鉄11000系',variant:'グループカラー',head:'11002',tail:'11902',cars:10,half:1.475,roof:3.646,base:.962,join:8.56,
    doors:[-7.45,-2.52,2.41,6.03],bay:2.073,split:.64,crew:8.023,ac:[[-.954,4.2]],design:'east',body:'bright',top:'sblue',flare:.105,longCab:true},
- HF01:{name:'521系',variant:'ハピラインふくい',head:'521-25',tail:'520-25',cars:2,half:1.475,roof:3.69,base:1.022,join:8.88,
-   doors:[-7.48,-.96,5.51],crew:8.34,ac:[[-2.85,3.58],[3.13,3.58]],design:'hokuriku',body:'inox',flare:.064}
+ HF01:{name:'521系',variant:'ハピラインふくい',head:'521-25',tail:'520-25',cars:2,half:1.475,roof:3.69,base:1.022,join:9.06,seam:8.21,
+   doors:[-7.11,-.11,6.87],crew:8.63,ac:[[-2.85,3.58],[3.13,3.58]],design:'hokuriku',body:'inox',flare:.064}
 };
 const both=[-1,1];
 const pi=Math.PI, tau=2*pi, abs=Math.abs, sin=Math.sin,cos=Math.cos,sqrt=Math.sqrt;

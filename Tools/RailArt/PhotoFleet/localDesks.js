@@ -2,6 +2,7 @@
 // centres and angular ranges are used by FleetView. P/B are command ratios,
 // deliberately not a pretend measurement of brake cylinder pressure.
 function branchDesk(m,id){
+ id=kinOf(localShapes[id]);
  const traditional=localShapes[id].jnr||id==='G211'||id==='Y205';
  const west=id==='U223'||id==='U227',gauges=traditional||id==='A131'||id==='G313'||id==='U223';
  const wide=id==='N233'||id==='Y233'||id==='Y205',legacy=localShapes[id].jnr;
@@ -158,6 +159,47 @@ function branchDesk(m,id){
    const cord=samples(0,1,72).map(t=>[-1.13+.012*sin(17*tau*t),radio+.012*cos(17*tau*t),2.143-t*.161]);
    m.path('tar',cord,.004,5);
    for(let k=0;k<14;k++)m.box('grill',-.907,.546+.037*k,2.328,.118,.009,.005);
+  }
+ }
+ // Alarm confirmation unit and timetable stand on the hood, kept low so that
+ // the line ahead stays visible. Placing is composed, not measured.
+ if(m.mid){
+  m.part='ats-unit';
+  const A=(u,z,d=0)=>[-1.062-d,-u,z],au=r-.115;
+  m.panel('gunmetal',0,-1.02,-au,2.368,.158,.088,.012,.084,.009);
+  m.patch(plate,A,au-.071,au+.071,2.331,2.405,.002,.006);
+  m.rod('steel',A(au-.034,2.363,.002),A(au-.034,2.363,.012),.026,m.sides);
+  m.rod('tky',A(au-.034,2.363,.012),A(au-.034,2.363,.026),.02,m.sides);
+  for(const [j,c] of ['warm','jade'].entries())m.rod(c,A(au+.022+j*.032,2.374,.002),A(au+.022+j*.032,2.374,.009),.01,m.sides);
+  if(m.near){
+   lettering(m,A,'ATS',au+.038,2.35,.044,.014,.004,traditional?'dial':'snow');
+   for(const e of both)for(const h of both)m.rod('steel',A(au+e*.064,2.368+h*.03,.002),A(au+e*.064,2.368+h*.03,.005),.0035,6);
+  }
+  m.part='timetable';
+  const tu=l+.135,T=(u,z,d=0)=>[-1.03+(z-2.33)*.42-d,-u,z];
+  m.patch('steel',T,tu-.088,tu+.088,2.33,2.452,.0,.006);
+  m.patch('ivory',T,tu-.08,tu+.08,2.337,2.44,.003,.003);
+  m.box('steel',-1.045,-tu,2.334,.03,.182,.012);
+  if(m.near){
+   for(let j=0;j<8;j++)m.patch('dial',T,tu-.073,tu+.073,2.343+j*.0112,2.3436+j*.0112,.004);
+   for(const k of [-.026,.024])m.patch('dial',T,tu+k,tu+k+.0008,2.343,2.434,.004);
+   for(let j=0;j<7;j++)for(const [k,w0] of [[-.05,.036],[-.001,.026],[.048,.03]])
+    m.patch('gray',T,tu+k-w0*(j%3?.42:.5),tu+k+w0*.42,2.3465+j*.0112,2.3505+j*.0112,.0045);
+   m.rod('satin',T(tu,2.444,.002),T(tu,2.444,.012),.012,10);
+  }
+  // Service door under the desk: seam, hinges, latch and a scuffed kick plate.
+  m.part='desk-door';
+  const D=(u,z,d=0)=>[-1.232-d,-u,z],db=1.235,dt=1.785;
+  for(const [a,b] of [[l+.13,cx-.012],[cx+.012,r-.13]]){
+   m.patch('tar',D,a-.005,b+.005,db-.005,dt+.005,.001,.014);
+   m.patch(key,D,a,b,db,dt,.006,.012);
+   m.patch('edge',D,a+.012,b-.012,db+.012,db+.108,.009,.004);
+   if(m.near){
+    const side=a<cx-.1?b-.05:a+.05;
+    m.rod('steel',D(side,1.53,.006),D(side,1.53,.017),.019,12);
+    m.box('tar',-1.25,-side,1.53,.003,.005,.024);
+    for(const z of [1.36,1.68])m.box('steel',-1.243,-(a<cx-.1?a:b),z,.012,.018,.062);
+   }
   }
  }
  m.part='footwell';

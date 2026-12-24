@@ -27,10 +27,9 @@ int main(int argc,char**) {
     game::DepartureBoard board;
     REQUIRE(board.read(*pack,false)&&board.services.size()==42);
     for(int rapid : {1,0}){
-        board.open=0;board.selectOption(3);
-        board.open=1;board.selectOption(rapid);
+        board.pick(40+rapid);
         const auto& trip=board.current();
-        REQUIRE(board.line()==3 && board.value(1)==rapid && board.options(2)==1);
+        REQUIRE(board.line()==game::DepartureBoard::Fukui && board.trains(board.line()).size()==2);
         REQUIRE(trip.slot==40+rapid && trip.cars==2 && trip.stops==(rapid?5:20));
         auto session=game::RunSession::start(pack,data::sha256Hex("hapi"),trip.serviceId,"test");
         REQUIRE(session);

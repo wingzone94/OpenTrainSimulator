@@ -6,15 +6,25 @@
 
 namespace ot::game::expansion {
 constexpr int MSE=StockCount,RSE=StockCount+1;
+// Passing trains drawn with the bodies of the Sotetsu and Tokyu tables.
+struct Visitor {const char* mesh;int cars;unsigned pantographs;data::TrainSeries series;const char* leaf;double half;};
+inline constexpr Visitor Visitors[]={
+    {"T50504000",10,0x112,data::TrainSeries::Tokyu5050_4000,"T50504000",0.},{"T3020",8,0x52,data::TrainSeries::Tokyu3020,"T3020",0.},
+    {"S20000",10,0x92,data::TrainSeries::Sotetsu20000,"S20000",1.394},{"S12000",10,0x144,data::TrainSeries::Sotetsu12000,"S12000",1.475},
+    {"T5080",8,0x52,data::TrainSeries::Tokyu5080,"T3020",0.},
+};
+constexpr int V5050=StockCount+2,V3020=V5050+1,V20000=V5050+2,V12000=V5050+3,V5080=V5050+4;
+inline const Visitor* visitor(int model){return model>=V5050 && model<V5050+int(std::size(Visitors))?&Visitors[model-V5050]:nullptr;}
 struct Passing {
     Route route;
     int station;
     int model;
     int trackM; // on a continuous double line: centre of encounter, local m
     bool loop()const{return trackM==0;}
-    int cars()const{return model==MSE?6:model==RSE?7:Drivers[model].cars;}
+    int cars()const{if(const auto* v=visitor(model))return v->cars;return model==MSE?6:model==RSE?7:Drivers[model].cars;}
     double pitch(int i)const{
         if(model<StockCount)return Drivers[model].pitch;
+        if(visitor(model))return 20.;
         const bool end=i==0 || i+1==cars();
         if(model==MSE)return i==cars()-1?20.22:20.;
         return end?20.9:i==3 || i==4?20.25:20.;
@@ -24,15 +34,18 @@ struct Passing {
         for(int i=0;i<cars();++i)sum+=pitch(i);
         return sum;
     }
-    const char* mesh()const{return model==MSE?"MSE":model==RSE?"RSE":Drivers[model].mesh;}
+    const char* maker()const{return visitor(model)?"RSO_":"RSO_B3";}
+    const char* mesh()const{if(const auto* v=visitor(model))return v->mesh;return model==MSE?"MSE":model==RSE?"RSE":Drivers[model].mesh;}
     const char* board()const {
+        if(visitor(model))return "Inland";
         if(model>=StockCount || fixedBoard(model))return "";
-        return route==Route::Airport?"Chiba":"Return";
+        return route==Route::Airport?"Chiba":route==Route::UnoUp?"Board":"Return";
     }
     enum Piece{Front,Middle,Power,Tail,DoubleDeck};
     Piece part(int i)const{
         if(!i)return Front;
         if(i+1==cars())return Tail;
+        if(const auto* v=visitor(model))return (v->pantographs&(1u<<(cars()-1-i)))!=0?Power:Middle;
         if(model==RSE){
             // The Shinjuku-bound train is led by car 7. Cars 4 and 3
             // have two levels; a single high-deck coach follows car 6.
@@ -60,9 +73,24 @@ inline constexpr Passing Traffic[]={
     {Route::Negishi,-1,3,18130},{Route::Negishi,-1,3,21270},
     {Route::Uno,2,Uno115,0},{Route::Uno,3,Uno223,0},{Route::Uno,7,Uno227,0},
     {Route::Uno,9,Uno115,0},{Route::Uno,12,Uno113,0},
+    {Route::UnoUp,2,Uno113,0},{Route::UnoUp,5,Uno115,0},{Route::UnoUp,7,Uno227,0},
+    {Route::UnoUp,11,Uno223,0},{Route::UnoUp,12,Uno115,0},
     {Route::Abiko,2,9,0},{Route::Abiko,5,9,0},{Route::Abiko,7,9,0},
     {Route::Airport,-1,9,6230},{Route::Airport,-1,9,14320},
-    {Route::Airport,-1,9,24270}
+    {Route::Airport,-1,9,24270},
+    {Route::Takasaki,-1,13,9300},{Route::Takasaki,-1,16,31800},{Route::Takasaki,-1,13,58600},{Route::Takasaki,-1,16,88400},
+    {Route::Usui,-1,12,12600},{Route::Usui,-1,16,35300},
+    {Route::Shinano,-1,11,9600},{Route::Shinano,-1,14,31200},{Route::Shinano,-1,12,52700},{Route::Shinano,-1,16,69400},
+    {Route::Myoko,-1,11,2300},{Route::Myoko,7,14,0},{Route::Myoko,11,15,0},
+    {Route::Shinetsu,-1,13,31800},{Route::Shinetsu,-1,13,88400},{Route::Shinetsu,-1,16,136700},{Route::Shinetsu,-1,11,174000},{Route::Shinetsu,63,15,0},
+    {Route::EbinaOgawa,-1,V20000,3400},{Route::EbinaOgawa,-1,V12000,10100},{Route::EbinaOgawa,-1,V3020,17000},{Route::EbinaOgawa,-1,V5050,31800},
+    {Route::EbinaOgawa,-1,V5080,34600},{Route::EbinaOgawa,-1,V5050,42500},{Route::EbinaOgawa,-1,V20000,66000},{Route::EbinaOgawa,-1,V5050,88500},
+    {Route::ShonanOgawa,-1,V20000,4200},{Route::ShonanOgawa,-1,V3020,14200},{Route::ShonanOgawa,-1,V5050,29000},{Route::ShonanOgawa,-1,V5080,31800},
+    {Route::ShonanOgawa,-1,V20000,63000},{Route::ShonanOgawa,-1,V5050,85500},
+    {Route::EbinaKawagoe,-1,V20000,3400},{Route::EbinaKawagoe,-1,V12000,10100},{Route::EbinaKawagoe,-1,V5080,17000},{Route::EbinaKawagoe,-1,V12000,39500},
+    {Route::EbinaKawagoe,-1,4,56800},{Route::EbinaKawagoe,-1,V12000,71900},
+    {Route::ShonanKawagoe,-1,V20000,4200},{Route::ShonanKawagoe,-1,V12000,14200},{Route::ShonanKawagoe,-1,V12000,36700},{Route::ShonanKawagoe,-1,4,54000},
+    {Route::ShonanKawagoe,-1,V12000,69100}
 };
 struct Meeting {
     const Passing* train=nullptr;

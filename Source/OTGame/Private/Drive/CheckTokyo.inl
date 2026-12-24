@@ -7,6 +7,14 @@
             // Exercise the same departure drop-down as the player. Retain
             // selection.png and the exact Zushi origin of earlier reports.
             const bool TokyoPhotos=!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos"));
+            auto MenuKey=[&](int Slot){
+                using ot::game::MenuStep;
+                switch(ot::game::menuStep(D.Home,Slot)){
+                    case MenuStep::Up:return EKeys::Up;case MenuStep::Down:return EKeys::Down;
+                    case MenuStep::Left:return EKeys::Left;case MenuStep::Right:return EKeys::Right;
+                    default:return EKeys::Invalid;
+                }
+            };
             if(D.TestTicks<=40){
                 switch(D.TestTicks){
                 case 1:{
@@ -20,16 +28,11 @@
                     D.CheckIndex=D.SettleFrames=0;
                     break;
                 }
-                case 10:case 18:case 31:case 40:D.ScriptKey=EKeys::Enter;break;
-                case 14:case 34:D.ScriptKey=EKeys::Down;break;
+                case 10:case 40:D.ScriptKey=EKeys::Enter;break;
                 case 38:if(TokyoPhotos)RequestShot(TEXT("selection.png"));break;
                 default:
-                    if(D.TestTicks>=19 && D.TestTicks<=28 && D.DeparturesLoaded && D.Home.open==1){
-                        const int TargetRow=D.Home.rowFor(ot::game::TokyoSlot);
-                        const int Rows=D.Home.options(1);
-                        const int Ahead=(Rows+TargetRow-D.Home.option)%Rows;
-                        if(Ahead)D.ScriptKey=Ahead*2>Rows?EKeys::Up:EKeys::Down;
-                    }
+                    if(D.TestTicks>=14 && D.TestTicks<=36 && D.DeparturesLoaded && D.Home.routes())
+                        D.ScriptKey=MenuKey(ot::game::TokyoSlot);
                     break;
                 }
             }else{

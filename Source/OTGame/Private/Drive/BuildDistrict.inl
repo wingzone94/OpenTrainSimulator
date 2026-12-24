@@ -6,7 +6,8 @@
                     const float Local=float(Kosugi+X);
                     if(Main && FMath::Abs(Local-float(Span::center))<154.f)continue;
                     if(JR && FMath::Abs(float(Yoko+X-2350.))<72.f)continue;
-                    const float Setback=(Side>0 && Main && Local>=389.f && Local<675.f)?94.f:62.f;
+                    if(Side>0 && Main && Local>=float(Span::join)-60.f && Local<float(Span::joined))continue;
+                    const float Setback=62.f;
                     const int Offset=(b*11+Cell*5+Side*2+5)%9;
                     const bool Office=CBD || Bayside || TerminalWard || Offset<4;
                     const float Y=Lateral(Setback+Rng.FRandRange(-1.6f,5.38f));

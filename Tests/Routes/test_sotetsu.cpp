@@ -26,9 +26,7 @@ int main(int argc,char**) {
     const int stops[]={5,10,12,18};
     for(int i=0;i<24;++i){
         int d=i/12,k=i%12/3,j=i%3;
-        board.open=0;board.selectOption(1+d);
-        board.open=1;board.selectOption(k);
-        board.open=2;board.selectOption(j);
+        board.pick(16+i);
         const auto& trip=board.current();
         REQUIRE(trip.slot==16+i && trip.series==3+j && trip.cars==10 && trip.stops==stops[k]);
         REQUIRE(ids.insert(trip.serviceId).second);

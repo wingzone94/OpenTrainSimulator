@@ -8,6 +8,14 @@
             const int BoardChannel=SheetSlot>=0 && SheetSlot<32?TC_LocalName:TC_StationName;
             const int BoardId=SheetSlot<0?-1-SheetSlot:SheetSlot%32;
             auto* Panel=BoardChannel==TC_LocalName?Slot.LocalPanel:Slot.StationPanel;
+            if(Panel && SheetSlot>=64){
+                // Seventy stations need three sheets; a tile owns one station.
+                const FString SheetName=SheetSlot>=160?FString::Printf(TEXT("T_OT_Sotokyu%dPanels"),(SheetSlot-160)/32):
+                    FString::Printf(TEXT("T_OT_Shinetsu%dPanels"),(SheetSlot-64)/32);
+                if(auto* Sheet=LoadObject<UTexture2D>(nullptr,*(TEXT("/Game/OT/Textures/")+SheetName+TEXT(".")+SheetName)))
+                    Panel->SetTextureParameterValue(TEXT("Sky"),Sheet);
+                else ++Fleet.Missing;
+            }
             if(Panel)Panel->SetScalarParameterValue(TEXT("StationIndex"),float(BoardId));
             const int Sections=BranchLine.cars()+1;
             const float StopX=float(Marker-TileStartM);
@@ -18,13 +26,15 @@
             const bool Halt=!Big && Layout.roads==1;
             const int StartRoof=Big?1:Halt?2:(StationNo%2)+1;
             const int FinishRoof=Big?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
-            const bool Terminus=Uno && StationNo+1==BranchLine.info->count;
+            const bool Terminus=Uno && StationNo==(UnoUp?0:BranchLine.info->count-1);
+            // Buffers and concourse lie ahead of an arrival, behind a departure.
+            const float EndFace=UnoUp?-1.f:1.f,EndX=UnoUp?StopX-20.f*BranchLine.cars():StopX;
             const int StairsAt=std::min(Sections-2,(Sections/2)+(StationNo%3)-1);
-            const auto Nameplate=[&](float X,float Y,bool Roof,float Yaw){
-                const float Z=Roof?3.72f:2.415f;
-                Yaw+=90.f;
-                Place(BoardChannel,X,Y,Z,Yaw);
-                Place(Roof?TC_SubBracket:TC_SubStanding,X,Y,Z,Yaw);
+            namespace Boards=ot::game::nameboard;
+            const bool StairBay=!Halt && !Terminus && !Line.regionalCovered(Marker-StairsAt*20.-4.5);
+            const auto Nameplate=[&](float X,float Y,const Boards::Spot& At){
+                Place(BoardChannel,X,Y+At.across,At.z,Boards::AlongTrack);
+                Place(At.hung?TC_SubBracket:TC_SubStanding,X,Y+At.across,At.z,Boards::AlongTrack);
             };
             for(int Isle=0;Isle<Layout.platforms;++Isle){
                 const float Y=float(Layout.slabs[Isle]);
@@ -44,21 +54,21 @@
                         Place(TC_Viaduct,X,Back,1.86f,0,20.19f,.084f,1.21f);
                         Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
                     }
-                    if(j%3!=1 && j!=Sections-1)continue;
+                    if(!Boards::hasBoard(j,Sections,StairBay?StairsAt:-1))continue;
+                    int Faces=0;
                     for(int Road=0;Road<Layout.roads;++Road){
                         const float Towards=float(Layout.tracks[Road])-Y;
-                        if(FMath::Abs(Towards)>4.86f)continue;
-                        Nameplate(X+4.1f,Y+(Towards>0?1.49f:-1.49f),Roof,0.f);
+                        if(FMath::Abs(Towards)<=4.86f)Faces+=Towards>0.f?1:-1;
                     }
+                    Nameplate(X+Boards::along(j,Roof),Y,Boards::spot(Faces,Roof));
                 }
             }
             const float F=Layout.right?1.f:-1.f;
             if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
-            Nameplate(StopX+5.2f,3.872f*F,false,0.f);
             if(Terminus){
-                for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,StopX+8.5f,float(Layout.tracks[r]),0,180.f);
-                Place(TC_Viaduct,StopX+17.f,Central,.54f,0,14.f,Width,.92f);
-                Place(TC_Shed,StopX+29.f,Central,0,90.f,1.27f,1.57f,.9f);
+                for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,EndX+EndFace*8.5f,float(Layout.tracks[r]),0,UnoUp?0.f:180.f);
+                Place(TC_Viaduct,EndX+EndFace*17.f,Central,.54f,0,14.f,Width,.92f);
+                Place(TC_Shed,EndX+EndFace*29.f,Central,0,UnoUp?-90.f:90.f,1.27f,1.57f,.9f);
             } else if(Line.regionalCovered(Marker-StairsAt*20.-4.5)) {
                 // The station already sits under a covered cutting.
             } else if(!Halt) {

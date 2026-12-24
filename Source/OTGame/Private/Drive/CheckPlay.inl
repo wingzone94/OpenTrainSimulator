@@ -29,6 +29,14 @@ if(D.TestMode==TEXT("playcheck")) {
     }
     const auto Sky=ot::weather::fromId(SkyId);
     auto& Board=D.Home;
+    auto MenuKey=[&](int Slot){
+        using ot::game::MenuStep;
+        switch(ot::game::menuStep(D.Home,Slot)){
+            case MenuStep::Up:return EKeys::Up;case MenuStep::Down:return EKeys::Down;
+            case MenuStep::Left:return EKeys::Left;case MenuStep::Right:return EKeys::Right;
+            default:return EKeys::Invalid;
+        }
+    };
     // Let the native renderer settle before advancing a new screen.
     const int Age=++D.SettleFrames;
     auto Step=[&](FKey Key) { D.ScriptKey=Key;D.SettleFrames=0;++D.CheckIndex; };
@@ -40,27 +48,21 @@ if(D.TestMode==TEXT("playcheck")) {
         break;
     case 1: {
         if(!Board.routes() || Age>130){Failed(TEXT("board"));return;}
-        auto Target=Board;
-        Target.selection=Board.rowFor(ServiceSlot);
-        Target.forecast=Sky;
-        if(Board.field>Board.weatherField()){Failed(TEXT("fields"));return;}
-        const int Field=Board.field;
-        if(Board.open<0) {
-            if(Field==Board.weatherField() || Board.value(Field)!=Target.value(Field))
-                D.ScriptKey=EKeys::Enter;
-            else D.ScriptKey=EKeys::Down;
-        } else if(Board.option!=Target.value(Field))D.ScriptKey=EKeys::Down;
-        else if(Field==Board.weatherField())Step(EKeys::Invalid);
-        else D.ScriptKey=EKeys::Enter;
+        const FKey Next=MenuKey(ServiceSlot);
+        if(Next!=EKeys::Invalid)D.ScriptKey=Next;
+        else Step(EKeys::Invalid);
         break;
     }
     case 2:
-        if(Board.open!=Board.weatherField()){Failed(TEXT("weather-list"));return;}
+        if(Board.current().slot!=ServiceSlot || Age>40){Failed(TEXT("weather-list"));return;}
         if(Age==3)Checkpoint(TEXT("02_list"),true);
-        if(Age==6)Step(EKeys::Enter);
+        if(Age>=6){
+            if(Board.forecast!=Sky)D.ScriptKey=EKeys::W;
+            else Step(EKeys::Invalid);
+        }
         break;
     case 3:
-        if(Board.open>=0 || Board.current().slot!=ServiceSlot || Board.forecast!=Sky){Failed(TEXT("selection"));return;}
+        if(!Board.routes() || Board.current().slot!=ServiceSlot || Board.forecast!=Sky){Failed(TEXT("selection"));return;}
         if (FParse::Param(FCommandLine::Get(),TEXT("OTMenuGC"))) {
             if (Age==1) {
                 if (!GEngine || !D.World.BeginMenuGCProbe(D.MenuGCProbe)) {Failed(TEXT("materials-before-gc"));return;}
@@ -78,10 +80,10 @@ if(D.TestMode==TEXT("playcheck")) {
             }
         }
         if(Age==5)Checkpoint(TEXT("03_selection"),true);
-        if(Age==8)Step(EKeys::Down);
+        if(Age==8)Step(EKeys::Invalid);
         break;
     case 4:
-        if(Board.field!=Board.fields()-1){Failed(TEXT("start"));return;}
+        if(Board.pane!=ot::game::DepartureBoard::Pane::Trains){Failed(TEXT("start"));return;}
         Step(EKeys::Enter);
         break;
     case 5:

@@ -21,7 +21,8 @@ function five(m,s,back){
   noseSeam(m,F,u-.016,1.194,3.409,.052,'edge',.003);
  }
  m.patch('seam',F,div[0],div[1],1.154,1.164,.043,0,6,1);
- countBadge(m,F,.827,2.98,.072);
+ countBadge(m,F,.827,2.98,.072,s.cars);
+ m.part='windscreen-wipers';
  wiper(m,F,[-.429,1.877],[-.658,2.234],[-.666,2.703],.077);
  wiper(m,F,[.802,1.862],[.442,2.176],[.283,2.603],.077);
  if(m.mid){

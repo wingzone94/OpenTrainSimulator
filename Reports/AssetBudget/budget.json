@@ -2,25 +2,6 @@
   "builds": [
     {
       "scope": "extended",
-      "logical_bytes": 1519409039,
-      "recommended_bytes": 12000000000,
-      "maximum_bytes": 16000000000,
-      "recommended_pct": 12.661742,
-      "maximum_pct": 9.496306,
-      "limit_exceeded": false,
-      "status": "WITHIN",
-      "board_issues": [],
-      "allocated_bytes": 1519456256,
-      "files": 25,
-      "members": 3730,
-      "issues": [],
-      "duplicate_paths": [],
-      "old_files": 0,
-      "vorbis_groups": 570,
-      "build": "Beta3"
-    },
-    {
-      "scope": "extended",
       "logical_bytes": 1558906203,
       "recommended_bytes": 12000000000,
       "maximum_bytes": 16000000000,
@@ -37,9 +18,28 @@
       "old_files": 0,
       "vorbis_groups": 570,
       "build": "Beta4"
+    },
+    {
+      "scope": "extended",
+      "logical_bytes": 1675621925,
+      "recommended_bytes": 12000000000,
+      "maximum_bytes": 16000000000,
+      "recommended_pct": 13.963516,
+      "maximum_pct": 10.472637,
+      "limit_exceeded": false,
+      "status": "WITHIN",
+      "board_issues": [],
+      "allocated_bytes": 1675669504,
+      "files": 25,
+      "members": 3840,
+      "issues": [],
+      "duplicate_paths": [],
+      "old_files": 0,
+      "vorbis_groups": 619,
+      "build": "Beta5"
     }
   ],
-  "inventory_build": "Beta4",
-  "runtime_runs": 4,
+  "inventory_build": "Beta5",
+  "runtime_runs": 3,
   "memory_status": "OBSERVED"
 }
