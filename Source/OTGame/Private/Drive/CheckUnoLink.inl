@@ -13,7 +13,7 @@ if(D.TestMode==TEXT("unolink")){
     D.ScriptKey=EKeys::Invalid;
     auto FailLink=[&](){D.FinishTestAndExit(TEXT("unolink_failed_report.json"));};
     if(Pair<0 || Pair>=Exercise::combinations || !D.Home.active() || D.Home.routes() ||
-        !D.DeparturesLoaded || D.TestTicks>510 || D.World.Fleet.Missing || D.World.Waiting.Missing){FailLink();return;}
+        !D.DeparturesLoaded || D.TestTicks>(FParse::Param(FCommandLine::Get(),TEXT("OTShowAll"))?2600:510) || D.World.Fleet.Missing || D.World.Waiting.Missing){FailLink();return;}
     const int Frame=D.TestTicks;
     auto NoteLink=[&](const TCHAR* Title){
         D.EventLogJson.Add(FString::Printf(
@@ -22,8 +22,58 @@ if(D.TestMode==TEXT("unolink")){
             Link.motion.kmh(),int(Link.view),Link.motion.score(),Link.joinedCars(),Link.movingModel(),Link.waitingModel()));
         if(Photos && *Title)RequestShot(*FString::Printf(TEXT("%s.png"),Title));
     };
-    if(FParse::Param(FCommandLine::Get(),TEXT("OTListenScreen"))){
-        if(Frame==6)D.ScriptKey=EKeys::Right;
+    if(FParse::Param(FCommandLine::Get(),TEXT("OTShowAll"))){
+        // Every train of the hall from the corner and head on, in one run.
+        constexpr int Start=12,Turn=20,Span=30;
+        if(Frame==8)D.ScriptKey=EKeys::Down;
+        if(Frame==9)D.ScriptKey=EKeys::Enter;
+        if(Frame>=Start){
+            const int Drivers=int(D.Show.driven.size()),Total=Drivers+int(D.Show.met.size());
+            const int Item=(Frame-Start)/Span,Beat=(Frame-Start)%Span;
+            if(!D.Home.showroom() || Drivers<30){FailLink();return;}
+            if(Item>=Total){D.FinishTestAndExit(TEXT("unolink_report.json"));return;}
+            if(Beat==0){D.Show.tab(Item>=Drivers);D.Show.choose(Item<Drivers?Item:Item-Drivers);D.Show.aim(0);}
+            if(Beat==Turn)D.Show.aim(1);
+            if(Beat==Turn-1 || Beat==Span-1){
+                if(D.World.Fleet.Missing){FailLink();return;}
+                RequestShot(*FString::Printf(TEXT("all_%02d_%d.png"),Item,int(Beat==Span-1)));
+            }
+        }
+    }else if(FParse::Param(FCommandLine::Get(),TEXT("OTShowScreen"))){
+        // The vehicle hall from the title and back, by key edges only.
+        const int Half=int(D.Show.driven.size())/2;
+        auto Shot=[&](const TCHAR* Title){
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"hall\",\"shot\":\"%s\",\"passing\":%d,\"row\":%d,\"driven\":%d,\"met\":%d,\"missing\":%d}"),
+                Title,int(D.Show.passing),D.Show.row(),int(D.Show.driven.size()),int(D.Show.met.size()),D.World.Fleet.Missing));
+            RequestShot(*FString::Printf(TEXT("%s.png"),Title));
+        };
+        if(Frame==6)Shot(TEXT("hall_01_title"));
+        if(Frame==8)D.ScriptKey=EKeys::Down;
+        if(Frame==9)D.ScriptKey=EKeys::Enter;
+        if(Frame==12 && (!D.Home.showroom() || D.Show.driven.size()<30 || D.Show.met.size()<10)){FailLink();return;}
+        if(Frame==30)Shot(TEXT("hall_02_first"));
+        if(Frame==32)D.ScriptKey=EKeys::C;
+        if(Frame==50)Shot(TEXT("hall_03_coach"));
+        if(Frame>=52 && Frame<150 && D.Show.row()<Half && Frame%2==0)D.ScriptKey=EKeys::Down;
+        if(Frame==190)Shot(TEXT("hall_04_middle"));
+        if(Frame==192)D.ScriptKey=EKeys::Right;
+        if(Frame==205)Shot(TEXT("hall_05_front"));
+        if(Frame==207)D.ScriptKey=EKeys::Right;
+        if(Frame==220)Shot(TEXT("hall_06_side"));
+        if(Frame==222)D.ScriptKey=EKeys::Up;
+        if(Frame==240)Shot(TEXT("hall_07_side2"));
+        if(Frame==242)D.ScriptKey=EKeys::E;
+        if(Frame==244)D.ScriptKey=EKeys::Left;
+        if(Frame==245)D.ScriptKey=EKeys::Left;
+        if(Frame==330)Shot(TEXT("hall_08_passing"));
+        if(Frame==334){if(!D.Show.passing){FailLink();return;}D.ScriptKey=EKeys::Escape;}
+        if(Frame==337 && (D.Home.showroom() || D.World.Traffic.Inspect>=0 ||
+           D.Home.entry(D.Home.choice)!=ot::game::DepartureBoard::Entry::Showroom)){FailLink();return;}
+        if(Frame==345)Shot(TEXT("hall_09_back"));
+        if(Frame==350){D.FinishTestAndExit(TEXT("unolink_report.json"));return;}
+    }else if(FParse::Param(FCommandLine::Get(),TEXT("OTListenScreen"))){
+        if(Frame==4 || Frame==5)D.ScriptKey=EKeys::Down;
+        if(Frame==6)D.ScriptKey=EKeys::Enter;
         if(Frame==12){
             if(D.SoundRow!=0){FailLink();return;}
             D.ScriptKey=EKeys::PageDown;
@@ -48,7 +98,8 @@ if(D.TestMode==TEXT("unolink")){
         }
     }else{
     if(Frame==6)NoteLink(TEXT("01_title"));
-    if(Frame==8)D.ScriptKey=EKeys::Down;
+    if(Frame==7)D.ScriptKey=EKeys::Down;
+    if(Frame==8)D.ScriptKey=EKeys::Right;
     if(Frame==9)D.ScriptKey=EKeys::Enter;
     if(Frame==10 && !Link.selecting()){FailLink();return;}
     if(Frame>=11 && Frame<=12 && Link.moving!=Pair/3)D.ScriptKey=EKeys::Right;
@@ -181,7 +232,7 @@ if(D.TestMode==TEXT("wheel")){
     case 20:if(!CheckWheel(D.Handle.notch==1))return;D.ScriptKey=EKeys::Enter;break;
     case 23:if(!CheckWheel(D.PauseOpen && !D.Handle.notch))return;D.ScriptKey=EKeys::Enter;break;
     case 24:D.ScriptKey=EKeys::G;break;
-    case 27:if(!CheckWheel(D.Gallery>=0 && !D.Handle.notch))return;D.ScriptKey=EKeys::G;break;
+    case 27:if(!CheckWheel(D.Gallery<0 && D.Handle.notch==1))return;break; // G no longer leaves the cab
     case 28:D.ScriptKey=EKeys::D;break;
     case 31:if(!CheckWheel(D.Run->automatic() && !D.Handle.notch))return;D.ScriptKey=EKeys::D;break;
     case 32:D.WheelMode=2;break;

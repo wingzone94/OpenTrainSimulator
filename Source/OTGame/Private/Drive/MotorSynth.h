@@ -21,6 +21,15 @@ constexpr int motorVoice(const char* name){
     for(int i=0;i<VoiceCount;++i)if(sameName(motorVoices[i].name,name))return i;
     return -1;
 }
+// Six-cylinder underfloor diesel with a torque converter. Computed from the
+// firing order and engine speed alone, not measured from a recording.
+inline constexpr int DieselVoice=VoiceCount;
+inline float dieselRpm(float kmh,float power){
+    if(power<.04f)return 640.f;
+    const float slip=1180.f+640.f*power+6.f*std::min(kmh,45.f);
+    // The converter locks at 45 km/h and engine speed follows the wheels.
+    return kmh<45.f?std::min(1980.f,slip):std::clamp(1210.f+15.6f*(kmh-45.f),900.f,2050.f);
+}
 constexpr int motorVoice(data::TrainSeries s){
     using T=data::TrainSeries;
     switch(s){
@@ -47,6 +56,30 @@ constexpr int motorVoice(data::TrainSeries s){
     case T::SeriesE131_0:return motorVoice("E131");
     case T::SeriesSR1:return motorVoice("SR1");
     case T::SeriesET127:return motorVoice("E127");
+    // No recording study of their own yet: the nearest relative speaks.
+    case T::Series113_Shonan:return motorVoice("R113");
+    case T::Series185:return motorVoice("R189");
+    case T::SeriesE257_2000:return motorVoice("E233");
+    case T::Series211_3000:return motorVoice("R211");
+    case T::Series215:return motorVoice("R211");
+    case T::Series311:return motorVoice("R211");
+    case T::Series313_5000:return motorVoice("R313");
+    case T::Series113_Kansai:return motorVoice("R113");
+    case T::Series207:return motorVoice("E217");
+    case T::Series221:return motorVoice("R211");
+    case T::Series223_2000:return motorVoice("R223");
+    case T::Series225_0:return motorVoice("R227");
+    case T::Series321:return motorVoice("R227");
+    case T::SeriesE231_1000:return motorVoice("E233");
+    case T::SeriesE233_3000:return motorVoice("E233");
+    case T::SeriesE131_500:return motorVoice("E131");
+    case T::SeriesE131_1000:return motorVoice("E131");
+    case T::Series373:return motorVoice("R313");
+    case T::Series383:return motorVoice("R313");
+    case T::SeriesHC85:return motorVoice("R315");
+    // Diesels: an engine model of their own, see DieselVoice.
+    case T::SeriesHOT7000:case T::SeriesKiHa11_300:return DieselVoice;
+    case T::Series285:return motorVoice("R223");
     case T::Count:break;
     }
     return -1;
@@ -55,6 +88,7 @@ constexpr int motorVoice(data::TrainSeries s){
 // Cars whose brakes never load the motors.
 constexpr bool airOnly(data::TrainSeries s){
     const int v=motorVoice(s);
+    if(v==DieselVoice)return true;
     return v>=0 && (sameName(motorVoices[v].name,"R113") || sameName(motorVoices[v].name,"R115") || sameName(motorVoices[v].name,"R189"));
 }
 
@@ -114,6 +148,37 @@ private:
         const float y=x*(8.f-16.f*std::abs(x));
         return y*(.775f+.225f*std::abs(y));
     }
+    float rpm=640.f,load=0.f,breath=0.f;
+    void diesel(int16_t* out,int n,float dt,float before){
+        v+=(kmh.load(std::memory_order_relaxed)-v)*(1.f-std::exp(-dt*14.f));
+        q+=(std::clamp(torque.load(std::memory_order_relaxed),0.f,1.f)-q)*(1.f-std::exp(-dt*3.f));
+        const float aim=dieselRpm(v,q);
+        rpm+=(aim-rpm)*(1.f-std::exp(-dt*(aim>rpm?1.7f:1.1f)));
+        load+=(q-load)*(1.f-std::exp(-dt*2.2f));
+        const bool inside=cabin.load(std::memory_order_relaxed);
+        // Multiples of the firing rate (three per turn) and their weight.
+        struct Order{float ratio,idle,drive;};
+        static constexpr Order orders[]={{1.f/3.f,.10f,.10f},{.5f,.16f,.15f},{1.f,.30f,.42f},{1.5f,.09f,.16f},{2.f,.14f,.24f},
+                                         {3.f,.06f,.13f},{4.f,.035f,.08f},{6.f,.015f,.04f}};
+        const float fire=rpm/60.f*3.f,ramp=(master-before)/n;
+        const float open=(inside?.055f:.16f)*(.35f+.65f*load)*rpm/2000.f;
+        wander[0]+=(random()-.5f-wander[0])*std::min(1.f,dt*9.f);
+        const float rough=1.f+.35f*wander[0];
+        float m=before;
+        for(int s=0;s<n;++s){
+            float x=0.f;int i=0;
+            for(const auto& o:orders){
+                phase[i]+=fire*o.ratio*rough/Rate;if(phase[i]>=1.f)phase[i]-=1.f;
+                const float hz=fire*o.ratio,mute=inside?1.f/(1.f+hz*hz/(420.f*420.f)):1.f;
+                x+=(o.idle+(o.drive-o.idle)*load)*mute*wave(phase[i]);++i;
+            }
+            // Intake and exhaust breath pulses with the firing strokes.
+            breath+=(random()-.5f-breath)*(inside?.06f:.16f);
+            x+=open*breath*(5.f+3.f*wave(phase[2]));
+            m+=ramp;x*=.42f*m;
+            out[s]=int16_t(std::clamp(x/(1.f+std::abs(x)*.35f),-1.f,1.f)*32000.f);
+        }
+    }
     void block(int16_t* out,int n){
         const int want=voice.load(std::memory_order_relaxed);
         const float dt=float(n)/Rate;
@@ -126,6 +191,7 @@ private:
             v=kmh.load(std::memory_order_relaxed);
             for(int i=0;i<MaxLines;++i){phase[i]=random();twin[i]=random();gain[i]=0.f;wander[i]=0.f;}
         }
+        if(playing==DieselVoice){diesel(out,n,dt,before);return;}
         if(playing<0 || playing>=VoiceCount){std::fill(out,out+n,int16_t(0));return;}
         // Game frames come unevenly. The pitch glides between them.
         v+=(kmh.load(std::memory_order_relaxed)-v)*(1.f-std::exp(-dt*14.f));

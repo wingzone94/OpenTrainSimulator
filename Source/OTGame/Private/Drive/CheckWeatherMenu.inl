@@ -30,10 +30,10 @@ if(Drive->TestMode==TEXT("weathermenu")) {
             }
             Good=Good && Board.current().slot==Slot;
             for(int K=0;K<ot::weather::Count && Good;++K) {
-                Board.apply(Board.hit((K+.5f)*Menu::weatherWidth,Menu::weatherTop+12.f));
+                Board.apply(Board.cardHit(Menu::weatherX(K,500.f),Menu::weatherY(K),500.f));
                 const auto& Entry=Board.current();
                 Good=Entry.slot==Slot && Board.forecast==ot::weather::Choices[K].kind &&
-                    Board.apply(Board.hit(Menu::startLeft+80.f,Menu::startTop+20.f));
+                    Board.apply(Board.cardHit(200.f,Menu::startTop+20.f,500.f));
                 const bool Launch=Slot==ot::game::hapi::Rapid || Slot==ot::game::expansion::NegishiSlot+2 ||
                                   ot::game::expansion::unoRow(Slot)>=0;
                 if(Launch && Good){

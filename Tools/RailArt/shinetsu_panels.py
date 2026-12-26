@@ -14,6 +14,8 @@ def entries():
 def text(d,s,x,y,w,h,c=BLACK,latin=False):
     for pt in range(h+10,9,-1):
         f=font(latin,pt);l,t,r,b=d.textbbox((0,0),s,font=f)
+        # Latin names share one size and one baseline, with or without descenders.
+        if latin:t,b=d.textbbox((0,0),'Hg',font=f)[1::2];b=t+(b-t)/1.22
         if r-l<=w and b-t<=h:break
     assert x-w/2>=16 and x+w/2<=1008,s
     d.text((round(x-(r+l)/2),round(y-(b+t)/2)),s,fill=c,font=f)

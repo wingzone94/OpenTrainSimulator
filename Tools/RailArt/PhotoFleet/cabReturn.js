@@ -49,14 +49,15 @@ function setWindscreen(m,s,F,l,r,b,t){
   centre?.079:s.jnr?.061:kinOf(s)==='Y205'?.075:kinOf(s)==='G315'?.109:kinOf(s)==='U227'?.07:.062);
  const cap=centre?(kinOf(s)==='G313'?.114:kinOf(s)==='U227'?.105:.11):
   s.jnr?.056:kinOf(s)==='G313'?.075:kinOf(s)==='G315'?.077:kinOf(s)==='U227'?.063:.062;
- const zglass=cap-.027;
+ const flush=s.flushGlass,zglass=flush?.036:cap-.027;
  m.part='windscreen';
  // Real clear panes from both sides, never an opaque front-view impostor.
  // The front-glass vertex blue channel is zero. Red carries height
  // for a subtle sun band, sampled only by the exterior glass shader.
+ const gt=s.glassTint?glassColor(s.glassTint,'cabclear'):null;
  m.patch('cabclear',G,l-.004,r+.004,b-.004,t+.004,zglass,0,m.L(14,9,6),m.L(8,5,3),false,
-  ([,,z])=>[map(z,b,t),1,0]);
- const bead=m.mid?[
+  gt?([,,z])=>{const k=1-.32*smooth(map(z,mix(b,t,.75),t));return [gt[0]*k,gt[1]*k,Math.max(.004,gt[2]*k)]}:([,,z])=>[map(z,b,t),1,0]);
+ const bead=flush?[['',-.012,.026,.002],['seal',.003,.040],['seal',.009,zglass-.004],['rubber2',0,-.106,.012]]:m.mid?[
   ['',-.027,cap-.031,.003],
   ['seal',-.019,cap-.008,.026],['rubber',-.011,cap+.001],
   ['rubber2',-.004,cap+.002],['rubber',.003,cap-.002],
@@ -88,7 +89,7 @@ function mouldTone(s,p,base,edge=false){
 // The side of a pressed, curved windscreen continues past the A pillar's
 // tangent. Follow the cheek into the return, and keep the tinted band behind
 // the visible portion of the front opening. Width is taken from side views.
-function wrapPane(m,s,F,a,start,z0,z1,x0,round,depth=.027){
+function wrapPane(m,s,F,a,start,z0,z1,x0,round,depth=.012){
  const W=s.half;
  const K=m.L(13,8,5),N=6;
  const rows=roundedRows(z0,z1,.063,.113,m.round,7);
@@ -112,7 +113,7 @@ function wrapPane(m,s,F,a,start,z0,z1,x0,round,depth=.027){
  };
  const U=samples(0,1,K).concat(samples(1,2,N).slice(1));
  m.part='wrap-glass';
- m.surface('windscreen',(u,z)=>P(u,z,depth),U,rows,a<0);
+ m.surface('windscreen',(u,z)=>P(u,z,depth),U,rows,a<0,true,s.glassTint?glassColor(s.glassTint,'windscreen'):null);
  if(!m.mid)return;
  for(const z of [z0,z1]){
   const sign=z===z0?1:-1;

@@ -61,6 +61,7 @@ class Cab:
         self.near=self.lod<2
         self.back,self.curve,self.radius,self.inset=form(self.key)
         self.cs=contour(d,self.lod)
+        first=len(m.data)
         self.skin(d)
         if self.key.startswith('E231'):self.e231(d)
         elif self.key=='115':self.jnr()
@@ -70,6 +71,14 @@ class Cab:
         elif self.key=='Keikyu1000':self.rapid()
         else:self.local()
         self.apron()
+        self.reflect(first)
+
+    def reflect(self,first):
+        # The faces above are laid out as they are seen from the track, with y
+        # to the viewer's right. The mesh frame has y to the viewer's left.
+        for i in range(first,len(self.m.data)):
+            part,pts,mat,tex,ao,smooth=self.m.data[i]
+            self.m.data[i]=(part,[(x,-y,z) for x,y,z in pts][::-1],mat,tex[::-1],ao[::-1],smooth)
 
     def point(self,y,z,depth=0.):
         t=abs(y)/self.w
@@ -105,7 +114,7 @@ class Cab:
             color=mat
             if self.key=='115':color='navy' if mid<1.901 or mid>3.321 else 'cream'
             if self.key=='215' and mid<1.12:color='trim'
-            if self.key=='E1311000' and mid<=1.335:color='alloy'
+            if self.key.startswith('E131') and mid<=1.12:color='undercar'
             # A continuous wide visor on the refurbished 07 wraps well
             # around both corners. Keep the circular shoulder below it.
             for s in (-1,1):
@@ -393,65 +402,73 @@ class Cab:
                 self.lens(s*1.132,1.957,.069,True,.155)
 
     def rapid(self):
+        # Keikyu 1000, aluminium batch: one black glass over a white waist, the
+        # passage door marked only by its seams, lamps in the top corners and
+        # flat marker lamps in the red below the waist.
         p=self.panel
         self.m.part='Keikyu white cheek and red sill'
-        p(0,2.773,2.433,1.346,'ink',.028,.182)
-        p(0,1.862,2.362,.378,'white',.072,.063)
-        self.pane(-1.173,-.808,2.199,3.324,.073,.071)
-        self.pane(-.084,1.17,2.182,3.325,.067,.107)
-        self.gate(-.444,.594,1.179,3.247,'red',2.124,3.212,.11)
-        p(-.445,1.873,.592,.353,'white',.153,.014)
-        self.sign('普通',-.219,3.171,.391,.177,.155)
-        self.sign('横浜',.398,3.171,.664,.177,.158)
-        self.wiper(.918,2.202,.126)
+        p(0,2.763,2.473,1.386,'ink',.028,.182)
+        p(0,1.875,2.473,.352,'white',.034,.012)
+        self.pane(-1.196,-.424,2.121,3.062,.073,.057)
+        self.pane(-.366,1.196,2.121,3.062,.067,.057)
+        for y in (-1.204,-.395):p(y,2.219,.017,2.153,'frame',.082,.004)
+        p(-.80,1.142,.826,.017,'frame',.082,.004)
+        self.sign('普通',-.219,3.241,.341,.167,.095)
+        self.sign('横浜',.398,3.241,.604,.167,.098)
+        self.sign('97',-.733,3.241,.281,.147,.095)
+        self.wiper(.918,2.152,.126)
+        self.wiper(-.731,2.152,.126)
+        if self.fine:
+            word('1000',.765,1.877,.70,.205,lambda a,b,u,v:p(a,b,u,v,'ink',.043,0.))
+            word('469',-.745,1.862,.29,.111,lambda a,b,u,v:p(a,b,u,v,'ink',.043,0.))
         for s in (-1,1):
-            self.lens(s*.953,3.167,.099,False,.138)
-            self.lens(s*1.021,1.823,.063,True,.113)
-            if self.near:
-                self.rod((s*.904,2.109),(s*1.176,2.109),.133,.013,'trim')
-                p(s*.804,1.261,.424,.082,'wine',.048,.019)
+            self.lens(s*1.045,3.243,.086,False,.098)
+            p(s*.846,1.474,.386,.158,'ink',.045,.077)
+            self.lens(s*.917,1.474,.049,True,.058)
+            self.lens(s*.775,1.474,.045,False,.058)
 
     def local(self):
+        # E131: one black face down to the sill, the passage in the middle with
+        # the destination over it, lamps behind the head of the glass and a
+        # slanted field of dots on each side below the waist.
         p=self.panel
-        through=self.key=='E1310'
+        boso=self.key=='E1310'
+        rim='white' if boso else 'skystripe'
         self.m.part='local service curved frame'
-        w=1.27 if through else 1.228
-        p(0,2.474,w*2,1.981,'ink',.041,.129)
-        self.pane(-w+.039,-.418,1.982,3.349,.062,.071)
-        self.pane(.418,w-.039,1.986,3.349,.062,.071)
-        hi='yellow' if through else 'skyblue'
-        lo='skystripe' if through else 'yellow'
-        p(0,1.517,2*w-.019,.249,lo,.079)
-        p(0,1.702,2*w-.015,.121,hi,.08)
-        if through:
-            self.gate(0,.694,1.113,3.269,'ink',1.973,3.22,.113)
-            p(0,1.517,.678,.249,lo,.16)
-            p(0,1.702,.678,.121,hi,.161)
-            p(0,1.264,.683,.211,'white',.156)
-        else:
-            # The Tsurumi line has a non-through centre insert.
-            p(0,2.611,.707,1.482,'darkglass',.092,.063)
-            p(0,2.621,.648,1.384,'cabglass',.103,.052)
-            p(0,1.87,.706,.088,'frame',.112,.012)
-        self.sign('千葉' if through else '各駅停車',.647,3.148,.713,.193,.165)
-        self.sign('01',-.699,3.157,.38,.14,.157)
+        w=1.262
+        p(0,2.372,w*2,2.236,'ink',.041,.129)
         for s in (-1,1):
-            self.wiper(s*.938,2.003,.124)
-            p(s*1.013,1.999,.257,.413,'ink',.145,.082)
-            self.lens(s*1.013,2.066,.076,False,.153)
-            self.lens(s*1.013,1.895,.05,True,.155)
-            if self.near:
-                for j in range(8):
-                    for k in range(3):
-                        p(s*(.479+j*.089),1.444+k*.073,.046,.045,
-                            ['blue','skyblue','white' if through else 'orange'][(j+k*2)%3],.096,.005)
+            self.pane(*sorted((s*.392,s*(w-.035))),2.032,3.424,.062,.085)
+            p(s*.812,1.141,.905,.226,rim,.052,.021)
+        self.gate(0,.612,1.052,3.196,'ink',2.093,3.026,.103)
+        p(0,3.336,.742,.243,'ink',.108,.031)
+        self.sign('普通' if boso else '各駅停車',0,3.336,.584,.186,.121)
+        for s in (-1,1):
+            self.wiper(s*.905,2.043,.124)
+            p(s*.918,3.243,.372,.196,'ink',.079,.045)
+            self.lens(s*.842,3.256,.046,False,.089)
+            self.lens(s*.946,3.256,.046,False,.089)
+            self.lens(s*1.043,3.219,.041,True,.089)
+            if not self.near:
+                p(s*.812,1.692,.62,.147,'skyblue' if boso else 'yellow',.055)
+                p(s*.758,1.528,.60,.147,'yellow' if boso else 'orange',.055)
+                continue
+            rows=((1.17,'yyyy'),(1.11,'bbbby'),(1.18,'bbbby'),(1.12,'bbbby')) if boso else \
+                 ((1.15,'yyyyy'),(1.08,'yyyyy'),(1.01,'rryyy'),(.94,'rryy'))
+            for j,(outer,row) in enumerate(rows):
+                for i,c in enumerate(row):
+                    p(s*(outer-.139*i if boso else outer-.128*i),1.768-.092*j,.078,.078,
+                      {'y':'yellow','b':'skyblue','r':'wine'}[c],.057,.0375)
+        if boso and self.near:
+            for s in (-1,1):p(s*.372,2.12,.062,2.13,'trim',.128,.02)
+            p(0,3.203,.806,.062,'trim',.128,.02)
 
     def apron(self):
         from fittings import coupler
         self.m.part='open pilot and draft pocket'
         express=self.key=='E257500'
         slab=self.key in ('115','Metro5000','Keikyu1000')
-        skirt='yellow' if express else 'frame' if slab else 'white' if self.key in ('215','Metro15000') else 'alloy'
+        skirt='yellow' if express else 'frame' if slab else 'white' if self.key in ('215','Metro15000') else 'undercar' if self.key.startswith('E131') else 'alloy'
         deep=self.key in ('215','Metro05','Metro15000','E1310','E1311000')
         base=.283 if deep else .372
         inner=.382 if express else .479

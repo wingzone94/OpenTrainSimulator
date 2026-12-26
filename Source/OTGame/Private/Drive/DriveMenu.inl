@@ -2,14 +2,35 @@
     auto Down=[&](){return Press(EKeys::Down) || Press(EKeys::Gamepad_DPad_Down);};
     auto Right=[&](){return Press(EKeys::Right) || Press(EKeys::Gamepad_DPad_Right);};
     auto Left=[&](){return Press(EKeys::Left) || Press(EKeys::Gamepad_DPad_Left);};
-    const bool Confirm=Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom);
+    bool Confirm=Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom);
     const bool Cancel=Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right);
     // Escape while driving opens the pause menu. It never closes the game.
     const bool EscapePause=Press(EKeys::Escape) && D.Run && !D.Home.active() && !D.Link.active() && !D.PauseOpen &&
         !D.SettingsOpen && D.TimetablePage<0 && D.MapRow<0 && !D.ShowHelp && D.Gallery<0 && !D.Benchmark.active();
+    // Enter answers an incident first.
+    const bool Asked=D.Run && !D.PauseOpen && D.Incidents.choosing();
     const bool PauseKey=EscapePause || Press(EKeys::Gamepad_Special_Right) ||
-        (Press(EKeys::Enter) && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen && D.TimetablePage<0);
+        (Press(EKeys::Enter) && !Asked && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen && D.TimetablePage<0);
     const bool SystemKey=Press(EKeys::O) || Press(EKeys::Gamepad_Special_Left);
+    // The pointer picks a pause row. The arrows of a value count as left and right.
+    int PauseWay=0;
+    if(D.PauseOpen && !D.SettingsOpen && !D.Home.active() && D.TimetablePage<0 && D.MapRow<0 && !D.Benchmark.active() &&
+       !Scripted && FSlateApplication::IsInitialized()) {
+        const bool Holding=PC->IsInputKeyDown(EKeys::LeftMouseButton) ||
+            FSlateApplication::Get().GetPressedMouseButtons().Contains(EKeys::LeftMouseButton);
+        float PX=0,PY=0;
+        if(Holding && !D.MenuButtonDown && FOTDrive::Pointer(Client,PX,PY)) {
+            using Sheet=ot::pause::Panel;
+            const FIntPoint Pixels=Client->Viewport->GetSizeXY();
+            const float Unit=FMath::Max(.4f,FMath::Min(Pixels.X/1280.f,Pixels.Y/720.f));
+            const auto Hit=ot::pause::touch(PX/Unit-(Pixels.X/Unit-Sheet::Wide)*.5f,PY/Unit-(Pixels.Y/Unit-Sheet::High)*.5f);
+            if(Hit.row>=0) {
+                D.PauseRow=Hit.row;PauseWay=Hit.delta;
+                if(!ot::pause::Items[ot::pause::indexOf(Hit.row)].value)Confirm=true;
+            }
+        }
+        D.MenuButtonDown=Holding;
+    }
 #include "RunBenchmark.inl"
 #include "SelectDeparture.inl"
 #include "RouteMapInput.inl"
@@ -71,6 +92,7 @@
                         break;
                     }
                     case 28: D.DraftHold=1-D.DraftHold;break;
+                    case 29: D.DraftReadLimit=1-D.DraftReadLimit;break;
                     }
                 }
                 if (Press(EKeys::BackSpace)) G=FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
@@ -79,7 +101,7 @@
                     const bool Resize=D.Graphics.Resolution!=G.Resolution || D.Graphics.FullScreen!=G.FullScreen;
                     D.HoldOnDisplay=D.DraftHold;
                     D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.NavTheme=D.DraftNavTheme; D.NavEnglish=D.DraftNavEnglish; if(D.HdrOutput!=D.DraftHdr){D.HdrOutput=D.DraftHdr;ot::hdr::Request(D.HdrOutput==1);} D.DistanceUnit=D.DraftDistanceUnit;
-                    D.WheelMode=D.DraftWheel;
+                    D.WheelMode=D.DraftWheel;D.ReadLimit=D.DraftReadLimit;
                     D.IncidentRate=D.DraftIncidents;
                     D.AnnouncementMode=D.DraftAnnouncementMode; D.World.AnnouncementMode=D.AnnouncementMode;
                     D.HudPref.apply(); D.World.ApplyQuality(G); D.Adapting=false;
@@ -111,15 +133,19 @@
                 ot::sim::Command Command; Command.pauseToggle=true; D.Run->advance(0,Command);
             }
         } else {
-            if (Up()) D.PauseRow=(D.PauseRow+8)%9;
-            if (Down()) D.PauseRow=(D.PauseRow+1)%9;
-            if (D.PauseRow==1 && (Left() || Right() || Confirm)) {
+            if (Up()) D.PauseRow=ot::pause::step(D.PauseRow,-1);
+            if (Down()) D.PauseRow=ot::pause::step(D.PauseRow,1);
+            // The shortcuts shown beside the rows work here as well.
+            if (Press(EKeys::D)) {D.PauseRow=3;PauseWay=1;}
+            if (Press(EKeys::F7)) {D.PauseRow=6;PauseWay=1;}
+            const bool Changed=Left() || Right() || Confirm || PauseWay;
+            if (D.PauseRow==1 && Changed) {
                 D.HudPref.open(); D.HudPref.toggle(); D.HudPref.apply();
                 D.Status=D.SaveGraphicsSettings()?TEXT(""):TEXT("設定の保存に失敗しました");
             }
-            if (D.PauseRow==3 && (Confirm || Left() || Right()))
+            if (D.PauseRow==3 && Changed)
                 D.Run->setAutomatic(!D.Run->automatic());
-            if (D.PauseRow==6 && (Left() || Right() || Confirm))D.Rate.change(D.Run->state(),Left()?-1:1);
+            if (D.PauseRow==6 && Changed)D.Rate.change(D.Run->state(),Left() || PauseWay<0?-1:1);
             if (D.PauseRow==7 && Confirm) { D.OpenTitle(true);D.DisplayTrain(Camera);return; }
             if (D.PauseRow==8 && Confirm) { FPlatformMisc::RequestExit(false); return; }
         }
@@ -127,11 +153,7 @@
         D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
         return;
     }
-    if (Cancel && (D.ShowHelp || D.Gallery>=0)) {
-        if (D.ShowHelp) D.ShowHelp=false;
-        else D.Gallery=-1;
-        return;
-    }
+    if (Cancel && D.ShowHelp) {D.ShowHelp=false;return;}
     if (D.Gallery<0 && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen && Press(EKeys::F7))
         D.Rate.change(D.Run->state(),1);
     if (D.Gallery<0 && Press(EKeys::N))D.ShowNavigation=!D.ShowNavigation;
@@ -140,7 +162,9 @@
         D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
     }
     if (Press(EKeys::Y)) {
-        D.Weather=ot::weather::next(D.Weather);
+        const auto Turned=D.Home.guided?ot::weather::nextOwned(D.Weather,D.Home.license):ot::weather::next(D.Weather);
+        if(Turned==D.Weather)D.SayAboutSky(TEXT("天気は、1区間を走り切ると選べるようになります"));
+        D.Weather=Turned;
         D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
     }
     int Pick=-1;

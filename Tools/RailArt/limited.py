@@ -6,6 +6,7 @@ from math import pi,cos,sin
 from mesh import Mesh,setup,save,rounded
 from fittings import bogie,coupler,skin,light,plane
 from cars import cooler
+from sections import follow
 import traffic
 
 lengths={'285':(21.67,21.30,2.935),'373':(21.30,21.30,2.947),'E259':(21.43,20.50,2.946)}
@@ -369,7 +370,7 @@ def endmask(m,t,L,w,role):
             for i,letter in enumerate(strokes):
                 for j,line in enumerate(letter):
                     for k,ch in enumerate(line):
-                        if ch=='1':skin(m,'x',1,(x+.124,(i-.5)*.199+(k-3)*.023,1.907+(4-j)*.022),.021,.02,'led')
+                        if ch=='1':skin(m,'x',1,(x+.124,-(i-.5)*.199-(k-3)*.023,1.907+(4-j)*.022),.021,.02,'led')
     if role=='Link':
         m.panel('x',(L-.067,0,2.278),1.04,2.311,.117,.11,'rubber',.016)
         for j in range(3):m.panel('x',(L-.027-j*.038,0,2.285),1.114,2.324,.10,.019,'ink')
@@ -422,11 +423,14 @@ def assemble(selected=None):
                     body='ivory' if sleeper else 'white' if t=='E259' else 'metal'
                     curved_body(m,L,w,cab,base,roof,body,1.29 if sleeper else .264 if t=='E259' else .061,
                                 3.061 if sleeper else 2.784 if t=='E259' else 1.919)
-                    lower(m,t,L,double)
                     for s in (-1,1):
                         if sleeper:sunshine(m,s,L,w,cab,role)
                         else:express(m,s,L,w,cab,t,role)
                     if cab:endmask(m,t,L,w,role)
+                    # Waist, solebar and cantrail as seen head-on in photographs.
+                    low,top={'285':(.04,.095),'373':(.06,.07),'E259':(.065,.07)}[t]
+                    follow(m,0,[(1.02,low),(1.885,0.),(roof-.42,top)],w)
+                    lower(m,t,L,double)
                 obj=m.build()
                 obj.location=(-j*2225,-i*456,0)
                 obj['prototype']=t

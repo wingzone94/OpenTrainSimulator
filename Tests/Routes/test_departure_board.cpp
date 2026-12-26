@@ -1,4 +1,5 @@
-#include "DepartureBoard.h"
+#include "Showroom.h"
+#include "PauseMenu.h"
 #include "Data/OTDataValidator.h"
 #include <fstream>
 #include <sstream>
@@ -30,9 +31,9 @@ int main() {
     check(board.read(local,false) && board.read(slice,true),"read both packaged timetables");
     check(!board.active(),"benchmarks bypass title");
     board.home(false);
-    check(board.active() && !board.routes() && board.count()==3 && board.choice==0,"title has coupling and settings, no quit");
+    check(board.active() && !board.routes() && board.count()==5 && board.choice==0,"title has five entries, no quit");
     board.move(-1);
-    check(board.choice==2,"title wraps to its last entry");
+    check(board.choice==4 && board.entry(4)==ot::game::DepartureBoard::Entry::Settings,"title wraps to its last entry");
     board.move(1);
     board.routesPage();
     check(board.routes() && board.selection==0 && board.current().node=="ofuna","default is Ofuna");
@@ -89,7 +90,51 @@ int main() {
     board.home(false);board.routesPage();
     check(board.selection==4 && board.current().node=="tateyama","return to the highlighted row");
     board.home(true);
-    check(board.count()==4 && board.resume && board.choice==0,"resume is first after a pause");
+    check(board.count()==6 && board.resume && board.choice==0,"resume is first after a pause");
+    {
+        using E=DepartureBoard::Entry;
+        board.nudge(0,1);check(board.entry(board.choice)==E::Routes,"down from resume to the timetable");
+        board.nudge(0,1);check(board.entry(board.choice)==E::Showroom,"then to the vehicle hall");
+        board.nudge(1,0);check(board.entry(board.choice)==E::Coupling,"right to the coupling game");
+        board.nudge(0,1);check(board.entry(board.choice)==E::Settings,"down to the settings");
+        board.nudge(0,1);check(board.choice==0,"and round to the top");
+        board.nudge(0,-1);board.nudge(1,0);check(board.entry(board.choice)==E::Settings,"up and right reaches settings");
+        {
+            using namespace ot::pause;
+            // Every row once, the old numbers, and no overlap of the areas.
+            int row=Resume,sum=0;bool own=true;
+            for(int i=0;i<RowCount;++i){
+                sum|=1<<row;own=own && indexOf(row)==i;
+                const float y=rowTop(i)+Panel::RowH*.5f;
+                const auto name=touch(Panel::ListX+30,y),less=touch(Panel::ValueX+16,y),more=touch(Panel::ListX+Panel::ListW-24,y);
+                own=own && name.row==row && !name.delta && less.row==row && more.row==row &&
+                    less.delta==(Items[i].value?-1:0) && more.delta==(Items[i].value?1:0);
+                if(i)own=own && rowTop(i)>=rowTop(i-1)+Panel::RowH;
+                row=step(row,1);
+            }
+            check(sum==(1<<RowCount)-1 && row==Resume && own,"pause rows in groups, each with its own area");
+            check(step(Resume,-1)==Quit && step(Quit,1)==Resume && rowTop(RowCount-1)+Panel::RowH<=Panel::HintY,"up from the top reaches the end");
+            check(touch(Panel::ListX+30,headTop(1)+3).row<0 && touch(-5,200).row<0 && touch(100,Panel::HintY+5).row<0,"headings are not buttons");
+            check(Items[indexOf(3)].row==Automatic && Items[indexOf(5)].row==Map && Quit==8,"row numbers are unchanged");
+        }
+        bool cards=true;
+        for(int i=0;i<board.count();++i){const auto c=board.card(i);cards=cards && board.cardAt(c.x+3,c.y+3)==i && board.cardAt(c.x+c.w-3,c.y+c.h-3)==i;}
+        check(cards && board.cardAt(-5,300)<0 && board.cardAt(600,300)<0,"each card answers to its own area");
+        Showroom hall;ot::traffic::Sightings seen;
+        hall.open(board,seen);
+        std::set<std::string> names;
+        for(int i:hall.driven)names.insert(stockTitle(board.services[i]));
+        check(!hall.driven.empty() && names.size()==hall.driven.size(),"the hall shows each class once");
+        check(int(hall.met.size())==seen.total(),"trains not met yet stay out of the hall");
+        const int total=int(hall.driven.size());
+        hall.move(-1);check(hall.row()==total-1,"the hall list wraps");
+        hall.tab(true);check(hall.item()==hall.met.front() && !hall.wholeTrain(board),"the second list keeps its own place");
+        const auto pick=hall.hit(20,Showroom::listTop+5);
+        check(pick.zone==Showroom::Zone::Row && pick.index==hall.first(),"point at a train");
+        hall.step(1);check(hall.look==1 && hall.angle==0.f,"turn to the front");
+        hall.turn(.1f,9999.f,-9999.f);
+        check(hall.look<0 && hall.height==1050.f && hall.radius==Showroom::minRadius,"free view keeps its limits");
+    }
     board.leave();
     check(!board.active() && !board.resume,"resume dismisses the menu");
     DepartureBoard invalid;

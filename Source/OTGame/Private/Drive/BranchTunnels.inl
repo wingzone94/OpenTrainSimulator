@@ -34,5 +34,9 @@ inline constexpr TunnelSpan BranchTunnels[]={
     {BranchRoute::Airport,37474,37709,"成田空港支線のトンネル"},
     {BranchRoute::Airport,37793,38000,"成田空港支線のトンネル"},
 #include "SotokyuTunnels.inl"
+#include "TokaidoTunnels.inl"
+#include "FujisawaTunnels.inl"
+#include "KoseiTunnels.inl"
 #include "ShinetsuTunnels.inl"
+#include "AsamaUpTunnels.inl"
 };

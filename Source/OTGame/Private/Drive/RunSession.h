@@ -27,6 +27,9 @@ public:
     const sim::Command& controls() const { return held; }
     void signal(sim::SignalMode mode, std::optional<double> speed);
     void retry();
+    // The working ends at an earlier station. Kept on the input tape.
+    bool curtail(int call);
+    bool curtailed() const { return cut>=0; }
     int advance(double dt, sim::Command controls, bool manualJoin=false);
     const sim::CouplingApproach& coupling() const { return approach; }
     bool distanceMode() const { return heldDistance; }
@@ -36,7 +39,7 @@ public:
 private:
     friend class StationTravel;
     RunSession(Pack pack, std::string digest);
-    enum class Op { Controls, Signal, Pause, Retry, TimingFault };
+    enum class Op { Controls, Signal, Pause, Retry, TimingFault, Curtail };
     static constexpr int DistanceFlag=4, AssistFlag=8;
     struct Entry {
         uint64_t tick;
@@ -52,6 +55,7 @@ private:
     sim::Simulation simulation;
     std::vector<Entry> log;
     size_t cursor = 0;
+    int cut = -1;
     uint64_t endTick = 0;
     sim::Command held, pending;
     sim::CouplingApproach approach;

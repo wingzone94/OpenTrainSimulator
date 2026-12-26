@@ -39,7 +39,7 @@ def part(id,i,n):
 def ide(id,i):
     if id in ('113','E217','E235'):
         return str(12-i) if i<=11 else '増'+str(16-i)
-    if id in ('285','373','E231s','N700S','N700A','E2337000','2090K','209500K','E2331000','205Y','E2336000'):return str(i)
+    if id in ('285','373','E231s','N700S','N700A','E2337000','2090K','209500K','E2331000','205Y','E2336000','E2350'):return str(i)
     if id in ('E233Boso','E259'):return str(7-i)
     return '資料順'+str(i)
 
@@ -61,7 +61,7 @@ def dimensions(id,i,n,body):
            (21670 if end else 21300) if id=='285' else 21300 if id=='373' else
            (21430 if end else 20500) if id=='E259' else
            {'Metro05':20270,'Metro07':20070,'Metro15000':20520}.get(id,20000) if end else 20000)
-    modelwidth={'2090K':2800,'209500K':2950,'E2331000':2950,'205Y':2800,'E2336000':2950,
+    modelwidth={'2090K':2800,'209500K':2950,'E2331000':2950,'205Y':2800,'E2336000':2950,'E2350':2950,
         '115':2900,'215':2900,'209500':2950,'209900':2800,'2092000':2800,
         'E2310':2950,'E231900':2950,'E231s':2900 if green else 2950,
         'Metro05':2850,'Metro07':2850,'Metro15000':2850,'Metro5000':2800,
@@ -70,6 +70,7 @@ def dimensions(id,i,n,body):
     centres=[]
     if id=='Keikyu1000':centres=[-6470,-430,5510] if end else [-6360,0,6360]
     elif id in ('E2337000','E2331000','E2336000'):centres=[-7410,-2470,2470,6080] if end else [-7410,-2470,2470,7410]
+    elif id=='E2350':centres=[-7240,-2820,1600,6020] if end else [-7200,-2400,2400,7200]
     elif id=='115':centres=[-7000,-260,6480] if end else [-7000,0,7000]
     elif id=='215' or green:centres=[-7770,6140 if end else 7770]
     elif body=='Six':centres=[-8000,-4800,-1600,1600,4800,8000]
@@ -83,7 +84,7 @@ def dimensions(id,i,n,body):
     return length,width,height,pitch,modelwidth,' '.join(map(str,centres))
 def first_body(body):return body=='Front'
 def record(path):
-    assert len(types)==31 and types.keys()==f.keys()==d.keys()
+    assert len(types)==32 and types.keys()==f.keys()==d.keys()
     assert layout()[0]==dest.read_text()
     path.mkdir(exist_ok=True,parents=True)
     fleet=[];cars=[];sources=[];review=[];candidate=[];shot=[]
@@ -92,7 +93,7 @@ def record(path):
         nknown=sum(x!='?' for x in item['ids'])
         origin=item['source']
         label='運転' if ix<3 else '対向・並走'
-        group='初期22枠' if ix<22 else '追加4枠' if ix<26 else '神奈川追加5枠'
+        group='初期22枠' if ix<22 else '追加4枠' if ix<26 else '神奈川追加5枠' if ix<31 else '総武線追加1枠'
         paired=key in ('113','E217','E235','E231s','285','373')
         linked='同日の併結記録あり' if paired and key not in ('113','373') else '相手特定待ち' if paired else '単独ユニット'
         if not item['date']:photo='撮影年月未確定'
@@ -128,6 +129,7 @@ def record(path):
             '完全準拠':'保留','照合元':origin}
         fleet.append(audit)
         for c,reason,certainty in [(item['train'],item['note'],photo),(item['alt'],'比較候補。採用編成の不明な部分をこの車で補わない','写真・改造時期を未照合')]:
+            if not c:continue
             active=c==item['train']
             candidate.append({**base,'候補編成':c,'段階':'暫定採用' if active else '予備候補','撮影年月と編成の確度':certainty,
                 '車番資料の記載率':audit['車番記載率'] if active else '未集計','形式の一次資料':audit['形式の一次資料'] if active else unknown,
@@ -168,13 +170,13 @@ def record(path):
         for view in ['正面','後面','左側面','右側面','屋根','床下','車内','運転台']:
             shot.append({**base,'基準年月':item['epoch'],'編成':item['train'],'視点':view,'比較画像':'','焦点距離・基準点':'未記録',
                        '対応資料':photoID,'照合結果':unknown,'状態':'NOT TESTED'})
-    assert len(fleet)==31 and len(cars)==298 and len(review)==298 and len(shot)==248
+    assert len(fleet)==32 and len(cars)==308 and len(review)==308 and len(shot)==256
     assert all(r[k] in statuses for r in review for k in fields)
     assert all(r['非該当の根拠と注記'] for r in review if absent in r.values())
     for sheet,rows in [('01_形式別',fleet),('02_候補比較',candidate),('03_号車別',cars),
             ('04_照合状態',review),('05_資料と権利',sources),('06_撮影条件',shot)]:
         csv_out(path/(sheet+'.csv'),rows)
-    print(f'PASS 31 families, {len(cars)} vehicles, {len(sources)} evidence sources, 0 certified')
+    print(f'PASS 32 families, {len(cars)} vehicles, {len(sources)} evidence sources, 0 certified')
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('dir',type=Path);record(p.parse_args().dir)

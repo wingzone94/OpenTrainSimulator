@@ -12,7 +12,8 @@
             };
             switch (D.TestTicks) {
             case 28: Screen(TEXT("01_title"));break;
-            case 32: case 33: D.ScriptKey=EKeys::Down;break;
+            case 32: D.ScriptKey=EKeys::Up;break;
+            case 33: D.ScriptKey=EKeys::Right;break;
             case 35: D.ScriptKey=EKeys::Enter;break;
             case 48: Screen(TEXT("02_settings"));break;
             case 51: D.ScriptKey=EKeys::Right;break;

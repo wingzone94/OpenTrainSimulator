@@ -46,20 +46,34 @@ function jnrJumpers(m,s,F,a,x){
   m.rod('bogie',run[7],run[8],.03,7);
  }
 }
+// The bib: the upper colour runs down beside the gangway below the lamps.
+const bib=u=>1.85-.53*Math.pow(map(1.03-abs(u),0,.56),1.45);
 function okayamaSteel(m,s,F){
  const split=s.splitSash;
+ if(s.kintaro){
+  m.part='front-livery';
+  for(const a of both)m.ribbon('white',F,samples(a*.44,a*1.06,m.L(18,10,6)),u=>[u,bib(u)],u=>[u,1.862],.0035,a<0,([x,u,z])=>s.doorTint);
+ }
  for(const a of both){
   // The rounded front windows turn the corner before the crew entrance.
   const low=split?2.344:2.369,top=split?3.035:3.009;
   wingGlass(m,F,a,.481,1.443,low,top,'rubber',.061,.078);
-  wrapPane(m,s,F,a,1.273,low+.002,top,split?9.336:9.367,.042,.036);
+  wrapPane(m,s,F,a,1.273,low+.002,top,split?9.336:9.367,.042,.012);
+  if(s.kintaro&&m.mid){
+   // Air slits in the lower corners of the JR East cars.
+   m.part='step-ledges';
+   for(let i=0;i<5;i++)m.patch('white',F,a*1.085-.21,a*1.085+.21,1.060+.030*i,1.076+.030*i,.012,.004,6,1,false,faceTone(s,1.2).map(v=>v*.42));
+  }
   m.part='lamps';
-  const x=(split?1.032:.994)*a;
+  const x=(split?1.012:.994)*a;
   enamelPot(m,F,s,x,2.021,.125,.12,false);
   enamelPot(m,F,s,x,1.508,.086,.095,null);
   m.part='typhon';
-  enamelPot(m,F,s,.643*a,2.02,.105,.092,true);
-  if(split && m.mid){
+  if(s.lowTyphon){
+   enamelPot(m,F,{...s,faceRows:null,tone:s.doorTint},.655*a,1.405,.088,.075,true);
+   if(m.mid)for(let i=-3;i<=3;i++){const h=sqrt(.0050-(i*.019)**2);m.patch('liner',F,.655*a+i*.019-.004,.655*a+i*.019+.004,1.405-h,1.405+h,.094,.002,1,3)}
+  }else enamelPot(m,F,s,.643*a,2.02,.105,.092,true);
+  if(split && m.mid && !s.lowTyphon){
    for(let i=-2;i<=2;i++){
     const w=.066-.007*abs(i);
     m.patch('liner',F,.643*a-w,.643*a+w,2.014+i*.024,2.025+i*.024,.112,.004,3,1);
@@ -98,11 +112,12 @@ function okayamaSteel(m,s,F){
  m.patch(split?'edge':'white',F,-.336,.336,3.215,3.477,.068,.033,8,3,false,split?[.26,.28,.29]:s.tone.map(c=>c*.681));
  if(s.plain){
   m.patch('ivory',F,-.31,.31,3.235,3.457,.074,.02,8,3);
-  if(m.mid)lettering(m,F,'普通',0,3.346,.36,.155,.08,'panel');
+  if(s.blind)m.patch('white',F,-.30,.30,3.245,3.447,.077,.016,8,3,false,paintB3(s.blind[0]));
+  else if(m.mid)lettering(m,F,'普通',0,3.346,.36,.155,.08,'panel');
  }
  m.part='cab-placard';
  m.patch('panel',F,-1.205,-.871,2.419,2.521,.065,.01,6,2);
- if(m.mid)lettering(m,F,s.number||(split?'D-22':'B-11'),-1.036,2.465,.243,.074,.078,'frost');
+ if(m.mid&&s.number!=='')lettering(m,F,s.number||(split?'D-22':'B-11'),-1.036,2.465,.243,.074,.078,'frost');
  if(!split&&s.back){
   m.part='bridge-plate';
   const k=z=>.303-.079*map(z,1.239,1.419);
@@ -175,7 +190,7 @@ function uraraFront(m,s,F){
  m.patch('obsidian',F,-1.448,1.448,2.078,3.569,.024,[.136,.122],32,12);
  for(const a of both){
   wingGlass(m,F,a,.454,1.443,2.105,3.5,'shade',.074,.091);
-  wrapPane(m,s,F,a,1.288,2.182,3.473,z=>9.255+.167*(1-smooth(map(z,2.189,2.767))),.06,.042);
+  wrapPane(m,s,F,a,1.288,2.182,3.473,z=>9.255+.167*(1-smooth(map(z,2.189,2.767))),.06,.018);
   uraraWing(m,s,a);
   m.part='lamps';
   const G=(u,z,d)=>F(u,z+.236*(abs(u)-.866),d);
@@ -202,7 +217,7 @@ function uraraFront(m,s,F){
  m.part='front-livery';
  const low=u=>1.664+.438*abs(u/1.323)**1.76;
  for(const [l,r,d] of [[-1.323,-.441,.056],[-.431,-.349,.11],[-.338,.338,.122],[.349,.431,.11],[.441,1.323,.056]]){
-  m.ribbon('white',F,samples(l,r,m.L(18,10,6)),u=>[u,low(u)],u=>[u,2.113],d,false,paintB3('f18186'));
+  m.ribbon('white',F,samples(l,r,m.L(18,10,6)),u=>[u,low(u)],u=>[u,2.113],d,false,paintB3('ec5f6b'));
  }
  m.part='gangway-surround';
  m.patch('seal',F,-.275,.275,1.885,3.038,.128,.086,9,7);

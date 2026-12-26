@@ -6,6 +6,7 @@
         const auto PassM=[&](double At){return ot::rail::ground::usuiPass(BranchLine,At);};
         const auto InGorge=[&](double At){return ot::rail::ground::gorge(BranchLine,At);};
 #include "BuildUsui.inl"
+#include "BuildUsuiSites.inl"
 #include "BuildNegishiTown.inl"
         for(int Strip=0;Strip<20;++Strip) {
             const double A=TileStartM+Strip*25.,B=A+25.,M=A+12.5;
@@ -28,8 +29,10 @@
             const bool Elevated=!IsBore && (Gorge || SpanRoad || Water || Land.raised(Along) ||
                 (Negishi && ot::rail::town::within(ot::rail::town::Raised,Along)) ||
                 (Uno && ((UnoM>545. && UnoM<4870.) || (UnoM>14100. && UnoM<16100.))));
+            const bool Johoku=ot::game::expansion::johoku(BranchLine.kind());
             const bool Wharf=(Negishi && M>10900. && M<15340.) || (Uno && UnoM>31200.);
-            const bool Downtown=(Negishi && M>17900.) || (Uno && UnoM<1410.) || (Airport && Along<1240.);
+            const bool Downtown=(Negishi && M>17900.) || (Uno && UnoM<1410.) || (Airport && Along<1240.) ||
+                ot::game::expansion::downtown(BranchLine.kind(),Along);
             const bool Mountain=Gotemba && M>13850. && M<33800.;
             const bool LocalField=Uno || Abiko || Airport || Gotemba;
             const float RoadWidth=float(BranchLine.opposite(M));
@@ -59,14 +62,14 @@
             // horizontal slab exposed the underside of the sky at their ends.
             // Skirts never overhang lower land: grass banks lead down instead
             // of a sheer face, which received no light and looked black.
-            const auto LayLand=[&](float Lateral,float Skin,float Wide,float Extra){
+            const auto LayLand=[&](float Lateral,float Skin,float Wide,float Extra,int32 Cover=TC_Ground){
                 const auto U=Line.point(A,Lateral),V=Line.point(B,Lateral);
                 const auto Axis=V-U;const auto Heading3=Axis.unit();
                 const double Rise=Line.height(B)-Line.height(A),Run=Axis.length();
                 const float Head=LowBefore<Low-.5f?.02f:.5f*Extra,Tail=LowAfter<Low-.5f?.02f:.5f*Extra;
                 const auto P=(U+V)*.5+Heading3*(.5*(Tail-Head))-TileOrigin;
                 const float Pitch=float(std::atan2(Rise,Run)/ot::rail::Rad);
-                Slot.Instances[TC_Ground].Emplace(FRotator(Pitch,float(Axis.degrees()),0),
+                Slot.Instances[Cover].Emplace(FRotator(Pitch,float(Axis.degrees()),0),
                     FVector(float(P.x),float(P.y),Low-Skin-5.f+float(.5*(Line.height(A)+Line.height(B))+.5*(Tail-Head)*Rise/Run))*100.f,
                     FVector(float(std::hypot(Run,Rise))+Head+Tail,Wide,10.f));
                 for(int End:{0,1}){
@@ -86,10 +89,35 @@
                         FVector(float(std::hypot(Flat,Fall))+.12f,Wide+(Wide>100.f?6.f:0.f),float(Thick)));
                 }
             };
-            if(!Negishi)LayLand(Centre,.005f,78.f,4.27f);
+            const float Shore=IsBore?0.f:float(ot::rail::lakeside::shore(BranchLine,M));
+            const bool Quay=ot::rail::lakeside::quay(BranchLine,M);
+            // The middle of a city has hardly any soil to show: yards, lanes and
+            // car parks run up to the railway fence. Usui paints this channel brick.
+            const bool Paved=!Negishi && Downtown && !(PassM(M)>128500. && PassM(M)<144500.);
+            if(!Negishi)LayLand(Centre,.005f,78.f,4.27f,Paved?TC_Pave:TC_Ground);
             if(!Negishi)for(int Side:{-1,1}) {
-                LayLand(Centre+Side*97.f,.245f,123.f,17.76f);
-                LayLand(Centre+Side*239.f,.625f,177.f,38.f);
+                // Land ends at the water of Lake Biwa and of the Asahi canal.
+                const float End=Side>0 && Shore>0.f?Shore:Side<0 && Quay?0.f:1000.f;
+                const auto Out=[&](float From,float To,float Skin,float Extra){
+                    To=FMath::Min(To,End);
+                    if(To>From+2.f)LayLand(Centre+Side*(From+To)*.5f,Skin,To-From,Extra,Paved && From<100.f?TC_Pave:TC_Ground);
+                };
+                Out(35.5f,158.5f,.245f,17.76f);
+                Out(150.5f,327.5f,.625f,38.f);
+            }
+            if(Shore>0.f){
+                // One level for the lake: the land beside the line, averaged so
+                // that a viaduct end leaves no step in the water.
+                double Level=0.;
+                for(int n=-8;n<=8;++n)Level+=(Line.height(M+50.*n)+LowAt(M+50.*n))/17.;
+                const float From=FMath::Min(Shore,326.f)-3.f;
+                Place(TC_TamaWater,X,From+460.f,float(Level-Line.height(M))-.42f,0,.72f,1.f,1.f);
+                if(Shore<326.f && Strip%2)Place(TC_LeafSedge,X,From+1.f,Low-.3f,0,2.9f,1.5f,1.3f);
+            }
+            if(const double Up=IsBore?0.:ot::rail::lakeside::range(BranchLine,M);Up>0. && Strip%2){
+                Place(TC_Hill,X,-268.f,Low-1.8f,180.f,1.9f,1.7f,1.f);
+                Slot.Instances[TC_Hill].Last().SetScale3D(FVector(1.9f,1.7f,
+                    float(268.*std::tan(Up*ot::rail::Rad)/14.*(.86+.2*std::sin(M*.0047)+.1*std::sin(M*.0131)))));
             }
             if(Elevated) {
                 Floor(TC_Viaduct,Centre,-.72f,Span,1.28f,1.37f);
@@ -113,7 +141,11 @@
                 }
                 if(ot::rail::throughTruss(BranchLine.info->key,Along))Chord(TC_TamaTruss,A,B,Centre,Centre,25.,.112);
                 if(Gorge){if(Strip%4==1)Place(TC_Viaduct,X,Centre,-14.3f,0,2.6f,Span*.74f,26.f);}
-                else if((Strip%2==0 || !Water) && !(Street && !Negishi))Place(TC_TokyoPier,X,Centre,-.163f,0,1.f,FMath::Max(.62f,Span/12.f),.87f);
+                else if((Strip%2==0 || !Water) && !(Street && !Negishi)){
+                    // The pier mesh fits a drop of 7.6 m; the Johoku deck stands higher.
+                    const float PierStretch=Johoku?FMath::Max(.2f,-Low/7.6f):1.f;
+                    Place(TC_TokyoPier,X,Centre,-.163f,0,1.f,FMath::Max(.62f,Span/12.f),.87f*PierStretch);
+                }
                 if(Water)Place(TC_TamaWater,X,Centre,Low+.71f,0,.532f,.415f,1.f);
                 else if(Street) {
                     const float Shift=AtGradePoint?(Negishi?float(GradePoint->m-Along):float(ot::rail::ground::shift(*GradePoint,Along))):0.f;
@@ -191,21 +223,39 @@
             }
             for(int Side:{-1,1}){
                 const float Edge=Side<0?LeftSide:RightSide;
-                float Push=0.f;
+                float Push=YardPush(M,Side)+SitePush(M,Side);
+                const auto* Old=OldAt(M);
                 const auto Y=[&](float Back){return Edge+Side*(Back+Push);};
                 const float Facing=Side<0?180.f:0.f;
                 const float HouseAngle=Facing+Rng.FRandRange(-4.f,4.f);
-                const char Close=Land.side(Along,Side),Farther=Land.side(Along,Side,true);
+                // The old resort station: open grassland beyond its yard, a low town opposite.
+                const char Close=Old && Old->Karuizawa?(Side==-Old->West?'p':'r'):Land.side(Along,Side);
+                const char Farther=Old && Old->Karuizawa?'.':Land.side(Along,Side,true);
                 const float Elevation=float(BranchLine.relief(M,Side));
                 const bool Wood=Close=='g' || (Close=='.' && (Mountain || Elevation>17.f));
                 const bool Fields=Close=='f' || (LocalField && !NearPlatform && !Wood && Close=='.' && !Downtown);
                 const bool Workshop=Close=='i' || (Wharf && Side>0 && Close!='w');
-                const bool Apart=Close=='c' || Downtown || (Negishi && Close=='r' && Strip%3==1);
-                const bool Homes=!Wood && !Workshop && !Fields && (Close=='r' || (AtStation && Close=='.'));
+                const bool Apart=!Old && (Close=='c' || Downtown || (Negishi && Close=='r' && Strip%3==1));
+                const bool Homes=(Old && (Close=='r' || Close=='c')) || !Wood && !Workshop && !Fields && (Close=='r' || (AtStation && Close=='.'));
                 const int Plot=FMath::Max(0,int(M/25.));
                 const auto Vary=[&](int Salt){return float((Plot*7919+Salt*104729+(Side>0?3571:0))%997)/997.f;};
+                if(Quay && Side<0){
+                    Place(TC_TamaWater,X,Edge-.4f-460.f,-.17f,0,.58f,1.f,1.f);
+                    continue;
+                }
                 if(!Elevated && !OpenGrade){
-                    for(int j=0;j<4;++j)Place(TC_WayVerge,X-12.5f+6.25f*j,Y(1.24f),0.f,Facing,1.035f,1.242f,1.f);
+                    // Beside the ballast comes a walkway of fine stone. In towns it
+                    // reaches the fence, in the country grass takes over after it.
+                    const bool Built=AtStation || NearPlatform || Homes || Apart || Workshop;
+                    const float Walk=Built?2.62f:1.02f+.24f*Vary(151);
+                    for(float Dx:{-6.25f,6.25f})Place(TC_Gravel,X+Dx,Y(.5f*Walk-.06f),-.035f,0,12.62f,Walk+.12f,.1f);
+                    if(!Built)for(int j=0;j<4;++j)Place(TC_WayVerge,X-12.5f+6.25f*j,Y(1.86f),0.f,Facing,1.035f,.63f,1.f);
+                    if(!Old && !Negishi && !(PassM(M)>128500. && PassM(M)<144500.) && Close!='w'){
+                        // Outside the fence: a lane by the houses, whole yards of
+                        // concrete by shops and works.
+                        if(Homes)Place(TC_Pave,X,Y(4.75f),Low+.0f,0,25.3f,4.1f,.12f);
+                        else if(Apart || Workshop)Place(TC_Pave,X,Y(17.f),Low+.0f,0,25.3f,28.8f,.12f);
+                    }
                     if(AtStation || Homes || Apart || Workshop){
                         for(float Dx:{-6.25f,6.25f})Place(TC_Fence,X+Dx,Y(2.3f),0,Facing,1.081f,1.f,1.f);
                     }else{
@@ -236,7 +286,7 @@
                     }
                 }
                 float Beside=0.f,BesideEnd=0.f;
-                if(ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside)){
+                if(!Old && BranchLine.quad(M)<=0. && ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside)){
                     // Keep the girders clear of our own outermost track.
                     const auto Clear=[&](float V){return Side*FMath::Max(Side*V,Side*Edge+6.f);};
                     Beside=Clear(Beside);
@@ -244,6 +294,11 @@
                     // at the same height, elsewhere it stands above the roofs.
                     if(!ot::rail::besideDeck(BranchLine.info->key,Along+25.,Side,BesideEnd) || FMath::Abs(BesideEnd-Beside)>6.f)BesideEnd=Beside;
                     BesideEnd=Clear(BesideEnd);
+                    if(Johoku){
+                        // Nagoya Second Ring Expressway, a little above the rails.
+                        Chord(TC_TownHighway,A,B,Beside,BesideEnd,25.,.1,Low,false,false,(1.4f-Low)/9.6f);
+                        Push=FMath::Clamp(Side*(Beside-Edge)+11.5f,0.f,62.f);
+                    }else{
                     const bool Level=Land.raised(Along);
                     const float Deck=Level?1.1f:11.38f;
                     Chord(TC_TokyoDeck,A,B,Beside,BesideEnd,25.,.172,Deck);
@@ -252,10 +307,14 @@
                         Place(TC_Viaduct,X,.5f*(Beside+BesideEnd),.5f*(Low+Deck-7.6f),0,1.58f,1.04f,FMath::Max(.4f,Deck-7.6f-Low));
                     }
                     Push=FMath::Clamp(Side*(Beside-Edge)+2.f,0.f,62.f);
+                    }
                 }
                 if(Negishi || Water || OpenGrade || AtGradePoint || (Elevated && Dug<7.f) || Banked || ot::rail::underRamp(BranchLine.info->key,Along,Side) ||
                    (GradePoint && GradePoint->above() && FMath::Abs(float(Along-GradePoint->m))<32.f))continue;
-                if(Close=='w') {
+                const float Room=Side>0 && Shore>0.f?Shore:1000.f;
+                if(Close=='w' && Shore>0.f && Side>0){
+                    // The lake itself is already there.
+                }else if(Close=='w') {
                     Place(TC_TamaWater,X,Y(48.f),Low+.092f,0,.58f,.085f,1.f);
                     Place(TC_LeafSedge,X,Y(6.03f),Low,0,2.7f,1.6f,1.42f);
                 }else if(Pass && Wood){
@@ -283,7 +342,7 @@
                         for(int n:{-1,1})Place(TC_LeafOak,X+10.4f*n,Y(56.f+5.f*Vary(n+85)),Low-.06f,300.f*Vary(n+88),.95f,.95f,1.03f);
                         Place(TC_LeafBush,X-3.f,Y(43.6f),Low,Facing,1.5f,.8f,.8f);
                     }
-                    for(int n=0;n<3;++n)if(Vary(n+91)>.44f){
+                    for(int n=0;n<3;++n)if(Room>118.f && Vary(n+91)>.44f){
                         const float Size=.86f+.62f*Vary(n+94);
                         Place((Plot+n)%3?TC_LeafOak:TC_LeafElm,X-8.4f+8.3f*n+3.f*Vary(n+97),
                             Y(76.f+15.f*Vary(n+100)),Low-.1f,360.f*Vary(n+103),Size,Size,Size+.1f);
@@ -314,7 +373,7 @@
                         if(Vary(41)>.52f)Place(TC_LeafOak,X+5.f*(Vary(42)-.5f),Y(24.6f+1.8f*Vary(43)),Low-.05f,360.f*Vary(44),.55f+.2f*Vary(45),.55f+.2f*Vary(45),.58f+.24f*Vary(46));
                     }
                     if(Close=='r' || Close=='.'){
-                        for(int Row=0;Row<2;++Row)for(int n:{-1,1}){
+                        for(int Row=0;Row<(Room<80.f?1:2);++Row)for(int n:{-1,1}){
                             const int Seed=80+7*Row+n;
                             if(Vary(Seed)<.17f)continue;
                             const float Size=.86f+.2f*Vary(Seed+20);
@@ -325,13 +384,13 @@
                         if(Strip%3==0)Place(TC_Pole,X-11.2f,Y(8.05f),Low,Facing,.9f,.9f,.96f);
                     }
                 }
-                if(Strip%2==0 && (Farther=='r' || Farther=='c' || Downtown)){
+                if(!Old && Room>100.f && Strip%2==0 && (Farther=='r' || Farther=='c' || Downtown)){
                     const float Floors=Rng.FRandRange(.86f,Downtown?2.11f:1.34f);
                     if(Downtown)Place(TC_TamaBlock,X,Y(68.f),Low,Facing,1.19f,1.15f,Floors);
                     else if(Farther=='c')Place(TC_Office,X,Y(62.f),Low,Facing,1.39f,1.01f,Floors);
                     else Place(TC_TamaRow,X,Y(54.4f),Low,Facing,1.17f,1.f,Floors);
                 }
-                if(!Gorge && (Wood || Farther=='g' || Elevation>6.f) && Strip%3==1){
+                if(!Gorge && Room>260.f && (Wood || Farther=='g' || Elevation>6.f) && Strip%3==1){
                     Place(TC_Hill,X,Y(101.f),Low-.86f,Facing,1.08f,1.19f,1.f);
                     if(Pass)Ridge(1.5f+.9f*Vary(140));
                     if(Elevation>15.f || Pass)Place(TC_Hill,X+18.f,Y(183.f),Low-1.57f,Facing,1.66f,1.76f,1.f);

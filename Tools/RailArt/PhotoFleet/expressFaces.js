@@ -1,0 +1,257 @@
+// Limited expresses of JR Central, JR West and the Chizu line. Proportions
+// come from straight-on and side photographs, as for the commuter fronts.
+function namePlate(m,s,F,o){
+ const {u=0,z,w,h,d=.05,bg='seal',tint=null,text,ink='snow',th=h*.56}=o;
+ m.part='headmark';
+ m.patch('gunmetal',F,u-w/2-.018,u+w/2+.018,z-h/2-.018,z+h/2+.018,d,.03,9,3);
+ m.patch(bg,F,u-w/2,u+w/2,z-h/2,z+h/2,d+.008,.02,9,3,false,tint?paintB3(tint):null);
+ if(m.mid&&!s.back)lettering(m,F,text,u,z,w*.80,th,d+.015,ink,false,m.near);
+}
+Object.assign(trunkFronts,{
+ // 373: two deep panes beside a dark working gangway, white hood and chin.
+ x373(m,s,F){
+  m.part='upper-mask';
+  for(const a of both)m.patch('obsidian',F,a*.90-.51,a*.90+.51,1.93,3.235,.018,[.07,.16],20,10);
+  cornerWindows(m,s,F,.415,1.385,1.955,3.205,{wrap:9.02,rt:.16,head:3.09,sill:2.02});
+  m.part='front-livery';
+  beltAll(m,s,F,1.70,1.80,'e8772e',.012);
+  beltAll(m,s,F,1.815,1.905,'56565a',.012);
+  m.part='gangway-surround';
+  m.patch('gunmetal',F,-.415,.415,1.06,3.50,.030,.09,10,12);
+  trunkDoor(m,F,{w:.335,b:1.13,t:3.30,d:.044,mat:'gunmetal',rim:'edge',win:[.225,2.08,3.02]});
+  if(m.mid)for(const a of both)m.rod('polish',F(a*.375,1.30,.058),F(a*.375,3.05,.058),.012,6);
+  namePlate(m,s,F,{z:1.665,w:.44,h:.30,d:.066,bg:'white',tint:'2d78b8',text:'東海'});
+  for(const a of both)trunkLamps(m,s,F,a,{u:.90,z:1.425,w:.56,h:.180,out:true,frame:'white'});
+  m.part='lamps';
+  for(const a of both){m.patch('seal',F,a*.70-.14,a*.70+.14,3.315,3.425,.018,.03,7,3);rectangularLight(m,F,a*.70,3.37,.22,.075,.028,s.back?'marker':'warm')}
+  m.part='chin';m.patch('shade',F,-1.30,1.30,1.075,1.092,.014,.004,24,1);
+ },
+ // 383: a panoramic windscreen in a black field that runs round the corners.
+ // Its lower edge is flat across the lamps and climbs to the side windows,
+ // with a thin orange line below it that widens into the band of the flank.
+ x383(m,s,F){
+  const W=s.half,H=s.roof,J=s.join;
+  // Front mask & orange stripe: crisp 28mm white gap below mask at center,
+  // smoothly climbing around the corner and sweeping up along the side to meet the waist bands.
+  const climb=u=>map(abs(u),.84,W)**1.85;
+  const foot=u=>1.430+.135*climb(u),head=u=>2.845-.040*(u/W)**2;
+  const bandTop=u=>mix(1.402,1.538,climb(u)),bandBot=u=>mix(1.358,1.475,climb(u));
+  const U=samples(-pi/2,pi/2,m.L(56,28,14)).map(v=>(W-.002)*sin(v));
+  const strip=(mat,lo,hi,d,n,tint=null)=>m.surface(mat,(u,k)=>F(u,mix(lo(u),hi(u),k),d),U,samples(0,1,n),false,!!tint,tint);
+  const sideAt=(a,x,z,d=0)=>{
+   const p=F(a*W,z),t=map(x,J,p[0]);
+   return [x+d*t**5,p[1]+a*d,mix(z-crown(1)*map(z,2.57,H)**2,p[2],t)];
+  };
+  const cabBand=paintB3('585b5e'),orange=paintB3('ee7a2c'),whiteTint=paintB3(s.noseTint||'f0f0ed');
+  m.part='upper-mask';
+  strip('obsidian',foot,head,.012,m.L(16,10,6));
+  for(const a of both){
+   // Dark grey cab window band on the nose return, meeting side zones cleanly at s.join.
+   const xFront=z=>F(a*W,z)[0];
+   m.surface('white',(k,z)=>sideAt(a,mix(J,xFront(z),k),z,.010),[0,.25,.65,1],[1.730,1.75,2.05,2.40,2.65,2.75,2.808],a>0,true,cabBand);
+   // Black panoramic mask side return: follows the curved sweep from xBack down to corner foot(W)=1.565.
+   const xBack=a>0?8.24:7.88;
+   const maskLo=x=>mix(1.735,foot(W),smooth(map(x,8.20,F(a*W,1.565)[0])));
+   m.surface('obsidian',(k,v)=>{
+    const zRef=mix(1.565,2.805,v),xRef=F(a*W,zRef)[0];
+    const x0=Math.min(xBack,xRef-.005),x=mix(x0,xRef,k);
+    const z=mix(maskLo(x),2.805,v);
+    const p=F(a*W,z),cx=Math.min(x,p[0]),t=map(cx,J,p[0]);
+    return [cx+.012*t**5,p[1]+a*.012,mix(z-crown(1)*map(z,2.57,H)**2,p[2],t)];
+   },samples(0,1,m.L(10,6,4)),[0,.08,.25,.5,.75,.92,1],a>0);
+  }
+  // Driver's side (left, a=+1) small vertical cab window ahead of the crew door.
+  const FL=flank(s,1);
+  m.patch('seal',FL,7.835,8.155,2.035,2.615,.014,.052,2,4,true);
+  m.patch('windscreen',FL,7.855,8.135,2.055,2.595,.019,.036,2,4,true,s.glassTint?glassColor(s.glassTint,'windscreen'):null);
+  m.patch('seal',F,-1.165,1.165,1.770,2.810,.024,[.05,.07],34,10);
+  m.patch('windscreen',F,-1.145,1.145,1.790,2.790,.036,[.04,.06],34,10);
+  for(const a of both)wrapPane(m,s,F,a,1.19,1.79,2.79,a>0?8.27:7.91,.045,.020);
+  m.part='front-livery';
+  strip('white',bandBot,bandTop,.013,2,orange);
+  for(const a of both){
+   // Smooth diagonal sweep of the thick orange band from horizontal waist (x<=8.18) down to nose corner (bandBot(W)..bandTop(W)).
+   const xSweep0=8.18,ns=m.L(14,8,4);
+   m.surface('white',(k,v)=>{
+    const t=k<=1?0:smooth((k-1)/ns);
+    const zLo=mix(1.592,bandBot(W),t),zHi=mix(1.712,bandTop(W),t),z=mix(zLo,zHi,v);
+    const xEnd=F(a*W,z)[0];
+    const x=k===0?J:k===1?xSweep0:mix(xSweep0,xEnd,(k-1)/ns);
+    return sideAt(a,x,z,.013);
+   },Array.from({length:ns+2},(_,i)=>i),[0,1],a>0,true,orange);
+   // Thin lower orange stripe: runs horizontally from s.join past crew door and tapers out where main band sweeps down.
+   const xThin1=8.62;
+   m.surface('white',(k,v)=>{
+    const x=k<=1?mix(J,8.22,k):mix(8.22,xThin1,k-1);
+    const fade=k<=1?0:smooth(k-1);
+    const zLo=mix(1.532,1.560,fade*.5),zHi=mix(1.560,1.560-.002,fade*.5);
+    return sideAt(a,x,mix(zLo,zHi,v),.013);
+   },[0,1,1.35,1.7,2],[0,1],a>0,true,orange);
+  }
+  // White cab roof sheet from noseFrom to s.join matching the white nose cap.
+  if(s.noseFrom&&s.noseFrom<J){
+   m.part='roof';
+   const E=eaveRadius(s),Q=samples(-pi/2,pi/2,m.L(28,16,8)).map(sin);
+   m.surface('white',(x,q)=>[x,E*q,H-crown(q)+.008],[s.noseFrom,J+.008],Q,false,true,whiteTint);
+  }
+  // Green Car four-leaf clover emblem beside the rear door on Kuro 383.
+  if(m.mid){
+   m.part='livery';
+   const green=paintB3('2ea843');
+   for(const a of both){
+    const S=flank(s,a),rev=a>0,cx=-5.90,cz=2.28;
+    for(const [dx,dz] of [[0,.068],[0,-.068],[.064,0],[-.064,0]])
+     m.patch('white',S,cx+dx-.052,cx+dx+.052,cz+dz-.052,cz+dz+.052,.016,.042,2,2,rev,green);
+    m.patch('white',S,cx-.018,cx+.018,cz-.145,cz-.05,.016,.004,1,1,rev,green);
+    if(m.near){
+     m.patch('porcelain',S,cx-.085,cx+.085,cz-.007,cz+.007,.018,.002,1,1,rev);
+     m.patch('porcelain',S,cx-.007,cx+.007,cz-.085,cz+.085,.018,.002,1,1,rev);
+    }
+   }
+  }
+  // Smoked flush round lamps (no thick white chrome ring): warm halogen head / red tail / dark smoked off.
+  const smokedLens=(u,z,r,mode)=>{
+   const n=m.L(24,12,7);
+   const ring=(d,w)=>samples(0,tau,n).slice(0,-1).map(th=>F(u+cos(th)*r*w,z+sin(th)*r*w,.022+r*d));
+   m.loft('seal',[ring(-.08,1.12),ring(.02,1.06)],false,false,true);
+   if(mode==='head'){
+    m.loft('halo',[ring(.02,1.02),ring(.07,.86)],false,false,true);
+    m.loft('warm',[ring(.07,.86),ring(.13,.52)],true,false,true);
+    if(m.near)m.loft('beam',[ring(.13,.52),ring(.15,.26)],true,false,true);
+   }else if(mode==='tail'){
+    m.loft('redglass',[ring(.02,1.00),ring(.09,.78)],false,false,true);
+    m.loft('tail',[ring(.09,.78),ring(.14,.42)],true,false,true);
+   }else{
+    m.loft('shade',[ring(.02,1.02),ring(.06,.86)],false,false,true);
+    m.loft('visor',[ring(.06,.86),ring(.10,.40)],true,false,true);
+   }
+  };
+  m.part='lamps';
+  for(const a of both){
+   smokedLens(a*.650,1.570,.104,s.back?'off':'head');
+   smokedLens(a*.910,1.570,.085,s.back?'tail':'off');
+  }
+  namePlate(m,s,F,{z:1.570,w:.57,h:.20,d:.026,text:'しなの',ink:'panel',bg:'white',tint:'9cc7d2'});
+  if(m.mid&&s.back)lettering(m,F,'しなの',0,1.570,.57*.80,.20*.56,.041,'panel',false,m.near);
+  if(m.mid){m.part='cab-placard';lettering(m,F,'A2',-.96,1.93,.15,.065,.046,'frost',false,m.near)}
+  // Upper headlamps embedded smoothly closer to the windscreen top: warm halogen lit / dark smoked off.
+  m.part='lamps';
+  for(const a of both){
+   const u=a*.85,z=2.985,w=.215,h=.112;
+   m.patch('shade',F,u-w*.54,u+w*.54,z-h*.55,z+h*.55,.018,.024,7,3);
+   if(s.back){
+    m.patch('obsidian',F,u-w*.48,u+w*.48,z-h*.46,z+h*.46,.023,.018,6,3);
+    m.patch('visor',F,u-w*.38,u+w*.38,z-h*.34,z+h*.34,.026,.014,5,2);
+   }else{
+    m.patch('halo',F,u-w*.48,u+w*.48,z-h*.46,z+h*.46,.022,.018,6,3);
+    m.patch('warm',F,u-w*.42,u+w*.42,z-h*.40,z+h*.40,.026,.015,6,2);
+    if(m.near)m.patch('beam',F,u-w*.28,u+w*.28,z-h*.26,z+h*.26,.029,.010,4,2);
+   }
+  }
+  // Curved bulbous white lower chin bowl (z=0.68..0.91) overhanging the recessed grey skirt.
+  m.part='chin';
+  const chinPt=(u,k,d=0)=>{
+   const p=F(u,s.base),q=abs(u)/W,bend=(1-k)**1.65;
+   return [p[0]-.21*bend*(1-.15*q*q)+d,p[1]*(1-.045*bend),mix(.68+.04*q**4,p[2],k)];
+  };
+  const chinShade=p=>mouldTone(s,[p[0],p[1],Math.max(s.base,p[2])],whiteTint);
+  m.surface('white',(u,k)=>chinPt(u,k),U,[0,.25,.55,.8,1],false,true,chinShade);
+  for(const a of both){
+   const rBase=radiusAt(s,s.base);
+   m.surface('white',(t,k)=>{
+    const c=chinPt(a*W,k);
+    return [mix(J,c[0],t),mix(a*rBase,c[1],t),mix(s.base,c[2],t)];
+   },[0,.45,1],[0,.35,.7,1],a>0,true,chinShade);
+  }
+  // Continuous swept cool-grey side skirt fairing seamlessly joining frameSkirt's outer edge back to the bogie.
+  m.part='pilot';
+  const skirtTone=paintB3('8a8e92');
+  for(const a of both){
+   const gW=1.18,gLow=1.00,gKnee=.66,gB=.18,gT=.84;
+   const outerY=z=>mix(gLow,gW,map(z,gB,gKnee));
+   const frontEdgeX=z=>9.54-.14*(1-map(z,gB,gT))-.07-.11+.045*(1-map(z,gB,gB+.14))**1.5;
+   m.surface('white',(t,k)=>{
+    const zBot=mix(gB,.84,t**1.45),zTop=mix(gT,.90,t),z=mix(zBot,zTop,k);
+    const x=mix(frontEdgeX(z)-.45,8.12,t),y=a*mix(outerY(z),1.17,t);
+    return [x,y,z];
+   },[0,.28,.62,1],[0,.35,.7,1],a<0,true,skirtTone);
+  }
+  if(m.mid){
+   m.part='chin';
+   m.patch('steel',F,-.60,.60,1.144,1.150,.012,.002,14,1);
+   for(const a of both){
+    m.patch('steel',F,a*.60-.003,a*.60+.003,s.base,1.150,.012,.001,1,4);
+    m.surface('steel',(v,k)=>chinPt(a*.60+v,k,.012),[-.003,.003],[0,.33,.67,1],false);
+   }
+   if(m.near)m.rod('gunmetal',F(.46,1.09,.004),F(.46,1.09,.014),.011,8);
+  }
+ },
+ // HC85: black mask from the roof to the lamps, cut in at a low chin.
+ x85(m,s,F){
+  m.part='upper-mask';
+  const w=z=>z>2.05?1.395-.05*map(z,2.9,3.3):mix(.47,1.395,Math.pow(smooth(map(z,1.30,2.08)),.82));
+  m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],34,20);
+  m.part='lamps';
+  // One long lamp along the edge of the brown roof.
+  m.ribbon('edge',F,samples(-.70,.70,m.L(20,12,6)),u=>[u,3.392-.010-.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],u=>[u,3.392+.010+.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],.016,false);
+  m.ribbon(s.back?'marker':'led',F,samples(-.67,.67,m.L(20,12,6)),u=>[u,3.392-.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],u=>[u,3.392+.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],.024,false);
+  cornerWindows(m,s,F,.395,1.375,1.955,3.23,{wrap:8.84,rt:.13,head:3.15});
+  m.part='gangway-surround';
+  for(const a of both)m.patch('edge',F,a*.385-.011,a*.385+.011,1.04,3.27,.038,.004,2,10);
+  m.patch('obsidian',F,-.365,.365,1.04,3.27,.032,.02,8,9);
+  m.patch('windscreen',F,-.25,.25,1.975,3.135,.044,.05,7,7);
+  namePlate(m,s,F,{z:1.740,w:.36,h:.150,d:.042,text:'ひだ',ink:'sorange'});
+  m.part='lamps';
+  for(const a of both){
+   const at=v=>a*(1.02+.23*v),G=(u,z,d)=>F(u,z+.34*(abs(u)-1.02),d);
+   for(const [mat,d,n] of [['edge',.022,.014],['obsidian',.032,0]])
+    m.ribbon(mat,G,samples(-1,1,m.L(16,9,5)),v=>[at(v),1.565-.055*Math.sqrt(Math.max(0,1-v*v*.86))-n],v=>[at(v),1.565+.075*Math.sqrt(Math.max(0,1-v*v*.86))+n],d,a<0);
+   lens(m,G,a*1.04,1.573,.060,.040,s.back?'tail':'beam');
+  }
+  m.part='front-livery';
+  beltAll(m,s,F,1.255,1.300,'e8772e',.012);beltAll(m,s,F,1.175,1.210,'e8772e',.012);
+ },
+ // HOT7000: deep blue nose, raked windscreen, headlamps under its top edge.
+ x7000(m,s,F){
+  m.part='upper-mask';
+  const w=z=>1.22+.05*map(z,2.0,2.4)-.16*map(z,2.6,3.2);
+  m.patch('gunmetal',F,z=>-w(z)-.02,z=>w(z)+.02,2.02,3.235,.014,[.14,.12],34,13);
+  m.patch('seal',F,z=>-w(z),w,2.045,3.215,.024,[.13,.11],34,12);
+  m.patch('windscreen',F,z=>-w(z)+.03,z=>w(z)-.03,2.075,3.03,.036,[.11,.05],32,10);
+  m.part='lamps';
+  for(const u of [-.42,-.14,.14,.42])rectangularLight(m,F,u,3.125,.20,.085,.040,s.back?'marker':'warm');
+  for(const a of both){
+   m.patch('seal',F,a*.94-.20,a*.94+.20,1.118,1.166,.018,.02,9,2);
+   rectangularLight(m,F,a*.94,1.142,.32,.036,.028,s.back?'tail':'unlit');
+  }
+  m.part='front-livery';
+  // White underbody and one white line, both sinking towards the coupler.
+  const white=paintB3('eceef0'),dip=u=>.24*(1-Math.min(1,abs(u)/1.22)**2),U=samples(-1.22,1.22,m.L(34,20,10));
+  m.surface('white',(u,k)=>F(u,mix(1.0,1.600-dip(u),k),.012),U,samples(0,1,6),false,true,white);
+  m.surface('white',(u,k)=>F(u,1.715-dip(u)+.075*k,.012),U,[0,1],false,true,white);
+  for(const a of both){for(let z=1.0;z<1.595;z+=.1)returnBelt(m,s,F,a,1.20,z,z+.1,white,.0125);returnBelt(m,s,F,a,1.20,1.715,1.79,white,.0115)}
+  m.part='chin';m.patch('shade',F,-1.22,1.22,1.115,1.150,.014,.012,24,1);
+ },
+ // 285: rounded cream nose, high windscreen, covered passage door.
+ x285(m,s,F){
+  m.part='upper-mask';
+  const w=z=>1.33-.30*Math.pow(map(z,2.62,3.34),1.4);
+  m.patch('gunmetal',F,z=>-w(z)-.02,z=>w(z)+.02,2.315,3.350,.014,[.10,.20],34,11);
+  m.patch('seal',F,z=>-w(z),w,2.335,3.330,.024,[.09,.19],34,10);
+  m.patch('windscreen',F,z=>-w(z)+.035,z=>w(z)-.035,2.370,3.245,.036,[.07,.14],32,9);
+  for(const a of both){m.patch('rubber',F,a*.45-.022,a*.45+.022,2.36,3.27,.046,0,2,6);wrapPane(m,s,F,a,1.10,2.40,3.10,8.98,.07,.010)}
+  m.part='lamps';
+  for(const u of [-.13,.13])rectangularLight(m,F,u,3.292,.19,.055,.034,s.back?'marker':'warm');
+  for(const a of both){
+   for(const [u,z,r,on,off] of [[.95,1.235,.082,'beam','marker'],[1.165,1.255,.082,'warm','tail']]){lens(m,F,a*u,z,r,.018,s.back?off:on)}
+  }
+  m.part='gangway-surround';
+  if(m.mid)for(const a of both)noseSeam(m,F,a*.47,1.13,2.31,.008,'seam',.007);
+  m.part='front-mark';
+  for(let k=0;k<7;k++){const z=1.985+k*.034,q=Math.sqrt(Math.max(0,1-((k-1)/5.6)**2))*.215;m.patch('white',F,-q,q,z,z+.019,.012,.006,8,1,false,paintB3('b5383a'))}
+  if(m.mid)lettering(m,F,'SUNRISE EXPRESS',0,1.905,.72,.060,.014,'gold');
+  m.part='front-livery';
+  beltAll(m,s,F,.985,1.095,'a81f3c',.012);
+ }
+});
+Object.assign(trunkWipers,{x373:[[.93,2.02],[.70,2.18],[.60,2.62]],x85:[[.90,2.02],[.70,2.16],[.52,2.60]]});

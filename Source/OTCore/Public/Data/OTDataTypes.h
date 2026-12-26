@@ -110,6 +110,12 @@ enum class TrainSeries : uint8_t {
     SeriesSR1,
     SeriesET127,
     Series189,
+    // Tokyo - Shimonoseki.
+    Series113_Shonan, Series185, SeriesE257_2000, Series211_3000, Series215, Series311, Series313_5000,
+    Series113_Kansai, Series207, Series221, Series223_2000, Series225_0, Series321,
+    SeriesE231_1000, SeriesE233_3000, SeriesE131_500, SeriesE131_1000,
+    Series373, Series383, SeriesHC85, SeriesHOT7000, Series285,
+    SeriesKiHa11_300,
     Count
 };
 

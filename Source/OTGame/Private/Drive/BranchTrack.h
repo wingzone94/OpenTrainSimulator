@@ -27,7 +27,16 @@ struct BranchTrack{
             case BranchRoute::ShonanOgawa:return game::expansion::Board_yo[i];
             case BranchRoute::EbinaKawagoe:return game::expansion::Board_ek[i];
             case BranchRoute::ShonanKawagoe:return game::expansion::Board_yk[i];
-            default:return info && game::expansion::shinetsu(kind())?64+game::expansion::chain(kind()).station+i:-1;
+            // Sheet after the Tokaido and San'yo boards.
+            case BranchRoute::SagamiLine:return 544+i;
+            case BranchRoute::TsurumiMain:return 562+i;
+            case BranchRoute::TsurumiSea:return i<5?562+i:572+i-5;
+            case BranchRoute::KoseiLine:return 576+i;
+            case BranchRoute::YamatojiLine:return 598+i;
+            case BranchRoute::JohokuLine:return 617+i;
+            case BranchRoute::FreightFujisawa:return game::expansion::Board_fj[i];
+            default:if(info && game::expansion::tokaido(kind()))return 256+game::expansion::chain(kind()).station+i;
+                return info && game::expansion::shinetsuLine(kind())?64+game::expansion::uenoStation(kind(),i):-1;
         }
     }
     int cars()const{
@@ -35,11 +44,20 @@ struct BranchTrack{
             case BranchRoute::Gotemba:return 8;
             case BranchRoute::Negishi:case BranchRoute::Abiko:return 10;
             case BranchRoute::Uno:case BranchRoute::UnoUp:return 6;
-            case BranchRoute::Usui:case BranchRoute::Shinetsu:return 10;
+            case BranchRoute::Usui:case BranchRoute::Shinetsu:case BranchRoute::AsamaUp:return 10;
+            case BranchRoute::SagamiLine:return 4;
+            case BranchRoute::TsurumiMain:case BranchRoute::TsurumiSea:return 3;
+            case BranchRoute::KoseiLine:return 12;
+            case BranchRoute::YamatojiLine:return 8;
+            case BranchRoute::JohokuLine:return 4;
+            case BranchRoute::FreightFujisawa:return 10;
             case BranchRoute::Shinano:return 8;
             case BranchRoute::Myoko:return 6;
             case BranchRoute::EbinaOgawa:case BranchRoute::ShonanOgawa:
             case BranchRoute::EbinaKawagoe:case BranchRoute::ShonanKawagoe:return 10;
+            case BranchRoute::TokaidoShizuoka:return 12;
+            case BranchRoute::TokaidoNagoya:case BranchRoute::TokaidoKansai:return 12;
+            case BranchRoute::SanyoHimeji:case BranchRoute::SanyoOkayama:case BranchRoute::SanyoHiroshima:return 10;
             default:return 15;
         }
     }
@@ -54,7 +72,9 @@ struct BranchTrack{
     // platform, then a third next to an outside platform. A fenced twin has
     // staggered single faces, never an opening on both sides of track 2.
     enum Shape{SingleLeft,SingleRight,Island,Opposed,TwoIslands,SideIsland,
-               IslandSide,FencedTwin,FourRoads,ThreeIslands};
+               IslandSide,FencedTwin,FourRoads,ThreeIslands,
+               // Yokokawa and Karuizawa until 1997: island, a middle road, side platform.
+               IslandLoopSide,SideLoopIsland};
     Shape pattern(int i)const{
         static constexpr Shape gt[]={
             Island,Island,Opposed,SingleLeft,IslandSide,SingleLeft,Island,Opposed,Island,Island,
@@ -74,7 +94,7 @@ struct BranchTrack{
             FourRoads,Island,FourRoads,FourRoads,Island,FourRoads,Island,Island,Opposed,SideIsland,
             SideIsland,SideIsland,Island,SideIsland,Opposed,FourRoads,FourRoads,SideIsland,SideIsland,SideIsland,
             SideIsland,SideIsland,Island,FourRoads,Opposed,SideIsland,SideIsland,SideIsland,Island,Opposed,
-            SideIsland,FourRoads,Opposed,SideIsland,SideIsland,Opposed,SideIsland,Opposed,SideIsland,SideIsland,
+            IslandLoopSide,IslandLoopSide,Opposed,SideIsland,SideIsland,Opposed,SideIsland,Opposed,SideIsland,SideIsland,
             Opposed,SideIsland,SideIsland,Opposed,SideIsland,SideIsland,Opposed,SideIsland,Opposed,SideIsland,
             Island,SideIsland,Opposed,FourRoads,Island,Opposed,SideIsland,Opposed,Opposed,SideIsland,
             SideIsland,Island,Island,SideIsland,Island,Opposed,SingleRight,SideIsland,Island,FourRoads};
@@ -92,6 +112,16 @@ struct BranchTrack{
                             kind()==BranchRoute::EbinaKawagoe?ex::Shape_ek:ex::Shape_yk;
             return row[i]=='F'?FourRoads:row[i]=='O'?Opposed:row[i]=='T'?TwoIslands:Island;
         }
+        if(info && ex::local(kind())){
+            const char* row=kind()==BranchRoute::SagamiLine?ex::Shape_sm:kind()==BranchRoute::TsurumiMain?ex::Shape_tr:
+                            kind()==BranchRoute::KoseiLine?ex::Shape_ks:kind()==BranchRoute::YamatojiLine?ex::Shape_ym:
+                            kind()==BranchRoute::JohokuLine?ex::Shape_jh:kind()==BranchRoute::FreightFujisawa?ex::Shape_fj:ex::Shape_tu;
+            return row[i]=='I'?Island:row[i]=='O'?Opposed:row[i]=='F'?FourRoads:row[i]=='R'?SingleRight:SingleLeft;
+        }
+        if(info && ex::tokaido(kind())){
+            const char form=ex::TokaidoShape[ex::chain(kind()).station+i];
+            return form=='F'?FourRoads:form=='O'?Opposed:form=='T'?TwoIslands:form=='S'?SideIsland:Island;
+        }
         switch(kind()){
             case BranchRoute::Gotemba:return gt[i];
             case BranchRoute::Negishi:return ng[i];
@@ -100,6 +130,12 @@ struct BranchTrack{
                 // Left-hand running: islands and loops stay right of the driver.
                 const Shape other=un[info->count-1-i];
                 return other==SingleRight?SingleLeft:other==SingleLeft?SingleRight:other;
+            }
+            case BranchRoute::AsamaUp:{
+                const Shape other=se[game::expansion::uenoStation(kind(),i)];
+                return other==SingleRight?SingleLeft:other==SingleLeft?SingleRight:
+                       other==SideIsland?IslandSide:other==IslandSide?SideIsland:
+                       other==IslandLoopSide?SideLoopIsland:other;
             }
             case BranchRoute::Abiko:return ab[i];
             case BranchRoute::Airport:return na[i];
@@ -133,6 +169,12 @@ struct BranchTrack{
         case TwoIslands:
             p.tracks[1]=9.68;p.tracks[2]=19.36;p.roads=3;p.other=2;
             p.slabs[0]=4.84;p.slabs[1]=14.52;p.platforms=2;p.right=true;break;
+        case IslandLoopSide:
+            p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=17.68;p.roads=4;p.other=3;
+            p.slabs[0]=4.84;p.slabs[1]=22.52;p.platforms=2;p.right=true;break;
+        case SideLoopIsland:
+            p.tracks[1]=4.;p.tracks[2]=8.;p.tracks[3]=17.68;p.roads=4;p.other=3;
+            p.slabs[0]=-4.84;p.slabs[1]=12.84;p.platforms=2;break;
         case SideIsland:
             p.tracks[1]=4.;p.tracks[2]=13.68;p.roads=3;p.other=2;
             p.slabs[0]=-4.84;p.slabs[1]=8.84;p.platforms=2;break;
@@ -153,10 +195,20 @@ struct BranchTrack{
         const double t=std::clamp(x/d,0.,1.);
         return t*t*(3.-2.*t);
     }
+    // Toyoko and Meguro lines side by side from Hiyoshi to Den-en-chofu. This
+    // train keeps to the outer road; oncoming Toyoko trains use the far one.
+    double quad(double m)const{
+        // Four tracks from Kusatsu to Nishi-Akashi: fast trains keep outside.
+        if(kind()==BranchRoute::TokaidoKansai)return ramp(local(m)-45700.,300.)*ramp(166400.-local(m),300.);
+        const double a=kind()==BranchRoute::EbinaOgawa?29800.:kind()==BranchRoute::ShonanOgawa?27000.:-1.;
+        if(a<0.)return 0.;
+        const double x=local(m)-a;
+        return ramp(x,300.)*ramp(5500.-x,250.);
+    }
     double base(double m)const{
         const double x=local(m);
         switch(kind()){
-            case BranchRoute::Negishi:return 4.;
+            case BranchRoute::Negishi:case BranchRoute::AsamaUp:return 4.;
             case BranchRoute::Airport:return 4.*ramp(game::expansion::TsuchiyaM-x,245.);
             case BranchRoute::Uno:case BranchRoute::UnoUp:{
                 const double down=game::expansion::fromOkayama(kind(),x);
@@ -164,7 +216,12 @@ struct BranchTrack{
             }
             default:break;
         }
-        if(game::expansion::sotokyu(kind()))return 4.*ramp(game::expansion::sotokyuSingle(kind())-x,220.);
+        if(game::expansion::sotokyu(kind()))return 4.*ramp(game::expansion::sotokyuSingle(kind())-x,220.)+8.*quad(m);
+        if(game::expansion::tokaido(kind()))return 4.+8.*quad(m);
+        if(game::expansion::kosei(kind()) || game::expansion::freight(kind()))return 4.;
+        // Double track between short single sections at either end.
+        if(game::expansion::johoku(kind()))return 4.*ramp(x-450.,180.)*ramp(10750.-x,180.);
+        if(game::expansion::tsurumi(kind()))return 4.*ramp(game::expansion::tsurumiSingle(kind())+60.-x,180.);
         if(!game::expansion::shinetsu(kind()))return 0.;
         const double g=x+game::expansion::chain(kind()).metre;
         return 4.*std::max({ramp(221100.-g,220.),ramp(g-246300.,220.)*ramp(254500.-g,220.)});
@@ -185,11 +242,12 @@ struct BranchTrack{
         const auto p=station(k);
         if(inner<1 || inner>=p.other)return opposite(m);
         const double f=extension(m,k);
-        return base(m)*(1.-f)+p.tracks[inner]*f;
+        const double q=quad(m),open=base(m)*(1.-q)+4.*inner*q;
+        return open*(1.-f)+p.tracks[inner]*f;
     }
     bool hasSiding(double m,int inner=1)const{
         const int k=nearest(m);
-        return k>=0 && extension(m,k)>0. && inner>=1 && inner<station(k).other;
+        return k>=0 && inner>=1 && inner<station(k).other && (extension(m,k)>0. || quad(m)>0.);
     }
     bool right(double m)const{
         const int k=nearest(m);

@@ -8,6 +8,9 @@
 #include "PassingServices.h"
 #include "KanagawaTraffic.h"
 #include "RiverSpan.h"
+#include "SobuRivers.h"
+#include "Peaks.h"
+#include "LakeSide.h"
 #include "Sobu.h"
 #include "ConsistDatums.h"
 #include "StationNames.h"
@@ -65,6 +68,22 @@ UStaticMesh* LoadMeshOrCube(const TCHAR* Path, UStaticMesh* Fallback) {
 
 } // namespace
 
+void FOTWorld::UpdatePeak(const FVector& FrontCm,double HeadM,bool Hidden) {
+    // 1400 m away the haze still tints the slopes as it does the far hills,
+    // and every scenery cell stands in front of them.
+    constexpr double Drawn=1400.;
+    const auto Peak=Hidden || !ot::weather::get(ActiveWeather).open?ot::rail::PeakView{}:ot::rail::peakView(Line.Branch,HeadM);
+    for(auto* Part:PeakParts)if(Part){
+        if(!Peak){Part->SetVisibility(false);continue;}
+        const double K=Drawn/Peak.metres,A=FMath::DegreesToRadians(Peak.turn);
+        // One mesh unit is 100 m of Fuji. Asama is broader for its height.
+        const float Wide=float(100.*K)*(Peak.peak==1?1.1f:1.f),High=float(100.*K)*(Peak.peak==1?.68f:1.f);
+        Part->SetRelativeLocationAndRotation(FrontCm+FVector(FMath::Cos(A)*Drawn*100.,FMath::Sin(A)*Drawn*100.,-(Peak.ground+3.)*K*100.),
+            FRotator(0.f,Peak.peak==1?77.f:0.f,0.f));
+        Part->SetRelativeScale3D(FVector(Wide,Wide,High));
+        Part->SetVisibility(true);
+    }
+}
 UMaterialInstanceDynamic* FOTWorld::CreatePbrMat(UObject* Outer, const TCHAR* Family, FLinearColor Tint,
                                                  float UVU, float UVV, float RoughScale, float MetalScale,
                                                  FLinearColor Emissive, float EmissiveStr) {
@@ -206,6 +225,13 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
     // Loose stone from parapet to parapet on ballasted viaducts.
     Materials[MatGravel]       = CreatePbrMat(Scene, TEXT("Ballast"),        FLinearColor(0.62f, 0.54f, 0.46f), 12.f, 5.f, 1.0f, 0.0f);
     Materials[MatBrick]        = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor(1.25f, .50f, .33f), 3.f, 2.f, 1.0f, 0.0f);
+    Materials[MatTimber]       = CreatePbrMat(Scene, TEXT("WoodSleeper"),    FLinearColor(0.50f, 0.40f, 0.32f), 6.f, 1.0f, 1.0f, 0.0f);
+    Materials[MatRender]       = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor(1.18f, 1.13f, 1.02f), 4.f, 1.0f, 1.0f, 0.0f);
+    Materials[MatRedRoof]      = CreatePbrMat(Scene, TEXT("RoofCorrugated"), FLinearColor(0.72f, 0.20f, 0.14f), 6.f, 2.0f, 1.0f, 0.0f);
+    Materials[MatSheet]        = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor(0.10f, 0.32f, 0.78f), 6.f, 1.0f, 1.0f, 0.0f);
+    Materials[MatPaleGreen]    = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(0.30f, 0.56f, 0.42f), 2.f, 1.0f, 1.0f, 0.0f);
+    Materials[MatPaleBlue]     = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(0.34f, 0.60f, 0.76f), 2.f, 1.0f, 1.0f, 0.0f);
+    Materials[MatPane]         = CreatePbrMat(Scene, TEXT("StainlessBody"),  FLinearColor(0.10f, 0.15f, 0.20f), 4.f, 1.0f, 0.4f, 0.35f);
     Materials[MatBallast]      = CreatePbrMat(Scene, TEXT("Ballast"),        FLinearColor(0.95f, 0.93f, 0.90f), 1.0f, 1.0f, 1.0f, 0.0f);
     Materials[MatRail]         = CreatePbrMat(Scene, TEXT("SteelRail"),      FLinearColor::White,                1.0f, 1.0f, 1.0f, 1.0f);
     Materials[MatSleeper]      = CreatePbrMat(Scene, TEXT("WoodSleeper"),    FLinearColor::White,                1.0f, 1.0f, 1.0f, 0.0f);
@@ -223,6 +249,8 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
     Materials[MatStainless]    = CreatePbrMat(Scene, TEXT("StainlessBody"),  FLinearColor::FromSRGBColor({212, 218, 226}), 2.f, 1.f, 0.90f, 0.62f);
     Materials[MatBlueBand]     = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::FromSRGBColor({22, 114, 184}),  2.f, 1.f, 0.92f, 1.0f);
     Materials[MatWhiteBand]    = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor::FromSRGBColor({244, 244, 240}), 2.f, 1.f, 0.95f, 1.0f);
+    // Drops pass the light of the sky on. A lit box would be black against it.
+    Materials[MatFalling] = CreatePbrMat(Scene, TEXT("PaintedBody"), FLinearColor(.02f,.022f,.025f), 1.f, 1.f, 1.f, 0.f, FLinearColor(.4f,.45f,.5f), 1.f);
     Materials[MatGlass]        = CreatePbrMat(Scene, TEXT("StainlessBody"),  FLinearColor(0.08f, 0.14f, 0.20f), 1.0f, 1.0f, 0.35f, 0.35f);
     Materials[MatSeat]         = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor::FromSRGBColor({44, 96, 128}),   2.f, 2.f, 1.15f, 0.0f);
     Materials[MatCabPanel]     = CreatePbrMat(Scene, TEXT("CabPanel"),       FLinearColor::White, 1.0f, 1.0f, 1.0f, 0.3f, FLinearColor(0.95f, 0.98f, 1.0f), 0.18f);
@@ -245,6 +273,17 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
         SkyTextures[SunsetSky]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkySunset.T_OT_SkySunset"));
         SkyDomeComp->RegisterComponent();
     }
+    for(int i=0;i<2;++i)if(auto* Shape=FOTFleet::Load(i?TEXT("LandPeakCap"):TEXT("LandPeakFoot"))){
+        auto* Part=PeakParts[i]=NewObject<UStaticMeshComponent>(Scene);
+        Part->SetupAttachment(Root);
+        Part->SetStaticMesh(Shape);
+        Part->SetMaterial(0,i?CreatePbrMat(Scene,TEXT("PaintedBody"),FLinearColor(.90f,.94f,1.f),1.f,1.f,1.f,0.f,FLinearColor(.62f,.74f,.92f),.10f):
+            CreatePbrMat(Scene,TEXT("PaintedBody"),FLinearColor(.115f,.165f,.235f),1.f,1.f,1.f,0.f,FLinearColor(.22f,.34f,.52f),.13f));
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetCastShadow(false);
+        Part->SetVisibility(false);
+        Part->RegisterComponent();
+    }else ++Fleet.Missing;
 
     auto MakeISM = [&](EMeshSlot MIdx, EMatSlot MatIdx) {
         auto* Comp = NewObject<UInstancedStaticMeshComponent>(Scene);
@@ -274,11 +313,14 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
         TEXT("TamaShore"),TEXT("TamaTower"),TEXT("TamaBlock"),TEXT("TamaRow"),
         TEXT("TownFlat3"),TEXT("TownFlat5"),TEXT("TownFlat5B"),TEXT("TownFlat8"),TEXT("TownFlat8B"),TEXT("TownFlat11"),TEXT("TownFlat15"),TEXT("TownFlat28"),TEXT("TownOffice3"),TEXT("TownOffice6"),TEXT("TownOffice10"),TEXT("TownOffice22"),TEXT("TownSchool"),TEXT("TownWorks"),TEXT("TownHomeW"),TEXT("TownHomeC"),TEXT("TownHomeF"),TEXT("TownWall"),TEXT("TownBlueGantry"),TEXT("TownGirder"),TEXT("TownHighway"),
         TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
-        TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine")};
+        TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine"),
+        TEXT("RSO_B3F63_End"),TEXT("RSO_B3F63_Rear"),nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
     UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m],Cube,Cube,Cube};
     for (int c=TC_Track;c<kNumTileChannels;++c) {
-        Assets[c]=FOTFleet::Load(FString(TEXT("Land"))+LandscapeNames[c-TC_Track]);
+        const TCHAR* Name=LandscapeNames[c-TC_Track];
+        if(!Name){Assets[c]=Cube;continue;}
+        Assets[c]=FOTFleet::Load(c==TC_ParkEnd || c==TC_ParkRear?FString(Name):FString(TEXT("Land"))+Name);
         if (!Assets[c]) {++Fleet.Missing;UE_LOG(LogTemp,Error,TEXT("Missing scenery %s"),LandscapeNames[c-TC_Track]);}
     }
     auto* LocalSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_EastPanels.T_OT_EastPanels"));
@@ -335,6 +377,7 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
                 Slot.StationPanel=Comp->CreateDynamicMaterialInstance(0);
                 if(!Slot.StationPanel)++Fleet.Missing;
             }
+            else if(c>=TC_Timber && c<=TC_Glass)Comp->SetMaterial(0,Materials[MatTimber+c-TC_Timber]);
             else if (Landscape && c<TC_LeafOak) Comp->SetMaterial(0,Landscape);
             Comp->RegisterComponent();
             Slot.Channels.Add(Comp);
@@ -349,7 +392,7 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
     HapiStyle=-1;
     Passage[0]=MakeISM(MeshCube,MatSteelDark);
     Passage[1]=MakeISM(MeshCube,MatRail);
-    RainBatch = MakeISM(MeshCube, MatWhiteBand);
+    RainBatch = MakeISM(MeshCube, MatFalling);
 
     ApplyEnvironment(EOTTimeOfDay::Day, EOTWeather::Clear);
     ApplyQuality(FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low));
@@ -365,6 +408,7 @@ void FOTWorld::Close() {
     SkyLight = nullptr;
     FogComp = nullptr;
     SkyDomeComp = nullptr;
+    for(auto*& Part:PeakParts)Part=nullptr;
     SoLoad.Reset();
     for(auto*& Part:SoYard)Part=nullptr;
     YardDirection=0;
@@ -473,16 +517,23 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         const auto SnowFog=Time==EOTTimeOfDay::Night?FLinearColor(.135f,.18f,.25f):FLinearColor(.71f,.78f,.85f);
         FogCol=FMath::Lerp(FogCol,SnowFog,.65f);
         SunCol=FMath::Lerp(SunCol,FLinearColor(.83f,.9f,1.f),.42f);
+    } else if (Weather==EOTWeather::Blizzard || Weather==EOTWeather::Fog) {
+        const bool White=Weather==EOTWeather::Blizzard;
+        const auto Veil=Time==EOTTimeOfDay::Night?FLinearColor(.10f,.125f,.165f):White?FLinearColor(.70f,.76f,.83f):FLinearColor(.64f,.68f,.71f);
+        FogCol=FMath::Lerp(FogCol,Veil,.82f);
+        SunCol=FMath::Lerp(SunCol,FLinearColor(.86f,.91f,.97f),.6f);
+    } else if (Weather==EOTWeather::Downpour || Weather==EOTWeather::Typhoon) {
+        FogCol=FMath::Lerp(FogCol,Time==EOTTimeOfDay::Night?FLinearColor(.05f,.065f,.085f):FLinearColor(.25f,.30f,.35f),.76f);
     }
     StormLight=-1.f;
     SunDay=SunInt; FillDay=FillInt; SkyDay=SkyInt; DarkAdaptation=-1.f;
-    SunLight->SetWorldRotation(SunRot);
+    SunLight->SetWorldRotation(SunRot);SunTurned=false;
     SunLight->SetLightColor(SunCol);
     SunLight->SetIntensity(SunInt);
     FillLight->SetLightColor(FillCol);
     FillLight->SetIntensity(FillInt);
     if (SkyMaterial) {
-        const auto Id=Weather!=EOTWeather::Clear ? OvercastSky :
+        const auto Id=!Climate.open ? OvercastSky :
             (Time==EOTTimeOfDay::Evening || Time==EOTTimeOfDay::Morning) ? SunsetSky : ClearSky;
         if (auto* Tex=SkyTextures[Id]) {
             SkyMaterial->SetTextureParameterValue(TEXT("Sky"),Tex);
@@ -495,7 +546,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         SkyMaterial->SetVectorParameterValue(TEXT("Tint"),Tint);
         // Lowland rivers are a dull green, far darker than the sky above.
         if(River)River->SetVectorParameterValue(TEXT("Tint"),Tint*FLinearColor(.46f,.44f,.33f));
-        ProbeLight=Tint*(Weather==EOTWeather::Clear?1.f:.79f);
+        ProbeLight=Tint*(Climate.open?1.f:.79f);
     }
     if (SkyLight) {
         SkyLight->SetLightColor(SkyCol);
@@ -508,7 +559,22 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     }
     FogComp->SetFogInscatteringColor(FogCol);
     FogComp->SetFogDensity(FogDens);
+    if(Materials[MatFalling]){
+        Materials[MatFalling]->SetVectorParameterValue(TEXT("EmissiveColor"),FogCol*(Climate.snow?1.22f:1.38f));
+        Materials[MatFalling]->SetScalarParameterValue(TEXT("EmissiveStrength"),1.f);
+    }
     FogComp->SetFogHeightFalloff(.11f);
+    // The engine's second fog layer lies on the ground: mist in the fields,
+    // spray in heavy rain, drifting snow. Volumetric fog can be tried with
+    // OT.VolumetricFog 1; it is off until measured on this machine.
+    const float Low=Weather==EOTWeather::Fog?.045f:Weather==EOTWeather::Blizzard?.05f:Weather==EOTWeather::Typhoon?.03f:
+        Weather==EOTWeather::Downpour?.022f:0.f;
+    FogComp->SecondFogData.FogDensity=Low;
+    FogComp->SecondFogData.FogHeightFalloff=.55f;
+    FogComp->SecondFogData.FogHeightOffset=-200.f;
+    static TAutoConsoleVariable<int32> VolumeFog(TEXT("OT.VolumetricFog"),0,TEXT("1: light shafts in fog and heavy rain"));
+    FogComp->SetVolumetricFog(VolumeFog.GetValueOnGameThread()!=0 && Climate.fog>4.f);
+    FogComp->MarkRenderStateDirty();
     // Haze glows towards the sun; thick cloud hides that glow.
     FogComp->SetDirectionalInscatteringExponent(6.f);
     FogComp->SetDirectionalInscatteringStartDistance(4500.f);
@@ -574,7 +640,7 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Request) {
             i>=TC_TownFlat3 && i<=TC_TownHighway?(i>=TC_TownHomeW && i<=TC_TownHomeF?362.f:i==TC_TownWall?410.f:i==TC_TownBlueGantry?490.f:620.f):
             i>=TC_TamaTruss && i<=TC_TamaRow?(i==TC_TamaRow?493.f:i==TC_TamaBlock?717.f:1080.f):
             i==TC_Hill || i==TC_TokyoDeck || i==TC_TokyoPier?1000.f:i==TC_WayTrack || i==TC_WayBrick || i==TC_WayShaft || i==TC_WayCrest || i==TC_WayStone || i==TC_Track || i==TC_Bore || i==TC_Portal || i==TC_Office?675.f:
-            i==TC_Apart || i==TC_Line || i==TC_Gantry?490.f:332.f;
+            i==TC_Apart || i==TC_Line || i==TC_Gantry || i>=TC_ParkEnd?490.f:332.f;
         const bool Fine=i==TC_Fence || i==TC_Pole || i==TC_Shrub || i==TC_Bench || i==TC_Margin || Blades || i==TC_WayVerge;
         const float Distance=Settings.Preset==EOTQualityPreset::Low ? Base*(Fine?.62f:i==TC_Hill?.61f:.81f):Base;
         const int32 End=int(100*Distance*(1.f+int(Settings.Preset)*.238f));
@@ -733,11 +799,12 @@ void FOTWorld::UpdatePrecipitation(const FVector& AnchorCm,float YawDeg,double N
     // Rotate with the track to avoid leaving the precipitation behind on bends.
     RainTransforms.Reset(ot::weather::BatchSize);
     const FQuat Bearing=FRotator(0.f,YawDeg,0.f).Quaternion();
+    const int Falling=ot::weather::get(ActiveWeather).drops;
     for(int i=0;i<ot::weather::BatchSize;++i) {
         const auto P=ot::weather::particle(ActiveWeather,i,NowSec,HeadMetres);
         const auto Spot=AnchorCm+Bearing.RotateVector(FVector(P.x,P.y,P.z)*100.f);
         RainTransforms.Emplace(Bearing*FRotator(P.tilt,0.f,0.f).Quaternion(),Spot,
-                               FVector(P.width,P.width,P.length));
+                               i<Falling?FVector(P.width,P.width,P.length):FVector::ZeroVector);
     }
     if (!RainBatch->GetInstanceCount()) RainBatch->AddInstances(RainTransforms,false);
     else RainBatch->BatchUpdateInstancesTransforms(0,RainTransforms,false,true,true);
@@ -769,13 +836,12 @@ void FOTWorld::UpdateAudio(const ot::sim::Simulation& Sim,uint64 Generation,floa
     const double JourneyM=bGallery?0.:S.pathM;
     const auto& Calls=Sim.service().calls;
     const size_t Call=S.callIndex;
-    const auto* LineAudio=!TitleCamera && Call+1<Calls.size()?
-        ot::audio::sentence(Calls[Call].nodeId,Calls[Call+1].nodeId,
-            Call+2==Calls.size() && Line.Branch.kind()!=ot::rail::BranchRoute::Negishi):nullptr;
+    const auto* LineAudio=!TitleCamera && Call+1<Calls.size()?ot::audio::station(Calls[Call+1].nodeId):nullptr;
+    const bool LastCall=Call+2==Calls.size() && Line.Branch.kind()!=ot::rail::BranchRoute::Negishi;
     const double SinceStop=LineAudio?S.pathM-Sim.resolvedPath().cumulativeM[size_t(Calls[Call].vertex)]:0.;
     const double LegLength=LineAudio?Sim.resolvedPath().cumulativeM[size_t(Calls[Call+1].vertex)]-
         Sim.resolvedPath().cumulativeM[size_t(Calls[Call].vertex)]:0.;
-    Audio.NextStop(Generation,Call,LineAudio,SinceStop,LegLength,AnnouncementMode,S.phase==ot::sim::RunPhase::Running,
+    Audio.NextStop(Generation,Call,ot::audio::service(Sim.service().id),LineAudio,LastCall,SinceStop,LegLength,AnnouncementMode,S.phase==ot::sim::RunPhase::Running,
         !Quiet && !bGallery && !S.detachBlackout && S.phase==ot::sim::RunPhase::Running);
     ot::audio::Mechanical EquipmentState;
     if(!Consist.empty())EquipmentState.stock=Consist.front().series;
@@ -913,11 +979,18 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     PreviousGallery=Gallery;
     PreviousView=View;
     const auto& Consist=Sim.resolvedFormation().cars;
-    const auto CabPose=Line.cab(JourneyM,Consist.empty()?20.:Consist[0].lengthM);
-    const FVector FrontCm=Cm(CabPose.p-Origin)+FVector(0,0,100.*Line.cabHeight(JourneyM));
+    // On the up side of Usui Pass two EF63 lead the train, driver included.
+    if(Changed || S.speedMps>.01 || S.tick<LeadStopTick)LeadStopTick=S.speedMps>.01?UINT64_MAX:S.tick;
+    Fleet.Lead=bGallery || Link || !Line.Branch.active()?ot::game::expansion::LeadEngines{}:
+        ot::game::expansion::leadEngines(Line.Branch.kind(),S.pathM,S.callIndex,
+            LeadStopTick==UINT64_MAX?-1.:double(S.tick-LeadStopTick)/60.);
+    const double LeadM=Fleet.Lead.coupled && View<2?2.*ot::game::expansion::BankerPitch:0.;
+    const double DriverM=JourneyM+(View==0?LeadM:0.);
+    const auto CabPose=Line.cab(DriverM,Consist.empty()?20.:Consist[0].lengthM);
+    const FVector FrontCm=Cm(CabPose.p-Origin)+FVector(0,0,100.*Line.cabHeight(DriverM));
     const bool ShowOther=bGallery && Traffic.Inspect>=0;
     const auto& Metro=Line.Metro;
-    const bool Tunnel=Line.Branch.at(HeadM) || Line.fukuiRoute() || Line.sotetsuRoute() || Line.coastal(HeadM) || Metro.corridor(HeadM) || Line.Gates.airportBore(HeadM)?Line.enclosed(HeadM):
+    const bool Tunnel=Line.Branch.at(HeadM) || Line.fukuiRoute() || Line.sotetsuRoute() || Line.coastal(HeadM) || Metro.corridor(HeadM) || Line.Gates.airportBore(HeadM) || Line.Gates.hill(HeadM)?Line.enclosed(HeadM):
         (!bGallery && IsTileTube(CurrentTileAsset));
     IsTunnel=Tunnel;
     float Depth=Tunnel?1.f:0.f;
@@ -929,10 +1002,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     if(Metro.corridor(HeadM))Depth=float(Metro.darkness(HeadM));
     if(Line.Gates.airportBore(HeadM))
         Depth=float(ot::rail::Metropolitan::smooth((HeadM-Line.Gates.airport.mark+2000.)/75.));
-    if(Line.Branch.at(HeadM) || Line.fukuiRoute() || Line.sotetsuRoute())Line.regionalBores([&](const ot::rail::RegionBore& Cover){
-        if(Cover.contains(HeadM))
-            Depth=float(ot::rail::Metropolitan::smooth(std::min(HeadM-Cover.start,Cover.end-HeadM)/40.));
-    });
+    if(Line.Branch.at(HeadM) || Line.fukuiRoute() || Line.sotetsuRoute() || Line.Gates.hill(HeadM)){
+        if(Line.regionalCovered(HeadM))Depth=float(Line.coverDepth(HeadM));
+    }
     float Station=float(FMath::Max(Metro.light(HeadM),Line.Gates.light(HeadM)));
     if(Line.sotetsuRoute()){
         const double Relative=HeadM-Line.yamatoM();
@@ -942,7 +1014,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const auto Storm=ot::weather::stormAt(ActiveWeather,WeatherSeconds,Tunnel || bGallery);
     SetTunnelLight(Depth,Station,Storm.light);
     if(Link){
-        const FRotator Forward(float(Line.carPitch(JourneyM-10.)),float(CabPose.axis.degrees()),0.f);
+        // Engines for an up train come towards its cab, against the line.
+        const bool Facing=Link->fromAhead();
+        const FRotator Forward(float(Line.carPitch(JourneyM-10.))*(Facing?-1.f:1.f),float(CabPose.axis.degrees())+(Facing?180.f:0.f),0.f);
         const float OffsetIn=float(100.*Link->reach(Link->movingModel())),OffsetOut=float(100.*Link->reach(Link->waitingModel()));
         const auto Moving=FrontCm+Forward.RotateVector(FVector(OffsetIn-100.f*Link->motion.metres(),0,0));
         const auto Fixed=FrontCm+Forward.RotateVector(FVector(-OffsetOut,0,0));
@@ -999,6 +1073,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         LinkContact=Contact;
     }else UpdateAudio(Sim,Generation,Throttle,Brake,View!=1,bGallery,Tunnel,HeadM,Storm.rumble,Other);
     if (SkyDomeComp) SkyDomeComp->SetRelativeLocation(FrontCm);
+    UpdatePeak(FrontCm,DriverM,bGallery || Tunnel || Link!=nullptr);
     // The haze belongs to the ground around the train. Left at the first
     // station it buried a line that descends 600 m from Karuizawa.
     if(FogComp && FMath::Abs(FogComp->GetComponentLocation().Z-FrontCm.Z)>150.f)
@@ -1010,7 +1085,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         const float Extent=bGallery?(Group==4?20.f:10.f):0.f;
         const float Length=bGallery?Extent*2.f:(Line.coastal(HeadM)?32.f:FMath::Min(240.f,float(S.totalLengthM)));
         const FVector Foot=TrackDatum+FrontCm+FVector(Extent*100.f,ShowOther?400.f:0.f,0)+
-            (Link?Cm(CabPose.axis*double(20*Link->cars(Link->waitingModel()))):FVector::ZeroVector);
+            (Link?Cm(CabPose.axis*(Link->fromAhead()?20.*Link->cars(Link->movingModel())+Link->motion.metres():double(20*Link->cars(Link->waitingModel())))):Cm(CabPose.axis*(View==1?LeadM:0.)));
         PermanentWay->SetVectorParameterValue(TEXT("FrontCm"),FLinearColor(Foot.X,Foot.Y,Link?float(20*(Link->cars(Link->movingModel())+Link->cars(Link->waitingModel()))+Link->motion.metres()):Length));
         PermanentWay->SetVectorParameterValue(TEXT("Axis"),
             FLinearColor(float(CabPose.axis.x),float(CabPose.axis.y),ActiveQuality.Shadows?.62f:1.f));
@@ -1022,7 +1097,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const float Rz=FOTFleet::RailZ;
     // A raised express cab lifts the desk, the dials and the eye together.
     const float Raised=bGallery || Sim.resolvedFormation().cars.empty()?0.f:
-        float(100.*ot::game::expansion::cabRise(ot::game::expansion::stock(Sim.resolvedFormation().cars.front().series)));
+        View==0 && Fleet.Lead.coupled?0.f:float(100.*ot::game::expansion::cabRise(ot::game::expansion::stock(Sim.resolvedFormation().cars.front().series)));
     FVector Eye(-215.f,-82.f,265.5f+Raised+Rz), Aim=Eye+FVector(8000,0,-1518);
     if (bGallery && Group!=6) {
         Eye=FVector(Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),GalleryElevation);
@@ -1034,9 +1109,16 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         if(!bGallery && !Sim.resolvedFormation().cars.empty()){
             using St=ot::data::TrainSeries;
             const auto Kind=Sim.resolvedFormation().cars.front().series;
-            if(Kind==St::Series115_Shonan || Kind==St::Series115_Nagano || Kind==St::Series115_Shinano ||
-               Kind==St::Series113 || Kind==St::Series113_Okayama || Kind==St::Series115_Okayama || Kind==St::SeriesSR1 || Kind==St::SeriesET127){
+            if(Fleet.Lead.coupled){
+                // Behind the two small panes, far enough back to read the dials.
+                Eye.X=-190.f;Aim=Eye+FVector(8000,0,-1400);
+            }else if(Kind==St::Series115_Shonan || Kind==St::Series115_Nagano || Kind==St::Series115_Shinano ||
+               Kind==St::Series113 || Kind==St::Series113_Shonan || Kind==St::Series113_Kansai || Kind==St::Series113_Okayama || Kind==St::Series115_Okayama || Kind==St::SeriesSR1 || Kind==St::SeriesET127){
                 Eye.X=-172.f;Aim=Eye+FVector(8000,0,-1180);
+            }
+            if(!Fleet.Lead.coupled){
+                const float Back=float(100.*ot::game::expansion::cabBack(ot::game::expansion::stock(Kind)));
+                Eye.X-=Back;Aim.X-=Back;
             }
         }
         if (bClear) {Eye=FVector(24,-79.5f,264.f+Raised+Rz);Aim=Eye+FVector(8000,0,-425);}
@@ -1063,10 +1145,31 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Aim=FVector(FMath::Cos(Angle)>.16f?-547.f:0.f,400.f,221.f);
         Fov=46.f;
     }
+    // The hall looks at the other train from the far side: bring the sun along.
+    if (SunLight && SunTurned!=(ShowOther && ShowShift>0.f)) {
+        FRotator Sun=SunLight->GetComponentRotation();Sun.Yaw+=180.f;
+        SunLight->SetWorldRotation(Sun);SunTurned=!SunTurned;
+    }
+    if (bGallery && ShowShift>0.f && Group<6) {
+        // Aim along the car without a jump as the camera walks around it.
+        if(ShowOther){
+            // Walk around the other train the same way round as around ours.
+            Eye.Y=400.f-Radius*FMath::Sin(Angle);Fov=54.f;
+        }
+        const float Along=Group>=1 && Group<=4?0.f:FMath::Cos(Angle)*(ShowOther?-547.f:565.f);
+        Aim.X=Along;
+        // Head on, the nose stands ten metres closer than the car's middle.
+        const float Head=FMath::Pow(FMath::Cos(Angle),8.f);
+        const float Reach=FMath::Lerp(Radius,FMath::Max(300.f,Radius-1000.f),Head);
+        const FVector Beside=FVector::CrossProduct(FVector::UpVector,Aim-Eye).GetSafeNormal()*(Reach*ShowShift);
+        Eye-=Beside;Aim-=Beside;
+    }
     if (TitleCamera && bGallery) {
         Eye=FVector(2086.f,702.f,192.f);
         Aim=FVector(584.f-.423f*TitleShift,.906f*TitleShift,230.f);
         Fov=41.f;
+        // Smaller and higher, above the departure card.
+        if(TitleShift>0.f){Aim.Z=14.f;Fov=62.f;}
     }
     if (BoardCamera>=0) {
         const float Nose=bGallery?1000.f:0.f;
@@ -1183,14 +1286,15 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     auto& Grade=Lens->PostProcessSettings;
     // Stay relative to the neutral bias of the engine for a fixed range.
     static const auto* Neutral=IConsoleManager::Get().FindTConsoleVariableDataFloat(TEXT("r.DefaultFeature.AutoExposure.Bias"));
-    const float Stops=Eye4Hdr.update(ot::present::EyeAdaptation::target(Depth,Station,ActiveTime==EOTTimeOfDay::Night),
+    const float Stops=Eye4Hdr.update(ot::present::EyeAdaptation::target(Depth,Station,ActiveTime==EOTTimeOfDay::Night,
+            Metro.corridor(HeadM) || Line.Gates.airportBore(HeadM)),
         JourneyM,bGallery?FPlatformTime::Seconds():double(S.tick)/60.);
     Grade.bOverride_AutoExposureBias=true;
     Grade.AutoExposureBias=(Neutral?Neutral->GetValueOnGameThread():1.f)+(bGallery?0.f:Stops);
     Grade.bOverride_ColorContrast=true;
     Grade.ColorContrast=FVector4(1.f,1.f,1.f,FMath::Lerp(1.075f,1.015f,Depth));
     Grade.bOverride_ColorSaturation=true;
-    Grade.ColorSaturation=FVector4(1.f,1.f,1.f,ActiveWeather==EOTWeather::Clear?.88f:.80f);
+    Grade.ColorSaturation=FVector4(1.f,1.f,1.f,ot::weather::get(ActiveWeather).open?.88f:.80f);
     // Cinematic split tone: teal shade, amber light, neutral paint between.
     // All of this is baked in the tonemapper's lookup, so it costs no GPU time.
     const bool Dark=ActiveTime==EOTTimeOfDay::Night;
@@ -1210,7 +1314,12 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     Lens->SetFieldOfView(Fov);
     // Interior sight lines stay rigidly attached to the occupied car.
     auto ViewPose=CabPose;
-    double ViewZ=Line.cabHeight(JourneyM),ViewPitch=Line.carPitch(JourneyM-10.);
+    double ViewZ=Line.cabHeight(DriverM),ViewPitch=Line.carPitch(DriverM-10.);
+    if(View==1 && LeadM>0.){
+        ViewPose=Line.cab(JourneyM+LeadM);
+        ViewZ=Line.cabHeight(JourneyM+LeadM);
+        ViewPitch=Line.carPitch(JourneyM+LeadM-10.);
+    }
     if (!bGallery && View>=2) {
         const double Centre=View>=3 && Fleet.HasUpper()?Fleet.Green4M:-10.;
         ViewPose=Line.car(JourneyM+Centre);
@@ -1218,7 +1327,8 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         ViewPitch=Line.carPitch(JourneyM+Centre);
         Eye.X-=float(Centre*100.);
     }
-    const FRotator Bearing(float(ViewPitch),float(ViewPose.axis.degrees()),0);
+    const bool Reversed=Link && Link->fromAhead();
+    const FRotator Bearing(float(ViewPitch)*(Reversed?-1.f:1.f),float(ViewPose.axis.degrees())+(Reversed?180.f:0.f),0);
     Facing=(Bearing.Quaternion()*Facing.Quaternion()).Rotator();
     Camera->SetActorLocationAndRotation(TrackDatum+Cm(ViewPose.p-Origin)+FVector(0,0,100.*ViewZ)+Bearing.RotateVector(Eye),Facing);
     UpdatePrecipitation(FrontCm,float(CabPose.axis.degrees()),WeatherSeconds,JourneyM);

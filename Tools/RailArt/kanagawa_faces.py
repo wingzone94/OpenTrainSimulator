@@ -274,16 +274,15 @@ class Cab:
             m.part='recessed instrument top and front blinds'
             self.panel(.509,2.291,1.235,.208,'reflectionLow',.039,.019)
             self.panel(.509,2.355,1.22,.018,'lightSmoke',.041)
-            self.panel(.894,2.981,.661,.198,'greyLight' if not wide else 'greyScreen',.042,.013)
+            self.panel(.80,2.985,.62,.170,'windowHead',.042,.013)
             if not wide:
-                self.panel(.894,3.034,.621,.072,'casting',.044,.012)
-                self.panel(.894,2.939,.618,.071,'greyScreen',.045,.013)
-            self.panel(.894,2.88,.656,.012,'blackBand',.046)
+                self.panel(.80,3.030,.58,.060,'darkCab',.044,.012)
+            self.panel(.80,2.898,.62,.010,'blackBand',.046)
             if not wide:
                 self.panel(-.921,3.006,.214,.121,'violet',.041,.008)
                 self.text(m.unit_label,-.918,3.009,.148,.084,'white',.047)
             self.panel(-.792,2.582,.042,.729,'windowHead',.041)
-            self.panel(-.921,2.419,.288,.486,'greyEdge',.038,.012,.596)
+            self.panel(-.921,2.419,.24,.486,'windowHead',.038,.012,.596)
             self.panel(-1.09,2.547,.015,.701,'windowHead',.044)
             for y in (-.48,.941):
                 self.panel(y,2.14,.352,.01,'lightSmoke',.045)
@@ -293,37 +292,43 @@ class Cab:
                 self.rod((y-.644,2.163),(y+.092,2.122),.012,'gasket',.071)
             self.panel(0,1.992 if not wide else 2.014,1.92,.012,'windowHead',.029)
         m.part='209 route blind and run display'
-        self.panel(0,3.279,1.064,.261,'windowHead' if not wide else 'blackBrow',.042,.024)
-        if wide:
-            self.text('三鷹' if m.variant=='209500' else '大宮',0,3.286,.522,.157,'orangeLED',.053)
-            self.text('38',-.871,3.274,.226,.097,'smokedRose',.058)
-            self.panel(-.896,3.048,.241,.138,'violet',.048,.009)
-            self.text(m.unit_label,-.893,3.045,.15,.078,'notice',.053)
-        elif m.variant=='2092000':
-            self.text('千葉',0,3.345,.551,.167,'orangeLED',.05)
-            self.text('CHIBA',0,3.208,.39,.052,'signWhite',.052)
-            self.text('03',-.867,3.293,.254,.109,'smokedRose',.053)
+        # Sizes read from head-on photographs: the blind is .61 m wide, of which
+        # the two characters of the destination take .33 m.
+        led=wide or m.variant=='2092000'
+        if led:
+            self.panel(0,3.282,.80 if wide else .70,.215,'blackBrow',.042,.02)
+            for i,c in enumerate('三鷹' if m.variant=='209500' else '大宮' if wide else '千葉'):
+                self.text(c,(i-.5)*.33,3.288 if wide else 3.315,.178,.138 if wide else .122,'orangeLED',.053)
+            if not wide:self.text('CHIBA',0,3.208,.25,.036,'orangeLED',.053)
+            self.text('38B' if wide else '03M',-.86,3.274,.27,.088,'orangeLED',.058)
+            if wide:
+                self.panel(-.896,3.048,.241,.138,'violet',.048,.009)
+                self.text(m.unit_label,-.893,3.045,.15,.078,'notice',.053)
         else:
-            self.text('大船',0,3.345,.567,.162,'signWhite',.05)
-            self.text('OFUNA',0,3.208,.393,.046,'signWhite',.05)
-            self.text('131',-.878,3.284,.31,.115,'greyLight',.053)
-            self.panel(.827,3.268,.39,.163,'greyScreen',.043,.012)
-            self.text('京浜東北線',.829,3.272,.353,.079,'notice',.056)
+            self.panel(-.200,3.279,.212,.250,'blue0',.042,.012)
+            self.panel(.108,3.279,.396,.250,'blackBrow',.042,.012)
+            self.text('各停',-.200,3.285,.178,.082,'signWhite',.05)
+            self.text('大船',.108,3.311,.335,.124,'signWhite',.05)
+            self.text('OFUNA',.108,3.203,.22,.036,'signWhite',.05)
+            self.panel(.84,3.262,.46,.156,'blackBrow',.043,.012)
+            self.text('京浜東北線',.84,3.268,.41,.076,'signWhite',.056)
         if not m.fine:
             for s in (-1,1):
-                self.panel(s*.137,3.306,.15,.082,'smokedRose' if wide else 'fogSilver',.052)
+                self.panel(s*.165 if led else .108+s*.08,3.306,.12,.075,'orangeLED' if led else 'fogSilver',.052)
         if wide:
             m.part='500 full return blue belt and trapezoidal lamp well'
             self.panel(0,1.901,2.483,.042,'frost',.014)
             self.strip(1.192,1.232,-1.173,1.173,-1.219,1.219,'gasket',.018)
             self.strip(1.232,1.476,-1.219,1.219,-1.269,1.269,'blackBand',.018)
             self.panel(0,1.505,2.528,.023,'silverLip',.019)
+            if m.near:self.text('JR',.93,1.70,.21,.10,'signWhite',.05)
             self.panel(0,1.181,2.292,.018,'fogSilver',.026)
         else:
             m.part='0 inset sky blue band and six door card'
             self.panel(0,1.704,2.358,.309,'blue0',.029,.024)
             self.panel(0,1.871,2.338,.016,'blackBrow',.031)
             self.panel(0,1.546,2.294,.01,'windowHead',.033)
+            if m.near:self.text('JR',.98,1.704,.21,.10,'signWhite',.05)
             if m.near and m.variant=='2090K':
                 # An original, small six-door notice. No operating-company mark.
                 self.m.q([self.p(y,z,.038) for y,z in ((-1.002,1.597),(-.599,1.597),(-.533,1.808),(-.936,1.808))],'frost')

@@ -1,5 +1,6 @@
 #include "ChibaService.h"
 #include "Alignment.h"
+#include "SobuRivers.h"
 #include "StationNames.h"
 #include "DepartureBoard.h"
 #include "RouteGuide.h"
@@ -45,6 +46,16 @@ int main(int argc,char** argv) {
         check(line.active() && line.Metro.active() && line.Metro.tokyo==38500 &&
               !line.Metro.below(33999.99) && line.Metro.below(34000) && line.Metro.below(41999.99) &&
               !line.Metro.below(42000),"portal chainage");
+        rail::SobuRivers rivers;
+        rivers.find(path,[&](double m){return line.location(m);});
+        check(rivers.list[0].centre==44612.5 && !rivers.list[0].truss && rivers.list[1].centre==46400. && rivers.list[1].truss,"Ara and Edo");
+        for(double m=46400.-160.;m<=46400.+160.;m+=5.)
+            check(line.opposite(m)==4. && line.Gates.widening(m)==0. && line.Locals.shift(m,14.5)==0.,"plain tracks on the Edo trusses");
+        check(rivers.near(44500.,45000.)==&rivers.list[0] && rivers.list[0].from()>43000.+1393. &&
+              rivers.list[0].to()<45010.-210. && rail::SobuRiver::AraTo<rail::SobuRiver::Levee &&
+              rail::SobuRiver::Levee<rail::SobuRiver::NakaFrom,"Ara, levee and Naka before the platform");
+        check(!rivers.near(45000.,45500.) && rivers.near(46000.,46500.)==&rivers.list[1] && rivers.list[1].crossing(46400.) &&
+              !rivers.list[1].crossing(46500.) && !line.Metro.corridor(44500.),"river tiles");
         double maxRate=0,turned=0;
         for(double m=20000.;m<60000.;m+=.5) {
             auto a=line.at(m),b=line.at(m+.5);
@@ -127,7 +138,7 @@ int main(int argc,char** argv) {
                     "subsurface station "+id);
             }
             if(j>=9)check((line.at(stop-300.).axis-line.at(stop).axis).length()<.0001,"platform tangent "+id);
-            if(j)check(audio::sentence(path.vertexNodeIds[j-1],id),"voice "+id);
+            if(j)check(audio::station(id),"voice "+id);
         }
         game::RouteGuide guide;guide.build(path,sim.service(),sim.nodeNames());
         int nstops=0;

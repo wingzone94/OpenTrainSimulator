@@ -29,9 +29,18 @@ TOP=dict(SM=100,SM2=100,IZ=100,SN=100,SN1=100,TN=80,TY=110,FK=80,TJ=105,JK=110,S
 LEVEL=dict(ebina=20,kashiwadai=48,sagamino=62,sagamiotsuka=64,yamato=44,seya=57,mitsukyo=73,kibogaoka=56,futamatagawa=50,tsurugamine=34,nishiya=26,hazawa=18,shinyokohama=-20,shintsunashima=-28,hiyoshi=24,motosumiyoshi=17,musashikosugi=16,shimmaruko=15,tamagawa=18,denenchofu=24,jiyugaoka=33,toritsudaigaku=34,gakugeidaigaku=38,yutenji=34,nakameguro=17,daikanyama=22,shibuya=-9,meijijingumae=6,kitasando=8,shinjukusanchome=17,higashishinjuku=-8,nishiwaseda=-1,zoshigaya=-3,ikebukuro=16,kanamecho=18,senkawa=20,kotakemukaihara=22,hikawadai=16,heiwadai=20,akatsuka=24,narimasu=18,wakoshi=36,asaka=32,asakadai=20,shiki=12,yanasegawa=14,mizuhodai=22,tsuruse=22,fujimino=20,kamifukuoka=18,shingashi=17,kawagoe=18,kawagoeshi=17,kasumigaseki=25,tsurugashima=36,wakaba=37,sakado=32,kitasakado=26,takasaka=32,higashimatsuyama=32,shinrinkoen=36,tsukinowa=54,ranzan=60,ogawamachi=88,shonandai=24,yumegaoka=32,izumichuo=32,izumino=50,yayoidai=62,ryokuentoshi=50,minamimakigahara=58,nishioi=16,osaki=7,ebisu=16,shinjuku=38,itabashi=24,jujo=23,akabane=16,kitaakabane=14,ukima=14,todakoen=13,toda=13,kitatoda=13,musashiurawa=14,nakaurawa=15,minamiyono=17,yonohommachi=18,kitayono=18,omiya=-2,nisshin=16,nishiomiya=16,sashiogi=14,minamifuruya=9)
 LEVEL_JR=dict(musashikosugi=9,shibuya=17,ikebukuro=30)
 # Covered sections between station pairs: (from,to,start fraction,end fraction).
-BORES=[('西谷','羽沢横浜国大',.24,.86,'西谷トンネル'),('羽沢横浜国大','新横浜',.07,1,'羽沢トンネル'),('新横浜','日吉',0,.79,'新横浜トンネル・綱島トンネル'),
-       ('代官山','渋谷',.28,1,'渋谷トンネル'),('渋谷','和光市',0,.96,'副都心線・有楽町線のトンネル'),
-       ('羽沢横浜国大','武蔵小杉',.05,.36,'横浜羽沢付近のトンネル'),('大宮','日進',0,.24,'大宮駅の地下ホーム')]
+BORES=[('湘南台','ゆめが丘',-.2,.6,'湘南台駅付近のトンネル'),('いずみ野','弥生台',.2,.75,'弥生台付近のトンネル'),
+       ('弥生台','緑園都市',.022,.105,'弥生台付近のトンネル'),('弥生台','緑園都市',.44,.8,'緑園都市付近のトンネル'),
+       ('緑園都市','南万騎が原',.093,.84,'南万騎が原付近のトンネル'),('南万騎が原','二俣川',.24,.35,'二俣川付近のトンネル'),
+       ('相模大塚','大和',.788,1,'大和トンネル'),('大和','瀬谷',0,.342,'大和トンネル'),
+       ('西谷','羽沢横浜国大',.24,1,'西谷トンネル'),('羽沢横浜国大','新横浜',0,1,'羽沢トンネル'),('新横浜','日吉',0,.943,'新横浜トンネル・綱島トンネル'),
+       # Read off cab videos: Hiyoshi lies under a deck, Den-en-chofu underground.
+       ('新綱島','日吉',.902,1,'日吉駅'),('日吉','元住吉',0,.017,'日吉駅'),
+       ('多摩川','田園調布',.44,1,'田園調布トンネル'),('田園調布','自由が丘',0,.06,'田園調布トンネル'),('中目黒','代官山',.5,.73,'代官山付近のトンネル'),
+       ('代官山','渋谷',.073,1,'渋谷トンネル'),('渋谷','和光市',0,.936,'副都心線・有楽町線のトンネル'),
+       ('羽沢横浜国大','武蔵小杉',0,.0009,'羽沢横浜国大駅'),
+       ('羽沢横浜国大','武蔵小杉',.095,.447,'横浜羽沢付近のトンネル'),
+       ('赤羽','北赤羽',.48,.735,'赤羽台トンネル'),('北与野','大宮',.75,1,'大宮駅の地下ホーム'),('大宮','日進',0,.31,'大宮駅の地下ホーム')]
 
 # Platform layouts. Simplified and partly inferred; F is two islands with four
 # roads, I one island, O two side platforms, T two islands with three roads.

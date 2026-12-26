@@ -37,6 +37,9 @@ public:
 	// External ATC / command speed injection (independent of track SpeedBand).
 	void setSignalMode(SignalMode mode, std::optional<double> commandMps);
 
+	// End the working early, at a later call of the same service.
+	bool curtail(size_t call);
+
 	// Reset / Retry from Failed state back to previous station or start.
 	void retryFromLastStop();
 

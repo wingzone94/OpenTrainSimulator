@@ -27,17 +27,26 @@
 #include "Drive/RegionalDiagram.h"
 #include "Drive/CabNavigation.h"
 #include "Drive/BranchMeets.h"
+#include "Drive/PassingStock.h"
 #include "Drive/NavFeatures.h"
 #include "Drive/CabMapTexture.h"
 #include "Drive/PassTiming.h"
 #include "Drive/TravelRate.h"
+#include "Drive/LimitWatch.h"
 #include "Drive/AtsConfirm.h"
 #include "Drive/Disruption.h"
+#include "Drive/IncidentPanel.h"
+#include "Drive/RadioCaptions.h"
+#include "Drive/IncidentSigns.h"
+#include "Drive/TrackSide.h"
 #include "Drive/DoorCycle.h"
 #include "Drive/PadDevice.h"
 #include "Drive/Transfers.h"
 #include "Drive/DepartureBoard.h"
+#include "Drive/Crowd.h"
 #include "Drive/MenuPath.h"
+#include "Drive/Showroom.h"
+#include "Drive/PauseMenu.h"
 #include "Drive/SotetsuMeets.h"
 #include "Drive/Headboard.h"
 #include "RenderUtils.h"
@@ -92,6 +101,18 @@
 
 #include <algorithm>
 #include <cmath>
+
+// The editor only imports and cooks: compile this unit without optimisation.
+#if WITH_EDITOR && defined(__clang__)
+#pragma clang optimize off
+#endif
+// One function of its own for every check. Together in Tick they cost the
+// compiler minutes. A check that returns early ends the tick, as before.
+#ifdef __clang__
+#define OT_CHECK_BODY __attribute__((noinline,optnone))
+#else
+#define OT_CHECK_BODY
+#endif
 
 namespace {
 
@@ -301,6 +322,7 @@ struct FOTDrive {
     }
     bool HornMuted=false;
     int SoundRow=-1;
+    ot::game::Showroom Show;
     int SoundAction=0;
     void ReleaseControls() {
         Handle.release();
@@ -358,14 +380,87 @@ struct FOTDrive {
     }
     int DistanceUnit=0,DraftDistanceUnit=0;
     int AnnouncementMode=0,DraftAnnouncementMode=0;
+    int ReadLimit=0,DraftReadLimit=0; // speed limits read aloud
+    ot::game::LimitCall LimitVoice;
+    ot::game::WaitSkip Skip;
     int WheelMode=0,DraftWheel=0;
     int IncidentRate=1,DraftIncidents=1;
     ot::game::Disruption Incidents;
+    ot::incident::Captions Talk;
+    mutable FOTIncidentSigns Signs;
+    void ListenIn(){
+        const auto& Now=Run->state().currentSnapshot();
+        const auto& Calls=Run->state().service().calls;
+        const auto& Names=Run->state().nodeNames();
+        const auto Next=Now.callIndex+1<Calls.size()?Names.find(Calls[Now.callIndex+1].nodeId):Names.end();
+        Talk.update(uint64_t(Generation),Incidents,Now.tick,Next==Names.end()?std::string():Next->second);
+    }
+    // The weather is picked by the game. One section driven, by hand or by the
+    // automatic drive, lets the player choose any weather from then on.
+    ot::weather::Section SkyRun;
+    FString SkyNote;
+    double SkyNoteUntil=0.;
+    FString SkyPath()const{return FPaths::Combine(TestMode.IsEmpty()?FPaths::ProjectSavedDir():TestOutDir,TEXT("OTWeather.txt"));}
+    EOTWeather DrawSky()const{
+        const uint64 Mixed=(FPlatformTime::Cycles64()^0x5bd1e995ull)*0x9E3779B97F4A7C15ull;
+        return ot::weather::draw(double(Mixed>>11)/9007199254740992.);
+    }
+    void LoadSky(){
+        ot::weather::License Known;FString Body;
+        if(FFileHelper::LoadFileToString(Body,*SkyPath()))Known.load(TCHAR_TO_UTF8(*Body));
+        Home.license=Known;
+        Home.guide(Known,DrawSky());
+    }
+    void SayAboutSky(const FString& Words){SkyNote=Words;SkyNoteUntil=FPlatformTime::Seconds()+7.;}
+    void SkyWatch(){
+        if(!Home.guided || Run->replaying())return;
+        const auto& Drive=Run->state();
+        if(!SkyRun.update(uint64_t(Generation),Drive.currentSnapshot().tick,Drive.stopRecords().size(),Weather) ||
+           !Home.license.unlock())return;
+        FFileHelper::SaveStringToFile(U(Home.license.encode()),*SkyPath(),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        SayAboutSky(TEXT("1区間クリア　すべての天気を選べるようになりました"));
+    }
+    ot::game::Disruption::Sky SkyNow()const{
+        const auto& Now=ot::weather::get(Weather);
+        return {Now.wind>.6f,!Now.snow && Now.rainGain>.2f,Weather==EOTWeather::Thunderstorm || Weather==EOTWeather::Typhoon};
+    }
     void ArmIncidents(){
         // Recorded tests keep an undisturbed line.
         const bool Wanted=TestMode.IsEmpty() || TestMode==TEXT("incident");
         Incidents.reset(Run->state(),ot::game::Disruption::variation(Run->state().currentSnapshot().runId),
-            Wanted?ot::game::Disruption::Rate(IncidentRate):ot::game::Disruption::Rate::Off);
+            Wanted?ot::game::Disruption::Rate(IncidentRate):ot::game::Disruption::Rate::Off,
+            SkyNow());
+    }
+    // The agreed change of train: the same platform, but a set of the other
+    // company that may run on to the station beyond.
+    double ChangeSince=0.;
+    void ContinueBeyond(){
+        using namespace ot::game;
+        using R=expansion::Route;
+        const auto* From=expansion::working(Run->state().service().id);
+        if(!From)return;
+        const R To=From->route==R::EbinaKawagoe?R::EbinaOgawa:R::ShonanOgawa;
+        int Slot=-1;
+        for(int I=expansion::First;I<=expansion::Last && Slot<0;++I)if(expansion::atSlot(I)->route==To)Slot=I;
+        if(Slot<0 || !Switch(Slot))return;
+        const auto CallOf=[this](const char* Id){
+            const auto& Calls=Run->state().service().calls;
+            for(size_t I=0;I<Calls.size();++I)if(Calls[I].nodeId==Id)return int(I);
+            return -1;
+        };
+        StationTravel Ride;
+        if(Ride.start(*Run,CallOf(Disruption::Fork))){
+            auto Now=StationTravel::Step::Busy;
+            while(Now==StationTravel::Step::Busy)Now=Ride.step(20000);
+            if(Now==StationTravel::Step::Arrived)if(auto Next=Ride.take()){
+                Run=std::move(Next);
+                Run->curtail(CallOf(Disruption::Beyond));
+            }
+        }
+        Rate.reset();
+        Timing.build(Guide,Run->state().resolvedPath(),Run->state().service());
+        ++Generation;TransferTime={};LastThrottle=LastBrake=0;
+        Status=TEXT("東急線直通に乗り換えました");
     }
     void OpenPreferences(){
         DraftWheel=WheelMode;
@@ -374,7 +469,7 @@ struct FOTDrive {
         DraftNavEnglish=NavEnglish;DraftHdr=HdrOutput;DraftHold=HoldOnDisplay;
         DraftNavTheme=NavTheme;PickerDrag=ot::nav::Picker::None;
         DraftDistanceUnit=DistanceUnit;
-        DraftAnnouncementMode=AnnouncementMode;
+        DraftAnnouncementMode=AnnouncementMode;DraftReadLimit=ReadLimit;
     }
     bool ShowNavigation=true;
     ot::game::TravelRate Rate;
@@ -400,9 +495,12 @@ struct FOTDrive {
         return true;
     }
     bool BeginSelectedTrip() {
-        if(!DeparturesLoaded || !Home.routes() || !Switch(Home.current().slot))return false;
+        if(!DeparturesLoaded || !Home.routes() || false)return false;
+        const auto Before=Weather;
+        Weather=Home.forecast; // the plan of incidents looks at it
+        if(!Switch(Home.current().slot)){Weather=Before;return false;}
+        if(Home.guided)Home.drawn=DrawSky(); // for the next train
         YokokawaDone=false;YokokawaSince=0.;
-        Weather=Home.forecast;
         return true;
     }
     void OpenTitle(bool CanResume) {
@@ -415,8 +513,26 @@ struct FOTDrive {
         World.Traffic.Inspect=-1;
         World.TitleCamera=true;
     }
+    // The class chosen in the vehicle hall, seen from where the player put
+    // the camera. The running trip is neither changed nor advanced.
+    void DisplayShow(ACameraActor* Camera) {
+        const int Item=Show.item();
+        const auto* Trip=!Show.passing && Item>=0?&Home.services[Item]:nullptr;
+        World.TitleCamera=false;World.ShowShift=.19f;
+        World.Traffic.Inspect=Show.passing?Item:-1;
+        World.GalleryElevation=Show.height;
+        World.Fleet.PreviewStock=Trip && Trip->series>=3?Trip->series-3:-1;
+        World.Fleet.PreviewSlot=World.Fleet.PreviewStock>=0?Trip->slot:-1;
+        const int Series=Trip?std::min(2,Trip->series):0;
+        World.Update(Camera,Run->state(),Run->pack().get(),Generation,1,Show.body*3+Series,
+            Show.angle+(Show.body==5?PI:0.f),Show.radius); // a rear cab faces the other way
+        World.Fleet.PreviewStock=World.Fleet.PreviewSlot=-1;
+        if(Trip)World.Fleet.SetHeadboard(ot::game::headboardPage(std::string_view(Trip->node),false));
+    }
     void DisplayTrain(ACameraActor* Camera) {
         if(!Run)return;
+        if(Home.showroom()){DisplayShow(Camera);return;}
+        World.ShowShift=0.f;World.GalleryElevation=320.f;World.Traffic.Inspect=-1;
         // Preview the Uno service on the cover without changing the selected
         // row or the live train. The highlighted train takes precedence.
         const auto* CoverTrip=DeparturesLoaded && Home.expanded()?
@@ -425,7 +541,7 @@ struct FOTDrive {
         World.Fleet.PreviewStock=PreviewTrip && PreviewTrip->series>=3?PreviewTrip->series-3:-1;
         World.Fleet.PreviewSlot=World.Fleet.PreviewStock>=0?PreviewTrip->slot:-1;
         const int Preview=PreviewTrip?std::min(2,PreviewTrip->series):2;
-        World.TitleCamera=true;World.TitleShift=Home.routes()?116.f:0.f;
+        World.TitleCamera=true;World.TitleShift=Home.routes()?296.f:0.f;
         World.Update(Camera,Run->state(),Run->pack().get(),Generation,1,Preview,.58f,2140.f);
         World.Fleet.PreviewStock=-1;
         World.Fleet.PreviewSlot=-1;
@@ -569,7 +685,7 @@ struct FOTDrive {
     }
 
     bool WriteSettings(const FOTGraphicsSettings& Candidate,int Hud) const {
-        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle,DistanceUnit,AnnouncementMode,WheelMode,IncidentRate,NavTheme,NavEnglish,HdrOutput,HoldOnDisplay};
+        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle,DistanceUnit,AnnouncementMode,WheelMode,IncidentRate,NavTheme,NavEnglish,HdrOutput,HoldOnDisplay,ReadLimit};
         const auto Path=GraphicsPath(),Temp=Path+TEXT(".pending");
         if(!FFileHelper::SaveStringToFile(U(Record.encode()),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
             return false;
@@ -587,7 +703,7 @@ struct FOTDrive {
         if(!Record.load(TCHAR_TO_UTF8(*Body)))return false;
         Graphics=Record.graphics;
         HudPref.load(Record.hud);MapStyle=Record.mapStyle;
-        DistanceUnit=Record.distanceUnit;AnnouncementMode=Record.announcementMode;WheelMode=Record.wheelMode;IncidentRate=Record.incidents;NavTheme=Record.navTheme;NavEnglish=Record.english;HoldOnDisplay=Record.hold;OpenPreferences();
+        DistanceUnit=Record.distanceUnit;AnnouncementMode=Record.announcementMode;WheelMode=Record.wheelMode;IncidentRate=Record.incidents;NavTheme=Record.navTheme;NavEnglish=Record.english;HoldOnDisplay=Record.hold;ReadLimit=Record.readLimit;OpenPreferences();
         if(Record.version<ot::settings::CurrentVersion) {
             auto Backup=Path+FString::Printf(TEXT(".v%d.bak"),Record.version);
             auto& Files=IFileManager::Get();
@@ -1185,6 +1301,13 @@ void AOTDriveMode::BeginPlay() {
     if (Drive->TestMode.IsEmpty()) {
         if (Drive->LoadGraphicsSettings()) Drive->World.ApplyQuality(Drive->Graphics);
         Drive->ApplyResolution();
+        Drive->LoadSky();
+    }
+    // Pictures of the list, locked or open. Snow is the weather of the day.
+    else if(FParse::Param(FCommandLine::Get(),TEXT("OTGuided"))){
+        ot::weather::License Known;
+        if(FParse::Param(FCommandLine::Get(),TEXT("OTUnlocked")))Known.unlock();
+        Drive->Home.guide(Known,EOTWeather::Snow);
     }
     ot::hdr::Prepare();
     if(FParse::Param(FCommandLine::Get(),TEXT("OTHdr")))Drive->HdrOutput=1;
@@ -1411,31 +1534,85 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FScreenshotRequest::RequestScreenshot(FPaths::Combine(D.TestOutDir, Filename), false, false);
         };
 
+        bool Passed=false;
+        [&]() OT_CHECK_BODY {
 #include "Drive/CheckBenchmark.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckChiba.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckRegional.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckExtension.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckSoundMix.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckFilm.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckSequence.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckUnoLink.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckGates.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckLandmarks.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckMap.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckTokyo.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckControls.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckHandles.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckRate.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckNavLook.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckPlay.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
+#include "Drive/CheckIncident.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckFront.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckDescent.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/PhotoDrive.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckFleetReview.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckTraffic.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckRuns.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckBoards.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CabRide.inl"
+        Passed=true;}();if(!Passed)return;
         if (D.TestMode == TEXT("launch")) {
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
             if (D.TestTicks == 20) {
@@ -1639,6 +1816,14 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 
         if (D.TestMode==TEXT("bench12") || D.TestMode == TEXT("bench6") || D.TestMode==TEXT("benchshort")) {
             const bool bCaptureShots = FParse::Param(FCommandLine::Get(), TEXT("OTBenchShots"));
+            // -OTStartM= reaches a chosen place first. The warm-up counts from there.
+            float StartAtM=0.f;
+            if (!D.WarmupDone && FParse::Value(FCommandLine::Get(),TEXT("OTStartM="),StartAtM) &&
+                D.Run->state().currentSnapshot().pathM<StartAtM) {
+                for (int I=0;I<2400 && D.Run->state().currentSnapshot().pathM<StartAtM && FPlatformTime::Seconds()-Now<.1;++I)
+                    D.Run->advance(ot::sim::kFixedDt,ComputeAutopilot(D.Run->state()));
+                D.TestStartSec=Now;
+            }
             const double ElapsedSinceStart = Now - D.TestStartSec;
             if (!D.WarmupDone) {
                 D.WarmupPeakGtMs = FMath::Max(D.WarmupPeakGtMs, D.LastGtMs);
@@ -1757,7 +1942,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #include "Drive/CheckTouchBar.inl"
 #endif
     const bool PointMenu=(D.SettingsOpen?true:
-        D.Home.active() || D.Link.active()) && !Scripted;
+        D.Home.active() || D.Link.active() || (D.Run && !D.PauseOpen && D.Incidents.choosing())) && !Scripted;
     if(PC->bShowMouseCursor!=PointMenu) {
         PC->bShowMouseCursor=PointMenu;
         if(PointMenu) {
@@ -1795,7 +1980,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     if (D.PauseOpen || D.SettingsOpen || D.Home.active() || Press(EKeys::O) ||
         Press(EKeys::Gamepad_Special_Left)) D.World.Audio.StopSpeech();
     if ((D.Home.active() && !D.Link.driving() && D.SoundRow<0) || D.PauseOpen || D.SettingsOpen || D.Gallery>=0 ||
-        Press(EKeys::Enter) || Press(EKeys::O) || Press(EKeys::F1) || Press(EKeys::G) ||
+        Press(EKeys::Enter) || Press(EKeys::O) || Press(EKeys::F1) ||
         Press(EKeys::Gamepad_Special_Right) || Press(EKeys::Gamepad_Special_Left) ||
         Press(EKeys::B) || Press(EKeys::F9) || Press(EKeys::F6) || Press(EKeys::Escape)) D.ReleaseControls();
     if (!HornKey() || D.HornMuted) D.World.Audio.SetHorn(false);
@@ -1812,28 +1997,9 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     }
     if (Press(EKeys::Tab)) D.Switch((D.Index + 1) % int(D.Home.services.size()));
     if (!D.Run) return;
-    if (!D.Run->state().currentSnapshot().detachBlackout && Press(EKeys::G)) D.Gallery = D.Gallery < 0 ? 0 : -1;
     if (D.Gallery<0) D.World.Traffic.Inspect=-1;
     if (D.Gallery >= 0) {
-        auto& Inspect=D.World.Traffic.Inspect;
-        if (Press(EKeys::M)) {
-            Inspect=Inspect<0?0:-1;
-            D.Angle=-.47f;
-            D.Radius=2010.f;
-            D.World.GalleryElevation=354.f;
-        }
-        if (Inspect>=0) {
-            if (Right() || Left()) Inspect=D.World.Seen.step(Inspect,Right());
-        } else if (Right() || Left()) D.Gallery=(D.Gallery/3)*3+(D.Gallery+(Right()?1:2))%3;
-        if (Inspect<0 && (Up() || Down())) D.Gallery=(D.Gallery+(Up()?27:3))%30;
-        float X = 0, Y = 0;
-        PC->GetInputMouseDelta(X, Y);
-        if (Held(EKeys::LeftMouseButton)) {
-            D.Angle += X * .012f;
-            D.World.GalleryElevation=FMath::Clamp(D.World.GalleryElevation-Y*2.f,64.f,1050.f);
-        }
-        D.Angle+=Analog(EKeys::Gamepad_RightX)*DeltaSeconds*1.9f;
-        D.Radius = FMath::Clamp(D.Radius - 140.f * PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis), 1060.f, 4900.f);
+        // Studio photographs hold the train still.
     } else if (Press(EKeys::F5) || Press(EKeys::F9) || Press(EKeys::F6)) {
         const bool Ok=D.FileAction(Press(EKeys::F5), Press(EKeys::F6), Held(EKeys::LeftShift) || Held(EKeys::RightShift));
         if (D.TestMode==TEXT("maptest")) {
@@ -1877,7 +2043,29 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         const bool Live=!D.Run->replaying() && !S.detachBlackout && S.phase!=RunPhase::Paused &&
                         S.phase!=RunPhase::Failed && S.phase!=RunPhase::Completed;
         const bool Joining=S.phase==RunPhase::Joining && S.joinPrompt.has_value();
-        if (Live) {
+        const bool Choosing=Live && D.Incidents.choosing();
+        if (Choosing) {
+            if(Press(EKeys::Up) || Press(EKeys::Gamepad_DPad_Up))D.Incidents.move(-1);
+            if(Press(EKeys::Down) || Press(EKeys::Gamepad_DPad_Down))D.Incidents.move(1);
+            bool Take=Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom);
+            if(!Scripted && FSlateApplication::IsInitialized()){
+                const bool Holding=PC->IsInputKeyDown(EKeys::LeftMouseButton) ||
+                    FSlateApplication::Get().GetPressedMouseButtons().Contains(EKeys::LeftMouseButton);
+                float PX=0,PY=0;
+                if(Holding && !D.MenuButtonDown && FOTDrive::Pointer(Client,PX,PY)){
+                    using Sheet=ot::incident::Panel;
+                    const FIntPoint Pixels=Client->Viewport->GetSizeXY();
+                    const float Unit=FMath::Max(.4f,FMath::Min(Pixels.X/1280.f,Pixels.Y/720.f));
+                    const int Row=ot::incident::touch(PX/Unit-(Pixels.X/Unit-Sheet::Wide)*.5f,PY/Unit-Sheet::Top,int(D.Incidents.options().size()));
+                    if(Row>=0){D.Incidents.cursor=Row;Take=true;}
+                }
+                D.MenuButtonDown=Holding;
+            }
+            if(Take && D.Incidents.decide(*D.Run,D.Incidents.cursor) && D.Run->curtailed())
+                D.Timing.build(D.Guide,D.Run->state().resolvedPath(),D.Run->state().service());
+            D.ReleaseControls();
+            if(!D.Run->automatic())Input.brake=.5;
+        } else if (Live) {
             const int Shift=D.PadNow.digitalTriggers?D.PadNotch.step(D.PadNow.r2>.5f,D.PadNow.l2>.5f,DeltaSeconds):0;
             const bool ArrowUp=Press(EKeys::Up) || Press(EKeys::Gamepad_DPad_Up) || Shift>0;
             const bool ArrowDown=Press(EKeys::Down) || Press(EKeys::Gamepad_DPad_Down) || Shift<0;
@@ -1927,8 +2115,18 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             FParse::Param(FCommandLine::Get(),TEXT("OTPlayPhotos")));
         const double DriveSeconds=Check?(Joining?4.:1.)/60.:D.TestMode==TEXT("rate")?1./30.:
             CabPictures && CabSeconds>0.?10./60.:CabSeconds;
-        D.Rate.advance(*D.Run,DriveSeconds,Input,Joining);
+        if(!Check && (Press(EKeys::K) || Press(EKeys::Gamepad_DPad_Right)) && !D.Link.active() && ot::game::WaitSkip::offered(*D.Run))
+            D.Skip.start(*D.Run);
+        if(D.Skip.on)D.Skip.advance(*D.Run);
+        else D.Rate.advance(*D.Run,DriveSeconds,Input,Joining);
         D.Incidents.update(*D.Run);
+        D.ListenIn();
+        D.SkyWatch();
+        if(D.Run->state().currentSnapshot().phase==RunPhase::Completed && !D.Incidents.change().empty() && !D.Run->replaying()){
+            // Time to read the marks of the first train.
+            if(D.ChangeSince<=0.)D.ChangeSince=FPlatformTime::Seconds();
+            else if(FPlatformTime::Seconds()-D.ChangeSince>7.){D.ChangeSince=0.;D.ContinueBeyond();}
+        } else D.ChangeSince=0.;
         const auto& AfterPass=D.Run->state().currentSnapshot();
         D.Timing.observe(BeforePassM,BeforePassTick,AfterPass.pathM,AfterPass.tick);
         if (Joining!=(S.phase==RunPhase::Joining) || (Joining && D.Run->coupling().failed()))
@@ -1949,6 +2147,15 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             D.HudPref.open();
         }
     }
+    if(D.Gallery<0 && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen) {
+        const auto& Moment=D.Run->state().currentSnapshot();
+        const auto Source=ot::game::LimitSource::read(Moment,D.Run->state().service().id);
+        const auto Shown=ot::sim::buildHudDisplay(Moment,D.Run->state().service(),D.Run->state().resolvedPath(),D.Run->state().nodeNames());
+        const char Who=D.AnnouncementMode==2?'M':'F';
+        const auto Words=D.LimitVoice.step(D.Generation,Moment,Source,Shown.showPreview && Shown.previewLimitKmh?*Shown.previewLimitKmh:-1,Who);
+        if(D.ReadLimit && !D.World.Quiet && !Words.empty())D.World.Audio.ReadLimit(Words);
+    }
+    D.World.Audio.LimitTick(D.World.Quiet || !D.ReadLimit || D.PauseOpen || D.SettingsOpen || D.Home.active());
     D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
     if(D.Gallery<0 && D.TestMode.IsEmpty() && D.World.Traffic.Inspect<0) {
         const auto& Passed=D.World.Traffic.Current;

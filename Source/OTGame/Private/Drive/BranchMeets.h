@@ -63,10 +63,10 @@ struct Passing {
 // today's timetable. Each passing track remains clear of the player's path.
 // The two Odakyu trains are absent from Drivers and all selectable services.
 inline constexpr Passing Traffic[]={
-    {Route::Gotemba,1,0,0},{Route::Gotemba,4,1,0},
+    {Route::Gotemba,1,0,0},{Route::Gotemba,4,stock(data::TrainSeries::SeriesE231_1000),0},
     {Route::Gotemba,6,MSE,0},{Route::Gotemba,8,2,0},
-    {Route::Gotemba,10,0,0},{Route::Gotemba,12,2,0},
-    {Route::Gotemba,14,RSE,0},{Route::Gotemba,16,0,0},
+    {Route::Gotemba,10,0,0},{Route::Gotemba,12,stock(data::TrainSeries::SeriesE233_3000),0},
+    {Route::Gotemba,14,RSE,0},{Route::Gotemba,16,1,0},
     {Route::Negishi,-1,3,1465},{Route::Negishi,-1,4,4640},
     {Route::Negishi,-1,3,7170},{Route::Negishi,-1,5,10050},
     {Route::Negishi,-1,3,13780},{Route::Negishi,-1,4,15840},
@@ -79,6 +79,7 @@ inline constexpr Passing Traffic[]={
     {Route::Airport,-1,9,6230},{Route::Airport,-1,9,14320},
     {Route::Airport,-1,9,24270},
     {Route::Takasaki,-1,13,9300},{Route::Takasaki,-1,16,31800},{Route::Takasaki,-1,13,58600},{Route::Takasaki,-1,16,88400},
+    {Route::AsamaUp,-1,16,5200},{Route::AsamaUp,-1,12,33500},{Route::AsamaUp,-1,13,68500},{Route::AsamaUp,-1,16,98000},
     {Route::Usui,-1,12,12600},{Route::Usui,-1,16,35300},
     {Route::Shinano,-1,11,9600},{Route::Shinano,-1,14,31200},{Route::Shinano,-1,12,52700},{Route::Shinano,-1,16,69400},
     {Route::Myoko,-1,11,2300},{Route::Myoko,7,14,0},{Route::Myoko,11,15,0},
@@ -90,7 +91,28 @@ inline constexpr Passing Traffic[]={
     {Route::EbinaKawagoe,-1,V20000,3400},{Route::EbinaKawagoe,-1,V12000,10100},{Route::EbinaKawagoe,-1,V5080,17000},{Route::EbinaKawagoe,-1,V12000,39500},
     {Route::EbinaKawagoe,-1,4,56800},{Route::EbinaKawagoe,-1,V12000,71900},
     {Route::ShonanKawagoe,-1,V20000,4200},{Route::ShonanKawagoe,-1,V12000,14200},{Route::ShonanKawagoe,-1,V12000,36700},{Route::ShonanKawagoe,-1,4,54000},
-    {Route::ShonanKawagoe,-1,V12000,69100}
+    {Route::ShonanKawagoe,-1,V12000,69100},
+    // Limited expresses, on the sections where the real ones run.
+    {Route::TokaidoEast,-1,stock(data::TrainSeries::Series373),71000},
+    {Route::TokaidoEast,-1,stock(data::TrainSeries::Series285),94500},
+    {Route::TokaidoNagoya,-1,stock(data::TrainSeries::SeriesHC85),129000},
+    {Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series383),160000},
+    {Route::TokaidoKansai,-1,stock(data::TrainSeries::SeriesHOT7000),139500},
+    {Route::TokaidoKansai,-1,stock(data::TrainSeries::SeriesHC85),88500},
+    {Route::TokaidoEast,-1,stock(data::TrainSeries::Series211_3000),9200},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series113_Shonan),24300},{Route::TokaidoEast,-1,stock(data::TrainSeries::SeriesE257_2000),43500},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series215),61000},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series185),79500},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series211_3000),96800},
+    {Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series211_5000),21500},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series313_5000),47800},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series115_Shonan),71000},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series211_5000),94000},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series313_3000),121000},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series313_5000),140500},
+    {Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series311),19200},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series313_5000),57000},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series211_5000),88000},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series313_5000),112500},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series311),145000},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series313_5000),171000},
+    {Route::TokaidoKansai,-1,stock(data::TrainSeries::Series223_2000),17500},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series225_0),43000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series221),61200},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series321),79000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series207),97000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series223_2000),117000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series321),131500},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series225_0),147000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series113_Kansai),181000},
+    {Route::SanyoHimeji,-1,Uno115,12800},{Route::SanyoHimeji,-1,stock(data::TrainSeries::Series223_2000),34500},{Route::SanyoHimeji,-1,Uno113,68000},
+    {Route::SanyoOkayama,-1,Uno113,21500},{Route::SanyoOkayama,-1,Uno115,55000},{Route::SanyoOkayama,-1,Uno227,101500},{Route::SanyoOkayama,-1,Uno227,142500},
+    {Route::SanyoHiroshima,-1,Uno227,17000},{Route::SanyoHiroshima,-1,Uno115,58000},{Route::SanyoHiroshima,-1,Uno115,111500},{Route::SanyoHiroshima,-1,Uno115,165000},{Route::SanyoHiroshima,-1,Uno115,208500},
+    {Route::TsurumiMain,-1,stock(data::TrainSeries::SeriesE131_1000),1200},{Route::TsurumiMain,-1,stock(data::TrainSeries::SeriesE131_1000),4000},
+    {Route::TsurumiSea,-1,stock(data::TrainSeries::SeriesE131_1000),2050},
+    {Route::SagamiLine,3,stock(data::TrainSeries::SeriesE131_500),0},{Route::SagamiLine,7,stock(data::TrainSeries::SeriesE131_500),0},{Route::SagamiLine,11,stock(data::TrainSeries::SeriesE131_500),0},{Route::SagamiLine,14,stock(data::TrainSeries::SeriesE131_500),0},
+    {Route::KoseiLine,-1,stock(data::TrainSeries::Series223_2000),13500},{Route::KoseiLine,-1,stock(data::TrainSeries::Series113_Kansai),31500},{Route::KoseiLine,-1,stock(data::TrainSeries::Series225_0),48500},{Route::KoseiLine,-1,stock(data::TrainSeries::Series221),64500},
+    {Route::YamatojiLine,-1,stock(data::TrainSeries::Series221),6500},{Route::YamatojiLine,-1,stock(data::TrainSeries::Series113_Kansai),16500},{Route::YamatojiLine,-1,stock(data::TrainSeries::Series221),27500},{Route::YamatojiLine,-1,stock(data::TrainSeries::Series207),36000},
+    {Route::JohokuLine,-1,stock(data::TrainSeries::SeriesKiHa11_300),5600},
+    {Route::FreightFujisawa,-1,4,2300},{Route::FreightFujisawa,-1,V12000,14600},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series215),25200},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series185),43800},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series211_3000),50200}
 };
 struct Meeting {
     const Passing* train=nullptr;
@@ -102,6 +124,8 @@ struct Meeting {
 // after loading a save or moving directly to another stop.
 inline double meetingTime(const data::ResolvedPath& path,const data::Service& service,double m){
     const auto& calls=service.calls;
+    // Trains that crossed before a run taken over partway are long gone.
+    if(!calls.empty() && m<path.cumulativeM[calls.front().vertex])return -1.e6;
     for(size_t i=1;i<calls.size();++i){
         const auto& from=calls[i-1];
         const auto& to=calls[i];

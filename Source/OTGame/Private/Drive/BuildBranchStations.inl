@@ -10,7 +10,8 @@
             auto* Panel=BoardChannel==TC_LocalName?Slot.LocalPanel:Slot.StationPanel;
             if(Panel && SheetSlot>=64){
                 // Seventy stations need three sheets; a tile owns one station.
-                const FString SheetName=SheetSlot>=160?FString::Printf(TEXT("T_OT_Sotokyu%dPanels"),(SheetSlot-160)/32):
+                const FString SheetName=SheetSlot>=256?FString::Printf(TEXT("T_OT_Tokaido%dPanels"),(SheetSlot-256)/32):
+                    SheetSlot>=160?FString::Printf(TEXT("T_OT_Sotokyu%dPanels"),(SheetSlot-160)/32):
                     FString::Printf(TEXT("T_OT_Shinetsu%dPanels"),(SheetSlot-64)/32);
                 if(auto* Sheet=LoadObject<UTexture2D>(nullptr,*(TEXT("/Game/OT/Textures/")+SheetName+TEXT(".")+SheetName)))
                     Panel->SetTextureParameterValue(TEXT("Sky"),Sheet);
@@ -21,8 +22,13 @@
             const float StopX=float(Marker-TileStartM);
             const float Central=float(Layout.outer()+Layout.left())*.5f;
             const float Width=float(Layout.outer()-Layout.left());
-            const bool Big=StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
-                (Negishi && StationNo>=7) || (Airport && StationNo==2);
+            // Until 1997 these two kept timber canopies and a plain footbridge.
+            const std::string_view StopId=BranchLine.info->stops[StationNo].id;
+            const bool Old=StopId=="se_yokokawa" || StopId=="se_karuizawa";
+            // One narrow platform on the canal, its back edge a railing over water.
+            const bool Seaside=StopId=="tu_umishibaura";
+            const bool Big=!Old && !Seaside && (StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
+                (Negishi && StationNo>=7) || (Airport && StationNo==2));
             const bool Halt=!Big && Layout.roads==1;
             const int StartRoof=Big?1:Halt?2:(StationNo%2)+1;
             const int FinishRoof=Big?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
@@ -45,11 +51,16 @@
                     const bool Roof=j>=StartRoof && j<FinishRoof && (j!=StairsAt || Halt || Terminus);
                     Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,0,true);
                     if(Roof) {
-                        Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,0,true);
+                        if(Old)OldRoof(A,A+20.,Y,Outside);
+                        else Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,0,true);
                         if(j%4==2 && j!=StairsAt)Place(TC_Bench,X-4.34f,Y+.36f,0,Isle?180.f:0.f);
                     }
                     const bool ShutEdge=!Isle && BranchLine.pattern(StationNo)==ot::rail::BranchTrack::FencedTwin;
-                    if((Outside || ShutEdge) && !Terminus){
+                    if(Seaside){
+                        const float Back=Y+(Y<0.f?-2.97f:2.97f);
+                        for(float H:{1.52f,1.86f,2.2f})Place(TC_Viaduct,X,Back,H,0,20.1f,.05f,.05f);
+                        for(int n=0;n<10;++n)Place(TC_Viaduct,X-9.f+2.f*n,Back,1.66f,0,.055f,.055f,1.14f);
+                    }else if((Outside || ShutEdge) && !Terminus){
                         const float Back=Y+(Y<0.f?-2.97f:2.97f);
                         Place(TC_Viaduct,X,Back,1.86f,0,20.19f,.084f,1.21f);
                         Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
@@ -71,6 +82,8 @@
                 Place(TC_Shed,EndX+EndFace*29.f,Central,0,UnoUp?-90.f:90.f,1.27f,1.57f,.9f);
             } else if(Line.regionalCovered(Marker-StairsAt*20.-4.5)) {
                 // The station already sits under a covered cutting.
+            } else if(Seaside) {
+                Place(TC_HomeB,StopX+13.f,8.6f,-.04f,0.f,.62f,.7f,.6f);
             } else if(!Halt) {
                 const float X=StopX-StairsAt*20.f-4.5f;
                 if(Layout.platforms==2 && !Big){

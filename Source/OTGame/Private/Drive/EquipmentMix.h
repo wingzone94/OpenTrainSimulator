@@ -45,7 +45,30 @@ inline constexpr Voice voices[]={
     {Vehicle::Series115_Shonan,0,1.f,1.05f,1.051f,.965f,1.03f,1.f,.976f},
     {Vehicle::SeriesSR1,2,.982f,1.121f,.917f,.94f,1.047f,.99f,1.004f},
     {Vehicle::SeriesET127,1,1.02f,1.18f,1.03f,1.02f,1.02f,.98f,1.02f},
-    {Vehicle::Series189,0,.93f,1.01f,1.062f,.94f,1.08f,.95f,.96f}
+    {Vehicle::Series189,0,.93f,1.01f,1.062f,.94f,1.08f,.95f,.96f},
+    {Vehicle::Series113_Shonan,0,0.989f,0.976f,0.941f,1.050f,0.921f,0.995f,1.055f},
+    {Vehicle::Series185,0,0.932f,1.003f,1.012f,0.926f,0.977f,1.026f,0.988f},
+    {Vehicle::SeriesE257_2000,2,1.029f,0.944f,0.956f,0.937f,0.996f,1.059f,1.009f},
+    {Vehicle::Series211_3000,0,1.036f,0.978f,1.032f,0.935f,0.964f,1.021f,1.029f},
+    {Vehicle::Series215,0,0.983f,0.933f,0.960f,0.951f,0.962f,1.041f,0.950f},
+    {Vehicle::Series311,0,1.053f,1.052f,0.928f,0.977f,0.994f,0.924f,0.984f},
+    {Vehicle::Series313_5000,1,1.056f,0.937f,1.010f,0.938f,1.007f,1.054f,0.950f},
+    {Vehicle::Series113_Kansai,0,0.921f,0.933f,1.001f,0.923f,0.933f,0.995f,1.058f},
+    {Vehicle::Series207,1,0.983f,0.980f,1.016f,0.934f,1.007f,0.946f,1.011f},
+    {Vehicle::Series221,0,1.064f,0.928f,1.003f,1.011f,0.942f,0.960f,1.069f},
+    {Vehicle::Series223_2000,1,1.070f,0.938f,1.026f,1.063f,0.956f,1.012f,0.926f},
+    {Vehicle::Series225_0,2,0.975f,1.021f,1.009f,1.036f,0.933f,0.972f,1.050f},
+    {Vehicle::Series321,2,1.008f,0.988f,0.980f,1.068f,1.006f,0.923f,1.040f},
+    {Vehicle::SeriesE231_1000,2,.949f,.902f,1.012f,1.02f,.99f,.97f,.98f},
+    {Vehicle::SeriesE233_3000,2,.951f,.879f,1.02f,1.08f,.95f,.99f,.97f},
+    {Vehicle::SeriesE131_500,2,.99f,1.13f,.91f,.94f,1.05f,1.0f,1.0f},
+    {Vehicle::SeriesE131_1000,2,1.f,1.15f,.9f,.935f,1.05f,.99f,1.01f},
+    {Vehicle::Series373,1,1.00f,.96f,1.01f,.97f,.98f,1.00f,.99f},
+    {Vehicle::Series383,1,1.01f,.96f,1.02f,.97f,.98f,1.01f,.99f},
+    {Vehicle::SeriesHC85,2,1.02f,.96f,1.03f,.97f,.98f,1.02f,.99f},
+    {Vehicle::SeriesHOT7000,0,1.03f,.96f,1.04f,.97f,.98f,1.03f,.99f},
+    {Vehicle::Series285,1,1.04f,.96f,1.05f,.97f,.98f,1.04f,.99f},
+    {Vehicle::SeriesKiHa11_300,0,1.05f,.9f,1.06f,.92f,1.03f,1.05f,1.02f}
 };
 static_assert(sizeof(voices)/sizeof(*voices)==int(Vehicle::Count),"Voice row for each series");
 inline const Voice& voice(Vehicle v){

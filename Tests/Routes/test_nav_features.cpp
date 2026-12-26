@@ -1,3 +1,4 @@
+#include "TrackSide.h"
 #include "NavFeatures.h"
 #include "EnglishText.h"
 #include "UnoCoupling.h"
@@ -21,6 +22,26 @@
 using namespace ot;
 #define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
 int main(){
+    // Four tracks between Kusatsu and Nishi-Akashi: every train has its side.
+    {
+        namespace ex=ot::game::expansion;namespace nv=ot::nav;
+        using Way=nv::TrackSide::Way;
+        int outer=0,inner=0;
+        for(const auto& w:ex::Workings){
+            const auto side=[&](double m){return nv::trackSide(w.id,m);};
+            if(w.route!=ex::Route::TokaidoKansai){for(double m=0.;m<180000.;m+=5000.)REQUIRE(!side(m).shown);continue;}
+            REQUIRE(!side(nv::quad::From-1501.).shown && !side(nv::quad::To).shown);
+            const auto before=side(nv::quad::From-400.),osaka=side(110500.),turn=side(nv::quad::Turn-200.),suma=side(150900.),end=side(nv::quad::To-300.);
+            const bool fast=osaka.outer;(fast?outer:inner)++;
+            const std::string kind=ex::tokaidoClass(w);
+            REQUIRE(fast==(kind=="新快速" || kind=="特急"));
+            REQUIRE(before.shown && !before.inside && before.arrow==(fast?Way::Left:Way::Right) && std::abs(before.aheadM-400.)<1.);
+            REQUIRE(osaka.inside && osaka.arrow==Way::None && osaka.lit()==(fast?0:1) && std::string(osaka.name())==(fast?"外側線":"内側線"));
+            REQUIRE(turn.arrow==(fast?Way::Right:Way::Left) && std::string(nv::joins(turn))==(fast?"列車線":"電車線"));
+            REQUIRE(suma.lit()==(fast?2:0) && suma.arrow==Way::None && end.ends && end.aheadM<301.);
+        }
+        REQUIRE(outer>=3 && inner>=5);
+    }
     // Each deck is emitted by one 25 m strip, including at a tile edge.
     // The five surveyed corridors keep their reviewed table; later ones follow it.
     int motorways=0,surveyed=0,later=0,jobs=0;
@@ -37,8 +58,10 @@ int main(){
         const std::string_view key=site.key;
         const bool old=key=="gt" || key=="ng" || key=="na" || key=="un" || key=="ab";
         ++(old?surveyed:later);
-        // Bridges never stand on our own viaduct, truss or river span.
-        if(!old && key!="uo")REQUIRE(!rail::cover(key).deck(site.m) && !rail::cover(key).raised(site.m));
+        // Bridges never stand on our own viaduct, truss or river span. The
+        // Johoku line is a viaduct throughout: there the streets run below it.
+        const bool below=key=="jh" && site.kind==rail::Grade::RoadUnder;
+        if(!old && !below && key!="uo" && key!="sd")REQUIRE(!rail::cover(key).deck(site.m) && !rail::cover(key).raised(site.m));
         if(site.expressway){
             motorways+=old;
             REQUIRE(site.kind!=rail::Grade::RailOver);
@@ -114,11 +137,14 @@ int main(){
                 REQUIRE(line.Branch.nearest(station)==i);
                 const int panel=line.Branch.board(i);
                 // Three sheets of 32 plates follow for Shinetsu, three more for Sotetsu through lines.
-                const bool se=game::expansion::shinetsu(b->route),so=game::expansion::sotokyu(b->route);
-                REQUIRE(se?panel>=64 && panel<160:so?panel>=160 && panel<256:panel>=-32 && panel<64);
+                const bool se=game::expansion::shinetsuLine(b->route),so=game::expansion::sotokyu(b->route);
+                const bool ts=game::expansion::tokaido(b->route),shortLine=game::expansion::local(b->route),lake=game::expansion::kosei(b->route);
+                // Shinjuku to Fujisawa shows the plates of the two lines it is joined from.
+                const bool joined=game::expansion::freight(b->route);
+                REQUIRE(joined?(i+1<b->count?panel>=160 && panel<256:std::string_view(game::expansion::TokaidoEastStops[panel-256].id)=="tm_fujisawa"):se?panel>=64 && panel<160:so?panel>=160 && panel<256:ts?panel>=256 && panel<256+279:lake?panel>=576 && panel<617:b->route==game::expansion::Route::JohokuLine?panel>=617 && panel<623:shortLine?panel>=544 && panel<574:panel>=-32 && panel<64);
                 const auto plan=line.Branch.station(i);
                 const bool twoPairs=b->route==game::expansion::Route::Airport && (i==0 || i==5 || i==7);
-                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=(se || so?6:3)) && plan.platforms>0 && plan.faces>0);
+                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=(se || so || ts || lake || joined?6:3)) && plan.platforms>0 && plan.faces>0);
                 if(twoPairs)REQUIRE(plan.platforms==2 && plan.faces==4 && line.Branch.hasSiding(station,2));
                 REQUIRE(std::abs(line.Branch.opposite(station)-plan.tracks[plan.other])<.0001);
                 for(int r=0;r<plan.roads;++r)for(int h=0;h<plan.platforms;++h)

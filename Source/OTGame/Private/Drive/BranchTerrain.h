@@ -8,6 +8,11 @@ struct TrackProfile {const char* key;const SectionMark* samples;int size;};
 #include "BranchGeography.inl"
 #include "ShinetsuGeography.inl"
 #include "SotokyuGeography.inl"
+#include "TokaidoGeography.inl"
+#include "LocalGeography.inl"
+#include "KoseiGeography.inl"
+#include "JohokuGeography.inl"
+#include "FujisawaGeography.inl"
 #include "BranchTunnels.inl"
 struct BranchTerrain:BranchTrack {
     const TrackProfile* profile=nullptr;
@@ -23,8 +28,16 @@ struct BranchTerrain:BranchTrack {
         reset(path);profile=nullptr;
         if(info)for(const auto& p:Profiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info)for(const auto& p:SotokyuProfiles)if(std::string_view(p.key)==info->key)profile=&p;
+        if(info)for(const auto& p:LocalProfiles)if(std::string_view(p.key)==info->key)profile=&p;
+        if(info)for(const auto& p:KoseiProfiles)if(std::string_view(p.key)==info->key)profile=&p;
+        if(info)for(const auto& p:JohokuProfiles)if(std::string_view(p.key)==info->key)profile=&p;
+        if(info)for(const auto& p:FujisawaProfiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info && game::expansion::shinetsu(info->route)){
             slice={info->key,path_st+game::expansion::chain(info->route).metre/25,info->length()/25+1};
+            profile=&slice;
+        }
+        if(info && game::expansion::tokaido(info->route)){
+            slice={info->key,path_ts+game::expansion::chain(info->route).metre/25,info->length()/25+1};
             profile=&slice;
         }
     }

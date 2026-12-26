@@ -352,13 +352,15 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
             Feed(TEXT("MaskRGB"),ORMTex);Feed(TEXT("Coat"),Shade);
             Feed(TEXT("Lit"),State);Feed(TEXT("GlowRGB"),Power);
             Finish->OutputType=CMOT_Float3;
-            Finish->Code=TEXT("float2 uv=float2(atan2(ReflDir.y,ReflDir.x)*0.159154943,0.5-0.499*ReflDir.z);")
+            // Lacquer over regional paint shows a clearer horizon at grazing angles.
+            const FString Lobe=bRegional
+                ? TEXT("float3 spec=lerp(float3(0.044,0.044,0.044),Coat.rgb*0.76,metal);float3 f=spec+(1.0-spec)*Edge*0.36;")
+                : TEXT("float3 spec=lerp(float3(0.032,0.032,0.032),Coat.rgb*0.72,metal);float3 f=spec+(1.0-spec)*Edge*0.23;");
+            Finish->Code=FString(TEXT("float2 uv=float2(atan2(ReflDir.y,ReflDir.x)*0.159154943,0.5-0.499*ReflDir.z);")
                 TEXT("float metal=MaskRGB.b; float rough=max(SurfaceRough,0.21+0.11*metal);")
                 TEXT("float3 bounce=Texture2DSampleBias(EnvMap,EnvMapSampler,uv,rough*6.0).rgb;")
-                TEXT("float visible=saturate((0.60-rough)*3.15)*saturate((0.68-MaskRGB.g)*4.0);")
-                TEXT("float3 spec=lerp(float3(0.032,0.032,0.032),Coat.rgb*0.72,metal);")
-                TEXT("float3 f=spec+(1.0-spec)*Edge*0.23;")
-                TEXT("return GlowRGB.rgb+Lit.rgb*f*bounce*visible*MaskRGB.r;");
+                TEXT("float visible=saturate((0.60-rough)*3.15)*saturate((0.68-MaskRGB.g)*4.0);"))
+                +Lobe+TEXT("return GlowRGB.rgb+Lit.rgb*f*bounce*visible*MaskRGB.r;");
             Mat->EmissiveColor.Expression=Finish;
         }
     }

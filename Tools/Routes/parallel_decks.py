@@ -1,8 +1,9 @@
 """Elevated railways running beside a corridor (Shinkansen and others).
-Usage: B=FOLDER parallel_decks.py. Offsets are lateral metres, right positive,
+Usage: B=FOLDER parallel_decks.py [--append]. Append keeps rows of other lines
+and handles the Tokaido, San'yo, Kosei and Yamatoji corridors in B. Offsets are lateral metres, right positive,
 from OpenStreetMap rail bridges (z13, about 1 m) via OpenFreeMap.
 """
-import math,statistics
+import math,re,statistics,sys
 from collections import defaultdict
 from pathlib import Path
 from nfetch import merc,lines
@@ -10,6 +11,11 @@ from vtiles import vector,paths
 from branch_land import root
 from land_append import KEYS,CUT,drive
 STEP=25
+ADD='--append' in sys.argv
+if ADD:
+    every={'ts':('ta','tb','tc','td','te','tf','tg'),'ks':('ks',),'ym':('ym',),'sm':('sm',),'tr':('tr',)}
+    KEYS={k:v for k,v in every.items() if k in lines};at=[0,104600,257100,445900,644300,732900,894200,1e9]
+    CUT={k:(at[i],at[i+1]) for i,k in enumerate(every['ts'])}
 def collect():
     cells=defaultdict(list);found={k:defaultdict(list) for k in KEYS}
     for key in KEYS:
@@ -36,7 +42,9 @@ def collect():
                             side=(ex*(y-p[1])-ey*(x-p[0]))/L/unit
                             if 9<abs(side)<105:found[key][int((m+t*(n-m))/STEP)].append(side)
     return found
-def runs(strips):
+# On a line that is elevated itself, a deck this close is its own other track.
+OWN={'ks':14.,'ym':14.}
+def runs(strips,own=0.):
     out=[]
     for sign in (-1,1):
         pts=[]
@@ -47,7 +55,7 @@ def runs(strips):
         run=[]
         for p in pts+[(10**9,0)]:
             if run and (p[0]-run[-1][0]>32 or abs(p[1]-run[-1][1])>16):
-                if run[-1][0]-run[0][0]>=16:out.append(run)
+                if run[-1][0]-run[0][0]>=16 and min(abs(y) for _,y in run)>=own:out.append(run)
                 run=[]
             run.append(p)
     return out
@@ -62,8 +70,16 @@ def thin(run):
         return [a] if worst<.6 else cut(a,at)+cut(at,b)
     return [(x[i],round(y[i],1)) for i in cut(0,len(run)-1)+[len(run)-1]]
 rows=[];table=[]
+if ADD:
+    old=(drive/'ParallelDecks.inl').read_text();mine={k for v in KEYS.values() for k in v}
+    knots=re.findall(r'\{[\d.]+,-?[\d.]+f\},',old.split('DeckRuns')[0])
+    for key,a,b in re.findall(r'\{"(\w+)",(\d+),(\d+)\}',old):
+        if key in mine:continue
+        part=knots[int(a):int(b)];assert len(part)==int(b)-int(a)
+        table.append(f'    {{"{key}",{len(rows)},{len(rows)+len(part)}}},');rows+=part
+    print('kept',len(table),'runs')
 for code,strips in collect().items():
-    for run in runs(strips):
+    for run in runs(strips,OWN.get(key,0.)):
         k=thin(run);print(code,k[0],k[-1],len(k),'knots')
         for key in KEYS[code]:
             lo,hi=CUT.get(key,(0,1e9));part=[(m-lo,y) for m,y in k if lo<=m<hi]

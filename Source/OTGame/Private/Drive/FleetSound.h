@@ -37,10 +37,34 @@ inline constexpr FleetSound soundList[]={
     {"KSR1","SR1系200番台","East","East",1.024f},
     {"E127","ET127系","Early","East",0.988f},
     {"L189","189系 あさま色","Hinged","Ltd",0.991f},
+    {"T113","113系 湘南色","Jnr","Classic",0.975f},
+    {"E185","185系 踊り子","Express","Ltd",0.965f},
+    {"E257T","E257系2000番台 踊り子","Express","East",0.955f},
+    {"T211","211系 湘南帯","Steel","Suburban",0.975f},
+    {"E215","215系","Steel","Suburban",0.912f},
+    {"C311","311系","Steel","Central",0.982f},
+    {"C313","313系5000番台","Early","Central",1.000f},
+    {"W113","113系 JR西日本更新色","Jnr","Classic",0.981f},
+    {"W207","207系1000番台","West","West",0.969f},
+    {"W221","221系","Steel","West",0.961f},
+    {"W223","223系2000番台","West","West",1.012f},
+    {"W225","225系0番台","West","WestEM",1.003f},
+    {"W321","321系","West","WestEM",0.988f},
+    {"K231","E231系1000番台","Early","East",0.967f},
+    {"K233","E233系3000番台","East","East",0.988f},
+    {"M131","E131系500番台 相模線","East","East",1.017f},
+    {"B131","E131系1000番台 鶴見線","East","East",1.024f},
+    {"C373","373系 東海","Express","Central",1.000f},
+    {"C383","383系 しなの","Express","Central",1.020f},
+    {"C85","HC85系 ひだ","Express","Central",0.985f},
+    {"H7000","HOT7000系 スーパーはくと","Express","Ltd",0.970f},
+    {"W285","285系 サンライズエクスプレス","Express","West",0.950f},
+    {"D11","キハ11形300番台 城北線","Steel","Central",0.940f},
     {"E231s","E231系近郊タイプ","Early","East",.967f},
     {"115","115系横須賀色","Jnr","Classic",1.013f},
     {"215","215系","Steel","Suburban",.912f},
     {"E2310","中央・総武線・E231系0番台","Early","East",.987f},
+    {"E2350","中央・総武線・E235系0番台","East","East",1.021f},
     {"209500","中央・総武線・209系500番台","Early","Suburban",1.03f},
     {"209900","京浜東北線・209系900番台","Steel","Classic",1.004f},
     {"E231900","中央・総武線・E231系900番台","Early","Suburban",.968f},
@@ -117,6 +141,29 @@ constexpr int driverSound(data::TrainSeries s){
     case data::TrainSeries::SeriesSR1:return soundIndex("KSR1");
     case data::TrainSeries::SeriesET127:return soundIndex("E127");
     case data::TrainSeries::Series189:return soundIndex("L189");
+    case data::TrainSeries::Series113_Shonan:return soundIndex("T113");
+    case data::TrainSeries::Series185:return soundIndex("E185");
+    case data::TrainSeries::SeriesE257_2000:return soundIndex("E257T");
+    case data::TrainSeries::Series211_3000:return soundIndex("T211");
+    case data::TrainSeries::Series215:return soundIndex("E215");
+    case data::TrainSeries::Series311:return soundIndex("C311");
+    case data::TrainSeries::Series313_5000:return soundIndex("C313");
+    case data::TrainSeries::Series113_Kansai:return soundIndex("W113");
+    case data::TrainSeries::Series207:return soundIndex("W207");
+    case data::TrainSeries::Series221:return soundIndex("W221");
+    case data::TrainSeries::Series223_2000:return soundIndex("W223");
+    case data::TrainSeries::Series225_0:return soundIndex("W225");
+    case data::TrainSeries::Series321:return soundIndex("W321");
+    case data::TrainSeries::SeriesE231_1000:return soundIndex("K231");
+    case data::TrainSeries::SeriesE233_3000:return soundIndex("K233");
+    case data::TrainSeries::SeriesE131_500:return soundIndex("M131");
+    case data::TrainSeries::SeriesE131_1000:return soundIndex("B131");
+    case data::TrainSeries::Series373:return soundIndex("C373");
+    case data::TrainSeries::Series383:return soundIndex("C383");
+    case data::TrainSeries::SeriesHC85:return soundIndex("C85");
+    case data::TrainSeries::SeriesHOT7000:return soundIndex("H7000");
+    case data::TrainSeries::Series285:return soundIndex("W285");
+    case data::TrainSeries::SeriesKiHa11_300:return soundIndex("D11");
     case data::TrainSeries::Count:break;
     }
     return -1;

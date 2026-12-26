@@ -16,7 +16,8 @@ inline double shift(const GradeSite& site,double mid){return std::clamp(site.m-m
 inline double usuiPass(const BranchTrack& branch,double m) {
     if(!branch.at(m))return -1.;
     return branch.kind()==BranchRoute::Usui?branch.local(m)+101400.:
-           branch.kind()==BranchRoute::Shinetsu?branch.local(m):-1.;
+           branch.kind()==BranchRoute::Shinetsu?branch.local(m):
+           branch.kind()==BranchRoute::AsamaUp?game::expansion::AsamaLength-branch.local(m):-1.;
 }
 // The 1963 line through the mountains has no level crossing.
 inline bool newUsui(const BranchTrack& branch,double m) {
@@ -54,6 +55,7 @@ inline double drop(const BranchTrack& branch,double m) {
             ((u>545. && u<4870.) || (u>14100. && u<16100.)));
     };
     const double along=branch.local(m);
+    if(game::expansion::johoku(branch.kind()) && (raised(m) || land.wet(along)))return std::max(.3,game::expansion::johokuDeck(along));
     if(raised(m))return Viaduct;
     if(land.wet(along)) {
         int wide=1;

@@ -165,6 +165,15 @@ int main(){
     auto g=carLayout(mixed.cars.front()).geometry();
     check(std::abs(leafCenter(g,1,1,0)-leafCenter(g,1,-1,0)-g.leaf)<.001,"closed door");
     check(std::abs(leafCenter(g,1,1,1)-leafCenter(g,1,-1,1)-g.leaf*3)<.001,"open door");
+    bool meet=true;
+    int pairs=0;
+    for(const auto& row:BranchGeometry)for(const auto& body:row)if(body.leaf<.66f)
+        for(int k=0;k<body.portals;++k){
+            ++pairs;
+            meet=meet && std::abs(leafCenter(body,k,1,0)-leafCenter(body,k,-1,0)-body.leaf)<.001 &&
+                std::abs(leafCenter(body,k,1,0)+leafCenter(body,k,-1,0)-2.f*body.doors[k])<.001;
+        }
+    check(meet && pairs>200,"paired leaves meet, two-door expresses included");
     HudPreference p;
     check(p.position(1280,348,22)==910,"upper right default");
     p.open();p.toggle();

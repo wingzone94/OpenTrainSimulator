@@ -96,6 +96,7 @@
             if(D.Index>=0){
                 const auto Landmarks=ot::nav::context(D.World.DisplayAlignment(),NavPath,NavM);
                 float LandmarkY=MapTop-6;
+#include "TrackSideView.inl"
                 // Too brief to take turns: with English on, both stand together.
                 const auto Named=[&](const FString& Name,const FString& Roman,float Top,float Size,float Room){
                     if(!D.NavEnglish || Roman.IsEmpty()){FitName(Name,85,Top+20,Size,Room);return;}

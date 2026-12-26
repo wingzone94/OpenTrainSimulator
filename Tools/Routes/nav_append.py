@@ -18,7 +18,9 @@ knots=knots[:last]+more
 rows=['    {"%s",%s,%s},'%e for e in keep]+['    {"%s",%d,%d},'%(k,last+int(a),last+int(b)) for k,a,b in new]
 (drive/'NavigationAxis.inl').write_text(head+'\n'.join(knots)+'\n};\ninline constexpr RasterEdge RasterSections[]={\n'+'\n'.join(rows)+'\n};\n')
 mark='    // Newer corridors. See Tools/Routes/nav_append.py.'
-f=drive/'RoadCrossings.inl';base=f.read_text().split(mark)[0].rstrip().removesuffix('};').rstrip();out=[mark];seen={}
+f=drive/'RoadCrossings.inl';base,_,was=f.read_text().partition(mark);base=base.rstrip().removesuffix('};').rstrip()
+# Rows of corridors that are not in this run stay as they are.
+out=[mark]+[r for r in re.findall(r'^    \{"\w+",.*$',was,re.M) if r.split('"')[1] not in keys];seen={}
 for r in sorted(csv.DictReader((folder/'pref.csv').open(encoding='utf-8-sig')),key=lambda r:(r['edge'],int(r['mark']))):
     k,m,n=r['edge'],int(r['mark']),int(r['ref'])
     # Tokyo's own roads are not prefectural ones; leave those unlabelled.

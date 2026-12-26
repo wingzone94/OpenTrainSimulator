@@ -49,6 +49,8 @@ public:
             // Seek from the last committed tick, independent of display cadence.
             // The source keeps its full remainder if this transaction is cancelled.
             state.accumulatorS=0.;
+            // An earlier end applies to the branch too, before its first call.
+            if(src.cut>=0){if(!next->simulation.curtail(size_t(src.cut)))return false;next->cut=src.cut;}
             if (!next->simulation.restoreSaveState(state,errors))return false;
             next->held=src.held;next->heldDistance=src.heldDistance;
             next->heldAssist=src.heldAssist;next->marks=src.marks;

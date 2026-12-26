@@ -6,6 +6,8 @@ struct RasterKnot {double m,x,y;};
 struct RasterEdge {const char* id;int first,end;};
 #include "NavigationAxis.inl"
 #include "UnoUpAxis.inl"
+#include "AsamaUpAxis.inl"
+#include "FujisawaAxis.inl"
 constexpr double pixel=7.75;
 inline rail::XY locate(const rail::Alignment& line,const data::ResolvedPath& p,double metre){
     std::string_view key;
@@ -31,6 +33,8 @@ inline rail::XY locate(const rail::Alignment& line,const data::ResolvedPath& p,d
         const double t=std::clamp((metre-prev.m)/std::max(.0001,next->m-prev.m),0.,1.);
         return {(prev.x+(next->x-prev.x)*t)*pixel,-(prev.y+(next->y-prev.y)*t)*pixel};
     };
+    if(key=="sd")return follow(std::begin(AsamaUpTrack),std::end(AsamaUpTrack));
+    if(key=="fj")return follow(std::begin(FujisawaTrack),std::end(FujisawaTrack));
     if(key=="uo")return follow(std::begin(UnoUpTrack),std::end(UnoUpTrack));
     for(const auto& record:RasterSections)if(key==record.id)return follow(RasterTrack+record.first,RasterTrack+record.end);
     return {};

@@ -32,11 +32,23 @@ def rect(key, page=0):
     x, y, w, h = RECTS[key]
     return x, y + (STEP*page if x < 3*WIDTH//4 else 0), w, h
 
-def mark(m, key, c, w, h, axis='x', sg=1, rake=0.):
+def mark(m, key, c, w, h, axis='x', sg=1, rake=0., bow=None):
     x, y, z = c
     l, t, a, b = rect(key)
     u, v = l/WIDTH, (l+a)/WIDTH
     lo, hi = 1-(t+b)/HEIGHT, 1-t/HEIGHT
+    if bow is not None:
+        # A sheet that follows the plan curve of a bowed front, x = -bow*y*y.
+        n = 6
+        def curved(i, j):
+            yy = y-i*w
+            return x+rake*j*h-bow*(yy*yy-y*y), yy, z+j*h
+        for k in range(n):
+            a0, a1 = k/n, (k+1)/n
+            p0, p1 = u+(v-u)*a0, u+(v-u)*a1
+            m.face([curved(a0-.5,-.5), curved(a0-.5,.5), curved(a1-.5,.5), curved(a1-.5,-.5)],
+                   'Display',[(p0,lo),(p0,hi),(p1,hi),(p1,lo)])
+        return
     def point(i, j):
         if axis == 'x':
             return x+rake*j*h, y-i*w*sg, z+j*h

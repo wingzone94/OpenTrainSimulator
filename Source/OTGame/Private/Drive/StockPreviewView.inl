@@ -28,8 +28,3 @@
             Label(TEXT("↑ ↓    車両を選択      /      Page Up・Page Down    ページ移動"),Left+116,Y+618,Secondary,1.14f);
             return;
         }
-        if(!Routes){
-            const float Left=(Width-1280.f)*.5f;
-            Box(Left+950,Y+587,276,56,10,Midnight);
-            Center(TEXT("車両の音を聴く     →"),Left+1088,Y+615,Sea,1.38f);
-        }

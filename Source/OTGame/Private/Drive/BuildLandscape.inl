@@ -133,7 +133,12 @@
     const bool Skyline=Main && ((UrbanM>=24500. && UrbanM<27100.) ||
         (UrbanM>=29500. && UrbanM<34000.) || (UrbanM>=42000. && UrbanM<43900.) ||
         (UrbanM>=49100. && UrbanM<50900.) || (UrbanM>=59300. && UrbanM<=60500.));
+    ot::rail::SobuRivers Sobu;
+    if(!bGallery && !Tunnel && !Cutting)Sobu.find(Path,[&](double M){return Line.location(M);});
+    const auto* Stream=Sobu.near(TileStartM,TileStartM+500.);
+    const auto OnTruss=[&](double M){return Stream && Stream->truss && Stream->crossing(M);};
 #include "BuildRiver.inl"
+#include "BuildSobuRiver.inl"
     // Attach these seven skyline silhouettes once to the station tile.
     // They share a fixed frame even where the compressed track bends.
     if(Main && Kosugi<=0. && Kosugi+500.>0.) {
@@ -150,7 +155,7 @@
                 FVector(Site.Length/34.774f,Site.Width/32.297f,Site.Height/141.952f));
         }
     }
-    if(!Cutting && !BankCell)Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
+    if(!Cutting && !BankCell && !Stream)Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
     else if(Cutting) {
         for(int n=0;n<40;++n) {
             const double A=TileStartM+n*12.5,B=A+12.5;
@@ -158,6 +163,10 @@
             const float H=(1.26f-float(Line.height((A+B)*.5)))/8.93f;
             Chord(TC_SubCut,A,B,0,0,12.5,.176,0,false,false,H);
             Chord(TC_SubCut,A,B,Y0,Y1,12.5,.176,0,false,true,H);
+            // The two roads part on the way down: a floor between them, or the
+            // sky shows through from below.
+            const float Between=float((Y0+Y1)*.5);
+            Place(TC_Viaduct,float(A+6.25-TileStartM),Between*.5f,-.36f,0,12.7f,Between,.3f);
             Place(TC_Ground,float(A+6.25-TileStartM),-48.75f,-.748f,0,18.f,90.f,1.f);
             Place(TC_Ground,float(A+6.25-TileStartM),48.75f+float((Y0+Y1)*.5),-.748f,0,18.f,90.f,1.f);
         }
@@ -175,12 +184,13 @@
                 if((Cutting || Spread || SOTracks || InFukui) && Y==4.f)return Line.opposite(M);
                 return double(Y)+(Y>5.f?Line.Gates.widening(M)+Line.Locals.shift(M,Y):0.);
             };
-            if(East || SOTracks || InFukui || LocalTracks || RiverCell || Cutting || Spread || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
+            if(East || SOTracks || InFukui || LocalTracks || RiverCell || Stream || Cutting || Spread || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
                 for(int k=0;k<4;++k) {
                     const double P=SOTracks?std::max(-206.,A+6.25*k):A+6.25*k;
                     const double Qend=SOTracks?std::min(24606.,A+6.25*(k+1)):P+6.25;
                     if(Qend<=P)continue;
                     if(RiverCell && Y<5 && Span::crossing(P-City.kosugi))continue;
+                    if(OnTruss(P))continue;
                     Chord(TC_WayTrack,P,Qend,Lane(P),Lane(Qend),6.25,.06);
                 }
             } else Chord(TC_Track,A,B,Y,Y,25.,.036);
@@ -265,7 +275,7 @@
             if(East && EndM-City.kosugi<Span::join)continue;
             auto Extra=[&](double M){return East?Span::siding(M-City.kosugi):Line.Gates.widening(M);};
             const float WireScale=1.f+float(Line.Locals.shift(EndM+37.,14.5))/10.652f;
-            Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.))+3.326f*(WireScale-1.f),0,0,1.f,WireScale,1.f);
+            if(!Line.Gates.hill(EndM+37.) && !OnTruss(EndM+37.))Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.))+3.326f*(WireScale-1.f),0,0,1.f,WireScale,1.f);
             if(East || Spread || LocalTracks || (Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
                 for(int k=0;k<4;++k)for(double Y:{10.5,14.5}) {
                     const double Begin=EndM+k*12.5;
@@ -285,10 +295,10 @@
     }
     if (!bGallery) for (int n=0;n<10;++n) {
         const float X=n*50.f;
-        const bool OnBridge=(RiverCell && Span::crossing(Kosugi+X+14.)) ||
+        const bool OnBridge=(RiverCell && Span::crossing(Kosugi+X+14.)) || OnTruss(TileStartM+X+14.) ||
             (InFukui && (ot::rail::hokuriku::river(TileStartM+X+14.) || ot::rail::hokuriku::snowRoof(TileStartM+X+14.)));
-        const bool CoveredWire=Regional && Line.regionalCovered(TileStartM+X+14.);
-        if(OnBridge || SOTracks || InFukui || BoreCell || Cutting || Spread || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
+        const bool CoveredWire=(Regional && Line.regionalCovered(TileStartM+X+14.)) || Line.Gates.hill(TileStartM+X+14.);
+        if(OnBridge || SOTracks || InFukui || BoreCell || Cutting || Spread || CoveredWire || (Line.at(TileStartM+X).axis-Line.at(TileStartM+X+50.).axis).length()>.0025) {
             for(int k=0;k<4;++k) {
                 const double StartWire=TileStartM+X+12.5*k;
                 const double A=SOTracks?std::max(-206.,StartWire):StartWire;
@@ -344,8 +354,8 @@
                     Slot.Heads.Add(FTileSlot::FHead{Slot.Instances[TC_Signal].Last(),Location,false,int(c),h==1});
                 }
             }
-        } else Place(TC_Signal,68,-2.331f,0);
-        if (!Tunnel && !Line.regionalCovered(TileStartM+382.) && !(InFukui && ot::rail::hokuriku::river(TileStartM+382.)))
+        } else if(!OnTruss(TileStartM+68.))Place(TC_Signal,68,-2.331f,0);
+        if (!Tunnel && !OnTruss(TileStartM+382.) && !Line.regionalCovered(TileStartM+382.) && !(InFukui && ot::rail::hokuriku::river(TileStartM+382.)))
             Place(TC_Signal,382,2.371f+float(Regional?Line.opposite(TileStartM+382.):4.+Line.Gates.widening(TileStartM+382.)),0,180);
     }
     if (bGallery) {
@@ -392,14 +402,26 @@
             const float Turn=Side>0?0.f:180.f;
             const float Origin=Side>0?(JR?(Yoko<2500.?22.6f:Yoko<4500.?44.f:Kosugi>=Span::joined?23.f:Kosugi>=-460.?4.f:14.5f):
                 Kurihama || Parallel?14.5f:4.f):City.active() && Kosugi>=-1100. && Kosugi<2300.?-19.5f:0.f;
-            const float Clearance=Spread && Side>0?float(Line.Gates.shin.spacing()-4.):0.f;
+            const float Clearance=Spread && Side>0?5.68f:0.f;
             float MarginSO=0.f;
             auto Lateral=[&](float Distance) {return Origin+Side*Distance+Clearance+MarginSO;};
             for (int j=0;j<20;++j) {
                 const float X=12.5f+j*25;
                 if(LocalTracks && Side>0)MarginSO=float(Line.Locals.shift(TileStartM+X,14.5));
+                if (Line.Gates.totsuka.kind) {
+                    // BuildTotsuka.inl owns the station quarter and the hill.
+                    const double At=TileStartM+X-Line.Gates.totsuka.mark;
+                    if(At>330. && At<1060.)continue;
+                    if(Side<0)MarginSO=-11.2f*float(Line.Gates.freight(TileStartM+X));
+                    if(At>-330. && At<205.){
+                        Place(TC_Fence,X-6.25f,Lateral(4.6f));Place(TC_Fence,X+6.25f,Lateral(4.6f));
+                        if(j%2)Place(TC_Pole,j*25.f,Lateral(6.f),0,Turn);
+                        continue;
+                    }
+                }
                 if (JR && FMath::Abs(float(Yoko+X-2350.))<28.f)continue;
                 if (Main && Span::open(Kosugi+X))continue;
+                if (Stream && Stream->open(TileStartM+X))continue;
                 if (Side>0 && Main && Kosugi+X>=Span::join-60. && Kosugi+X<Span::joined)continue;
                 const float FenceY=Lateral(9.04f);
                 Place(TC_Fence,X-6.25f,FenceY);
@@ -458,27 +480,38 @@
             }
             if (!Skyline && !BankCell && (Valley || bGallery)) for (int j=0;j<5;++j) {
                 const float X=j*100.f+Rng.FRandRange(19.f,72.f);
+                if(Line.Gates.totsuka.kind && std::abs(TileStartM+X-Line.Gates.totsuka.mark)<520.)continue;
                 Place(TC_Hill,X,Lateral(Rng.FRandRange(85.f,107.f)),-.42f,Turn,1.18f,1.2f,Rng.FRandRange(.84f,1.49f));
                 if (Dense) Place(TC_Hill,X+27,Lateral(175),-1.59f,Turn+179.f,1.85f,1.482f,Rng.FRandRange(1.86f,2.95f));
             }
         }
     }
-    if(!bGallery && Line.Gates.shin.kind && Line.Gates.shin.mark>=TileStartM &&
-       Line.Gates.shin.mark<TileStartM+500.) {
+    if(!bGallery) {
+#include "BuildTotsuka.inl"
+    }
+    const struct {ot::rail::GateSite Site;const char* Name;} OpenSites[]={{Line.Gates.shin,nullptr},
+        {Line.Gates.totsuka,"東戸塚"},{Line.Gates.hodogaya,"保土ケ谷"}};
+    if(!bGallery)for(const auto& Isle:OpenSites) {
+        const auto& Gate=Isle.Site;
+        if(!Gate.kind || Gate.mark<TileStartM || Gate.mark>=TileStartM+500.)continue;
         // The island is owned by a single tile even on legacy through services.
         // The platforms themselves stay put when the player changes direction.
-        const float Stop=float(Line.Gates.shin.mark-TileStartM);
-        const float Mid=float(Line.Gates.shin.spacing()*.5);
+        const float Stop=float(Gate.mark-TileStartM);
+        const float Mid=float(Gate.spacing()*.5);
+        const bool Totsuka=Isle.Name && Isle.Site.mark==Line.Gates.totsuka.mark;
+        const int Board=Isle.Name?ot::game::stationIndex(Isle.Name):22;
+        if(Isle.Name && !Totsuka)Place(TC_Bridge,Stop-150.f,8.f,0,0,1.f,1.35f,1.f);
         for(int j=0;j<16;++j) {
             const float X=Stop+10.f-20.f*j;
             const double A=TileStartM+X-10.;
             Chord(TC_Platform,A,A+20.,Mid,Mid,20.,.052,0,true);
-            if(j>=1 && j<15) {
+            const bool Hall=Totsuka && (j==1 || j==2);
+            if(j>=1 && j<15 && !Hall) {
                 Chord(TC_Shelter,A,A+20.,Mid,Mid,20.,.05,0,true);
                 if(j%3==2)Place(TC_Bench,X+4.38f,Mid-.42f);
             }
             if(ot::game::nameboard::hasBoard(j,16))
-                StationPlate(X,Mid,22,j>=1 && j<15?TC_SubBracket:TC_SubStanding);
+                StationPlate(X,Mid,Board,j>=1 && j<15 && !Hall?TC_SubBracket:TC_SubStanding);
         }
         Place(TC_Target,Stop+1.64f,-1.93f);
         Place(TC_Target,Stop-246.64f,2.f*Mid+1.93f,0.f,180.f);
@@ -487,7 +520,8 @@
         const double Rel=Path.cumulativeM[v]-TileStartM;
         if (Rel<0. || Rel>=500.) continue;
         const auto& Id=Path.vertexNodeIds[v];
-        if((Id=="shin_koiwa" && Line.Gates.shin.kind) || Id=="so_yamato")continue;
+        if((Id=="shin_koiwa" && Line.Gates.shin.kind) || Id=="so_yamato" ||
+            ((Id=="higashi_totsuka" || Id=="hodogaya") && Line.Gates.totsuka.kind))continue;
         if(SOTracks && Id.rfind("so_",0)==0 && v<size_t(ot::rail::sagami::Count)){
 #include "BuildSotetsuPlatforms.inl"
             continue;

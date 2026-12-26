@@ -35,7 +35,7 @@ function returnBelt(m,s,F,a,from,b,t,tint,depth=.009){
  };
  m.part='belt-return';
  const U=samples(0,1,m.L(13,8,5)).concat([1.25,1.74,2]);
- m.surface('white',skin,U,b<1.885&&t>1.885?[b,1.885,t]:[b,t],a<0,true,tint);
+ m.surface('white',skin,U,profileRows(s,b,t,false),a<0,true,tint);
  m.part=part;
 }
 
@@ -44,7 +44,7 @@ function face313(m,s,F){
  m.part='screen-frame';
  for(const a of both){
   wingGlass(m,F,a,.456,1.431,2.122,3.156,'seal',.083,.084);
-  wrapPane(m,s,F,a,1.333,2.126,3.154,9.232,.063,.051);
+  wrapPane(m,s,F,a,1.333,2.126,3.154,9.232,.063,.018);
   for(const [b,t,c] of s.scheme.filter(row=>row[0]<2)){
    if(t<1.665||b>1.869)continue;
    returnBelt(m,s,F,a,1.251,b,t,c,.026);
@@ -246,7 +246,7 @@ function face223(m,s,F){
   m.patch('shade',F,.842*a-.432,.842*a+.432,3.104,3.422,.06,.041,11,2);
   // Original Hineno cars have the faded blue stripe only along the body.
   // The front is continuous silver below the glass, with a narrow sill.
-  wrapPane(m,s,F,a,1.245,1.972,3.437,z=>9.193+.083*(1-smooth(map(z,1.99,2.265))),.042,.034);
+  wrapPane(m,s,F,a,1.245,1.972,3.437,z=>9.193+.083*(1-smooth(map(z,1.99,2.265))),.042,.016);
   m.surface('satin',(u,z)=>F(a*u,z,.028),[.36,.94,1.218,1.381],[1.061,1.087],a<0);
   m.part='lamps';
   const u=a*.941;

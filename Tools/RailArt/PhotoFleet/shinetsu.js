@@ -1,6 +1,6 @@
 // Shin'etsu Line stock. Shapes are visual fits to photographs of the trains
 // kept at Yokokawa; nothing here is a measured drawing. +X is forward.
-const asamaPaint={green:paintB3('626f4e'),grey:paintB3('b9bdb8'),white:paintB3('e9ebe6')};
+const asamaPaint={green:paintB3('4a6843'),grey:paintB3('8f9793'),white:paintB3('dcdfda')};
 Object.assign(stock,{
  L189:{name:'189系',variant:'あさま色',cars:9,half:1.474,roof:3.482,base:1.015,design:'asama'},
  F63:{name:'EF63形',variant:'2両',cars:2,half:1.4,roof:3.35,base:1.02,design:'loco'}
@@ -256,10 +256,10 @@ function ef63(m,back){
    m.rod('frost',F(a*1.33,1.5,.06),F(a*1.33,2.5,.06),.016,6);
    m.part='lamps';
    // Round headlamps in drums on the edge of the roof.
-   const y=a*.76,p=F(y,3.33,.02),q=[p[0]-e*.24,p[1],3.40];
-   m.rod('white',q,[p[0]+e*.03,p[1],3.40],.158,m.L(20,12,7),.165);
+   const y=a*.80,p=F(y,3.30,.02),q=[p[0]-e*.24,p[1],3.345];
+   m.rod('white',q,[p[0]+e*.03,p[1],3.345],.116,m.L(20,12,7),.122,blue);
    const lamp=(u,z,d=0)=>[p[0]+e*(.02+d),e*u,z];
-   lens(m,lamp,y,3.40,.125,.03,lit?'warm':'unlit');
+   lens(m,lamp,y,3.345,.098,.03,lit?'warm':'marker');
    m.patch('white',F,a*1.02-.13,a*1.02+.13,1.41,1.67,.03,.12,8,5,false,cream);
    lens(m,F,a*1.02,1.54,.072,.05,lit?'unlit':'tail');
   }
@@ -327,6 +327,38 @@ function ef63(m,back){
  for(const x of [-5.9,5.9])raiseCollector(m,rs,x,false,false);
  for(const x of [-5.6,0,5.6])truck(m,{...s,later:false},x,true);
  for(const a of both)for(const x of [-2.8,2.8])m.panel('gunmetal',1,x,a*1.1,.7,1.5,.55,.5,.04);
+}
+// Driving end of the leading engine on an up train. The body has no openings
+// behind its panes, so this small room replaces it while the driver sits here.
+// Origin: coupling face, as for every other desk.
+function ef63Desk(m){
+ branchDesk(m,'U115');
+ m.part='cab-lining';
+ // Matt lining: gloss body paint would mirror the sky inside the cab.
+ const wall=hexRGB('8fa694').map((x,i)=>clamp((x/materials.ivory[i])**2.2)),dark=null,lo=1.27,top=3.37,W=1.37,X=-.62,B=-2.62;
+ const both2=(F,a,b,c,d,t)=>{for(const rev of [false,true])m.patch(t?'ivory':'desk',F,a,b,c,d,rev?.004:0,0,1,1,rev,t)};
+ const front=(u,z,d=0)=>[X-d,u,z],back=(u,z,d=0)=>[B+d,u,z];
+ // Two broad panes with a stout centre post.
+ both2(front,-W,W,lo,2.46,dark);both2(front,-W,W,3.02,top,wall);
+ for(const [a,b] of [[-W,-1.27],[-.33,.33],[1.27,W]])both2(front,a,b,2.46,3.02,wall);
+ for(const a of both){
+  const l=a*.80-.47,r=a*.80+.47;
+  for(const z of [2.455,3.025])m.box('rubber',X+.01,a*.80,z,.05,.98,.03);
+  for(const u of [l,r])m.box('rubber',X+.01,u,2.74,.05,.03,.60);
+  m.rod('cast',[X+.09,a*.62,3.0],[X+.09,a*.92,2.60],.009,6);
+  m.rod('rubber',[X+.075,a*.80,2.88],[X+.075,a*1.02,2.50],.007,6);
+  const side=(x,z,d=0)=>[x,a*(W-d),z];
+  both2(side,B,X,lo,2.40,wall);both2(side,B,X,3.02,top,wall);
+  both2(side,B,-2.18,2.40,3.02,wall);both2(side,-1.38,X,2.40,3.02,wall);
+  for(const z of [2.40,3.02])m.box('gunmetal',-1.78,a*(W-.015),z,.84,.04,.035);
+  for(const x of [-2.18,-1.38])m.box('gunmetal',x,a*(W-.015),2.71,.035,.04,.62);
+  m.box('rubber',-1.02,a*.80,3.09,.42,.72,.025);
+ }
+ both2(back,-W,W,lo,top,wall);
+ m.box('gunmetal',-1.62,0,lo-.02,2.05,2.76,.04);
+ m.box('liner',-1.62,0,top+.01,2.05,2.76,.03);
+ // Air gauges and the lamp over the centre post.
+ for(const z of [2.62,2.86]){m.rod('rubber',[X-.01,0,z],[X-.06,0,z],.085,m.L(28,16,10));m.rod('ivory',[X-.06,0,z],[X-.064,0,z],.073,m.L(28,16,10));m.rod('tky',[X-.067,0,z],[X-.067,.03,z+.055],.004,4)}
 }
 // The coach door is a single inward-folding leaf, so the sliding instances
 // used by the commuter stock only carry the thin step plate below the door.

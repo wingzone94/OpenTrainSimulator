@@ -2,6 +2,17 @@
 // untouched. The driving windshield has a true opening through all FRP layers.
 const throughStock=['T3020','T50504000','T3000','T3000R','T5080'];
 function throughGlass(m,s,source){
+ const glassMats=new Set(['windscreen','clear','cabclear','glass','glaze','window']);
+ const tintGlass=f=>{
+  if(!s.glassTint)return f;
+  const [mat,a,b,c,part]=f;
+  if(!glassMats.has(mat))return f;
+  if(a[6]<.99||a[7]<.99||a[8]<.99)return f;
+  const g=glassColor(s.glassTint,mat);
+  const T=v=>[v[0],v[1],v[2],v[3],v[4],v[5],v[6]*g[0],v[7]*g[1],v[8]*g[2]];
+  return [mat,T(a),T(b),T(c),part];
+ };
+ if(s.dome){for(const f of source.faces)m.faces.push(tintGlass(f));return} // the glass is part of the dome
  const windows=s.frontWindows|| (s.design==='egg'?[[-1.064,-.605,2.153,2.861],[-.383,1.096,2.148,2.821]]:
   s.design==='three'?[[-1.307,-.897,2.178,2.947],[-.738,-.163,2.17,2.944],[.002,1.297,2.175,3.00]]:
   [[s.top==='sakura'?-1.174:-1.212,-.876,2.041,2.99],[-.719,-.151,2.04,3.006],[.05,s.top==='sakura'?1.155:1.19,2.041,2.98]]);
@@ -22,7 +33,8 @@ function throughGlass(m,s,source){
  };
  const bottom=s.localStock?Math.min(...windows.map(w=>w[2])):2;
  const top=s.localStock?Math.max(...windows.map(w=>w[3])):3.05;
- for(const [mat,a,b,c,part] of source.faces){
+ for(const raw of source.faces){
+  const [mat,a,b,c,part]=tintGlass(raw);
   m.part=part;
   if(Math.max(a[2],b[2],c[2])<bottom || Math.min(a[2],b[2],c[2])>top ||
      Math.min(a[0],b[0],c[0])<s.join-.012 || part.includes('wiper') || part==='count-badge' ||

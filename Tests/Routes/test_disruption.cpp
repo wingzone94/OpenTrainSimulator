@@ -29,14 +29,20 @@ int main(){
         REQUIRE(run);
         std::vector<double> at;
         for(const auto& c:train.calls)at.push_back(run->state().resolvedPath().cumulativeM[size_t(c.vertex)]);
-        const auto a=D::plan(train.seed^v,at,D::Rate::Often),b=D::plan(train.seed^v,at,D::Rate::Often);
+        // Fair weather, a gale, heavy rain and a thunderstorm in turn.
+        const D::Sky sky(v%4==1,v%4>=2,v%4==3);
+        const auto a=D::plan(train.seed^v,at,D::Rate::Often,sky),b=D::plan(train.seed^v,at,D::Rate::Often,sky);
         REQUIRE(D::plan(train.seed^v,at,D::Rate::Off).empty() && a.size()==b.size());
         for(size_t i=0;i<a.size();++i){
             REQUIRE(a[i].at==b[i].at && a[i].kind==b[i].kind);
             const auto to=std::upper_bound(at.begin(),at.end(),a[i].at);
-            REQUIRE(to!=at.begin() && to!=at.end() && a[i].at-*(to-1)>=899. && *to-a[i].at>=2399.);
+            REQUIRE(to!=at.begin() && to!=at.end());
+            const double leg=*to-*(to-1);
+            REQUIRE(a[i].at-*(to-1)>=D::clearOut(leg)-1. && *to-a[i].at>=D::clearIn(leg)-1.);
             REQUIRE(D::stops(a[i].kind)==(a[i].holdS>0) && a[i].cautionM>=300.);
-            kinds.insert(int(a[i].kind));++planned;
+            using K=D::Kind;const auto k=a[i].kind;
+            REQUIRE((k!=K::Gale || sky.wind) && (k!=K::Rain || sky.rain) && (k!=K::Lightning || sky.thunder));
+            kinds.insert(int(k));++planned;
         }
     }
     REQUIRE(kinds.size()==size_t(D::Kind::Count) && planned>300);

@@ -81,8 +81,9 @@ bool Simulation::initialize(
 	accumulatorS_ = 0.0;
 	phase_ = RunPhase::Ready;
 	phaseBeforePause_ = RunPhase::Ready;
-	pathM_ = 0.0;
-	displayPathM_ = 0.0;
+	// A run normally begins at the first station of its path.
+	pathM_ = service_.calls.empty() ? 0.0 : resolvedPath_.cumulativeM[static_cast<size_t>(service_.calls.front().vertex)];
+	displayPathM_ = pathM_;
 	speedMps_ = 0.0;
 	appliedPower_ = appliedBrake_ = accelMps2_ = 0.0;
 	responsive_ = false;
@@ -503,6 +504,14 @@ void Simulation::retryFromLastStop() {
 	rebuildSnapshot();
 }
 
+bool Simulation::curtail(size_t call) {
+	if (call <= callIndex_ || call + 1 >= service_.calls.size() || phase_ == RunPhase::Completed) return false;
+	service_.calls.resize(call + 1);
+	service_.calls.back().depS = service_.calls.back().arrS;
+	rebuildSnapshot();
+	return true;
+}
+
 SaveState Simulation::exportSaveState() const {
 	SaveState st;
 	st.phaseBeforePause = phaseBeforePause_;
@@ -566,7 +575,7 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 		    state.stopHoldCounter < 0 || state.stopHoldCounter >= kStopHoldTicks ||
 		    state.stopRecords.size() != state.callIndex ||
 		    (effectivePhase == RunPhase::Failed) != !state.failReason.empty() ||
-		    (effectivePhase == RunPhase::Ready && (state.callIndex || state.pathM)) ||
+		    (effectivePhase == RunPhase::Ready && (state.callIndex || state.pathM != resolvedPath_.cumulativeM[static_cast<size_t>(service_.calls.front().vertex)])) ||
 		    (effectivePhase == RunPhase::Completed && state.callIndex+1 != service_.calls.size()) ||
 		    (state.callIndex+1 == service_.calls.size() && effectivePhase != RunPhase::Completed &&
 		     effectivePhase != RunPhase::Joining)) return false;

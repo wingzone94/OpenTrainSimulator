@@ -23,6 +23,8 @@ def main():
     cli.add_argument('--timeout', type=int, default=900)
     cli.add_argument('--utility', action='store_true',
                      help='Keep the worker at utility priority while leaving the guard responsive')
+    cli.add_argument('--background', action='store_true',
+                     help='Constrain the worker to the macOS background QoS class, as build_mac.py does')
     args = cli.parse_args()
 
     engine = args.ue_root.resolve() / 'Engine'
@@ -86,7 +88,9 @@ def main():
         if args.config == 'Shipping':
             cmd.append('-distribution')
 
-    if args.utility:
+    if args.background:
+        cmd = ['/usr/sbin/taskpolicy', '-b', '-c', 'background', *cmd]
+    elif args.utility:
         cmd = ['/usr/bin/nice', '-n', '13', '/usr/sbin/taskpolicy', '-c', 'utility', *cmd]
     (out_dir / 'step.json').write_text(json.dumps(
         dict(version=version, mode=args.mode, config=args.config, cmd=cmd), indent=2))

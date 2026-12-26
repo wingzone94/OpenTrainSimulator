@@ -35,6 +35,7 @@ public:
     int32 BeginMenuGCProbe(TArray<TWeakObjectPtr<UObject>>& Controls) const;
     ot::game::CabControl Cab;
     FOTFleet Fleet,Waiting;
+    uint64 LeadStopTick=0;
     bool LinkContact=false,LinkScene=false;
     FOTPlatformView Platforms;
     int32 GateCamera=-1;
@@ -54,6 +55,9 @@ public:
     bool TitleCamera=false;
     // Turns the title view so that the train clears the selection columns.
     float TitleShift=0.f;
+    // Sets the train beside the list of the vehicle hall, as part of the
+    // viewing distance. Zero everywhere else.
+    float ShowShift=0.f;
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
     int32 BoardCamera=-1;
@@ -118,7 +122,8 @@ private:
         MatSignalAmber,
         MatSkyDome,
         MatLand,
-        MatPave,MatGravel,MatBrick,
+        MatPave,MatGravel,MatBrick,MatTimber,MatRender,MatRedRoof,MatSheet,MatPaleGreen,MatPaleBlue,MatPane,
+        MatFalling, // rain and snow
         kNumMats
     };
 
@@ -155,6 +160,8 @@ private:
         TC_TamaTruss,TC_TamaBed,TC_TamaGirder,TC_TamaPier,TC_TamaWater,TC_TamaShore,TC_TamaTower,TC_TamaBlock,TC_TamaRow,
         TC_TownFlat3,TC_TownFlat5,TC_TownFlat5B,TC_TownFlat8,TC_TownFlat8B,TC_TownFlat11,TC_TownFlat15,TC_TownFlat28,TC_TownOffice3,TC_TownOffice6,TC_TownOffice10,TC_TownOffice22,TC_TownSchool,TC_TownWorks,TC_TownHomeW,TC_TownHomeC,TC_TownHomeF,TC_TownWall,TC_TownBlueGantry,TC_TownGirder,TC_TownHighway,
         TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
+        // Parked engines, then plain cubes in more colours than the first five.
+        TC_ParkEnd,TC_ParkRear,TC_Timber,TC_Render,TC_RedRoof,TC_Sheet,TC_PaleGreen,TC_PaleBlue,TC_Glass,
         kNumTileChannels
     };
 
@@ -193,6 +200,8 @@ private:
     USkyLightComponent* SkyLight = nullptr;
     UExponentialHeightFogComponent* FogComp = nullptr;
     UStaticMeshComponent* SkyDomeComp = nullptr;
+    UStaticMeshComponent* PeakParts[2] = {}; // slope and snow of the volcano on the horizon
+    void UpdatePeak(const FVector& FrontCm,double HeadM,bool Hidden);
     UMaterialInterface* PbrMaster = nullptr;
     FLinearColor ProbeLight=FLinearColor::White;
     UMaterialInstanceDynamic* SkyMaterial = nullptr;
@@ -210,6 +219,7 @@ private:
                      bool Cabin,bool Gallery,bool Tunnel,double HeadM,float Rumble,
                      const ot::traffic::Encounter& Other);
     bool IsTunnel=false;
+    bool SunTurned=false; // lights the other track's train in the hall
     float SunDay=0.f,FillDay=0.f,SkyDay=0.f,DarkAdaptation=-1.f;
     ot::present::EyeAdaptation Eye4Hdr;
     float PlatformLight=-1.f;

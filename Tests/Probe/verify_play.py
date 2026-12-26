@@ -80,19 +80,21 @@ def verify(directory):
                 all(s['metres'] > 0 and s['kmh'] > 0 and s['wheel'] == 1 and s['auto'] == 0
                     and not s['paused'] and s['map'] == 0 for s in shots)
                 and shots[0]['metres'] < shots[1]['metres'], 'manual wheel run')
-    order = [0, 2, 3, 1, 4]
-    keys = ['clear', 'rain', 'thunderstorm', 'cloudy', 'snow']
+    # The list of the game (TrainWeather.h) and the saved number of each one.
+    keys = ['clear', 'cloudy', 'fog', 'gale', 'thunderstorm', 'rain', 'downpour', 'typhoon', 'snow', 'blizzard']
+    order = [0, 1, 5, 9, 3, 2, 6, 7, 4, 8]
     start = order.index(sky)
-    indices = [(start+i) % 5 for i in range(6)]
+    indices = [(start+i) % len(order) for i in range(len(order)+1)]
     require([s['state'] for s in path] == names[:4] + [keys[k] for k in indices] + names[4:],
             'screen sequence')
-    require([s['sky'] for s in path[4:10]] == [order[k] for k in indices], 'weather transitions')
+    require([s['sky'] for s in path[4:5+len(order)]] == [order[k] for k in indices], 'weather transitions')
     require(all(s['slot'] == slot for s in path[3:]) and path[3]['sky'] == sky, 'selected service and sky')
-    running = path[10]
+    after = 5+len(order)
+    running = path[after]
     if manual:
-        require([p['state'] for p in path[11:13]] == ['power','brake']
+        require([p['state'] for p in path[after+1:after+3]] == ['power','brake']
                 and all(p['stage'] == 14 and not p['paused'] and p['m'] == s['metres']
-                        for p,s in zip(path[11:13],shots)), 'manual screenshots')
+                        for p,s in zip(path[after+1:after+3],shots)), 'manual screenshots')
     request, paused, table, resumed, quit_row = path[-5:]
     require(not running['paused'] and not request['paused'] and running['frame'] < request['frame']
             and running['m'] <= request['m'] and paused['paused'] and table['tab'] >= 0 and table['paused']
@@ -109,7 +111,7 @@ def verify(directory):
             require(header[:8] == b'\x89PNG\r\n\x1a\n' and
                     struct.unpack('>II', header[16:24]) == (width, height), name)
     print('PASS playcheck', report['final_service'], resumed['m'], 'm', width, height,
-          'five skies / pause / timetable / resume / exit', exit_info['code'],
+          'ten skies / pause / timetable / resume / exit', exit_info['code'],
           'manual P2 / B2 stills, not scored' if manual else 'real time')
 
 

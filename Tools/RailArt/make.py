@@ -27,12 +27,18 @@ if __name__=='__main__':
         elif arg in ('113','E217','E235'):
             import cars
             cars.generate(arg)
+        elif arg=='shonan':
+            import cars
+            cars.generate_shonan()
         elif arg=='regional':
             import regional
             regional.generate()
         elif arg=='route':
             import scenery
             scenery.generate()
+        elif arg=='peaks':
+            import peaks
+            peaks.generate()
         elif arg=='tama':
             import tama
             tama.generate()
@@ -60,6 +66,9 @@ if __name__=='__main__':
         elif arg=='traffic':
             import traffic
             traffic.generate()
+        elif arg=='canary':
+            import canary
+            canary.generate()
         elif arg=='cabs':
             import cabs
             cabs.generate()

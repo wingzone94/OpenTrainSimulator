@@ -326,6 +326,29 @@ static size_t fixedCars(TrainSeries s) {
     if (s==TrainSeries::SeriesSR1)return 2;
     if (s==TrainSeries::SeriesET127)return 2;
     if (s==TrainSeries::Series189)return 9;
+    if (s==TrainSeries::Series113_Shonan)return 11;
+    if (s==TrainSeries::Series185)return 10;
+    if (s==TrainSeries::SeriesE257_2000)return 9;
+    if (s==TrainSeries::Series211_3000)return 10;
+    if (s==TrainSeries::Series215)return 10;
+    if (s==TrainSeries::Series311)return 4;
+    if (s==TrainSeries::Series313_5000)return 6;
+    if (s==TrainSeries::Series113_Kansai)return 8;
+    if (s==TrainSeries::Series207)return 7;
+    if (s==TrainSeries::Series221)return 8;
+    if (s==TrainSeries::Series223_2000)return 8;
+    if (s==TrainSeries::Series225_0)return 8;
+    if (s==TrainSeries::Series321)return 7;
+    if (s==TrainSeries::SeriesE231_1000)return 5;
+    if (s==TrainSeries::SeriesE233_3000)return 5;
+    if (s==TrainSeries::SeriesE131_500)return 4;
+    if (s==TrainSeries::SeriesE131_1000)return 3;
+    if (s==TrainSeries::Series373)return 3;
+    if (s==TrainSeries::Series383)return 6;
+    if (s==TrainSeries::SeriesHC85)return 4;
+    if (s==TrainSeries::SeriesHOT7000)return 5;
+    if (s==TrainSeries::Series285)return 7;
+    if (s==TrainSeries::SeriesKiHa11_300)return 1;
     if (s==TrainSeries::Series521)return 2;
     if (singleTen(s))return 10;
     if (s==TrainSeries::Tokyu3020 || s==TrainSeries::Tokyu3000 ||
@@ -352,6 +375,29 @@ bool parseTrainSeries(std::string_view s, TrainSeries& out) {
     if (s=="sr1") {out=TrainSeries::SeriesSR1;return true;}
     if (s=="et127") {out=TrainSeries::SeriesET127;return true;}
     if (s=="189") {out=TrainSeries::Series189;return true;}
+    if (s=="113_shonan") {out=TrainSeries::Series113_Shonan;return true;}
+    if (s=="185") {out=TrainSeries::Series185;return true;}
+    if (s=="e257_2000") {out=TrainSeries::SeriesE257_2000;return true;}
+    if (s=="211_3000") {out=TrainSeries::Series211_3000;return true;}
+    if (s=="215") {out=TrainSeries::Series215;return true;}
+    if (s=="311") {out=TrainSeries::Series311;return true;}
+    if (s=="313_5000") {out=TrainSeries::Series313_5000;return true;}
+    if (s=="113_kansai") {out=TrainSeries::Series113_Kansai;return true;}
+    if (s=="207") {out=TrainSeries::Series207;return true;}
+    if (s=="221") {out=TrainSeries::Series221;return true;}
+    if (s=="223_2000") {out=TrainSeries::Series223_2000;return true;}
+    if (s=="225_0") {out=TrainSeries::Series225_0;return true;}
+    if (s=="321") {out=TrainSeries::Series321;return true;}
+    if (s=="e231_1000") {out=TrainSeries::SeriesE231_1000;return true;}
+    if (s=="e233_3000") {out=TrainSeries::SeriesE233_3000;return true;}
+    if (s=="e131_500") {out=TrainSeries::SeriesE131_500;return true;}
+    if (s=="e131_1000") {out=TrainSeries::SeriesE131_1000;return true;}
+    if (s=="373") {out=TrainSeries::Series373;return true;}
+    if (s=="383") {out=TrainSeries::Series383;return true;}
+    if (s=="hc85") {out=TrainSeries::SeriesHC85;return true;}
+    if (s=="hot7000") {out=TrainSeries::SeriesHOT7000;return true;}
+    if (s=="285") {out=TrainSeries::Series285;return true;}
+    if (s=="kiha11_300") {out=TrainSeries::SeriesKiHa11_300;return true;}
 	if (s=="e233_7000") {out=TrainSeries::SeriesE233_7000;return true;}
     if (s=="sotetsu12000") {out=TrainSeries::Sotetsu12000;return true;}
     if (s=="tokyu3020") {out=TrainSeries::Tokyu3020;return true;}
@@ -388,6 +434,29 @@ std::string_view trainSeriesToString(TrainSeries s) {
         case TrainSeries::SeriesSR1:return "sr1";
         case TrainSeries::SeriesET127:return "et127";
         case TrainSeries::Series189:return "189";
+        case TrainSeries::Series113_Shonan:return "113_shonan";
+        case TrainSeries::Series185:return "185";
+        case TrainSeries::SeriesE257_2000:return "e257_2000";
+        case TrainSeries::Series211_3000:return "211_3000";
+        case TrainSeries::Series215:return "215";
+        case TrainSeries::Series311:return "311";
+        case TrainSeries::Series313_5000:return "313_5000";
+        case TrainSeries::Series113_Kansai:return "113_kansai";
+        case TrainSeries::Series207:return "207";
+        case TrainSeries::Series221:return "221";
+        case TrainSeries::Series223_2000:return "223_2000";
+        case TrainSeries::Series225_0:return "225_0";
+        case TrainSeries::Series321:return "321";
+        case TrainSeries::SeriesE231_1000:return "e231_1000";
+        case TrainSeries::SeriesE233_3000:return "e233_3000";
+        case TrainSeries::SeriesE131_500:return "e131_500";
+        case TrainSeries::SeriesE131_1000:return "e131_1000";
+        case TrainSeries::Series373:return "373";
+        case TrainSeries::Series383:return "383";
+        case TrainSeries::SeriesHC85:return "hc85";
+        case TrainSeries::SeriesHOT7000:return "hot7000";
+        case TrainSeries::Series285:return "285";
+        case TrainSeries::SeriesKiHa11_300:return "kiha11_300";
         case TrainSeries::Count:break;
 		case TrainSeries::SeriesE233_7000:return "e233_7000";
         case TrainSeries::Sotetsu12000:return "sotetsu12000";
@@ -516,8 +585,9 @@ bool composeFormation(
 	}
 
 	size_t totalCars = candidate.cars.size();
-	if (totalCars != 2 && totalCars != 3 && totalCars != 8 && totalCars != 10 && totalCars != 11 && totalCars != 4 && totalCars != 6 && totalCars != 9 && totalCars != 15) {
-		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 2, 3, 4, 6, 8, 9, 10, 11, or 15");
+	const bool single = totalCars == 1 && fixedCars(candidate.cars.front().series) == 1;
+	if ((totalCars < 2 && !single) || (totalCars > 11 && totalCars != 15)) {
+		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 2 to 11, or 15");
 		return false;
 	}
 
@@ -1094,7 +1164,9 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 		if (s.calls.size() < 2) {
 			addError(res.diagnostics, "stops", "services." + s.id, "service must have at least origin and destination calls");
 		} else {
-			if (s.calls.front().vertex != 0 || s.calls.back().vertex != maxVertex) {
+			// An express of the long lines may be taken over at a later station.
+			const bool partway = s.serviceClass.rfind("mixed_trial_t", 0) == 0;
+			if ((s.calls.front().vertex != 0 && !partway) || s.calls.back().vertex != maxVertex) {
 				addError(res.diagnostics, "stops", "services." + s.id, "calls must include origin (vertex 0) and terminus (vertex n)");
 			}
 			int64_t prevVertex = -1;

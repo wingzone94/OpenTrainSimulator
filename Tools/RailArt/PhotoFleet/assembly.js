@@ -68,6 +68,8 @@ for(const id of throughStock)for(const role of ['End','Rear','Mid','Pan','Leaf',
 assets.RSO_T50504000_Ogawa=m=>throughBody(m,'T50504000','Ogawa');
 for(const name of ['Blue','Red'])for(const role of ['Mid','Cab'])
  assets['RSO_Ebina'+name+'_'+role]=m=>ebinaVehicle(m,name==='Red',role==='Cab');
+// The blue trains in the yard are the 4000 class met on the line, lamps out.
+for(const [role,part] of [['Cab','End'],['Mid','Mid']])assets['RSO_EbinaBlue_'+role]=m=>{odawaraVehicle(m,'Odakyu',part);idleLamps(m)};
 for(const id in odawaraFamilies)for(const role of ['End','Mid','Pan','Rear'])
  assets['RSO_Oda'+id+'_'+role]=m=>odawaraVehicle(m,id,role);
 for(const id in localShapes)for(const role of localRoles(id))
@@ -75,7 +77,9 @@ for(const id in localShapes)for(const role of localRoles(id))
 for(const id in romanceRoles)for(const role of romanceRoles[id])
  assets['RSO_B3'+id+'_'+role]=m=>romance(m,id,role);
 for(const role of ['End','Rear','Mid','Pan','Desk','Leaf'])assets['RSO_B3L189_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):asama(m,role);
-for(const role of ['End','Rear'])assets['RSO_B3F63_'+role]=m=>ef63(m,role==='Rear');
+for(const role of ['End','Rear','Desk'])assets['RSO_B3F63_'+role]=m=>role==='Desk'?ef63Desk(m):ef63(m,role==='Rear');
+// One car with a cab at each end. The desk is the 313's: JR Central's own.
+assets.RSO_B3D11_End=kihaCar;assets.RSO_B3D11_Leaf=kihaLeaf;assets.RSO_B3D11_Desk=m=>branchDesk(m,'G313');
 // Header and ceiling of the Toyoko line cabs. The shell is open inside, so
 // the wires showed above the windscreen. Origin: coupling face.
 assets.RSO_CabHood=m=>{

@@ -26,9 +26,4 @@
                 D.World.Audio.StockPreview(Pick,D.SoundAction,Blast,D.World.Quiet);
                 return;
             }
-            if(Right() || Button(950,587,276,56)){
-                D.SoundRow=0;D.SoundAction=0;
-                D.World.Audio.StockPreview(0,0,false,D.World.Quiet);
-                return;
-            }
         }

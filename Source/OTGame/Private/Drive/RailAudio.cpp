@@ -98,13 +98,52 @@ bool FOTRailAudio::Speaking() const {
     return Channels[Announcement] && Channels[Announcement]->IsPlaying();
 }
 void FOTRailAudio::StopSpeech() {
+    SpeechLeft.Reset();
     if(Speaking())Channels[Announcement]->Stop();
 }
-void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Sentence* Row,
+void FOTRailAudio::ReadLimit(const std::vector<std::string>& Names) {
+    if(auto* C=Channels[LimitVoice])C->Stop();
+    LimitClips.Reset();LimitAt=0;
+    for(const auto& Name:Names) {
+        const FString Asset=UTF8_TO_TCHAR(Name.c_str());
+        LimitClips.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset)));
+    }
+    LimitPending=UAssetManager::GetStreamableManager().RequestAsyncLoad(LimitClips);
+    if(!LimitPending)++VoiceMissing;
+}
+void FOTRailAudio::LimitTick(bool Muted) {
+    auto* C=Channels[LimitVoice];
+    if(!C)return;
+    if(Muted) {
+        if(C->IsPlaying())C->Stop();
+        LimitAt=0;LimitClips.Reset();LimitPending.Reset();
+    } else if(LimitPending && LimitPending->HasLoadCompleted() && !C->IsPlaying()) {
+        USoundWave* Wave=LimitAt<LimitClips.Num()?Cast<USoundWave>(LimitClips[LimitAt].ResolveObject()):nullptr;
+        if(Wave && NeedOfflineDecoder && !DecodeOffline(Wave))Wave=nullptr;
+        if(Wave) {
+            if(!LimitAt)++LimitReads;
+            Wave->bLooping=false;
+            C->SetSound(Wave);C->SetVolumeMultiplier(.92f);C->Play();
+            ++LimitAt;
+        } else {
+            if(LimitAt<LimitClips.Num())++VoiceMissing;
+            C->SetSound(nullptr);LimitClips.Reset();LimitPending.Reset();LimitAt=0;
+        }
+    }
+    if(Speaking())Channels[Announcement]->SetVolumeMultiplier(SpeechGain*(C->IsPlaying()?.35f:1.f));
+}
+void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::ServiceTalk* Service,
+                            const ot::audio::StationTalk* Row,bool Terminal,
                             double Distance,double Length,int Mode,bool Moving,bool Audible) {
     auto* C=Channels[Announcement];
     if(!C)return;
     if(!Audible)StopSpeech();
+    if(SpeechLeft.Num() && !C->IsPlaying()) {
+        C->SetSound(SpeechLeft[0]);
+        SpeechLeft.RemoveAt(0);
+        C->SetVolumeMultiplier(SpeechGain);
+        C->Play();
+    }
     for(int Stage=0;Stage<2;++Stage) {
         auto& Cue=SpeechQueue[Stage];
         const bool Near=Stage==1;
@@ -115,33 +154,47 @@ void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Sente
             if(!Near){StopSpeech();C->SetSound(nullptr);}
             if(Cue.Pending)Cue.Pending->CancelHandle();
             Cue.Pending.Reset();
-            Cue.Resolved=false;
-            const char* Name=Entry?Entry->clip(Mode,Near):nullptr;
-            if(Name && *Name && Cue.Schedule.pending()) {
+            Cue.Clips.Reset();
+            Cue.Resolved=Cue.Ready=false;
+            if(Entry && Cue.Schedule.pending())
+                for(const auto& Name:ot::audio::talk(Service,Entry,Call,Terminal,Near,Length,Mode)) {
+                    const FString Asset=UTF8_TO_TCHAR(Name.c_str());
+                    Cue.Clips.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset)));
+                }
+            if(Cue.Clips.Num()) {
                 ++VoiceRequests;
-                const FString Asset=UTF8_TO_TCHAR(Name);
-                const FSoftObjectPath Path(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset));
-                Cue.Pending=UAssetManager::GetStreamableManager().RequestAsyncLoad(Path);
+                Cue.Pending=UAssetManager::GetStreamableManager().RequestAsyncLoad(Cue.Clips);
                 if(!Cue.Pending)++VoiceMissing;
             }
         }
-        // Each handle retains its asset until both clips are retired at a
+        // Each handle retains its sentences until both cues are retired at a
         // leg boundary. An old asynchronous completion has no callback.
         if(!Cue.Schedule.pending())continue;
-        USoundWave* Wave=nullptr;
-        if(Cue.Pending && Cue.Pending->HasLoadCompleted()){
-            Wave=Cast<USoundWave>(Cue.Pending->GetLoadedAsset());
-            if(!Cue.Resolved){
-                Cue.Resolved=true;
-                if(Wave && (!NeedOfflineDecoder || DecodeOffline(Wave)))++VoiceReady;
-                else {++VoiceMissing;Cue.Pending.Reset();Wave=nullptr;}
+        if(Cue.Pending && !Cue.Resolved && Cue.Pending->HasLoadCompleted()){
+            Cue.Resolved=true;
+            Cue.Ready=true;
+            for(const auto& Path:Cue.Clips) {
+                auto* Wave=Cast<USoundWave>(Path.ResolveObject());
+                if(!Wave || (NeedOfflineDecoder && !DecodeOffline(Wave)))Cue.Ready=false;
+                // A sentence plays once. A looping one would hold up the rest.
+                else Wave->bLooping=false;
             }
+            if(Cue.Ready)++VoiceReady;
+            else {++VoiceMissing;Cue.Pending.Reset();}
         }
-        if(Cue.Schedule.take(Distance,Moving,Audible,Wave && !C->IsPlaying())) {
+        // The arrival replaces whatever is left of a long departure call.
+        if(Near && Cue.Ready && Distance>=Trigger)SpeechLeft.Reset();
+        if(Cue.Schedule.take(Distance,Moving,Audible,Cue.Ready && !C->IsPlaying())) {
             ++VoiceStarts;
-            C->SetSound(Wave);
-            C->SetVolumeMultiplier(Near?.87f:.85f);
-            C->Play();
+            SpeechLeft.Reset();
+            for(const auto& Path:Cue.Clips)if(auto* Wave=Cast<USoundWave>(Path.ResolveObject()))SpeechLeft.Add(Wave);
+            SpeechGain=Near?.87f:.85f;
+            if(SpeechLeft.Num()) {
+                C->SetSound(SpeechLeft[0]);
+                SpeechLeft.RemoveAt(0);
+                C->SetVolumeMultiplier(SpeechGain);
+                C->Play();
+            }
         }
     }
 }
@@ -287,7 +340,9 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
     Loop(Reverb,TunnelBed,Cues.tunnel*Level,.76f+.439f*Running,Tunnel?9.f:5.f);
     Loop(Idle,Fan,Cabin?.092f:.039f,.976f*SoundProfile.fan);
     Loop(Wheel,Rail,Motion*(.069f+.421f*FMath::Sqrt(Running))*Echo*Level,Running);
-    Loop(Air,Wind,.217f*Running*Running*Level,.63f+.447f*Running);
+    // Gusts are heard at a stand as well. A tunnel shuts them out.
+    const float Blow=Tunnel?0.f:ot::weather::gust(Weather,double(Context.tick)/60.)*(Cabin?.105f:.19f);
+    Loop(Air,Wind,FMath::Max(.217f*Running*Running,Blow)*Level,FMath::Max(.63f+.447f*Running,.58f+1.1f*Blow));
     const int Series=SoundProfile.family;
     auto Bands=ot::audio::tuned(SoundProfile,V,Power,Brake,Cabin,Tunnel);
     const int Tone=ot::audio::motorVoice(Context.stock);
@@ -314,7 +369,7 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
     Loop(DriveTone,Brush+Series,Bands.driveGain,Bands.driveRate,21.f);
     Loop(Friction,Squeal,Motion*Brake*(.27f-.122f*Running),(.802f+.228f*Running)*SoundProfile.squeal);
     const auto& Sky=ot::weather::get(Weather);
-    Loop(Rain,Drops,Tunnel?0.f:Sky.rainGain,Weather==EOTWeather::Thunderstorm?1.12f:1.f);
+    Loop(Rain,Drops,Tunnel?0.f:Sky.rainGain,Weather==EOTWeather::Thunderstorm || Sky.drops>90?1.12f:1.f);
     // Re-pitch the existing broadband ambience under a separate delayed
     // envelope. Nothing is decoded or allocated on a lightning event.
     Loop(Thunder,TunnelBed,Tunnel?0.f:Rumble*.33f*Level,.39f+.084f*Rumble,12.f);
@@ -399,6 +454,8 @@ void FOTRailAudio::CouplingTick(const ot::game::UnoCoupling& Link,uint64 Session
 }
 void FOTRailAudio::Close() {
     EndCoupling();
+    SpeechLeft.Reset();
+    LimitClips.Reset();LimitPending.Reset();LimitAt=0;
     for(auto& Cue:SpeechQueue) {
         if(Cue.Pending)Cue.Pending->CancelHandle();
         Cue.Pending.Reset();

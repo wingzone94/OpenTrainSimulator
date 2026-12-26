@@ -2,7 +2,7 @@
 // geometry sent to the importer, including material names and cab sightlines.
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const dir=path.resolve(__dirname,'../../Tools/RailArt/PhotoFleet');
+const dir=process.env.PHOTOFLEET||path.resolve(__dirname,'../../Tools/RailArt/PhotoFleet');
 const source=require(path.join(dir,'order.json')).map(f=>fs.readFileSync(path.join(dir,f+'.js'),'utf8')).join('\n');
 const {buildMesh,assets,localShapes,palette,sub,dot,cross}=new Function(source+
  '\nreturn {buildMesh,assets,localShapes,palette,sub,dot,cross};')();
@@ -38,9 +38,43 @@ const expected={
  G315:'End Rear Leaf Desk Mid Pan Board Return',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return',
  Y233:'End Rear Leaf Desk Mid Pan Board Return',Y205:'End Rear Leaf Desk Mid Pan Board Return',
  U113:'End Rear Leaf Desk Mid Pan',U115:'End Rear Leaf Desk Pan',U223:'End Rear Leaf Desk Board Return',
- U227:'End Rear Leaf Desk Mid Board Return',A131:'End Rear Leaf Desk Board Return Chiba',
- KSR1:'End Rear Leaf Desk Board Return',E127:'End Rear Leaf Desk Board Return',K115:'End Rear Leaf Desk Pan',N115:'End Rear Leaf Desk Pan',S115:'End Rear Leaf Desk Pan Mid',L189:'End Rear Mid Pan Desk Leaf',F63:'End Rear',
- S233:'End Rear Leaf Desk Mid Pan City Inland Kawagoe',
+ U227:'End Rear Leaf Desk Mid Board Return Hiroshima Shimonoseki',A131:'End Rear Leaf Desk Board Return Chiba',
+ KSR1:'End Rear Leaf Desk Board Return',E127:'End Rear Leaf Desk Board Return',K115:'End Rear Leaf Desk Pan',N115:'End Rear Leaf Desk Pan',S115:'End Rear Leaf Desk Pan Mid',L189:'End Rear Mid Pan Desk Leaf',D11:'End Leaf Desk',F63:'End Rear Desk',
+ T113:'End Rear Leaf Desk Mid Pan',
+ Y113:'End Rear Idle Leaf Desk Mid Pan',Y217:'End Rear Idle Leaf Desk Mid Pan',Y235:'End Rear Idle Leaf Desk Mid Pan',
+ W113:'End Rear Leaf Desk Mid Pan',
+ T211:'End Rear Leaf Desk Mid Pan',
+ E185:'End Rear Leaf Desk Mid Pan',
+ E215:'End Rear Leaf Desk Mid Pan',
+ E257T:'End Rear Leaf Desk Mid Pan LeafEnd',
+ C373:'End Rear Idle Leaf Desk Pan',C383:'End Rear Leaf Desk Mid Pan LeafEnd',C85:'End Rear Leaf Desk Mid LeafEnd',
+ H7000:'End Rear Leaf Desk Mid LeafEnd',W285:'End Rear Idle Leaf Desk Mid Pan LeafEnd',
+ K231:'End Rear Idle Leaf Desk Mid Pan Board Return',
+ K233:'End Rear Leaf Desk Mid Pan Board Return',
+ M131:'End Rear Leaf Desk Mid Pan Board Return',
+ B131:'End Rear Leaf Desk Pan Board Return Sea',
+ C313:'End Rear Leaf Desk Mid Pan Board Return Rapid Special',
+ C311:'End Rear Leaf Desk Mid Pan Board Return Rapid Special',
+ W221:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei Namba NambaRapid',
+ W223:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial',
+ W225:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial',
+ W207:'End Rear Leaf Desk Mid Pan Board Return',
+ W321:'End Rear Leaf Desk Mid Pan Board Return',
+ S233:'End Rear Leaf Desk Mid Pan City Inland Kawagoe Fujisawa',
+ P05:'End Rear Leaf Mid Pan',
+ P07:'End Rear Leaf Mid Pan',
+ P15:'End Rear Leaf Mid Pan',
+ P50:'End Rear Leaf Mid Pan',
+ PKQ:'End Rear Leaf Mid Pan',
+ P257:'End Rear Leaf Mid Pan LeafEnd',
+ P259:'End Rear Leaf Mid Pan LeafEnd',
+ P209:'End Rear Leaf Mid Pan Board',
+ P2099:'End Rear Leaf Mid Pan Board',
+ P2092:'End Rear Leaf Mid Pan Board',
+ S231:'End Rear Leaf Mid Pan Board Return',
+ S2095:'End Rear Leaf Mid Pan Board',
+ K2095:'End Rear Leaf Mid Pan Board',
+ H233:'End Rear Leaf Mid Pan Board',
  MSE:'End Rear Mid Pan',RSE:'End Rear Mid Pan Upper'
 };
 const all=Object.entries(expected).flatMap(([id,r])=>r.split(' ').map(role=>'RSO_B3'+id+'_'+role)).sort();
@@ -109,8 +143,8 @@ for(const name of all){
     xmin=Math.min(xmin,u[0]);xmax=Math.max(xmax,u[0]);zmin=Math.min(zmin,u[2]);zmax=Math.max(zmax,u[2]);
    }
   }
-  if(role==='End'||role==='Rear'){
-   assert(xmin>=-10.6&&xmax<=10.6&&xmax>(series==='B3F63'?9:9.62)&&zmin>=-.072&&zmax<5.55,name);
+  if(['End','Rear','Idle'].includes(role)){
+   assert(xmin>=-10.6&&xmax<=10.6&&xmax>(series==='B3F63'?9:series==='B3D11'?8.7:9.62)&&zmin>=-.072&&zmax<5.55,name);
    if(local){
     assert(groups.has('windscreen')&&groups.has('saloon-shell'),name);
     if(lod<2)assert(groups.has('cab-lining'),name);
@@ -118,7 +152,7 @@ for(const name of all){
   }
   if(role==='Desk'){
    assert(groups.has('speedometer')&&groups.has('controller-indicator')&&groups.has('control-binnacles'),name);
-   assert(xmin>=-2.82&&xmax<-.124&&zmax<=2.77,name);
+   assert(xmin>=-2.82&&xmax<-.124&&zmax<=(series==='B3F63'?3.45:2.77),name);
   }
   if(series==='B3L189'&&role==='End'){
    // BranchStock.h raises the driving eye by .76 m in the high cab.
@@ -126,8 +160,20 @@ for(const name of all){
    assert.equal(glass,rays.length,name+' holes in front glass');
    checked+=rays.length;
   }
+  if(series==='B3D11'&&role==='End'){
+   // One 18 m car with a cab at each end: look out of both.
+   for(const e of [1,-1]){
+    const glass=pathTest(faces,name,[6.85,.82,2.655],rays);
+    assert.equal(glass,rays.length,name+' holes in front glass');
+    checked+=rays.length;
+    for(const f of faces)for(const p of f.slice(1,4)){p[0]*=-1;p[1]*=-1}
+    const lit=faces.filter(f=>f[4]==='lamps'&&f[0]==='beam').map(f=>f[1][0]);
+    assert(lit.length&&lit.every(x=>x*e<0),name+' head lamps at the wrong end');
+   }
+  }
   if(role==='Upper')assert(groups.has('observation-windows'));
-  if(local&&['End','Desk','Board','Urawa','Omiya'].includes(role)){
+  // Nobody drives the E259: its high cab is closed off behind dark glass.
+  if(local&&!local.dome&&['End','Desk','Board','Rapid','Special','Urawa','Omiya'].includes(role)){
    const origin=[role==='Desk'?-2.15:7.85,.82,2.655];
    const glass=pathTest(faces,name,origin,rays);
    if(role==='End')assert.equal(glass,rays.length,name+' holes in front glass');
@@ -145,7 +191,7 @@ for(const name of all){
    if(!desk)assert.equal(panes,side.length,name+' side light missing');
    checked+=side.length;
   }
-  if(local&&local.jnr&&['End','Rear','Mid','Pan'].includes(role)){
+  if(local&&local.jnr&&['End','Rear','Idle','Mid','Pan'].includes(role)){
    // Probe the centre of every separate clear opening. A frame on top
    // of an uncut sheet otherwise passes the vertex and material checks.
    const apertures=new Map();

@@ -23,38 +23,39 @@
     const auto Yes=[](bool B){return FString(B?TEXT("オン"):TEXT("オフ"));};
     const auto CapText=[](int F){return F?FString::FromInt(F)+TEXT(" fps"):FString(TEXT("無制限"));};
     const auto& Screen=D.Display.current();
-    const TCHAR *RowName=TEXT(""),*Hint=TEXT("");FString Value;
+    const TCHAR *RowName=TEXT(""),*Hint=TEXT("");FString RowValue;
     const auto Read=[&](int R) {
         switch(R) {
         case Goal: {
             const int T=targetOf(G);
-            RowName=TEXT("おすすめの組み合わせ");Value=T<0?FString(TEXT("自分で調整")):U(Targets[T].name);
+            RowName=TEXT("おすすめの組み合わせ");RowValue=T<0?FString(TEXT("自分で調整")):U(Targets[T].name);
             Hint=TEXT("解像度・内部解像度・フレーム上限をまとめて選びます。");break;}
-        case Resolution: RowName=TEXT("出力解像度");Value=D.ResolutionName(G.Resolution);Hint=TEXT("画面へ送る大きさ。文字と輪郭の細かさが決まります。");break;
-        case Inner: RowName=TEXT("内部解像度");Value=FString::Printf(TEXT("%d%%"),G.ScreenPercentage);Hint=TEXT("景色を描く大きさ。下げるほど軽くなり、出力まで拡大します。");break;
-        case AutoInner: RowName=TEXT("内部解像度の自動調整");Value=Yes(G.AutoInner);Hint=TEXT("重い場面だけ内部解像度を下げ、フレーム上限を保ちます。");break;
-        case Cap: RowName=TEXT("フレーム上限");Value=CapText(G.MaxFps);Hint=TEXT("1秒間に描く枚数の上限。画面のHzを超えた分は映りません。");break;
-        case ot::settings::Screen: RowName=TEXT("表示方法");Value=G.FullScreen?TEXT("全画面"):TEXT("ウィンドウ");Hint=TEXT("全画面では、画面の縦横比に合わせて出力します。");break;
-        case Sync: RowName=TEXT("垂直同期");Value=Yes(G.VSync);Hint=TEXT("画面の横ずれを防ぎます。操作の反応は少し遅くなります。");break;
-        case HoldOnChange: RowName=TEXT("画面が変わったら一時停止");Value=Yes(D.DraftHold!=0);Hint=TEXT("外付けの抜き差しや、別の画面への移動でポーズします。");break;
-        case Quality: RowName=TEXT("クオリティモード");Value=QualityName(G.Preset);Hint=TEXT("この画面の項目と、出力解像度・フレーム上限をまとめて選びます。F4 でも切り替わります。");break;
-        case Distance: RowName=TEXT("描画距離");Value=FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m");Hint=TEXT("どこまで先の沿線を描くかを決めます。");break;
-        case Shadow: RowName=TEXT("影");Value=D.World.UsesBakedShadows()?FString(TEXT("固定陰影")):Yes(G.Shadows);Hint=D.World.UsesBakedShadows()?TEXT("このMacのGPUでは、負荷を抑えるため固定の陰影を使います。"):TEXT("太陽の影をその場で計算します。重い項目です。");break;
-        case Reflection: RowName=TEXT("反射");Value=Ref[G.Reflections];Hint=TEXT("車体・水面・濡れた路面への映り込みです。");break;
-        case Smooth: RowName=TEXT("アンチエイリアス");Value=upsamples(G)?TEXT("TAAU（拡大つき）"):AAs[G.AntiAliasing];Hint=TEXT("輪郭のギザギザを抑えます。内部解像度を下げるときはTAAが必要です。");break;
-        case Texture: RowName=TEXT("テクスチャ");Value=Textures[G.TextureQuality];Hint=TEXT("表面の模様の細かさ。メモリを使います。");break;
-        case Rain: RowName=TEXT("雨粒・雪片");Value=Yes(G.RainDrops);Hint=TEXT("雨と雪の日に、降る粒を描きます。");break;
-        case Plants: RowName=TEXT("植生");Value=G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ");Hint=TEXT("木や草の量です。");break;
-        case HudPlace: RowName=TEXT("運転情報の配置");Value=Location;Hint=TEXT("速度と制限の表示を、左右どちらに出すかを選びます。");break;
-        case MapInk: {const TCHAR* V[]={TEXT("ナイト"),TEXT("モノクロ"),TEXT("航空写真")};RowName=TEXT("ナビの地図");Value=V[D.DraftMapStyle];Hint=TEXT("ナビの地図の見た目です。");break;}
-        case Units: {const TCHAR* V[]={TEXT("標準（自動）"),TEXT("km 固定"),TEXT("m 固定")};RowName=TEXT("残距離の単位");Value=V[D.DraftDistanceUnit];Hint=TEXT("標準では、1 km未満になるとmに変わります。");break;}
-        case English: RowName=TEXT("英語との交互表示");Value=Yes(D.DraftNavEnglish!=0);Hint=TEXT("ナビの駅名などを、4秒ごとに英語へ切り替えます。");break;
-        case Bright: RowName=TEXT("HDR出力（試験）");Value=!ot::hdr::Offered()?FString(TEXT("この画面では使えません")):Yes(D.DraftHdr!=0);Hint=TEXT("対応画面で、白より明るい光を出します。起動のたびにオフへ戻ります。");break;
-        case NavInk: {const TCHAR* V[]={TEXT("初期色"),TEXT("GTA VI カラーリング"),TEXT("カスタム")};RowName=TEXT("ナビの色");Value=V[D.DraftNavTheme.kind];Hint=TEXT("カスタムでは、右の色見本から選べます。");break;}
-        case Voice: {const TCHAR* V[]={TEXT("自動＋車掌"),TEXT("自動放送"),TEXT("車掌"),TEXT("オフ")};RowName=TEXT("車内放送");Value=V[D.DraftAnnouncementMode];Hint=TEXT("駅の案内を、だれの声で流すかを選びます。");break;}
-        case ot::settings::Wheel: {const TCHAR* V[]={TEXT("オフ"),TEXT("上で力行"),TEXT("下で力行")};RowName=TEXT("マスコンのホイール操作");Value=V[D.DraftWheel];Hint=TEXT("マウスのホイールでノッチを動かします。");break;}
-        case Incident: {const TCHAR* V[]={TEXT("なし"),TEXT("ときどき"),TEXT("多い")};RowName=TEXT("輸送障害");Value=V[D.DraftIncidents];Hint=TEXT("抑止や徐行などの出来事。次の運転から変わります。");break;}
-        case ot::settings::Measure: RowName=TEXT("走行ベンチマーク");Value=TEXT("F8    武蔵小杉 → 西大井");Hint=TEXT("実際に走らせて速さを測ります。Enter で始まります。");break;
+        case Resolution: RowName=TEXT("出力解像度");RowValue=D.ResolutionName(G.Resolution);Hint=TEXT("画面へ送る大きさ。文字と輪郭の細かさが決まります。");break;
+        case Inner: RowName=TEXT("内部解像度");RowValue=FString::Printf(TEXT("%d%%"),G.ScreenPercentage);Hint=TEXT("景色を描く大きさ。下げるほど軽くなり、出力まで拡大します。");break;
+        case AutoInner: RowName=TEXT("内部解像度の自動調整");RowValue=Yes(G.AutoInner);Hint=TEXT("重い場面だけ内部解像度を下げ、フレーム上限を保ちます。");break;
+        case Cap: RowName=TEXT("フレーム上限");RowValue=CapText(G.MaxFps);Hint=TEXT("1秒間に描く枚数の上限。画面のHzを超えた分は映りません。");break;
+        case ot::settings::Screen: RowName=TEXT("表示方法");RowValue=G.FullScreen?TEXT("全画面"):TEXT("ウィンドウ");Hint=TEXT("全画面では、画面の縦横比に合わせて出力します。");break;
+        case Sync: RowName=TEXT("垂直同期");RowValue=Yes(G.VSync);Hint=TEXT("画面の横ずれを防ぎます。操作の反応は少し遅くなります。");break;
+        case HoldOnChange: RowName=TEXT("画面が変わったら一時停止");RowValue=Yes(D.DraftHold!=0);Hint=TEXT("外付けの抜き差しや、別の画面への移動でポーズします。");break;
+        case Quality: RowName=TEXT("クオリティモード");RowValue=QualityName(G.Preset);Hint=TEXT("この画面の項目と、出力解像度・フレーム上限をまとめて選びます。F4 でも切り替わります。");break;
+        case Distance: RowName=TEXT("描画距離");RowValue=FString::FromInt(G.ViewDistanceTiles*500)+TEXT(" m");Hint=TEXT("どこまで先の沿線を描くかを決めます。");break;
+        case Shadow: RowName=TEXT("影");RowValue=D.World.UsesBakedShadows()?FString(TEXT("固定陰影")):Yes(G.Shadows);Hint=D.World.UsesBakedShadows()?TEXT("このMacのGPUでは、負荷を抑えるため固定の陰影を使います。"):TEXT("太陽の影をその場で計算します。重い項目です。");break;
+        case Reflection: RowName=TEXT("反射");RowValue=Ref[G.Reflections];Hint=TEXT("車体・水面・濡れた路面への映り込みです。");break;
+        case Smooth: RowName=TEXT("アンチエイリアス");RowValue=upsamples(G)?TEXT("TAAU（拡大つき）"):AAs[G.AntiAliasing];Hint=TEXT("輪郭のギザギザを抑えます。内部解像度を下げるときはTAAが必要です。");break;
+        case Texture: RowName=TEXT("テクスチャ");RowValue=Textures[G.TextureQuality];Hint=TEXT("表面の模様の細かさ。メモリを使います。");break;
+        case Rain: RowName=TEXT("雨粒・雪片");RowValue=Yes(G.RainDrops);Hint=TEXT("雨と雪の日に、降る粒を描きます。");break;
+        case Plants: RowName=TEXT("植生");RowValue=G.Foliage==2?TEXT("高密度"):G.Foliage?TEXT("標準"):TEXT("オフ");Hint=TEXT("木や草の量です。");break;
+        case HudPlace: RowName=TEXT("運転情報の配置");RowValue=Location;Hint=TEXT("速度と制限の表示を、画面のどこに出すかを選びます。");break;
+        case MapInk: {const TCHAR* V[]={TEXT("ナイト"),TEXT("モノクロ"),TEXT("航空写真")};RowName=TEXT("ナビの地図");RowValue=V[D.DraftMapStyle];Hint=TEXT("ナビの地図の見た目です。");break;}
+        case Units: {const TCHAR* V[]={TEXT("標準（自動）"),TEXT("km 固定"),TEXT("m 固定")};RowName=TEXT("残距離の単位");RowValue=V[D.DraftDistanceUnit];Hint=TEXT("標準では、1 km未満になるとmに変わります。");break;}
+        case English: RowName=TEXT("英語との交互表示");RowValue=Yes(D.DraftNavEnglish!=0);Hint=TEXT("ナビの駅名などを、4秒ごとに英語へ切り替えます。");break;
+        case Bright: RowName=TEXT("HDR出力（試験）");RowValue=!ot::hdr::Offered()?FString(TEXT("この画面では使えません")):Yes(D.DraftHdr!=0);Hint=TEXT("対応画面で、白より明るい光を出します。起動のたびにオフへ戻ります。");break;
+        case NavInk: {const TCHAR* V[]={TEXT("初期色"),TEXT("GTA VI カラーリング"),TEXT("カスタム")};RowName=TEXT("ナビの色");RowValue=V[D.DraftNavTheme.kind];Hint=TEXT("カスタムでは、右の色見本から選べます。");break;}
+        case Voice: {const TCHAR* V[]={TEXT("女声＋男声"),TEXT("女声"),TEXT("男声"),TEXT("オフ")};RowName=TEXT("車内放送");RowValue=V[D.DraftAnnouncementMode];Hint=TEXT("女声＋男声では、発車後を女声、到着前を男声で流します。");break;}
+        case ReadLimit: RowName=TEXT("制限速度の読み上げ");RowValue=Yes(D.DraftReadLimit!=0);Hint=TEXT("制限が変わる前と、変わったときに声で知らせます。");break;
+        case ot::settings::Wheel: {const TCHAR* V[]={TEXT("オフ"),TEXT("上で力行"),TEXT("下で力行")};RowName=TEXT("マスコンのホイール操作");RowValue=V[D.DraftWheel];Hint=TEXT("マウスのホイールでノッチを動かします。");break;}
+        case Incident: {const TCHAR* V[]={TEXT("なし"),TEXT("ときどき"),TEXT("多い")};RowName=TEXT("輸送障害");RowValue=V[D.DraftIncidents];Hint=TEXT("抑止や徐行などの出来事。次の運転から変わります。");break;}
+        case ot::settings::Measure: RowName=TEXT("走行ベンチマーク");RowValue=TEXT("F8    武蔵小杉 → 西大井");Hint=TEXT("実際に走らせて速さを測ります。Enter で始まります。");break;
         default:RowName=TEXT("ナビの色");Hint=TEXT("← → で色を細かく変えられます。");break;
         }
     };
@@ -68,7 +69,7 @@
         else Rect(RX+14,RY+Panel::RowH-3,Wide-28,1,Dim*.6f);
         Label(RowName,RX+16,RY+9,On?Paper:Muted,1.3f);
         const float Mid=RX+Wide*.73f;
-        Center(Value,Mid,RY+19,On?Teal:Paper,1.26f);
+        Center(RowValue,Mid,RY+19,On?Teal:Paper,1.26f);
         if(On) {
             Center(TEXT("‹"),RX+Wide*.49f,RY+18,Teal,1.8f);
             Center(TEXT("›"),RX+Wide*.97f,RY+18,Teal,1.8f);

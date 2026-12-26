@@ -128,8 +128,20 @@ class Face:
         pane(self.m,'x',1,self.pos(y,cen,dx),width,hi-lo,r,True,trim=frame,
              skew=self.rake,deep=.044,divider=divider)
     def legend(self,key,y,z,w,h,t):
-        if not self.m.lod:
-            mark(self.m,key,self.pos(y,z,t),w,h,rake=self.rake)
+        if self.m.lod:return
+        # The sheets now lie on the PhotoFleet fronts (yokosukaFaces.js).
+        seat={('E235','rapid'):((9.7817,0,3.336),1.249,.202,-.042),('E235','run'):((9.7557,1.02,3.055),.431,.108,-.024),
+              ('E235','set235'):((9.7624,1.10,2.235),.237,.086,-.018),
+              ('E217','ledrun'):((9.589,.85,3.271),.48,.101,-.257),('E217','line217'):((9.589,-.85,3.271),.52,.110,-.257),
+              ('E217','unit'):((9.706,1.03,2.588),.194,.099,-.152),
+              ('113','route113'):((9.788,0,3.346),.590,.186,-.200),('113','train113'):((9.803,-1.03,2.47),.250,.079,-.033),
+              ('113','set113'):((9.803,1.03,2.47),.200,.102,-.033)}.get((self.key,key))
+        if seat:
+            at,w,h,rake=seat
+            # The 113 and E217 sheets are final as placed; sections.shape leaves them.
+            bow={'E217':.060,'113':.085 if key=='route113' else .034}.get(self.key)
+            mark(self.m,key,at,w,h,rake=rake,bow=bow)
+        else:mark(self.m,key,self.pos(y,z,t),w,h,rake=self.rake)
     def wiper(self,root,elbow,blade1,blade2,old=False):
         m=self.m
         if m.lod:return

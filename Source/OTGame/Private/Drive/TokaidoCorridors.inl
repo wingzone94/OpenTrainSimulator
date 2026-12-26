@@ -1,0 +1,7 @@
+    {Route::TokaidoEast,"ta","東海道線","jr_east",TokaidoEastStops,int(std::size(TokaidoEastStops)),TokaidoEastLimits,int(std::size(TokaidoEastLimits))},
+    {Route::TokaidoShizuoka,"tb","東海道線","jr_central",TokaidoShizuokaStops,int(std::size(TokaidoShizuokaStops)),TokaidoShizuokaLimits,int(std::size(TokaidoShizuokaLimits))},
+    {Route::TokaidoNagoya,"tc","東海道線","jr_central",TokaidoNagoyaStops,int(std::size(TokaidoNagoyaStops)),TokaidoNagoyaLimits,int(std::size(TokaidoNagoyaLimits))},
+    {Route::TokaidoKansai,"td","琵琶湖線・JR京都線・JR神戸線","jr_west",TokaidoKansaiStops,int(std::size(TokaidoKansaiStops)),TokaidoKansaiLimits,int(std::size(TokaidoKansaiLimits))},
+    {Route::SanyoHimeji,"te","山陽本線","jr_west",SanyoHimejiStops,int(std::size(SanyoHimejiStops)),SanyoHimejiLimits,int(std::size(SanyoHimejiLimits))},
+    {Route::SanyoOkayama,"tf","山陽本線","jr_west",SanyoOkayamaStops,int(std::size(SanyoOkayamaStops)),SanyoOkayamaLimits,int(std::size(SanyoOkayamaLimits))},
+    {Route::SanyoHiroshima,"tg","山陽本線","jr_west",SanyoHiroshimaStops,int(std::size(SanyoHiroshimaStops)),SanyoHiroshimaLimits,int(std::size(SanyoHiroshimaLimits))},

@@ -34,6 +34,7 @@ struct CarLayout {
     int tokyuBody=-1;
     int branch=-1;
     const CarGeometry& geometry() const {
+        if(branch>=0 && green())return kGeometry[0][int(kind)];
         if(branch>=0)return BranchGeometry[branch][kind==CarKind::Front?0:1];
         if(tokyuBody>=0)return TokyuGeometry[tokyuBody][kind==CarKind::Front?0:1];
         return hf01?HFGeometry:kGeometry[series][int(kind)];
@@ -49,7 +50,11 @@ inline CarLayout carLayout(const data::PhysicalCar& car) {
         const auto entry=expansion::specFor(type,car.series==data::TrainSeries::Series227_500);
         const bool cab=n==1 || n==entry.cars;
         const bool collector=n>0 && n<=entry.cars && (entry.pantographs&(1<<(n-1)))!=0;
-        return {BranchCab[type],cab?CarKind::Front:CarKind::Coach,(n==1)!=car.reversed,collector,false,false,false,-1,type};
+        // The two Green cars of the Tokaido 113 and 211. Car 1 of the real sets
+        // is at the Atami end, while unitNumber counts from the Tokyo end.
+        const int real=entry.cars+1-n;
+        const bool green=car.series==data::TrainSeries::Series113_Shonan || car.series==data::TrainSeries::Series211_3000;
+        return {BranchCab[type],cab?CarKind::Front:green && real==4?CarKind::Green4:green && real==5?CarKind::Green5:CarKind::Coach,(n==1 && entry.cars>1)!=car.reversed,collector,false,false,false,-1,type};
     }
     if(car.series==data::TrainSeries::Series521)return {2,CarKind::Front,(n==1)!=car.reversed,car.carSpecId=="c_hp520",false,false,true};
     if(car.series>=data::TrainSeries::Tokyu3020 && car.series<=data::TrainSeries::Tokyu5080){
@@ -75,7 +80,11 @@ inline CarLayout carLayout(const data::PhysicalCar& car) {
     return {series,k,(n==1)!=car.reversed,k==CarKind::Coach && !gear.empty(),
             k==CarKind::Coach && gear.size()==2,!main};
 }
+inline bool singleLeaf(const CarGeometry& g) {return g.portals<=2 && g.leaf>.66f;}
 inline float leafCenter(const CarGeometry& g,int door,int side,float open) {
-    return g.doors[door]+side*g.leaf*(g.portals==2?open:(.5f+open));
+    // The Green cars, the KiHa 11 and the expresses other than the 373 have one
+    // leaf per doorway. The rest close with a pair of 0.65 m leaves.
+    const bool single=singleLeaf(g);
+    return g.doors[door]+side*g.leaf*(single?open:(.5f+open));
 }
 } // namespace ot::game

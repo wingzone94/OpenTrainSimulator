@@ -3,37 +3,39 @@
 function saloonTrim(m,s,left,right,W,doors){
  const modern=kinOf(s)==='G315',W0=W-.106;
  const C=(left+right)*.5,L=right-left;
+ const ceilZ=s.ceilingZ||(s.roof<3.50&&!s.decks?s.roof-.33:3.265);
+ const dTop=s.doorTop??3.087;
  m.part='inside-trim';
  if(!m.near)return;
  // A soft contact strip below the seat plinths, interrupted at each door.
- const xs=[left,...doors.flatMap(x=>[x-.845,x-.67,x+.67,x+.845]),right];
+ const w=(s.gate||.656)-.656,xs=[left,...doors.flatMap(x=>[x-.845-w,x-.67-w,x+.67+w,x+.845+w]),right];
  const ys=[-W,-.94,-.66,-.51,-.314,.314,.51,.66,.94,W];
  m.surface('darkfloor',(x,y)=>[x,y,1.109],xs,ys,false,true,([x,y])=>{
-  const entry=doors.some(d=>abs(x-d)<.789);
+  const entry=doors.some(d=>abs(x-d)<.789+w);
   const value=(entry?.91:1)-(entry?.18:.72)*map(abs(y),.384,1.052);
   return [value*.89,value*.94,value];
  });
  for(const a of both){
-  m.box('satin',C,a*.272,3.22,L,.073,.033);
-  m.box('liner',C,a*.272,3.201,L,.029,.008);
-  m.box('edge',C,a*.59,3.189,L,.012,.018);
-  m.box('ridge',C,a*.767,3.191,L,.016,.023);
+  m.box('satin',C,a*.272,ceilZ-.045,L,.073,.033);
+  m.box('liner',C,a*.272,ceilZ-.064,L,.029,.008);
+  m.box('edge',C,a*.59,ceilZ-.076,L,.012,.018);
+  m.box('ridge',C,a*.767,ceilZ-.074,L,.016,.023);
   for(let x=left+.704;x<right-.24;x+=1.714)
-   m.box('tin',x,a*.402,3.207,.021,.328,.023);
+   m.box('tin',x,a*.402,ceilZ-.058,.021,.328,.023);
   for(const x of doors){
-   m.box('edge',x,a*.959,1.115,1.304,.351,.01);
-   m.box('tin',x,a*.953,1.121,1.297,.303,.009);
-   m.box('ochre',x,a*.773,1.116,1.316,.049,.011);
-   m.box('liner',x,a*W0,3.041,1.317,.095,.124);
+   m.box('edge',x,a*.959,1.115,1.304+2*w,.351,.01);
+   m.box('tin',x,a*.953,1.121,1.297+2*w,.303,.009);
+   m.box('ochre',x,a*.773,1.116,1.316+2*w,.049,.011);
+   m.box('liner',x,a*W0,dTop-.046,1.317+2*w,.095,.124);
    if(modern){
-    m.box('seal',x,a*(W0-.062),3.083,1.243,.087,.205);
-    m.box('pale',x-.289,a*(W0-.109),3.087,.608,.01,.161);
-    m.box('snow',x+.316,a*(W0-.109),3.087,.537,.01,.16);
-    m.box('sorange',x+.316,a*(W0-.117),3.066,.519,.011,.024);
+    m.box('seal',x,a*(W0-.062),dTop-.004,1.243,.087,.205);
+    m.box('pale',x-.289,a*(W0-.109),dTop,.608,.01,.161);
+    m.box('snow',x+.316,a*(W0-.109),dTop,.537,.01,.16);
+    m.box('sorange',x+.316,a*(W0-.117),dTop-.021,.519,.011,.024);
    }else{
-    m.box(s.jnr?'ivory':'panel',x,a*(W0-.062),3.078,1.073,.074,.123);
+    m.box(s.jnr?'ivory':'panel',x,a*(W0-.062),dTop-.009,1.073+Math.min(0,2*w),.074,.123);
     if(!s.jnr)for(let v=0;v<7;v++)
-      m.box(v<2?'jade':'matrix',x-.371+v*.122,a*(W0-.102),3.079,.064,.01,.024);
+      m.box(v<2?'jade':'matrix',x-.371+v*.122,a*(W0-.102),dTop-.008,.064,.01,.024);
    }
   }
  }
@@ -107,17 +109,20 @@ function tokaiCabinBay(m,x,y,a,W){
 
 function localInterior(m,s,lead){
  // Clear the full stepping area of the front pair of sliding doors.
- const left=-9.652,right=lead?Math.max(7.249,s.doors.at(-1)+.925):9.647,L=right-left,C=(left+right)/2;
+ const wide=(s.gate||.656)-.656,left=-9.652,right=lead?Math.max(7.249,s.doors.at(-1)+(s.solo?.72:.925+wide)):9.647,L=right-left,C=(left+right)/2;
  const doors=lead?s.doors:s.midDoors;
  const W=s.half-.19,old=s.legacy;
- const colour=kinOf(s)==='N233'||kinOf(s)==='G315'?'navseat':kinOf(s)==='Y233'||kinOf(s)==='Y205'?'grassIR':
-  kinOf(s)==='U227'||s.jnr?'upholstery':kinOf(s)==='G313'?'factory':'seat';
+ const ceilZ=s.ceilingZ||(s.roof<3.50&&!s.decks?s.roof-.33:3.265);
+ const dTop=s.doorTop??3.087;
+ const colour=s.seatMat||(kinOf(s)==='N233'||kinOf(s)==='G315'?'navseat':kinOf(s)==='Y233'||kinOf(s)==='Y205'?'grassIR':
+  kinOf(s)==='U227'||s.jnr?'upholstery':kinOf(s)==='G313'?'factory':'seat');
  m.part='saloon-shell';
- m.box(old?'ivory':'frost',C,0,3.265,L,2*W,.064);
+ m.box(old?'ivory':'frost',C,0,s.decks?3.60:ceilZ,L,2*W,.064);
  if(lead){
   const z=right+.017;
   m.panel('liner',0,z,0,1.514,s.half*2-.19,.881,.035,.062);
-  m.box('liner',z,0,3.125,.069,s.half*2-.192,.35);
+  const headH=ceilZ<3.20?Math.max(.08,ceilZ-2.95):.35,headZ=ceilZ<3.20?(2.95+ceilZ)*.5:3.125;
+  m.box('liner',z,0,headZ,.069,s.half*2-.192,headH);
   for(const sign of both){
    m.box('liner',z,sign*.363,2.446,.075,.102,1.098);
    m.box('liner',z,sign*(W-.072),2.446,.075,.27,1.098);
@@ -133,22 +138,22 @@ function localInterior(m,s,lead){
  saloonTrim(m,s,left,right,W,doors);
  m.part='interior';
  for(const a of both){
-  m.box('ivory',C,a*.677,3.199,L,.153,.07);
+  m.box('ivory',C,a*.677,ceilZ-.066,L,.153,.07);
   for(let x=left+1.215;x<right-.31;x+=2.426){
-   m.box('snow',x,a*.676,3.152,Math.min(2.342,2*(right-x)),.108,.023);
+   m.box('snow',x,a*.676,ceilZ-.113,Math.min(2.342,2*(right-x)),.108,.023);
   }
   for(const x of doors){
-   m.box('frost',x,a*(W-.034),3.115,1.481,.206,.141);
-   for(const b of both)m.rod('satin',[x+.689*b,a*(W-.125),1.163],[x+.689*b,a*(W-.125),3.082],.019,6);
+   m.box('frost',x,a*(W-.034),dTop+.028,1.481+2*wide,.206,.141);
+   for(const b of both)m.rod('satin',[x+(.689+wide)*b,a*(W-.125),1.163],[x+(.689+wide)*b,a*(W-.125),dTop-.005],.019,6);
   }
   for(let i=0;i<=doors.length;i++){
-   const x=i===0?left:doors[i-1]+.823,y=i===doors.length?right:doors[i]-.823;
+   const x=i===0?left:doors[i-1]+.823+wide,y=i===doors.length?right:doors[i]-.823-wide;
    const l=y-x,o=(x+y)/2;
    if(l<.98 || (i===0 && (s.jnr?a<0&&s.jnrWC:
        a>0&&s.back&&['G313','G315','U227','U223','A131'].includes(kinOf(s)))))continue;
    const cross=s.layout==='box'||s.layout==='cross'||s.layout==='semi'&&i===1;
-   m.box('edge',o,a*(W-.106),2.918,l,.436,.044);
-   m.rod('polish',[x,a*.807,2.863],[y,a*.807,2.863],.019,6);
+   m.box('edge',o,a*(W-.106),Math.min(2.918,ceilZ-.22),l,.436,.044);
+   m.rod('polish',[x,a*.807,Math.min(2.863,ceilZ-.27)],[y,a*.807,Math.min(2.863,ceilZ-.27)],.019,6);
    if(kinOf(s)==='G313' && i>0 && i<doors.length){
     tokaiCabinBay(m,x,y,a,W);
    }else if(cross&&l>2.12){
@@ -157,7 +162,7 @@ function localInterior(m,s,lead){
      const u=x+(j+.5)*pitch,sign=s.layout==='cross'?(j===n-1?1:-1):j%2?-1:1;
      // The original airport layout has a wide aisle and a single row
      // of seats on one side. Do not mirror the paired cushions there.
-     const single=kinOf(s)==='U223' && a>0;
+     const single=kinOf(s)==='U223' && !s.front && a>0;
      const count=single?1:2,pairWidth=single?.486:.896;
      const centre=a*(single?1.088:.889);
      m.box('steel',u,centre,1.314,.323,.242,.386);
@@ -212,7 +217,7 @@ function localInterior(m,s,lead){
 // so the instrument desk needs a lined bulkhead even on a distant platform.
 function innerCabShell(m,s){
  const F=faceMap(s),W=Math.max(s.half-.105,s.frontWindows[s.frontWindows.length-1][1]+.017);
- const roof=3.195,floor=1.085;
+ const roof=s.cabCeiling||(s.roof<3.50?Math.min(3.195,s.roof-.32):3.195),floor=1.085;
  const wall=s.jnr?'sand':s.legacy?'ivory':'desk';
  const G=(u,z,d=0)=>[F(u,z)[0]-.108-d,u,z];
  m.part='cab-lining';
@@ -242,8 +247,9 @@ function innerCabShell(m,s){
   m.surface(wall,(v,z)=>{const p=G(W*a,z);return [mix(X,p[0],v),W*a,z]},
    [0,1],[floor,1.19,1.384,1.827,2.38,2.733,2.913,roof],a<0);
   if(m.near){
-   const p=G(a*(W-.103),3.067,.074);
-   m.rod('rubber2',[p[0],p[1],3.041],[p[0],p[1],3.137],.019,7);
+   const gz=Math.min(3.067,roof-.12);
+   const p=G(a*(W-.103),gz,.074);
+   m.rod('rubber2',[p[0],p[1],gz-.026],[p[0],p[1],gz+.07],.019,7);
   }
  }
  for(const z of [floor,roof]){

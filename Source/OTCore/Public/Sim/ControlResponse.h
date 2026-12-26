@@ -22,9 +22,18 @@ struct ControlResponse {
 		case TrainSeries::Series115_Shinano:
 		case TrainSeries::Series115_Nagano:
 		case TrainSeries::Series115_Shonan:
+		case TrainSeries::Series113_Shonan:
+		case TrainSeries::Series185:
+		case TrainSeries::Series113_Kansai:
 		case TrainSeries::Series189: return {2.1,.5,1.5,1.3};
 		// Electrically commanded brake, resistor or field-chopper traction.
 		case TrainSeries::Series211_5000:
+		case TrainSeries::Series211_3000:
+		case TrainSeries::Series215:
+		case TrainSeries::Series311:
+		case TrainSeries::Series221:
+		case TrainSeries::SeriesHOT7000:
+		case TrainSeries::SeriesKiHa11_300:
 		case TrainSeries::Series205_Yokohama: return {1.8,.5,1.1,.9};
 		default: return {};
 		}

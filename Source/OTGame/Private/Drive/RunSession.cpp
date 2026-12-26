@@ -41,6 +41,13 @@ void RunSession::retry() {
     }
 }
 
+bool RunSession::curtail(int call) {
+    if (playing || call < 0 || !simulation.curtail(size_t(call))) return false;
+    append(Op::Curtail, call);
+    cut = call;
+    return true;
+}
+
 bool RunSession::setAutomatic(bool on) {
     const auto phase=simulation.currentSnapshot().phase;
     refreshAssist=on;
@@ -83,6 +90,10 @@ bool RunSession::apply() {
             break;
         case Op::TimingFault:
             simulation.advanceFrame(1, {});
+            break;
+        case Op::Curtail:
+            if (!simulation.curtail(size_t(e.a))) return false;
+            cut = int(e.a);
             break;
         }
     }
@@ -202,7 +213,7 @@ std::unique_ptr<RunSession> RunSession::open(Pack pack, const std::string& diges
         int op;
         if (!(in >> seq >> e.tick >> op >> e.a >> e.b >> e.flags) || seq != i ||
             e.tick > ticks || (i && e.tick < result->log.back().tick) ||
-            op < 0 || op > int(Op::TimingFault) || !std::isfinite(e.a) || !std::isfinite(e.b) ||
+            op < 0 || op > int(Op::Curtail) || !std::isfinite(e.a) || !std::isfinite(e.b) ||
             e.a < 0 || e.b < 0 || e.flags < 0 || e.flags > (op==int(Op::Controls)?controlFlags:3)) return {};
         e.op = Op(op);
         result->log.push_back(e);

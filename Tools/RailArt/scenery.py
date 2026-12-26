@@ -5,6 +5,7 @@ import bpy,random
 from mesh import Mesh,setup,save,OUT,pi,sin,cos,sqrt,requested
 from fittings import skin,ring,cable,plane
 from markings import mark
+from lining import dress
 
 def array_node(obj,element,count,pitch,start=0,variation=False):
     """Attach an editable Geometry Nodes array to the export mesh and realize on FBX export."""
@@ -584,12 +585,10 @@ def tunnel(m):
     # Inner double bore, rings designed to align on the 25 m tile seam.
     n=18 if m.lod==0 else 10
     arc=[(-5.19,-.33)]+[(5.19*sin((j/n-.5)*pi),2.304+4.815*cos((j/n-.5)*pi)) for j in range(n+1)]+[(5.19,-.33)]
-    for (y,z),(v,w) in zip(arc,arc[1:]):
-        # Winding faces the track.
-        m.face([(0,v,w),(25,v,w),(25,y,z),(0,y,z)],'asphalt',ao=.234)
-        if not m.lod:
-            for x in [.4,12.9]:
-                m.rod((x,y*.986,z*.993),(x,v*.986,w*.993),.069,'frame',4,ao=.502)
+    # Casts of 12.5 m. Three damp joints and two repairs keep a tile from
+    # looking like a clean pipe; everything repeats exactly at 25 m.
+    dress(m,arc,25.,'concrete',.34,.22,[(.72,-1,5.8,.78,.5),(12.9,1,6.4,.8,.62),(12.7,-1,4.3,.7,.42),(7.3,1,4.4,.55,.3),(18.1,1,3.4,.6,.36),(19.6,-1,4.9,.62,.4)],[.4,12.9],
+          repairs=[(5.4,3,1.5),(17.2,n-4,2.1)],damp=[(.47,4,.05),(12.97,n-3,.07),(12.83,n-4,.05)])
     for s in [-1,1]:
         m.box(12.5,s*4.544,.196,25,1.16,.687,'concrete',.592)
         m.box(12.5,s*4.897,2.013,25,.185,.187,'frame',.579)

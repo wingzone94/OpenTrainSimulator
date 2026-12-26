@@ -762,5 +762,30 @@
     "reference": "https://www.jreast.co.jp/train/local/e233.html",
     "extra": "https://ntmuseum.blog.fc2.com/blog-entry-473.html",
     "primary": false
+  },
+  "E2350": {
+    "train": "ミツB31",
+    "alt": "",
+    "epoch": "2026-07",
+    "date": "2026年07月07日",
+    "side": "海側",
+    "toward": "三鷹→千葉",
+    "note": "旧トウ31。10号車サハE235-4634を外し10両化、カナリア色。営業開始は2027-03-13の発表で、写真は試運転。",
+    "ids": [
+      "クハE234-31",
+      "モハE234-93",
+      "モハE235-93",
+      "サハE235-31",
+      "モハE234-92",
+      "モハE235-92",
+      "サハE234-31",
+      "モハE234-91",
+      "モハE235-91",
+      "クハE235-31"
+    ],
+    "source": "https://railfile.jp/east/formation/2026/07/e235-31b.html",
+    "reference": "https://trafficnews.jp/post/736598",
+    "extra": "https://trafficnews.jp/post/685799",
+    "primary": false
   }
 }

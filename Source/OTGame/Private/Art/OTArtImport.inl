@@ -270,7 +270,15 @@ int32 ImportAudio(const FString& Folder,const FString& Params) {
         UE_LOG(LogTemp,Error,TEXT("OTArt no audio sources matched '%s'"),*AudioPrefix);
         return 1;
     }
+    // Continue an interrupted import: keep every asset newer than its recording.
+    const bool Resume=FParse::Param(*Params,TEXT("OTAudioResume"));
+    int32 Kept=0;
     for (const auto& File:Files) {
+        if(Resume){
+            const FString Done=FPaths::ProjectContentDir()/TEXT("OT/Audio/S_OT_")+FPaths::GetBaseFilename(File)+TEXT(".uasset");
+            auto& Disk=IFileManager::Get();
+            if(Disk.FileSize(*Done)>0 && Disk.GetTimeStamp(*Done)>Disk.GetTimeStamp(*(Folder/File))){++Kept;continue;}
+        }
         TArray<uint8> Data;
         if (!FFileHelper::LoadFileToArray(Data,*(Folder/File)) || Data.Num()<48) return 1;
         // The generator writes packed stereo PCM16 44.1 kHz with the canonical 44-byte header.
@@ -288,13 +296,14 @@ int32 ImportAudio(const FString& Folder,const FString& Params) {
         Wave->NumChannels=2;
         Wave->Duration=float(Data.Num()-44)/(4.f*44100.f);
         Wave->bStreaming=false;
-        Wave->bLooping=!Id.Contains(TEXT("Once"));
+        Wave->bLooping=!Id.Contains(TEXT("Once")) && !Id.StartsWith(TEXT("S_OT_Say"));
         Wave->CompressionQuality=58;
         Wave->InvalidateCompressedData();
         Wave->PostEditChange();
         if (!SaveAssetPackage(Pkg,Wave)) return 1;
         UE_LOG(LogTemp,Display,TEXT("OTArt sound %s %.2f s loop %d"),*Id,Wave->Duration,int(Wave->bLooping));
     }
+    if(Resume)UE_LOG(LogTemp,Display,TEXT("OTArt sounds kept %d of %d"),Kept,Files.Num());
     return 0;
 }
 
@@ -450,6 +459,7 @@ int32 ImportArt(const FString& Params) {
     if (FParse::Param(*Params,TEXT("OTShinetsuPanels"))) {
         for(int I=0;I<3;++I)if(!Tex(FString::Printf(TEXT("Shinetsu%dPanels"),I)) ||
             !Tex(FString::Printf(TEXT("Sotokyu%dPanels"),I)))return 1;
+        for(int I=0;I<12;++I)if(!Tex(FString::Printf(TEXT("Tokaido%dPanels"),I)))return 1;
         return 0;
     }
     if(FParse::Param(*Params,TEXT("OTGlazing")))

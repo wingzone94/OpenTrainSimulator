@@ -27,7 +27,7 @@ const localShapes={
  U115:{cars:3,name:'115系 D編成',jnr:true,splitSash:true,layout:'box',join:9.285,crew:8.852,driverDoor:8.516,driverLight:[8.906,9.209,2.363,2.964],roof:3.663,base:1.007,
   flare:.033,windows:4,scheme:[],paint:'ebb03b',legacy:true,passage:true,pan:2,
   profile:{knots:[1.007,9.704,1.043,9.727,1.092,9.738,1.641,9.747,2.028,9.753,2.303,9.753,2.927,9.732,3.156,9.726,3.281,9.714,3.399,9.693,3.478,9.662,3.553,9.612,3.619,9.53,3.654,9.444,3.663,9.382],curve:.068,rad:.212,cap:.229},
-  frontWindows:[[-1.343,-.546,2.4,2.974],[-.276,.276,2.222,2.916],[.546,1.343,2.4,2.974]]},
+  frontWindows:[[-1.343,-.546,2.4,2.974],[-.276,.276,2.335,2.958],[.546,1.343,2.4,2.974]]},
  U113:{cars:4,name:'113系 B編成',jnr:true,layout:'box',join:9.306,crew:8.878,driverDoor:8.539,driverLight:[8.941,9.237,2.391,2.962],roof:3.656,base:1.015,
   flare:.031,windows:4,scheme:[],paint:'f3b145',legacy:true,passage:true,
   profile:{knots:[1.015,9.721,1.054,9.742,1.141,9.752,1.841,9.764,2.113,9.769,2.364,9.766,2.974,9.751,3.112,9.747,3.25,9.738,3.385,9.713,3.493,9.667,3.558,9.611,3.616,9.529,3.648,9.45,3.656,9.38],curve:.066,rad:.195,cap:.218},
@@ -56,27 +56,246 @@ localShapes.K115={...localShapes.U115,kin:'U115',name:'115系 しなの鉄道色
 localShapes.N115={...localShapes.U115,kin:'U115',name:'115系 長野色',paint:'6fa6d6',number:'N-13',plain:true,
  faceRows:[[0,'eceae0'],[1.80,'46bfa6'],[1.90,'6fa6d6'],[3.02,'eef0ee']],doorTint:'eef0ee',skirtTint:'d6d8d4',
  zones:[[0,1.80,'eceae0'],[1.80,1.90,'46bfa6'],[3.02,9,'a9cbe6']],scheme:[]};
-localShapes.S115={...localShapes.U115,kin:'U115',name:'115系 湘南色',cars:6,paint:'e8772e',number:'T1041',plain:true,pan:18,
- faceRows:[[0,'2c5b41'],[1.70,'e8772e'],[3.03,'2c5b41']],doorTint:'e8772e',
- zones:[[0,1.87,'2c5b41'],[3.0,9,'2c5b41']],scheme:[]};
+localShapes.S115={...localShapes.U115,kin:'U115',kintaro:true,lowTyphon:true,name:'115系 湘南色',cars:6,paint:'dd6424',number:'T1041',plain:true,pan:18,
+ faceRows:[[0,'234a39'],[1.85,'dd6424'],[3.085,'234a39']],doorTint:'dd6424',
+ zones:[[0,1.85,'234a39'],[3.03,9,'234a39']],scheme:[]};
 localShapes.KSR1={...localShapes.A131,kin:'A131',name:'SR1系200番台',cars:2,windows:3,layout:'semi',face:'c9202c',
  zones:[[1.90,3.06,'8f9296']],scheme:[[1.452,1.482,'c9202c'],[1.512,1.542,'c9202c'],[3.118,3.4,'c9202c']]};
 localShapes.E127={...localShapes.A131,kin:'A131',name:'ET127系',cars:2,windows:3,layout:'bench',face:null,body:'inox',
  ridge:'12a579',scheme:[]};
 // Saikyo / Sotetsu through stock shares the 1000 subclass ends.
 localShapes.S233={...localShapes.N233,kin:'N233',name:'E233系7000番台',scheme:[[1.455,1.843,'00a48c'],[3.089,3.226,'00a48c']],pan:324};
+// Tokaido, San'yo, Sagami and Tsurumi lines. Fronts are in trunkFaces.js.
+const wide3=(b,t,cb,ct,l=.45,r=1.30,c=.225)=>[[-r,-l,b,t],[-c,c,cb,ct],[l,r,b,t]];
+const kindsOf=(ja,en,back,backEn)=>({Board:['普通',ja,en],Rapid:['快速',ja,en],Special:['新快速',ja,en],Return:['普通',back,backEn]});
+const westSign={kind:[0,3.36,.56,.235],to:[.895,3.33,.62,.19],d:.074};
+localShapes.T113={...localShapes.U115,kin:'U115',kintaro:true,lowTyphon:true,datum:undefined,name:'113系 湘南色',cars:11,paint:'dd6424',number:'S86',plain:true,pan:292,
+ faceRows:[[0,'234a39'],[1.85,'dd6424'],[3.085,'234a39']],doorTint:'dd6424',skirtTint:'73777b',
+ zones:[[0,1.85,'234a39'],[3.03,9,'234a39']],scheme:[]};
+// Yokosuka stock. Doors keep the datum of the older game tables.
+const yokosuka113={cars:11,plain:true,scheme:[],kintaro:true,lowTyphon:true};
+localShapes.Y113={...localShapes.U115,...yokosuka113,kin:'U115',name:'113系 横須賀色',paint:'eedfb8',number:'',pan:292,idle:true,
+ datum:{half:1.45,doors:[-6.75,-.62,5.51],midDoors:[-6.75,0,6.75],cab:0},doorTint:'eedfb8',skirtTint:'3a3d42',blind:['1d3f86','frost'],
+ faceRows:[[0,'19376a'],[1.85,'eedfb8'],[3.085,'19376a']],zones:[[0,1.85,'19376a'],[3.03,9,'19376a']]};
+localShapes.Y217={...localShapes.N233,kin:'N233',front:'e217',name:'E217系',cars:11,pan:292,layout:'semi',idle:true,
+ datum:{half:1.475,doors:[-7.27,-2.87,1.53,5.93],midDoors:[-7.2,-2.4,2.4,7.2],cab:0},capTint:'d9dad8',
+ scheme:[[1.477,1.591,'1f62cf'],[1.591,1.790,'f4e3c6'],[1.790,1.849,'1f62cf'],[3.105,3.165,'f4e3c6'],[3.166,3.262,'1f62cf']]};
+localShapes.Y235={...localShapes.N233,kin:'N233',front:'e235',name:'E235系1000番台',cars:11,pan:292,layout:'bench',idle:true,bandStop:true,
+ datum:{half:1.475,doors:[-7.24,-2.82,1.60,6.02],midDoors:[-7.2,-2.4,2.4,7.2],cab:2},hoop:'2a3fb0',
+ scheme:[[1.545,1.690,'2a3fb0'],[1.691,1.840,'f0e0b2'],[3.110,3.195,'f0e0b2'],[3.196,3.318,'2a3fb0']],
+ frontWindows:[[-1.285,1.285,2.135,3.135]]};
+localShapes.W113={...localShapes.U113,kin:'U113',name:'113系 更新色',cars:8,paint:'cdbfa3',number:'L01',plain:true,pan:36,
+ faceRows:[[0,'cdbfa3'],[1.60,'2f5fb4'],[1.755,'cdbfa3'],[1.79,'7d6450'],[3.03,'cdbfa3']],doorTint:'cdbfa3',
+ zones:[[1.60,1.72,'2f5fb4'],[1.88,3.0,'7d6450']],scheme:[]};
+localShapes.T211={...localShapes.G211,kin:'G211',name:'211系3000番台',cars:10,pan:132,scheme:[[1.412,1.557,'17653f'],[1.558,1.825,'e26a1c'],[3.109,3.191,'e26a1c'],[3.192,3.225,'17653f']]};
+localShapes.U227.signs={Board:['普通','宇野','UNO'],Return:['普通','岡山','OKAYAMA'],Hiroshima:['普通','広島','HIROSHIMA'],Shimonoseki:['普通','下関','SHIMONOSEKI']};
+localShapes.C313={...localShapes.G313,kin:'G313',name:'313系5000番台',cars:6,pan:20,layout:'cross',signs:kindsOf('浜松','HAMAMATSU','豊橋','TOYOHASHI')};
+localShapes.C313.signs.Rapid=['快速','米原','MAIBARA'];localShapes.C313.signs.Special=['新快速','米原','MAIBARA'];
+localShapes.C311={...localShapes.G313,kin:'G313',front:'f311',name:'311系',cars:4,pan:4,layout:'cross',join:9.05,crew:8.30,roof:3.66,flare:.066,base:1.0,
+ profile:{knots:[1.0,9.69,1.06,9.735,1.25,9.765,1.60,9.775,2.0,9.77,2.6,9.735,3.10,9.69,3.36,9.645,3.48,9.60,3.56,9.53,3.62,9.42,3.66,9.28],curve:.10,rad:.24,cap:.19},
+ frontWindows:wide3(2.09,3.08,2.06,2.90,.53,1.32,.205),signs:kindsOf('米原','MAIBARA','豊橋','TOYOHASHI'),
+ scheme:[[1.629,1.664,'f6f4ea'],[1.665,1.868,'ee7326'],[1.869,1.899,'f8f4e9'],[3.114,3.189,'ee7326']],
+ signAt:{kind:[0,3.31,.50,.215],to:[.935,3.27,.60,.215],d:.074,ink:'snow',tint:{新快速:'c8323a',快速:'c8323a',普通:'2c5f9e'}},
+ skirt:{mat:'satin',x:9.70,b:.30,t:1.0,hole:.52,cut:.60},capTint:'eceae4'};
+localShapes.W221={...localShapes.U223,kin:'U223',lean:.045,front:'f221',name:'221系',cars:8,pan:34,plain:true,body:'white',paint:'f1eee4',join:8.95,crew:8.20,roof:3.66,
+ profile:{knots:[1.0,9.70,1.06,9.745,1.25,9.775,1.60,9.785,1.92,9.775,2.5,9.70,3.0,9.61,3.30,9.54,3.45,9.48,3.55,9.40,3.62,9.28,3.66,9.14],curve:.115,rad:.25,cap:.185},
+ frontWindows:wide3(2.05,3.14,2.02,2.99,.45,1.29,.215),zones:[[1.265,1.585,'b39a62'],[1.600,1.640,'2f62ae'],[1.652,1.690,'6d4a34']],scheme:[],
+ signs:{...kindsOf('姫路','HIMEJI','米原','MAIBARA'),Kosei:['普通','近江塩津','OMI-SHIOTSU'],Namba:['普通','JR難波','JR-NAMBA'],NambaRapid:['快速','JR難波','JR-NAMBA']},signAt:westSign,skirt:{mat:'satin',x:9.70,b:.29,t:1.0,hole:.56,cut:.60},capTint:'f1eee4'};
+localShapes.W223={...localShapes.U223,kin:'U223',front:'f223',name:'223系2000番台',cars:8,pan:35,
+ lean:0,flare:.075,flareZ:1.50,base:.99,roof:3.635,join:8.88,crew:8.54,crewHalf:.25,crewBase:1.14,crewTop:3.11,crewWin:[.155,2.04,2.95],
+ doorBase:1.14,doorTop:3.06,leafBase:1.14,leafTop:3.06,leafHead:2.90,
+ sash:[2.04,2.86],bayWindows:{margin:.77,endMargin:.80,endEdge:.35,panes:5,mullions:[.19,.397,.603,.81],mullionW:.052,noCabBay:true},noCabBay:true,noWcLouver:true,
+ steelTint:'e2ddd4',glassTint:'243630',skin:'tin',cabSkin:{from:8.14,mat:'tin'},bandStopX:8.14,noseFrom:8.14,
+ windowBand:[1.945,2.975,'6a554c'],
+ zones:[[1.760,1.844,'f0ede4'],[1.704,1.760,'6a4a3a'],[1.666,1.704,'2b62b5'],[1.455,1.666,'beb69a'],[.990,1.455,'626568','nose']],scheme:[],
+ sideMarks:[{leadOnly:true,x:7.84,z:2.50,jr:true,size:.80,r:.028,mat:'porcelain'}],
+ sideSign:{bay:2,midBay:2,dx:-.75,b:3.12,t:3.28,split:{kindW:.50,ledW:.70,gap:.25,kindColor:'2a78c4'}},
+ doorButton:{z:2.22,offset:.11,mat:'tin',side:-1},
+ profile:{knots:[.99,9.71,1.07,9.83,1.10,9.85,1.13,9.78,1.20,9.68,1.36,9.75,1.48,9.83,1.66,9.85,1.86,9.86,2.00,9.85,2.60,9.79,3.16,9.73,3.37,9.71,3.47,9.65,3.55,9.54,3.605,9.42,3.635,9.26],curve:.095,rad:.22,cap:.165},
+ flushGlass:true,cabCeiling:3.30,
+ frontWindows:wide3(1.94,3.22,1.93,3.04,.44,1.33,.245),
+ wipers:{sym:[[.98,1.89],[.76,2.13],[.58,2.38]],extra:[[[.03,3.04],[-.04,2.86],[-.12,2.70],.072,false]],d:.072,pair:true},
+ signs:{...kindsOf('姫路','HIMEJI','米原','MAIBARA'),Board:['普通','岡山','OKAYAMA'],Return:['新快速','米原','MAIBARA'],Kosei:['普通','近江塩津','OMI-SHIOTSU'],KoseiSpecial:['新快速','近江塩津','OMI-SHIOTSU']},
+ signAt:{run:[-.91,3.345,.56,.22,'A0234','snow'],kind:[0,3.345,.70,.24],to:[.92,3.345,.66,.22],d:.068,ink:'amber'},
+ guard:{tone:'7c7e80',b:.22,bar:.46,t:.96,gap:.27,post:1.08,slant:.14,W:1.34,low:1.14,knee:.56,x:9.72,rake:.10,lip:.12,noJumpers:true,
+  box:{x:9.76,z:.44,w:.44,h:.20,d:.26,mat:'gunmetal',cover:'d6d8da',label:'2046',labelMat:'obsidian'},
+  number:{text:'2046',u:1.20,z:.84,w:.18,h:.055,mat:'frost'}},
+ ac:[[-3.4,3.5],[3.4,3.5]],midAc:[[-3.4,3.5],[3.4,3.5]],acStyle:'wau705',acTint:'e2e3df',
+ pantograph:{x:-6.7,style:'cross'},
+ beacons:[{x:8.45,y:0,style:'tube',r:.048,h:.24,mat:'gunmetal'},{x:8.55,y:.70,style:'flare',r:.028,h:.19,mat:'gunmetal',capMat:'gunmetal'}],
+ gearTint:'a4a19a',yawDamperTint:'b4b2ac',sparseTrailer:true,capTint:'484a4d'};
+localShapes.W225={...localShapes.U223,kin:'U223',lean:.045,front:'f225',name:'225系0番台',cars:8,pan:34,join:8.98,crew:8.24,roof:3.66,
+ profile:{knots:[.995,9.66,1.06,9.70,1.20,9.75,1.45,9.79,1.70,9.79,2.0,9.755,2.6,9.675,3.1,9.59,3.35,9.53,3.48,9.47,3.56,9.40,3.62,9.29,3.66,9.16],curve:.12,rad:.24,cap:.18},
+ frontWindows:wide3(2.16,3.16,1.96,2.94,.49,1.29,.220),windowBand:[1.925,2.99,'574c44'],
+ zones:[[1.60,1.65,'f1efe8'],[1.56,1.592,'9a6b43'],[1.51,1.545,'3168b4']],scheme:[],
+ signs:{...kindsOf('姫路','HIMEJI','米原','MAIBARA'),Return:['新快速','米原','MAIBARA'],Kosei:['普通','近江塩津','OMI-SHIOTSU'],KoseiSpecial:['新快速','近江塩津','OMI-SHIOTSU']},signAt:{...westSign,kind:[0,3.36,.60,.225]},
+ skirt:{mat:'satin',x:9.67,b:.28,t:1.0,hole:.52,cut:.56},capTint:'c9cbca'};
+localShapes.W207={...localShapes.N233,kin:'N233',front:'f207',name:'207系1000番台',cars:7,pan:18,windows:2,passage:true,body:'inox',flare:.06,base:.99,join:9.05,crew:7.95,roof:3.64,
+ profile:{knots:[.99,9.69,1.05,9.735,1.30,9.76,1.62,9.775,1.88,9.77,2.4,9.72,3.0,9.655,3.35,9.61,3.46,9.575,3.54,9.51,3.60,9.41,3.64,9.27],curve:.075,rad:.20,cap:.18},
+ frontWindows:wide3(2.02,3.13,2.03,2.98,.46,1.29,.215),windowBand:[1.925,2.99,'233463'],scheme:[[1.845,1.872,'e4893a'],[1.70,1.80,'e9e6dc']],
+ signs:{Board:['普通','姫路','HIMEJI'],Return:['普通','京都','KYOTO']},signAt:{...westSign,d:.070},skirt:{mat:'satin',x:9.69,b:.29,t:.985,hole:.54,cut:.58},capTint:'c9cbca'};
+localShapes.W321={...localShapes.N233,kin:'N233',front:'f321',name:'321系',cars:7,pan:18,windows:2,passage:true,body:'inox',flare:.06,base:.985,join:9.02,crew:7.95,roof:3.65,
+ profile:{knots:[.985,9.66,1.05,9.71,1.16,9.75,1.30,9.785,1.60,9.79,2.0,9.765,2.6,9.69,3.1,9.61,3.35,9.56,3.47,9.52,3.55,9.45,3.61,9.35,3.65,9.21],curve:.105,rad:.22,cap:.18},
+ frontWindows:wide3(2.09,3.14,2.06,2.98,.45,1.27,.215),windowBand:[1.925,2.99,'1d2846'],scheme:[[1.845,1.872,'e58a3c']],
+ signs:{Board:['普通','姫路','HIMEJI'],Return:['普通','京都','KYOTO']},signAt:{...westSign,d:.070},skirt:{mat:'tin',x:9.68,b:.25,t:.98,hole:.50,cut:.50},capTint:'c9cbca'};
+localShapes.E185={...localShapes.N233,kin:'N233',front:'f185',name:'185系',cars:10,pan:292,layout:'cross',windows:8,split:.30,sash:[1.96,2.72],solo:{lead:[5.45,-7.75,7],mid:[7.70,-7.70,8],post:.26},gate:.530,leafHalf:.520,leafPane:.330,leafSill:1.980,legacy:true,paint:'efeadb',flare:.055,base:1.0,join:8.85,crew:8.15,roof:3.62,
+ profile:{knots:[1.0,9.70,1.06,9.735,1.45,9.76,1.95,9.77,2.20,9.755,2.36,9.72,2.75,9.61,3.14,9.49,3.27,9.42,3.40,9.31,3.52,9.17,3.59,9.03,3.62,8.92],curve:.09,rad:.22,cap:.17},
+ frontWindows:[[-1.30,-.085,2.43,3.08],[.085,1.30,2.43,3.08]],zones:[[1.03,1.12,'23643c']],scheme:[],slant:[-.35,'23643c'],
+ plain:true,ac:[[-6.6,1.5],[-3.3,1.5],[0,1.5],[3.3,1.5]],skirt:{mat:'gunmetal',x:9.66,b:.30,t:.99,hole:.50,cut:.62},capTint:'efeadb'};
+localShapes.E257T={...localShapes.N233,kin:'N233',front:'e257',name:'E257系2000番台',cars:9,pan:146,layout:'cross',windows:7,split:.12,sash:[1.985,2.800],solo:{lead:[5.30,-7.42,7],mid:[9.02,-7.38,9]},gate:.480,leafHalf:.470,leafPane:.180,leafSill:1.690,flushGlass:true,paint:'f4f5f5',flare:.055,lean:.050,base:.98,join:8.55,crew:7.86,roof:3.62,
+ profile:{knots:[.98,9.72,1.05,9.79,1.18,9.835,1.40,9.840,1.70,9.825,2.0,9.785,2.3,9.705,2.45,9.640,2.7,9.515,3.1,9.290,3.3,9.165,3.45,9.045,3.55,8.925,3.62,8.79],curve:.17,rad:.30,cap:.17},
+ frontWindows:[[-1.27,1.27,2.49,3.13]],zones:[[0,9,'2783bf','odoriko'],[1.915,2.870,'272a30','strip']],scheme:[],leafZones:[[1.50,9,'2783bf']],
+ plain:true,ac:[[0,4.2]],skirt:{mat:'white',x:9.72,b:.24,t:.98,hole:.62,cut:.52},capTint:'23272e'};
+localShapes.E215={...localShapes.N233,kin:'N233',front:'f215',name:'215系',cars:10,pan:258,layout:'cross',windows:7,decks:true,split:.18,paint:'878a90',leafTint:'76324f',flare:0,base:.98,join:8.80,crew:8.02,roof:3.88,
+ profile:{knots:[.98,9.70,1.05,9.745,1.40,9.775,1.90,9.785,2.35,9.745,2.75,9.645,3.10,9.51,3.40,9.35,3.62,9.18,3.76,9.03,3.84,8.92,3.88,8.82],curve:.13,rad:.27,cap:.17},
+ frontWindows:[[-1.27,-.46,2.475,3.155],[-.30,.30,2.835,3.155],[.46,1.27,2.475,3.155]],zones:[[2.60,3.50,'d9d3bf'],[1.95,2.02,'c9cace']],scheme:[],
+ plain:true,ac:[[5.6,1.7],[-6.9,1.7]],skirt:{mat:'white',x:9.71,b:.24,t:.975,hole:.42,cut:.50},capTint:'f0f1ef'};
+localShapes.K231={...localShapes.N233,kin:'N233',front:'e231_1000',name:'E231系1000番台',cars:5,pan:10,layout:'semi',
+ roof:3.655,base:1.00,flare:.078,flareZ:1.50,lean:0,join:9.28,crew:8.08,crewHalf:.265,crewBase:1.13,crewTop:3.02,
+ crewWin:[.175,1.98,2.91],crewPaint:'1a9d59',crewKick:{h:.16,mat:'tin'},crewBandSkip:true,
+ quarter:[8.47,9.24,2.43,3.02],quarterSplit:.5,sash:[1.93,2.90],mullions:[.38],eastWidth:[.74,.66,2.02],
+ leafHead:2.84,hiBandStop:9.255,doorButton:{side:1,z:2.04,offset:.11,mat:'satin'},
+ sideSign:{bay:2,midBay:2,w:.72,b:3.11,t:3.255,lamps:true},
+ sideMarks:[{x:-4.94,z:1.493,jr:true,size:.56,r:.010,d:.016,mat:'frost'}],
+ glassTint:'122a1e',flushGlass:true,
+ skin:'white',noseTint:'dcdfe2',capTint:'7e7b77',
+ profile:{knots:[1.00,9.690,1.06,9.740,1.12,9.778,1.25,9.802,1.44,9.814,1.75,9.820,2.00,9.814,2.40,9.796,2.85,9.768,3.18,9.742,3.45,9.712,3.53,9.680,3.59,9.622,3.63,9.545,3.655,9.455],curve:.085,rad:.175,cap:.165},
+ frontWindows:[[-1.20,1.20,2.02,3.12]],
+ wipers:[[[.14,1.99],[-.06,2.08],[-.56,2.14],.062,true],[[.88,1.99],[.68,2.08],[.18,2.14],.062,true]],
+ guard:{tone:'f4f5f3',gap:0,bar:.440,post:.68,slant:.30,W:1.31,low:1.04,knee:.45,b:.240,t:.780,x:9.725,rake:.015,lip:.055,
+  box:{x:9.77,z:.61,w:.42,h:.17,d:.26,mat:'gunmetal',pinMat:'cast'}},
+ acStyle:'au725',roofBeads:true,
+ beacons:[{x:8.68,y:-.55,style:'tube',r:.052,h:.25,mat:'gunmetal'},{x:8.68,y:.52,style:'flare',r:.024,h:.23,mat:'gunmetal',capMat:'steel'},{x:8.05,y:0,style:'whip',r:.018,h:.21,mat:'gunmetal'}],
+ yawDamper:false,railGuard:true,
+ undergear:{lead:[[-3.6,.90,'box'],[-1.9,1.50,'box'],[-.15,1.25,'tank'],[1.15,.72,'box'],[2.6,.68,'valve']]},
+ scheme:[[1.47,1.65,'1a9d59'],[1.65,1.78,'f58b1c'],[3.09,3.26,'1a9d59']],
+ signs:{Board:['','沼津','NUMAZU'],Return:['','国府津','KOZU']},signAt:{to:[0,3.315,.80,.22],d:.050,ink:'sorange'}};
+// Sobu line local stock. Only seen from other trains and in the hall.
+localShapes.S231={...localShapes.N233,kin:'N233',front:'e231',passing:true,name:'E231系0番台',cars:10,pan:18,layout:'bench',canary:true,scheme:[[1.462,1.782,'f6cf1f'],[3.090,3.232,'f6cf1f']],
+ signs:{Board:['','三鷹','MITAKA'],Return:['','千葉','CHIBA']},signAt:{to:[.36,3.33,.80,.205],d:.058,ink:'sorange'}};
+localShapes.K233={...localShapes.N233,kin:'N233',name:'E233系3000番台',cars:5,pan:10,layout:'semi',scheme:[[1.455,1.655,'1f9a5c'],[1.662,1.843,'ee7f2a'],[3.085,3.150,'ee7f2a'],[3.152,3.235,'1f9a5c']],
+ signs:{Board:['普通','沼津','NUMAZU'],Return:['普通','国府津','KOZU']}};
+localShapes.M131={...localShapes.A131,kin:'A131',name:'E131系500番台',cars:4,pan:2,layout:'bench',rim:'2f8fd0',dotRows:[[1.03,'wcw'],[1.10,'wccw'],[1.17,'ccccc'],[1.24,'cccccc']],
+ scheme:[[1.40,1.56,'1f6fb8'],[1.56,1.715,'5fbbe4'],[3.118,3.292,'2f8fd0']],signs:{Board:['','橋本','HASHIMOTO'],Return:['','茅ケ崎','CHIGASAKI']}};
+localShapes.B131={...localShapes.A131,kin:'A131',name:'E131系1000番台',cars:3,pan:2,layout:'bench',flare:0,rim:'2f8fd0',flushDoor:true,dotRows:[[1.22,'yyyyy'],[1.15,'yyyyy'],[1.08,'rryyy'],[1.01,'rryy']],
+ frontWindows:[[-1.165,-.525,2.037,3.019],[-.223,.223,2.005,3.049],[.525,1.165,2.037,3.019]],
+ scheme:[[1.40,1.55,'f0c62c'],[1.56,1.715,'4fb2e2'],[3.118,3.205,'f0c62c'],[3.206,3.292,'4fb2e2']],signs:{Board:['','扇町','OGIMACHI'],Sea:['','海芝浦','UMI-SHIBAURA'],Return:['','鶴見','TSURUMI']}};
+// Limited expresses of the Tokaido and San'yo lines, December 2026.
+const expressBase={...localShapes.N233,kin:'N233',layout:'cross',plain:true,scheme:[]};
+localShapes.C373={...expressBase,front:'x373',name:'373系',cars:3,pan:2,windows:7,split:.12,sash:[1.98,2.84],paint:'f1f1ee',flare:.06,lean:.07,base:.98,join:8.85,crew:8.05,roof:3.64,
+ profile:{knots:[.98,9.70,1.05,9.755,1.25,9.79,1.60,9.80,1.95,9.77,2.4,9.67,2.9,9.51,3.2,9.39,3.40,9.29,3.52,9.18,3.60,9.03,3.64,8.92],curve:.15,rad:.30,cap:.18},
+ frontWindows:wide3(2.02,3.10,2.10,2.96,.44,1.27,.200),zones:[[0,9,'b1ada4','tail'],[1.92,2.98,'55555a','tail'],[1.70,1.80,'e8772e'],[1.655,1.690,'f1f1ee'],[0,1.10,'8f8f8e','tail']],noseFrom:7.40,leafZones:[[0,1.92,'b1ada4'],[1.92,2.98,'55555a'],[2.98,9,'b1ada4'],[1.70,1.80,'e8772e'],[1.655,1.690,'f1f1ee']],leafEndZones:[[0,1.92,'b1ada4'],[1.92,2.98,'55555a'],[2.98,9,'b1ada4'],[1.70,1.80,'e8772e'],[1.655,1.690,'f1f1ee']],
+ ac:[[0,4.2]],skirt:{mat:'satin',x:9.69,b:.27,t:.98,hole:.52,cut:.56},capTint:'f1f1ee'};
+localShapes.C383={...expressBase,front:'x383',name:'383系 しなの',cars:6,pan:10,windows:6,split:.07,sash:[1.81,2.67],
+ solo:{
+  leadRects:[[-5.48,-4.53],[-4.34,-2.40],[-2.21,-.27],[-.08,1.86],[2.05,3.99],[4.18,6.12]],
+  midRects:[[-7.40,-6.48],[-6.30,-4.36],[-4.18,-2.24],[-2.06,-.12],[.06,2.00],[2.18,4.12],[4.30,6.24]],
+  mull:false,
+  extra:{lead:[[-8.50,-8.12,1.85,2.63,1]],mid:[[8.55,9.05,1.85,2.63,1]]}
+ },
+ gate:.480,doorBase:1.12,doorTop:2.92,leafBase:1.12,leafTop:2.91,leafHalf:.470,leafPane:.170,leafSill:1.82,leafHead:2.72,
+ body:'bright',steelTint:'d6d8db',glassTint:'222c2e',noWindowStickers:true,windowCorner:.035,flare:.145,flareZ:1.75,lean:.095,leanZ:2.75,base:.91,join:7.68,cabCeiling:2.86,roofTrimEnd:6.45,
+ crew:7.42,crewHalf:.24,crewBase:1.16,crewTop:2.78,crewWin:[.14,2.02,2.67],crewNoRails:true,
+ crewPaint:[[1.16,1.730,'f0f0ed'],[1.730,2.78,'585b5e'],[1.592,1.712,'ee7a2c'],[1.532,1.560,'ee7a2c']],
+ roof:3.37,noseFrom:6.51,noseTint:'f0f0ed',capTint:'f0f0ed',
+ profile:{knots:[.91,9.87,1.04,9.95,1.18,9.98,1.36,9.91,1.57,9.78,1.81,9.57,2.11,9.30,2.41,9.02,2.71,8.73,2.88,8.53,3.04,8.29,3.18,8.05,3.29,7.84,3.37,7.70],curve:.17,rad:.30,cap:.15},
+ frontWindows:[[-1.14,1.14,1.79,2.79]],
+ zones:[
+  [0,1.514,'f0f0ed','nose'],[1.730,2.78,'585b5e','nose'],[2.78,9,'f0f0ed','nose'],
+  [1.730,2.732,'55585b','tail'],[2.732,2.762,'f6f6f4','tail'],[2.762,9,'8f9397','tail'],
+  [1.514,1.730,'f0f0ee'],[1.592,1.712,'ee7a2c'],[1.532,1.560,'ee7a2c']
+ ],
+ leafZones:[[1.730,2.89,'55585b'],[2.885,2.91,'d8dada'],[1.514,1.730,'f0f0ee'],[1.592,1.712,'ee7a2c'],[1.532,1.560,'ee7a2c']],
+ sideSign:{x:-5.05,midX:5.75,w:.56,b:2.80,t:2.93,style:'express'},
+ sideBeads:{tint:'cfd2d5',low:[1.05,1.18,1.31,1.43],mid:[1.88,2.04,2.20,2.36,2.52,2.66],thickness:.011,depth:.0125},
+ sideMarks:[{x:-8.65,z:1.22,jr:true,size:.55,mat:'sorange',leadOnly:true}],
+ wipers:{sym:[[.58,1.77],[.84,2.03],[1.08,2.30]],d:.062,pair:true},
+ guard:{tone:'8a8e92',gap:0,bar:.76,post:1.16,W:1.18,low:1.00,knee:.66,t:.84,b:.18,x:9.54,rake:.14,lip:.07,bottomLip:.045,solid:true},
+ ac:[[0,4.35]],midAc:[[0,4.35]],acStyle:'cau714',acTint:'dfe1df',acCapTint:'cfd1cf',
+ pantograph:{x:7.55,reverse:false,style:'single'},
+ beacons:[{x:7.05,y:0,style:'tube',r:.046,h:.23,mat:'gunmetal'},{x:7.24,y:.24,style:'flare',r:.038,h:.12,mat:'gunmetal',capMat:'gunmetal'}],
+ truckType:'cone',wheelR:.405,yawDamper:true,bogieTint:'4d4843',railGuard:'plow',gearTint:'4a4845',
+ undergear:{
+  lead:[[-4.2,1.25,'aux'],[-2.75,1.40,'batt'],[-1.25,1.25,'box'],[.10,1.20,'tank'],[1.40,1.15,'comp'],[2.65,1.10,'valve'],[3.85,1.05,'box']],
+  motor:[[-4.1,1.35,'reactor'],[-2.50,1.55,'box'],[-.45,2.30,'inverter'],[1.45,1.20,'valve'],[2.80,1.25,'box'],[4.10,1.10,'tank']],
+  trailer:[[-4.1,1.25,'tank'],[-2.65,1.35,'aux'],[-1.15,1.30,'batt'],[.25,1.20,'box'],[1.55,1.15,'comp'],[2.85,1.15,'valve'],[4.10,1.15,'box']]
+ }
+};
+localShapes.C85={...expressBase,front:'x85',name:'HC85系 ひだ',cars:4,pan:0,windows:7,split:.46,sash:[2.00,2.84],solo:{lead:[4.85,-7.55,7],mid:[8.75,-5.60,7],post:.13,mull:false},gate:.480,leafHalf:.470,leafPane:.185,leafSill:1.760,paint:'eff0ef',flare:0,lean:0,base:.98,join:8.60,crew:7.86,roof:3.64,
+ profile:{knots:[.98,9.72,1.05,9.78,1.22,9.83,1.50,9.85,1.80,9.82,2.1,9.75,2.5,9.60,2.9,9.40,3.2,9.22,3.38,9.08,3.50,8.95,3.59,8.80,3.64,8.67],curve:.17,rad:.31,cap:.17},
+ frontWindows:wide3(2.02,3.16,2.02,3.10,.42,1.25,.215),zones:[[0,3.05,'b3b6b9','arc'],[1.92,2.92,'2a2c30','panes'],[3.05,3.13,'e8602c','strip85'],[1.15,3.07,'e8602c','arcline']],leafZones:[[0,3.05,'b3b6b9']],leafEndZones:[[0,2.52,'b3b6b9'],[2.52,2.62,'e8602c']],noseFrom:9.0,
+ ac:[[-4.2,3.0],[3.0,3.0]],skirt:{mat:'satin',x:9.71,b:.27,t:.98,hole:.52,cut:.54},capTint:'3a2226',faceRows:[[0,'eff0ef'],[3.262,'3a2226']]};
+localShapes.H7000={...expressBase,front:'x7000',name:'HOT7000系 スーパーはくと',cars:5,pan:0,windows:7,split:.08,sash:[1.98,2.76],solo:{lead:[5.02,-7.30,6],mid:[7.35,-7.35,7],post:.045,mull:false,extra:{lead:[[5.72,6.60,2.00,2.74]]}},gate:.480,leafHalf:.470,leafPane:.190,leafSill:1.985,body:'bright',steelTint:'8f9194',flare:.07,lean:.115,base:.98,join:8.00,crew:7.42,roof:3.54,noseFrom:5.55,noseTint:'2450b4',
+ profile:{knots:[.98,9.74,1.05,9.83,1.20,9.90,1.42,9.92,1.68,9.87,1.95,9.76,2.25,9.57,2.6,9.27,2.9,8.98,3.1,8.77,3.27,8.57,3.42,8.36,3.54,8.14],curve:.24,rad:.40,cap:.15},
+ frontWindows:[[-1.10,1.10,2.15,3.00]],zones:[[0,1.80,'eceef0','nose'],[1.80,9,'2450b4','nose'],[1.90,2.84,'2c2d30','panes'],[1.60,1.71,'2450b4'],[1.88,2.86,'d8344e','end']],leafZones:[[1.60,1.71,'2450b4']],
+ ac:[[0,4.0]],skirt:{mat:'gunmetal',x:9.70,b:.25,t:.98,hole:.50,cut:.50},capTint:'c5c8ca'};
+localShapes.W285={...expressBase,front:'x285',name:'285系 サンライズエクスプレス',cars:7,pan:36,windows:6,decks:true,split:.24,sash:[2.74,3.40],solo:{lead:[5.60,-1.80,4],mid:[6.00,-6.00,6],post:.36,mull:false,low:{lead:[5.60,-1.80,4],mid:[3.60,-4.80,4],z:[1.32,1.98],post:.42}},gate:.480,leafHalf:.470,leafPane:.170,leafSill:1.985,paint:'eedfbc',flare:0,lean:0,base:.98,join:8.70,crew:7.95,roof:3.88,
+ profile:{knots:[.98,9.74,1.05,9.80,1.30,9.85,1.70,9.86,2.05,9.81,2.35,9.71,2.7,9.53,3.0,9.34,3.3,9.12,3.52,8.98,3.70,8.88,3.82,8.79,3.88,8.72],curve:.21,rad:.36,cap:.17},
+ frontWindows:[[-1.03,1.03,2.44,3.16]],zones:[[2.46,3.72,'a81f3c','tail'],[2.40,2.46,'b98a3a','tail']],leafZones:[[2.46,9,'a81f3c'],[2.40,2.46,'b98a3a']],noseFrom:6.75,
+ ac:[[5.4,1.7],[-6.9,1.7]],skirt:{mat:'redglass',x:9.72,b:.24,t:.98,hole:.50,cut:.52},capTint:'eedfbc'};
+// Trains that are only met on the way. Fronts are in passingFaces.js.
+const metroStock={...localShapes.W207,passing:true,windowBand:undefined,layout:'bench',passage:false,cars:10,pan:18,flare:0,windows:2,body:'aluminium',skin:'aluminium',base:1.0,join:9.14,crew:8.30,roof:3.65,
+ datum:{half:1.40,doors:[-7.62,-2.86,1.90,6.66],midDoors:[-7.2,-2.4,2.4,7.2],cab:2},signs:undefined,signAt:undefined,lean:0,
+ profile:{knots:[1.0,9.70,1.06,9.735,1.40,9.755,1.90,9.750,2.4,9.700,3.0,9.615,3.3,9.560,3.45,9.515,3.55,9.44,3.61,9.33,3.65,9.18],curve:.085,rad:.20,cap:.17},
+ frontWindows:[[-1.18,-.50,2.15,3.20],[-.41,.04,2.20,3.28],[.14,1.18,2.15,3.20]],skirt:{mat:'tin',x:9.68,b:.28,t:.98,hole:.52,cut:.52},capTint:'c6c8c9'};
+localShapes.P05={...metroStock,front:'m05',name:'東京メトロ05系',scheme:[[1.600,1.790,'6fc0df'],[1.795,1.955,'27429c'],[3.12,3.20,'6fc0df']]};
+localShapes.P07={...metroStock,front:'m07',name:'東京メトロ07系',body:'bright',skin:'satin',scheme:[[1.590,1.645,'2b3f8f'],[1.660,1.850,'58aee2'],[3.12,3.20,'58aee2']]};
+localShapes.P15={...metroStock,front:'m15',name:'東京メトロ15000系',body:'bright',skin:'white',noseTint:'3fa3dc',triple:true,wideDoor:.905,gate:.911,leafHalf:.4525,leafPane:.330,leafBelt:[[1.700,1.862,'22306f']],flushGlass:true,frontWindows:[[-1.165,-.768,2.195,3.030],[-.672,-.050,1.945,3.030],[.046,1.165,2.195,3.030]],sash:[1.915,2.925],windows:3,split:.20,capTint:'1b1d21',capEdge:[1.165,'3fa3dc'],
+ scheme:[],lean:.03,
+ profile:{knots:[1.0,9.72,1.06,9.755,1.40,9.79,1.80,9.785,2.3,9.71,2.9,9.575,3.2,9.49,3.42,9.40,3.54,9.31,3.61,9.20,3.65,9.05],curve:.11,rad:.27,cap:.17}};
+localShapes.P50={...metroStock,front:'m50',name:'営団5000系',legacy:true,body:'inox',skin:'inox',join:9.36,crew:8.55,scheme:[[1.560,1.985,'4a9fd4']],
+ profile:{knots:[1.0,9.735,1.06,9.755,1.40,9.765,1.90,9.765,2.4,9.755,3.0,9.735,3.3,9.720,3.45,9.700,3.55,9.65,3.61,9.57,3.65,9.45],curve:.055,rad:.17,cap:.20},
+ frontWindows:wide3(2.27,2.90,2.275,2.895,.61,1.18,.235),skirt:{mat:'gunmetal',x:9.60,b:.42,t:.98,hole:.60,cut:.50}};
+localShapes.PKQ={...metroStock,front:'kq',name:'京急1000形',layout:'cross',windows:3,cars:8,paint:'c8202f',skin:'white',plain:true,
+ datum:{half:1.40,doors:[-7.0,-.35,6.30],midDoors:[-7.0,0,7.0],cab:2},zones:[[2.02,2.98,'f0ead6']],scheme:[],crew:8.15,capTint:'b9bcbf',skirt:{mat:'satin',x:9.69,b:.28,t:.98,hole:.50,cut:.56}};
+localShapes.P257={...localShapes.E257T,leafZones:null,split:.20,passing:true,front:'e2575',name:'E257系500番台',datum:{half:1.473,doors:[-8.3,6.76],midDoors:[-8.3],cab:2},cars:5,pan:8,paint:'f3f3ef',noseTint:'f1b51f',noseFrom:8.62,leafTint:'eda51c',lean:.06,join:8.70,crew:7.86,
+ profile:{knots:[.98,9.72,1.05,9.77,1.25,9.80,1.60,9.80,1.95,9.765,2.4,9.68,2.9,9.54,3.2,9.43,3.40,9.33,3.52,9.21,3.59,9.06,3.62,8.93],curve:.14,rad:.28,cap:.17},
+ frontWindows:wide3(2.39,3.20,2.20,3.07,.49,1.28,.175),zones:[[0,9,'f1b51f','nose'],[0,1.925,'3f5fae','panes'],[1.925,2.870,'2c2f36','panes']],
+ skirt:{mat:'white',x:9.71,b:.25,t:.98,hole:.52,cut:.52,tint:'f1b51f'},capTint:'f1b51f'};
+localShapes.P259={...expressBase,flare:.07,noseFrom:7.05,ac:[[0,4.2]],skirt:{mat:'white',x:9.72,b:.25,t:.98,hole:.50,cut:.50},passing:true,dome:true,front:'e259',name:'E259系',datum:{half:1.473,doors:[-8.70],midDoors:[-8.70,8.70],cab:2},cars:6,pan:18,windows:7,body:'white',steelTint:null,base:.98,split:.06,sash:[1.95,3.03],solo:{lead:[6.85,-7.55,7],mid:[5.75,-7.60,7],post:.014,mull:false},gate:.560,leafHalf:.550,leafPane:.300,leafSill:1.960,leafZones:null,
+ paint:'eceeef',noseTint:'eff1f2',lean:.10,join:8.30,crew:7.60,roof:3.58,
+ profile:{knots:[.98,9.75,1.05,9.81,1.20,9.855,1.50,9.870,1.90,9.845,2.30,9.785,2.70,9.690,3.0,9.590,3.20,9.500,3.32,9.400,3.42,9.240,3.50,9.020,3.58,8.70],curve:.13,rad:.44,cap:.16},
+ zones:[[1.90,3.08,'1f2227','panes'],[3.12,9,'c92c38','tail'],[0,1.12,'c9cdd1','tail']],frontWindows:[[-.70,.70,2.60,3.10]],capTint:'eff1f2'};
+// 209 series: the narrow straight body and the wide one of the 500 subclass.
+const narrow209={...metroStock,front:'k209',layout:'bench',skin:'porcelain',body:'bright',join:9.20,crew:7.95,roof:3.645,
+ datum:{half:1.40,doors:[-7.41,-2.47,2.47,6.35],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},
+ profile:{knots:[1.0,9.735,1.06,9.765,1.35,9.785,1.80,9.780,2.3,9.745,2.9,9.675,3.2,9.625,3.42,9.570,3.54,9.50,3.61,9.40,3.645,9.26],curve:.075,rad:.18,cap:.17},
+ frontWindows:[[-1.16,1.16,2.02,3.16]],capTint:'eceded',skirt:{mat:'gunmetal',x:9.68,b:.30,t:.98,hole:.62,cut:.52},signAt:{to:[0,3.335,.74,.180],d:.040,ink:'snow'}};
+const sky209=[[1.485,1.745,'45aede']],skyBand=[[1.465,1.785,'45aede'],[3.10,3.20,'45aede']];
+localShapes.P209={...narrow209,name:'京浜東北線 209系0番台',sash209:sky209,unit209:'10',scheme:skyBand,signs:{Board:['','大船','OFUNA']}};
+localShapes.P2099={...narrow209,name:'209系900番台',sash209:sky209,unit209:'90',scheme:skyBand,signs:{Board:['','大船','OFUNA']}};
+localShapes.P2092={...narrow209,name:'209系2000番台',cars:4,pan:2,sash209:[[1.625,1.755,'f5d23c'],[1.485,1.622,'2a6fc0']],unit209:'03',
+ scheme:[[1.465,1.620,'2a6fc0'],[1.625,1.785,'f5d23c'],[3.10,3.20,'2a6fc0']],signs:{Board:['','千葉','CHIBA']},signAt:{...narrow209.signAt,ink:'sorange'}};
+localShapes.S2095={...localShapes.S231,name:'209系500番台',signs:{Board:['','三鷹','MITAKA']}};
+localShapes.K2095={...localShapes.S231,name:'京浜東北線 209系500番台',canary:'45aede',scheme:[[1.462,1.782,'45aede'],[3.090,3.232,'45aede']],signs:{Board:['','大宮','OMIYA']}};
+// Boso colours of the E233 and the suburban E231 beside the Yokosuka Line.
+localShapes.H233={...localShapes.N233,passing:true,kin:'N233',name:'E233系 房総色',cars:6,pan:18,scheme:[[1.455,1.665,'2a6fc0'],[1.672,1.843,'f5d23c'],[3.085,3.150,'f5d23c'],[3.152,3.235,'2a6fc0']],signs:{Board:['普通','千葉','CHIBA']}};
+// Classes that carry their name on the nose and need no separate blind.
+const quietNose=id=>['E185','E257T','E215','Y217','Y235','P05','P07','P15','P50','PKQ','P257','P259'].includes(id)||(localShapes[id].front||'')[0]==='x';
+const leadLeaf=id=>id==='E257T'||['P257','P259','C85','C383','H7000','W285'].includes(id);
+// Sets that run coupled on the parallel tracks: dark lamps at the joint.
+for(const id of ['K231','C373','W285'])localShapes[id].coupled=true;
 for(const [id,item] of Object.entries(localShapes)){
- const east=id==='N233'||id==='Y233'||id==='S233';
+ const east=['N233','Y233','S233','K231','S231','S2095','K2095','H233','K233','Y217','Y235'].includes(id);
  const common=east?{design:'east',longCab:true,join:9.238,crew:8.012,quarter:[8.508,9.201,2.432,2.959],flare:.081,base:.962,roof:3.646,
   frontWindows:[[-1.205,1.205,2.030,3.150]]}:{design:item.legacy?'wedge':'branch',flare:0};
- branchDatums[id]=branchDatums[id]||branchDatums[item.kin];
+ branchDatums[id]=item.datum||branchDatums[id]||branchDatums[item.kin];
  const spec={id,localStock:true,body:item.paint?'white':item.legacy?'inox':'bright',
   ac:item.legacy?[[0,4.37]]:id==='G313'||id==='G315'?[[-3.478,2.813],[3.371,2.813]]:[[0,4.222]],
   ...common,...item,...branchDatums[id]};
  if(spec.paint)spec.tone=paintB3(spec.paint);
+ else if(spec.steelTint)spec.tone=paintB3(spec.steelTint);
+ if(spec.leafZones)spec.leafZones=spec.leafZones.map(([a,b,c,w])=>[a,b,paintB3(c),w]);
+ if(spec.hoop){spec.hoopTone=paintB3(spec.hoop);spec.join=9.415;
+  spec.profile={knots:[.985,9.785,1.06,9.815,1.25,9.815,1.70,9.785,2.05,9.765,2.6,9.755,3.1,9.745,3.40,9.735,3.52,9.72,3.60,9.68,3.646,9.60],curve:.055,rad:.10,cap:.075}}
+ if(id==='Y217')spec.profile={knots:[.985,9.72,1.05,9.755,1.30,9.785,1.70,9.795,2.0,9.785,2.4,9.745,2.8,9.685,3.2,9.61,3.42,9.55,3.53,9.49,3.60,9.41,3.646,9.28],curve:.115,rad:.24,cap:.19};
+ if(id==='Y217')spec.frontWindows=[[-1.215,-.485,2.480,3.175],[-.212,.212,2.350,3.115],[.485,1.215,2.480,3.175]];
  if(spec.windowBand)spec.windowBand=[spec.windowBand[0],spec.windowBand[1],paintB3(spec.windowBand[2])];
  if(spec.faceRows)spec.faceRows=spec.faceRows.map(([z,c])=>[z,paintB3(c)]);
- for(const k of ['doorTint','skirtTint'])if(spec[k])spec[k]=paintB3(spec[k]);
+ if(spec.leafEndZones)spec.leafEndZones=spec.leafEndZones.map(([a,b,c])=>[a,b,paintB3(c)]);
+ if(spec.leafBelt)spec.leafBelt=spec.leafBelt.map(([b,t,c])=>[b,t,paintB3(c)]);
+ if(spec.capEdge)spec.capEdge=[spec.capEdge[0],paintB3(spec.capEdge[1])];
+ for(const k of ['doorTint','skirtTint','capTint','leafTint','rim'])if(spec[k])spec[k]=paintB3(spec[k]);
  if(spec.zones)spec.zones=spec.zones.map(([a,b,c,w])=>[a,b,paintB3(c),w]);
  spec.scheme=spec.scheme.map(([a,b,c])=>[a,b,paintB3(c)]);
  localShapes[id]=spec;

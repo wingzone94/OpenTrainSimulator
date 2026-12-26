@@ -8,7 +8,11 @@ namespace ot::game::expansion {
 // continuous across published-company boundaries. No timetable codes on signs.
 enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
     Takasaki, Usui, Shinano, Myoko, Shinetsu,
-    EbinaOgawa, ShonanOgawa, EbinaKawagoe, ShonanKawagoe, UnoUp };
+    EbinaOgawa, ShonanOgawa, EbinaKawagoe, ShonanKawagoe, UnoUp, AsamaUp,
+    TokaidoEast, TokaidoShizuoka, TokaidoNagoya, TokaidoKansai, SanyoHimeji, SanyoOkayama, SanyoHiroshima,
+    SagamiLine, TsurumiMain, TsurumiSea,
+    KoseiLine, YamatojiLine, JohokuLine,
+    FreightFujisawa };
 struct Stop {const char* id;const char* name;int m,arrive,depart;};
 struct Band {int m,kmh;};
 // MLIT line profile, from Narita towards the airport. GSI places
@@ -21,17 +25,61 @@ inline constexpr bool shinetsu(Route r){return r>=Route::Takasaki && r<=Route::S
 inline constexpr bool sotokyu(Route r){return r>=Route::EbinaOgawa && r<=Route::ShonanKawagoe;}
 inline constexpr bool sotokyuJr(Route r){return r==Route::EbinaKawagoe || r==Route::ShonanKawagoe;}
 #include "SotokyuTrack.inl"
+// Tokyo to Shimonoseki, one surveyed chain in seven corridors.
+#include "TokaidoTrack.inl"
+#include "LocalShapes.inl"
+#include "KoseiShapes.inl"
+#include "JohokuShapes.inl"
+#include "FujisawaShapes.inl"
+inline constexpr bool tsurumi(Route r){return r==Route::TsurumiMain || r==Route::TsurumiSea;}
+// Kyoto to Omi-Shiotsu along Lake Biwa, and Nara to JR-Namba.
+inline constexpr bool kosei(Route r){return r==Route::KoseiLine || r==Route::YamatojiLine;}
+// Kachigawa to Biwajima on its own viaduct, without overhead wires.
+inline constexpr bool johoku(Route r){return r==Route::JohokuLine;}
+// Shinjuku to Fujisawa by the freight line, when Sotetsu cannot be entered.
+inline constexpr bool freight(Route r){return r==Route::FreightFujisawa;}
+// Trains of the through service carry their own bodies on these routes.
+inline constexpr bool visiting(Route r){return sotokyu(r) || freight(r);}
+inline constexpr bool local(Route r){return r==Route::SagamiLine || tsurumi(r) || kosei(r) || johoku(r) || freight(r);}
+// Double track of the Tsurumi line ends at Hama-Kawasaki and at Shin-Shibaura.
+inline constexpr int tsurumiSingle(Route r){return r==Route::TsurumiMain?5300:3900;}
+inline constexpr bool tokaido(Route r){return r>=Route::TokaidoEast && r<=Route::SanyoHiroshima;}
+inline constexpr int tokaidoPart(Route r){return int(r)-int(Route::TokaidoEast);}
 inline constexpr int sotokyuSingle(Route r){
     return r==Route::EbinaOgawa?Single_eo:r==Route::ShonanOgawa?Single_yo:r==Route::EbinaKawagoe?Single_ek:Single_yk;
 }
 inline constexpr Chain chain(Route r){
+    if(tokaido(r))return Chain{TokaidoMetre[tokaidoPart(r)],TokaidoFirst[tokaidoPart(r)]};
     return r==Route::Usui?Chain{101400,23}:r==Route::Shinano?Chain{142800,31}:r==Route::Myoko?Chain{217200,53}:Chain{0,0};
 }
+// The up Asama runs the same chain backwards, from Karuizawa to Ueno.
+inline constexpr double AsamaLength=142800.;
+inline constexpr bool shinetsuLine(Route r){return shinetsu(r) || r==Route::AsamaUp;}
+inline constexpr double fromUeno(Route r,double m){return r==Route::AsamaUp?AsamaLength-m:m+chain(r).metre;}
+// Place of a stop in the table from Ueno to Naoetsu.
+inline constexpr int uenoStation(Route r,int i){return r==Route::AsamaUp?31-i:chain(r).station+i;}
 // Kita-Nagano to Kurohime and everything beyond Myoko-Kogen is single.
 inline constexpr bool shinetsuSingle(double m){return (m>221100. && m<246300.) || m>254500.;}
-// Bank engines are attached at Yokokawa and leave after Karuizawa.
+// Bank engines stand on the Yokokawa end of every train on Usui Pass: behind
+// a down train, ahead of an up train. Up engines leave during the stop at the foot.
 inline constexpr bool banked(Route r,double m){
     return (r==Route::Usui || r==Route::Shinetsu) && m+chain(r).metre>131099. && m+chain(r).metre<142801.;
+}
+inline constexpr double BankerPitch=18.44;
+struct LeadEngines {
+    bool here=false;   // still in sight
+    bool coupled=false; // the driver sits in the first of them
+    double ahead=0.;   // gap that has opened after uncoupling
+};
+// standing: seconds since the stop, or below zero while running.
+inline LeadEngines leadEngines(Route r,double m,size_t call,double standing) {
+    constexpr double Foot=11700.,Release=45.,Accel=.28,Top=6.9,Clear=520.;
+    if(r!=Route::AsamaUp || m>Foot+30.)return {};
+    if(m<Foot-30. || (call==0 && standing<Release))return {true,true,0.};
+    const double t=standing-Release;
+    if(t<0.)return {standing>=0.,standing>=0.,0.};
+    const double ramp=Top/Accel,gone=t<ramp?.5*Accel*t*t:.5*Top*ramp+Top*(t-ramp);
+    return {gone<Clear,false,gone};
 }
 // Uno -> Okayama uses the surveyed line of the other direction, turned round.
 inline constexpr double UnoLength=32800.;
@@ -50,7 +98,8 @@ struct Corridor {
     int length()const{return stops[count-1].m;}
     int offset()const{return route==Route::Airport?60000:0;}
     bool single(double m)const{
-        return route==Route::Gotemba || route==Route::Abiko ||
+        return route==Route::Gotemba || route==Route::Abiko || route==Route::SagamiLine ||
+               (tsurumi(route) && m>tsurumiSingle(route)) ||
                (uno(route) && (fromOkayama(route,m)<10800. || fromOkayama(route,m)>13200.)) ||
                (route==Route::Airport && m>=TsuchiyaM) ||
                (shinetsu(route) && shinetsuSingle(m+chain(route).metre)) ||
@@ -170,6 +219,12 @@ inline constexpr Band AirportLimits[]={
 };
 #include "ShinetsuStops.inl"
 #include "SotokyuStops.inl"
+#include "TokaidoStops.inl"
+#include "LocalStops.inl"
+#include "KoseiStops.inl"
+#include "JohokuStops.inl"
+#include "FujisawaStops.inl"
+#include "ExpressStops.inl"
 // One name at a time for the Joetsu side: the Takasaki line up to Takasaki,
 // then the Shin'etsu line, with the company of today beyond Karuizawa.
 inline constexpr double stopAt(const Stop* stops,int count,std::string_view id){
@@ -177,9 +232,15 @@ inline constexpr double stopAt(const Stop* stops,int count,std::string_view id){
     return -1.;
 }
 inline constexpr double MyokoKogenM=stopAt(ShinetsuStops,int(std::size(ShinetsuStops)),"se_myokokogen");
+#include "AsamaUpStops.inl"
+static_assert(AsamaUpStops[31].m==int(AsamaLength) && std::size(AsamaUpStops)==32,"up Asama stops");
 static_assert(MyokoKogenM>chain(Route::Myoko).metre,"company border");
+inline constexpr double KyotoM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKansaiStops)),"tm_kyoto");
+inline constexpr double OsakaM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKansaiStops)),"tm_osaka");
+static_assert(KyotoM>0. && OsakaM>KyotoM,"Kansai line names");
 inline constexpr const char* lineAt(Route r,double m){
-    return shinetsu(r)?(m+chain(r).metre<chain(Route::Usui).metre?"高崎線":"信越本線"):nullptr;
+    if(r==Route::TokaidoKansai)return m<KyotoM?"琵琶湖線":m<OsakaM?"JR京都線":"JR神戸線";
+    return shinetsuLine(r)?(fromUeno(r,m)<chain(Route::Usui).metre?"高崎線":"信越本線"):nullptr;
 }
 inline constexpr const char* operatorAt(Route r,double m){
     const double g=m+chain(r).metre;
@@ -193,7 +254,13 @@ inline constexpr Corridor Corridors[]={
     {Route::Airport,"na","総武快速線・成田線","jr_east",AirportStops,int(std::size(AirportStops)),AirportLimits,int(std::size(AirportLimits))},
 #include "ShinetsuCorridors.inl"
 #include "SotokyuCorridors.inl"
+#include "TokaidoCorridors.inl"
+#include "LocalCorridors.inl"
+#include "KoseiCorridors.inl"
+#include "JohokuCorridors.inl"
+#include "FujisawaCorridors.inl"
     {Route::UnoUp,"uo","宇野みなと線","jr_west",UnoUpStops,int(std::size(UnoUpStops)),UnoUpLimits,int(std::size(UnoUpLimits))},
+    {Route::AsamaUp,"sd","信越本線","jr_east",AsamaUpStops,int(std::size(AsamaUpStops)),AsamaUpLimits,int(std::size(AsamaUpLimits))},
 };
 inline const Corridor* get(Route r){
     for(const auto& item:Corridors)if(item.route==r)return &item;
@@ -208,5 +275,16 @@ inline const Corridor* serviceInfo(std::string_view id) {
     if(id.size()>10 && id.substr(0,7)=="svc_b3_" && id[9]=='_')
         for(const auto& c:Corridors)if(id.substr(7,2)==c.key)return &c;
     return nullptr;
+}
+// Business districts beside the Tokaido, Sanyo and Yamatoji lines: offices and
+// tall blocks whatever the map calls the plot next to the fence.
+inline bool downtown(Route r,double m){
+    if(r==Route::YamatojiLine)return m>34800. && m<39300.;
+    if(!tokaido(r))return false;
+    const double g=m+chain(r).metre;
+    constexpr double Cores[][2]={{0.,10400.},{17200.,19300.},{26400.,30400.},{179400.,181100.},{256300.,257900.},{363400.,368200.},
+        {395500.,397100.},{512300.,514900.},{551500.,560200.},{585000.,590600.},{643300.,645100.},{731700.,734300.},{892700.,896000.}};
+    for(const auto& c:Cores)if(g>=c[0] && g<=c[1])return true;
+    return false;
 }
 } // namespace ot::game::expansion

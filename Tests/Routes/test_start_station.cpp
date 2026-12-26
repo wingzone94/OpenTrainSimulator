@@ -15,6 +15,7 @@ using namespace ot;
 namespace ex=ot::game::expansion;
 int main(int argc,char** argv){
     const bool all=argc>1 && std::string(argv[1])=="all";
+    const std::string part=argc>1 && !all?argv[1]:"0/1";const size_t share=size_t(part[2]-'0'),turn=size_t(part[0]-'0');
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
     std::ostringstream raw;raw<<file.rdbuf();
     auto pack=std::make_shared<data::ScenarioBundle>();
@@ -23,7 +24,7 @@ int main(int argc,char** argv){
        !game::appendDown(*pack) || !game::sotetsu::append(*pack) || !game::hapi::append(*pack) || !game::tokyu::append(*pack) || !ex::append(*pack))return 2;
     for(auto& svc:pack->services)if(ex::working(svc.id) && !game::applyRestrictions(*pack,svc))return 2;
     int trips=0,bad=0;double slowest=0;std::string slowestId;
-    for(size_t i=0;i<pack->services.size();++i){
+    for(size_t i=turn;i<pack->services.size();i+=share){
         const auto& svc=pack->services[i];
         const int last=int(svc.calls.size())-2;
         std::set<int> starts{std::min(1,last),last};

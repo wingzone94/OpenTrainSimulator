@@ -17,7 +17,9 @@ inline constexpr Landmark LandmarkTable[]={
     {"e_11",2902.,"両国国技館","Ryogoku Kokugikan"}, // 68 m
     {"e_11",4258.,"東京スカイツリー","Tokyo Skytree"}, // 1509 m
     {"e_12",325.,"亀戸天神社","Kameido Tenjin"}, // 675 m
-    {"e_12",3474.,"江戸川","Edo River"}, // 177 m
+    {"e_12",1552.,"荒川","Ara River"}, // SobuRivers.h
+    {"e_12",1723.,"中川","Naka River"}, // SobuRivers.h
+    {"e_12",3400.,"江戸川","Edo River"}, // SobuRivers.h
     {"e_14",1213.,"幕張車両センター","Makuhari Rail Yard"}, // 88 m
     {"e_14",6321.,"千葉ポートタワー","Chiba Port Tower"}, // 1979 m
     {"e_ap_1",6734.,"佐倉城","Sakura Castle"}, // 1495 m
@@ -35,7 +37,7 @@ inline constexpr Landmark LandmarkTable[]={
     {"hp",19241.,"今庄宿","Imajo-juku"}, // 203 m
     {"hp",40801.,"鯖江市 西山公園","Nishiyama Park"}, // 622 m
     {"hp",54142.,"福井城","Fukui Castle"}, // 382 m
-    {"gt",2645.,"国府津車両基地","Kozu Rail Yard"}, // 78 m
+    {"gt",2645.,"国府津車両ベース","Kozu Rail Yard"}, // 78 m
     {"gt",2913.,"曽我梅林","Soga Plum Grove"}, // 353 m
     {"gt",15881.,"河村城","Kawamura Castle"}, // 31 m
     {"gt",19350.,"東名高速道路","Tomei Expressway"}, // 0 m
@@ -150,4 +152,121 @@ inline constexpr Landmark LandmarkTable[]={
     {"yk",80824.,"氷川神社","Hikawa Shrine"}, // 871 m
     {"yk",81514.,"鉄道博物館","The Railway Museum"}, // 42 m
     {"uo",8921.,"常山城","Tsuneyama Castle"}, // 890 m
+#include "AsamaUpLandmarks.inl"
+    {"ta",2718.,"浜離宮恩賜庭園","Hama-rikyu Gardens"}, // 356 m
+    {"ta",3291.,"東京タワー","Tokyo Tower"}, // 1211 m
+    {"ta",5784.,"品川車両基地","Shinagawa Rail Yard"}, // 76 m
+    {"ta",8923.,"東京総合車両センター","Tokyo Rail Yard"}, // 484 m
+    {"ta",16572.,"川崎大師","Kawasaki Daishi"}, // 2162 m
+    {"ta",21666.,"總持寺","Soji-ji Temple"}, // 397 m
+    {"ta",46697.,"大船観音","Ofuna Kannon"}, // 197 m
+    {"ta",48239.,"鎌倉車両センター","Kamakura Rail Yard"}, // 460 m
+    {"ta",51983.,"江の島","Enoshima"}, // 4284 m
+    {"ta",62437.,"相模川","Sagami River"}, // 1733 m
+    {"ta",67449.,"湘南平","Shonandaira"}, // 993 m
+    {"ta",70835.,"大磯ロングビーチ","Oiso Long Beach"}, // 506 m
+    {"ta",84642.,"小田原城","Odawara Castle"}, // 121 m
+    {"ta",86808.,"石垣山城","Ishigakiyama Castle"}, // 1326 m
+    {"ta",95794.,"真鶴岬","Cape Manazuru"}, // 3112 m
+    {"ta",104237.,"初島","Hatsushima"}, // 10997 m
+    {"tb",910.,"熱海城","Atami Castle"}, // 1650 m
+    {"tb",5623.,"丹那断層","Tanna Fault"}, // 790 m
+    {"tb",15419.,"三嶋大社","Mishima Taisha"}, // 566 m
+    {"tb",21176.,"沼津御用邸","Numazu Imperial Villa"}, // 3461 m
+    {"tb",21944.,"沼津港","Numazu Port"}, // 2349 m
+    {"tb",30097.,"愛鷹山","Mt. Ashitaka"}, // 9806 m
+    {"tb",56826.,"薩埵峠","Satta Pass"}, // 108 m
+    {"tb",65064.,"清水港","Shimizu Port"}, // 1316 m
+    {"tb",69999.,"日本平","Nihondaira"}, // 3888 m
+    {"tb",73512.,"静岡車両区","Shizuoka Rail Yard"}, // 181 m
+    {"tb",75146.,"登呂遺跡","Toro Ruins"}, // 2412 m
+    {"tb",88875.,"焼津港","Yaizu Port"}, // 1238 m
+    {"tb",124636.,"掛川城","Kakegawa Castle"}, // 654 m
+    {"tb",129714.,"エコパスタジアム","Ecopa Stadium"}, // 1269 m
+    {"tc",182.,"浜松城","Hamamatsu Castle"}, // 1232 m
+    {"tc",19312.,"浜名湖","Lake Hamana"}, // 3424 m
+    {"tc",36878.,"吉田城","Yoshida Castle"}, // 1282 m
+    {"tc",70479.,"岡崎城","Okazaki Castle"}, // 2165 m
+    {"tc",103649.,"熱田神宮","Atsuta Shrine"}, // 257 m
+    {"tc",109567.,"名古屋城","Nagoya Castle"}, // 2042 m
+    {"tc",115253.,"清洲城","Kiyosu Castle"}, // 106 m
+    {"tc",138355.,"岐阜城","Gifu Castle"}, // 3200 m
+    {"tc",147250.,"墨俣一夜城","Sunomata Castle"}, // 2579 m
+    {"tc",152946.,"大垣城","Ogaki Castle"}, // 576 m
+    {"tc",166939.,"関ケ原古戦場","Sekigahara Battlefield"}, // 991 m
+    {"tc",176422.,"伊吹山","Mt. Ibuki"}, // 6397 m
+    {"td",3699.,"琵琶湖","Lake Biwa"}, // 9995 m
+    {"td",5320.,"佐和山城","Sawayama Castle"}, // 380 m
+    {"td",5908.,"彦根城","Hikone Castle"}, // 1110 m
+    {"td",23206.,"安土城","Azuchi Castle"}, // 640 m
+    {"td",27691.,"近江八幡 八幡堀","Hachiman-bori Moat"}, // 3006 m
+    {"td",46016.,"草津宿本陣","Kusatsu-juku Honjin"}, // 179 m
+    {"td",52653.,"瀬田の唐橋","Seta-no-Karahashi"}, // 784 m
+    {"td",52795.,"石山寺","Ishiyama-dera"}, // 2186 m
+    {"td",54911.,"膳所城","Zeze Castle"}, // 857 m
+    {"td",63311.,"琵琶湖疏水","Lake Biwa Canal"}, // 2664 m
+    {"td",65040.,"清水寺","Kiyomizu-dera"}, // 833 m
+    {"td",67643.,"京都タワー","Kyoto Tower"}, // 200 m
+    {"td",68711.,"東寺","To-ji Temple"}, // 545 m
+    {"td",69077.,"京都鉄道博物館","Kyoto Railway Museum"}, // 269 m
+    {"td",82026.,"サントリー山崎蒸溜所","Suntory Yamazaki Distillery"}, // 205 m
+    {"td",89511.,"高槻城","Takatsuki Castle"}, // 643 m
+    {"td",97075.,"太陽の塔","Tower of the Sun"}, // 2368 m
+    {"td",110875.,"梅田スカイビル","Umeda Sky Building"}, // 482 m
+    {"td",125144.,"阪神甲子園球場","Hanshin Koshien Stadium"}, // 1970 m
+    {"td",142496.,"神戸ポートタワー","Kobe Port Tower"}, // 607 m
+    {"td",149403.,"須磨海浜公園","Suma Seaside Park"}, // 379 m
+    {"td",158399.,"明石海峡大橋","Akashi Kaikyo Bridge"}, // 2250 m
+    {"td",162325.,"明石市立天文科学館","Akashi Planetarium"}, // 164 m
+    {"td",163268.,"明石城","Akashi Castle"}, // 398 m
+    {"td",198101.,"姫路城","Himeji Castle"}, // 1435 m
+    {"te",86146.,"岡山城","Okayama Castle"}, // 1472 m
+    {"tf",2660.,"岡山操車場跡","Okayama Dome"}, // 104 m
+    {"tf",15847.,"倉敷美観地区","Kurashiki Bikan Quarter"}, // 759 m
+    {"tf",58222.,"福山城","Fukuyama Castle"}, // 199 m
+    {"tf",77378.,"尾道 千光寺","Senko-ji Temple"}, // 267 m
+    {"tf",89828.,"三原城","Mihara Castle"}, // 76 m
+    {"tf",135497.,"瀬野八","Senohachi Grade"}, // 14 m
+    {"tf",160464.,"マツダスタジアム","Mazda Stadium"}, // 210 m
+    {"tg",1968.,"広島城","Hiroshima Castle"}, // 660 m
+    {"tg",22433.,"宮島 厳島神社","Itsukushima Shrine"}, // 2299 m
+    {"tg",41935.,"錦帯橋","Kintai Bridge"}, // 4159 m
+    {"tg",43218.,"岩国基地","MCAS Iwakuni"}, // 2597 m
+    {"tg",109438.,"徳山港","Tokuyama Port"}, // 426 m
+    {"tg",136163.,"防府天満宮","Hofu Tenmangu"}, // 1137 m
+    {"tg",221445.,"関門橋","Kanmon Bridge"}, // 3282 m
+    {"tg",223090.,"海峡ゆめタワー","Kaikyo Yume Tower"}, // 621 m
+    {"sm",6929.,"寒川神社","Samukawa Shrine"}, // 351 m
+    {"sm",16293.,"相模国分寺跡","Sagami Kokubun-ji Site"}, // 744 m
+    {"sm",24652.,"相模原公園","Sagamihara Park"}, // 1193 m
+    {"tr",159.,"總持寺","Soji-ji Temple"}, // 371 m
+    {"tr",2440.,"鶴見線営業所","Tsurumi Line Depot"}, // 12 m
+    {"tu",159.,"總持寺","Soji-ji Temple"}, // 371 m
+    {"tu",2440.,"鶴見線営業所","Tsurumi Line Depot"}, // 12 m
+    {"ks",2660.,"清水寺","Kiyomizu-dera"}, // 833 m
+    {"ks",4389.,"琵琶湖疏水","Lake Biwa Canal"}, // 2664 m
+    {"ks",11266.,"近江大津宮","Omi Otsu Palace Site"}, // 448 m
+    {"ks",16524.,"日吉大社","Hiyoshi Taisha"}, // 1252 m
+    {"ks",38709.,"比良山","Hira Mountains"}, // 6421 m
+    {"ks",53964.,"琵琶湖","Lake Biwa"}, // 12158 m
+    {"ks",71445.,"竹生島","Chikubu Island"}, // 7941 m
+    {"ym",4639.,"大和郡山城","Koriyama Castle"}, // 1125 m
+    {"ym",11404.,"法隆寺","Horyu-ji"}, // 1452 m
+    {"ym",37619.,"四天王寺","Shitenno-ji"}, // 804 m
+    {"jh",1352.,"味美二子山古墳","Ajiyoshi Futagoyama Kofun"}, // 288 m
+    {"jh",7139.,"庄内緑地公園","Shonai Ryokuchi Park"}, // 1220 m
+    {"jh",9064.,"貝殻山貝塚","Kaigarayama Shell Mound"}, // 618 m
+    {"jh",9325.,"清洲城","Kiyosu Castle"}, // 1114 m
+    // Shinjuku to Fujisawa. See Tools/Routes/fujisawa.py.
+    {"fj",540.,"新宿御苑","Shinjuku Gyoen"}, // 658 m
+    {"fj",1414.,"明治神宮","Meiji Shrine"}, // 448 m
+    {"fj",1955.,"代々木公園","Yoyogi Park"}, // 458 m
+    {"fj",10228.,"東京総合車両センター","Tokyo Rail Yard"}, // 296 m
+    {"fj",13964.,"池上本門寺","Ikegami Honmon-ji"}, // 1304 m
+    {"fj",16801.,"多摩川","Tama River"}, // 515 m
+    {"fj",17469.,"等々力陸上競技場","Todoroki Stadium"}, // 1342 m
+    {"fj",25562.,"總持寺","Soji-ji Temple"}, // 424 m
+    {"fj",31828.,"日産スタジアム","Nissan Stadium"}, // 1708 m
+    {"fj",51097.,"大船観音","Ofuna Kannon"}, // 197 m
+    {"fj",52639.,"鎌倉車両センター","Kamakura Rail Yard"}, // 460 m
 };

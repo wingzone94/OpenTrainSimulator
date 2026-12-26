@@ -1,6 +1,7 @@
 #pragma once
 #include "BranchLines.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 #include <string_view>
@@ -27,11 +28,21 @@ struct Surrounding {
 #include "BranchLand.inl"
 #include "ShinetsuLand.inl"
 #include "SotokyuLand.inl"
+#include "TokaidoLand.inl"
+#include "LocalLand.inl"
+#include "KoseiLand.inl"
+#include "JohokuLand.inl"
+#include "FujisawaLand.inl"
 // Elevated railways beside the line, right of travel positive.
 struct DeckKnot { int m; float y; };
 struct DeckRun { const char* key; int from,to; };
 #include "ParallelDecks.inl"
 inline bool besideDeck(std::string_view key,double m,int side,float& y){
+    if(key=="sd") { // the same decks from the other direction
+        if(!besideDeck("st",game::expansion::AsamaLength-m,-side,y))return false;
+        y=-y;
+        return true;
+    }
     for(const auto& run:DeckRuns)if(key==run.key && (DeckKnots[run.from].y>0)==(side>0) && m>=DeckKnots[run.from].m && m<=DeckKnots[run.to-1].m)
         for(int i=run.from+1;i<run.to;++i)if(m<=DeckKnots[i].m){
             const auto &a=DeckKnots[i-1],&b=DeckKnots[i];
@@ -53,8 +64,21 @@ inline const Surrounding& cover(std::string_view key){
             {"my",cover_st+5*From[3],75000/25},ShinetsuCover};
         return Slices[int(part->route)-int(game::expansion::Route::Takasaki)];
     }
+    if(const auto* part=game::expansion::pathInfo(std::string("p_b3_").append(key)))if(game::expansion::tokaido(part->route)){
+        static const auto Slices=[]{
+            std::array<Surrounding,std::size(game::expansion::TokaidoMetre)> out{};
+            for(const auto& c:game::expansion::Corridors)if(game::expansion::tokaido(c.route))
+                out[size_t(game::expansion::tokaidoPart(c.route))]={c.key,cover_ts+5*(game::expansion::chain(c.route).metre/25),c.length()/25};
+            return out;
+        }();
+        return Slices[size_t(game::expansion::tokaidoPart(part->route))];
+    }
     static constexpr Surrounding None{"",nullptr,0};
     for(const auto& zone:CoverTable)if(key==zone.key)return zone;
+    for(const auto& zone:LocalCover)if(key==zone.key)return zone;
+    for(const auto& zone:KoseiCover)if(key==zone.key)return zone;
+    for(const auto& zone:JohokuCover)if(key==zone.key)return zone;
+    for(const auto& zone:FujisawaCover)if(key==zone.key)return zone;
     for(const auto& zone:SotokyuCover)if(key==zone.key)return zone;
     return None;
 }

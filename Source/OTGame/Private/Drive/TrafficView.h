@@ -29,10 +29,13 @@ public:
 private:
     USceneComponent* Root=nullptr;
     UInstancedStaticMeshComponent* Parts[ot::traffic::PartsCount]={};
+    UInstancedStaticMeshComponent* Fresh[8]={}; // sculpted bodies, PassingStock.h
     int Active=-1, Requested=-1;
     double RequestedAt=0.;
     TSharedPtr<FStreamableHandle> Request;
     bool Visible=false;
     void Show(bool Value);
     bool Build(int Id);
+    bool BuildNewer(int Id);
+    void PlaceNewer(const ot::rail::Alignment& Line,const ot::rail::XY& Origin,double Head);
 };

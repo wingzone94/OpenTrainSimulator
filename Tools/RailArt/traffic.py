@@ -98,11 +98,22 @@ def body(m,d):
 
 def build(m,d):
     from kanagawa import Regional,VERSIONS
+    from passing_cabs import contour
+    from sections import follow
     if d['code'] in VERSIONS:
         Regional(d['code'],d['role'],m.lod).send(m)
         return
     body(m,d)
+    skirt=len(m.data)
     for s in (-1,1):sides(m,d,s)
+    if not d['dd']:
+        # The shell runs in below the waist (see contour). Windows, doors and
+        # bands follow it instead of standing upright beside it.
+        w=d['w']
+        follow(m,skirt,[(z,w-y) for y,z in contour(d,2)[:4]])
+    if d['exp']:
+        # An E257 also leans inwards from the waist to the cantrail.
+        follow(m,0,[(1.93,0.),(3.206,.115),(3.63,.15)],d['w'])
     running(m,d)
 
 def sides(m,d,sg):

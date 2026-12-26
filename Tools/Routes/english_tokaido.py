@@ -1,0 +1,42 @@
+"""Add Latin spellings of the Tokaido, San'yo, Sagami and Tsurumi stations to
+EnglishNames.inl, long vowels with macrons. Usage: english_tokaido.py"""
+import re,sys
+from pathlib import Path
+here=Path(__file__).resolve().parent;sys.path[:0]=[str(here)]
+import tokaido as T,sagami,kosei,johoku
+def latin(k):
+    o='おこそとのほもよろごぞどぼぽょ';u='うくすつぬふむゆるぐずぶゅ';out='';dbl=False;M=dict(zip('aiueo','āīūēō'))
+    for i,c in enumerate(k):
+        p=k[i-1] if i else ''
+        if c=='っ':dbl=True;continue
+        if c in T.SMALL:
+            v=T.SMALL[c];out=out[:-1]+(v[1:] if out.endswith(('sh i'.replace(' ',''),'chi','ji')) else v);continue
+        if (c=='う' and p and p in o+u or c=='お' and p and p in o) and k[i-1:i+2] not in ('のうら','のうえ'):
+            out=out[:-1]+M[out[-1]];continue
+        s=T.ROMA[c]
+        if dbl:s=('t' if s[0]=='c' else s[0])+s;dbl=False
+        if p=='ん' and s[0] in 'aiueoy':s="'"+s
+        out+=s
+    return out
+CUT=('ひがし','にし','みなみ','しん','きた','みかわ','おうみ','おわり','びんご','あき','せっつ','はりま','こうなん','むさし','ひめじ')
+WHOLE={'しながわ','しんばし','にしのみや','あきなかの','しのはら','おうみながおか','きたちがさき'}
+def name(ja,k):
+    fixed={'おわりほしのみや':'Owari-Hoshinomiya','じぇいあーるなんば':'JR-Namba','ひえいざんさかもと':'Hieizan-Sakamoto','おごとおんせん':'Ogoto-Onsen','とうぶしじょうまえ':'Tōbushijō-mae','かわちかたかみ':'Kawachi-Katakami','やまとこいずみ':'Yamato-Koizumi','じぇいあーるそうじじ':'JR-Sōjiji','しんばし':'Shimbashi','なんば':'Namba','みやうちくしど':'Miyauchi-Kushido','すまかいひんこうえん':'Suma-Kaihinkōen','さくらしゅくがわ':'Sakura-Shukugawa','むかいなだ':'Mukainada','てんじんがわ':'Tenjingawa'}
+    if k in fixed:return fixed[k]
+    for p in CUT:
+        rest=k[len(p):]
+        if k.startswith(p) and len(rest)>1 and k not in('しながわ','にしのみや','しんばし','あきた'):
+            return latin(p).capitalize()+'-'+latin(rest).capitalize()
+    return latin(k).capitalize()
+def main():
+    f=here.parents[1]/'Source/OTGame/Private/Drive/EnglishNames.inl';s=f.read_text()
+    have=set(re.findall(r'\{"([^"]+)"',s));add=[]
+    rows=[(a,k) for a,k,_ in T.stations()]+[(l[0],l[1]) for x in sagami.LINES+kosei.LINES+johoku.LINES for l in sagami.rows(x[5])]
+    for ja,k in rows:
+        if ja not in have:have.add(ja);add.append((ja,name(ja,k)))
+    for ja,en in (('東海道線','Tōkaidō Line'),('山陽本線','San\'yō Main Line'),('琵琶湖線・JR京都線・JR神戸線','Biwako, Kyōto & Kōbe Lines'),('琵琶湖線','Biwako Line'),('JR京都線','JR Kyōto Line'),('JR神戸線','JR Kōbe Line'),('相模線','Sagami Line'),('湖西線','Kosei Line'),('城北線','Johoku Line'),('大和路線','Yamatoji Line'),('鶴見線','Tsurumi Line'),('鶴見線・海芝浦支線','Tsurumi Line'),('伊豆急下田','Izukyū-Shimoda')):
+        if ja not in have:add.append((ja,en))
+    body=s.rstrip();assert body.endswith('};')
+    f.write_text(body[:-2]+''.join('    {"%s","%s"},\n'%r for r in add)+'};\n')
+    print(len(add),' '.join(e for _,e in add))
+if __name__=='__main__':main()

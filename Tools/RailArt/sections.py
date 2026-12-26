@@ -40,6 +40,25 @@ def split(poly,axis,edge):
         if d>=-1e-6:right.append(p)
         d0=d;p0=p
     return [q for q in (left,right) if len(q)>=3]
+def follow(m,start,line,width=None):
+    """Bend plates laid on an upright wall onto the real slope of the side.
+
+    line holds (height, inset) pairs. Faces are cut at each height first, or
+    a door leaf that spans the waist would sink into the body there.
+    """
+    done=[]
+    for part,pts,mat,tex,ao,smooth in m.data[start:]:
+        polys=[[(tuple(p),tuple(t),a) for p,t,a in zip(pts,tex,ao)]]
+        if max(abs(p[1]) for p in pts)>.65:
+            for z,_ in line:
+                polys=[piece for poly in polys for piece in split(poly,2,z)]
+        for poly in polys:
+            out=[]
+            for (x,y,z),_,_ in poly:
+                share=min(1.,abs(y)/width) if width else ramp(abs(y),.65,1.15)
+                out.append((x,y-(1 if y>0 else -1)*profile(line,z)*share,z))
+            done.append((part,out,mat,[p[1] for p in poly],[p[2] for p in poly],smooth))
+    m.data[start:]=done
 def ramp(v,a,b):
     t=max(0,min(1,(v-a)/(b-a)))
     return t*t*(3-2*t)
@@ -104,6 +123,8 @@ def shape(m,d,leaf=False):
         side=max(abs(pt[1]) for pt in pts)
         front=cab and max(pt[0] for pt in pts)>end-.7
         if not leaf and (part in ignore or part=='pilot' or (side<.88 and not front) or (not d['dd'] and max(pt[2] for pt in pts)<.863)):
+            m.data.append((part,pts,mat,uv,ao,smooth));continue
+        if front and not metro and mat in ('Display','lettering'):
             m.data.append((part,pts,mat,uv,ao,smooth));continue
         polys=[list(zip(pts,uv,ao))]
         # Non-convex profile end caps retain their edge correspondence.

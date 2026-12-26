@@ -55,20 +55,22 @@ function localSign(m,s,board){
  const places={G211:['普通','LOCAL'],G313:['沼津','NUMAZU'],G315:['沼津','NUMAZU'],Y205:['八王子','HACHIOJI'],Y233:['八王子','HACHIOJI'],
   U113:['普通','LOCAL'],U115:['普通','LOCAL'],U223:['宇野','UNO'],U227:['宇野','UNO'],A131:['成田','NARITA'],
   N233:board==='Urawa'?['南浦和','MINAMI-URAWA']:['大宮','OMIYA']};
+ if(s.signs&&s.signAt)return trunkSign(m,s,board);
  const reverse=board==='Return'||board==='Chiba';
  const back=board==='Chiba'?['千葉','CHIBA']:T.startsWith('G')?['国府津','KOZU']:
   T.startsWith('U')?['岡山','OKAYAMA']:T==='A131'?['我孫子','ABIKO']:['大船','OFUNA'];
- const [ja,en]=s.id==='E127'?(reverse?['新井','ARAI']:['直江津','NAOETSU']):s.id==='KSR1'?(reverse?['軽井沢','KARUIZAWA']:['長野','NAGANO']):reverse?back:places[T];
+ const own=s.signs&&(s.signs[board]||s.signs.Board);
+ const [ja,en]=own?[own[1],own[2]]:s.id==='E127'?(reverse?['新井','ARAI']:['直江津','NAOETSU']):s.id==='KSR1'?(reverse?['軽井沢','KARUIZAWA']:['長野','NAGANO']):reverse?back:places[T];
  if(s.id==='S233'){
   // The Saikyo sets run through to Sotetsu, all stations on this side.
-  const [place,roman]=board==='City'?['横浜','YOKOHAMA']:board==='Kawagoe'?['川越','KAWAGOE']:['海老名','EBINA'];
+  const [place,roman]=board==='City'?['横浜','YOKOHAMA']:board==='Kawagoe'?['川越','KAWAGOE']:board==='Fujisawa'?['藤沢','FUJISAWA']:['海老名','EBINA'];
   display(m,F,0,3.315,1.44,.206,place,roman,'各停',.050,'snow');
   if(m.near){m.patch('screen',F,-1.115,-.815,2.052,2.142,.058,.012,4,2);lettering(m,F,'119K',-.965,2.097,.25,.058,.064,'matrix');}
  }else if(s.design==='east'){
   // One lit unit with the class beside the destination, set in the arch.
   display(m,F,0,3.315,1.44,.206,ja,en,'各停',.050,'snow');
   if(m.near&&!reverse){
-   const run=T==='N233'?board==='Urawa'?'560A':'450B':'2131K';
+   const run=s.id==='K233'?'2625M':T==='N233'?board==='Urawa'?'560A':'450B':'2131K';
    m.patch('screen',F,-1.115,-.815,2.052,2.142,.058,.012,4,2);
    lettering(m,F,run,-.965,2.097,.25,.058,.064,'matrix');
   }
@@ -89,7 +91,7 @@ function localSign(m,s,board){
  }else{
   const u=T==='G315'?.768:.912,z=T==='G315'?3.345:3.292;
   display(m,F,u,z,.556,.183,ja,en,'',.091,'snow');
-  display(m,F,-u,z,.545,.183,'普通','LOCAL','',.091,T==='G315'?'snow':'jade');
+  display(m,F,-u,z,.545,.183,own?own[0]:'普通',own?kindRoman[own[0]]:'LOCAL','',.091,T==='G315'?'snow':own&&own[0]!=='普通'?'sorange':'jade');
  }
 }
 function localFace(m,s){
@@ -99,8 +101,21 @@ function localFace(m,s){
  const shell=old?'white':east?'frost':west?'tin':y205?'aluminium':flat?'frost':high?'satin':'porcelain';
  // The SR1 carries its red round the lower corners of a silver cab.
  const first=m.faces.length;
+ if(s.front){
+  if(s.front==='e235'){
+   baseNose(m,{...s},F,'white','white',s.hoopTone);
+   trunkFronts.e235(m,{...s,tone:s.hoopTone},F);
+   m.part='wipers';
+   wiper(m,F,[.10,2.105],[-.14,2.205],[-.86,2.262],.060,true);wiper(m,F,[.92,2.105],[.68,2.205],[-.04,2.262],.060,true);
+   return e235Skirt(m,s);
+  }
+  const metal=['f223','f225','f207','f321'].includes(s.front),ivory=s.front==='f311',kin=s.front==='e231';
+  const skin=s.skin||(metal?'satin':kin?'tin':ivory?'porcelain':'white');
+  baseNose(m,s,F,skin,skin,skin==='white'?s.front==='e217'?paintB3('dfe0e3'):s.front==='f215'?paintB3('f0f1ef'):s.noseTint?paintB3(s.noseTint):s.tone:null);
+  return trunkFace(m,s,F);
+ }
  if(s.id==='E127')baseNose(m,s,F,'white','white',paintB3('cfd1d0'));
- else baseNose(m,s,F,s.face?'white':shell,s.face?'white':shell,s.face?paintB3(s.face):s.faceRows?([,,z])=>faceTone(s,z):s.tone);
+ else baseNose(m,s,F,s.face||s.rim?'white':shell,s.face||s.rim?'white':shell,s.rim?s.rim:s.face?paintB3(s.face):s.faceRows?([,,z])=>faceTone(s,z):s.tone);
  if(east){
   e233Face(m,s,F);
  }else if(y205){
@@ -150,7 +165,7 @@ function e233Face(m,s,F){
  }
  for(const a of both){
   m.part='frp-cheek';
-  const U=[0,.05,.2,.5,.78,.92,1],Z=[1.392,1.45,1.62,1.9,2.2,2.55,2.9,3.2,3.36,3.47,3.545];
+  const U=[0,.05,.2,.5,.78,.92,1],Z=Array.from(new Set([1.392,1.45,1.62,1.9,2.2,2.55,2.9,3.2,3.36,3.47,3.545,...sectionKnees(s).filter(z=>z>1.392&&z<3.545)])).sort((x,y)=>x-y);
   // The frame stands proud of the glass and rolls over at its inner edge.
   m.surface('porcelain',(u,z)=>F(a*mix(w(z)-.004,W-.003,u),z,.012+.032*sin(pi*Math.min(1,.16+.84*u))),U,Z,a<0);
   m.surface('frost',(v,z)=>{

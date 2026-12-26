@@ -77,6 +77,23 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
         if (!BranchGlassMID) ++Missing;
         LastWet=-1.f;
     }
+    // Cab interiors dim their reflections in a tunnel like the glass does.
+    if (Id.StartsWith(TEXT("RSO_B3")) && Id.EndsWith(TEXT("_Desk")) && C->GetStaticMesh()) {
+        if (!BranchDeskMID) BranchDeskMID=C->CreateDynamicMaterialInstance(0);
+        else C->SetMaterial(0,BranchDeskMID);
+        LastWet=-1.f;
+    }
+    // So do their bodies: the window pillars are seen from the driver's seat.
+    else if (!Display && (Id.StartsWith(TEXT("RSO_")) || Id.StartsWith(TEXT("R521_"))) && C->GetStaticMesh()) {
+        auto* Source=C->GetMaterial(0);
+        auto* Skin=BodySkins.FindByPredicate([&](const FBodySkin& S){return S.Source==Source;});
+        FLinearColor Day;
+        if (Skin) C->SetMaterial(0,Skin->Mid);
+        else if (Source && Source->GetVectorParameterValue(FMaterialParameterInfo(TEXT("ProbeLight")),Day)) {
+            if (auto* Mid=C->CreateDynamicMaterialInstance(0)) BodySkins.Add({Source,Mid,Day});
+        }
+        LastWet=-1.f;
+    }
     if (Display) {
         C->SetCullDistances(14000,18000);
         auto* DisplayMat=C->CreateDynamicMaterialInstance(0);
@@ -97,15 +114,36 @@ void FOTFleet::SetEnvironment(const FLinearColor& Light,float Wet,float Tunnel) 
         const FLinearColor GlassTint(.58f,.64f,.68f);
         BranchGlassMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe*GlassTint);
     }
+    if (BranchDeskMID) BranchDeskMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe);
+    for (auto& Skin:BodySkins) Skin.Mid->SetVectorParameterValue(TEXT("ProbeLight"),Skin.Day*(1.f-.96f*Tunnel));
     if (MetalMID) {
         MetalMID->SetVectorParameterValue(TEXT("ProbeLight"),Probe);
         MetalMID->SetScalarParameterValue(TEXT("Wetness"),Wet*.38f);
     }
 }
+const TCHAR* FOTFleet::BoardRole(int Model) const {
+    using T=ot::data::TrainSeries;
+    if(ForOkayama)return TEXT("Return");
+    const auto Type=ot::game::expansion::Drivers[Model].series;
+    if(Model==ot::game::expansion::Uno227){
+        if(ForHiroshima)return TEXT("Hiroshima");
+        if(ForShimonoseki)return TEXT("Shimonoseki");
+    }
+    const FString Note(UTF8_TO_TCHAR(RunNote));
+    const bool Kinds=Type==T::Series311 || Type==T::Series313_5000 || Type==T::Series221 || Type==T::Series223_2000 || Type==T::Series225_0;
+    if(Kinds && Lakeside)return Note==TEXT("special")?TEXT("KoseiSpecial"):TEXT("Kosei");
+    if(Kinds && ForNamba)return Note==TEXT("rapid")?TEXT("NambaRapid"):TEXT("Namba");
+    if(Kinds && Note==TEXT("special"))return TEXT("Special");
+    if(Kinds && Note==TEXT("rapid"))return TEXT("Rapid");
+    if(Type==T::SeriesE131_1000 && Note==TEXT("sea"))return TEXT("Sea");
+    return TEXT("Board");
+}
 void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool First,bool Last) {
     using ot::game::CarKind;
     const auto& G=P.geometry();
     const float Dir=P.reverse?-1.f:1.f;
+    // Unit cars 4 and 5 of the Tokaido 113 and 211 are Green cars.
+    const bool Guest=P.branch>=0 && P.green();
     const auto Prefix=FString::Printf(TEXT("R%s_"),Family(P.series));
     const TCHAR* Names[]={TEXT("Front"),TEXT("Coach"),TEXT("Green4"),TEXT("Green5")};
     const FRotator Yaw(0.f,P.reverse?180.f:0.f,0.f);
@@ -131,7 +169,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             Needle->SetVisibility(true);
         }
     };
-    if(P.branch>=0){
+    if(P.branch>=0 && !Guest){
         const auto& Type=ot::game::expansion::Drivers[P.branch];
         const FString Code=FString::Printf(TEXT("RSO_B3%s_"),UTF8_TO_TCHAR(Type.mesh));
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):P.collector?TEXT("Pan"):TEXT("Mid");
@@ -140,14 +178,16 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             if(Type.series==ot::data::TrainSeries::SeriesE233_1000)
                 Attach(Batch(Code+(SouthUrawa?TEXT("Urawa"):TEXT("Omiya"))),T);
             else if(!ot::game::expansion::fixedBoard(P.branch))
-                Attach(Batch(Code+(ForOkayama?TEXT("Return"):TEXT("Board"))),T);
+                Attach(Batch(Code+BoardRole(P.branch)),T);
             // Formation indicators differ even on the two E233 variants.
             const auto DeskId=Code+TEXT("Desk");
-            const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,float(ot::game::expansion::cabRise(P.branch)*100.));
+            const auto Face=FVector((Centre+Dir*(Pitch*.5f-float(ot::game::expansion::cabBack(P.branch))))*100.f,0,float(ot::game::expansion::cabRise(P.branch)*100.));
             Attach(Batch(DeskId),FTransform(Yaw,Face));
             if(First){
                 Series=P.series;
-                DualAxis=P.branch==ot::game::expansion::Uno223 || P.branch==ot::game::expansion::Uno227;
+                using St=ot::data::TrainSeries;
+                DualAxis=P.branch==ot::game::expansion::Uno223 || P.branch==ot::game::expansion::Uno227 ||
+                    Type.series==St::Series221 || Type.series==St::Series223_2000 || Type.series==St::Series225_0;
                 const bool Rotary=Series==0;
                 Needle->SetRelativeLocation(Face+FVector(-105.6f,-79.6f,212.3f));
                 Needle->SetRelativeScale3D(FVector(.957f));
@@ -166,11 +206,15 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             }
         }
         auto* Panel=Batch(Code+TEXT("Leaf"));
+        auto* Fore=(First || Last) && ot::game::expansion::endLeaf(Type.series)?Batch(Code+TEXT("LeafEnd")):Panel;
+        const bool Lone=ot::game::singleLeaf(G);
         for(int K=0;K<G.portals;++K)for(int Side:{-1,1})for(int Half:{-1,1}){
+            // One sliding leaf that runs into the wall towards the saloon.
+            if(Lone && Half!=(K==0?1:-1))continue;
             const float X=Centre+Dir*ot::game::leafCenter(G,K,Half,0);
             const FVector At(X*100.f,Side*G.halfWidth*100.f,0);
             const FTransform DoorFrame(FRotator(0,Side>0?180.f:0.f,0),At);
-            Attach(Panel,DoorFrame,Dir*Half*G.leaf*100.f,Side);
+            Attach(K+1==G.portals?Fore:Panel,DoorFrame,Dir*Half*G.leaf*100.f,Side);
         }
         return;
     }
@@ -206,7 +250,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const int Kin=ot::game::expansion::stock(ot::data::TrainSeries::SeriesE233_1000);
         const auto& Datum=ot::game::BranchGeometry[Kin][First || Last?0:1];
         Attach(Batch(Green+(First?TEXT("End"):Last?TEXT("Rear"):P.collector?TEXT("Pan"):TEXT("Mid"))),T);
-        if(First || Last)Attach(Batch(Green+(FarSO?TEXT("Kawagoe"):WestSO?TEXT("Inland"):TEXT("City"))),T);
+        if(First || Last)Attach(Batch(Green+(FarSO?(FCString::Strcmp(FarSO,TEXT("Fujisawa"))==0?FarSO:TEXT("Kawagoe")):WestSO?TEXT("Inland"):TEXT("City"))),T);
         auto* LeafSO=Batch(Green+TEXT("Leaf"));
         for(int K=0;K<Datum.portals;++K)for(int Side:{-1,1})for(int Half:{-1,1}){
             const float X=Centre+Dir*ot::game::leafCenter(Datum,K,Half,0);
@@ -250,26 +294,34 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         }
         return;
     }
-    Attach(Batch(Prefix+Names[int(P.kind)]),T);
+    const bool Steel=Guest && ot::game::expansion::Drivers[P.branch].series==ot::data::TrainSeries::Series211_3000;
+    const FString GuestId=P.kind==CarKind::Green4?TEXT("R113_SDeck"):Steel?TEXT("R113_MFlat"):TEXT("R113_SFlat");
+    // Ordinary cars of the Yokosuka stock use the sculpted bodies. The old
+    // meshes remain for the Green cars, the live displays and the cabs.
+    const bool Sculpted=!Guest && Commuter<0 && !P.green();
+    const FString Sculpt=P.series==0?TEXT("RSO_B3Y113_"):P.series==1?TEXT("RSO_B3Y217_"):TEXT("RSO_B3Y235_");
+    if(Sculpted)Attach(Batch(Sculpt+(P.kind==CarKind::Coach?(P.collector?TEXT("Pan"):TEXT("Mid")):
+        First?TEXT("End"):Last?TEXT("Rear"):TEXT("Idle"))),T);
+    else Attach(Batch(Guest?GuestId:Prefix+Names[int(P.kind)]),T);
     if (Commuter<0 && (P.kind==CarKind::Front || P.kind==CarKind::Coach))
         Attach(Batch(Prefix+(P.kind==CarKind::Front?(P.additional?TEXT("Aux_Signs"):TEXT("Signs")):TEXT("Side"))),T);
     if (P.kind==CarKind::Green4) Green4M=Centre;
     if (P.kind==CarKind::Green5) Green5M=Centre;
     if (P.kind==CarKind::Front) {
-        if (First || Last) Attach(Batch(Prefix+(First?TEXT("Head"):TEXT("Tail"))),T);
+        if (!Sculpted && (First || Last)) Attach(Batch(Prefix+(First?TEXT("Head"):TEXT("Tail"))),T);
         FitCab();
     }
-    if (P.collector) Attach(Batch(Prefix+TEXT("Pan")),FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
+    if (P.collector && !Sculpted) Attach(Batch(Prefix+TEXT("Pan")),FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
     if (P.reserve) Attach(Batch(TEXT("OppRoof_FoldSingle")),
         FTransform(FRotator(0,P.reverse?0.f:180.f,0),FVector((Centre+Dir*6.217f)*100.f,0,0)));
-    const auto LeafId=Prefix+(P.green()?(P.series==0 && P.kind==CarKind::Green5?TEXT("Door5"):TEXT("Door4")):TEXT("Door"));
+    const auto LeafId=Guest?GuestId+TEXT("Door"):Sculpted?Sculpt+TEXT("Leaf"):Prefix+(P.green()?(P.series==0 && P.kind==CarKind::Green5?TEXT("Door5"):TEXT("Door4")):TEXT("Door"));
     auto* Panel=Batch(LeafId);
     for (int k=0;k<G.portals;++k) {
         for (const int Side:{1,-1}) for (const int Sign:{-1,1}) {
             if (P.green() && Sign!=(k==0?-1:1)) continue;
             const float Local=ot::game::leafCenter(G,k,Sign,0);
-            const FVector Q((Centre+Dir*Local)*100,Side*(G.halfWidth-.013f)*100,0);
-            FRotator R(0,Side>0?0.f:180.f,0);
+            const FVector Q((Centre+Dir*Local)*100,Side*(G.halfWidth-(Sculpted?0.f:.013f))*100,0);
+            FRotator R(0,(Side>0)!=Sculpted?0.f:180.f,0);
             Attach(Panel,FTransform(R,Q),Dir*Sign*G.leaf*100,Side,
                 ot::game::tauraHasPlatform(Centre+Dir*G.doors[k],G.leaf));
         }
@@ -342,9 +394,13 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         Sim.service().id=="svc_b3_ng_minamiurawa";
     const auto* Bound=Gallery>=0?Sample:expansion::working(Sim.service().id);
     ForOkayama=Bound && Bound->route==expansion::Route::UnoUp;
+    Lakeside=Bound && Bound->route==expansion::Route::KoseiLine;ForNamba=Bound && Bound->route==expansion::Route::YamatojiLine;
+    ForHiroshima=Bound && Bound->route==expansion::Route::SanyoOkayama;ForShimonoseki=Bound && Bound->route==expansion::Route::SanyoHiroshima;
+    RunNote=!Bound?"":Bound->route==expansion::Route::TsurumiSea?"sea":Bound->pattern;
     const bool AwaySO=Bound && expansion::sotokyu(Bound->route);
     FarSO=!AwaySO?nullptr:expansion::sotokyuJr(Bound->route)?TEXT("Kawagoe"):TEXT("Ogawa");
     if(AwaySO)ClassSO=expansion::sotokyuJr(Bound->route)?3:1;
+    if(Bound && expansion::freight(Bound->route)){FarSO=TEXT("Fujisawa");ClassSO=3;}
     if(Sample && Sample->model>=0){
         const auto& Vehicle=expansion::Drivers[Sample->model];
         ot::data::PhysicalCar PreviewCar{};
@@ -381,7 +437,26 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         }
         return;
     }
+    if(LeadShown==2){
+        // The driver has moved to the leading engine. World places Root there.
+        Attachments.Add(FAttachment{Batch(TEXT("RSO_B3F63_Desk")),
+            Batch(TEXT("RSO_B3F63_Desk"))->AddInstance(FTransform::Identity),0,FTransform::Identity});
+        Series=0;
+        Needle->SetRelativeLocation(FVector(-105.6f,-79.6f,212.3f));
+        Needle->SetRelativeScale3D(FVector(.957f));
+        DemandPointer->SetRelativeLocation(FVector(-105.6f,-56.1f,212.3f));
+        DemandPointer->SetRelativeScale3D(FVector(.68f));
+        PowerHandle->SetRelativeLocation(FVector(-124.8f,-114.9f,208.7f));
+        BrakeHandle->SetRelativeLocation(FVector(-124.8f,-39.2f,208.7f));
+        for(auto* Part:{Needle,DemandPointer,PowerHandle,BrakeHandle})Part->SetVisibility(true);
+        return;
+    }
     const auto Cars=renderConsist(Sim.resolvedFormation().cars);
+    if(LeadShown==1)for(int K=0;K<2;++K){
+        auto* Engine=Batch(K?TEXT("RSO_B3F63_Rear"):TEXT("RSO_B3F63_End"));
+        LeadUnits.Add({Engine,Engine->AddInstance(FTransform::Identity),
+            float(ot::game::expansion::BankerPitch*(K+.5))});
+    }
     // During forward driving the camera can yaw at most 46 degrees. Even at
     // the default horizontal FOV, trailing coaches are outside the frustum.
     // Do not submit an entire ISM containing the far cab and its instruments.
@@ -395,6 +470,21 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         auto* Engine=Batch(K?TEXT("RSO_B3F63_Rear"):TEXT("RSO_B3F63_End"));
         const int32 Index=Engine->AddInstance(Local);
         Attachments.Add(FAttachment{Engine,Index,int32(Cars.size())+K,Local,Centre,0.f,0,5.6f,true});
+    }
+}
+void FOTFleet::PoseLead(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM) {
+    // Each engine follows its own piece of track, also while it runs away.
+    const auto CabRotation=FRotator(float(Line.carPitch(HeadM-10.)),0,0).Quaternion().Inverse();
+    for(const auto& Unit:LeadUnits){
+        const double At=HeadM+Unit.Centre+Lead.ahead;
+        const auto Frame=Line.car(At,0,5.6);
+        const auto Relative=CabPose.relative(Frame.p);
+        const auto Rotation=CabRotation*FRotator(float(Line.carPitch(At,5.6)),
+            float(Frame.axis.unrotate(CabPose.axis).degrees()),0).Quaternion();
+        const auto Centre=CabRotation.RotateVector(FVector(100.*Relative.x,100.*Relative.y,
+            100.*(Line.carHeight(At,5.6)-Line.cabHeight(HeadM))));
+        // Modelled for the rear of a down train: turn both about.
+        Unit.Batch->UpdateInstanceTransform(Unit.Index,FTransform(Rotation*FRotator(0,180.f,0).Quaternion(),Centre),false,true,true);
     }
 }
 void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
@@ -451,7 +541,7 @@ bool FOTFleet::DoorsMayOpen(const ot::sim::Simulation& Sim,const ot::rail::Align
     const double Head=Line.location(S.pathM);
     const auto Site=Line.Gates.here(Head);
     if(ot::game::DoorCycle::closing(Sim))return false;
-    return AtStop && (!Site.kind ||
+    return AtStop && (!Site.kind || Site.kind==ot::rail::GateSite::OpenIsland ||
         (ot::game::doors::callAt(Site,Sim.service()) && ot::game::doors::aligned(Site,Line.down,Head)));
 }
 
@@ -459,7 +549,10 @@ float FOTFleet::DoorPosition(ot::sim::RunPhase Phase,bool Open,float Previous,fl
     using ot::sim::RunPhase;
     if(Phase==RunPhase::Completed)return 1.f;
     if(Phase==RunPhase::Paused)return Previous;
-    return FMath::Clamp(Previous+(Open?Dt*.9f:-Dt*1.3f),0.f,1.f);
+    // Two seconds each way, as long as the door sounds (stock_fx.py). A train
+    // that is already moving shuts what is left at once.
+    const float Shut=Phase==RunPhase::Running?1.3f:1.f/2.f;
+    return FMath::Clamp(Previous+(Open?Dt/2.1f:-Dt*Shut),0.f,1.f);
 }
 
 void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,
@@ -474,12 +567,13 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const bool Only=Gallery<0 && View==0 && !Shadows;
     bool Rebuild=false;
     const int NextStock=Gallery>=0?PreviewStock:(Sim.service().id.rfind("svc_so_",0)==0 || Sim.service().id.rfind("svc_hp_",0)==0 ||
-        (ot::game::expansion::serviceInfo(Sim.service().id) && ot::game::expansion::sotokyu(ot::game::expansion::serviceInfo(Sim.service().id)->route)))?
+        (ot::game::expansion::serviceInfo(Sim.service().id) && ot::game::expansion::visiting(ot::game::expansion::serviceInfo(Sim.service().id)->route)))?
         int(Sim.resolvedFormation().cars.front().series)-3:-1;
     const auto* BranchInfo=Gallery<0?ot::game::expansion::pathInfo(Sim.resolvedPath().id):nullptr;
     const bool NeedBank=BranchInfo && ot::game::expansion::banked(BranchInfo->route,S.pathM);
+    const int NextLead=Gallery>=0 || !Lead.here?0:Lead.coupled && View==0?2:1;
     const bool Use233=NextStock==0 && (Gallery>=0 || View==1);
-    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
+    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LeadShown!=NextLead || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         Exterior233=Use233;
         if(Use233)Series=2;
@@ -487,6 +581,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         LastReviewRow=ReviewRow;
         Commuter=NextStock;
         Bankers=NeedBank;
+        LeadShown=NextLead;
         LeadingOnly=Only;
         Assemble(Sim,Gallery);
         const auto& Calls=Sim.service().calls;
@@ -508,6 +603,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         // Do not release blocked leaves until the allowed doors are shut.
         Conform(Line,CabPose,S.pathM,Side,Fraction,
                 Cut<0 && !Open && Fraction>0.f?CutCar:Cut,Rebuild);
+        if(LeadShown==1)PoseLead(Line,CabPose,S.pathM);
     }
     const float Running=Gallery<0?FMath::Clamp(float(S.speedMps)*.055f,0.f,1.f):0.f;
     const float M=float(FMath::Fmod(S.pathM,1000.0));
@@ -528,7 +624,8 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     }
 }
 void FOTFleet::Close() {
-    MetalMID=GlassMID=BranchGlassMID=nullptr;LastWet=-1.f;
+    MetalMID=GlassMID=BranchGlassMID=BranchDeskMID=nullptr;BodySkins.Reset();LastWet=-1.f;
+    LeadUnits.Empty();LeadShown=0;Lead={};
     Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;
     Needle=Main=PowerHandle=BrakeHandle=DemandPointer=RightController=nullptr;
 }

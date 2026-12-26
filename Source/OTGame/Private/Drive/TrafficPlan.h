@@ -45,13 +45,14 @@ inline constexpr Series Types[]={
     {"209500K","京浜東北線 209系500番台",10,1,0},
     {"E2331000","京浜東北線 E233系1000番台",10,2,0},
     {"205Y","横浜線 205系",8,1,2},
-    {"E2336000","横浜線 E233系6000番台",8,2,0}
+    {"E2336000","横浜線 E233系6000番台",8,2,0},
+    {"E2350","中央・総武線各駅停車 E235系0番台",10,2,0}
 };
 inline constexpr int Count=int(sizeof(Types)/sizeof(Types[0]));
 enum TokyoFamily { Boso209=11,Boso131=13,N700S=14,N700A,Sotetsu,Tsurumi,Keikyu,
                    Sunrise,Tokai,Boso233,NaritaExpress,
-                   Keihin209,KeihinWide,Keihin233,Yokohama205,Yokohama233 };
-static_assert(Yokohama233+1==Count && Count+stock::drivable==stock::total);
+                   Keihin209,KeihinWide,Keihin233,Yokohama205,Yokohama233,Sobu235 };
+static_assert(Sobu235+1==Count && Count+stock::drivable==stock::total);
 inline constexpr bool validOrders() {
     for(int n=0;n<Count;++n) {
         const auto& record=stock::roster[stock::drivable+n];
@@ -200,14 +201,15 @@ inline bool parallel(Corridor a) {
 inline int select(Corridor areaId,int slot) {
     // No 115 series here: it never ran beside the Yokosuka line in this era.
     constexpr int east[]={0,2,0,0};
-    constexpr int sobu[]={3,4,6};
+    // Every other train beside the Sobu rapid line is the canary E235.
+    constexpr int sobu[]={Sobu235,3,Sobu235,4,Sobu235,6};
     constexpr int metro[]={7,8,9,10,3};
     constexpr int coast[]={11,12,11};
     constexpr int local[]={13,11,13,12};
     switch(areaId) {
     case Corridor::Tokaido:return east[slot%4];
     case Corridor::Keihin:return 5;
-    case Corridor::Sobu:return sobu[slot%3];
+    case Corridor::Sobu:return sobu[slot%6];
     case Corridor::Tozai:return metro[slot%5];
     case Corridor::Chiba:return 11;
     case Corridor::Coast:return coast[slot%3];

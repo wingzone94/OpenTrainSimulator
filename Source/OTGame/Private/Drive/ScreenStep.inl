@@ -24,7 +24,7 @@
             if(!D.Adapting || D.InnerSize.ceiling()!=FMath::Max(50,D.Graphics.ScreenPercentage)) {
                 D.Adapting=true;D.InnerSize.reset(D.Graphics.ScreenPercentage);D.SetInner(D.InnerSize.percent());
             }
-            if(D.HasFocus && D.InnerSize.sample(D.LastGpuMs,Elapsed,D.Graphics.MaxFps))D.SetInner(D.InnerSize.percent());
+            if((D.HasFocus || !D.TestMode.IsEmpty()) && D.InnerSize.sample(D.LastGpuMs,Elapsed,D.Graphics.MaxFps))D.SetInner(D.InnerSize.percent());
         }
         if(!D.ProbeSets.IsEmpty() && !D.TestMode.IsEmpty()) {
             TArray<FString> Items;D.ProbeSets.ParseIntoArray(Items,TEXT("+"));

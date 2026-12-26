@@ -1,4 +1,5 @@
 #include "TrafficPlan.h"
+#include "PassingStock.h"
 #include "KanagawaTraffic.h"
 #include "Data/OTDataValidator.h"
 #include <algorithm>
@@ -29,7 +30,7 @@ int main() {
         check(cnt[Front]==((!i || i==Sunrise || i==Tokai)?2:1) && cnt[Rear]==cnt[Front] &&
               cnt[Double]==(i?0:2) && cnt[Six]==((i==3||i==6||i==Keihin209||i==Yokohama205)?1:0),t.id);
     }
-    check(ids.size()==28,"unique passing families");
+    check(ids.size()==29,"unique passing families");
     check(Types[Keihin209].count==10 && Types[KeihinWide].count==10 &&
           Types[Keihin233].count==10 && Types[Yokohama205].count==8 &&
           Types[Yokohama233].count==8,"Kanagawa consist sizes");
@@ -78,6 +79,26 @@ int main() {
     check(make(0,2,10,22).track()==10.5f && make(12,1,10,25).track()==4.f,"separate rail centres");
     check(!at({},1,1).visible(),"empty import has no traffic");
     check(!make(Count,1,0,0).visible(),"invalid prototype");
+    bool complete=true,lit=true;
+    int sculpted=0;
+    for(int id=0;id<Count;++id)if(const auto* item=newer(id)){
+        ++sculpted;
+        for(bool down:{false,true}){
+            int first=0,last=0;
+            for(int k=0;k<Types[id].count;++k){
+                if(olderShell(id,k)){complete=complete && id==0;continue;}
+                const auto part=piece(id,k,down);
+                first+=part==PEnd;last+=part==PRear;
+                complete=complete && (part!=PMid || item->middle) && (part!=PPan || item->collector) && (part!=PIdle || item->idle);
+            }
+            lit=lit && first==1 && last==1;
+        }
+        // The expresses with one wide leaf have their own doors on every kind of car.
+        const bool one=item->end.leaf>.66f;
+        complete=complete && item->end.portals>=(one?1:2) && (one || item->mid.portals==item->end.portals) && item->end.halfWidth>1.35f;
+    }
+    check(sculpted==26 && complete,"passing families have every sculpted piece");
+    check(lit,"one lit head and one lit tail per train, none at a joint");
     const auto& p=paths.at(0);
     check(area(p,0)==Corridor::None && area(p,39800)==Corridor::None,"no parallel in Kurihama and Tokyo bore");
     check(area(p,21000)==Corridor::Tokaido && area(p,27000)==Corridor::Keihin,"separate eastern corridors");
@@ -95,7 +116,7 @@ int main() {
             }
         }
     }
-    check(seen.size()==13 && !seen.count(1) && valid,"13 through-service prototypes reachable, no 115 beside the Yokosuka line");
+    check(seen.size()==14 && seen.count(Sobu235) && !seen.count(1) && valid,"14 through-service prototypes reachable, no 115 beside the Yokosuka line");
     auto a=at(p,22100,0);
     check(a.visible() && a.direction==2,"east corridor opposite track");
     auto b=at(p,22100,60);

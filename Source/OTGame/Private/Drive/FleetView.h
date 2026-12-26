@@ -38,6 +38,7 @@ public:
     int Missing=0;
     int HeadboardPage=-1;
     float Roll=0.f, Bounce=0.f;
+    ot::game::expansion::LeadEngines Lead;
     bool HasUpper() const { return Green4M!=0.f; }
     static UStaticMesh* Load(const FString& Id);
 private:
@@ -55,12 +56,21 @@ private:
     int YardStock=-1;
     // Two EF63 on the downhill end between Yokokawa and Karuizawa.
     bool Bankers=false;
+    // The same pair at the head of an up train.
+    struct FLeadUnit {UInstancedStaticMeshComponent* Batch;int32 Index;float Centre;};
+    TArray<FLeadUnit> LeadUnits;
+    int LeadShown=0;
+    void PoseLead(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM);
     void ClearStock();
     bool CurvedLast=false;
     // Instances remain referenced by registered mesh components.
     UMaterialInstanceDynamic* MetalMID=nullptr;
     UMaterialInstanceDynamic* GlassMID=nullptr;
     UMaterialInstanceDynamic* BranchGlassMID=nullptr;
+    UMaterialInstanceDynamic* BranchDeskMID=nullptr;
+    // Bodies of the branch stock by source material, with the daylight value.
+    struct FBodySkin {UMaterialInterface* Source;UMaterialInstanceDynamic* Mid;FLinearColor Day;};
+    TArray<FBodySkin> BodySkins;
     FLinearColor LastProbe=FLinearColor::Black;
     float LastWet=-1.f;
     int32 PlatformSide=-1;
@@ -86,5 +96,7 @@ private:
     // Destination plate of a Sotetsu / Tokyu body beyond its own line.
     const TCHAR* FarSO=nullptr;
     int ClassSO=0, LastPreviewSlot=-1;
-    bool Exterior233=false,SouthUrawa=false,ForOkayama=false;
+    bool Exterior233=false,SouthUrawa=false,ForOkayama=false,Lakeside=false,ForNamba=false,ForHiroshima=false,ForShimonoseki=false;
+    const char* RunNote=""; // calling pattern of the driven service
+    const TCHAR* BoardRole(int Model) const;
 };

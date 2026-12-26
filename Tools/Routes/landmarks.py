@@ -95,7 +95,7 @@ SIGHTS=[l.split('|') for l in '''
 妙高山|Mt. Myoko|妙高山|11000
 高田城|Takada Castle|高田城_(越後国)|1600
 春日山城|Kasugayama Castle|春日山城|2500
-国府津車両基地|Kozu Rail Yard|国府津車両センター|700
+国府津車両ベース|Kozu Rail Yard|国府津車両センター|700
 曽我梅林|Soga Plum Grove|曽我梅林|1500
 酒匂川|Sakawa River|酒匂川|2500
 河村城|Kawamura Castle|河村城|1200
@@ -122,15 +122,141 @@ SIGHTS=[l.split('|') for l in '''
 利根川|Tone River|利根川|2000
 房総のむら|Boso no Mura|千葉県立房総のむら|2500
 '''.strip().splitlines()]
+# Added with the Tokaido, San'yo, Sagami and Tsurumi lines (Beta 9).
+TRUNK=[l.split('|') for l in '''
+品川車両基地|Shinagawa Rail Yard|東京総合車両センター田町センター|700
+川崎大師|Kawasaki Daishi|平間寺|2800
+東芝未来科学館|Toshiba Science Museum|東芝未来科学館|600
+江の島|Enoshima|江の島|5000
+湘南平|Shonandaira|湘南平|2500
+大磯ロングビーチ|Oiso Long Beach|大磯ロングビーチ|1500
+小田原城|Odawara Castle|小田原城|900
+石垣山城|Ishigakiyama Castle|石垣山城|1500
+真鶴岬|Cape Manazuru|真鶴岬|3500
+熱海城|Atami Castle|熱海城|2200
+初島|Hatsushima|初島|12000
+丹那断層|Tanna Fault|丹那断層|2500
+三嶋大社|Mishima Taisha|三嶋大社|1200
+沼津御用邸|Numazu Imperial Villa|沼津御用邸|3500
+愛鷹山|Mt. Ashitaka|愛鷹山|12000
+田子の浦港|Tagonoura Port|田子の浦港|2000
+薩埵峠|Satta Pass|薩埵峠|900
+清水港|Shimizu Port|清水港|2500
+日本平|Nihondaira|日本平|5000
+静岡車両区|Shizuoka Rail Yard|静岡車両区#静岡|700
+駿府城|Sunpu Castle|駿府城|900
+登呂遺跡|Toro Ruins|登呂遺跡|2500
+安倍川|Abe River|安倍川|3000
+焼津港|Yaizu Port|焼津港|2000
+蓬莱橋|Horai Bridge|蓬莱橋|2500
+大井川|Oi River|大井川橋_(静岡県道381号)|2500
+掛川城|Kakegawa Castle|掛川城|900
+エコパスタジアム|Ecopa Stadium|静岡県小笠山総合運動公園スタジアム|1800
+天竜川|Tenryu River|天竜川橋|2500
+浜松城|Hamamatsu Castle|浜松城|1500
+アクトシティ浜松|Act City Hamamatsu|アクトシティ浜松|500
+浜名湖|Lake Hamana|浜名湖|5000
+吉田城|Yoshida Castle|吉田城_(三河国)|1800
+岡崎城|Okazaki Castle|岡崎城|2500
+桶狭間古戦場|Okehazama Battlefield|桶狭間古戦場伝説地|2500
+熱田神宮|Atsuta Shrine|熱田神宮|900
+名古屋城|Nagoya Castle|名古屋城|2500
+清洲城|Kiyosu Castle|清洲城|900
+国宝 犬山城|Inuyama Castle|犬山城|1500
+岐阜城|Gifu Castle|岐阜城|4000
+墨俣一夜城|Sunomata Castle|墨俣城|5000
+大垣城|Ogaki Castle|大垣城|1200
+関ケ原古戦場|Sekigahara Battlefield|関ヶ原古戦場|1800
+伊吹山|Mt. Ibuki|伊吹山|9000
+佐和山城|Sawayama Castle|佐和山城|1200
+彦根城|Hikone Castle|彦根城|1200
+安土城|Azuchi Castle|安土城|2200
+近江八幡 八幡堀|Hachiman-bori Moat|八幡山城|4000
+草津宿本陣|Kusatsu-juku Honjin|草津宿本陣|1000
+瀬田の唐橋|Seta-no-Karahashi|瀬田の唐橋|1000
+石山寺|Ishiyama-dera|石山寺|2800
+膳所城|Zeze Castle|膳所城|1500
+琵琶湖疏水|Lake Biwa Canal|琵琶湖疏水記念館|3000
+清水寺|Kiyomizu-dera|清水寺|2500
+京都タワー|Kyoto Tower|京都タワー|600
+東寺|To-ji Temple|東寺|1000
+京都鉄道博物館|Kyoto Railway Museum|京都鉄道博物館|500
+桂川|Katsura River|久世橋_(京都市)|1500
+サントリー山崎蒸溜所|Suntory Yamazaki Distillery|サントリー山崎蒸溜所|700
+高槻城|Takatsuki Castle|高槻城|1500
+太陽の塔|Tower of the Sun|太陽の塔|3000
+新大阪駅|Shin-Osaka Station|淀川橋梁_(東海道本線)|10
+梅田スカイビル|Umeda Sky Building|梅田スカイビル|900
+尼崎城|Amagasaki Castle|尼崎城|1800
+阪神甲子園球場|Hanshin Koshien Stadium|阪神甲子園球場|2500
+神戸ポートタワー|Kobe Port Tower|神戸ポートタワー|1000
+須磨海浜公園|Suma Seaside Park|須磨海浜公園|900
+明石海峡大橋|Akashi Kaikyo Bridge|明石海峡大橋|2500
+明石市立天文科学館|Akashi Planetarium|明石市立天文科学館|600
+明石城|Akashi Castle|明石城|700
+姫路城|Himeji Castle|姫路城|1600
+赤穂城|Ako Castle|赤穂城|2500
+備前国分寺跡|Bizen Kokubun-ji Site|備前国分寺|2500
+吉井川|Yoshii River|吉井川|2500
+岡山城|Okayama Castle|岡山城|2000
+吉備津神社|Kibitsu Shrine|吉備津神社|2500
+倉敷美観地区|Kurashiki Bikan Quarter|大原美術館|1200
+福山城|Fukuyama Castle|福山城_(備後国)|600
+尾道 千光寺|Senko-ji Temple|千光寺_(尾道市)|700
+三原城|Mihara Castle|三原城|500
+瀬野八|Senohachi Grade|八本松駅|300
+マツダスタジアム|Mazda Stadium|MAZDA Zoom-Zoom_スタジアム広島|600
+広島城|Hiroshima Castle|広島城|1800
+原爆ドーム|Atomic Bomb Dome|原爆ドーム|2500
+宮島 厳島神社|Itsukushima Shrine|厳島神社|3500
+岩国基地|MCAS Iwakuni|岩国飛行場|3000
+錦帯橋|Kintai Bridge|錦帯橋|5500
+徳山港|Tokuyama Port|徳山下松港|2500
+防府天満宮|Hofu Tenmangu|防府天満宮|1500
+宇部興産専用道路|Ube Private Road|宇部伊佐専用道路|2500
+関門橋|Kanmon Bridge|関門橋|5000
+海峡ゆめタワー|Kaikyo Yume Tower|海峡ゆめタワー|900
+寒川神社|Samukawa Shrine|寒川神社|1500
+相模川|Sagami River|相模川|2500
+海老名サービスエリア|Ebina Service Area|海老名サービスエリア|1500
+相模原公園|Sagamihara Park|神奈川県立相模原公園|1500
+キリンビール横浜工場|Kirin Yokohama Brewery|キリンビール横浜工場|900
+東芝エネルギーシステムズ|Toshiba Energy Systems|東芝エネルギーシステムズ|1500
+海芝公園|Umishiba Park|海芝公園|400
+味美二子山古墳|Ajiyoshi Futagoyama Kofun|味美二子山古墳|1200
+春日井市役所|Kasugai City Hall|春日井市|2500
+庄内緑地公園|Shonai Ryokuchi Park|庄内緑地|1800
+清洲城|Kiyosu Castle|清洲城|2600
+貝殻山貝塚|Kaigarayama Shell Mound|朝日遺跡|1500
+ミッドランドスクエア|Midland Square|ミッドランドスクエア|4500
+琵琶湖|Lake Biwa|琵琶湖|14000
+近江大津宮|Omi Otsu Palace Site|近江大津宮|900
+日吉大社|Hiyoshi Taisha|日吉大社|2200
+浮御堂|Ukimido|満月寺_(大津市)|2200
+白鬚神社|Shirahige Shrine|白鬚神社_(高島市)|900
+メタセコイア並木|Metasequoia Avenue|メタセコイア並木|3500
+竹生島|Chikubu Island|竹生島|9500
+比良山|Hira Mountains|武奈ヶ岳|7500
+大和郡山城|Koriyama Castle|郡山城_(大和国)|1500
+法隆寺|Horyu-ji|法隆寺|2000
+四天王寺|Shitenno-ji|四天王寺|1200
+通天閣|Tsutenkaku|通天閣|900
+あべのハルカス|Abeno Harukas|あべのハルカス|600
+京セラドーム大阪|Kyocera Dome Osaka|大阪ドーム|1500
+鶴見線営業所|Tsurumi Line Depot|弁天橋駅|300
+'''.strip().splitlines()]
+TRUNK=[r for r in TRUNK if r[3]!='10']
 # Kept where the drawing or the request asks for them.
 FIXED=[('su',34400,'めがね橋','Megane-bashi Bridge'),('st',135800,'めがね橋','Megane-bashi Bridge'),
        ('su',31630,'丸山信号場','Maruyama Signal Station'),('st',133030,'丸山信号場','Maruyama Signal Station')]
 # Articles without machine-readable coordinates; approximate map positions.
 BY_HAND={'富士山':[35.3606,138.7274],'成田山新勝寺':[35.7861,140.3184],'川中島古戦場':[36.5903,138.1861],
-         '春日山城':[37.1489,138.2050],'高田城_(越後国)':[37.1103,138.2556],'河村城':[35.3605,139.0806],'浜離宮恩賜庭園':[35.6597,139.7634]}
+         '春日山城':[37.1489,138.2050],'高田城_(越後国)':[37.1103,138.2556],'河村城':[35.3605,139.0806],'浜離宮恩賜庭園':[35.6597,139.7634],
+         '掛川城':[34.7753,138.0142],'関ヶ原古戦場':[35.3706,136.4614],'高槻城':[34.8447,135.6178],'梅田スカイビル':[34.7053,135.4903],
+         '阪神甲子園球場':[34.7213,135.3616],'錦帯橋':[34.1676,132.1783],'関門橋':[33.9617,130.9587]}
 TOMEI='東名高速道路'
 def fetch(path):
-    out={};names=[t for _,_,t,_ in SIGHTS]
+    out=json.loads(path.read_text()) if path.exists() else {};names=list(dict.fromkeys(t for _,_,t,_ in SIGHTS+TRUNK if t not in out))
     for i in range(0,len(names),40):
         q=urllib.parse.urlencode(dict(action='query',prop='coordinates',redirects=1,format='json',colimit=500,titles='|'.join(n.replace('_',' ') for n in names[i:i+40])))
         r=json.load(urllib.request.urlopen(urllib.request.Request('https://ja.wikipedia.org/w/api.php?'+q,headers={'User-Agent':'Mozilla/5.0'}),timeout=30))['query']
@@ -158,7 +284,30 @@ def nearest(track,p,scale):
         d=math.hypot(x+t*dx-p[0],y+t*dy-p[1])*scale
         if d<best[0]:best=(d,m+t*(n-m))
     return best
+# The published point lies too far from the bridge, or names the wrong yard here.
+DROP={('tg','原爆ドーム'),('ks','京都タワー'),('ta','酒匂川'),('tb','静岡車両区#沼津')}
+NEW='ta tb tc td te tf tg sm tr tu ks ym jh'.split()
+def append(path):
+    '''Rows for the new sections only. Earlier rows, some set by hand, stay as they are.'''
+    if '--fetch' in sys.argv:fetch(path)
+    at={**json.loads(path.read_text()),**BY_HAND};at['静岡車両区#静岡']=at['静岡車両区#沼津'];tracks=sections();rows=[];lost=[];unused=[];seen=set()
+    for label,en,title,reach in SIGHTS+TRUNK:
+        if title in seen:continue
+        seen.add(title)
+        if title not in at:lost.append(title);continue
+        lat,lon=at[title];p=pixel(lat,lon);scale=40075016.7/(256*2**14)*math.cos(math.radians(lat));n=0
+        for e in NEW:
+            if (e,title) in DROP:continue
+            d,m=nearest(tracks[e],p,scale)
+            if d<=float(reach) and tracks[e][0][0]+1<m<tracks[e][-1][0]-150:rows.append((e,round(m),label,en,d));n+=1
+        if not n and [label,en,title,reach] in TRUNK:unused.append(label)
+    rows.sort(key=lambda r:(NEW.index(r[0]),r[1]));f=drive/'LandmarkTable.inl'
+    old=[l for l in f.read_text().splitlines() if not re.match(r'    \{"(%s)",'%'|'.join(NEW),l)]
+    assert old[-1]=='};'
+    f.write_text('\n'.join(old[:-1]+['    {"%s",%d.,"%s","%s"}, // %d m'%r for r in rows]+['};'])+'\n',encoding='utf8')
+    print(len(rows),'new rows; no coordinates:',lost,'; out of reach:',unused)
 def main():
+    if '--append' in sys.argv:return append(Path(sys.argv[1]))
     path=Path(sys.argv[1])
     if '--fetch' in sys.argv:fetch(path)
     at={**BY_HAND,**json.loads(path.read_text())};rows=[(*r,0.) for r in FIXED];lost=[];unused=[]

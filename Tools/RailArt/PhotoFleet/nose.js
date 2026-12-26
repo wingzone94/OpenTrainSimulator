@@ -44,11 +44,17 @@ function faceMap(s){
  const P=form(s),W=s.half,H=s.roof,X=forebody(P.knots);
  return (u,z,d=0)=>{
   const q=abs(u)/W,f=map(z,2.57,H);
-  const drop=P.cap*(.58*q*q+.42*q**9)*f*f;
-  return [X(z)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u)+d,
-          u*radiusAt(s,z)/W,z-drop];
+  const drop=s.hoop?(.045*q*q+.16*q**14)*f*f:P.cap*(.58*q*q+.42*q**9)*f*f;
+  // On a raked front the upper corners would sweep behind the joint with
+  // the car body and fold over its roof. They end at the joint instead.
+  const x=X(z)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u);
+  const near=s.localStock?smooth((s.join+.13-x)/.17):0; // take the arch of the body there
+  return [(s.localStock?Math.max(x,s.join):x)+d,
+          u*radiusAt(s,z)/W,z-mix(drop,crown(q)*f*f,near)];
  };
 }
+// Cab roof in its own colour, with the arch of the 15000 along its edges.
+const capPaint=(s,p)=>s.capEdge&&abs(p[1])>s.capEdge[0]?s.capEdge[1]:s.capTint;
 function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  m.part='moulding';
  const H=s.roof,J=s.join,W=s.half;
@@ -59,7 +65,8 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
   if(r-l>.24 || (m.near && r>3.27))Z.push((l+r)*.5);
  }
  const U=samples(-pi/2,pi/2,m.L(52,26,14)).map(v=>W*sin(v));
- if(!Z.includes(1.885))Z.push(1.885);
+ for(const k of sectionKnees(s))if(k>Z[0]&&k<H)Z.push(k);
+ if(s.localStock&&m.mid)for(const k of sharpKnees(s))if(k>Z[0]+.05&&k<H-.05)Z.push(k-.04,k+.04);
  if(s.faceRows)for(const [z] of s.faceRows)if(z>Z[0])Z.push(z-.0025,z+.0005);
  if(tint)Z.push(1.2,1.339,1.562,1.67,1.84,1.978,2.096,2.483,2.82,3.136,3.278);
  Z.sort((a,b)=>a-b);
@@ -74,9 +81,9 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
   },[0,.041,.27,.64,1],Z,a>0,true,dye(true));
   if(m.mid&&!s.jnr&&kinOf(s)!=='U227')m.path('edge',Z.map(z=>[J,a*radiusAt(s,z),z-crown(1)*map(z,2.57,H)**2]),.007,5);
  }
- m.surface(s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
-  const p=F(u,H);return [mix(p[0],J,v),u,mix(p[2],H-crown(u/W),smooth(v))+.013*sin(v*pi)];
- },U,[0,.16,.49,.82,1],false,true,s.faceRows?faceTone(s,9):s.jnr?s.tone:s.face?paintB3('8b8e91'):null);
+ m.surface(s.capTint?'white':s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
+  const p=F(u,H);return [mix(p[0],J,v),p[1],mix(p[2],H-crown(u/W),smooth(v))+.013*sin(v*pi)];
+ },U,[0,.16,.49,.82,1],false,true,s.capTint?p=>capPaint(s,p):s.faceRows?faceTone(s,9):s.jnr?s.tone:s.face?paintB3('8b8e91'):null);
  m.surface('gunmetal',(u,v)=>{const p=F(u,Z[0]);return [mix(p[0],J,v),p[1],p[2]]},U,[0,1],true);
 }
 function flange(m,F,w,b,t,col,depth=.072,lift=.014){
@@ -90,7 +97,7 @@ function noseSeam(m,F,u,b,t,d=.045,mat='seam',r=.008){
 }
 function plough(m,s,args={}){
  const {mat='satin',width=s.half-.048,b=.276,t=.949,x=9.762,lip=.092,rake=.043,
-      hole=.573,cut=.623,taper=.087,rad=.071,small=false,access=true,sweep=.041}=args;
+      hole=.573,cut=.623,taper=.087,rad=.071,small=false,access=true,sweep=.041}=args,dye=args.tint?paintB3(args.tint):undefined;
  m.part='pilot';
  const F=(u,z,d=0)=>{
   const v=map(z,b,t),q=abs(u/width);
@@ -100,21 +107,21 @@ function plough(m,s,args={}){
  const gap=z=>hole-inset(z,cut,t,rad,0);
  const Z=roundedRows(cut,t,rad,0,m.round,2);
  const y0=gap(cut);
- m.surface(mat,(u,z)=>F(u,z),U,[b,b+.023,(b+cut)*.5,cut]);
+ m.surface(mat,(u,z)=>F(u,z),U,[b,b+.023,(b+cut)*.5,cut],false,true,dye);
  m.surface('under',(u,d)=>F(u,b,d),U,[-.072,0]);
  m.surface('edge',(u,d)=>F(u,cut,d),samples(-y0,y0,10),[-.073,0],true);
  for(const a of both){
-  m.surface(mat,(q,z)=>F(a*mix(gap(z),width,q),z),samples(0,pi*.5,m.L(16,8,5)).map(sin),Z,a<0);
+  m.surface(mat,(q,z)=>F(a*mix(gap(z),width,q),z),samples(0,pi*.5,m.L(16,8,5)).map(sin),Z,a<0,true,dye);
   m.surface('edge',(q,z)=>F(a*gap(z),z,-q),[0,.091],Z,a>0);
   const pTop=F(a*width,t,0);
   m.surface(mat,(v,z)=>{
    const p=F(a*width,z),q=map(z,b,t);
    return [mix(p[0],pTop[0]-.11-.581*q,v),p[1],mix(p[2],z+(1-q)*sweep,v)];
-  },[0,.37,.67,1],[b,.496,cut,t],a<0);
+  },[0,.37,.67,1],[b,.496,cut,t],a<0,true,dye);
   if(access&&m.mid){
    const u=a*(width+hole)*.5,w=(width-hole)*.72;
    m.patch('edge',F,u-w*.5,u+w*.5,b+.197,t-.026,.009,.029,5,2);
-   m.patch(mat,F,u-w*.5+.009,u+w*.5-.009,b+.212,t-.022,.013,.023,5,2);
+   m.patch(mat,F,u-w*.5+.009,u+w*.5-.009,b+.212,t-.022,.013,.023,5,2,false,dye);
    if(m.near)for(const k of both)m.patch('cast',F,u+k*w*.313-.034,u+k*w*.313+.034,b+.202,b+.224,.019,.003,2,1);
   }
  }

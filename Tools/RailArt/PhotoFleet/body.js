@@ -1,7 +1,99 @@
 // The flank and the upper return are independent of the playing coordinate frame.
 // The 521 layout is built with actual apertures for opening leaves and the cab.
+// The body is widest at the waist. Below flareZ the wall runs in to the solebar
+// (flare); above leanZ the upper wall leans inwards (lean). Optional section
+// supports multi-bend or smooth curves while preserving strict vertical defaults.
+const toTint=(c,mat='white')=>typeof c==='string'?hexRGB(c).map((x,i)=>clamp((x/materials[mat][i])**2.2)):c;
+const glassColor=(c,mat='clear')=>{
+ const rgb=typeof c==='string'?hexRGB(c):c,m=materials[mat]||materials.clear;
+ const k=mat==='windscreen'?.28:mat==='cabclear'?.36:.42;
+ return rgb.map((x,i)=>Math.max(i===2?.004:0,clamp((x*k/Math.max(.02,m[i]))**2.2)));
+};
+function tintFaces(m,from,tint,mat=null){
+ if(!tint)return;
+ for(let i=from;i<m.faces.length;i++){
+  if(mat&&m.faces[i][0]!==mat)continue;
+  for(let k=1;k<=3;k++){
+   const v=m.faces[i][k];
+   m.faces[i][k]=[v[0],v[1],v[2],v[3],v[4],v[5],v[6]*tint[0],v[7]*tint[1],v[8]*tint[2]];
+  }
+ }
+}
+function sectionKnees(s){
+ if(s.section){
+  const K=s.section.knots,out=[];
+  for(let i=0;i<K.length;i++){
+   if(i>0&&i<K.length-1)out.push(K[i][0]);
+   if(s.section.smooth&&i>0){
+    const d=K[i][0]-K[i-1][0],n=Math.ceil(d/.22);
+    for(let j=1;j<n;j++)out.push(mix(K[i-1][0],K[i][0],j/n));
+   }
+  }
+  return out.sort((a,b)=>a-b);
+ }
+ if(!s.flare&&!s.lean)return [];
+ const fz=s.flareZ??1.885,lz=s.leanZ??1.885,eave=s.roof-crown(1),out=[];
+ if(s.flare){
+  out.push(fz);
+  if(s.flarePow&&s.flarePow!==1)for(let j=1;j<4;j++)out.push(mix(s.base,fz,j/4));
+ }
+ if(s.lean){
+  if(!out.includes(lz))out.push(lz);
+  if(s.leanPow&&s.leanPow!==1)for(let j=1;j<4;j++)out.push(mix(lz,eave,j/4));
+ }
+ return out.sort((a,b)=>a-b);
+}
+function sharpKnees(s){
+ if(s.section)return s.section.smooth?[]:s.section.knots.slice(1,-1).map(k=>k[0]);
+ if(!s.flare&&!s.lean)return [];
+ const fz=s.flareZ??1.885,lz=s.leanZ??1.885,out=[];
+ if(s.flare&&(!s.flarePow||s.flarePow===1))out.push(fz);
+ if(s.lean&&(!s.leanPow||s.leanPow===1)&&!out.includes(lz))out.push(lz);
+ return out.sort((a,b)=>a-b);
+}
+function profileRows(s,b,t,withGuard=false){
+ const raw=[b,...sectionKnees(s).filter(z=>z>b+.001&&z<t-.001),t];
+ if(withGuard){
+  const guards=[];
+  for(const k of sharpKnees(s)){
+   if(k<=b+.002||k>=t-.002)continue;
+   const idx=raw.indexOf(k);
+   const lo=idx>0?raw[idx-1]:b,hi=idx>=0&&idx+1<raw.length?raw[idx+1]:t;
+   if(k-lo>.01)guards.push(k-Math.min(.04,(k-lo)*.4));
+   if(hi-k>.01)guards.push(k+Math.min(.04,(hi-k)*.4));
+  }
+  raw.push(...guards);
+ }
+ raw.sort((a,b)=>a-b);
+ const out=[];
+ for(const z of raw)if(!out.length||z-out[out.length-1]>.0004)out.push(z);
+ return out;
+}
 function radiusAt(s,z){
- return s.half-(s.flare||0)*clamp((1.885-z)/(1.885-s.base));
+ if(s.section){
+  const K=s.section.knots;
+  if(z<=K[0][0])return s.half-K[0][1];
+  if(z>=K[K.length-1][0])return s.half-K[K.length-1][1];
+  if(s.section.smooth){
+   if(!s.section._fn)s.section._fn=forebody(K.flat());
+   return s.half-s.section._fn(z);
+  }
+  for(let i=1;i<K.length;i++)if(z<=K[i][0])
+   return s.half-mix(K[i-1][1],K[i][1],map(z,K[i-1][0],K[i][0]));
+  return s.half-K[K.length-1][1];
+ }
+ if(!s.flare&&!s.lean)return s.half;
+ const fz=s.flareZ??1.885,lz=s.leanZ??1.885,eave=s.roof-crown(1);
+ const bend=(t,p)=>p==='smooth'?smooth(t):p&&p!==1?Math.pow(t,p):t;
+ return s.half-(s.flare||0)*bend(clamp((fz-z)/Math.max(1e-4,fz-s.base)),s.flarePow)
+  -(s.lean||0)*bend(clamp((z-lz)/Math.max(1e-4,eave-lz)),s.leanPow);
+}
+function eaveRadius(s){return radiusAt(s,s.roof-crown(1))}
+function sidePatch(m,s,mat,F,l,r,b,t,d=0,rev=false,tint=null,q=0){
+ if(r<=l||t<=b)return;
+ const rows=profileRows(s,b,t,false);
+ if(rows.length>2&&!q)m.surface(mat,(x,z)=>F(x,z,d),[l,r],rows,rev,true,tint);
+ else m.patch(mat,F,l,r,b,t,d,q,1,rows.length>2?Math.max(rows.length,4):1,rev,tint);
 }
 function flank(s,a){return (x,z,d=0)=>[x,a*(radiusAt(s,z)+d),z]}
 function bands(m,s,a,left,right){
@@ -33,27 +125,27 @@ function bands(m,s,a,left,right){
  }
 }
 function frameBody(m,s,lead){
- const H=s.roof,W=s.half,HF=s.design==='hokuriku';
+ const H=s.roof,W=s.half,HF=s.design==='hokuriku',eave=H-crown(1),E=eaveRadius(s);
  const x0=HF?-9.819:-9.782,x1=lead?s.join:-x0;
  const door=lead?s.doors:[-7.2,-2.4,2.4,7.2];
- const eave=H-crown(1);
  m.part='underframe';
  m.box('under',(x0+x1)/2,0,s.base+.004,x1-x0,W*2-.296,.146);
  m.box('darkfloor',(x0+x1)/2,0,1.086,x1-x0,W*2-.147,.039);
  m.part='roof';
  const U=samples(-pi/2,pi/2,m.L(28,16,8)).map(sin);
- const top=(x,q)=>[x,W*q,H-crown(q)];
+ const top=(x,q)=>[x,E*q,H-crown(q)];
  const cabStart=lead?x1-.092:x1;
  m.surface(s.design==='naval'?'night':'roof',top,[x0,cabStart],U);
- if(lead)m.surface(s.design==='naval'?'night':HF?'gray':s.design==='east'?'tin':'white',top,[cabStart,x1],U,false,true,s.jnr?faceTone(s,9):null);
+ if(lead)m.surface(s.design==='naval'?'night':HF?'gray':s.design==='east'?'tin':'white',top,[cabStart,x1],U,false,true,s.jnr?faceTone(s,9):s.capTint?p=>capPaint(s,p):null);
  if(m.mid){
+  const trimX=lead&&s.roofTrimEnd!==undefined?Math.min(x1,s.roofTrimEnd):x1;
   for(const a of both){
    const h=H-crown(.937);
-   m.rod('ridge',[x0,W*.937*a,h],[x1,W*.937*a,h],.018,6);
-   if(m.near){
+   m.rod('ridge',[x0,E*.937*a,h],[trimX,E*.937*a,h],.018,6);
+   if(m.near&&!s.roofBeads){
     for(let i=0;i<6;i++){
      const q=.807+.021*i;
-     m.rod(i===5?'satin':'ridge',[x0,W*q*a,H-crown(q)],[x1-.19,W*q*a,H-crown(q)],.008,5);
+     m.rod(i===5?'satin':'ridge',[x0,E*q*a,H-crown(q)],[Math.min(x1-.19,trimX),E*q*a,H-crown(q)],.008,5);
     }
    }
   }
@@ -63,8 +155,8 @@ function frameBody(m,s,lead){
   const F=flank(s,a),rev=a>0;
   const panel=(l,r,b,t,k=s.body,off=0)=>{
    if(b>=t||l>=r)return;
-   const Z=[b,1.885,t].filter(z=>z===b||z===t||z>b&&z<t);
-   m.surface(k,(x,z)=>F(x,z,off),[l,r],[...new Set(Z)].sort((i,j)=>i-j),rev);
+   const Z=profileRows(s,b,t,false);
+   m.surface(k,(x,z)=>F(x,z,off),[l,r],Z,rev);
   };
   const trim=(x,b,h,mat,offset=.007)=>panel(x0,x,b,b+h,mat,offset);
   if(s.localStock){
@@ -113,15 +205,18 @@ function frameBody(m,s,lead){
   m.part='sills';
   const lip=(s.body==='night'?'nightTrim':'edge');
   m.box(lip,(x0+x1)/2,a*(radiusAt(s,s.base)-.067),s.base-.013,x1-x0,.134,.064);
-  m.box(s.body==='night'?'nightTrim':'ridge',(x0+x1)/2,a*(W+.009),eave+.009,x1-x0,.037,.042);
-  if(m.mid)m.box(s.body==='night'?'night':'polish',(x0+x1)/2,a*(W+.029),eave+.021,x1-x0,.011,.013);
+  const gutX=lead&&s.roofTrimEnd!==undefined?Math.min(x1,s.roofTrimEnd):x1;
+  m.box(s.body==='night'?'nightTrim':'ridge',(x0+gutX)/2,a*(E+.009),eave+.009,gutX-x0,.037,.042);
+  if(m.mid)m.box(s.body==='night'?'night':'polish',(x0+gutX)/2,a*(E+.029),eave+.021,gutX-x0,.011,.013);
  }
  const ends=lead?[-1]:both;
+ const endCrown=Math.min(3.244,eave);
  for(const sign of ends){
   const x=sign<0?x0:x1;
-  const wall=(u,z,d)=>[x+sign*d,u*radiusAt(s,z)/W,z-crown(abs(u)/W)*map(z,3.244,H)];
+  const wall=(u,z,d)=>[x+sign*d,u*radiusAt(s,z)/W,z-crown(abs(u)/W)*map(z,endCrown,H)];
   m.part='end-wall';
-  m.patch(s.body,wall,-W,W,s.base,H,0,0,m.L(24,12,6),7,sign<0);
+  const ez=Array.from(new Set([...samples(s.base,H,7),...sectionKnees(s).filter(z=>z>s.base+.001&&z<H-.001)])).sort((a,b)=>a-b);
+  m.surface(s.body,(u,z)=>wall(u,z,0),samples(-W,W,m.L(24,12,6)),ez,sign<0);
   const ext=HF?.159:.139;
   m.panel('tar',0,x+sign*ext*.5,0,2.177,1.224,2.328,.141,ext);
   const top=x+sign*(ext+.018);

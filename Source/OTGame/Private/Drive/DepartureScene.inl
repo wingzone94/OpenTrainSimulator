@@ -3,10 +3,23 @@
         const auto& Board=D.Home;
         const bool Routes=Board.routes();
         const float X=FMath::Max(48.f,.049f*Width), Y=(Height-720.f)*.5f;
-        const float Split=X+(Routes?float(Board.width)+22.f:339.f);
+        const float Split=X+(Routes?float(Board.width)+22.f:446.f);
         const float Fall=Routes?11.f:25.f;
         const FLinearColor Midnight(.0026f,.009f,.019f),Lead(.009f,.028f,.051f);
         const FLinearColor Sea(.128f,.914f,.753f),Secondary(.55f,.679f,.76f);
+        auto BoldText=[&](const FString& Text,float Px,float Py,FLinearColor Color,float Pt) {
+            WriteGlyphs(Text,Px*Scale,Py*Scale,Color,Face(Pt,Mode->SpeedFont));
+        };
+        auto Line=[&](float A,float B,float C,float E,FLinearColor Color,float T) {
+            DrawLine(A*Scale,B*Scale,C*Scale,E*Scale,Color,T*Scale);
+        };
+        auto Mark=[&](float A,float B) {
+            // Rail profile with a split running line.
+            for (int i=0;i<2;++i) Line(A+i*13,B+21,A+i*13+10,B,Sea,3.4f);
+            Line(A+4,B+13,A+19,B+13,Sea,2.7f);
+            Line(A+11,B+6,A+22,B+6,Sea,2.7f);
+        };
+#include "ShowroomView.inl"
         Rect(0,0,Split,Height,FLinearColor(.0026f,.009f,.019f,.965f));
         // Interpolate per vertex. Rectangular alpha bands were conspicuous
         // against the sky and left gaps when the back buffer changed size.
@@ -29,42 +42,65 @@
         FCanvasTriangleItem Veil(Fade,GWhiteTexture);
         Veil.BlendMode=SE_BLEND_Translucent;
         Canvas->DrawItem(Veil);
-        const TCHAR* Families[]={TEXT("113系"),TEXT("E217系"),TEXT("E235系1000番台")};
-        auto BoldText=[&](const FString& Text,float Px,float Py,FLinearColor Color,float Pt) {
-            WriteGlyphs(Text,Px*Scale,Py*Scale,Color,Face(Pt,Mode->SpeedFont));
-        };
-        auto Line=[&](float A,float B,float C,float E,FLinearColor Color,float T) {
-            DrawLine(A*Scale,B*Scale,C*Scale,E*Scale,Color,T*Scale);
-        };
-        auto Mark=[&](float A,float B) {
-            // Rail profile with a split running line.
-            for (int i=0;i<2;++i) Line(A+i*13,B+21,A+i*13+10,B,Sea,3.4f);
-            Line(A+4,B+13,A+19,B+13,Sea,2.7f);
-            Line(A+11,B+6,A+22,B+6,Sea,2.7f);
-        };
-        Mark(X+1,Y+46);
-        BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Y+48,Paper,1.1f);
-        BoldText(TEXT("BETA 9"),X+275,Y+48,Sea,1.08f);
+        const float Brand=Y+(Routes?37.f:48.f); // the list needs the room
+        Mark(X+1,Brand-2);
+        BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Brand,Paper,1.1f);
+        BoldText(TEXT("BETA 9"),X+275,Brand,Sea,1.08f);
         if (!Routes) {
-            BoldText(TEXT("OpenTrain"),X-4,Y+104,Paper,5.06f);
-            BoldText(TEXT("Simulator"),X-4,Y+171,Paper,5.06f);
-            Label(TEXT("横須賀線・総武快速線・成田線"),X+1,Y+253,Secondary,1.19f);
-            Label(TEXT("相鉄本線・ハピラインふくい"),X+1,Y+277,Secondary,1.19f);
-            Label(TEXT("御殿場線・根岸線・宇野みなと線・信越方面"),X+1,Y+301,Secondary,1.19f);
-            const TCHAR* Options[]={TEXT("運転を再開"),TEXT("ダイヤ選択"),TEXT("連結ゲーム"),TEXT("設定")};
-            const TCHAR* Captions[]={TEXT("RESUME"),TEXT("ROUTES"),TEXT("COUPLING"),TEXT("SETTINGS")};
-            const float Base=Y+(Board.resume?341.f:365.f);
-            for (int i=0;i<Board.count();++i) {
-                const int Id=i+(Board.resume?0:1);
-                const float Top=Base+i*61.f;
-                const bool Chosen=Board.choice==i;
-                if (Chosen) Box(X-1,Top,314,52,9,Sea);
-                else Rect(X,Top+55,312,1,FLinearColor(.35f,.47f,.62f,.22f));
-                Label(Options[Id],X+19,Top+12,Chosen?Midnight:Paper,1.59f);
-                Label(Captions[Id],X+175,Top+19,Chosen?Lead:Secondary,1.f);
-                if(Chosen) {
-                    Line(X+282,Top+20,X+288,Top+26,Midnight,2);
-                    Line(X+288,Top+26,X+282,Top+32,Midnight,2);
+            BoldText(TEXT("OpenTrain Simulator"),X-3,Y+98,Paper,3.0f);
+            using Entry=ot::game::DepartureBoard::Entry;
+            int Trains=0;
+            for(const auto& Trip:Board.services)Trains+=int(Trip.slot>=0 && !Trip.origin.empty());
+            auto Text=[&](Entry Kind,FString& Name,FString& Note){
+                switch(Kind){
+                    case Entry::Resume:{
+                        Name=TEXT("運転を再開");Note=TEXT("止めたところから続ける");
+                        const auto& Now=Board.services[Board.rowFor(D.Index)];
+                        if(D.DeparturesLoaded && Now.slot==D.Index && !Now.origin.empty())
+                            Note=FString(UTF8_TO_TCHAR(ot::game::DepartureBoard::info[ot::game::DepartureBoard::routeOf(Now)].name))+
+                                TEXT("    ")+UTF8_TO_TCHAR(Now.destination())+TEXT(" 行");
+                        break;}
+                    case Entry::Routes:Name=TEXT("運転する");
+                        Note=D.DeparturesLoaded?FString::Printf(TEXT("%d路線・%d本から、列車と開始駅を選ぶ"),int(Board.lines(0).size()),Trains):FString(TEXT("路線・列車・開始駅を選ぶ"));break;
+                    case Entry::Showroom:Name=TEXT("車両展示室");Note=TEXT("全形式を回して見る");break;
+                    case Entry::Coupling:Name=TEXT("連結ゲーム");Note=TEXT("低速で静かにつなぐ");break;
+                    case Entry::Sounds:Name=TEXT("車両の音");Note=TEXT("警笛とドアを聴く");break;
+                    default:Name=TEXT("設定");Note=TEXT("画質・音・操作");break;
+                }
+            };
+            // Vector signs, drawn around the middle of a 30 px field.
+            auto Sign=[&](Entry Kind,float Cx,float Cy,FLinearColor Ink){
+                auto Stroke=[&](float X1,float Y1,float X2,float Y2){Line(Cx+X1,Cy+Y1,Cx+X2,Cy+Y2,Ink,2.1f);};
+                switch(Kind){
+                    case Entry::Resume:case Entry::Routes:Stroke(-6,-9,9,0);Stroke(9,0,-6,9);Stroke(-6,9,-6,-9);break;
+                    case Entry::Showroom: // a train front on its rail
+                        Stroke(-8,-10,8,-10);Stroke(-8,-10,-9,7);Stroke(8,-10,9,7);Stroke(-9,7,9,7);Stroke(-8,-1,8,-1);
+                        Stroke(-13,12,13,12);Rect(Cx-6,Cy+2,3,3,Ink);Rect(Cx+3,Cy+2,3,3,Ink);break;
+                    case Entry::Coupling:
+                        Stroke(-14,0,-5,0);Stroke(14,0,5,0);Stroke(-5,-7,-5,7);Stroke(5,-7,5,7);Stroke(-5,-7,0,-7);Stroke(5,7,0,7);break;
+                    case Entry::Sounds:
+                        Stroke(-12,-4,-6,-4);Stroke(-12,4,-6,4);Stroke(-12,-4,-12,4);Stroke(-6,-4,1,-10);Stroke(-6,4,1,10);Stroke(1,-10,1,10);
+                        Stroke(6,-4,7,0);Stroke(7,0,6,4);Stroke(10,-8,12,0);Stroke(12,0,10,8);break;
+                    default: // three sliders
+                        for(int k=-1;k<=1;++k){Stroke(-12,8*k,12,8*k);Rect(Cx+(k?-6.f*k:5.f)-2.5f,Cy+8*k-4,5,8,Ink);}break;
+                }
+            };
+            for(int i=0;i<Board.count();++i){
+                const auto Card=Board.card(i);
+                const auto Kind=Board.entry(i);
+                const bool Chosen=Board.choice==i,Wide=i<Board.wide();
+                const float Cx=X+Card.x,Cy=Y+Card.y;
+                Box(Cx,Cy,Card.w,Card.h,12,Chosen?Sea:Lead);
+                FString Name,Note;Text(Kind,Name,Note);
+                const auto Fore=Chosen?Midnight:Paper,Soft=Chosen?Lead:Secondary;
+                if(Wide){
+                    Sign(Kind,Cx+36,Cy+38,Chosen?Midnight:Sea);
+                    FitField(Name,Cx+70,Cy+27,1.95f,Card.w-90.f,Fore,Mode->BodyFont);
+                    FitField(Note,Cx+70,Cy+55,1.12f,Card.w-90.f,Soft,Mode->CaptionFont);
+                }else{
+                    Sign(Kind,Cx+Card.w-32,Cy+27,Chosen?Midnight:Sea);
+                    FitField(Name,Cx+17,Cy+29,1.5f,Card.w-76.f,Fore,Mode->BodyFont);
+                    FitField(Note,Cx+17,Cy+63,1.06f,Card.w-34.f,Soft,Mode->CaptionFont);
                 }
             }
         } else {
@@ -72,19 +108,22 @@
             const auto& Trip=Board.current();
             const auto RouteLine=Board.line();
             auto Tinted=[](unsigned Rgb){return FLinearColor::FromSRGBColor(FColor((Rgb>>16)&255,(Rgb>>8)&255,Rgb&255));};
-            auto StockName=[&](const ot::game::Departure& Entry)->FString {
-                const auto* Stock=ot::game::expansion::atSlot(Entry.slot);
-                if(Entry.mixed)return TEXT("113系＋E217系");
-                if(Stock && Stock->model!=-1)return UTF8_TO_TCHAR(ot::game::expansion::stockName(Stock->model));
-                if(ot::game::sotetsu::active(Entry.serviceId))
-                    return UTF8_TO_TCHAR(ot::game::sotetsu::Stock[ot::game::sotetsu::modelOf(Entry.slot)]);
-                return Entry.series<3?FString(Families[Entry.series]):FString(TEXT("521系"));
-            };
+            auto StockName=[&](const ot::game::Departure& Entry)->FString {return UTF8_TO_TCHAR(ot::game::stockTitle(Entry).c_str());};
             auto Clock=[](int Seconds){const int M=(Seconds/60)%1440;return FString::Printf(TEXT("%02d:%02d"),M/60,M%60);};
             // Small vector symbols remain legible at both 720p and 1080p.
             auto SkyIcon=[&](EOTWeather Kind,float IconX,float IconY,FLinearColor Ink){
                 auto Stroke=[&](float X1,float Y1,float X2,float Y2){Line(IconX+X1,IconY+Y1,IconX+X2,IconY+Y2,Ink,1.85f);};
-                if(Kind==EOTWeather::Clear || Kind==EOTWeather::Snow){
+                if(Kind==EOTWeather::Fog || Kind==EOTWeather::Gale){
+                    // Broken lines for the fog, lines with a curl for the wind.
+                    const bool Air=Kind==EOTWeather::Gale;
+                    for(int i=-1;i<=1;++i)Stroke(Air?-12:i?-11:-7,6*i,Air?(i?7:3):i?7:12,6*i);
+                    if(Air){Stroke(7,-6,11,-9);Stroke(11,-9,8,-12);Stroke(7,6,11,9);Stroke(11,9,8,12);}
+                }else if(Kind==EOTWeather::Typhoon){
+                    Box(IconX-5,IconY-5,10,10,5,Ink);
+                    for(const float Way:{-1.f,1.f}){
+                        Stroke(5*Way,-1*Way,9*Way,-5*Way);Stroke(9*Way,-5*Way,8*Way,-10*Way);Stroke(8*Way,-10*Way,3*Way,-12*Way);
+                    }
+                }else if(Kind==EOTWeather::Clear || Kind==EOTWeather::Snow || Kind==EOTWeather::Blizzard){
                     const bool Sun=Kind==EOTWeather::Clear;
                     const int Arms=Sun?8:6;
                     if(Sun)Box(IconX-5,IconY-5,10,10,5,Ink);
@@ -94,34 +133,62 @@
                         Stroke(Sun?8*Hx:0.f,Sun?8*Hy:0.f,12*Hx,12*Hy);
                         if(!Sun)for(const float Fork:{-3.f,3.f})Stroke(8*Hx,8*Hy,5*Hx-Fork*Hy,5*Hy+Fork*Hx);
                     }
+                    if(Kind==EOTWeather::Blizzard)for(int i=-1;i<=1;i+=2)Stroke(-14,11*i+2,14,11*i-2);
                 }else{
                     const float Base=IconY+(Kind==EOTWeather::Cloudy?3.f:-3.f);
                     Box(IconX-13,Base-6,26,11,5,Ink);
                     Box(IconX-7,Base-12,14,15,7,Ink);
                     if(Kind==EOTWeather::Rain)for(int i=-1;i<=1;++i)Stroke(7*i+1,5,7*i-2,11);
+                    else if(Kind==EOTWeather::Downpour)for(int i=-2;i<=2;++i)Stroke(5*i+2,4,5*i-3,13);
                     else if(Kind==EOTWeather::Thunderstorm){Stroke(1,4,-3,8);Stroke(-3,8,3,8);Stroke(3,8,-1,13);}
                 }
             };
-            Label(TEXT("路線とダイヤ"),X-2,Y+76,Paper,2.0f);
+            Label(TEXT("路線とダイヤ"),X-2,Y+70,Paper,2.0f);
+            FitField(TEXT("地域でしぼり込む    Q  E"),X+236,Y+Board.backTop+Board.backHeight*.5f+3,1.06f,260.f,Secondary,Mode->CaptionFont);
+            // Numbered headings lead from the left to the right.
+            const FLinearColor Field(.026f,.075f,.108f);
+            auto Step=[&](int Number,const FString& Name,const FString& More,float Px,float Py,float Room,bool On){
+                Box(Px,Py,20,20,10,On?Sea:Field);
+                Center(FString::FromInt(Number),Px+10,Py+10,On?Midnight:Paper,1.06f);
+                FitField(Name,Px+28,Py+10,1.2f,Room-28.f,On?Sea:Paper,Mode->BodyFont);
+                if(!More.IsEmpty())FitField(More,Px+Room-52.f,Py+10,1.02f,52.f,Secondary,Mode->CaptionFont);
+            };
             Box(X+Board.backLeft,Y+Board.backTop,100,Board.backHeight,8,Lead);
             Center(TEXT("‹  戻る"),X+Board.backLeft+50,Y+Board.backTop+Board.backHeight*.5f,Paper,1.12f);
 
-            const float AreaStep=float(Board.width)/Board.Areas;
             for(int i=0;i<Board.Areas;++i){
                 const bool On=Board.area==i;
-                Box(X+AreaStep*i,Y+Board.areaTop,AreaStep-5,Board.areaHeight,8,On?Paper:Lead);
-                Center(UTF8_TO_TCHAR(BoardType::areas[i]),X+AreaStep*(i+.5f)-2.5f,Y+Board.areaTop+Board.areaHeight*.5f,On?Midnight:Secondary,1.08f);
+                const float TabX=X+BoardType::areaLeft(i),TabW=BoardType::areaLeft(i+1)-BoardType::areaLeft(i)-5;
+                Box(TabX,Y+Board.areaTop,TabW,Board.areaHeight,8,On?Paper:Lead);
+                Center(UTF8_TO_TCHAR(BoardType::areas[i]),TabX+TabW*.5f,Y+Board.areaTop+Board.areaHeight*.5f,On?Midnight:Secondary,1.08f);
             }
             auto Slider=[&](float Px,int First,int Shown,int Total,float Span){
                 if(Total<=Shown)return;
                 Rect(Px,Y+Board.listTop,3,Span,FLinearColor(.35f,.47f,.62f,.22f));
                 Rect(Px,Y+Board.listTop+Span*First/Total,3,Span*Shown/Total,Secondary);
             };
+            // How full the train is: five figures and the estimated percentage.
+            auto Load=[&](float Px,float Py,int Percent,bool Dark){
+                const int Filled=ot::game::crowdStep(Percent);
+                const FLinearColor Warm=Dark?Midnight:Filled>=5?FLinearColor(.95f,.17f,.08f):Filled==4?Gold:Sea;
+                const FLinearColor Empty=Dark?FLinearColor(0.f,.09f,.12f,.32f):FLinearColor(.35f,.47f,.62f,.25f);
+                for(int k=0;k<5;++k){
+                    const FLinearColor& Ink=k<Filled?Warm:Empty;
+                    Box(Px+k*7.f+1.f,Py,4,4,2,Ink);Box(Px+k*7.f,Py+5,6,8,2,Ink);
+                }
+                FitField(FString::Printf(TEXT("%d%%"),Percent),Px+38,Py+7,1.02f,34.f,Dark?Midnight:Paper,Mode->BodyFont);
+            };
+            auto CrewMark=[&](ot::game::Crew Staff,float Px,float Py,bool Dark){
+                const bool Alone=Staff==ot::game::Crew::OneMan;
+                Box(Px,Py,68,19,5,Dark?Midnight:Alone?FLinearColor(.02f,.30f,.17f):FLinearColor(.10f,.20f,.30f));
+                Center(UTF8_TO_TCHAR(ot::game::crewName(Staff)),Px+34,Py+9.5f,Paper,Alone?1.02f:.9f);
+            };
             // The column holding the cursor is filled. The other one keeps a
             // plain outline of the same choice, so the path stays readable.
             const bool AtLines=Board.pane==BoardType::Pane::Lines;
             const auto Lines=Board.lines();
             const int LineBase=Board.firstLine();
+            Step(1,TEXT("路線"),FString::Printf(TEXT("%d 路線"),int(Lines.size())),X,Y+Board.stepTop,Board.lineWidth-7.f,AtLines);
             for(int r=0;r<Board.lineRows && LineBase+r<int(Lines.size());++r){
                 const auto Id=Lines[LineBase+r];
                 const auto& Info=BoardType::info[Id];
@@ -130,7 +197,7 @@
                 const FLinearColor Fill=On?(AtLines?Sea:FLinearColor(.026f,.09f,.125f)):Lead;
                 Box(X,Top,Board.lineWidth-7,Board.lineHeight-4,7,Fill);
                 Box(X+7,Top+8,5,Board.lineHeight-20,2,Tinted(Info.rgb));
-                FitField(UTF8_TO_TCHAR(Info.name),X+21,Top+15,1.2f,212.f,On && AtLines?Midnight:Paper,Mode->BodyFont);
+                FitField(UTF8_TO_TCHAR(Info.name),X+21,Top+15,1.2f,219.f,On && AtLines?Midnight:Paper,Mode->BodyFont);
                 FitField(UTF8_TO_TCHAR(Info.span),X+21,Top+32,.95f,212.f,On && AtLines?Lead:Secondary,Mode->CaptionFont);
             }
             Slider(X+Board.lineWidth-4,LineBase,Board.lineRows,int(Lines.size()),Board.lineRows*Board.lineHeight-4);
@@ -138,6 +205,7 @@
             const auto Trains=Board.trains(RouteLine);
             const int TrainBase=Board.firstTrain();
             const float TrainX=X+Board.trainLeft,TrainW=float(Board.width-Board.trainLeft);
+            Step(2,TEXT("列車"),FString::Printf(TEXT("%d 本"),int(Trains.size())),TrainX,Y+Board.stepTop,TrainW-7.f,Board.pane==BoardType::Pane::Trains);
             for(int r=0;r<Board.trainRows && TrainBase+r<int(Trains.size());++r){
                 const int Row=Trains[TrainBase+r];
                 const auto& Entry=Board.services[Row];
@@ -145,46 +213,44 @@
                 const bool On=Row==Board.selection,Lit=On && Board.pane==BoardType::Pane::Trains;
                 Box(TrainX,Top,TrainW-7,Board.trainHeight-5,8,On?(Lit?Sea:FLinearColor(.026f,.09f,.125f)):Lead);
                 // Some older workings have no clock time. Show how long they take.
-                if(Entry.departure>0)BoldText(Clock(Entry.departure),TrainX+13,Top+16,Lit?Midnight:Paper,1.62f);
-                else FitField(FString::Printf(TEXT("約%d分"),(Entry.seconds+30)/60),TrainX+13,Top+29,1.36f,70.f,Lit?Midnight:Paper,Mode->BodyFont);
+                if(Entry.departure>0)BoldText(Clock(Entry.departure),TrainX+13,Top+8,Lit?Midnight:Paper,1.62f);
+                else FitField(FString::Printf(TEXT("約%d分"),(Entry.seconds+30)/60),TrainX+13,Top+19,1.36f,70.f,Lit?Midnight:Paper,Mode->BodyFont);
+                Load(TrainX+13,Top+39,ot::game::crowdOf(Entry),Lit);
                 const int Task=ot::game::UnoCoupling::task(Entry.serviceId);
                 const FString Class=UTF8_TO_TCHAR(Entry.kind());
+                const auto Staff=ot::game::crewOf(Entry);
+                const bool Solo=Staff!=ot::game::Crew::Conductor;
                 const bool Fast=Class!=TEXT("普通") && Class!=TEXT("各駅停車");
                 Box(TrainX+88,Top+8,66,21,5,Lit?Midnight:Fast?FLinearColor(.55f,.09f,.045f):FLinearColor(.07f,.17f,.24f));
                 Center(Class,TrainX+121,Top+18.5f,Paper,Class.Len()>3?.98f:1.08f);
-                FitField(UTF8_TO_TCHAR(Entry.destination())+FString(TEXT(" 行")),TrainX+163,Top+19,1.36f,TrainW-(Task>=0?234.f:184.f),Lit?Midnight:Paper,Mode->BodyFont);
+                FitField(UTF8_TO_TCHAR(Entry.destination())+FString(TEXT(" 行")),TrainX+163,Top+19,1.36f,TrainW-184.f-(Task>=0?50.f:0.f)-(Solo?70.f:0.f),Lit?Midnight:Paper,Mode->BodyFont);
                 FString Detail=U(Entry.origin)+TEXT("発  ")+StockName(Entry)+FString::Printf(TEXT("  %d両"),Entry.cars);
                 if(Entry.departure>0)Detail+=FString::Printf(TEXT("  約%d分"),(Entry.seconds+30)/60);
                 if(Task>=0){
                     Box(TrainX+TrainW-62,Top+9,46,19,5,Gold);
                     Center(TEXT("連結"),TrainX+TrainW-39,Top+18.5f,Midnight,1.f);
                 }
+                if(Solo)CrewMark(Staff,TrainX+TrainW-(Task>=0?64.f:14.f)-68.f,Top+9,Lit);
                 FitField(Detail,TrainX+88,Top+42,1.06f,TrainW-106.f,Lit?Lead:Secondary,Mode->CaptionFont);
             }
             Slider(X+Board.width-4,TrainBase,Board.trainRows,int(Trains.size()),Board.trainRows*Board.trainHeight-5);
 
-            for(int i=0;i<ot::weather::Count;++i){
-                const auto& Sky=ot::weather::Choices[i];
-                const bool On=Sky.kind==Board.forecast;
-                const float Left=X+i*Board.weatherWidth;
-                Box(Left,Y+Board.weatherTop,Board.weatherWidth-5,Board.weatherHeight,7,On?Paper:Lead);
-                SkyIcon(Sky.kind,Left+17,Y+Board.weatherTop+21,On?Midnight:Secondary);
-                FitField(UTF8_TO_TCHAR(Sky.label),Left+34,Y+Board.weatherTop+21,.98f,26.f,On?Midnight:Paper,Mode->CaptionFont);
-            }
-            Box(X+Board.startLeft,Y+Board.startTop,Board.width-Board.startLeft,Board.startHeight,10,Sea);
-            Center(Board.from>0 && Board.from<int(Trip.calls.size())?U(Trip.calls[Board.from])+TEXT("駅から運転"):FString(TEXT("この列車を運転")),X+(Board.startLeft+Board.width)*.5f,Y+Board.startTop+Board.startHeight*.5f,Midnight,1.45f);
-
             // Facts and calling points of the highlighted train.
             const float CardW=ot::game::cardWidth(Width,Width-X),CardX=Width-X-CardW,CardY=Y+Board.cardTop;
             Box(CardX,CardY,CardW,Board.cardHeight,13,FLinearColor(.004f,.016f,.033f,.93f));
+            Step(3,TEXT("出発の設定"),FString(),CardX+Board.cardInset,CardY+10,150.f,Board.pane==BoardType::Pane::Stations);
             const auto* Work=ot::game::expansion::atSlot(Trip.slot);
             FString Facts=FString::Printf(TEXT("%d両    %d駅に停車    約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60);
             if(Work){
                 const auto* Road=ot::game::expansion::get(Work->route);
                 Facts+=FString::Printf(TEXT("    %.1f km"),double(Road->length()+Road->offset())*.001);
             }
-            FitField(StockName(Trip),CardX+20,CardY+23,1.42f,CardW-40,Paper,Mode->BodyFont);
-            FitField(Facts,CardX+20,CardY+48,1.12f,CardW-40,Secondary,Mode->CaptionFont);
+            // Crew and load stand beside the stock, for every train.
+            CrewMark(ot::game::crewOf(Trip),CardX+CardW-88,CardY+37,false);
+            Load(CardX+CardW-166,CardY+40,ot::game::crowdOf(Trip),false);
+            FitField(TEXT("乗車率は推定  ")+U(ot::game::crowdWord(Trip)),CardX+CardW-166,CardY+68,1.02f,150.f,Secondary,Mode->CaptionFont);
+            FitField(StockName(Trip),CardX+20,CardY+46,1.42f,CardW-196,Paper,Mode->BodyFont);
+            FitField(Facts,CardX+20,CardY+68,1.1f,CardW-196,Secondary,Mode->CaptionFont);
             const int Calls=int(Trip.calls.size());
             const float TrackL=CardX+30,TrackR=CardX+CardW-30,TrackY=Y+Board.trackTop+Board.trackHeight*.5f;
             const auto Colour=Tinted(BoardType::info[RouteLine].rgb);
@@ -193,7 +259,7 @@
             const int From=FMath::Clamp(Board.from,0,FMath::Max(0,Calls-2));
             const float RowL=CardX+Board.stationLeft,RowR=CardX+CardW-20,RowY=Y+Board.stationTop,RowMid=RowY+Board.stationHeight*.5f;
             FitField(TEXT("開始駅"),CardX+20,RowMid,1.12f,60.f,AtStations?Sea:Secondary,Mode->CaptionFont);
-            Box(RowL,RowY,RowR-RowL,Board.stationHeight,7,AtStations?Sea:Lead);
+            Box(RowL,RowY,RowR-RowL,Board.stationHeight,7,AtStations?Sea:Field);
             const auto RowInk=AtStations?Midnight:Paper;
             if(From>0)Center(TEXT("‹"),RowL+Board.arrow*.5f,RowMid,RowInk,1.7f);
             if(From<Board.lastStart())Center(TEXT("›"),RowR-Board.arrow*.5f,RowMid,RowInk,1.7f);
@@ -212,19 +278,50 @@
             }
             Box(TakeX-8,TrackY-8,16,16,8,Sea);
             if(Calls>1){
-                FitField(U(Trip.calls.front()),CardX+20,CardY+133,1.06f,150.f,Paper,Mode->CaptionFont);
+                FitField(U(Trip.calls.front()),CardX+20,CardY+148,1.06f,150.f,Paper,Mode->CaptionFont);
                 const FString Last=U(Trip.calls.back());
-                FitField(Last,CardX+CardW-20-FMath::Min(150.f,Last.Len()*15.f),CardY+133,1.06f,150.f,Paper,Mode->CaptionFont);
+                FitField(Last,CardX+CardW-20-FMath::Min(150.f,Last.Len()*15.f),CardY+148,1.06f,150.f,Paper,Mode->CaptionFont);
             }
-            FString Note=TEXT("時刻・配車・速度・信号はゲーム用の暫定設定");
+            FString Note=TEXT("時刻・配車・速度・信号は暫定");
             if(Work && ot::game::expansion::unoRow(Trip.slot)>=0)Note=U(ot::game::expansion::unoEdition(Work->model))+TEXT("   ・   速度と信号は暫定");
+            else if(RouteLine==BoardType::FreightJr)Note=TEXT("相鉄線に入れないときの経路   ・   時刻と速度は暫定");
             else if(RouteLine==BoardType::Negishi)Note=TEXT("横浜まで運転   ・   速度と信号は暫定");
-            FitField(Note,CardX+20,CardY+157,.98f,CardW-40,Gold,Mode->CaptionFont);
+            if(Board.refused>=0)Note=TEXT("天気は、1区間を走り切ると選べるようになります");
+            FitField(Note,CardX+192,CardY+20,.98f,CardW-212,Gold,Mode->CaptionFont);
+            // The weather and the button belong to the departure as well.
+            FitField(TEXT("天気  W"),CardX+20,Y+BoardType::weatherY(0),1.12f,60.f,Secondary,Mode->CaptionFont);
+            const float SkyStep=BoardType::weatherStep(CardW);
+            if(Board.guided){
+                // The weather of the day, picked by the game.
+                const float Mid=Y+BoardType::weatherY(Board.weatherColumns);
+                Box(CardX+Board.cardInset,Mid-Board.weatherHeight*.5f,Board.stationLeft-Board.cardInset-6.f,Board.weatherHeight,7,Board.automatic?Paper:Field);
+                Center(TEXT("おまかせ"),CardX+(Board.cardInset+Board.stationLeft-6.f)*.5f,Mid,Board.automatic?Midnight:Paper,.98f);
+            }
+            for(int i=0;i<ot::weather::Count;++i){
+                const auto& Sky=ot::weather::Choices[i];
+                const bool Here=Sky.kind==Board.forecast,Today=Here && Board.automatic,On=Here && !Today;
+                const bool Shut=!Board.open(Sky.kind);
+                const float Mid=Y+BoardType::weatherY(i),Left=CardX+BoardType::weatherX(i,CardW)-SkyStep*.5f;
+                Box(Left,Mid-Board.weatherHeight*.5f,SkyStep-((i+1)%Board.weatherColumns?5.f:0.f),Board.weatherHeight,7,On?Paper:Today?FLinearColor(.02f,.24f,.25f):Field);
+                const FLinearColor Quiet(.20f,.30f,.38f);
+                SkyIcon(Sky.kind,Left+(Shut?17.f:20.f),Mid,On?Midnight:Today?Sea:Shut?Quiet:Secondary);
+                FitField(UTF8_TO_TCHAR(Sky.label),Left+(Shut?32.f:38.f),Mid,1.04f,SkyStep-(Shut?48.f:45.f),On?Midnight:Today?Paper:Shut?Quiet:Paper,Mode->CaptionFont);
+                if(Shut){
+                    // A small padlock until one section has been driven.
+                    const float Lx=Left+SkyStep-11.f;const FLinearColor Metal=Today?Paper:Secondary;
+                    Box(Lx-4.f,Mid-1.f,8,7,1.5f,Metal);
+                    Line(Lx-2.5f,Mid-1.f,Lx-2.5f,Mid-4.f,Metal,1.3f);Line(Lx+2.5f,Mid-1.f,Lx+2.5f,Mid-4.f,Metal,1.3f);
+                    Line(Lx-2.5f,Mid-4.f,Lx,Mid-5.5f,Metal,1.3f);Line(Lx,Mid-5.5f,Lx+2.5f,Mid-4.f,Metal,1.3f);
+                }
+            }
+            Box(CardX+Board.cardInset,Y+Board.startTop,CardW-2*Board.cardInset,Board.startHeight,10,Sea);
+            Center(Board.from>0 && Board.from<Calls?U(Trip.calls[Board.from])+TEXT("駅から運転"):FString(TEXT("この列車を運転")),
+                CardX+CardW*.5f,Y+Board.startTop+Board.startHeight*.5f,Midnight,1.5f);
             const int Task=ot::game::UnoCoupling::task(Trip.serviceId);
             if(Task>=0){
-                Box(CardX+CardW-316,Y+402,316,48,10,Midnight);
+                Box(CardX+CardW-Board.taskWidth,Y+Board.taskTop,Board.taskWidth,Board.taskHeight,10,Midnight);
                 Center(TEXT("J    ")+FString(UTF8_TO_TCHAR(ot::game::UnoCoupling::site(Task)))+TEXT("で連結を練習"),
-                    CardX+CardW-158,Y+426,Sea,1.35f);
+                    CardX+CardW-Board.taskWidth*.5f,Y+Board.taskTop+Board.taskHeight*.5f,Sea,1.35f);
             }
         }
 #include "StockPreviewView.inl"
@@ -240,5 +337,9 @@
         }
         if (!D.Status.IsEmpty())Label(D.Status,X,Y+(Routes?642.f:638.f),Gold,1.12f);
         Rect(0,Height-53,Width,53,FLinearColor(.0026f,.009f,.019f,.94f));
-        Label(Routes?TEXT("↑ ↓  選ぶ    ← →  路線・列車・開始駅    Q E  地域    W  天気    Enter  決定・発車    Esc  戻る"):
-            TEXT("クリックで選択・決定    /    ↑ ↓  選択    Enter  決定    Esc  戻る"),X,Height-36,Paper,1.13f);
+        // Only the keys that do something where the cursor is.
+        using At=ot::game::DepartureBoard::Pane;
+        Label(!Routes?TEXT("↑ ↓ ← →  選ぶ    Enter  決定    クリックでも選べます"):
+            Board.pane==At::Lines?TEXT("↑ ↓  路線を選ぶ    → / Enter  列車へ    Q E  地域    W  天気    Esc  タイトルへ"):
+            Board.pane==At::Trains?TEXT("↑ ↓  列車を選ぶ    Enter  この列車を運転    →  開始駅を変える    ← / Esc  路線へ    W  天気"):
+            TEXT("↑ ↓  開始駅を変える    Enter  この駅から運転    ← / Esc  列車へ    W  天気"),X,Height-36,Paper,1.13f);

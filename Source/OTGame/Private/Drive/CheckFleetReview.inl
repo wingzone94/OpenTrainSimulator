@@ -48,8 +48,15 @@ if (D.TestMode==TEXT("traffic") && FParse::Param(FCommandLine::Get(),TEXT("OTFle
             }
         }else if(ReviewIndex>=23 && ReviewIndex<=49){
             ReviewFleet.ReviewBody=TEXT("Opp")+ReviewId+TEXT("_Front");
-            for(int k=0;k<ot::traffic::Count;++k)if(ReviewCode==ot::traffic::Types[k].id)
+            for(int k=0;k<ot::traffic::Count;++k)if(ReviewCode==ot::traffic::Types[k].id){
                 ReviewFleet.ReviewHalfCm=float(50.*ot::traffic::carPitchM(k,0));
+                if(const auto* Sculpted=ot::traffic::newer(k)){
+                    const FString Base=FString(TEXT("RSO_B3"))+UTF8_TO_TCHAR(Sculpted->mesh)+TEXT("_");
+                    ReviewFleet.ReviewBody=Base+TEXT("End");
+                    if(Sculpted->board[0])ReviewFleet.ReviewBoard=Base+UTF8_TO_TCHAR(Sculpted->board);
+                    ReviewFleet.ReviewHalfCm=1000.f;
+                }
+            }
         }else if(ReviewIndex==50 || ReviewIndex==51){
             ReviewFleet.ReviewBody=TEXT("RSO_B3")+ReviewId+TEXT("_End");
         }else if(ReviewIndex>=52 && ReviewIndex<=55){

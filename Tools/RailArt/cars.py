@@ -9,8 +9,9 @@ from faces import nose,lamps,side_colours
 from fittings import skin,plane,ring,pane,light,bogie,coupler,cable
 STOCK=json.loads(Path(__file__).with_name('stock.json').read_text())
 
-def config(series,role):
+def config(series,role,livery=None):
     d=STOCK[series].copy()
+    d['shonan']=livery
     cab=role=='Front'
     green=role.startswith('Green')
     if green:d.update(d[role[0].lower()+role[1:]])
@@ -19,6 +20,7 @@ def config(series,role):
     d['half']=d['width']/2
     d['old']=series=='113'
     d['paint']=d['old'] and not d['dd']
+    if livery=='steel':d['paint']=False
     d['weld']=series=='E235'
     d['ax']=-d['body']*.5
     d['bx']=d['ax']+(d['cabLength'] if cab else d['body'])
@@ -27,7 +29,11 @@ def config(series,role):
 
 def bands(d,center=False):
     if not d['green']:return side_colours(d['series'])
-    if d['paint']:return [(1.931,3.25,'cream')]
+    if d['shonan']=='steel':
+        return [(1.412,1.557,'green'),(1.558,1.825,'orange'),(3.109,3.191,'orange'),(3.192,3.225,'green')]
+    if d['shonan'] and d['paint']:return [(1.85,3.03,'orange')]
+    if d['shonan']:return [(1.827,1.951,'green'),(1.963,2.205,'orange'),(2.217,2.479,'orange')]
+    if d['paint']:return [(1.85,3.03,'cream')]
     if d['dd'] and center:
         if d['old']:return [(1.83,2.005,'navy'),(2.005,2.303,'ivory'),(2.303,2.479,'navy')]
         if d['weld']:return [(1.90,2.04,'azure'),(2.04,2.27,'ivory'),(2.27,2.41,'azure')]
@@ -43,7 +49,7 @@ def wall(m,d,s,a,b,z0,z1,center=False,y=None,slope=0.,basez=0.,door=False):
     if b-a<.0003 or z1-z0<.0003:return
     if y is None:y=d['half']
     def pos(z):return (y+slope*(z-basez))*s
-    base='navy' if d['paint'] else ('alloy' if door and d['green'] else 'metal')
+    base=('leaf3' if d['shonan'] else 'navy') if d['paint'] else ('alloy' if door and d['green'] else 'metal')
     strips=[] if door and not d["paint"] else bands(d,center)
     cuts=sorted({z0,z1,*[z for lo,hi,c in strips for z in (lo,hi) if z0<z<z1]})
     for lo,hi in zip(cuts,cuts[1:]):
@@ -256,10 +262,10 @@ def sides(m,d):
                         if old and sash:
                             m.box(xc,s*(h+.012),lo+.027,w-.009,.03,.023,'trim')
             if not m.lod and j==(1 if old or not d['cab'] else 2) and not green:
-                key,sw,sh = ('side113',.654,.174) if old else (
+                key,sw,sh = ('side113',.560,.148) if old else (
                     ('rapid',.814,.136) if d['weld'] else ('side217',.788,.124))
                 skin(m,'y',s,(mid,s*(h+.008),3.128),sw+.052,sh+.046,'ink',.015)
-                sign_layout.mark(m,key,(mid,s*(h+.016),3.128),sw,sh,axis='y',sg=s)
+                sign_layout.mark(m,key,(mid,s*(h+.036),3.184),sw,sh,axis='y',sg=s)
             if not m.lod and old:
                 m.box(mid,s*(h+.008),1.91,span-.022,.021,.029,'trim')
     if not d['cab']:concertina(m,d,1,d['bx'])
@@ -351,8 +357,8 @@ def roof(m,d):
             for side in [-1,1]:
                 m.prism('x',e*end,e*(end+.012),[(side*h,2.56),(side*h,3.324),(side*h1,3.723)],'metal')
         return
-    roof_arc(m,a,b,h,z-.307,z,'roof' if old else 'alloy',lining(d),12)
-    if old and d['green']:
+    roof_arc(m,a,b,h,z-.307,z,'roof' if old and d['shonan']!='steel' else 'alloy',lining(d),12)
+    if old and d['green'] and d['shonan']!='steel':
         for i in range(6):cooler(m,(i-2.5)*2.78,z-.029,1.295,1.33,.347,False)
     else:
         cooler(m,x-.34,z-.035,4.95 if d['weld'] else 4.57,1.86 if old else 1.823,.366,d['weld'])
@@ -367,7 +373,7 @@ def roof(m,d):
             m.panel('z',(b-1.151,side*.585,z+.397),.176,.103,.024,.06,'frame',steps=1)
     if m.lod<2:
         for s in [-1,1]:
-            m.box(x,s*(h+.007),z-.313,b-a,.024,.038,'navy' if old else 'alloy')
+            m.box(x,s*(h+.007),z-.313,b-a,.024,.038,('leaf3' if d['shonan'] else 'navy') if d['paint'] or old and not d['shonan'] else 'alloy')
             if not m.lod:
                 m.box(x,s*1.02,z-.094,b-a,.08,.021,'grille')
                 for i in range(11):
@@ -610,3 +616,35 @@ def generate(series):
             elif role=='Tail':obj.hide_viewport=True;obj.hide_render=True
             elif role.startswith('Door'):obj.location=(-670+(int(role[-1]) if role[-1].isdigit() else 0)*110,430,0)
     save(series)
+
+
+def enamel(m):
+    """Deep green of the Shonan livery. The atlas has no such paint, and its dark
+    green is a foliage swatch, so the plain green is tinted per vertex."""
+    def tint(v):return (v*.163,v*.073,v*.38,1)
+    m.data=[(part,pts,'green',tex,[tint(v) for v in ao],smooth) if mat in ('leaf3','navy')
+            else (part,pts,mat,tex,ao,smooth) for part,pts,mat,tex,ao,smooth in m.data]
+
+
+def generate_shonan():
+    """Green cars of the Tokaido sets. Bands and windows follow photographs of
+    the TOMIX models of the SaRo 124, 110-1200 and 210, not a drawing."""
+    setup()
+    for i,(name,role,livery) in enumerate((('SDeck','Green4','deck'),('SFlat','Green5','paint'),('MFlat','Green5','steel'))):
+        d=config('113',role,livery)
+        for lod in range(3):
+            m=Mesh('R113_'+name,lod)
+            floor_and_equipment(m,d)
+            roof(m,d)
+            sides(m,d)
+            interior(m,d)
+            sections.shape(m,d)
+            if livery=='paint':enamel(m)
+            m.build().location.y=-i*470
+            m=Mesh('R113_'+name+'Door',lod)
+            leaf(m,d)
+            sections.shape(m,d,True)
+            if livery=='paint':enamel(m)
+            m.build().location=(-670+i*110,430,0)
+    save('Shonan')
+

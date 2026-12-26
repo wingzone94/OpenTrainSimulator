@@ -1,0 +1,203 @@
+// Yokosuka and Sobu Rapid fronts: E235-1000 and E217. Heights and widths are
+// read from photographs of the trains and of the KATO and TOMIX models scaled
+// to the body width. No drawing was used.
+// Dots on the lower panel: cream at the top, growing until the blue closes.
+function dotPanel(m,F,w,b,t,d,low,high){
+ const mixing=z=>{const k=map(z,b+.03,t-.10);return low.map((c,i)=>mix(c,high[i],smooth(k)))};
+ if(!m.near){m.patch('white',F,-w,w,b,t,d,[.26,.012],m.L(26,18,8),8,false,([,,z])=>mixing(z));return}
+ m.patch('white',F,-w,w,b,t,d,[.26,.012],26,8,false,([,,z])=>{const k=map(z,b+.02,b+.16);return low.map((c,i)=>mix(c,high[i],k))});
+ const pitch=.0515,rows=Math.floor((t-b-.10)/(pitch*.5));
+ for(let j=0;j<rows;j++){
+  const z=b+.045+j*pitch*.5,v=j/(rows-1),r=pitch*(.565-.47*Math.pow(v,.80));
+  if(r<.0025)continue;
+  const reach=w-.002-inset(z,b,t,.26,.012),count=Math.floor(reach/pitch);
+  for(let i=-count-1;i<=count;i++){
+   const u=(i+(j%2)*.5)*pitch;
+   if(abs(u)>reach)continue;
+   const p=[0,1,2,3,4,5].map(k=>F(u+r*cos(k*pi/3),z+r*sin(k*pi/3),d+.004)),c=low;
+   const q=p.map(x=>point(x,[1,0,0],c));
+   for(let k=1;k<5;k++)m.tri('white',q[0],q[k],q[k+1]);
+  }
+ }
+}
+Object.assign(trunkFronts,{
+ e235(m,s,F){
+  const blue=s.tone,cream=paintB3('f3e3b4'),w=1.352;
+  // Rounded edge of the coloured hoop, standing proud of the panel.
+  m.part='front-hoop';
+  const hoop=(k,t)=>{
+   const R=mix(.30,.21,t),B=mix(.46,.36,t),H=[1.055+.055*t,3.585-.045*t],W=mix(1.452,w,t);
+   const n=k*4,side=Math.floor(n)%4,q=n-Math.floor(n);
+   const cx=W-R,cb=W-B,z0=H[0]+B,z1=H[1]-R;
+   const arc=(a,cxs,cz,r=R)=>[cxs+r*cos(a),cz+r*sin(a)];
+   const L=[2*(z1-z0),pi*R/2,2*cx,pi*R/2];
+   if(side===0)return q<.6?[W,mix(z0,z1,q/.6)]:arc((q-.6)/.4*pi/2,cx,z1);
+   if(side===1)return q<.6?[mix(cx,-cx,q/.6),H[1]]:arc(pi/2+(q-.6)/.4*pi/2,-cx,z1);
+   if(side===2)return q<.6?[-W,mix(z1,z0,q/.6)]:arc(pi+(q-.6)/.4*pi/2,-cb,z0,B);
+   return q<.6?[mix(-cb,cb,q/.6),H[0]]:arc(1.5*pi+(q-.6)/.4*pi/2,cb,z0,B);
+  };
+  const K=samples(0,.99999,m.L(120,60,32));
+  m.surface('white',(k,t)=>{const [u,z]=hoop(k,t);return F(u,z,.004+.030*sin(pi*Math.min(1,.12+t*.86)))},K,[0,.18,.4,.62,.82,1],false,true,blue);
+  m.surface('seal',(k,t)=>{const [u,z]=hoop(k,1);return F(u*(1-.008*t),z,.014-.012*t)},K,[0,1],false);
+  // Black sheet with the display strip, then the glass proper.
+  m.part='upper-mask';
+  m.patch('obsidian',F,-w-.004,w+.004,2.045,3.548,.012,[.006,.21],34,12);
+  m.patch('panel',F,-w+.03,w-.03,3.165,3.515,.020,[.01,.18],30,4);
+  m.patch('seal',F,-1.300,1.300,2.120,3.150,.018,.045,28,8);
+  if(m.mid){
+   m.patch('steel',F,-w+.02,w-.02,3.150,3.160,.022,0,26,1);
+   m.patch('gunmetal',F,-w+.02,w-.02,2.058,2.076,.030,0,26,1);
+  }
+  // The lit unit: seal, border and the two lamps of each side.
+  m.part='lamps';
+  m.patch('seal',F,-.70,.70,3.222,3.450,.028,.02,18,2);
+  for(const a of both){
+   m.patch('seal',F,a*.79-.055,a*.79+.055,3.232,3.440,.030,.012,2,2);
+   m.patch(s.back?'tail':'unlit',F,a*.79-.043,a*.79+.043,3.245,3.427,.034,.010,2,4);
+   m.patch('shade',F,a*1.055-.105,a*1.055+.105,3.232,3.440,.030,.020,4,2);
+   for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+    const u=a*1.055+(i-1)*.062,z=3.336+(j-.5)*.092;
+    m.patch(s.back?'marker':'beam',F,u-.025,u+.025,z-.034,z+.034,.036,.010,2,2);
+   }
+  }
+  // Cream sill, then the graduated panel.
+  m.part='front-livery';
+  m.patch('white',F,-w+.002,w-.002,1.985,2.047,.016,.004,28,1,false,cream);
+  dotPanel(m,F,w-.002,1.245,1.990,.013,blue,cream);
+  m.patch('seal',F,-1.05,1.05,1.222,1.236,.022,.006,22,1);
+  if(m.near){
+   m.part='front-lettering';
+   lettering(m,F,'EAST JAPAN RAILWAY COMPANY',.86,2.099,.62,.024,.034,'frost');
+  }
+  // Aerials: a slim one by the driver and the stout base on the centreline.
+  m.part='roof';
+  for(const [x,a,r,h] of [[8.72,-.55,.028,.30],[8.72,.42,.050,.25]]){
+   const Z=s.roof-.06;
+   m.rod('gunmetal',[x,a,Z],[x,a,Z+.07],r*2.1,m.L(12,8,6));
+   m.rod('gunmetal',[x,a,Z+.05],[x,a,Z+h],r,m.L(12,8,6));
+  }
+ },
+ e217(m,s,P){
+  // Renewed cars, read from a three-quarter photograph: the head of the black
+  // sheet follows the roof, so its corners sit .17 m below the middle.
+  const F=(u,z,d=0)=>P(u,z-.17*(u/1.3)**2*map(z,2.60,3.55),d);
+  const blue=paintB3('1f62cf'),cream=paintB3('f4e3c6'),silver=paintB3('c4c7ca'),grey=paintB3('30363a');
+  m.part='upper-mask';
+  const W=1.300;
+  m.patch('edge',F,-W-.014,W+.014,1.962,3.574,.008,[.25,.07],36,14);
+  m.patch('obsidian',F,-W,W,1.976,3.562,.018,[.24,.06],36,14);
+  for(const a of both){
+   m.part='screen-frame';
+   const c=a*.850,h=.400;
+   m.patch('windscreen',F,c-h,c+h,2.468,3.512,.026,[.030,.040],13,9);
+   // The blind box behind the head of the glass reads as a grey strip.
+   m.patch('white',F,c-h+.012,c+h-.012,3.190,3.500,.030,[.004,.034],13,4,false,grey);
+  }
+  m.part='gangway-surround';
+  m.patch('obsidian',F,-.350,.350,1.982,3.330,.028,.012,8,8);
+  m.patch('white',F,-.350,.350,1.205,1.972,.024,.006,8,4,false,silver);
+  m.patch('gunmetal',F,-.246,.246,2.325,3.150,.033,.034,7,6);
+  m.patch('windscreen',F,-.226,.226,2.345,3.130,.037,.026,7,6);
+  if(m.mid){
+   for(const a of both)noseSeam(m,F,a*.356,1.20,3.34,.030,'seam',.005);
+   m.patch('seam',F,-.356,.356,1.194,1.204,.027,.002,8,1);
+   for(const a of both)m.rod('polish',F(a*.392,3.03,.034),F(a*.392,3.11,.034),.010,6);
+   m.patch('shade',F,-1.13,-.57,2.226,2.244,.026,.004,8,1);
+   m.patch('shade',F,-.12,.12,2.05,2.066,.034,.004,3,1);
+  }
+  // Three round-cornered lamps side by side at the head of the sheet.
+  m.part='lamps';
+  m.patch('shade',F,-.352,.352,3.366,3.546,.030,.030,8,3);
+  for(const u of [-.218,0,.218])rectangularLight(m,F,u,3.456,.178,.146,.036,s.back?'marker':'warm');
+  m.part='front-livery';
+  for(const [b,t,c] of [[1.477,1.591,blue],[1.591,1.790,cream],[1.790,1.849,blue]])
+   for(const a of both){
+    const l=a>0?.500:-1.30,r=a>0?1.30:-.500;
+    m.patch('white',P,l,r,b,t,.014,0,m.L(14,8,4),2,false,c);
+    returnBelt(m,s,P,a,1.27,b,t,c,.0135);
+   }
+  if(m.mid){
+   m.part='front-mark';
+   railMark(m,F,.885,2.082,.46,.028,.0125,'snow');
+   if(m.near)lettering(m,F,'EAST JAPAN RAILWAY COMPANY',.735,2.030,.70,.030,.026,'snow');
+  }
+  // Under the bands the body opens in a shallow arch. The tail lamps sit in it.
+  m.part='chin';
+  const arch=u=>1.128-.128*map(Math.abs(u),.86,1.27);
+  m.surface('well',(u,v)=>P(u,mix(.986,arch(u),v),.016),samples(-1.27,1.27,m.L(30,16,8)),[0,.5,1]);
+  m.surface('satin',(u,v)=>{const p=P(u,arch(u)+.004,.020);return [p[0]-.05*(1-v)+.012*v,p[1],p[2]+.018*v]},samples(-1.27,1.27,m.L(30,16,8)),[0,1],false,silver);
+  m.part='lamps';
+  for(const a of both)rectangularLight(m,P,a*.90,1.052,.250,.078,.026,s.back?'tail':'redglass');
+  m.part='roof';
+  for(const [a,r,h] of [[-.62,.050,.26],[.30,.030,.13]]){const z=s.roof-.05;m.rod('gunmetal',[8.62,a,z],[8.62,a,z+h],r,m.L(12,8,6))}
+ }
+});
+trunkWipers.e217=[[.88,2.34],[.72,2.50],[.55,2.80]];
+// White guard with a six-sided opening and bevelled lower corners.
+function e217Skirt(m,s){
+ const t=.998,b=.235,W=1.385,x0=9.715,tone=paintB3('e6e4e0');
+ const outer=z=>z<.465?mix(1.06,W,map(z,b,.465)):W;
+ const gap=z=>z<.392?0:z<.692?mix(.375,.770,map(z,.392,.692)):1.115;
+ const F=(u,z,d=0)=>[x0-.045*(1-map(z,b,t))-.10*(u/W)**2-cornerOffset(W,.13,u)+d,u,z];
+ m.part='pilot';
+ m.surface('white',(q,z)=>F(q*outer(z),z),samples(-1,1,m.L(24,14,8)),[b,.31,.391],false,true,tone);
+ m.surface('under',(u,d)=>F(u*1.06,b,d),samples(-1,1,m.L(16,8,4)),[-.08,0]);
+ for(const a of both){
+  const Z=[.392,.465,.54,.62,.691,.693,.80,.90,t];
+  m.surface('white',(q,z)=>F(a*mix(gap(z),outer(z),q),z),samples(0,1,m.L(12,7,4)),Z,a<0,true,tone);
+  m.surface('edge',(q,z)=>F(a*gap(z),z,-q),[0,.075],Z,a>0);
+  m.surface('white',(v,z)=>{const p=F(a*outer(z),z);return [p[0]-.52*v,p[1],p[2]]},[0,.4,1],[b,.35,.465,.7,t],a<0,true,tone);
+  if(m.near){
+   m.patch('edge',F,a*1.05-.135,a*1.05+.135,.470,.655,.006,.010,4,2);
+   m.patch('white',F,a*1.05-.129,a*1.05+.129,.476,.649,.009,.008,4,2,false,tone);
+  }
+ }
+ m.surface('edge',(u,d)=>F(u,.3915,-d),samples(-.375,.375,6),[0,.075]);
+ m.box('well',9.235,0,.700,.231,2.44,.70);
+ m.box('under',9.40,0,.942,.48,2.50,.102);
+ coupling(m,9.964,.843,false,s.back);
+ if(!m.mid)return;
+ for(const a of both){
+  m.panel('bogie',0,9.56,a*.56,.78,.14,.20,.24,.02);
+  m.rod('cast',[9.58,a*.62,.955],[9.58,a*1.02,.955],.040,8);
+  m.box('cast',9.55,a*.96,.80,.14,.15,.20);
+  m.path('rubber',[[9.70,a*.96,.80],[9.73,a*.94,.72],[9.69,a*.86,.66],[9.62,a*.74,.70]],.017,6);
+ }
+}
+// Dark guards of the 1000 subclass: an angular plate each side, open between
+// them down to a shallow sill, with the electric coupler box in the gap.
+function e235Skirt(m,s){
+ const t=.760,b=.205,W=1.372,x0=9.735,tone=paintB3('24272b'),edge=paintB3('3c4046');
+ const outer=z=>z<.300?mix(1.285,W,map(z,b,.300)):W;
+ const gap=z=>mix(.300,.800,map(z,.318,.640));
+ const F=(u,z,d=0)=>[x0-.055*(1-map(z,b,t))-.12*(u/W)**2-cornerOffset(W,.12,u)+d,u,z];
+ m.part='pilot';
+ m.surface('white',(q,z)=>F(q*outer(z),z),samples(-1,1,m.L(24,14,8)),[b,.26,.317],false,true,tone);
+ m.surface('under',(u,d)=>F(u*1.285,b,d),samples(-1,1,m.L(16,8,4)),[-.08,0]);
+ m.surface('white',(u,d)=>F(u,.317,-d),samples(-.300,.300,6),[0,.10],false,true,edge);
+ for(const a of both){
+  const Z=[.318,.40,.50,.60,.641,.70,t];
+  m.surface('white',(q,z)=>F(a*mix(gap(z),outer(z),q),z),samples(0,1,m.L(12,7,4)),Z,a<0,true,tone);
+  m.surface('white',(q,z)=>F(a*gap(z),z,-q),[0,.10],Z,a>0,true,edge);
+  m.surface('white',(q,d)=>F(a*mix(gap(t),W,q),t,-d),samples(0,1,8),[0,.30],a<0,true,edge);
+  m.surface('white',(v,z)=>{const p=F(a*outer(z),z);return [p[0]-.50*v,p[1],p[2]]},[0,.4,1],[b,.30,.45,.60,t],a<0,true,tone);
+ }
+ m.box('well',9.235,0,.700,.231,2.44,.66);
+ m.box('under',9.40,0,.942,.48,2.50,.102);
+ coupling(m,9.964,.843,false,s.back);
+ // Electric coupler: a grey housing with two rounded covers.
+ m.part='socket';
+ m.panel('steel',0,9.735,0,.560,.36,.500,.300,.03);
+ if(m.mid){
+  for(const z of [.490,.625]){m.rod('satin',[9.922,-.205,z],[9.922,.205,z],.058,m.L(12,8,6));
+   for(const a of both)m.rod('cast',[9.922,a*.205,z],[9.922,a*.222,z],.050,8)}
+  for(const a of both){
+   m.part='pilot';
+   m.rod('cast',[9.52,a*.52,.62],[9.52,a*.52,.96],.055,8);
+   m.box('bogie',9.46,a*.56,.86,.16,.22,.20);
+   m.rod('cast',[9.58,a*.40,.80],[9.58,a*1.12,.80],.028,6);
+   m.box('bogie',9.50,a*1.05,.86,.20,.26,.18);
+   m.path('rubber',[[9.62,a*.92,.90],[9.70,a*.90,.80],[9.66,a*.80,.70],[9.56,a*.70,.74]],.017,6);
+  }
+ }
+}

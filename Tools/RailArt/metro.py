@@ -4,6 +4,7 @@ x runs towards Chiba, y is right. 12.5 m modules share endpoints and 6.25 m rail
 """
 from math import cos,sin,pi,sqrt,exp
 from mesh import Mesh,setup,save
+from lining import segments
 from mathutils import Vector
 
 def bake(m,lines,period=4.,power=.69,ambient=.07,bounce=.38):
@@ -57,18 +58,11 @@ def track(m):
 
 def bore(m):
     r=3.23;cy=2.763
-    m.part='circular lining'
     n=[36,24,16][m.lod]
-    def point(x,j,rad=r):return (x,rad*cos(j*2*pi/n),cy+rad*sin(j*2*pi/n))
-    for j in range(n):
-        if sin((j+.5)*2*pi/n)<-.88:continue
-        for a,b in [(0,6.25),(6.25,12.5)]:
-            m.face([point(a,j),point(b,j),point(b,j+1),point(a,j+1)],'concrete',
-                   ao=[.67,.78,.79,.69],smooth=True)
-        if m.lod==0 or (m.lod==1 and j%2==0):
-            for x in ([.11,2.58,5.04,7.54,9.97] if not m.lod else [.11]):
-                m.face([point(x,j,r-.018),point(x+.034,j,r-.018),
-                        point(x+.034,j+1,r-.018),point(x,j+1,r-.018)],'frame',ao=.46)
+    def point(x,j,inset=0.):
+        a=j*2*pi/n
+        return (x,(r-inset)*cos(a),cy+(r-inset)*sin(a))
+    segments(m,point,n,12.5,[.11,2.58,5.04,7.54,9.97],lambda j:sin(j*2*pi/n)>=-.88)
     m.part='arc brackets and cable ducts'
     for s in (-1,1):
         m.box(6.25,s*2.128,.396,12.58,.782,.274,'concrete',.68)

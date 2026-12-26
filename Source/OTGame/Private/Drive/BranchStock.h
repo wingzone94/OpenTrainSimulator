@@ -34,7 +34,31 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series115_Shonan,"115_shonan","115系 湘南色",6,39100.,0.60,20.,3,"S115",18},
     {data::TrainSeries::SeriesSR1,"sr1","SR1系200番台",2,35900.,0.78,20.,3,"KSR1",1},
     {data::TrainSeries::SeriesET127,"et127","ET127系",2,33100.,0.72,20.,3,"E127",1},
-    {data::TrainSeries::Series189,"189","189系 あさま色",9,40200.,0.58,20.,2,"L189",82}
+    {data::TrainSeries::Series189,"189","189系 あさま色",9,40200.,0.58,20.,2,"L189",82},
+    {data::TrainSeries::Series113_Shonan,"113_shonan","113系 湘南色",11,39000.,0.59,20.,3,"T113",292},
+    {data::TrainSeries::Series185,"185","185系 踊り子",10,40500.,0.60,20.,2,"E185",292},
+    {data::TrainSeries::SeriesE257_2000,"e257_2000","E257系2000番台 踊り子",9,35200.,0.66,20.,2,"E257T",146},
+    {data::TrainSeries::Series211_3000,"211_3000","211系 湘南帯",10,33800.,0.63,20.,3,"T211",132},
+    {data::TrainSeries::Series215,"215","215系",10,38600.,0.60,20.,2,"E215",258},
+    {data::TrainSeries::Series311,"311","311系",4,35400.,0.68,20.,3,"C311",4},
+    {data::TrainSeries::Series313_5000,"313_5000","313系5000番台",6,36300.,0.74,20.,3,"C313",20},
+    {data::TrainSeries::Series113_Kansai,"113_kansai","113系 JR西日本更新色",8,39000.,0.59,20.,3,"W113",36},
+    {data::TrainSeries::Series207,"207","207系1000番台",7,34100.,0.76,20.,4,"W207",18},
+    {data::TrainSeries::Series221,"221","221系",8,34600.,0.66,20.,3,"W221",34},
+    {data::TrainSeries::Series223_2000,"223_2000","223系2000番台",8,35600.,0.78,20.,3,"W223",34},
+    {data::TrainSeries::Series225_0,"225_0","225系0番台",8,36400.,0.78,20.,3,"W225",34},
+    {data::TrainSeries::Series321,"321","321系",7,35700.,0.78,20.,4,"W321",18},
+    {data::TrainSeries::SeriesE231_1000,"e231_1000","E231系1000番台",5,32100.,0.70,20.,4,"K231",10},
+    {data::TrainSeries::SeriesE233_3000,"e233_3000","E233系3000番台",5,33100.,0.80,20.,4,"K233",10},
+    {data::TrainSeries::SeriesE131_500,"e131_500","E131系500番台 相模線",4,33700.,0.82,20.,4,"M131",2},
+    {data::TrainSeries::SeriesE131_1000,"e131_1000","E131系1000番台 鶴見線",3,33700.,0.82,20.,4,"B131",2},
+    {data::TrainSeries::Series373,"373","373系 東海",3,38000.,0.7,20.,2,"C373",2},
+    {data::TrainSeries::Series383,"383","383系 しなの",6,37000.,0.72,20.,2,"C383",10},
+    {data::TrainSeries::SeriesHC85,"hc85","HC85系 ひだ",4,45000.,0.6,20.,2,"C85",0},
+    {data::TrainSeries::SeriesHOT7000,"hot7000","HOT7000系 スーパーはくと",5,42000.,0.58,20.,2,"H7000",0},
+    {data::TrainSeries::Series285,"285","285系 サンライズエクスプレス",7,48000.,0.62,20.,2,"W285",36},
+    // One car with a cab at both ends, the only diesel railcar driven alone.
+    {data::TrainSeries::SeriesKiHa11_300,"kiha11_300","キハ11形300番台 城北線",1,31000.,0.52,18.,2,"D11",0}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {
@@ -50,10 +74,23 @@ constexpr int Uno115=stock(data::TrainSeries::Series115_Okayama);
 constexpr int Uno223=stock(data::TrainSeries::Series223_0);
 constexpr int Uno227=stock(data::TrainSeries::Series227_500_L);
 // The limited express is driven from a raised cab, 0.42 m above a commuter's.
+// Steeply raked fronts: desk, dials and eye sit this far behind the usual place,
+// or the desk would come through the windscreen.
+constexpr double cabBack(int model){
+    return model==stock(data::TrainSeries::Series383) || model==stock(data::TrainSeries::SeriesHOT7000)?.5:0.;
+}
 constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series189)?.76:0.;}
 constexpr bool fixedBoard(int model){
-    return (model>=stock(data::TrainSeries::Series115_Shinano) && model!=stock(data::TrainSeries::SeriesSR1) &&
-            model!=stock(data::TrainSeries::SeriesET127)) || model==Uno113 || model==Uno115 || model==stock(data::TrainSeries::Series211_5000);
+    using T=data::TrainSeries;
+    for(const auto t:{T::Series115_Shinano,T::Series115_Nagano,T::Series115_Shonan,T::Series189,T::Series113_Okayama,T::Series115_Okayama,T::Series211_5000,
+                      T::Series113_Shonan,T::Series185,T::SeriesE257_2000,T::Series211_3000,T::Series215,T::Series113_Kansai,
+                      T::Series373,T::Series383,T::SeriesHC85,T::SeriesHOT7000,T::Series285,T::SeriesKiHa11_300})if(model==stock(t))return true;
+    return false;
+}
+// White, blue or cream ends have leading doors without the saloon colours.
+constexpr bool endLeaf(data::TrainSeries s){
+    using T=data::TrainSeries;
+    return s==T::SeriesE257_2000 || s==T::Series383 || s==T::SeriesHC85 || s==T::SeriesHOT7000 || s==T::Series285;
 }
 constexpr Train specFor(int model,bool previousUno){
     Train item=Drivers[model];

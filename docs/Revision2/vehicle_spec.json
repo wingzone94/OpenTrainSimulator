@@ -404,9 +404,18 @@
     },
     "collectors_note": "川越方から5両目に予備。ゲームの車体は10号車側が前照灯点灯車。",
     "side_refs": [
-      {"role":"10号車の窓割り、扉、上下帯、冷房装置と床下の相対位置","url":"https://railfile.jp/east/car/2013/07/tc_e233-7010.html"},
-      {"role":"1号車の運転台端と号車","url":"https://railfile.jp/east/car/2013/07/tc_e232-7010.html"},
-      {"role":"中間車の客用扉、戸袋と側窓","url":"https://railfile.jp/east/car/2013/07/t_e233-7010.html"}
+      {
+        "role": "10号車の窓割り、扉、上下帯、冷房装置と床下の相対位置",
+        "url": "https://railfile.jp/east/car/2013/07/tc_e233-7010.html"
+      },
+      {
+        "role": "1号車の運転台端と号車",
+        "url": "https://railfile.jp/east/car/2013/07/tc_e232-7010.html"
+      },
+      {
+        "role": "中間車の客用扉、戸袋と側窓",
+        "url": "https://railfile.jp/east/car/2013/07/t_e233-7010.html"
+      }
     ],
     "collectors_sources": [
       "https://railfile.jp/east/car/2013/07/m_e233-7210.html",
@@ -563,6 +572,23 @@
     "collectors_note": "4・7号車。4号車に予備。",
     "collectors_sources": [
       "https://4gousya.net/jr_e/4016.php?class=73"
+    ]
+  },
+  "E2350": {
+    "head": null,
+    "mid": null,
+    "width": null,
+    "height": null,
+    "ref": "",
+    "note": "車体は1000番台の形状原稿を共用。0番台の実寸は未確認。",
+    "collectors": {
+      "3": "S",
+      "6": "Ss",
+      "9": "S"
+    },
+    "collectors_note": "編成側面写真で3・6・9号車。6号車の千葉側に折畳の予備。",
+    "collectors_sources": [
+      "https://railfile.jp/east/formation/2026/07/e235-31b.html"
     ]
   }
 }

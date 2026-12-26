@@ -16,9 +16,10 @@ for count,key in entries:
     parts=[]
     for kind in ('doors','midDoors'):
         v=p[kind]
-        assert len(v)==int(count) and v==sorted(v) and all(abs(x)<9.1 for x in v)
+        assert (len(v)==int(count) or ('leaf' in p and len(v)==1)) and v==sorted(v) and all(abs(x)<9.1 for x in v)
         fmt=lambda x:str(float(x))+'f'
-        parts.append('{20.f,'+fmt(p['half'])+',.65f,13.8f,'+count+',{'+','.join(map(fmt,v))+'}}')
+        leaf=.7 if key=='L189' else p.get('leaf',.65)
+        parts.append('{'+'%g.f,'%p.get('length',20)+fmt(p['half'])+','+fmt(leaf).lstrip('0')+','+('%g.f'%p['bogies'] if 'bogies' in p else '13.8f')+','+str(len(v))+',{'+','.join(map(fmt,v))+'}}')
     out.append('    {'+', '.join(parts)+'}, // '+key)
 out+=['};','inline constexpr int BranchCab[]={'+','.join(cabs)+'};',
       'static_assert(std::size(BranchGeometry)==expansion::StockCount && std::size(BranchCab)==expansion::StockCount,"Branch datums");']

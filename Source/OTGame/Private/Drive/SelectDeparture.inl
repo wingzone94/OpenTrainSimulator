@@ -84,9 +84,10 @@
         if (Click && D.GuardPlay) ++D.MenuClicks;
 #include "UnoLinkInput.inl"
 #include "StockPreviewInput.inl"
+#include "ShowroomInput.inl"
         const float RightEdge=Pixels.X/UIScale-FMath::Max(48.f,.049f*Pixels.X/UIScale);
         const float ExtraX=MouseX/UIScale;
-        const bool TaskClick=Click && ExtraX>=RightEdge-316 && ExtraX<RightEdge && MY>=402 && MY<450;
+        const bool TaskClick=Click && ExtraX>=RightEdge-ot::game::DepartureBoard::taskWidth && ExtraX<RightEdge && MY>=ot::game::DepartureBoard::taskTop && MY<ot::game::DepartureBoard::taskTop+ot::game::DepartureBoard::taskHeight;
         if(WasRoutes && (Press(EKeys::J) || TaskClick) &&
            ot::game::UnoCoupling::task(Menu.current().serviceId)>=0){
             if(D.OpenTask(Menu.current().slot,Camera))PC->FlushPressedKeys();
@@ -118,18 +119,15 @@
         } else if(Cancel) {
             Menu.choice=0; // quitting is in the pause menu only
         } else {
-            if(Up())Menu.move(-1);
-            if(Down())Menu.move(1);
-            if(Click && MX>=0 && MX<314) {
-                const float Offset=MY-(Menu.resume?341.f:365.f);
-                const int Row=FMath::FloorToInt(Offset/61.f);
-                if(Row>=0 && Row<Menu.count() && Offset-Row*61<52) {
-                    Menu.choice=Row;Activate=true;
-                }
+            Menu.nudge(int(Right())-int(Left()),int(Down())-int(Up()));
+            if(Click){
+                const int Card=Menu.cardAt(MX,MY);
+                if(Card>=0){Menu.choice=Card;Activate=true;}
             }
         }
         {
-            const int Action=Menu.choice-(Menu.resume?1:0);
+            using Entry=ot::game::DepartureBoard::Entry;
+            const auto Action=Menu.entry(Menu.choice);
             if(Start) {
                 if (D.BeginSelectedTrip()) {
                     if(Menu.from<=0){Depart();return;}
@@ -143,7 +141,7 @@
                     }
                 }
                 D.Status=TEXT("運転データを読み込めません");
-            } else if (!WasRoutes && Activate && Action==1 && !SystemKey) {
+            } else if (!WasRoutes && Activate && Action==Entry::Coupling && !SystemKey) {
                 if (D.Yard || D.Switch(ot::game::expansion::UnoSlot,false,nullptr,false,false,false,true)) {
                     ++D.Generation;
                     D.World.ApplyEnvironment(EOTTimeOfDay::Day,EOTWeather::Clear);
@@ -151,12 +149,21 @@
                     PC->FlushPressedKeys();D.LastTime=FPlatformTime::Seconds();
                     return;
                 }
-            } else if (SystemKey || (!WasRoutes && Activate && Action==2)) {
+            } else if (SystemKey || (!WasRoutes && Activate && Action==Entry::Settings)) {
                 D.SettingsOpen=true;D.DraftGraphics=D.Graphics;D.OpenPreferences();
                 D.SettingsRow=0;D.HudPref.open();D.Status.Empty();
-            } else if (!WasRoutes && Activate && Action==0) {
+            } else if (!WasRoutes && Activate && Action==Entry::Sounds) {
+                D.SoundRow=0;D.SoundAction=0;
+                D.World.Audio.StockPreview(0,0,false,D.World.Quiet);
+                return;
+            } else if (!WasRoutes && Activate && Action==Entry::Showroom) {
+                if (D.DeparturesLoaded) {
+                    D.Show.open(Menu,D.World.Seen);
+                    Menu.page=ot::game::DepartureBoard::Page::Showroom;D.Status.Empty();
+                }
+            } else if (!WasRoutes && Activate && Action==Entry::Routes) {
                 if (D.DeparturesLoaded) { Menu.routesPage(D.Weather);D.Status.Empty(); }
-            } else if (!WasRoutes && Activate && Action==-1 && D.Run) {
+            } else if (!WasRoutes && Activate && Action==Entry::Resume && D.Run) {
                 if (D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
                     ot::sim::Command Command;Command.pauseToggle=true;
                     D.Run->advance(0,Command);

@@ -1,4 +1,5 @@
 #include "TrafficView.h"
+#include "PassingStock.h"
 #include "FleetView.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -15,13 +16,23 @@ FSoftObjectPath TrafficAsset(int Id,int Role) {
                                 UTF8_TO_TCHAR(ot::traffic::Portions[Role]));
     return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Fleet/%s.%s"),*Name,*Name));
 }
+FSoftObjectPath NewerAsset(const ot::traffic::NewerStock& Item,int Piece) {
+    const FString Name=FString::Printf(TEXT("SM_OT_RSO_B3%s_%s"),UTF8_TO_TCHAR(Item.mesh),
+        UTF8_TO_TCHAR((Piece==int(ot::traffic::PBoard)?Item.board:ot::traffic::PieceNames[Piece])));
+    return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Fleet/%s.%s"),*Name,*Name));
+}
 }
 
 void FOTTraffic::Init(AActor* Scene) {
     Root=NewObject<USceneComponent>(Scene);
     Root->SetupAttachment(Scene->GetRootComponent());
     Root->RegisterComponent();
-    for (auto& Part:Parts) {
+    static_assert(ot::traffic::Pieces==UE_ARRAY_COUNT(Fresh),"Sculpted pieces");
+    TArray<UInstancedStaticMeshComponent**> Every;
+    for(auto& Part:Parts)Every.Add(&Part);
+    for(auto& Part:Fresh)Every.Add(&Part);
+    for (auto* Entry:Every) {
+        auto*& Part=*Entry;
         Part=NewObject<UInstancedStaticMeshComponent>(Scene);
         Part->SetupAttachment(Root);
         Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -41,6 +52,7 @@ void FOTTraffic::Show(bool Value) {
 bool FOTTraffic::Build(int Id) {
     using namespace ot::traffic;
     if (Id==Active)return true;
+    if (newer(Id))return BuildNewer(Id);
     const auto& Item=Types[Id];
     if (Id!=Requested) {
         TArray<FSoftObjectPath> Paths;
@@ -70,6 +82,7 @@ bool FOTTraffic::Build(int Id) {
             Request.Reset(); ++Missing;return false;
         }
     }
+    for(auto* Part:Fresh)Part->ClearInstances();
     for (int R=0;R<PartsCount;++R) {
         Parts[R]->ClearInstances();
         Parts[R]->SetStaticMesh(Mesh[R]);
@@ -78,6 +91,82 @@ bool FOTTraffic::Build(int Id) {
     Active=Id; ++Builds;
     Request.Reset();
     return true;
+}
+
+bool FOTTraffic::BuildNewer(int Id) {
+    using namespace ot::traffic;
+    const auto& Item=*newer(Id);
+    bool Wanted[Pieces]={},Older=false;
+    Wanted[PLeaf]=true;Wanted[PLeafEnd]=Item.leadLeaf;Wanted[PBoard]=Item.board[0]!='\0';
+    for(int I=0;I<Types[Id].count;++I)for(bool Down:{false,true}){
+        if(olderShell(Id,I))Older=true;
+        else Wanted[piece(Id,I,Down)]=true;
+    }
+    if (Id!=Requested) {
+        TArray<FSoftObjectPath> Paths;
+        for(int K=0;K<Pieces;++K)if(Wanted[K])Paths.AddUnique(NewerAsset(Item,K));
+        if(Older)Paths.AddUnique(TrafficAsset(Id,Double));
+        Requested=Id;
+        RequestedAt=FPlatformTime::Seconds();
+        Request=UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths);
+        if (!Request.IsValid()) ++Missing;
+    }
+    if (!Request.IsValid() || !Request->HasLoadCompleted())return false;
+    LastReadyMs=1000.*(FPlatformTime::Seconds()-RequestedAt);
+    UStaticMesh* Mesh[Pieces]={};
+    for(int K=0;K<Pieces;++K)if(Wanted[K]){
+        Mesh[K]=Cast<UStaticMesh>(NewerAsset(Item,K).ResolveObject());
+        if(!Mesh[K]){
+            UE_LOG(LogTemp,Error,TEXT("Missing traffic mesh %s"),*NewerAsset(Item,K).ToString());
+            Request.Reset();++Missing;return false;
+        }
+    }
+    auto* Deck=Older?Cast<UStaticMesh>(TrafficAsset(Id,Double).ResolveObject()):nullptr;
+    if(Older && !Deck){
+        UE_LOG(LogTemp,Error,TEXT("Missing traffic mesh %s"),*TrafficAsset(Id,Double).ToString());
+        Request.Reset();++Missing;return false;
+    }
+    for(auto* Part:Parts)Part->ClearInstances();
+    for(int K=0;K<Pieces;++K){Fresh[K]->ClearInstances();Fresh[K]->SetStaticMesh(Mesh[K]);}
+    if(Deck)Parts[Double]->SetStaticMesh(Deck);
+    Active=Id;++Builds;
+    Request.Reset();
+    return true;
+}
+
+void FOTTraffic::PlaceNewer(const ot::rail::Alignment& Line,const ot::rail::XY& Origin,double Head) {
+    using namespace ot::traffic;
+    const int Id=Current.family;
+    const auto& Item=*newer(Id);
+    int Counts[Pieces]={},Decks=0;
+    const auto Put=[](UInstancedStaticMeshComponent* Part,int& Index,const FTransform& T){
+        if(Index<Part->GetInstanceCount())Part->UpdateInstanceTransform(Index,T,false,false,true);
+        else Part->AddInstance(T);
+        ++Index;
+    };
+    for(int I=0;I<Types[Id].count;++I){
+        const auto Frame=carPose(Line,Head,Current,I);
+        const auto P=Frame.p-Origin;
+        const FRotator Turn(float(Frame.pitch),float(Frame.yaw),0);
+        const FVector At(float(P.x)*100.f,float(P.y)*100.f,float(Frame.z)*100.f+FOTFleet::RailZ);
+        if(olderShell(Id,I)){Put(Parts[Double],Decks,FTransform(Turn,At));continue;}
+        // Every sculpted body is 20 m over the couplers.
+        const FTransform Body(Turn,At,FVector(float(carPitchM(Id,I)/20.),1.f,1.f));
+        const auto Kind=piece(Id,I,Line.down);
+        Put(Fresh[Kind],Counts[Kind],Body);
+        const bool Lead=Kind==PEnd || Kind==PRear || Kind==PIdle;
+        if(Lead && Item.board[0])Put(Fresh[PBoard],Counts[PBoard],Body);
+        const auto& Datum=Lead?Item.end:Item.mid;
+        for(int D=0;D<Datum.portals;++D)for(int Side:{-1,1})for(int Half:{-1,1}){
+            if(Half>0 && ot::game::singleLeaf(Datum))continue;
+            const int Door=Lead && Item.leadLeaf && D+1==Datum.portals?PLeafEnd:PLeaf;
+            const FTransform Leaf(FRotator(0,Side>0?180.f:0.f,0),
+                FVector(100.f*ot::game::leafCenter(Datum,D,Half,0),100.f*Side*Datum.halfWidth,0));
+            Put(Fresh[Door],Counts[Door],Leaf*Body);
+        }
+    }
+    for(int K=0;K<Pieces;++K)if(Counts[K])Fresh[K]->MarkRenderStateDirty();
+    if(Decks)Parts[Double]->MarkRenderStateDirty();
 }
 
 void FOTTraffic::Update(const ot::traffic::Encounter& Next,const ot::rail::Alignment& Line,const ot::rail::XY& Origin,double Head,bool Tunnel) {
@@ -91,6 +180,7 @@ void FOTTraffic::Update(const ot::traffic::Encounter& Next,const ot::rail::Align
         Show(false);return;
     }
     Current=Next;
+    if(ot::traffic::newer(Next.family)){PlaceNewer(Line,Origin,Head);Show(true);return;}
     using namespace ot::traffic;
     int Indices[PartsCount]={};
     for(int i=0;i<Types[Next.family].count;++i) {
@@ -114,6 +204,7 @@ void FOTTraffic::Close() {
     Request.Reset();
     Root=nullptr;
     for (auto& Part:Parts)Part=nullptr;
+    for (auto& Part:Fresh)Part=nullptr;
     Requested=Active=-1;
     Visible=false;
     Current={};
