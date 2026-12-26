@@ -64,14 +64,18 @@ def main():
     with (root/'docs/Announcements/routes.csv').open(encoding='utf-8-sig') as f:
         rows=[x for x in csv.DictReader(f) if x['ダイヤ']==info['service']]
     row=rows[0]
-    modes=[['自動案内','車掌案内'],['自動案内','自動到着'],['車掌次駅','車掌案内'],[]]
+    with (root/'docs/Announcements/readings.csv').open(encoding='utf-8-sig') as f:
+        station={x['駅キー']:x['Auto'][9:] for x in csv.DictReader(f)}[row['次駅']]
+    names=dict(女声発車='SayF_Next_'+station,男声到着='SayM_Soon_'+station,
+               男声発車='SayM_Next_'+station,女声到着='SayF_Soon_'+station)
+    modes=[['女声発車','男声到着'],['女声発車','女声到着'],['男声発車','男声到着'],[]]
     active=modes[info['voice']]
     found={}
     x=reduced(a.mean(axis=1),hz)
-    for key in ['自動案内','車掌案内','車掌次駅','自動到着']:
-        y,sr=reference(row[key])
+    for key in names:
+        y,sr=reference(names[key])
         res=locate(x,reduced(y,sr))
-        found[key]={**res,'asset':row[key]}
+        found[key]={**res,'asset':names[key]}
         if key in active:
             ok &= res['match']>.55
         else:

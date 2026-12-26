@@ -69,7 +69,8 @@ inline constexpr GuideAnchor kAnchors[]={
     {"e_ap_3",4660,"空港第2ビル","成田線",false},
     // Signal station between the tunnels, 35.8 km from Takasaki.
     {"su_leg_7",6100,"熊ノ平","信越本線",false},
-    {"st_leg_30",6100,"熊ノ平","信越本線",false}
+    {"st_leg_30",6100,"熊ノ平","信越本線",false},
+    {"sd_leg_0",5600,"熊ノ平","信越本線",false}
 };
 class RouteGuide {
 public:

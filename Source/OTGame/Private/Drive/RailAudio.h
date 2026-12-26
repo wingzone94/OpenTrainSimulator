@@ -38,9 +38,14 @@ public:
     int LinkPlays=0;
     void EndCoupling();
     void CouplingTick(const ot::game::UnoCoupling& Link,uint64 Session,float Power,float Brake,bool Contact,bool Muted);
-    void NextStop(uint64 Generation,size_t Call,const ot::audio::Sentence* Row,double Distance,
+    void NextStop(uint64 Generation,size_t Call,const ot::audio::ServiceTalk* Service,
+                  const ot::audio::StationTalk* Row,bool Terminal,double Distance,
                   double Length,int Mode,bool Moving,bool Audible);
     void StopSpeech();
+    // Speed limits have their own channel; an announcement goes on below them.
+    void ReadLimit(const std::vector<std::string>& Names);
+    void LimitTick(bool Muted);
+    int LimitReads=0;
     int VoiceRequests=0,VoiceReady=0,VoiceStarts=0,VoiceMissing=0;
     bool Speaking() const;
     bool HornRequested() const { return HornOn; }
@@ -60,7 +65,7 @@ private:
     int StockRow=-1;
     UAudioComponent* StockBank[3]={};
     bool NeedOfflineDecoder=false;
-    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Traction, Count };
+    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Traction, LimitVoice, Count };
     enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut,
                 CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, HornLoop, Compressor, Flange, TunnelBed, Points, Release,
                 AtsBell, AtsAnswered, ChimeEast, ChimeMetro, ChimeWest, DoorLatch, DoorBuzzer, Num };
@@ -78,9 +83,16 @@ private:
     struct FSpeechCue {
         ot::audio::Announcer Schedule;
         TSharedPtr<FStreamableHandle> Pending;
-        bool Resolved=false;
+        TArray<FSoftObjectPath> Clips;
+        bool Resolved=false,Ready=false;
     };
     FSpeechCue SpeechQueue[2];
+    // Sentences still to come. The handle of the cue keeps them loaded.
+    TArray<class USoundWave*> SpeechLeft;
+    float SpeechGain=.85f;
+    TArray<FSoftObjectPath> LimitClips;
+    TSharedPtr<FStreamableHandle> LimitPending;
+    int LimitAt=0;
     bool HornOn=false;
     int Dir=0;
     double LastTime=0;

@@ -30,18 +30,21 @@ struct UnoCoupling {
         double m;
     };
     static constexpr int usui=yokokawaStop(expansion::UsuiStops),through=yokokawaStop(expansion::ShinetsuStops);
-    static_assert(usui>0 && through>0);
+    static constexpr int upFoot=yokokawaStop(expansion::AsamaUpStops);
+    static_assert(usui>0 && through>0 && upFoot==1);
     static constexpr int g189=expansion::stock(data::TrainSeries::Series189);
     static constexpr int g115=expansion::stock(data::TrainSeries::Series115_Nagano);
     static constexpr int g313=expansion::stock(data::TrainSeries::Series313_3000);
     static constexpr int g211=expansion::stock(data::TrainSeries::Series211_5000);
-    static constexpr std::array<Task,5> tasks{{
+    static constexpr std::array<Task,6> tasks{{
         {"svc_b3_gt_numazu_313",0,g313,g211,expansion::GotembaStops[0].m},
         {"svc_b3_gt_numazu_211",10,g211,g313,expansion::GotembaStops[10].m},
         // Bank engines buffer up to the rear of the standing train.
         {"svc_b3_su_karuizawa_189",usui,Banker,g189,expansion::UsuiStops[usui].m},
         {"svc_b3_su_karuizawa_115",usui,Banker,g115,expansion::UsuiStops[usui].m},
         {"svc_b3_st_naoetsu_189",through,Banker,g189,expansion::ShinetsuStops[through].m},
+        // Up trains take their engines at Karuizawa, on the front.
+        {"svc_b3_sd_ueno_189",0,Banker,g189,0.},
     }};
     static constexpr int total=combinations+int(tasks.size());
     static int task(std::string_view id){
@@ -57,13 +60,16 @@ struct UnoCoupling {
     int event=-1;
     bool onBranch()const{return event>=0 && event<int(tasks.size());}
     static constexpr int cars(int model){return model==Banker?bankers:expansion::Drivers[model].cars;}
-    static constexpr const char* site(int t){return t==0?"国府津":t==1?"御殿場":"横川";}
+    static constexpr const char* site(int t){return t==0?"国府津":t==1?"御殿場":t==5?"軽井沢":"横川";}
     static constexpr bool isYokokawa(int t){return t>=2 && t<int(tasks.size());}
+    // Bank engine work, at either end of Usui Pass.
     bool atYokokawa()const{return isYokokawa(event);}
+    bool fromAhead()const{return event==5;}
     // Set back each body so that the coupler heads meet on the common plane.
     static constexpr double reach(int model){return model==Banker?.07:model==g189?-.33:model==g115?.022:setbackM;}
     double location()const{
         // The waiting train keeps its stopping place; its last coach is coupled.
+        if(fromAhead())return tasks[event].m;
         if(atYokokawa())return tasks[event].m-20.*cars(tasks[event].parked);
         // Place the coupling faces inside the platform, allowing the
         // parked unit to extend towards Numazu. Driving coordinates stay put.

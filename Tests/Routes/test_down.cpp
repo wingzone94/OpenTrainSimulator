@@ -102,7 +102,9 @@ int main(int argc,char** argv) {
             }
             if(down) {
                 const double platform[]={-4.86,4.86,4.86,4.86,8.86,8.86,4.86,8.86,17.22};
-                double y=k<9?platform[k]:k>=17 && k<=20?5.8:k==22?4.84:7.25;
+                // Higashi-Totsuka and Hodogaya are islands between the two roads.
+                const bool open=path.vertexNodeIds[j]=="higashi_totsuka" || path.vertexNodeIds[j]=="hodogaya";
+                double y=k<9?platform[k]:k>=17 && k<=20?5.8:k==22 || open?4.84:7.25;
                 // The stop marker of the short Taura platform lies beyond its end.
                 double centre=m+(k==3?45.:15.);
                 double gap=y-line.southTrack(centre);

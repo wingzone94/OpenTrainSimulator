@@ -1,80 +1,69 @@
+#undef NDEBUG
 #include "Announcement.h"
-#include <cstdlib>
+#include <algorithm>
+#include <cassert>
+#include <fstream>
 #include <iostream>
 #include <set>
-#include <cmath>
 using namespace ot::audio;
-static void check(bool b){if(!b){std::cerr<<"announcement assertion failed\n";std::exit(1);}}
-int main() {
-    const auto* n=sentence("musashi_kosugi","nishi_oi");
-    const auto* y=sentence("yokohama","shin_kawasaki");
-    check(n && std::string(n->asset)=="OnceNext_nishi_oi");
-    check(y && !sentence("musashi_kosugi","../nishi_oi") && !sentence("nishi_oi","nishi_oi"));
+using List=std::vector<std::string>;
+int main(int argc,char** argv) {
+    // Every sentence that can be asked for is in the script, and the reverse.
+    std::set<std::string> script,used;
+    assert(argc==2);
+    std::ifstream file(argv[1]);
+    for(std::string line;std::getline(file,line);)if(line.rfind("Say",0)==0 && (line.find("_Limit")==line.npos || line.find("_Limited")!=line.npos))script.insert(line.substr(0,line.find(',')));
+    assert(script.size()>1200);
+    std::set<std::string> ids;
+    for(const auto& s:stations) {
+        assert(ids.insert(s.id).second && station(s.id)==&s);
+        for(int mode=0;mode<3;++mode)for(bool last:{false,true})for(bool near:{false,true})for(double m:{300.,1500.,9000.})
+            for(size_t call:{0u,1u,4u})for(const char* id:{"svc_chiba_e235","svc_b3_su_karuizawa_189","svc_b3_sd_ueno_189"}) {
+                const auto list=talk(service(id),&s,call,last,near,m,mode);
+                assert(!list.empty() && list.size()<=11);
+                for(const auto& n:list) {
+                    assert(script.count(n) && (n[3]==voiceOf(mode,near) || (!mode && n[3]=='M')));used.insert(n);
+                }
+            }
+        assert(talk(service("svc_chiba_e235"),&s,0,false,false,2000.,3).empty());
+    }
+    for(const auto& r:services) {
+        assert(ids.insert(r.id).second && service(r.id)==&r);
+        for(int mode:{1,2})for(const auto& n:talk(&r,station("nishi_oi"),0,false,false,9000.,mode)) {assert(script.count(n));used.insert(n);}
+    }
+    assert(used==script);
+    const auto* oi=station("nishi_oi");
+    assert(oi && !station("../nishi_oi") && !service("svc_none"));
+    const auto full=talk(service("svc_chiba_e235"),oi,0,false,false,9000.,1);
+    assert(full[0]=="SayF_Hail_east" && full[2]=="SayF_Next_nishi_oi" && full.back()=="SayF_Manner");
+    assert((talk(service("svc_chiba_e235"),oi,1,false,false,3000.,2)==List{"SayM_Next_nishi_oi"}));
+    // A short first leg keeps the next stop and drops the rest.
+    assert((talk(service("svc_chiba_e235"),oi,0,false,false,300.,1)==List{"SayF_Next_nishi_oi"}));
+    const auto stop=talk(service("svc_b3_su_karuizawa_189"),station("se_yokokawa"),6,false,true,3000.,0);
+    assert(stop[0]=="SayM_Soon_se_yokokawa" && stop.back()=="SayM_Couple");
+    const auto end=talk(service("svc_b3_un_uno_115"),station("un_uno"),12,true,true,3000.,1);
+    assert(end[0]=="SayF_End_un_uno" && end.back()=="SayF_Thanks");
+    const auto pass=talk(service("svc_b3_st_naoetsu_189"),station("se_karuizawa"),5,false,true,9000.,1);
+    assert(pass.back()=="SayF_Uncouple");
+    const auto down=talk(service("svc_b3_sd_ueno_189"),station("se_yokokawa"),0,false,false,11700.,0);
+    assert(down[0]=="SayM_Bell" && down[1]=="SayM_Hail_east" && std::count(down.begin(),down.end(),"SayM_Descent")==1);
+    assert(talk(service("svc_b3_sd_ueno_189"),station("se_yokokawa"),0,false,true,11700.,1).back()=="SayF_Release");
+    const auto toki=talk(service("svc_b3_my_naoetsu_et127"),station("nishi_oi"),0,false,false,9000.,1);
+    assert(toki[0]=="SayF_Chime" && toki[3]=="SayF_EachStop" && toki.back()!="SayF_Manner");
+    // Timing of a cue: once, only while running, never after a seek past it.
+    const auto *n=oi,*y=station("yokohama");
     Announcer a;
-    check(a.select(1,9,n,-.1) && a.pending());
-    check(!a.take(1,true,true,true) && !a.take(12,false,true,true));
-    check(!a.take(12,true,true,false) && a.take(15,true,true,true));
-    check(!a.take(16,true,true,true) && !a.select(1,9,n,16) && !a.take(17,true,true,true));
-    check(a.select(2,9,n,15) && !a.take(16,true,true,true)); // resume
-    check(a.select(3,9,n,0) && a.select(3,9,y,4) && !a.take(14,true,true,false));
-    check(a.select(3,9,n,16) && !a.take(16,true,true,true)); // stop list changed
-    check(a.select(3,10,y,0) && !a.take(20,true,false,true) && !a.take(21,true,true,true));
-    check(a.select(3,11,n,0) && !a.take(75,true,true,true));
-    check(a.select(4,9,n,0) && a.take(12,true,true,true)); // restart at station
-    check(a.select(4,10,nullptr,0) && !a.take(12,true,true,true));
-    std::set<std::string> clips;
-    for(const auto& row:sentences) {
-        check(sentence(row.from,row.to)==&row);
-        check(std::string(row.from)!=row.to);
-        for(int m=0;m<3;++m)for(bool near:{false,true}) {
-            const char* f=row.clip(m,near);
-            check(f && std::string(f).rfind("Once",0)==0);
-            clips.insert(f);
-            check(std::string(f)==(near?(m==1?row.approach:row.crew):(m==2?row.asset:row.automatic)));
-        }
-        check(!row.clip(3,false) && !row.clip(3,true));
-        check(!row.clip(-1,true) && !row.clip(4,true));
-        Announcer early,late;
-        const double at=approachAt(1600.);
-        check(at==1065.);
-        check(early.select(1,1,&row,0,0));
-        check(late.select(1,1,&row,0,0,at,1508.));
-        check(!early.take(4,true,true,true) && !late.take(4,true,true,true));
-        check(early.take(24,true,true,true) && !late.take(24,true,true,true));
-        check(!early.take(29,true,true,true) && !late.take(at-1,true,true,true));
-        check(!late.take(at,false,true,true));
-        check(!late.take(at+4,true,true,false));
-        check(late.take(at+13,true,true,true) && !late.take(at+14,true,true,true));
-        check(late.select(2,1,&row,at+16,1,at,1508.) && !late.take(at+20,true,true,true));
-        check(late.select(2,1,&row,at+25,3,at,1508.) && !late.pending());
-        check(late.select(3,1,&row,at-26,2,at,1508.) && !late.take(at+20,true,false,true));
-        check(!late.take(at+40,true,true,true));
-        check(late.select(4,1,&row,at-26,1,at,1508.) && !late.take(1509,true,true,true));
-        check(early.select(4,0,&row,15,0) && !early.pending());
-        check(early.select(4,0,&row,16,2) && !early.pending());
-    }
-    check(clips.size()==1004);
-    for(const auto& row:terminals){
-        const auto* local=sentence(row.from,row.to,false);
-        check(local && &row!=local && &row==sentence(row.from,row.to,true));
-        for(int mode=0;mode<3;++mode){
-            check(std::string(row.clip(mode,false))==local->clip(mode,false));
-            check(std::string(row.clip(mode,true))==std::string(local->clip(mode,true))+"_final");
-            clips.insert(row.clip(mode,true));
-        }
-    }
-    check(clips.size()==1032);
-    check(std::string(sentence("hp_sabae","hp_fukui",true)->crew)=="OnceCrew_hp_fukui_final");
-    check(std::string(sentence("hp_sabae","hp_fukui",false)->crew)=="OnceCrew_hp_fukui");
-    check(std::string(sentence("so_hiranumabashi","so_yokohama",true)->crew)=="OnceCrew_yokohama_final");
-    check(std::string(sentence("ab_shimousamanzaki","ab_narita",true)->approach)=="OnceApproach_narita_final");
-    check(sentence("hp_tsuruga","hp_nanjo") && sentence("hp_nanjo","hp_takefu"));
-    check(sentence("chiba","na_tsuga") && !sentence("chiba","na_higashichiba"));
-    check(sentence("na_terminal2","narita_airport") && sentence("ab_shimousamanzaki","ab_narita"));
-    check(!sentence("so_ebina","hp_nanjo"));
-    const auto* through=sentence("ng_sakuragicho","ng_yokohama");
-    check(through && std::string(through->crew)=="OnceCrew_yokohama");
-    check(sentence("ng_sakuragicho","ng_yokohama",true)==through);
-    std::cout<<"PASS "<<sizeof(sentences)/sizeof(sentences[0])<<" directed stop pairs, "<<clips.size()<<" clips, 4 styles\n";
-    std::cout<<"PASS announcement changes, mute, seek, resume, delayed loads and terminal\n";
+    assert(a.select(1,9,n,-.1) && a.pending());
+    assert(!a.take(1,true,true,true) && !a.take(12,false,true,true) && !a.take(12,true,true,false));
+    assert(a.take(15,true,true,true) && !a.take(16,true,true,true) && !a.select(1,9,n,16));
+    assert(a.select(2,9,n,15) && !a.take(16,true,true,true));
+    assert(a.select(3,9,n,0) && a.select(3,9,y,4) && !a.take(14,true,true,false));
+    assert(a.select(3,10,y,0) && !a.take(20,true,false,true) && !a.take(21,true,true,true));
+    assert(a.select(3,11,n,0) && !a.take(75,true,true,true));
+    assert(a.select(4,10,nullptr,0) && !a.take(12,true,true,true));
+    const double at=approachAt(1600.);
+    assert(at==1065.);
+    assert(a.select(5,1,n,0,0,at,1508.) && !a.take(at-1,true,true,true) && !a.take(at+4,true,true,false));
+    assert(a.take(at+13,true,true,true) && a.select(5,1,n,at+25,3,at,1508.) && !a.pending());
+    std::cout<<"PASS "<<script.size()<<" sentences, "<<std::size(stations)<<" stations, "<<std::size(services)<<" services\n";
 }

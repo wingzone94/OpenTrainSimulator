@@ -20,7 +20,7 @@
         Rect(X+55,35,4,36,Teal);
         const bool Gt=L.onBranch();
         const auto Leave=Gt?(D.Home.active()?TEXT("Esc   ダイヤ選択"):TEXT("Esc   運転に戻る")):TEXT("Esc   車両選択");
-        Text(!Gt?TEXT("宇野みなと線    /    茶屋町"):L.atYokokawa()?TEXT("信越本線    /    横川"):L.event==0?TEXT("御殿場線    /    国府津"):TEXT("御殿場線    /    御殿場"),72,29,1.09f,Teal);
+        Text(!Gt?TEXT("宇野みなと線    /    茶屋町"):L.fromAhead()?TEXT("信越本線    /    軽井沢"):L.atYokokawa()?TEXT("信越本線    /    横川"):L.event==0?TEXT("御殿場線    /    国府津"):TEXT("御殿場線    /    御殿場"),72,29,1.09f,Teal);
         Text(TEXT("連結ゲーム"),71,47,1.73f,Paper);
         Rect(X+250,34,1,38,Edge);
         // The platform-side lens looks toward +Y. The exercising train

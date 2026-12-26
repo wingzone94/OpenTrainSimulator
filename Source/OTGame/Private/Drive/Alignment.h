@@ -229,6 +229,8 @@ public:
     bool yamatoHall(double m)const{return sotetsuRoute() && m>=yamatoM()-225. && m<yamatoM()+75.;}
     template<class Visitor> void regionalBores(Visitor fn)const {
         Branch.tunnels(fn);
+        if(Gates.totsuka.kind)fn(RegionBore{Gates.totsuka.mark+PlatformSites::HillFrom,
+            Gates.totsuka.mark+PlatformSites::HillTo,"東戸塚付近のトンネル"});
         if(hapiRoute)for(const auto& v:FukuiBores)fn(v);
         if(sotetsuRoute())for(auto v:SagamiBores){
             if(fromEbina()){
@@ -242,6 +244,18 @@ public:
         bool result=false;
         regionalBores([&](RegionBore v){result=result || v.contains(m);});
         return result;
+    }
+    // 0 in daylight, 1 deep inside. Two bores that meet, as they do at
+    // Shin-Yokohama and Shibuya, have no mouth between them.
+    double coverDepth(double m)const{
+        double depth=0.;
+        regionalBores([&](RegionBore v){
+            if(!v.contains(m))return;
+            const double in=regionalCovered(v.start-1.)?40.:m-v.start;
+            const double out=regionalCovered(v.end+1.)?40.:v.end-m;
+            depth=Metropolitan::smooth(std::min(in,out)/40.);
+        });
+        return depth;
     }
     double opposite(double m)const {
         if(Branch.at(m))return Branch.opposite(m);

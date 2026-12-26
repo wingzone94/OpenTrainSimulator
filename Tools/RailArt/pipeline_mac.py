@@ -60,7 +60,7 @@ def main():
              '-run=OTGenerateAssets','-OTArt' if args.step=='import' else '-OTBake',
              '-unattended','-nop4','-nosound','-stdout','-FullStdOutLogOutput',
              '-ABSLog='+str(directory/'editor.log')]
-        if args.sounds:cmd+=['-OTAudio']
+        if args.sounds:cmd+=['-OTAudio','-OTAudioResume']
         if args.audio_prefix:cmd+=['-OTAudioPrefix='+args.audio_prefix]
         if args.leaf:cmd+=['-OTLeaf']
         if args.boards:cmd+=['-OTBoards']

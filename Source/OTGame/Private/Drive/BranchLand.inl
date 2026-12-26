@@ -551,11 +551,13 @@ inline constexpr char cover_hp[]=
     "rrgg..rggurr.gurr.gwrr.gwrrr.wrrrrw..rrwrgrrwrgrrw.rrrwrrrrwrrrrwrrrrwrrrrwrrrrwrrrr.rrrrwrrrrwrrrr...rr...rr."
     ".rrr.rrrr.rrrr.rrrru.rrr..r.r.";
 #include "UnoUpLand.inl"
+#include "AsamaUpLand.inl"
 inline constexpr Surrounding CoverTable[]={
     {"gt",cover_gt,2408},
     {"ng",cover_ng,884},
     {"un",cover_un,1312},
     {"uo",cover_uo,1312},
+    {"sd",cover_sd,5712},
     {"ab",cover_ab,1316},
     {"na",cover_na,1600},
     {"so",cover_so,984},

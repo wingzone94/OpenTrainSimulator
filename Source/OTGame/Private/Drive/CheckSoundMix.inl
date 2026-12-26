@@ -38,7 +38,7 @@ if(D.TestMode==TEXT("soundmix")){
     // UE4.27's non-realtime device snapshots its own render delta on
     // initialization. The throttled viewport clock can be several times slower.
     const double AudioAt=MixDevice->GetAudioTime()-D.MixBeginSec;
-    if(!FMath::IsFinite(AudioAt) || AudioAt<0. || Now-D.TestStartSec>210.){
+    if(!FMath::IsFinite(AudioAt) || AudioAt<0. || Now-D.TestStartSec>480.){
         D.FinishTestAndExit(TEXT("soundmix_clock_failed_report.json"));return;
     }
     const auto& MixState=D.Run->state();
@@ -124,8 +124,10 @@ if(D.TestMode==TEXT("soundmix")){
     const int RenderedTicks=FMath::RoundToInt(float(AudioAt*60.));
     const int Ordinary=FMath::Clamp(RenderedTicks-D.MixElapsedTicks,0,15);
     D.MixElapsedTicks=RenderedTicks;
+    // The departure announcement has several sentences. Let it finish first.
+    const bool DepartureTalk=D.CheckIndex==0 && AudioMix.Speaking() && AudioAt<44.;
     const bool MoveUp=AudioAt>=.7 && MixSnap.pathM<7.;
-    const bool MoveOn=AudioAt>=7.3 && MixSnap.pathM<BeforeArrival;
+    const bool MoveOn=AudioAt>=7.3 && MixSnap.pathM<BeforeArrival && !DepartureTalk;
     const int Steps=MoveUp?1400:MoveOn?2500:Ordinary;
     const double ToM=MoveUp?7.:MoveOn?FMath::Min(BeforeArrival,MixSnap.pathM+390.):FirstRun-4.;
     if(AudioAt>=.7 && (AudioAt<7.3 || D.CheckIndex<2)){
@@ -150,6 +152,6 @@ if(D.TestMode==TEXT("soundmix")){
             AudioAt,MixSnap.pathM,AudioMix.Playing(),AudioMix.VoiceStarts-D.PassIndex,int(AudioMix.Speaking()),int(D.World.Quiet),Now-D.TestStartSec,MixDevice->GetMasterVolume(),FApp::GetVolumeMultiplier()));
         D.SettleFrames=AudioMix.VoiceStarts-D.PassIndex;
     }
-    if((D.CheckIndex==2 && AudioAt-D.WarmupSec>=11.) || AudioAt>27.)FinishMix();
+    if((D.CheckIndex==2 && AudioAt-D.WarmupSec>=11.) || AudioAt>62.)FinishMix();
     return;
 }

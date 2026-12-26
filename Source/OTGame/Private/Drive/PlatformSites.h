@@ -7,19 +7,20 @@ namespace ot::rail {
 // Station offsets in the game's compressed, increasing route axis. The same
 // platform is present on a service which passes it without a timetable call.
 struct GateSite {
-    enum Kind { Absent, SlidingIsland, RopeSide, RopeIsland };
+    // An open island has no platform doors.
+    enum Kind { Absent, SlidingIsland, RopeSide, RopeIsland, OpenIsland };
     Kind kind=Absent;
     double mark=0.;
     bool sliding()const {return kind==SlidingIsland;}
     int faces()const {return !kind?0:kind==RopeSide?1:2;}
-    double spacing()const {return sliding()?9.68:11.6;}
+    double spacing()const {return sliding() || kind==OpenIsland?9.68:11.6;}
     bool right()const {return kind!=RopeSide;}
     double edge(int side)const {return side==0?(right()?1.97:-1.97):spacing()-1.97;}
     bool platform(double m)const {return kind && m>=mark-301. && m<=mark+21.;}
     double stop(bool down)const {return mark-(down?245.:0.);}
 };
 struct PlatformSites {
-    GateSite shin,second,airport;
+    GateSite shin,second,airport,totsuka,hodogaya;
     void reset(const data::ResolvedPath& path) {
         *this={};
         if(path.edgeIds.size()+1!=path.vertexNodeIds.size() ||
@@ -27,6 +28,14 @@ struct PlatformSites {
         for(size_t i=0;i<path.edgeIds.size();++i) {
             const auto& e=path.edgeIds[i];
             const double begin=path.cumulativeM[i],end=path.cumulativeM[i+1];
+            if(e=="e_08" && end-begin==6000.){
+                totsuka={GateSite::OpenIsland,begin+3010.};
+                hodogaya={GateSite::OpenIsland,begin+4620.};
+            }
+            if(e=="e_08c" && end-begin==1610.){
+                totsuka={GateSite::OpenIsland,begin};
+                hodogaya={GateSite::OpenIsland,end};
+            }
             if(path.vertexNodeIds[i]=="kinshicho" &&
                ((e=="e_12a" && path.vertexNodeIds[i+1]=="shin_koiwa" && end-begin==2015.) ||
                 (e=="e_12" && path.vertexNodeIds[i+1]=="funabashi" && end-begin==7000.)))
@@ -49,16 +58,35 @@ struct PlatformSites {
     // The platform lies between the two roads. Keep the parallel local
     // lines displaced by exactly the same amount as the outer rapid road.
     double widening(double m)const {
-        if(!shin.kind)return 0.;
-        const double d=m-shin.mark;
-        const double f=std::clamp(std::min(d+640.,340.-d)/300.,0.,1.);
-        return (shin.spacing()-4.)*(f*f*(3.-2.*f));
+        double sum=0.;
+        for(const auto& s:{shin,totsuka,hodogaya}){
+            if(!s.kind)continue;
+            const double d=m-s.mark;
+            const double f=std::clamp(std::min(d+640.,340.-d)/300.,0.,1.);
+            sum+=(s.spacing()-4.)*(f*f*(3.-2.*f));
+        }
+        return sum;
     }
     bool nearShin(double m)const {
-        return shin.kind && m>=shin.mark-890. && m<=shin.mark+590.;
+        for(const auto& s:{shin,totsuka,hodogaya})
+            if(s.kind && m>=s.mark-890. && m<=s.mark+590.)return true;
+        return false;
+    }
+    // The hill between Higashi-Totsuka and Hodogaya, and the freight line west
+    // of the station. It dives first, on its own way to Yokohama-Hazawa.
+    static constexpr double HillFrom=620.,HillTo=820.,FreightFrom=-900.,FreightPortal=520.;
+    bool hill(double m)const {
+        return totsuka.kind && m>=totsuka.mark+HillFrom && m<totsuka.mark+HillTo;
+    }
+    double freight(double m)const {
+        if(!totsuka.kind)return 0.;
+        const double d=m-totsuka.mark;
+        if(d<FreightFrom || d>=FreightPortal)return 0.;
+        const double f=std::clamp(std::min((d-FreightFrom)/220.,(FreightPortal+60.-d)/60.),0.,1.);
+        return f*f*(3.-2.*f);
     }
     GateSite here(double m)const {
-        for(const auto& site:{shin,second,airport})if(site.platform(m))return site;
+        for(const auto& site:{shin,second,airport,totsuka,hodogaya})if(site.platform(m))return site;
         return {};
     }
     GateSite airportHall(double m)const {

@@ -10,7 +10,7 @@ namespace ot::settings {
 enum Row {
     HudPlace=0,Quality=1,Resolution=2,Inner=3,Distance=4,Shadow=5,Reflection=6,Smooth=7,Texture=8,Rain=9,Plants=10,
     Sync=11,Cap=12,MapInk=13,Units=14,Voice=15,Measure=16,Wheel=17,Incident=18,NavInk=19,English=20,Bright=21,
-    InkHue=22,InkSat=23,InkVal=24,Screen=25,AutoInner=26,Goal=27,HoldOnChange=28,RowCount=29
+    InkHue=22,InkSat=23,InkVal=24,Screen=25,AutoInner=26,Goal=27,HoldOnChange=28,ReadLimit=29,RowCount=30
 };
 struct Page {
     const char* name;
@@ -21,7 +21,7 @@ inline constexpr Page Pages[]={
     {"画面",      {Goal,Resolution,Inner,AutoInner,Cap,Screen,Sync,HoldOnChange},8},
     {"画質",      {Quality,Distance,Shadow,Reflection,Smooth,Texture,Rain,Plants},8},
     {"ナビ・表示",{HudPlace,MapInk,Units,English,Bright,NavInk},6},
-    {"運転・音",  {Voice,Wheel,Incident,Measure},4}
+    {"運転・音",  {Voice,ReadLimit,Wheel,Incident,Measure},5}
 };
 inline constexpr int PageCount=int(sizeof(Pages)/sizeof(Pages[0]));
 inline int pageOf(int row) {

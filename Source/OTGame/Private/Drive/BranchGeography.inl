@@ -1517,11 +1517,13 @@ inline constexpr SectionMark path_na[]={
     {97016,31637,1,3},
 };
 #include "UnoUpGeography.inl"
+#include "AsamaUpGeography.inl"
 inline constexpr TrackProfile Profiles[]={
     {"gt",path_gt,int(std::size(path_gt))},
     {"ng",path_ng,int(std::size(path_ng))},
     {"un",path_un,int(std::size(path_un))},
     {"uo",path_uo,int(std::size(path_uo))},
+    {"sd",path_sd,int(std::size(path_sd))},
     {"ab",path_ab,int(std::size(path_ab))},
     {"na",path_na,int(std::size(path_na))},
 };

@@ -67,7 +67,7 @@ void examine(const data::ScenarioBundle& db,const char* stock,bool down,int serv
 }
 }
 int main(){
-    int visits=0,passes=0,airports=0;
+    int visits=0,passes=0,airports=0,islands=0;
     rail::Alignment line;
     for(bool local:{true,false}) {
         std::ifstream in(std::string(OT_REPO_ROOT "/Data/Routes/")+(local?"yokosuka_local":"yokosuka_sobu_network")+".json");
@@ -107,6 +107,20 @@ int main(){
                     if(g.shin.platform(x))check(line.opposite(x)==9.68,"no platform intrusion");
                 }
             }
+            if(g.totsuka.kind) {
+                ++islands;
+                check(g.hodogaya.mark-g.totsuka.mark==1610. && g.totsuka.kind==ot::rail::GateSite::OpenIsland,"Yokosuka islands");
+                for(const auto& site:{g.totsuka,g.hodogaya}){
+                    const double stop=site.stop(line.down);
+                    check(line.rightAtStop(line.location(stop)) && line.opposite(stop)==9.68,"island door side");
+                    for(double x=site.mark-300.;x<=site.mark+20.;x+=5.)check(line.opposite(x)==9.68,"island clear of the rails");
+                }
+                for(double x=g.totsuka.mark-1000.;x<g.hodogaya.mark+500.;x+=.5)
+                    check(std::abs(line.opposite(x)-line.opposite(x+.5))<.015 && std::abs(g.freight(x)-g.freight(x+.5))<.02 ||
+                          (g.freight(x)>0.)!=(g.freight(x+.5)>0.),"no kink beside the islands");
+                check(line.enclosed(g.totsuka.mark+700.) && !line.enclosed(g.totsuka.mark+600.) &&
+                      !line.enclosed(g.hodogaya.mark-300.),"short hill");
+            }
             if(g.airport.kind) {
                 ++airports;
                 check(!g.second.sliding() && g.second.faces()==1 && g.airport.faces()==2 &&
@@ -117,9 +131,10 @@ int main(){
                 check(line.rightAtStop(78500) && line.enclosed(78500),"airport side");
             }
             line.reset(*path,true);
-            check(!line.Gates.shin.kind && !line.Gates.second.kind && !line.Gates.airport.kind,"clear on gallery");
+            check(!line.Gates.totsuka.kind && !line.Gates.shin.kind && !line.Gates.second.kind && !line.Gates.airport.kind,"clear on gallery");
         }
     }
+    check(islands>0,"islands on the Yokosuka line");
     check(visits==6 && passes==14 && airports==2,"existing timetables");
     check(game::platformSlot(22)==22 && game::platformSlot(35)==30 && game::platformSlot(36)==31 &&
           game::platformSlot(37)<0 && game::platformSlot(-1)<0,"board atlas");

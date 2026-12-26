@@ -33,14 +33,12 @@ def buzzer(length,f):
     return x*edge
 
 def latch():
-    # Panel contact, lock pin, then the air left in the cylinder.
+    # Panel contact and lock pin. Air belongs to the door engine, stock_fx.py.
     n=int(.62*RATE);x=np.zeros(n)
     for at,g in ((.012,1.),(.071,.62)):
         for f,d,w in ((118,.045,1.),(287,.026,.6),(940,.012,.32),(2150,.007,.2)):
             x+=tone(n,at,f,d,g*w,((1,1,1),),.0006)
-    t=np.arange(n)/RATE
-    air=np.diff(rng.standard_normal(n+1))*np.exp(-np.maximum(0,t-.1)/.11)*(t>.1)
-    return x+.11*air
+    return x
 
 def bell():
     # Exactly one second, twelve strokes, for a seamless loop.

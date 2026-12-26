@@ -89,13 +89,13 @@ def main():
             entry.update(creator='OpenTrainSimulator (synthesized audio)',
                 permission_evidence='Tools/RailArt/link_audio.py, original modal synthesis without samples',
                 modification_scope='Coupling contact, separate arrival and parked unit, private playback')
-        if p.stem.startswith(('S_OT_OnceNext_', 'S_OT_OnceCrew_', 'S_OT_OnceAuto_', 'S_OT_OnceApproach_')):
-            auto=p.stem.startswith(('S_OT_OnceAuto_', 'S_OT_OnceApproach_'))
+        if p.stem.startswith(('S_OT_SayF_', 'S_OT_SayM_')):
+            auto=p.stem.startswith('S_OT_SayF_')
             actor='四国めたん' if auto else '玄野武宏'
             entry.update(pack_id='ot_voicevox',creator='VOICEVOX:'+actor,
                 rights_holder='VOICEVOX / '+('東北ずん子・ずんだもんプロジェクト' if auto else 'VirVox Project'),
                 license='VOICEVOX terms + '+actor+' individual terms',
-                permission_evidence='docs/Revision2/Voice.md, docs/Announcements/sentences.csv',
+                permission_evidence='docs/Revision2/Voice.md, docs/Announcements/script.csv',
                 attribution='VOICEVOX:'+actor,modification_scope='Sentence synthesis, ducking, private playback',
                 redistribution_scope='Private build only. No engine or model redistribution')
         entry.update(sha256=h,logo_check='pending',reviewer='',reviewed_at='',status='pending')

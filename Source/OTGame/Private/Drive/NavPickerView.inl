@@ -29,7 +29,7 @@
                     for(int i=0;i<72;++i)
                         Rect(PX+ColourField::SquareX+i*ColourField::SquareW/72.f,YY+ColourField::HueY,ColourField::SquareW/72.f+.6f,ColourField::HueH,
                             Shown(ot::nav::hsv(i*5.f,1.f,1.f)));
-                    const float DotX=PX+ColourField::SquareX+ColourField::SquareW*Tone.sat/100.f,DotY=YY+ColourField::SquareYY+ColourField::SquareH*(100-Tone.val)/80.f;
+                    const float DotX=PX+ColourField::SquareX+ColourField::SquareW*Tone.sat/100.f,DotY=YY+ColourField::SquareY+ColourField::SquareH*(100-Tone.val)/80.f;
                     Box(DotX-9,DotY-9,18,18,9,Paper);Box(DotX-6,DotY-6,12,12,6,Shown(Tone.picked()));
                     const float Mark=PX+ColourField::SquareX+ColourField::SquareW*Tone.hue/360.f;
                     Box(Mark-4,YY+ColourField::HueY-4,8,ColourField::HueH+8,4,Paper);
