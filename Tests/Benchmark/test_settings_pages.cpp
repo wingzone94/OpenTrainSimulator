@@ -39,7 +39,7 @@ int main() {
         for(int i=0;i<PageCount;++i)
             assert(touch(0,Panel::TabX+i*(Panel::TabW+Panel::TabGap)+5,Panel::TabY+5).index==i);
         assert(touch(0,Panel::OkX+5,Panel::ButtonY+5).what==Touch::Accept && touch(0,Panel::NoX+5,Panel::ButtonY+5).what==Touch::Close);
-        assert(touch(3,Panel::ListX+30,Panel::ListY+5*Panel::RowH).what==Touch::None && touch(0,-5,200).what==Touch::None);
+        assert(touch(3,Panel::ListX+30,Panel::ListY+5*Panel::RowH).what==Touch::Row);        assert(touch(3,Panel::ListX+30,Panel::ListY+6*Panel::RowH).what==Touch::None && touch(0,-5,200).what==Touch::None);
         assert(touch(0,Panel::SideX+20,Panel::SideY+60).what==Touch::None);
         assert(Panel::TabX+PageCount*(Panel::TabW+Panel::TabGap)<=Panel::Wide-Panel::ListX+Panel::TabGap);
         puts("PASS pointer");

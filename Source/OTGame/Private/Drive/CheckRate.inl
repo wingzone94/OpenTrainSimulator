@@ -21,7 +21,7 @@ if(D.TestMode==TEXT("rate")){
         if(Shot && !FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))RequestShot(Shot);
     };
     switch(Frame){
-    case 7:case 13:case 32:case 35:D.ScriptKey=EKeys::F7;break;
+    case 7:case 13:case 32:case 35:case 36:case 37:D.ScriptKey=EKeys::F7;break;
     case 6:CheckRate(1,10,false,nullptr);break;
     case 11:CheckRate(2,28,false,TEXT("01_double.png"));break;
     case 17:CheckRate(4,68,false,TEXT("02_quad.png"));break;
@@ -32,7 +32,7 @@ if(D.TestMode==TEXT("rate")){
     case 28:D.ScriptKey=EKeys::Escape;break;
     case 31:CheckRate(2,92,false,nullptr);break;
     case 34:CheckRate(4,112,false,nullptr);break;
-    case 39:CheckRate(1,128,false,TEXT("04_normal.png"));break;
+    case 39:CheckRate(1,164,false,TEXT("04_normal.png"));break;
     case 43:case 57:D.ScriptKey=EKeys::O;break;
     case 47:case 61:D.SettingsRow=13;break;
     case 51:case 65:D.SettingsRow=15;break;

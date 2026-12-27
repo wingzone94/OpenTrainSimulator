@@ -1,3 +1,9 @@
+    if(D.Run && D.Rate.question && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen){
+        if(Press(EKeys::Y) || Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom))D.Rate.answer(true);
+        else if(Press(EKeys::N) || Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right))D.Rate.answer(false);
+        D.LastTime=FPlatformTime::Seconds();
+        return;
+    }
     auto Up=[&](){return Press(EKeys::Up) || Press(EKeys::Gamepad_DPad_Up);};
     auto Down=[&](){return Press(EKeys::Down) || Press(EKeys::Gamepad_DPad_Down);};
     auto Right=[&](){return Press(EKeys::Right) || Press(EKeys::Gamepad_DPad_Right);};
@@ -93,6 +99,7 @@
                     }
                     case 28: D.DraftHold=1-D.DraftHold;break;
                     case 29: D.DraftReadLimit=1-D.DraftReadLimit;break;
+                    case 30: D.DraftRadio=1-D.DraftRadio;break;
                     }
                 }
                 if (Press(EKeys::BackSpace)) G=FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
@@ -101,7 +108,7 @@
                     const bool Resize=D.Graphics.Resolution!=G.Resolution || D.Graphics.FullScreen!=G.FullScreen;
                     D.HoldOnDisplay=D.DraftHold;
                     D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.NavTheme=D.DraftNavTheme; D.NavEnglish=D.DraftNavEnglish; if(D.HdrOutput!=D.DraftHdr){D.HdrOutput=D.DraftHdr;ot::hdr::Request(D.HdrOutput==1);} D.DistanceUnit=D.DraftDistanceUnit;
-                    D.WheelMode=D.DraftWheel;D.ReadLimit=D.DraftReadLimit;
+                    D.WheelMode=D.DraftWheel;D.ReadLimit=D.DraftReadLimit;D.RadioTalk=D.DraftRadio;
                     D.IncidentRate=D.DraftIncidents;
                     D.AnnouncementMode=D.DraftAnnouncementMode; D.World.AnnouncementMode=D.AnnouncementMode;
                     D.HudPref.apply(); D.World.ApplyQuality(G); D.Adapting=false;
@@ -139,6 +146,15 @@
             if (Press(EKeys::D)) {D.PauseRow=3;PauseWay=1;}
             if (Press(EKeys::F7)) {D.PauseRow=6;PauseWay=1;}
             const bool Changed=Left() || Right() || Confirm || PauseWay;
+            if(D.PauseRow==ot::pause::NavMode && Changed){
+                D.ShowNavigation=true;
+                D.NavigationAtStationsOnly=!D.NavigationAtStationsOnly;
+            }
+            if (D.PauseRow==ot::pause::ScreenMode && Changed) {
+                D.Graphics.FullScreen=!D.Graphics.FullScreen;
+                D.ApplyResolution();
+                D.PauseNote=D.SaveGraphicsSettings()?TEXT(""):TEXT("表示方法を保存できませんでした");
+            }
             if (D.PauseRow==1 && Changed) {
                 D.HudPref.open(); D.HudPref.toggle(); D.HudPref.apply();
                 D.Status=D.SaveGraphicsSettings()?TEXT(""):TEXT("設定の保存に失敗しました");

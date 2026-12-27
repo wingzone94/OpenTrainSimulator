@@ -6,6 +6,7 @@
             const double Start=BranchLine.local(TileStartM);
             const auto Middle=[&](double M){return float(BranchLine.opposite(M)*.5);};
             const auto YardWidth=[&](double Along,int Side){
+                if(Side<0 && Along<2525.)return float(36.+std::max(0.,Along-1200.)*.11);
                 for(const auto& y:Town::Yards)if(y.side==Side && Along>=y.from && Along<y.to)return y.value*4.1f+1.f;
                 return 0.f;
             };
@@ -149,7 +150,43 @@
                     for(const auto& r:Town::Express)if(r.side==Side && Along>=r.from && Along<r.to)
                         Place(Ch(Town::Highway),X-12.5f,Mid+Side*r.value,G(Side*r.value),0.f,1.03f);
                 }
-                if(!Bore)for(const auto& y:Town::Yards)if(Along>=y.from && Along<y.to)for(int n=0;n<int(y.value);++n){
+                // Across the station throat: Yokosuka, Tokaido and freight pairs.
+                // Endpoints are evaluated in route metres, including tile seams.
+                if(Along>=-250. && Along<2525.){
+                    const auto Turn=[](double u){
+                        const double t=std::max(0.,u-1200.);
+                        return .00011*t*t;
+                    };
+                    const auto BranchY=[&](double u,int k){
+                        return -12.-4.5*k-(k>=4?4.*std::clamp((u-300.)/100.,0.,1.):0.)-Turn(u);
+                    };
+                    const auto TrackNG=[&](double u,double v,double l,double r,double z,double endZ,bool bridge){
+                        Chord(TC_WayTrack,u,v,l,r,6.25,.055,float(z),false,false,1.f,endZ-z);
+                        Chord(TC_WayWire,u,v,l,r,12.5,.025,float(z),false,false,1.f,endZ-z);
+                        if(bridge || Span){
+                            Place(TC_Viaduct,OffsetX((u+v)*.5),float((l+r)*.5),float((z+endZ)*.5)-.68f,
+                                float(std::atan2(r-l,v-u)/ot::rail::Rad),float(std::hypot(v-u,r-l)+.15),4.3f,1.f);
+                        }else Place(TC_Gravel,OffsetX((u+v)*.5),float((l+r)*.5),-.18f,
+                            float(std::atan2(r-l,v-u)/ot::rail::Rad),float(std::hypot(v-u,r-l)+.15),4.6f,.25f);
+                    };
+                    for(int h=0;h<4;++h){
+                        const double u=A+h*6.25,v=u+6.25;
+                        for(int k=0;k<6;++k)TrackNG(u,v,BranchY(u,k),BranchY(v,k),0.,0.,false);
+                        if(u>=400. && u<2400.){
+                            const auto FlyY=[](double m){
+                                double t=std::clamp((m-980.)/730.,0.,1.);
+                                return -34.+5.*std::clamp((m-400.)/140.,0.,1.)+23.*t*t*(3.-2.*t)+6.*std::clamp((m-2250.)/150.,0.,1.);
+                            };
+                            const auto FlyZ=[](double m){return std::clamp(std::min(m-400.,2250.-m)/620.,0.,1.)*10.5;};
+                            const double z=FlyZ(u);
+                            TrackNG(u,v,FlyY(u),FlyY(v),z,FlyZ(v),z>.01 || FlyZ(v)>.01);
+                            if(h==0 && z>2. && (u<950. || u>1640.) && !Span)
+                                Place(TC_Viaduct,OffsetX(u),float(FlyY(u)),float(z*.5-.65),0,1.55f,1.65f,float(z-1.1));
+                        }
+                    }
+                    if(Strip%2==0)for(int k:{0,2,4})Place(TC_Gantry,OffsetX(A),float(BranchY(A,k)-4.5),0,0,1.f,1.f,1.f);
+                }
+                if(!Bore && Along>=2525.)for(const auto& y:Town::Yards)if(Along>=y.from && Along<y.to)for(int n=0;n<int(y.value);++n){
                     const auto Lateral=[&](double At){return (y.side>0?BranchLine.opposite(At):0.)+y.side*4.1*(n+1);};
                     for(int h=0;h<2;++h){
                         const double U=A+12.5*h;

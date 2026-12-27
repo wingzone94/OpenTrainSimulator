@@ -13,6 +13,7 @@
             const float DestinationX=48.f+FitField(Tongue(Line),36,39,1.08f,115.f,Teal,Mode->CaptionFont);
             FitName(Arrived?Tongue(Destination):Latin?TEXT("for ")+Tongue(Destination):Destination+TEXT(" 行"),DestinationX,39,1.20f,254.f-DestinationX);
             Center(Clock(Now),298,39,Muted,1.07f);
+            if(ShowLowerNav){
             // Dusk accents run from rose to amber along the line ahead.
             const NavPalette Look(D.NavTheme);
             const FLinearColor Amber=Look.B;
@@ -75,12 +76,9 @@
                 Trace({74.,90.},{81.,86.},Tint,Thick);
                 Trace({81.,86.},{88.,90.},Tint,Thick);
             }
-            // The new name settles from the right as the train starts away.
             const bool Near=!Arrived && NextM-NavM<700. && S.speedMps>.1;
-            const float Moved=Arrived?1.f:FMath::Clamp(float((NavM-PrevM)/9.),0.f,1.f);
-            const float Settle=S.phase==ot::sim::RunPhase::Running?1.f-FMath::Pow(1.f-Moved,3.f):1.f;
             Label(Latin?(Arrived?TEXT("Terminus"):Near?TEXT("Arriving at"):TEXT("Next")):Arrived?TEXT("終着駅"):Near?TEXT("まもなく"):TEXT("次は"),205,MapTop+11,Near?Amber:Look.Label,1.12f);
-            FitField(Tongue(U(Station)),205+15*(1.f-Settle),MapTop+45,2.05f,127.f,FLinearColor(Paper.R,Paper.G,Paper.B,.25f+.75f*Settle),Mode->BodyFont);
+            FitField(Tongue(U(Station)),205,MapTop+45,2.05f,127.f,Paper,Mode->BodyFont);
             const FString RangeText=Arrived?TEXT("到着"):RemainingText(Hud.remainingM.value_or(0.));
             Label(RangeText,205,MapTop+63,Paper,1.39f);
             Box(205,MapTop+92,125,5,2.5f,Lane);
@@ -156,4 +154,5 @@
                     FitField(Latin?(Crossed.underground?TEXT("Pass above"):TEXT("Pass")):Crossed.underground?TEXT("地上交差を通過"):TEXT("通過"),235,LandmarkY+20,1.06f,99,Muted,Mode->CaptionFont);
                     LandmarkY-=4;
                 }
+            }
             }

@@ -39,6 +39,8 @@ inline constexpr EOTWeather fromId(int id) {
 }
 inline constexpr const Preset& get(EOTWeather w){return Choices[row(w)];}
 inline constexpr EOTWeather next(EOTWeather w){return Choices[(row(w)+1)%Count].kind;}
+// Snow is dry diffuse cover, not the rain reflection mask.
+inline constexpr float sceneryWet(EOTWeather w){return get(w).snow?0.f:get(w).wet;}
 inline constexpr bool falls(EOTWeather w){return get(w).drops>0;}
 inline constexpr bool visible(EOTWeather w,bool indoors,bool particles) {
     return particles && !indoors && falls(w);

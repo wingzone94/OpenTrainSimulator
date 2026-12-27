@@ -11,9 +11,9 @@ def headless_flags(mode,extra):
         raise ValueError('Not a headless probe')
     allowed=set()
     if mode=='soundmix':
-        allowed={'OTRoute','OTVoice','OTLinkPair','OTListenGroup'}
+        allowed={'OTRoute','OTVoice','OTLinkPair','OTListenGroup','OTRadioKind'}
     for option in extra:
-        match=re.fullmatch(r'-(OTRoute|OTVoice|OTLinkPair|OTListenGroup)=([0-9]{1,3})',option)
+        match=re.fullmatch(r'-(OTRoute|OTVoice|OTLinkPair|OTListenGroup|OTRadioKind)=([0-9]{1,3})',option)
         if not match or match[1] not in allowed:
             raise ValueError('Unexpected or repeated argument for '+mode)
         if match[1]=='OTLinkPair' and not 0<=int(match[2])<11:

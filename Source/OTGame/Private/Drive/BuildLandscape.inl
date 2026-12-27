@@ -89,10 +89,10 @@
     // A rigid section follows the chord between the SAME two sampled
     // endpoints on either side of a cell boundary. No per-cell yaw resets.
     auto Chord=[&](int Ch,double A,double B,double Y0,double Y1,double Len,double Overlap,
-                   float Z=0.f,bool Center=false,bool Reverse=false,float Height=1.f) {
+                   float Z=0.f,bool Center=false,bool Reverse=false,float Height=1.f,double GradeRise=0.) {
         const auto U=Line.point(A,Y0),V=Line.point(B,Y1),D=V-U;
         const auto P=(Center?(U+V)*.5:Reverse?V+D.unit()*(Overlap*.5):U-D.unit()*(Overlap*.5))-TileOrigin;
-        const double Rise=Line.height(B)-Line.height(A),Plan=D.length();
+        const double Rise=Line.height(B)-Line.height(A)+GradeRise,Plan=D.length();
         const float Pitch=float(std::atan2(Rise,Plan)/ot::rail::Rad)*(Reverse?-1.f:1.f);
         Z+=float(Line.height(A)+Rise*(Center?.5:Reverse?1.+.5*Overlap/Plan:-.5*Overlap/Plan));
         Slot.Instances[Ch].Emplace(FRotator(Pitch,float(D.degrees())+(Reverse?180.f:0.f),0),

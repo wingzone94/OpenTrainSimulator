@@ -26,6 +26,11 @@ COMMON={
  'D_Tell':'車掌さん、運転士です。いま指令と連絡が取れました。お客様へのご案内をお願いします。',
  'T_Yes':'はい、車掌です。わかりました。ご案内します。',
  'P_Resume':'お待たせいたしました。安全の確認が取れましたので、運転を再開いたします。しばらくの間、速度を落として運転します。',
+ 'C_Choice_Wait':'了解しました。安全の確認が取れるまで、そのままお待ちください。どうぞ。',
+ 'C_Choice_Slow':'了解しました。確認でき次第、徐行で先へ進んでください。どうぞ。',
+ 'C_Choice_Change':'了解しました。羽沢横浜国大で、東急線直通の列車に乗り換えてください。どうぞ。',
+ 'C_Choice_End':'了解しました。途中の駅での運転打ち切りを承認します。どうぞ。',
+ 'D_Ok':'了解しました。',
  'C_Clear':'こちら指令です。徐行を解除します。通常の速度で運転してください。どうぞ。',
  'D_Clear':'徐行解除、了解しました。',
 }
@@ -147,7 +152,7 @@ def bank():
     return text
 def compile_(seconds):
     text=bank();T=talk()
-    used={c.lstrip('-') for row in T.values() for c in row}-{'@'}
+    used={c.lstrip('-') for row in T.values() for c in row}-{'@'}|{n for n in COMMON if n.startswith('C_Choice_')}|{'D_Ok'}
     spare={n for n in text if not n.startswith('D_Where_')}-used
     assert used<=set(text) and not spare,(used-set(text),spare)
     old.writecsv(old.docs/'radio.csv',['ファイル','役','台詞'],[['Radio_'+n,{'C':'指令','D':'運転士','T':'車掌','P':'車掌（車内放送）'}[n[0]],t] for n,t in sorted(text.items())])
@@ -159,7 +164,7 @@ def compile_(seconds):
         cells=','.join('{"%s",%.2f,%d}'%(c.lstrip('-'),where if c.endswith('@') else rate(c.lstrip('-')),len(c)-len(c.lstrip('-'))) for c in row)
         L.append('    {%d,%d,%d,{%s}},'%(KINDS.index(k),STAGES.index(s),len(row),cells))
     L+=['};','// The same lines as captions.','inline constexpr RadioText radioTexts[]={']
-    L+=['    {"%s","%s"},'%(n,t) for n,t in sorted(text.items()) if not n.startswith('D_Where_')]
+    L+=['    {"%s","%s",%.2f},'%(n,t,rate(n)) for n,t in sorted(text.items()) if not n.startswith('D_Where_')]
     (old.drive/'RadioScript.inl').write_text('\n'.join(L)+'\n};\n')
     print('PASS',len(text),'clips',len(T),'exchanges, place reports',sum(n.startswith('D_Where_') for n in text))
 if __name__=='__main__':

@@ -11,7 +11,7 @@ struct BranchTrack{
     const game::expansion::Corridor* info=nullptr;
     void reset(const data::ResolvedPath& p){info=game::expansion::pathInfo(p.id);}
     bool active()const{return info!=nullptr;}
-    bool at(double m)const{return info && (!info->offset() || m>=info->offset());}
+    bool at(double m)const{return info && (!info->offset() || m>=info->offset()-500.);}
     BranchRoute kind()const{return info?info->route:BranchRoute::None;}
     double local(double m)const{return m-(info?info->offset():0);}
     double mark(int i)const{return info->offset()+info->stops[i].m;}
@@ -188,7 +188,12 @@ struct BranchTrack{
     double extension(double m,int i)const{
         const double d=m-mark(i);
         const double past=std::max(d-26.,-d-20.*cars()-26.);
-        const double t=std::clamp(1.-past/173.,0.,1.);
+        // Blend to the common running roads at the nearest-station
+        // boundary, even where 173 m of throat will not fit.
+        const int neighbour=d>0.?i+1:i-1;
+        const double available=neighbour<0 || neighbour>=info->count?173.:
+            std::clamp(std::abs(mark(neighbour)-mark(i))*.5-10.*cars()-26.,1.,173.);
+        const double t=std::clamp(1.-past/available,0.,1.);
         return t*t*(3.-2.*t);
     }
     static double ramp(double x,double d){

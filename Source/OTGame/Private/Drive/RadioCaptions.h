@@ -20,7 +20,8 @@ inline Countdown countdown(double left,double whole) {
     return {b,float(whole>0.?std::clamp(left/whole,0.,1.):0.),s<=10};
 }
 enum class Speaker { Dispatcher, Driver, Conductor, Address };
-struct Caption { Speaker who;std::string first,second;double from,to; };
+// The clip starts with its first page; the number tells two uses of it apart.
+struct Caption { Speaker who;std::string first,second;double from,to;std::string clip;int number=0; };
 inline const char* speaker(Speaker w) {
     return w==Speaker::Dispatcher?"指令":w==Speaker::Driver?"運転士":w==Speaker::Conductor?"車掌":"車内放送";
 }
@@ -50,49 +51,62 @@ public:
         for(const auto& c:list)if(now>=c.from && now<c.to)return &c;
         return nullptr;
     }
-    // Once per frame, after the incidents have been updated.
-    void update(uint64_t generation,const game::Disruption& d,uint64_t tick,const std::string& nextStop) {
+    // The recording that belongs to this moment. A late one is left out.
+    const Caption* cue(double now)const {
+        for(const auto& c:list)if(!c.clip.empty() && now>=c.from && now<c.from+1.)return &c;
+        return nullptr;
+    }
+    bool talking(double now)const {return !list.empty() && now<list.back().to+audio::radioGap;}
+    std::vector<std::string> clips()const {
+        std::vector<std::string> out;
+        for(const auto& c:list)if(!c.clip.empty())out.push_back(c.clip);
+        return out;
+    }
+    // Once per frame, after the incidents have been updated. The next stop is
+    // given as the key of its recordings and as its written name.
+    void update(uint64_t generation,const game::Disruption& d,uint64_t tick,const std::string& nextKey,const std::string& nextStop) {
         using Seen=audio::RadioDirector::Seen;
         const double now=double(tick)/60.;
         if(generation!=session || now+1.<clock) {session=generation;list.clear();answered=d.agreements();}
         clock=now;
         const auto* e=d.event();
-        const auto clips=director.step(generation,Seen(int(d.stage())),e?int(e->kind):0,e?e->holdS:0,d.remaining(tick),nextStop);
+        const auto clips=director.step(generation,Seen(int(d.stage())),e?int(e->kind):0,e?e->holdS:0,d.remaining(tick),nextKey);
         if(d.agreements()!=answered) {
             answered=d.agreements();
             // The dispatcher takes up the choice at once.
             list.clear();
-            add(Speaker::Dispatcher,reply(d.agreed()),now,0.);
-            add(Speaker::Driver,"了解しました。",now,0.);
+            say(Speaker::Dispatcher,reply(d.agreed()),now);
+            say(Speaker::Driver,"D_Ok",now);
         }
+        begin(clips,now,nextStop);
+    }
+    // Puts an exchange behind the caption that is showing.
+    void begin(const std::vector<std::string>& clips,double now,const std::string& nextStop) {
         if(clips.empty())return;
         // A new exchange lets the present caption finish and drops the rest.
         list.erase(std::remove_if(list.begin(),list.end(),[&](const Caption& c){return c.from>now || c.to<=now;}),list.end());
         for(const auto& clip:clips) {
             const std::string name=clip.substr(6),where="D_Where_";
             const Speaker who=name[0]=='C'?Speaker::Dispatcher:name[0]=='D'?Speaker::Driver:name[0]=='T'?Speaker::Conductor:Speaker::Address;
-            if(name.rfind(where,0)==0) {add(who,"ただいま、"+name.substr(where.size())+"駅の手前です。",now,0.);continue;}
-            for(const auto& t:audio::radioTexts)if(name==t.clip)add(who,t.text,now,length(name));
+            if(name.rfind(where,0)==0)add(who,"ただいま、"+nextStop+"駅の手前です。",now,placeSeconds(),clip);
+            else say(who,name,now);
         }
     }
-    static std::string reply(const game::Disruption::Option& o) {
+    static const char* reply(const game::Disruption::Option& o) {
         using Act=game::Disruption::Option::Act;
-        switch(o.act) {
-        case Act::Wait:return "了解しました。安全の確認が取れるまで、そのままお待ちください。どうぞ。";
-        case Act::Slow:return "了解しました。確認でき次第、徐行で先へ進んでください。どうぞ。";
-        case Act::Change:return "了解しました。羽沢横浜国大で、東急線直通の列車に乗り換えてください。どうぞ。";
-        case Act::End:return "了解しました。この列車は、"+o.place+"で運転を打ち切ります。どうぞ。";
-        }
-        return {};
+        return o.act==Act::Wait?"C_Choice_Wait":o.act==Act::Slow?"C_Choice_Slow":o.act==Act::Change?"C_Choice_Change":"C_Choice_End";
     }
 private:
-    static double length(const std::string& name) {
+    static double placeSeconds() {
         for(const auto& row:audio::radioRows)for(int i=0;i<row.count;++i)
-            if(name==row.lines[i].clip)return row.lines[i].seconds;
+            if(row.lines[i].clip[0]=='@')return row.lines[i].seconds;
         return 0.;
     }
+    void say(Speaker who,const std::string& name,double now) {
+        for(const auto& t:audio::radioTexts)if(name==t.clip)add(who,t.text,now,t.seconds,"Radio_"+name);
+    }
     // Two lines at a time; the pages share the time by their length.
-    void add(Speaker who,const std::string& text,double now,double seconds) {
+    void add(Speaker who,const std::string& text,double now,double seconds,const std::string& clip) {
         const int all=std::max(1,letters(text));
         if(seconds<=0.)seconds=.45+all/7.6;
         double from=list.empty()?now:std::max(now,list.back().to+audio::radioGap);
@@ -100,13 +114,13 @@ private:
         for(size_t i=0;i<lines.size();i+=2) {
             const std::string second=i+1<lines.size()?lines[i+1]:std::string();
             const double to=from+seconds*double(letters(lines[i])+letters(second))/all;
-            list.push_back({who,lines[i],second,from,to});from=to;
+            list.push_back({who,lines[i],second,from,to,i?std::string():clip,++number});from=to;
         }
     }
     std::vector<Caption> list;
     audio::RadioDirector director;
     uint64_t session=~uint64_t(0);
-    int answered=0;
+    int answered=0,number=0;
     double clock=0.;
 };
 } // namespace ot::incident

@@ -224,6 +224,9 @@
             for(int Side:{-1,1}){
                 const float Edge=Side<0?LeftSide:RightSide;
                 float Push=YardPush(M,Side)+SitePush(M,Side);
+                if(HazawaLine && M>HazawaM+55. && M<HazawaM+(HazawaJR?1120.:155.))
+                    Push+=Side>0?29.f:10.f;
+                if(NaganoLine && Side>0 && std::abs(M-NaganoOrigin-2550.)<1030.)Push+=60.f;
                 const auto* Old=OldAt(M);
                 const auto Y=[&](float Back){return Edge+Side*(Back+Push);};
                 const float Facing=Side<0?180.f:0.f;
@@ -286,13 +289,22 @@
                     }
                 }
                 float Beside=0.f,BesideEnd=0.f;
-                if(!Old && BranchLine.quad(M)<=0. && ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside)){
+                const bool NgDeck=NaganoLine && Side<0 && M-NaganoOrigin>=850. && M-NaganoOrigin<3675.;
+                if(NgDeck || (!Old && BranchLine.quad(M)<=0. && ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside))){
+                    if(NgDeck){
+                        Beside=-36.f;
+                        ot::rail::besideDeck(BranchLine.info->key,Along-12.5,Side,Beside);
+                    }
                     // Keep the girders clear of our own outermost track.
                     const auto Clear=[&](float V){return Side*FMath::Max(Side*V,Side*Edge+6.f);};
                     Beside=Clear(Beside);
                     // The Shinkansen keeps its own level: beside an elevated line it is
                     // at the same height, elsewhere it stands above the roofs.
                     if(!ot::rail::besideDeck(BranchLine.info->key,Along+25.,Side,BesideEnd) || FMath::Abs(BesideEnd-Beside)>6.f)BesideEnd=Beside;
+                    if(NgDeck){
+                        BesideEnd=-36.f;
+                        ot::rail::besideDeck(BranchLine.info->key,Along+12.5,Side,BesideEnd);
+                    }
                     BesideEnd=Clear(BesideEnd);
                     if(Johoku){
                         // Nagoya Second Ring Expressway, a little above the rails.
@@ -300,7 +312,7 @@
                         Push=FMath::Clamp(Side*(Beside-Edge)+11.5f,0.f,62.f);
                     }else{
                     const bool Level=Land.raised(Along);
-                    const float Deck=Level?1.1f:11.38f;
+                    const float Deck=Level && !NgDeck?1.1f:11.38f;
                     Chord(TC_TokyoDeck,A,B,Beside,BesideEnd,25.,.172,Deck);
                     if(!Water && !AtGradePoint){
                         Place(TC_TokyoPier,X,.5f*(Beside+BesideEnd),Deck);

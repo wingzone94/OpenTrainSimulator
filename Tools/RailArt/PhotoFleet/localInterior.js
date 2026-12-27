@@ -267,5 +267,21 @@ function innerCabShell(m,s){
    m.panel('shade',0,p[0],p[1],p[2],.186,.066,.013,.043);
    m.rod('satin',[p[0]-.027,p[1]-.038,p[2]],[p[0]-.027,p[1]+.071,p[2]],.01);
   }
+  if(hiCfg(s,'glass')){
+   // Cab console cowl, master-controller handle & driver seat silhouette visible through
+   // transparent windscreen. Strictly clear of the 5 sightline rays (console z<=2.42, seat x<7.80).
+   const bMin=Math.min(...s.frontWindows.map(q=>q[2])),deskZ=Math.min(2.36,bMin-.04);
+   const cx=G(.72,bMin,.30)[0];
+   m.part='cab-interior';
+   m.box('desk',cx,.58,deskZ-.18,.46,1.10,.36);
+   m.box('panel',cx+.12,.74,deskZ+.02,.28,.54,.08);
+   m.box('jade',cx+.14,.74,deskZ+.035,.04,.22,.025);
+   // Master-controller handle on the left of the driver console (below lowest sightline ray).
+   m.rod('steel',[cx-.02,.46,deskZ+.01],[cx-.02,.46,deskZ+.11],.012,6);
+   m.rod('rubber',[cx-.02,.40,deskZ+.11],[cx-.02,.52,deskZ+.11],.015,6);
+   // Driver seat backrest & headrest behind eye origin (x = 7.50 < 7.85).
+   m.box('navseat',7.48,.74,2.16,.14,.46,.52);
+   m.box('navseat',7.46,.74,2.52,.11,.30,.18);
+  }
  }
 }

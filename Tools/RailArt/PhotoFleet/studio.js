@@ -10,7 +10,9 @@ function renderCPU(m,opts={}){
  };
  const N=W*H,buf=new Float32Array(N*3),Z=new Float32Array(N).fill(-1000),mf=new Int32Array(N).fill(-1);
  const B1=new Float32Array(N),B2=new Float32Array(N);
- function fill(A,B,C,key){
+ const isTrans=a=>(a[0]==='cabclear'||a[0]==='clear')&&a[1][8]>.001&&(a[1][6]<.95||a[1][7]<.95||a[1][8]<.95);
+ let gZ=null,gmf=null,gB1=null,gB2=null;
+ function fill(A,B,C,key,zBuf,mBuf,b1Buf,b2Buf,minZBuf=null){
   const x=A[0],y=A[1],dx=B[0]-x,dy=B[1]-y,ex=C[0]-x,ey=C[1]-y;
   const det=dx*ey-dy*ex;
   if(det>=-.000001)return;
@@ -25,14 +27,25 @@ function renderCPU(m,opts={}){
     const p=j*W+i,uk=ortho?1:(1-k-t)/(distance-A[2]),vk=ortho?k:k/(distance-B[2]),tk=ortho?t:t/(distance-C[2]);
     const sum=ortho?1:1/(uk+vk+tk);
     const d=ortho?A[2]+(B[2]-A[2])*k+(C[2]-A[2])*t:distance-sum;
-    if(d<Z[p])continue;
-    mf[p]=key;Z[p]=d;B1[p]=vk*sum;B2[p]=tk*sum;
+    if(d<zBuf[p]||(minZBuf&&d<minZBuf[p]))continue;
+    mBuf[p]=key;zBuf[p]=d;b1Buf[p]=vk*sum;b2Buf[p]=tk*sum;
    }
   }
  }
+ const transIdx=[];
  for(let k=0;k<m.faces.length;k++){
-  const a=m.faces[k],A=proj(a[1]),B=proj(a[2]),C=proj(a[3]);
-  if(Math.max(A[2],B[2],C[2])<distance-.03)fill(A,B,C,k);
+  const a=m.faces[k];
+  if(isTrans(a)){transIdx.push(k);continue;}
+  const A=proj(a[1]),B=proj(a[2]),C=proj(a[3]);
+  if(Math.max(A[2],B[2],C[2])<distance-.03)fill(A,B,C,k,Z,mf,B1,B2);
+ }
+ if(transIdx.length){
+  gZ=new Float32Array(N).fill(-1000);gmf=new Int32Array(N).fill(-1);
+  gB1=new Float32Array(N);gB2=new Float32Array(N);
+  for(const k of transIdx){
+   const a=m.faces[k],A=proj(a[1]),B=proj(a[2]),C=proj(a[3]);
+   if(Math.max(A[2],B[2],C[2])<distance-.03)fill(A,B,C,k,gZ,gmf,gB1,gB2,Z);
+  }
  }
  const sun=unit([.7,-.67,.939]),frac=x=>x-Math.floor(x);
  const sq=x=>x*x;
@@ -127,6 +140,38 @@ function renderCPU(m,opts={}){
    buf[off+c]=wire&&Math.min(1-k-t,k,t)<.018?42:Math.max(0,value*255+grain);
   }
   lights[p]=emit;
+ }
+ // Second pass: physically-inspired compositing for tinted transparent glass (cabclear / clear)
+ // so cab desk, controller handle, sun visor and saloon seats remain visible through the glass.
+ if(gmf)for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const p=j*W+i,gp=gmf[p];
+  if(gp<0)continue;
+  const off=3*p,[key,A,B,C]=m.faces[gp],mat=materials[key],k=gB1[p],t=gB2[p];
+  const comp=l=>(1-k-t)*A[l]+k*B[l]+t*C[l];
+  const x=comp(0),u=comp(1),z=comp(2);
+  const n=unit([comp(3),comp(4),comp(5)]),eye=ortho?D:unit([cam[0]-x,cam[1]-u,cam[2]-z]);
+  const nv=clamp(dot(n,eye)),L=dot(n,sun),fr=(1-nv)**3.5;
+  const rx=2*nv*n[0]-eye[0],ry=2*nv*n[1]-eye[1],rz=2*nv*n[2]-eye[2];
+  const rough=mat[3],metal=mat[4],wide=rough*.254+.016;
+  const Rz=rz+.014*sin(u*3.8+z*.16)+.012*cos(z*3.47);
+  const sky=smooth(.5+(Rz-.019)/wide);
+  const e=.11+.64*sky+.20*smooth(.5+(Rz-.19)/.29);
+  const reflect=clamp((.16+metal*.20)*(1-.65*rough)+fr*.36);
+  const spec=Math.pow(Math.max(0,rx*sun[0]+ry*sun[1]+rz*sun[2]),Math.max(24,2/(rough**4)))*.48;
+  const tRGB=[0,1,2].map(c=>Math.pow(Math.max(0,comp(6+c)),.4545));
+  const tMax=Math.max(.08,tRGB[0],tRGB[1],tRGB[2]);
+  const sunDark=key==='cabclear'?clamp(tMax/.36):1;
+  const baseTrans=(key==='cabclear'?.58:.46)*mix(.30,1,sunDark)*(1-.52*fr);
+  for(let c=0;c<3;c++){
+   const behind=buf[off+c]/255;
+   const tintHue=mix(.72,1.12,tRGB[c]/tMax);
+   const glassCol=mat[c]*tRGB[c]*(.85+.35*Math.max(0,L));
+   const env=e*[.88,.97,1.06][c]+(1-sky)*[.03,.02,.01][c];
+   let val=behind*baseTrans*tintHue+glassCol*(1-baseTrans)+env*reflect*.44+spec;
+   if(val>.898)val=.898+.107*(1-Math.exp(-9.345*(val-.898)));
+   buf[off+c]=Math.max(0,val*255);
+  }
+  Z[p]=gZ[p];if(mf[p]<0)mf[p]=gp;
  }
  // Screen-space contact darkening and a small optical halo, isolated from geometry.
  const out=new Uint8ClampedArray(w*h*3);

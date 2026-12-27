@@ -1,5 +1,7 @@
 #include "OTWorld.h"
 #include "DoorCycle.h"
+#include "Crowd.h"
+#include "Disruption.h"
 #include "MacRenderPolicy.h"
 #include "Hapi.h"
 #include "SotetsuMeets.h"
@@ -559,6 +561,8 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     }
     FogComp->SetFogInscatteringColor(FogCol);
     FogComp->SetFogDensity(FogDens);
+    FogComp->SetStartDistance(Climate.snow?2400.f:0.f);
+    FogComp->SetFogMaxOpacity(Climate.snow?.92f:1.f);
     if(Materials[MatFalling]){
         Materials[MatFalling]->SetVectorParameterValue(TEXT("EmissiveColor"),FogCol*(Climate.snow?1.22f:1.38f));
         Materials[MatFalling]->SetScalarParameterValue(TEXT("EmissiveStrength"),1.f);
@@ -584,11 +588,12 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     const float Wet=Climate.wet;
     if (PermanentWay)PermanentWay->SetScalarParameterValue(TEXT("Wetness"),Wet);
     if (Landscape) {
-        Landscape->SetScalarParameterValue(TEXT("Wetness"),Wet);
+        Landscape->SetScalarParameterValue(TEXT("Wetness"),ot::weather::sceneryWet(Weather));
         Landscape->SetScalarParameterValue(TEXT("EmissiveStrength"),Time==EOTTimeOfDay::Night?2.05f:1.22f);
     }
     for (EMatSlot M : {MatBallast, MatRail, MatSleeper, MatConcrete, MatTactile, MatRoof, MatGround, MatLand, MatPave, MatGravel, MatHouseWall}) {
-        if (Materials[M]) Materials[M]->SetScalarParameterValue(TEXT("Wetness"), Wet);
+        if (Materials[M]) Materials[M]->SetScalarParameterValue(TEXT("Wetness"),
+            M==MatRail || M==MatBallast || M==MatSleeper?Wet:ot::weather::sceneryWet(Weather));
     }
 
     // Dynamic Emissive boost at Evening / Night for lamps, cab panel, and urban windows
@@ -797,16 +802,20 @@ void FOTWorld::UpdatePrecipitation(const FVector& AnchorCm,float YawDeg,double N
     if(!Show)return;
     // Rain and snow share the original instance buffer and the same draw call.
     // Rotate with the track to avoid leaving the precipitation behind on bends.
-    RainTransforms.Reset(ot::weather::BatchSize);
+
     const FQuat Bearing=FRotator(0.f,YawDeg,0.f).Quaternion();
     const int Falling=ot::weather::get(ActiveWeather).drops;
-    for(int i=0;i<ot::weather::BatchSize;++i) {
+    RainTransforms.Reset(Falling);
+    for(int i=0;i<Falling;++i) {
         const auto P=ot::weather::particle(ActiveWeather,i,NowSec,HeadMetres);
         const auto Spot=AnchorCm+Bearing.RotateVector(FVector(P.x,P.y,P.z)*100.f);
         RainTransforms.Emplace(Bearing*FRotator(P.tilt,0.f,0.f).Quaternion(),Spot,
-                               i<Falling?FVector(P.width,P.width,P.length):FVector::ZeroVector);
+                               FVector(P.width,P.width,P.length));
     }
-    if (!RainBatch->GetInstanceCount()) RainBatch->AddInstances(RainTransforms,false);
+    if(RainBatch->GetInstanceCount()!=Falling){
+        RainBatch->ClearInstances();
+        RainBatch->AddInstances(RainTransforms,false);
+    }
     else RainBatch->BatchUpdateInstancesTransforms(0,RainTransforms,false,true,true);
 }
 
@@ -841,8 +850,12 @@ void FOTWorld::UpdateAudio(const ot::sim::Simulation& Sim,uint64 Generation,floa
     const double SinceStop=LineAudio?S.pathM-Sim.resolvedPath().cumulativeM[size_t(Calls[Call].vertex)]:0.;
     const double LegLength=LineAudio?Sim.resolvedPath().cumulativeM[size_t(Calls[Call+1].vertex)]-
         Sim.resolvedPath().cumulativeM[size_t(Calls[Call].vertex)]:0.;
+    ot::game::Departure CrewInfo;
+    CrewInfo.serviceId=Sim.service().id;CrewInfo.cars=int(Consist.size());
+    const bool Solo=ot::game::crewOf(CrewInfo)==ot::game::Crew::OneMan;
     Audio.NextStop(Generation,Call,ot::audio::service(Sim.service().id),LineAudio,LastCall,SinceStop,LegLength,AnnouncementMode,S.phase==ot::sim::RunPhase::Running,
-        !Quiet && !bGallery && !S.detachBlackout && S.phase==ot::sim::RunPhase::Running);
+        !Quiet && !bGallery && !S.detachBlackout && S.phase==ot::sim::RunPhase::Running,
+        Solo,ShortTurn,ShortTurn && Call+2==Calls.size(),int(ot::game::Disruption::variation(S.runId+Calls.back().nodeId)%3));
     ot::audio::Mechanical EquipmentState;
     if(!Consist.empty())EquipmentState.stock=Consist.front().series;
     EquipmentState.session=Generation;
@@ -992,7 +1005,11 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const auto& Metro=Line.Metro;
     const bool Tunnel=Line.Branch.at(HeadM) || Line.fukuiRoute() || Line.sotetsuRoute() || Line.coastal(HeadM) || Metro.corridor(HeadM) || Line.Gates.airportBore(HeadM) || Line.Gates.hill(HeadM)?Line.enclosed(HeadM):
         (!bGallery && IsTileTube(CurrentTileAsset));
-    IsTunnel=Tunnel;
+    // The leading flakes are up to 28 m ahead of the cab. Stop the
+    // entire local emitter before it reaches the roof, in either direction.
+    IsTunnel=Tunnel || Line.enclosed(Line.location(DriverM+14.)) ||
+        Line.enclosed(Line.location(DriverM+28.)) || Line.enclosed(Line.location(DriverM-4.));
+    if(FogComp)FogComp->SetVisibility(!(Tunnel && ot::weather::get(ActiveWeather).snow));
     float Depth=Tunnel?1.f:0.f;
     if (Line.coastal(HeadM)) {
         const double M=Line.chainage(HeadM);
@@ -1054,8 +1071,26 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
     const auto& CityPlan=Plan.city;
     Traffic.Update(Meet,Line,Origin,HeadM,Tunnel);
-    const auto CityTrains=PrivateLine || bGallery || Line.down || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
+    auto CityTrains=PrivateLine || bGallery || Line.down || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
         ot::traffic::cityTraffic(CityPlan,HeadM);
+    const auto NgRoute=Line.Branch.kind();
+    const double NgM=ot::game::expansion::fromUeno(NgRoute,Line.Branch.local(HeadM))-217200.;
+    if(Generation!=NaganoSession || NgM<1050. || S.tick<NaganoStart){
+        NaganoSession=Generation;NaganoStart=0;
+    }
+    if(!bGallery && Traffic.Inspect<0 && (NgRoute==ot::rail::BranchRoute::Myoko || NgRoute==ot::rail::BranchRoute::Shinetsu)
+       && NgM>=1050. && NgM<3550. && ot::game::Disruption::variation(S.runId)%10!=0){
+        if(!NaganoStart && NgM<1125.)NaganoStart=S.tick;
+        if(NaganoStart){
+            // Stand-in until Hokuriku-specific stock is available.
+            const double Tail=855.+(S.tick-NaganoStart)*(33./60.);
+            if(Tail<3240.){
+                auto& Bullet=CityTrains.fast;
+                Bullet=ot::traffic::make(ot::traffic::N700S,2,float(Tail-NgM),33.f);
+                Bullet.nagano=true;
+            }
+        }
+    }
     FastLine.Update(CityTrains.fast,Line,Origin,HeadM,Tunnel);
     CityLine.Update(CityTrains.local,Line,Origin,HeadM,Tunnel);
     CrossLine.Update(CityTrains.crossing,Line,Origin,HeadM,Tunnel);

@@ -254,8 +254,11 @@ function romanceSide(m,s,a,x0,x1){
  if(m.mid){
   const dlg=blue?x+w+.785:x;
   const z=blue?3.116:3.296;
+  if(m.near)fleetBlind(m,(x,y,d)=>F(x,y,d+.022),a,dlg,z-.102,z+.102,.708,['新宿','SHINJUKU','',blue?'led':'orange']);
+  else {
   m.patch('screen',F,dlg-.354,dlg+.354,z-.102,z+.102,.051,.018,1,2,rev);
-  if(m.near)lettering(m,(u,y,d)=>F(-a*u,y,d),'新宿',-a*dlg,z,.269,.107,.061,blue?'snow':'amber');
+
+  }
  }
  if(cab){
   const c=x1-(blue?.442:.376);

@@ -198,6 +198,7 @@ function asama(m,role){
    m.patch('window',F,p,q,2.015,2.81,.023,.055,3,3,rev);
    if(m.mid)m.patch('rubber',F,(p+q)/2-.012,(p+q)/2+.012,2.015,2.81,.027,0,1,1,rev);
   }
+  if(m.near)fleetBlind(m,F,a,-7.88,2.94,3.21,.80,['長野','NAGANO','','paper']);
   m.part='doors';
   for(const x of doors){
    m.patch('edge',F,x-.39,x+.39,1.10,3.03,.014,.04,2,4,rev);
@@ -287,6 +288,10 @@ function ef63(m,back){
    m.surface('white',(u,z)=>g(u,z),samples(l,r,m.L(14,8,5)),[.30,.45,.62,.85,1.03],false,true,shadeOf);
    m.surface('white',(v,z)=>{const p=g(a*1.33,z);return [p[0]-e*v,p[1],p[2]+.22*v*map(1.03-z,0,.7)]},[0,.45,.9],[.30,.62,1.03],a>0,true,shadeOf);
    m.surface('gunmetal',(d,z)=>g(a*.36,z,-d),[0,.4],[.30,.62,1.03],a<0);
+   if(m.near&&e<0)for(const y of [.91,1.10]){
+    m.rod('cast',g(a*y,.88,0),g(a*y,.88,.14),.083,12);
+    m.rod('tar',g(a*y,.88,.14),g(a*y,.88,.16),.059,12);
+   }
    if(m.mid)for(const [y0,sag] of [[.50,.40],[.72,.46]]){
     m.rod('cast',g(a*y0,.92,-.02),g(a*y0,.92,.10),.035,8);
     m.path('tar',[g(a*y0,.92,.10),g(a*(y0-.01),.74,.16),g(a*(y0-.05),sag,.17),g(a*(y0-.12),sag-.04,.13)],.026,7);

@@ -31,6 +31,31 @@ int main(int argc,char** argv) {
         assert(ids.insert(r.id).second && service(r.id)==&r);
         for(int mode:{1,2})for(const auto& n:talk(&r,station("nishi_oi"),0,false,false,9000.,mode)) {assert(script.count(n));used.insert(n);}
     }
+    for(int mode:{1,2}){
+        const auto* my=service("svc_b3_my_naoetsu_et127");
+        const auto* kuro=station("se_kurohime");
+        for(int i=0;i<3;i++){
+            const auto special=talk(my,kuro,3,true,true,3400.,mode,true,true,true,i);
+            assert(special.size()==3 && special[1].substr(5)=="Cut"+std::to_string(i));
+            for(const auto& clip:special)used.insert(clip);
+        }
+        const auto introduction=talk(my,kuro,0,false,false,3400.,mode,true);
+        const std::string solo=mode==1?"SayF_Solo":"SayM_Solo";
+        assert(std::count(introduction.begin(),introduction.end(),solo)==1);
+        used.insert(solo);
+    }
+    for(int mode:{1,2})for(const auto& r:services){
+        for(const char* stop:{"sk_hazawa","sk_musashikosugi"}){
+            const auto clips=talk(&r,station(stop),1,false,true,3000.,mode);
+            for(const auto& clip:clips)used.insert(clip);
+        }
+    }
+    const auto* kawagoe=service("svc_b3_ek_kawagoe_e233");
+    const auto* ogawa=service("svc_b3_eo_ogawa_5050");
+    assert(talk(kawagoe,station("sk_hazawa"),1,false,true,2000.,1).back()=="SayF_HazawaShin");
+    assert(talk(ogawa,station("sk_hazawa"),1,false,true,2000.,1).back()=="SayF_HazawaJR");
+    assert(talk(ogawa,station("sk_musashikosugi"),1,false,true,2000.,2).back()=="SayM_KosugiToyoko");
+    assert(talk(kawagoe,station("sk_musashikosugi"),1,false,true,2000.,2).back()=="SayM_KosugiJR");
     assert(used==script);
     const auto* oi=station("nishi_oi");
     assert(oi && !station("../nishi_oi") && !service("svc_none"));

@@ -11,17 +11,23 @@ Object.assign(trunkFronts,{
  // 373: two deep panes beside a dark working gangway, white hood and chin.
  x373(m,s,F){
   m.part='upper-mask';
-  for(const a of both)m.patch('obsidian',F,a*.90-.51,a*.90+.51,1.93,3.235,.018,[.07,.16],20,10);
+  for(const a of both)m.patch('obsidian',F,a*.90-.51,a*.90+.51,1.93,3.235,.018,[.07,.16],m.L(20,16,12),m.L(10,8,6));
   cornerWindows(m,s,F,.415,1.385,1.955,3.205,{wrap:9.02,rt:.16,head:3.09,sill:2.02});
   m.part='front-livery';
-  beltAll(m,s,F,1.70,1.80,'e8772e',.012);
+  beltAll(m,s,F,1.63,1.78,'e8772e',.012);
+  beltAll(m,s,F,1.55,1.59,'e8772e',.012);
   beltAll(m,s,F,1.815,1.905,'56565a',.012);
   m.part='gangway-surround';
   m.patch('gunmetal',F,-.415,.415,1.06,3.50,.030,.09,10,12);
   trunkDoor(m,F,{w:.335,b:1.13,t:3.30,d:.044,mat:'gunmetal',rim:'edge',win:[.225,2.08,3.02]});
   if(m.mid)for(const a of both)m.rod('polish',F(a*.375,1.30,.058),F(a*.375,3.05,.058),.012,6);
+  for(const [b,t] of [[1.55,1.59],[1.63,1.78]])m.patch('white',F,-.33,.33,b,t,.059,0,4,1,false,paintB3('e8772e'));
+  if(m.near){
+   m.patch('white',F,-.275,.275,1.22,1.45,.074,.02,6,2);
+   m.patch('white',F,-.27,.27,1.428,1.45,.079,0,6,1,false,paintB3('f1bd32'));
+  }
   namePlate(m,s,F,{z:1.665,w:.44,h:.30,d:.066,bg:'white',tint:'2d78b8',text:'東海'});
-  for(const a of both)trunkLamps(m,s,F,a,{u:.90,z:1.425,w:.56,h:.180,out:true,frame:'white'});
+  for(const a of both)trunkLamps(m,s,F,a,{u:.90,z:1.26,w:.56,h:.180,out:false,frame:'white'});
   m.part='lamps';
   for(const a of both){m.patch('seal',F,a*.70-.14,a*.70+.14,3.315,3.425,.018,.03,7,3);rectangularLight(m,F,a*.70,3.37,.22,.075,.028,s.back?'marker':'warm')}
   m.part='chin';m.patch('shade',F,-1.30,1.30,1.075,1.092,.014,.004,24,1);
@@ -190,23 +196,26 @@ Object.assign(trunkFronts,{
  x85(m,s,F){
   m.part='upper-mask';
   const w=z=>z>2.05?1.395-.05*map(z,2.9,3.3):mix(.47,1.395,Math.pow(smooth(map(z,1.30,2.08)),.82));
-  m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],34,20);
+  m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],m.L(34,26,16),m.L(20,14,9));
   m.part='lamps';
   // One long lamp along the edge of the brown roof.
   m.ribbon('edge',F,samples(-.70,.70,m.L(20,12,6)),u=>[u,3.392-.010-.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],u=>[u,3.392+.010+.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],.016,false);
-  m.ribbon(s.back?'marker':'led',F,samples(-.67,.67,m.L(20,12,6)),u=>[u,3.392-.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],u=>[u,3.392+.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],.024,false);
+  m.ribbon(s.back?'tail':'led',F,samples(-.67,.67,m.L(20,12,6)),u=>[u,3.392-.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],u=>[u,3.392+.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],.024,false);
   cornerWindows(m,s,F,.395,1.375,1.955,3.23,{wrap:8.84,rt:.13,head:3.15});
   m.part='gangway-surround';
   for(const a of both)m.patch('edge',F,a*.385-.011,a*.385+.011,1.04,3.27,.038,.004,2,10);
   m.patch('obsidian',F,-.365,.365,1.04,3.27,.032,.02,8,9);
-  m.patch('windscreen',F,-.25,.25,1.975,3.135,.044,.05,7,7);
-  namePlate(m,s,F,{z:1.740,w:.36,h:.150,d:.042,text:'ひだ',ink:'sorange'});
+  for(const a of both)m.patch('windscreen',F,a*.16-.13,a*.16+.13,1.975,3.135,.044,.026,5,6);
+  m.patch('seal',F,-.012,.012,1.05,3.25,.048,0,1,6);
+  for(const a of both)for(const [mat,d,g] of [['seal',.007,0],['windscreen',.010,.02]])
+   m.surface(mat,(x,z)=>[x,a*(radiusAt(s,z)+d),z],[8.10+g,8.50-g],[2.04+g,2.97-g],a>0);
   m.part='lamps';
   for(const a of both){
    const at=v=>a*(1.02+.23*v),G=(u,z,d)=>F(u,z+.34*(abs(u)-1.02),d);
    for(const [mat,d,n] of [['edge',.022,.014],['obsidian',.032,0]])
     m.ribbon(mat,G,samples(-1,1,m.L(16,9,5)),v=>[at(v),1.565-.055*Math.sqrt(Math.max(0,1-v*v*.86))-n],v=>[at(v),1.565+.075*Math.sqrt(Math.max(0,1-v*v*.86))+n],d,a<0);
-   lens(m,G,a*1.04,1.573,.060,.040,s.back?'tail':'beam');
+   lens(m,G,a*.935,1.573,.056,.040,s.back?'marker':'led');
+   lens(m,G,a*1.11,1.573,.048,.040,s.back?'tail':'redglass');
   }
   m.part='front-livery';
   beltAll(m,s,F,1.255,1.300,'e8772e',.012);beltAll(m,s,F,1.175,1.210,'e8772e',.012);
@@ -215,15 +224,11 @@ Object.assign(trunkFronts,{
  x7000(m,s,F){
   m.part='upper-mask';
   const w=z=>1.22+.05*map(z,2.0,2.4)-.16*map(z,2.6,3.2);
-  m.patch('gunmetal',F,z=>-w(z)-.02,z=>w(z)+.02,2.02,3.235,.014,[.14,.12],34,13);
+  m.patch('gunmetal',F,z=>-w(z)-.02,z=>w(z)+.02,2.02,3.235,.014,[.14,.12],m.L(34,28,18),m.L(13,9,6));
   m.patch('seal',F,z=>-w(z),w,2.045,3.215,.024,[.13,.11],34,12);
   m.patch('windscreen',F,z=>-w(z)+.03,z=>w(z)-.03,2.075,3.03,.036,[.11,.05],32,10);
   m.part='lamps';
-  for(const u of [-.42,-.14,.14,.42])rectangularLight(m,F,u,3.125,.20,.085,.040,s.back?'marker':'warm');
-  for(const a of both){
-   m.patch('seal',F,a*.94-.20,a*.94+.20,1.118,1.166,.018,.02,9,2);
-   rectangularLight(m,F,a*.94,1.142,.32,.036,.028,s.back?'tail':'unlit');
-  }
+  for(const u of [-.42,-.14,.14,.42])rectangularLight(m,F,u,3.125,.20,.085,.040,s.back?(abs(u)>.3?'tail':'marker'):'led');
   m.part='front-livery';
   // White underbody and one white line, both sinking towards the coupler.
   const white=paintB3('eceef0'),dip=u=>.24*(1-Math.min(1,abs(u)/1.22)**2),U=samples(-1.22,1.22,m.L(34,20,10));

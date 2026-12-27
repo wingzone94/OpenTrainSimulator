@@ -111,13 +111,45 @@ void FOTRailAudio::ReadLimit(const std::vector<std::string>& Names) {
     LimitPending=UAssetManager::GetStreamableManager().RequestAsyncLoad(LimitClips);
     if(!LimitPending)++VoiceMissing;
 }
+void FOTRailAudio::RadioTick(const std::vector<std::string>& Names,const std::string& Clip,int Number,
+                             bool Talking,bool Paused,bool Muted) {
+    auto* C=Channels[RadioVoice];
+    if(!C)return;
+    RadioBusy=Talking && !Muted;
+    const auto PathOf=[](const std::string& Name) {
+        const FString Asset=UTF8_TO_TCHAR(Name.c_str());
+        return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset));
+    };
+    if(Muted || Names.empty()) {
+        if(C->IsPlaying())C->Stop();
+        C->SetPaused(false);
+        if(Number)RadioNumber=Number; // a sentence begun in silence stays silent
+        if(Names.empty()){RadioClips.Reset();RadioPending.Reset();}
+        return;
+    }
+    TArray<FSoftObjectPath> Wanted;
+    for(const auto& Name:Names)Wanted.Add(PathOf(Name));
+    if(Wanted!=RadioClips) {
+        RadioClips=MoveTemp(Wanted);
+        RadioPending=UAssetManager::GetStreamableManager().RequestAsyncLoad(RadioClips);
+        SpeechLeft.Reset(); // the present announcement ends with its sentence
+    }
+    C->SetPaused(Paused);
+    if(Paused || !Number || Number==RadioNumber || !RadioPending || !RadioPending->HasLoadCompleted())return;
+    RadioNumber=Number;
+    auto* Wave=Cast<USoundWave>(PathOf(Clip).ResolveObject());
+    if(!Wave || (NeedOfflineDecoder && !DecodeOffline(Wave))){++RadioMissing;return;}
+    Wave->bLooping=false;
+    C->Stop();C->SetSound(Wave);C->SetVolumeMultiplier(.48f);C->Play();
+    ++RadioStarts;
+}
 void FOTRailAudio::LimitTick(bool Muted) {
     auto* C=Channels[LimitVoice];
     if(!C)return;
     if(Muted) {
         if(C->IsPlaying())C->Stop();
         LimitAt=0;LimitClips.Reset();LimitPending.Reset();
-    } else if(LimitPending && LimitPending->HasLoadCompleted() && !C->IsPlaying()) {
+    } else if(LimitPending && LimitPending->HasLoadCompleted() && !C->IsPlaying() && (LimitAt || !RadioBusy)) {
         USoundWave* Wave=LimitAt<LimitClips.Num()?Cast<USoundWave>(LimitClips[LimitAt].ResolveObject()):nullptr;
         if(Wave && NeedOfflineDecoder && !DecodeOffline(Wave))Wave=nullptr;
         if(Wave) {
@@ -130,11 +162,11 @@ void FOTRailAudio::LimitTick(bool Muted) {
             C->SetSound(nullptr);LimitClips.Reset();LimitPending.Reset();LimitAt=0;
         }
     }
-    if(Speaking())Channels[Announcement]->SetVolumeMultiplier(SpeechGain*(C->IsPlaying()?.35f:1.f));
+    if(Speaking())Channels[Announcement]->SetVolumeMultiplier(SpeechGain*(C->IsPlaying() || RadioBusy?.35f:1.f));
 }
 void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::ServiceTalk* Service,
                             const ot::audio::StationTalk* Row,bool Terminal,
-                            double Distance,double Length,int Mode,bool Moving,bool Audible) {
+                            double Distance,double Length,int Mode,bool Moving,bool Audible,bool Solo,bool Shortened,bool CutHere,int Variant) {
     auto* C=Channels[Announcement];
     if(!C)return;
     if(!Audible)StopSpeech();
@@ -147,17 +179,17 @@ void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Servi
     for(int Stage=0;Stage<2;++Stage) {
         auto& Cue=SpeechQueue[Stage];
         const bool Near=Stage==1;
-        const double Trigger=Near?ot::audio::approachAt(Length):12.;
-        const double Latest=Near?Length-92.:70.;
-        const auto* Entry=Near && Length<285.?nullptr:Row;
-        if(Cue.Schedule.select(Generation,Call,Entry,Distance,Mode,Trigger,Latest)){
+        const double Trigger=Near?(CutHere?std::max(6.,Length-std::min(840.,Length*.65)):ot::audio::approachAt(Length)):12.;
+        const double Latest=Near?Length-(CutHere?2.:92.):70.;
+        const auto* Entry=Near && !CutHere && Length<285.?nullptr:Row;
+        if(Cue.Schedule.select(Generation*4+uint64(Shortened)*2+uint64(CutHere),Call,Entry,Near && CutHere && Distance<Latest?std::min(Distance,Trigger-.01):Distance,Mode,Trigger,Latest)){
             if(!Near){StopSpeech();C->SetSound(nullptr);}
             if(Cue.Pending)Cue.Pending->CancelHandle();
             Cue.Pending.Reset();
             Cue.Clips.Reset();
             Cue.Resolved=Cue.Ready=false;
             if(Entry && Cue.Schedule.pending())
-                for(const auto& Name:ot::audio::talk(Service,Entry,Call,Terminal,Near,Length,Mode)) {
+                for(const auto& Name:ot::audio::talk(Service,Entry,Call,Terminal,Near,Length,Mode,Solo,Shortened,CutHere,Variant)) {
                     const FString Asset=UTF8_TO_TCHAR(Name.c_str());
                     Cue.Clips.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset)));
                 }
@@ -184,7 +216,7 @@ void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Servi
         }
         // The arrival replaces whatever is left of a long departure call.
         if(Near && Cue.Ready && Distance>=Trigger)SpeechLeft.Reset();
-        if(Cue.Schedule.take(Distance,Moving,Audible,Cue.Ready && !C->IsPlaying())) {
+        if(Cue.Schedule.take(Distance,Moving,Audible,Cue.Ready && !C->IsPlaying() && !RadioBusy)) {
             ++VoiceStarts;
             SpeechLeft.Reset();
             for(const auto& Path:Cue.Clips)if(auto* Wave=Cast<USoundWave>(Path.ResolveObject()))SpeechLeft.Add(Wave);
@@ -288,7 +320,7 @@ void FOTRailAudio::Tick(float V,float Power,float Brake,const ot::audio::Mechani
     const float Motion=FMath::Clamp(V/1.2f,0.f,1.f);
     const float Level=Cabin?.68f:1.f;
     const float Echo=Tunnel?1.224f:1.f;
-    const bool Speech=Speaking();
+    const bool Speech=Speaking() || (Channels[RadioVoice] && Channels[RadioVoice]->IsPlaying() && !Muted);
     auto Loop=[&](Layer L,int Id,float Volume,float Pitch,float Smooth=13.f) {
         auto* C=Channels[L];
         if (!Sounds[Id]) return;
@@ -456,6 +488,7 @@ void FOTRailAudio::Close() {
     EndCoupling();
     SpeechLeft.Reset();
     LimitClips.Reset();LimitPending.Reset();LimitAt=0;
+    RadioClips.Reset();RadioPending.Reset();RadioNumber=0;RadioBusy=false;
     for(auto& Cue:SpeechQueue) {
         if(Cue.Pending)Cue.Pending->CancelHandle();
         Cue.Pending.Reset();

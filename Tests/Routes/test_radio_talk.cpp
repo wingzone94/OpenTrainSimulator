@@ -61,7 +61,28 @@ int main(){
     for(const auto& row:audio::radioRows)for(int i=0;i<row.count;++i)if(row.lines[i].clip[0]!='@')
         REQUIRE(std::any_of(std::begin(audio::radioTexts),std::end(audio::radioTexts),[&](const auto& t){return std::string(t.clip)==row.lines[i].clip;}));
     for(const auto act:{D::Option::Act::Wait,D::Option::Act::Slow,D::Option::Act::End,D::Option::Act::Change})
-        for(const auto& l:captionLines(Captions::reply({act,0,"羽沢横浜国大"})))REQUIRE(letters(l)<=CaptionWide);
+        REQUIRE(std::any_of(std::begin(audio::radioTexts),std::end(audio::radioTexts),[&](const auto& t){return std::string(t.clip)==Captions::reply({act,0,""});}));
+    // Each recording begins once, in order, with its caption and after the end
+    // of the one before; announcements wait until the last word.
+    const auto length=[](const std::string& clip){
+        for(const auto& t:audio::radioTexts)if("Radio_"+std::string(t.clip)==clip)return t.seconds;
+        for(const auto& row:audio::radioRows)for(int i=0;i<row.count;++i)if(row.lines[i].clip[0]=='@')return row.lines[i].seconds;
+        return 0.;
+    };
+    for(int k=0;k<int(D::Kind::Count);++k)for(const auto stage:{audio::RadioStage::Order,audio::RadioStage::Hold,audio::RadioStage::Resume,audio::RadioStage::Slow,audio::RadioStage::Clear}) {
+        const auto want=audio::radioTalk(k,stage,"yokohama",200.);
+        if(want.empty())continue;
+        Captions talk;talk.begin(want,10.,"横浜");
+        REQUIRE(talk.clips()==want && !talk.cue(9.9));
+        V heard;int last=0;double free=0.;
+        for(double now=10.;now<210.;now+=1./60.) {
+            const auto* c=talk.cue(now);
+            if(!c || c->number==last)continue;
+            REQUIRE(c->number>last && now+1.e-6>=free && talk.at(now) && talk.at(now)->who==c->who && talk.talking(now));
+            last=c->number;free=now+length(c->clip);heard.push_back(c->clip);
+        }
+        REQUIRE(heard==want && !talk.talking(209.));
+    }
     // A pictogram for every kind: clear of the edge, no two alike, always
     // moving, joined end to start and without flashes of the whole sign.
     REQUIRE(IconKinds==int(D::Kind::Count) && iconFrame(-3.)==0 && iconFrame(IconLoop)==0 && iconFrame(IconLoop-.001)==IconFrames-1);

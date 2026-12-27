@@ -225,6 +225,7 @@ struct Encounter {
     float length=0;
     int tone=0;
     float lateral=0.f,height=0.f,yaw=0.f,chain=0.f;
+    bool nagano=false;
     bool visible() const { return family>=0 && distance<=480.f && distance+length>=-185.f; }
     float track() const {return yaw==90.f || lateral!=0.f?lateral:direction==2?10.5f:4.f;}
 };

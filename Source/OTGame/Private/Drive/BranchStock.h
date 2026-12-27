@@ -22,7 +22,7 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series211_5000,"211_5000","211系5000番台",3,34100.,0.63,20.,3,"G211",2},
     {data::TrainSeries::Series315_3000,"315_3000","315系3000番台",4,35700.,0.75,20.,3,"G315",2},
     {data::TrainSeries::SeriesE233_1000,"e233_1000","E233系1000番台",10,32400.,0.9,20.,4,"N233",274},
-    {data::TrainSeries::SeriesE233_6000,"e233_6000","E233系6000番台",8,32700.,0.84,20.,4,"Y233",82},
+    {data::TrainSeries::SeriesE233_6000,"e233_6000","E233系6000番台",8,32700.,0.84,20.,4,"Y233",68},
     {data::TrainSeries::Series205_Yokohama,"205_yokohama","205系 横浜線",8,34100.,0.71,20.,4,"Y205",18},
     {data::TrainSeries::Series113_Okayama,"113_okayama","113系 B編成",4,39000.,0.59,20.,3,"U113",2},
     {data::TrainSeries::Series223_0,"223_0","223系0番台",2,36800.,0.74,20.,3,"U223",1},
@@ -37,7 +37,7 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series189,"189","189系 あさま色",9,40200.,0.58,20.,2,"L189",82},
     {data::TrainSeries::Series113_Shonan,"113_shonan","113系 湘南色",11,39000.,0.59,20.,3,"T113",292},
     {data::TrainSeries::Series185,"185","185系 踊り子",10,40500.,0.60,20.,2,"E185",292},
-    {data::TrainSeries::SeriesE257_2000,"e257_2000","E257系2000番台 踊り子",9,35200.,0.66,20.,2,"E257T",146},
+    {data::TrainSeries::SeriesE257_2000,"e257_2000","E257系2000番台 踊り子",9,35200.,0.66,20.,2,"E257T",196},
     {data::TrainSeries::Series211_3000,"211_3000","211系 湘南帯",10,33800.,0.63,20.,3,"T211",132},
     {data::TrainSeries::Series215,"215","215系",10,38600.,0.60,20.,2,"E215",258},
     {data::TrainSeries::Series311,"311","311系",4,35400.,0.68,20.,3,"C311",4},
@@ -54,8 +54,8 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::SeriesE131_1000,"e131_1000","E131系1000番台 鶴見線",3,33700.,0.82,20.,4,"B131",2},
     {data::TrainSeries::Series373,"373","373系 東海",3,38000.,0.7,20.,2,"C373",2},
     {data::TrainSeries::Series383,"383","383系 しなの",6,37000.,0.72,20.,2,"C383",10},
-    {data::TrainSeries::SeriesHC85,"hc85","HC85系 ひだ",4,45000.,0.6,20.,2,"C85",0},
-    {data::TrainSeries::SeriesHOT7000,"hot7000","HOT7000系 スーパーはくと",5,42000.,0.58,20.,2,"H7000",0},
+    {data::TrainSeries::SeriesHC85,"hc85","HC85系 ひだ",4,45000.,0.6,20.,1,"C85",0},
+    {data::TrainSeries::SeriesHOT7000,"hot7000","HOT7000系 スーパーはくと",5,42000.,0.58,20.,1,"H7000",0},
     {data::TrainSeries::Series285,"285","285系 サンライズエクスプレス",7,48000.,0.62,20.,2,"W285",36},
     // One car with a cab at both ends, the only diesel railcar driven alone.
     {data::TrainSeries::SeriesKiHa11_300,"kiha11_300","キハ11形300番台 城北線",1,31000.,0.52,18.,2,"D11",0}

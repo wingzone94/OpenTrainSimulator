@@ -340,6 +340,7 @@ struct FOTDrive {
     int Index = 0, View = 0, Gallery = -1;
     float Angle = -.75f, Radius = 1730;
     FString Status;
+    double ArrivalNoticeUntil=0.;
     double LastTime = 0;
     bool HasFocus = true;
     float LastThrottle = 0.f;
@@ -381,6 +382,7 @@ struct FOTDrive {
     int DistanceUnit=0,DraftDistanceUnit=0;
     int AnnouncementMode=0,DraftAnnouncementMode=0;
     int ReadLimit=0,DraftReadLimit=0; // speed limits read aloud
+    int RadioTalk=1,DraftRadio=1;     // incident talk with voices
     ot::game::LimitCall LimitVoice;
     ot::game::WaitSkip Skip;
     int WheelMode=0,DraftWheel=0;
@@ -393,7 +395,8 @@ struct FOTDrive {
         const auto& Calls=Run->state().service().calls;
         const auto& Names=Run->state().nodeNames();
         const auto Next=Now.callIndex+1<Calls.size()?Names.find(Calls[Now.callIndex+1].nodeId):Names.end();
-        Talk.update(uint64_t(Generation),Incidents,Now.tick,Next==Names.end()?std::string():Next->second);
+        const auto* Row=Next==Names.end()?nullptr:ot::audio::station(Next->first);
+        Talk.update(uint64_t(Generation),Incidents,Now.tick,Row?std::string(Row->key):std::string(),Next==Names.end()?std::string():Next->second);
     }
     // The weather is picked by the game. One section driven, by hand or by the
     // automatic drive, lets the player choose any weather from then on.
@@ -469,9 +472,9 @@ struct FOTDrive {
         DraftNavEnglish=NavEnglish;DraftHdr=HdrOutput;DraftHold=HoldOnDisplay;
         DraftNavTheme=NavTheme;PickerDrag=ot::nav::Picker::None;
         DraftDistanceUnit=DistanceUnit;
-        DraftAnnouncementMode=AnnouncementMode;DraftReadLimit=ReadLimit;
+        DraftAnnouncementMode=AnnouncementMode;DraftReadLimit=ReadLimit;DraftRadio=RadioTalk;
     }
-    bool ShowNavigation=true;
+    bool ShowNavigation=true,NavigationAtStationsOnly=false;
     ot::game::TravelRate Rate;
     ot::game::DepartureClock Departure;
     ot::game::DepartureBoard Home;
@@ -685,7 +688,7 @@ struct FOTDrive {
     }
 
     bool WriteSettings(const FOTGraphicsSettings& Candidate,int Hud) const {
-        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle,DistanceUnit,AnnouncementMode,WheelMode,IncidentRate,NavTheme,NavEnglish,HdrOutput,HoldOnDisplay,ReadLimit};
+        const ot::settings::Record Record{Candidate,Hud,ot::settings::CurrentVersion,MapStyle,DistanceUnit,AnnouncementMode,WheelMode,IncidentRate,NavTheme,NavEnglish,HdrOutput,HoldOnDisplay,ReadLimit,RadioTalk};
         const auto Path=GraphicsPath(),Temp=Path+TEXT(".pending");
         if(!FFileHelper::SaveStringToFile(U(Record.encode()),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
             return false;
@@ -703,7 +706,7 @@ struct FOTDrive {
         if(!Record.load(TCHAR_TO_UTF8(*Body)))return false;
         Graphics=Record.graphics;
         HudPref.load(Record.hud);MapStyle=Record.mapStyle;
-        DistanceUnit=Record.distanceUnit;AnnouncementMode=Record.announcementMode;WheelMode=Record.wheelMode;IncidentRate=Record.incidents;NavTheme=Record.navTheme;NavEnglish=Record.english;HoldOnDisplay=Record.hold;ReadLimit=Record.readLimit;OpenPreferences();
+        DistanceUnit=Record.distanceUnit;AnnouncementMode=Record.announcementMode;WheelMode=Record.wheelMode;IncidentRate=Record.incidents;NavTheme=Record.navTheme;NavEnglish=Record.english;HoldOnDisplay=Record.hold;ReadLimit=Record.readLimit;RadioTalk=Record.radio;OpenPreferences();
         if(Record.version<ot::settings::CurrentVersion) {
             auto Backup=Path+FString::Printf(TEXT(".v%d.bak"),Record.version);
             auto& Files=IFileManager::Get();
@@ -778,7 +781,7 @@ struct FOTDrive {
     bool AutoViolation=false;
     bool CurrentLimits=false;
     bool LimitBrake=false;
-    ot::game::AtsConfirm Ats;
+
     // Declared before the device, whose audio callback reads it.
     ot::pad::Bank PadClips;
     std::unique_ptr<ot::pad::Device> Pad;
@@ -836,8 +839,8 @@ struct FOTDrive {
             F.speed=float(S.speedMps);F.power=float(S.appliedPower);F.brake=float(S.appliedBrake);
             const bool Moving=S.phase==RunPhase::Running;
             F.ideal=Moving?PadAim.update(S.speedMps,ot::game::AtsConfirm::distance(Run->state()),S.appliedBrake,S.accelMps2):-1.f;
-            F.alarm=Ats.state==ot::game::AtsConfirm::State::Alarm;
-            F.emergency=Ats.emergency();
+            F.alarm=false;
+            F.emergency=false;
             if(PadRunning && S.phase==RunPhase::Stopped)
                 Pad->synth().knock(FMath::Clamp(float(FMath::Abs(PadAccel))*.75f,.08f,1.f));
             PadRunning=Moving;
@@ -1688,6 +1691,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.FinishTestAndExit(TEXT("drive_report.json"));
                 return;
             }
+            D.World.ShortTurn=D.Run->curtailed();
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
             return;
         }
@@ -1710,6 +1714,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.FinishTestAndExit(TEXT("m6gallery_report.json"));
                 return;
             }
+            D.World.ShortTurn=D.Run->curtailed();
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
             return;
         }
@@ -1750,6 +1755,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.FinishTestAndExit(FullWeather?TEXT("weather20_report.json"):TEXT("weather12_report.json"));
                 return;
             }
+            D.World.ShortTurn=D.Run->curtailed();
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
             return;
         }
@@ -1801,6 +1807,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                 D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"join_success\",\"tick\":%llu,\"cars\":%d}"),
                     static_cast<unsigned long long>(Snap.tick), int(Snap.carCount)));
             }
+            D.World.ShortTurn=D.Run->curtailed();
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
             if (Snap.phase == ot::sim::RunPhase::Completed || Snap.phase == ot::sim::RunPhase::Failed) {
@@ -1837,6 +1844,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                     ot::present::UpdateContext(0.0, D.LastGtMs, D.LastRtMs, D.LastGpuMs);
                     if (bCaptureShots) RequestShot(TEXT("01_kurihama.png"));
                 }
+                D.World.ShortTurn=D.Run->curtailed();
                 D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
                 return;
             }
@@ -1875,6 +1883,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
                     if (Call.nodeId=="chiba")RequestShot(TEXT("06_chiba.png"));
                 }
             }
+            D.World.ShortTurn=D.Run->curtailed();
             D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
 
             D.RecordFrame(ElapsedSinceStart,Snap.pathM);
@@ -2021,8 +2030,13 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             D.World.Cab.update(C, R3, Analog(EKeys::Gamepad_RightX),
                                Analog(EKeys::Gamepad_RightY), DeltaSeconds);
         }
-        const bool AtsKey=Press(EKeys::X) || Press(EKeys::Gamepad_FaceButton_Bottom);
-        if (Press(EKeys::R) || (D.Run->state().currentSnapshot().phase==RunPhase::Failed && Press(EKeys::Gamepad_FaceButton_Bottom))) {D.Run->retry();D.Rate.reset();D.Timing.build(D.Guide,D.Run->state().resolvedPath(),D.Run->state().service());}
+        if (Press(EKeys::R) || (D.Run->state().currentSnapshot().phase==RunPhase::Failed && Press(EKeys::Gamepad_FaceButton_Bottom))) {
+            if(D.Run->state().currentSnapshot().failReason.rfind("overshoot:",0)==0){
+                if(D.Run->correctOvershoot()){D.ReleaseControls();D.Rate.reset();}
+                return;
+            }
+            D.Run->retry();D.Rate.reset();D.Timing.build(D.Guide,D.Run->state().resolvedPath(),D.Run->state().service());
+        }
         if (!D.Run->state().currentSnapshot().joinPrompt &&
             (Press(EKeys::D) || Press(EKeys::Gamepad_FaceButton_Left))) {
             D.Handle.release();
@@ -2092,17 +2106,6 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             Input.throttle=0.;
             Input.brake=std::max(Input.brake,.85);
         }
-        // Other functional tests keep the driving they were recorded with.
-        const bool AtsOn=D.TestMode.IsEmpty() || D.TestMode==TEXT("pad");
-        const auto AtsBefore=D.Ats.state;
-        D.Ats.step(D.Run->state(),AtsOn && AtsKey,Input.throttle,!AtsOn || D.Run->automatic() || D.Run->replaying());
-        if(D.Ats.emergency()) {
-            Input.throttle=0.;
-            Input.brake=1.;
-        }
-        using EAts=ot::game::AtsConfirm::State;
-        D.World.Audio.SetAts(D.Ats.state==EAts::Alarm || D.Ats.state==EAts::Tripped);
-        if(D.Ats.state==EAts::Confirmed && AtsBefore!=EAts::Confirmed)D.World.Audio.AtsConfirmed();
         const bool Check=D.TestMode==TEXT("controls") || D.TestMode==TEXT("handles");
         const double BeforePassM=S.pathM;
         const auto BeforePassTick=S.tick;
@@ -2155,7 +2158,16 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         const auto Words=D.LimitVoice.step(D.Generation,Moment,Source,Shown.showPreview && Shown.previewLimitKmh?*Shown.previewLimitKmh:-1,Who);
         if(D.ReadLimit && !D.World.Quiet && !Words.empty())D.World.Audio.ReadLimit(Words);
     }
+    {
+        const auto& Moment=D.Run->state().currentSnapshot();
+        const double Clock=double(Moment.tick)/60.;
+        const auto* Cue=D.Talk.cue(Clock);
+        D.World.Audio.RadioTick(D.Talk.clips(),Cue?Cue->clip:std::string(),Cue?Cue->number:0,D.Talk.talking(Clock),
+            D.PauseOpen || D.SettingsOpen || Moment.phase==ot::sim::RunPhase::Paused,
+            D.World.Quiet || !D.RadioTalk || D.Home.active() || D.Gallery>=0);
+    }
     D.World.Audio.LimitTick(D.World.Quiet || !D.ReadLimit || D.PauseOpen || D.SettingsOpen || D.Home.active());
+    D.World.ShortTurn=D.Run->curtailed();
     D.World.Update(Camera, D.Run->state(), D.Run->pack().get(), D.Generation, D.View, D.Gallery, D.Angle, D.Radius, D.LastThrottle, D.LastBrake);
     if(D.Gallery<0 && D.TestMode.IsEmpty() && D.World.Traffic.Inspect<0) {
         const auto& Passed=D.World.Traffic.Current;

@@ -316,23 +316,7 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 		if (std::abs(errM) <= kStopToleranceM && speedMps_ <= kStopSpeedThresholdMps) {
 			++stopHoldCounter_;
 			if (stopHoldCounter_ >= kStopHoldTicks) {
-				// Stop established!
-				stopHoldCounter_ = 0;
-				speedMps_ = 0.0;
-				appliedPower_ = appliedBrake_ = accelMps2_ = 0.0;
-				callIndex_ = nextIdx;
-				displayPathM_ = targetM; // Display distance snaps to stop point; actual pathM_ keeps real error
-				stopRecords_.push_back({callIndex_, service_.calls[callIndex_].nodeId, errM, tick_});
-				phase_ = RunPhase::Stopped;
-
-				triggerArrivalEvents(callIndex_);
-				triggerStoppedEvents(callIndex_);
-
-				// Terminus check: transition to Completed only after final events are resolved
-				bool isTerminus = (callIndex_ == service_.calls.size() - 1);
-				if (isTerminus && phase_ != RunPhase::Joining) {
-					phase_ = RunPhase::Completed;
-				}
+				establishStop(nextIdx,targetM,errM);
 			}
 		} else {
 			stopHoldCounter_ = 0;
@@ -340,6 +324,39 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 	}
 
 	rebuildSnapshot();
+}
+
+bool Simulation::correctOvershoot() {
+    const size_t next=callIndex_+1;
+    if(phase_!=RunPhase::Failed || next>=service_.calls.size() ||
+       failReason_!="overshoot:"+service_.calls[next].nodeId)return false;
+    pathM_=resolvedPath_.cumulativeM[size_t(service_.calls[next].vertex)];
+    beyondEndM_=0.;
+    failReason_.clear();
+    scheduled_.clear();
+    establishStop(next,pathM_,0.);
+    rebuildSnapshot();
+    return true;
+}
+
+void Simulation::establishStop(size_t nextIdx,double targetM,double errM) {
+	// Stop established!
+	stopHoldCounter_ = 0;
+	speedMps_ = 0.0;
+	appliedPower_ = appliedBrake_ = accelMps2_ = 0.0;
+	callIndex_ = nextIdx;
+	displayPathM_ = targetM; // Display distance snaps to stop point; actual pathM_ keeps real error
+	stopRecords_.push_back({callIndex_, service_.calls[callIndex_].nodeId, errM, tick_});
+	phase_ = RunPhase::Stopped;
+
+	triggerArrivalEvents(callIndex_);
+	triggerStoppedEvents(callIndex_);
+
+	// Terminus check: transition to Completed only after final events are resolved
+	bool isTerminus = (callIndex_ == service_.calls.size() - 1);
+	if (isTerminus && phase_ != RunPhase::Joining) {
+		phase_ = RunPhase::Completed;
+	}
 }
 
 void Simulation::triggerArrivalEvents(size_t arrivedCallIndex) {

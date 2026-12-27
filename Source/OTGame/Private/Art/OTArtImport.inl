@@ -296,7 +296,8 @@ int32 ImportAudio(const FString& Folder,const FString& Params) {
         Wave->NumChannels=2;
         Wave->Duration=float(Data.Num()-44)/(4.f*44100.f);
         Wave->bStreaming=false;
-        Wave->bLooping=!Id.Contains(TEXT("Once")) && !Id.StartsWith(TEXT("S_OT_Say"));
+        Wave->bLooping=!Id.Contains(TEXT("Once")) && !Id.StartsWith(TEXT("S_OT_Say")) &&
+            !Id.StartsWith(TEXT("S_OT_Radio_"));
         Wave->CompressionQuality=58;
         Wave->InvalidateCompressedData();
         Wave->PostEditChange();

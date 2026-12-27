@@ -27,7 +27,7 @@ inline char voiceOf(int mode,bool arriving) {
     return mode==1?'F':mode==2?'M':mode==0?(arriving?'M':'F'):0;
 }
 inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* next,size_t call,
-                                     bool terminal,bool arriving,double length,int mode) {
+                                     bool terminal,bool arriving,double length,int mode,bool solo=false,bool shortened=false,bool cutHere=false,int variant=0) {
     std::vector<std::string> out;
     char who=voiceOf(mode,arriving);
     // On the limited express the conductor speaks all the way.
@@ -39,10 +39,28 @@ inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* n
     const bool pass=run && (std::string(run->id).find("_su_")!=std::string::npos ||
                             std::string(run->id).find("_st_")!=std::string::npos);
     const bool descent=run && std::string(run->id).find("_sd_")!=std::string::npos;
+    const std::string id=run?run->id:"";
+    const bool toJR=id.find("_ek_")!=std::string::npos || id.find("_yk_")!=std::string::npos;
+    const bool toTokyu=id.find("_eo_")!=std::string::npos || id.find("_yo_")!=std::string::npos;
+    const auto transfer=[&](){
+        if(key=="sk_hazawa" && (toJR || toTokyu))
+            say(toJR?"HazawaShin":"HazawaJR");
+        else if(key=="musashi_kosugi" && toJR)say("KosugiJR");
+        else if(key=="musashi_kosugi" && toTokyu)say("KosugiToyoko");
+        else if(key=="musashi_kosugi" && id.find("_fj_")!=std::string::npos)say("KosugiFujisawa");
+        else if(next->change)say("Change_"+key);
+    };
+    if(arriving && cutHere){
+        say("Soon_"+key);
+        say("Cut"+std::to_string(variant%3));
+        if(key=="sk_hazawa" && (toJR || toTokyu))transfer();
+        say("Lost");
+        return out;
+    }
     if(arriving) {
         const bool last=terminal && next->end;
         say((last?"End_":"Soon_")+key);
-        if(next->change)say("Change_"+key);
+        transfer();
         if(pass && key=="se_yokokawa")say("Couple");
         if(pass && key=="se_karuizawa" && !last)say("Uncouple");
         if(descent && key=="se_yokokawa")say("Release");
@@ -52,14 +70,19 @@ inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* n
     // Seconds before the arrival announcement, at a modest average speed.
     const double room=approachAt(length)/16.;
     const bool first=!call && run;
-    double used=15.;
-    if(first && *run->chime && room>22.){say(run->chime);used+=3.;}
-    if(first && room>17.)say(run->hail);
-    if(run && (!call || call%4==0) && room>14.)say(run->train);
-    if(first)for(const char* more:run->before)if(*more && used+7.<room){used+=7.;say(more);}
+    double used=19.; // measured: 6.3 greeting, 5-9.6 train, 3.2 next, 3.5 change
+    if(first && *run->chime && room>26.){say(run->chime);used+=3.6;}
+    if(first && room>20.5)say(run->hail);
+    if(!shortened && run && (!call || call%4==0) && room>17.)say(run->train);
+    const bool johoku=run && std::string(run->id).find("_jh_")!=std::string::npos;
+    if(!call && (solo || johoku)){
+        say(johoku?"OneMan":"Solo");
+        used+=johoku?8.:4.;
+    }
+    if(first && !shortened)for(const char* more:run->before)if(*more && used+8.9<room){used+=8.9;say(more);}
     say("Next_"+key);
-    if(next->change)say("Change_"+key);
-    if(first)for(const char* more:run->extra)if(*more && used+10.<room){used+=10.;say(more);}
+    transfer();
+    if(first && !shortened)for(const char* more:run->extra)if(*more && std::string(more)!="OneMan" && used+13.4<room){used+=13.4;say(more);}
     return out;
 }
 // State belongs to a live leg. Loading or seeking into a leg cannot replay a

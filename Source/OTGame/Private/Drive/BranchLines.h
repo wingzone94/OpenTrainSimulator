@@ -244,7 +244,7 @@ inline constexpr const char* lineAt(Route r,double m){
 }
 inline constexpr const char* operatorAt(Route r,double m){
     const double g=m+chain(r).metre;
-    return !shinetsu(r) || g<chain(Route::Shinano).metre?"":g<MyokoKogenM?"しなの鉄道線":"えちごトキめき鉄道線";
+    return !shinetsu(r) || g<chain(Route::Shinano).metre?"":g<chain(Route::Myoko).metre?"しなの鉄道線":g<MyokoKogenM?"北しなの線":"えちごトキめき鉄道線";
 }
 inline constexpr Corridor Corridors[]={
     {Route::Gotemba,"gt","御殿場線","jr_central",GotembaStops,int(std::size(GotembaStops)),GotembaLimits,int(std::size(GotembaLimits))},

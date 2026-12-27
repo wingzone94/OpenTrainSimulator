@@ -77,9 +77,9 @@ int main() {
                !file.graphics.Shadows && file.hud==1);
         auto upgraded=file.encode();
         assert(file.load(upgraded) && file.version==2 && file.encode()==upgraded);
-        file.hold=0;file.readLimit=1;
-        assert(file.load(file.encode()) && !file.hold && file.readLimit==1);
-        file.hold=1;file.readLimit=0;
+        file.hold=0;file.readLimit=1;file.radio=0;
+        assert(file.load(file.encode()) && !file.hold && file.readLimit==1 && !file.radio);
+        file.hold=1;file.readLimit=0;file.radio=1;
         file.graphics.MaxFps=0;
         assert(file.load(file.encode()) && !file.graphics.MaxFps);
         assert(file.load("target_version=1\npreset=2\nmax_fps=0\nresolution=3\ntexture=1\n"));

@@ -1,5 +1,27 @@
 # 車内放送の利用記録
 
+## 現在の音声（Beta 9 の次の版から）
+
+- 放送・女声 **AivisSpeech:morioki**　放送・男声と車掌 **AivisSpeech:fumifumi**
+- 指令 **AivisSpeech:阿井田 茂**　運転士 **AivisSpeech:yukyu**
+
+[AivisSpeech Engine](https://github.com/Aivis-Project/AivisSpeech-Engine) 1.3.1 を手元のMacだけで動かし、事前に録音した。ゲームは録音した音を再生するだけで、エンジンも音声モデルも含まず、走行中の合成や通信もない。各モデルは [AivisHub](https://hub.aivis-project.com/) の Aivis Common Model License（ACML）1.0。個人利用に限る。実在の乗務員の声、鉄道事業者の録音、駅のチャイムは使っていない。
+
+| 種類 | 本数 | 原稿 |
+|---|---|---|
+| 車内放送・制限速度の読み上げ | 女声1,437、男声1,437 | [script.csv](../Announcements/script.csv) |
+| 輸送障害の会話 | 699 | [radio.csv](../Announcements/radio.csv) |
+
+- 読み：駅名は [readings.csv](../Announcements/readings.csv)、高さの下がり目は [accents.csv](../Announcements/accents.csv)（594駅のうち176駅は推定）、放送と会話の文は [phrases.csv](../Announcements/phrases.csv)（458句を目で確認）。
+- 速さ：試聴の結果、標準より約2割ゆっくり。運転士の声は読点の後ろを早口で詰める癖があるため、句ごとに合成し、無音を除いた速さが毎秒約8音になるまで録り直す。漢字の駅名では言葉の一部を飛ばすことがあるため、駅名はひらがなで渡す（49駅で比較し、漢字は毎秒7.2〜18.6音とばらつき、ひらがなは7.4〜8.9音にそろった）。放送の2つの声は、漢字とひらがなで差がなかった。
+- 録音：`Tools/Routes/aivis_voice.py 出力先 --set say|radio`。途中で止めても続きから再開する。原稿、読み、声、速さが変わった文だけを録り直す。
+- 検査：`Tests/Routes/check_voice_takes.py` が全録音の速さ、間、切れ、クリック、読みを調べ、`Tests/Routes/check_voice_pack.py` が原稿、WAV、取り込んだ音の一致を調べる。
+- **未確認**：録音の聞き取りは見本だけで、全数は耳で確かめていない。推定した176駅のアクセントが地元の言い方と一致するかも未確認。
+
+## 旧記録：Beta 9 までの音声
+
+以下はVOICEVOXを使っていた版の記録。
+
 - 自動放送 **VOICEVOX:四国めたん**（ノーマル、スタイル2）
 - 車掌風 **VOICEVOX:玄野武宏**（ノーマル、スタイル11）
 

@@ -80,27 +80,35 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
         if(Site.sliding()) {
             // Two telescoping panels per leaf. The stationary posts fill the
             // actual space between the 2.80 m openings, including cab bays.
+            const bool Ofuna=Negishi && StationId==0;
             const double Z=1.377;
             double End=StationGates?-209.:-299.9;
             auto CaseTo=[&](double Next) {
                 double Length=Next-End;
                 if(Length<=0.)return;
                 const int32 Pieces=FMath::Max(1,FMath::CeilToInt(float(Length/2.55)));
-                for(int32 J=0;J<Pieces;++J)Bank[Cabinet].Add(Pose(End+Length*(J+.5)/Pieces,Y,Z,Length/Pieces));
+                for(int32 J=0;J<Pieces;++J){
+                    const double X=End+Length*(J+.5)/Pieces;
+                    Bank[Cabinet].Add(Pose(X,Y,Z,Length/Pieces,Ofuna?.89:1.));
+                    if(Ofuna)Bank[Cabinet].Add(Pose(X+.39*Length/Pieces,Y,Z+.85,.14,.19));
+                }
             };
             for(size_t J=0;J<Layout.bays.size();++J) {
                 const auto& Bay=Layout.bays[J];
-                CaseTo(Bay.x-1.4);
-                End=Bay.x+1.4;
+                // Shared 8/10 car position: allow the cab-side door more room.
+                const bool Wide=Ofuna && Bay.car==7 && Bay.door==3;
+                const double Half=Wide?1.72:1.4;
+                CaseTo(Bay.x-Half);
+                End=Bay.x+Half;
                 if(Working && Bay.car>=0 && !Bay.serves())++Fixed;
                 for(int Sign:{-1,1}) {
                     const double Limit=Sign<0?(J?Bay.x-Layout.bays[J-1].x:10.):
                         (J+1<Layout.bays.size()?Layout.bays[J+1].x-Bay.x:10.);
-                    const double Pocket=std::clamp((Limit-2.8)*.5,.12,.7);
+                    const double Pocket=std::clamp((Limit-2.*Half)*.5,.12,Half*.5);
                     for(int Panel=0;Panel<2;++Panel) {
                         const double Track=Y+(Panel?-.034:.034)+(Sign<0?-.009:.009);
-                        const auto A=Pose(Bay.x+Sign*(.35+.70*Panel),Track,Z);
-                        const auto B=Pose(Bay.x+Sign*(1.40+Pocket*.5),Track,Z,Pocket/.7);
+                        const auto A=Pose(Bay.x+Sign*Half*(.25+.50*Panel),Track,Z,Half/1.4,Ofuna?.85:1.);
+                        const auto B=Pose(Bay.x+Sign*(Half+Pocket*.5),Track,Z,Pocket/.7,Ofuna?.85:1.);
                         Bank[Leaf].Add(A,Working && Bay.serves()?&B:nullptr);
                     }
                 }

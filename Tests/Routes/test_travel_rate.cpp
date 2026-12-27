@@ -44,11 +44,11 @@ int main(){
         REQUIRE(state.tick==1 && state.timingFaultRecorded && state.phase==sim::RunPhase::Paused);
     }
     for(int fps:{9,15,30,60,120}){
-        for(int multiplier:{1,2,4}){
+        for(int multiplier:{1,2,4,8,12}){
             auto live=create(),normal=create();
             REQUIRE(live && normal && live->setAutomatic(true) && normal->setAutomatic(true));
             game::TravelRate rate;
-            if(multiplier!=1)rate.change(live->state(),multiplier==2?1:-1);
+            while(rate.factor!=multiplier)rate.change(live->state(),1);
             REQUIRE(rate.factor==multiplier);
             for(int frame=0;frame<fps*6;++frame)rate.advance(*live,1./fps,{},false);
             for(int tick=0;tick<360*multiplier;++tick)REQUIRE(normal->advance(sim::kFixedDt,{})==1);
@@ -68,7 +68,7 @@ int main(){
             REQUIRE(replay->finished() && c.tick==a.tick && c.pathM==a.pathM && c.speedMps==a.speedMps);
         }
     }
-    std::cout<<"15 clock pairs passed. Original, save and replay path and speed match."<<std::endl;
+    std::cout<<"25 clock pairs passed. Original, save and replay path and speed match."<<std::endl;
     auto live=create();game::TravelRate rate;
     REQUIRE(live && live->setAutomatic(true));
     rate.change(live->state(),1);
@@ -88,14 +88,28 @@ int main(){
     live->advance(0.,pause);
     rate.change(live->state(),1);
     REQUIRE(rate.factor==4);
-    for(int f=0;f<15000 && rate.factor==4;++f)rate.advance(*live,1./30.,{},false);
+    for(int f=0;f<15000 && !rate.question;++f)rate.advance(*live,1./30.,{},false);
     const auto& route=live->state().resolvedPath();
     const double toNanjo=route.cumulativeM[service.calls.at(1).vertex]-s.pathM;
     std::cout<<"normal at "<<s.pathM<<" m, to next stop "<<toNanjo<<" m, "<<s.speedMps*3.6<<" km/h"<<std::endl;
     REQUIRE(s.pathM>16600. && toNanjo>500. && toNanjo<1600.);
-    REQUIRE(rate.factor==1 && rate.notice==game::TravelRate::Notice::Approach);
-    rate.change(live->state(),1);
-    REQUIRE(rate.factor==1);
+    REQUIRE(rate.question && rate.factor==4);
+    const auto frozen=s.tick;
+    REQUIRE(rate.advance(*live,1./30.,{},false)==0 && frozen==s.tick);
+    auto yes=rate;
+    yes.answer(true);
+    REQUIRE(yes.factor==1 && !yes.question);
+    rate.answer(false);
+    REQUIRE(rate.advance(*live,1./30.,{},false)>0 && !rate.question && rate.factor==4);
+    auto over=create();
+    sim::Command power;power.throttle=1.;
+    const auto& pos=over->state().currentSnapshot();
+    for(int f=0;f<50000 && pos.phase!=sim::RunPhase::Failed;++f)over->advance(1./15.,power);
+    const auto when=pos.tick;
+    REQUIRE(over->correctOvershoot() && !over->correctOvershoot());
+    REQUIRE(pos.tick==when && pos.callIndex==1 && pos.speedMps==0. && pos.pathM==route.cumulativeM[service.calls.at(1).vertex]);
+    auto corrected=game::RunSession::open(pack,digest,service.id,over->save(),false);
+    REQUIRE(corrected && corrected->state().currentSnapshot().pathM==pos.pathM);
     auto delayed=create();
     rate.change(delayed->state(),-1);
     rate.advance(*delayed,.51,{},false);

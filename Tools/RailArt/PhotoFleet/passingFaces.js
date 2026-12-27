@@ -182,7 +182,7 @@ Object.assign(trunkFronts,{
   // wedges at the outer corners and a yellow lip that rolls under the face.
   const grey=paintB3('c4c7c9');
   m.part='upper-mask';
-  m.patch('obsidian',F,-1.372,1.372,2.330,3.372,.014,[.14,.17],34,14);
+  m.patch('obsidian',F,-1.372,1.372,2.330,3.372,.014,[.14,.17],m.L(34,24,14),m.L(14,10,7));
   for(const a of both){
    const l=a>0?.47:-1.325,r=a>0?1.325:-.47;
    m.patch('windscreen',F,l,r,2.372,3.262,.034,[.10,.13],14,10);
@@ -205,8 +205,15 @@ Object.assign(trunkFronts,{
    lens(m,F,a*.625,1.480,.058,.022,s.back?'tail':'redglass');
    m.part='front-livery';
    m.surface('white',(q,z)=>{const k=map(z,1.02,1.10)*(1-map(z,1.16,1.33));return F(a*mix(.430,1.462,q),z,.004+.050*smooth(k)*map(q,0,.10))},
-    samples(0,1,m.L(20,12,6)),samples(1.0,1.34,m.L(10,7,4)),a<0,true,paintB3('f1b51f'));
+    samples(0,1,m.L(20,9,4)),samples(1.0,1.34,m.L(10,7,4)),a<0,true,paintB3('f1b51f'));
   }
+  // Boso cab side glass, sloping sill ahead of the white crew door.
+  m.part='quarter-light';
+  for(const a of both)for(const [mat,g,d] of [['seal',0,.009],['windscreen',.024,.013]])
+   m.surface(mat,(k,v)=>{
+    const x=mix(8.24+g,8.87-g,k),z=mix(mix(2.53,2.24,k)+g,2.93-g,v);
+    return [x,a*(radiusAt(s,z)+d),z];
+   },[0,.5,1],samples(0,1,m.L(6,4,2)),a>0);
   m.part='gangway-surround';
   m.patch('rubber',F,-.470,.470,1.060,3.330,.030,.07,10,12);
   m.patch('gunmetal',F,-.425,.425,1.070,3.300,.062,.05,10,12);
@@ -234,13 +241,13 @@ Object.assign(trunkFronts,{
  // windscreen to the coupler between white arches. Livery of 2023.
  e259(m,s,F){
   const line=(rows,x)=>{for(let i=1;i<rows.length;i++)if(x<=rows[i][0])return mix(rows[i-1][1],rows[i][1],smooth(map(x,rows[i-1][0],rows[i][0])));return rows[rows.length-1][1]};
-  const top=[[6.05,3.52],[6.7,3.76],[7.3,3.96],[7.9,4.03],[8.35,3.99],[8.75,3.84],[9.10,3.62],[9.30,3.46],[9.44,3.33]];
+  const top=[[6.05,3.655],[6.7,3.79],[7.3,3.96],[7.9,4.03],[8.35,3.99],[8.75,3.84],[9.10,3.62],[9.30,3.46],[9.44,3.33]];
   const wide=[[6.05,.80],[7.0,.95],[8.0,.99],[8.7,.93],[9.15,.82],[9.44,.735]];
   const D=(x,f,d=0)=>{
    const h=line(top,x),w=line(wide,x),z=3.20,c=Math.max(0,cos(f)),q=sin(f);
    return [x+d*.5-.30*Math.pow(abs(q),3)*map(x,8.6,9.44),q*(w+d),z+(h+d*.8-z)*Math.pow(c,.62)];
   };
-  const X=(a,b,n)=>samples(a,b,m.L(n,Math.ceil(n*.55),Math.ceil(n*.35)));
+  const X=(a,b,n)=>samples(a,b,m.L(n,Math.ceil(n*.48),Math.ceil(n*.28)));
   const dome=(mat,x0,x1,f0,f1,d,nx,nf,tint=null)=>{for(const a of both)m.surface(mat,(k,x)=>D(x,a*mix(f0(x),f1(x),k),d),X(0,1,nf),X(x0,x1,nx),a>0,!!tint,tint)};
   m.part='cab-dome';
   const foot=[[6.05,.52],[8.2,.60],[8.8,.645],[9.44,.705]],arch=x=>Math.asin(Math.min(.97,line(foot,x)/line(wide,x))),zero=()=>0;

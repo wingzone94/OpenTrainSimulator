@@ -40,6 +40,8 @@ public:
     FOTPlatformView Platforms;
     int32 GateCamera=-1;
     FOTRailAudio Audio;
+    bool ShortTurn=false;
+    uint64 NaganoStart=0,NaganoSession=0;
     FOTTraffic Traffic,FastLine,CityLine,CrossLine,CommuterLine;
     ot::traffic::Sightings Seen;
     const ot::traffic::Encounter& Nearby() const {

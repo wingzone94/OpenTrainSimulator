@@ -33,6 +33,20 @@ void RunSession::signal(SignalMode mode, std::optional<double> speed) {
     simulation.setSignalMode(mode, speed);
 }
 
+bool RunSession::correctOvershoot(){
+    if(playing || !applyCorrection())return false;
+    append(Op::Correct);
+    return true;
+}
+bool RunSession::applyCorrection(){
+    if(!simulation.correctOvershoot())return false;
+    marks.observe(simulation,true);
+    held=pending={};
+    heldDistance=heldAssist=false;
+    refreshAssist=true;
+    return true;
+}
+
 void RunSession::retry() {
     if (!playing && simulation.currentSnapshot().phase == RunPhase::Failed) {
         append(Op::Retry);
@@ -90,6 +104,9 @@ bool RunSession::apply() {
             break;
         case Op::TimingFault:
             simulation.advanceFrame(1, {});
+            break;
+        case Op::Correct:
+            if(!applyCorrection())return false;
             break;
         case Op::Curtail:
             if (!simulation.curtail(size_t(e.a))) return false;
@@ -213,7 +230,7 @@ std::unique_ptr<RunSession> RunSession::open(Pack pack, const std::string& diges
         int op;
         if (!(in >> seq >> e.tick >> op >> e.a >> e.b >> e.flags) || seq != i ||
             e.tick > ticks || (i && e.tick < result->log.back().tick) ||
-            op < 0 || op > int(Op::Curtail) || !std::isfinite(e.a) || !std::isfinite(e.b) ||
+            op < 0 || op > int(Op::Correct) || !std::isfinite(e.a) || !std::isfinite(e.b) ||
             e.a < 0 || e.b < 0 || e.flags < 0 || e.flags > (op==int(Op::Controls)?controlFlags:3)) return {};
         e.op = Op(op);
         result->log.push_back(e);

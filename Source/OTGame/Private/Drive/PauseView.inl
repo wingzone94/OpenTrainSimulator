@@ -9,10 +9,12 @@
     if(!D.PauseNote.IsEmpty())FitField(D.PauseNote,X+190,Y+33,1.12f,Sheet::Wide-214.f,Gold,Mode->CaptionFont);
     else FitField(FString::Printf(TEXT("%s   %d 両    %s 行    %s / %s"),*RunModel,int(S.carCount),*Destination,Hours[int(D.TimeOfDay)],*WeatherName),
         X+190,Y+33,1.08f,Sheet::Wide-214.f,Teal,Mode->CaptionFont);
-    const bool AtApproach=ot::game::TravelRate::approach(Sim) || ot::game::TravelRate::terminal(S);
+    const bool AtApproach=ot::game::TravelRate::terminal(S);
     auto RowText=[&](int Id)->FString {
         switch(Id){
         case HudPlace:return Location;
+        case ot::pause::NavMode:return D.NavigationAtStationsOnly?TEXT("停車・通過時のみ"):TEXT("常時表示");
+        case ot::pause::ScreenMode:return D.Graphics.FullScreen?TEXT("全画面"):TEXT("ウィンドウ");
         case Automatic:return D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ");
         case Rate:return AtApproach?FString(TEXT("等速のみ")):D.Rate.factor==1?FString(TEXT("等速")):FString::Printf(TEXT("%d 倍"),D.Rate.factor);
         default:return FString();

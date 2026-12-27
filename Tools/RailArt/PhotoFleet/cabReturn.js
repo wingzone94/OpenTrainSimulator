@@ -54,10 +54,15 @@ function setWindscreen(m,s,F,l,r,b,t){
  // Real clear panes from both sides, never an opaque front-view impostor.
  // The front-glass vertex blue channel is zero. Red carries height
  // for a subtle sun band, sampled only by the exterior glass shader.
- const gt=s.glassTint?glassColor(s.glassTint,'cabclear'):null;
+ const hiG=m.near?hiCfg(s,'glass'):null,gOpt=hiG&&typeof hiG==='object'?hiG:{};
+ const gt=s.glassTint?glassColor(s.glassTint,'cabclear'):(hiG?glassColor('2a3d38','cabclear'):null);
+ const sunDrop=hiG?.58:.32;
  m.patch('cabclear',G,l-.004,r+.004,b-.004,t+.004,zglass,0,m.L(14,9,6),m.L(8,5,3),false,
-  gt?([,,z])=>{const k=1-.32*smooth(map(z,mix(b,t,.75),t));return [gt[0]*k,gt[1]*k,Math.max(.004,gt[2]*k)]}:([,,z])=>[map(z,b,t),1,0]);
- const bead=flush?[['',-.012,.026,.002],['seal',.003,.040],['seal',.009,zglass-.004],['rubber2',0,-.106,.012]]:m.mid?[
+  gt?([,,z])=>{const k=1-sunDrop*smooth(map(z,mix(b,t,.74),t));return [gt[0]*k,gt[1]*k,Math.max(.004,gt[2]*k)]}:([,,z])=>[map(z,b,t),1,0]);
+ const bead=flush?(hiG?[
+  ['',-.016,.024,.002],['rubber',-.008,.038],['rubber2',.001,.043],
+  ['seal',.009,.040],['seal',.012,zglass-.004],['rubber2',0,-.106,.012]
+ ]:[['',-.012,.026,.002],['seal',.003,.040],['seal',.009,zglass-.004],['rubber2',0,-.106,.012]]):m.mid?[
   ['',-.027,cap-.031,.003],
   ['seal',-.019,cap-.008,.026],['rubber',-.011,cap+.001],
   ['rubber2',-.004,cap+.002],['rubber',.003,cap-.002],
@@ -73,6 +78,16 @@ function setWindscreen(m,s,F,l,r,b,t){
  if(!centre && m.near){
   const w=Math.min(.083,radius);
   m.patch('rubber',G,l+w,r-w,t-.024,t-.011,zglass-.003,.004,9,1,true);
+  // Optional interior cab sun visor strictly above the 5 sightline rays (z >= 2.90m).
+  if(hiG&&gOpt.sunVisor!==false&&r-l>.52){
+   const vb=Math.max(2.90,t-.15),vt=t-.028;
+   if(vt-vb>.025){
+    m.part='cab-visor';
+    m.patch('visor',G,l+w+.03,r-w-.03,vb,vt,zglass-.095,.012,6,2,false);
+    m.patch('visor',G,l+w+.03,r-w-.03,vb,vt,zglass-.102,.012,6,2,true);
+    for(const u of [mix(l,r,.25),mix(l,r,.75)])m.rod('steel',G(u,vt,zglass-.098),G(u,t+.01,zglass-.098),.008,5);
+   }
+  }
  }
 }
 

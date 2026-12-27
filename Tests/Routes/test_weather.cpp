@@ -185,6 +185,7 @@ int main(int argc,char** argv){
         const auto k=w.kind;
         const bool fall=!(k==EOTWeather::Clear||k==EOTWeather::Cloudy||k==EOTWeather::Fog||k==EOTWeather::Gale);
         for(double sec=0.;sec<400.;sec+=.37){const float g=sky::gust(k,sec);REQUIRE(g>=0.f && g<=w.wind && (g>0.f)==(w.wind>0.f));}
+        REQUIRE(sky::sceneryWet(k)==(w.snow?0.f:w.wet));
         REQUIRE(w.drops<=sky::BatchSize && w.snow==(k==EOTWeather::Snow||k==EOTWeather::Blizzard));
         REQUIRE(sky::visible(w.kind,false,true)==fall);
         REQUIRE(!sky::visible(w.kind,true,true)&&!sky::visible(w.kind,false,false));

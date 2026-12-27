@@ -31,7 +31,7 @@ struct Record {
     FOTGraphicsSettings graphics;
     int hud=0,version=CurrentVersion,mapStyle=0,distanceUnit=0,announcementMode=0,wheelMode=0,incidents=1;
     nav::Theme navTheme;
-    int english=0,hdr=0,hold=1,readLimit=0;
+    int english=0,hdr=0,hold=1,readLimit=0,radio=1;
     std::string encode() const {
         const auto& g=graphics;
         std::string s;
@@ -55,7 +55,7 @@ struct Record {
         const auto t=navTheme.clean();
         line("nav_theme",t.kind);line("nav_hue",t.hue);line("nav_sat",t.sat);line("nav_val",t.val);
         line("nav_english",english==1);line("hdr_output",hdr==1);
-        line("auto_inner",g.AutoInner);line("full_screen",g.FullScreen);line("hold_on_display",hold!=0);line("read_limit",readLimit==1);
+        line("auto_inner",g.AutoInner);line("full_screen",g.FullScreen);line("hold_on_display",hold!=0);line("read_limit",readLimit==1);line("radio_talk",radio!=0);
         return s;
     }
     // Unknown future versions and broken values must leave the current
@@ -92,7 +92,7 @@ struct Record {
         auto g=FOTGraphicsSettings::FromPreset(EOTQualityPreset(preset));
         int h=0,style=0,range=0,pa=0,wheel=0,rate=1;
         nav::Theme theme;
-        int latin=0,bright=0,wait=1,read=0;
+        int latin=0,bright=0,wait=1,read=0,talk=1;
         if(!parse([&](auto k,int v) {
             if(k=="view_tiles")g.ViewDistanceTiles=std::clamp(v,2,4);
             if(k=="shadows")g.Shadows=v!=0;
@@ -117,6 +117,7 @@ struct Record {
             if(k=="full_screen")g.FullScreen=v==1;
             if(k=="hold_on_display")wait=v!=0;
             if(k=="read_limit")read=v==1;
+            if(k=="radio_talk")talk=v!=0;
             if(k=="master_wheel")wheel=v<=2?v:0;
             if(k=="announcement_mode")pa=v<=3?v:0;
             if(k=="resolution"){g.Resolution=std::min(v,4);hasSize=true;}
@@ -126,7 +127,7 @@ struct Record {
         if(!ver)g.UpgradeLegacyTargets(hasSize,hasCap);
         if(g.Preset==EOTQualityPreset::Medium)g.Preset=EOTQualityPreset::Low;
         g.TemporalUpsampling=g.TemporalUpsampling && temporalPair(g);
-        graphics=g;hud=h;version=ver;mapStyle=style;distanceUnit=range;announcementMode=pa;wheelMode=wheel;incidents=rate;navTheme=theme.clean();english=latin;hdr=bright;hold=wait;readLimit=read;hold=wait;
+        graphics=g;hud=h;version=ver;mapStyle=style;distanceUnit=range;announcementMode=pa;wheelMode=wheel;incidents=rate;navTheme=theme.clean();english=latin;hdr=bright;hold=wait;readLimit=read;radio=talk;
         return true;
     }
 };

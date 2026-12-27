@@ -8,7 +8,7 @@ namespace ot::audio {
 // Only the committed stage is read, so the talk never alters a run: replays
 // and saves are the same with the sound on or off.
 struct RadioLine {const char* clip;double seconds;int spare;};
-struct RadioText {const char *clip,*text;};
+struct RadioText {const char *clip,*text;double seconds;};
 struct RadioRow {int kind,stage,count;RadioLine lines[9];};
 #include "RadioScript.inl"
 enum class RadioStage { Order, Hold, Resume, Slow, Clear };

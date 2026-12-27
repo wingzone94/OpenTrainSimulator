@@ -75,7 +75,7 @@ function localSign(m,s,board){
    lettering(m,F,run,-.965,2.097,.25,.058,.064,'matrix');
   }
  }else if(T==='Y205'){
-  display(m,F,.447,3.235,1.149,.189,ja,'','',.055,'amber');
+  display(m,F,.095,3.235,.68,.189,ja,'','',.055,'amber');
   display(m,F,-.847,3.235,.473,.181,reverse?'32K':'31K','','',.055,'amber');
  }else if(T==='G211'){
   serviceBox(m,F,0,3.351,.601,.238,'普通','steel');
@@ -83,14 +83,14 @@ function localSign(m,s,board){
   const v=T==='A131';
   if(s.id==='E127')display(m,F,-.93,3.27,.6,.19,ja,en,'',.078,'snow');
   else if(s.face)display(m,F,0,3.375,.78,.2,ja,en,'普通',.13,'snow',.37);
-  else display(m,F,0,v?3.38:3.366,v?.976:.748,v?.242:.253,ja,en,'普通',.103,'snow',.37);
+  else display(m,F,0,v?3.38:3.366,s.id==='B131'?.72:v?.976:.748,s.id==='B131'?.206:v?.242:.253,ja,en,'普通',.103,'snow',.37);
  }else if(T==='U223'){
   display(m,F,0,3.348,.753,.208,'普通','LOCAL','',.086,'jade');
   display(m,F,.852,3.267,.558,.198,ja,en,'',.084,'amber');
   m.patch('panel',F,-1.149,-.531,3.133,3.424,.07,.048,7,3);
  }else{
   const u=T==='G315'?.768:.912,z=T==='G315'?3.345:3.292;
-  display(m,F,u,z,.556,.183,ja,en,'',.091,'snow');
+  display(m,F,u,z,s.id==='G313'?.65:.556,s.id==='G313'?.204:.183,ja,en,'',.091,'snow');
   display(m,F,-u,z,.545,.183,own?own[0]:'普通',own?kindRoman[own[0]]:'LOCAL','',.091,T==='G315'?'snow':own&&own[0]!=='普通'?'sorange':'jade');
  }
 }
@@ -189,7 +189,7 @@ function e233Face(m,s,F){
  }
  // Two aerials on the cab roof, one slim and one stout.
  m.part='roof';
- for(const [a,r,h] of [[-.66,.026,.30],[.66,.052,.27]]){
+ if(!s.beacons)for(const [a,r,h] of [[-.66,.026,.30],[.66,.052,.27]]){
   const Z0=s.roof-.075;
   m.rod('gunmetal',[8.93,a,Z0],[8.93,a,Z0+.07],r*2.1,m.L(12,8,6));
   m.rod('gunmetal',[8.93,a,Z0+.05],[8.93,a,Z0+h],r,m.L(12,8,6));

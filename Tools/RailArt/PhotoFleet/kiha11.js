@@ -204,6 +204,7 @@ function kihaSkirt(m){
 }
 function kihaSide(m,a){
  const F=(x,z,d=0)=>[x,a*(kiha.half+d),z],rev=a>0,xe=kiha.x-kiha.bow-kiha.r,eave=kihaTop(kiha.half);
+ if(m.near)for(const e of both)for(const x of [5.47,6.57])m.rod('polish',F(e*x,1.28,.034),F(e*x,2.10,.034),.012,8);
  // Six lights between the doors; the crew door stands before the front one.
  const panes=samples(-4.29,4.29,5).map(c=>[c-.60,c+.60,2.04,2.985]);
  const doors=kiha.doors.map(c=>[c-.43,c+.43,1.06,3.09]);

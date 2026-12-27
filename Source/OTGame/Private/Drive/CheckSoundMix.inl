@@ -109,6 +109,30 @@ if(D.TestMode==TEXT("soundmix")){
         }
         return;
     }
+    int RadioKind=-1;
+    if(FParse::Value(FCommandLine::Get(),TEXT("OTRadioKind="),RadioKind)){
+        // The talk of one stop with its captions, through the game's own
+        // radio channel. Nothing else sounds, so each line can be measured.
+        static ot::incident::Captions Talk;
+        if(D.TestTicks==1){
+            Talk=ot::incident::Captions();
+            Talk.begin(ot::audio::radioTalk(RadioKind,ot::audio::RadioStage::Hold,"yokohama",600.),1.,"横浜");
+        }
+        const auto* Cue=Talk.cue(AudioAt);
+        const int Before=AudioMix.RadioStarts;
+        AudioMix.RadioTick(Talk.clips(),Cue?Cue->clip:std::string(),Cue?Cue->number:0,Talk.talking(AudioAt),false,false);
+        if(AudioMix.RadioStarts!=Before)D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"radio_sound\",\"s\":%.4f,\"clip\":\"%s\"}"),
+            AudioAt,UTF8_TO_TCHAR(Cue->clip.c_str())));
+        if(AudioAt>2. && !Talk.talking(AudioAt-1.)){
+            const int Lines=int(Talk.clips().size());
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"radio_talk\",\"kind\":%d,\"clips\":%d,\"starts\":%d,\"missing\":%d}"),
+                RadioKind,Lines,AudioMix.RadioStarts,AudioMix.RadioMissing));
+            if(Lines>0 && AudioMix.RadioStarts==Lines && !AudioMix.RadioMissing)D.CheckIndex=2;
+            FinishMix();
+        }
+        else if(AudioAt>150.)FinishMix();
+        return;
+    }
     if(LinkPair>=0){
 #include "CheckLinkMix.inl"
     }

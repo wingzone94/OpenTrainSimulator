@@ -1,5 +1,6 @@
 #pragma once
 #include "RunSession.h"
+#include "PlatformSites.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -54,7 +55,7 @@ public:
         case Kind::Gale:return {80,50};
         case Kind::Lightning:case Kind::Button:case Kind::Dash:case Kind::Stones:
         case Kind::Vehicle:case Kind::Gates:return {60,50};
-        default:return stops(k)?Wait{45,50}:Wait{0,1};
+        default:return stops(k)?Wait{60,50}:Wait{0,1}; // 60 s holds the whole talk
         }
     }
     static Kind draw(uint64_t u,Sky sky){
@@ -115,6 +116,18 @@ public:
             if(call.nodeId==Fork)fork=stops.back();
         }
         events=plan(run.service().seed^(variation*0x100000001b3ull),stops,rate,sky,fork);
+        rail::PlatformSites sites;
+        sites.reset(path);
+        for(auto& event:events)if(event.kind==Kind::Gates){
+            const auto nextStop=std::upper_bound(stops.begin(),stops.end(),event.at);
+            const auto ahead=[&](rail::GateSite site){
+                return site.kind && site.mark>event.at && nextStop!=stops.end() && site.mark<=*nextStop;
+            };
+            const auto idx=size_t(nextStop-stops.begin());
+            const bool localGates=idx<run.service().calls.size() && run.service().calls[idx].nodeId.rfind("ng_",0)==0;
+            if(!localGates && !ahead(sites.shin) && !ahead(sites.second) && !ahead(sites.airport))
+                event.kind=Kind::Vehicle;
+        }
         next=0;stage_=Stage::Clear;menu.clear();changeTo.clear();
         const auto& s=run.currentSnapshot();
         while(next<events.size() && events[next].at<s.pathM)++next;

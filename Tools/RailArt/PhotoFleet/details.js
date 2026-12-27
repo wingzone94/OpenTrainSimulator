@@ -21,11 +21,56 @@ function lineOn(m,F,uvs,base,r,mat='seal',n=5){
 function washer(m,F,u,z,d,r=.021,mat='polish'){
  m.rod(mat,F(u,z,d),F(u,z,d+.012),r,m.L(8,6,4));
 }
-function wiper(m,F,base,mid,tip,d=.055,pair=true){
+function ledCluster(m,F,u,z,w,h,d,lit='led',cols=4,rows=2){
+ if(!m.near)return;
+ const cw=w/(cols+.4),ch=h/(rows+.4),rx=cw*.30,rz=ch*.30;
+ const on=lit==='led'||lit==='beam'||lit==='warm'||lit==='tail';
+ const dotMat=lit==='tail'?'tail':on?lit:'unlit';
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const cu=u+(c-(cols-1)*.5)*cw,cz=z+(r-(rows-1)*.5)*ch;
+  m.patch(dotMat,F,cu-rx,cu+rx,cz-rz,cz+rz,d+.005,Math.min(rx,rz)*.6,2,1);
+ }
+}
+// Recessed rounded lamp bezel with 4 corner micro-screws (LOD0 detail).
+function lampCase(m,F,o){
+ const {u=0,z=1.5,w=.44,h=.18,d=.022,r=.036,frame='edge',screws=true}=o;
+ m.part='lamps';
+ m.patch(frame,F,u-w*.5-.020,u+w*.5+.020,z-h*.5-.020,z+h*.5+.020,d,r+.012,9,4);
+ m.patch('seal',F,u-w*.5,u+w*.5,z-h*.5,z+h*.5,d+.008,r,9,4);
+ m.patch('obsidian',F,u-w*.5+.012,u+w*.5-.012,z-h*.5+.012,z+h*.5-.012,d+.014,Math.max(.008,r-.010),9,4);
+ if(m.near&&screws){
+  const su=w*.5+.007,sz=h*.5+.007;
+  for(const a of both)for(const b of both)washer(m,F,u+a*(su-r*.38),z+b*(sz-r*.38),d+.004,.0065,'cast');
+ }
+}
+// Thin crisp shadow seam along a front panel or livery step (LOD0 detail).
+function panelSeam(m,F,l,r,b,t,d=.014,rad=.012){
+ if(!m.near)return;
+ m.patch('well',F,l-.006,r+.006,b-.006,t+.006,d,rad,8,4);
+}
+function wiper(m,F,base,mid,tip,d=.055,pair=true,hi=false){
  if(!m.mid)return;
  const [a,b]=base,[c,e]=mid,[f,g]=tip;
  const end=[c-(f-c)*.34,e-(g-e)*.34];
  const strip=[end,mid,[(c+f)/2,(e+g)/2],tip];
+ if(m.near&&hi){
+  // Floating articulated wiper: raised pivot shaft, arched arm clear of glass,
+  // distinct knuckle joint, metal blade carrier and rubber squeegee lip.
+  const arch=[(a+c)*.5,(b+e)*.5];
+  washer(m,F,a,b,d-.018,.034,'rubber2');
+  m.rod('gunmetal',F(a,b,d-.010),F(a,b,d+.038),.016,8);
+  washer(m,F,a,b,d+.034,.020,'cast');
+  m.path('rubber',[F(a,b,d+.036),F(arch[0],arch[1],d+.046),F(c,e,d+.032)],.011,6);
+  if(pair)m.path('seam',[F(a+.034,b,d+.026),F(arch[0]+.022,arch[1]+.012,d+.036),F(c+.012,e+.022,d+.024)],.0065,5);
+  // Knuckle joint connecting floating arm down to blade carrier.
+  m.rod('steel',F(c,e,d+.033),F(c,e,d+.017),.012,6);
+  washer(m,F,c,e,d+.031,.015,'steel');
+  // Blade carrier spine (floating 18mm off glass) and rubber lip (6mm off glass).
+  lineOn(m,F,strip,d+.018,.0085,'gunmetal',5);
+  lineOn(m,F,strip,d+.006,.0095,'seal',5);
+  for(const pt of [end,tip])m.rod('steel',F(pt[0],pt[1],d+.018),F(pt[0],pt[1],d+.007),.005,4);
+  return;
+ }
  washer(m,F,a,b,d-.025,.039,'rubber2');
  lineOn(m,F,strip,d,.0145,'seal',5);
  lineOn(m,F,[base,mid],d+.018,.0125,'rubber',6);
@@ -42,8 +87,9 @@ function keyhole(m,F,u,z,d,light=false){
  m.patch(light?'tin':'steel',F,u-.016,u+.016,z-.046,z+.046,d+.003,.012,1,1);
  if(m.near)washer(m,F,u,z+.025,d+.003,.009,'tar');
 }
-function coupling(m,x,z,hf=false,back=false){
+function coupling(m,x,z,hf=false,back=false,hi=false){
  const was=m.part; m.part='coupler';
+ const co=hi&&typeof hi==='object'?hi:{};
  const depth=hf?.42:.36;
  m.box('well',x-.554,0,z,.53,.74,.39);
  m.panel('gunmetal',0,x-depth,0,z,.623,.307,.065,.235,.018);
@@ -80,6 +126,29 @@ function coupling(m,x,z,hf=false,back=false){
    m.path('tar',[[x-.25,s*.337,z+.068],[x-.185,s*.347,z-.119],[x-.278,s*.383,z-.273],[x-.558,s*.49,z-.24],[x-.678,s*.51,z-.065]],.019);
    m.rod('wire',[x-.25,s*.337,z+.068],[x-.231,s*.339,z+.006],.027,8);
    m.box('edge',x-.23,s*.187,z+.164,.194,.026,.036);
+  }
+  if(m.near&&hi){
+   // Upper & lower jaw reinforcing plates, mounting bolts, subtle rust wear, and air/electric cocks.
+   for(const sg of both){
+    m.panel(co.rust!==false?'rust':'cast',2,x-.115,0,z+sg*.146,.22,.395,.018,.024,.005);
+    for(const by of [-.145,0,.145])m.rod('steel',[x-.115,by,z+sg*.155],[x-.115,by,z+sg*.169],.013,6);
+   }
+   if(co.rust!==false)m.rod('rust',[x-.33,0,z],[x-.21,0,z],.170,12);
+   if(co.pipes!==false){
+    for(const a of both){
+     // Side air brake cock + hanging flexible air pipe + coupler head.
+     m.rod('cast',[x-.24,a*.28,z-.10],[x-.10,a*.28,z-.10],.028,8);
+     m.rod('brass',[x-.15,a*.28,z-.10],[x-.15,a*.33,z-.05],.012,6);
+     m.path('tar',[[x-.11,a*.28,z-.10],[x-.08,a*.31,z-.25],[x-.15,a*.29,z-.37],[x-.24,a*.24,z-.35]],.020,6);
+     m.rod('rust',[x-.23,a*.24,z-.35],[x-.28,a*.22,z-.34],.026,6);
+    }
+   }
+   if(co.electric){
+    // Compact electric plug/receptacle beside the coupler when confirmed on the prototype.
+    const ea=co.electricSide||1;
+    m.panel('gunmetal',0,x-.16,ea*.35,z-.02,.10,.11,.016,.09,.005);
+    m.rod('steel',[x-.11,ea*.35,z-.02],[x-.08,ea*.35,z-.02],.028,8);
+   }
   }
  }
  m.part=was;

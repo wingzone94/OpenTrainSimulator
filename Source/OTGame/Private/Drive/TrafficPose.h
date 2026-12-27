@@ -1,5 +1,6 @@
 #pragma once
 #include "TrafficPlan.h"
+#include "BranchLand.h"
 #include "Alignment.h"
 #include "RiverSpan.h"
 
@@ -25,6 +26,11 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
     const double distance=train.distance+(along<0.?train.length:0.)+along*centre;
     const double m=head+(line.down?-distance:distance);
     auto lane=[&](double u) {
+        if(train.nagano){
+            float y=-36.f;
+            rail::besideDeck(line.Branch.info->key,line.Branch.local(u),-1,y);
+            return double(y)-2.3;
+        }
         if(fast && train.lateral!=0.f)return City::deckY(train.chain+u-head)+14.+double(train.track());
         if(train.direction==1 && train.lateral==0.f) {
             if(line.down)return 0.;
@@ -35,7 +41,7 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
         return double(train.track())+shift+line.Locals.shift(u,train.track())+(train.track()>=10.5f?line.Gates.widening(u):0.);
     };
     auto elevation=[&](double u) {
-        return line.height(u)+(fast && train.lateral!=0.f?City::deckZ(train.chain+u-head):double(train.height));
+        return line.height(u)+(train.nagano?11.38:fast && train.lateral!=0.f?City::deckZ(train.chain+u-head):double(train.height));
     };
     const double axleHalf=fast?8.75:type==Keikyu?6.:6.9;
     const double a=m-axleHalf,b=m+axleHalf;

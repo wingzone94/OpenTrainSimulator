@@ -26,6 +26,7 @@ public:
     bool setAutomatic(bool on);
     const sim::Command& controls() const { return held; }
     void signal(sim::SignalMode mode, std::optional<double> speed);
+    bool correctOvershoot();
     void retry();
     // The working ends at an earlier station. Kept on the input tape.
     bool curtail(int call);
@@ -39,7 +40,8 @@ public:
 private:
     friend class StationTravel;
     RunSession(Pack pack, std::string digest);
-    enum class Op { Controls, Signal, Pause, Retry, TimingFault, Curtail };
+    enum class Op { Controls, Signal, Pause, Retry, TimingFault, Curtail, Correct };
+    bool applyCorrection();
     static constexpr int DistanceFlag=4, AssistFlag=8;
     struct Entry {
         uint64_t tick;

@@ -1,5 +1,21 @@
 function airUnit(m,s,x,l,style){
+ if(['W221','U223','W225','W207','W321'].includes(s.id)&&!m.near){
+  m.part='air-conditioning';
+  m.panel('satin',2,x,0,s.roof+.085,l,1.82,.25,.23,.06,m.L(4,2,1));
+  if(m.mid)for(const a of both)m.box('grill',x,a*.915,s.roof+.12,l-.98,.02,.10);
+  return;
+ }
  const h=s.roof;
+ if(s.id==='C373'&&!m.near){
+  m.part='air-conditioning';
+  m.box('satin',x,0,h+.115,l-1.14,1.80,.29);
+  for(const a of both){
+   m.surface('white',(t,u)=>[x+a*(l/2-.62+.62*t),.9*sin(u),h-.03+.32*cos(u)*(1-.72*t)],
+    [0,1],samples(-pi/2,pi/2,m.L(12,6,3)),a<0,true,paintB3('e2e3df'));
+   if(m.mid)m.box('grill',x,a*.905,h+.13,l-1.35,.018,.14);
+  }
+  return;
+ }
  if(style==='wau705'){
   // JR West WAU705: prominent white FRP arched end domes (~3.89-3.91m total height)
   // flanking a brushed stainless louvered center section.
@@ -352,7 +368,7 @@ function roofPower(m,s,x,dir,h,hf,maxX=9.2){
 }
 // Welds across the skin, a gutter drip and lifting eyes, on the crowned roof.
 function roofSkin(m,s,front){
- if(!m.mid||!s.half)return;
+ if(!m.mid||!s.half||(s.smoothRoof&&!s.roofBeads))return;
  const was=m.part;m.part='roof-skin';
  if(!s.roofBeads){
   const n=m.L(10,5,2),w=s.half*.74;
@@ -394,13 +410,21 @@ function roofBeacon(m,s,b){
  }
  // Default 'tube': cylindrical JR train radio antenna.
  const r=b.r||.048,h=b.h||.24;
- m.rod('steel',[b.x,y,bz-.01],[b.x,y,bz+.032],r*1.45,m.L(12,8,5));
- m.rod(mat,[b.x,y,bz+.028],[b.x,y,bz+h],r,m.L(12,8,5));
- m.rod('steel',[b.x,y,bz+h-.008],[b.x,y,bz+h+.012],r*1.04,m.L(12,8,5));
+ m.rod('steel',[b.x,y,bz-.01],[b.x,y,bz+.032],r*1.45,m.L(12,8,s.east233Detail?4:5));
+ m.rod(mat,[b.x,y,bz+.028],[b.x,y,bz+h],r,m.L(12,8,s.east233Detail?4:5));
+ m.rod('steel',[b.x,y,bz+h-.008],[b.x,y,bz+h+.012],r*1.04,m.L(12,8,s.east233Detail?4:5));
 }
 function overhead(m,s,lead,pan,back=false){
+ if(s.id==='C85'){
+  const x=lead?6.73:-6.68,y=lead?-6.60:6.60,H=s.roof;
+  m.part='roof';
+  m.box('satin',x,0,H+.115,1.30,1.36,.29);
+  m.panel('steel',2,y,0,H+.08,2.14,1.54,.18,.23,.07,m.L(5,2,1));
+  if(m.near)for(const a of both)for(let i=-8;i<=8;i++)m.box('grill',x+i*.065,a*.686,H+.12,.031,.015,.19);
+ }
  const H=s.roof,hf=s.design==='hokuriku';
- const sets=lead?s.ac:(s.midAc||(s.design==='naval'?[[.411,9.817],[-7.82,2.573]]:[[0,4.206]]));
+ const noAc=s.underfloorAc||(Array.isArray(s.ac)&&s.ac.length===0&&s.midAc===undefined);
+ const sets=noAc?[]:lead?(s.ac||[]):(s.midAc!==undefined?s.midAc:(s.design==='naval'?[[.411,9.817],[-7.82,2.573]]:[[0,4.206]]));
  for(const [x,l,st] of sets)airUnit(m,s,x,l,st||s.acStyle||(hf?'hf':l>6?'long':'local'));
  if(pan){
   const P=s.pantograph&&typeof s.pantograph==='object'?s.pantograph:{};
@@ -411,7 +435,7 @@ function overhead(m,s,lead,pan,back=false){
  }
  const trimEnd=lead&&s.roofTrimEnd!==undefined?Math.min(s.join,s.roofTrimEnd):(lead?s.join:9.4);
  roofSkin(m,s,trimEnd);
- if(m.mid){
+ if(m.mid&&!s.smoothRoof){
   const E=eaveRadius(s)||s.half,ry=Math.min(1.027,E*.74);
   const rz=s.roofTrimEnd!==undefined?H-crown(clamp(ry/E))-.004:H-.053;
   const rEnd=lead?Math.min(s.join-.093,trimEnd):9.452;

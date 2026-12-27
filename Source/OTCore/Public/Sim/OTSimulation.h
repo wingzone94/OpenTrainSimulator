@@ -41,6 +41,7 @@ public:
 	bool curtail(size_t call);
 
 	// Reset / Retry from Failed state back to previous station or start.
+	bool correctOvershoot();
 	void retryFromLastStop();
 
 	// Save & Restore (prevents duplicate event execution on resume).
@@ -68,6 +69,7 @@ private:
 	double evaluateCurve(const std::string& curveId, double speedMps, double fallbackForceN) const;
 	void computeTotalForces(double speedMps, double throttle, double brake, double& outNetForceN) const;
 	void refreshSpeedAndNotice();
+	void establishStop(size_t nextIdx,double targetM,double errM);
 	void triggerArrivalEvents(size_t arrivedCallIndex);
 	void triggerStoppedEvents(size_t stoppedCallIndex);
 	const data::ServiceEvent* pendingDetach() const;

@@ -21,7 +21,7 @@
                 D.Gallery=-1;D.World.Traffic.Inspect=-1;
                 Client->bDisableWorldRendering=false;
                 D.PauseOpen=false;D.MapRow=-1;D.PauseRow=0;
-                D.Status=TEXT("移動完了");
+                D.Status.Empty();
                 PC->FlushPressedKeys();
             }
         } else if (Confirm) {
@@ -40,6 +40,7 @@
         if (!D.PauseOpen) {
             D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius);
             D.LastTime=FPlatformTime::Seconds();
+            D.ArrivalNoticeUntil=D.LastTime+2.;
         }
         return;
     }

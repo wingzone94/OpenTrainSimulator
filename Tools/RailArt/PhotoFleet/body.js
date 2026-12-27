@@ -4,6 +4,12 @@
 // (flare); above leanZ the upper wall leans inwards (lean). Optional section
 // supports multi-bend or smooth curves while preserving strict vertical defaults.
 const toTint=(c,mat='white')=>typeof c==='string'?hexRGB(c).map((x,i)=>clamp((x/materials[mat][i])**2.2)):c;
+const hiCfg=(s,k)=>{
+ if(!s||!s.hiDetail)return null;
+ if(s.hiDetail===true)return true;
+ const v=s.hiDetail[k];
+ return v===false?null:(v!==undefined?v:(s.hiDetail.all?true:null));
+};
 const glassColor=(c,mat='clear')=>{
  const rgb=typeof c==='string'?hexRGB(c):c,m=materials[mat]||materials.clear;
  const k=mat==='windscreen'?.28:mat==='cabclear'?.36:.42;
@@ -132,12 +138,22 @@ function frameBody(m,s,lead){
  m.box('under',(x0+x1)/2,0,s.base+.004,x1-x0,W*2-.296,.146);
  m.box('darkfloor',(x0+x1)/2,0,1.086,x1-x0,W*2-.147,.039);
  m.part='roof';
- const U=samples(-pi/2,pi/2,m.L(28,16,8)).map(sin);
+ const U=samples(-pi/2,pi/2,m.L(28,16,s.id==='S231'||s.east233Detail?4:8)).map(sin);
  const top=(x,q)=>[x,E*q,H-crown(q)];
  const cabStart=lead?x1-.092:x1;
- m.surface(s.design==='naval'?'night':'roof',top,[x0,cabStart],U);
- if(lead)m.surface(s.design==='naval'?'night':HF?'gray':s.design==='east'?'tin':'white',top,[cabStart,x1],U,false,true,s.jnr?faceTone(s,9):s.capTint?p=>capPaint(s,p):null);
- if(m.mid){
+ m.surface(s.design==='naval'?'night':s.roofTint?'white':'roof',top,[x0,cabStart],U,false,true,s.roofTint?paintB3(s.roofTint):null);
+ if(lead)m.surface(s.design==='naval'?'night':HF?'gray':s.design==='east'?'tin':'white',top,[cabStart,x1],U,false,true,s.jnr?faceTone(s,9):s.capTint?p=>capPaint(s,p):s.roofTint?paintB3(s.roofTint):null);
+ if(s.id==='P259'){
+  // Continue the red shoulder around the roof arc, turning silver at the cab.
+  for(const a of both){
+   const edge=q=>lead?3.50+.65*(H-crown(q)-3.13):x1;
+   const arc=samples(.80,1,m.L(10,6,3));
+   const stripe=(l,r,tint)=>m.surface('white',(k,q)=>[mix(l(q),r(q),k),a*(E*q+.006),H-crown(q)+.006],[0,1],arc,a<0,true,paintB3(tint));
+   stripe(()=>x0,edge,'d42838');
+   if(lead)stripe(edge,()=>x1,'7d848c');
+  }
+ }
+ if(m.mid&&!s.smoothRoof){
   const trimX=lead&&s.roofTrimEnd!==undefined?Math.min(x1,s.roofTrimEnd):x1;
   for(const a of both){
    const h=H-crown(.937);
@@ -208,6 +224,11 @@ function frameBody(m,s,lead){
   const gutX=lead&&s.roofTrimEnd!==undefined?Math.min(x1,s.roofTrimEnd):x1;
   m.box(s.body==='night'?'nightTrim':'ridge',(x0+gutX)/2,a*(E+.009),eave+.009,gutX-x0,.037,.042);
   if(m.mid)m.box(s.body==='night'?'night':'polish',(x0+gutX)/2,a*(E+.029),eave+.021,gutX-x0,.011,.013);
+  if(m.near&&hiCfg(s,'roof')){
+   // Crisp overhanging rain gutter lip and thin cast shadow band directly underneath.
+   m.box('satin',(x0+gutX)/2,a*(E+.033),eave+.007,gutX-x0,.010,.008);
+   m.box('seam',(x0+gutX)/2,a*(E+.014),eave-.016,gutX-x0,.016,.011);
+  }
  }
  const ends=lead?[-1]:both;
  const endCrown=Math.min(3.244,eave);

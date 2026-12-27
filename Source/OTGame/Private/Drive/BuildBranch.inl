@@ -15,6 +15,52 @@
             // The airport buffers terminate both running roads underground.
         } else {
 #include "BuildUsuiStations.inl"
+        // Nagano depot, right of the outbound line. Both services share the same datum.
+        const bool NaganoLine=BranchLine.kind()==BranchKind::Myoko || BranchLine.kind()==BranchKind::Shinetsu;
+        const double NaganoOrigin=BranchLine.info->offset()+217200.-ot::game::expansion::fromUeno(BranchLine.kind(),0.);
+        if(NaganoLine && TileStartM+500.>NaganoOrigin+1550. && TileStartM<NaganoOrigin+3550.){
+            const auto ReachNG=[&](double At){
+                return std::clamp((1000.-std::abs(At-NaganoOrigin-2550.))*.12,0.,51.);
+            };
+            const auto BaseNG=[&](double At){return BranchLine.edge(At,true)-2.;};
+            for(int n=0;n<40;++n){
+                const double A=TileStartM+n*12.5,B=A+12.5,M=A+6.25;
+                const double U=ReachNG(A),V=ReachNG(B);
+                if(U+V<=0.)continue;
+                const float Y=float(BaseNG(M)),W=float(ReachNG(M));
+                Place(TC_Gravel,OffsetX(M),Y+W*.5f+1.5f,-.16f,0,12.9f,W+3.4f,.2f);
+                for(int k=0;k<10;++k){
+                    const double Outer=6.+5.*k,Inner=k?Outer-5.:0.;
+                    if(std::max(U,V)<=Inner)break;
+                    const double L=BaseNG(A)+std::clamp(U,Inner,Outer),R=BaseNG(B)+std::clamp(V,Inner,Outer);
+                    Chord(TC_WayTrack,A,B,L,R,6.25,.05);
+                    if(k<8)Chord(TC_WayWire,A,B,L,R,12.5,.025);
+                }
+                if(n%4==0 && W>=46.f)Place(TC_Gantry,OffsetX(A),Y+15.43f,0,0,1.f,4.23f,1.f);
+            }
+            // Inspection halls, clerestories and workshop windows.
+            for(int n=0;n<7;++n){
+                const double M=NaganoOrigin+2040.+n*50.;
+                if(!Within(M))continue;
+                const float X=OffsetX(M),Y=float(BaseNG(M))+41.f;
+                Place(TC_Render,X,Y,4.4f,0,50.f,25.f,8.8f);
+                Place(TC_Glass,X,Y-12.55f,6.f,0,48.f,.12f,2.f);
+                Place(TC_Viaduct,X,Y,8.9f,0,50.f,26.f,.3f);
+                for(int j=-1;j<=1;++j)Place(TC_PaleBlue,X,Y+j*8.f,9.5f,0,49.f,4.f,1.f);
+            }
+            // Stationary stock, with bogies, window bands and roof units.
+            for(int row=0;row<6;++row)for(int car=0;car<3+row%4;++car){
+                const double M=NaganoOrigin+2390.+row*104.+car*20.;
+                if(!Within(M))continue;
+                const float X=OffsetX(M),Y=float(BaseNG(M))+11.f+5.f*row;
+                Place(TC_Render,X,Y,2.25f,0,19.65f,2.9f,2.85f);
+                Place(TC_Glass,X,Y,2.63f,0,19.7f,2.94f,1.03f);
+                Place(row%2?TC_PaleBlue:TC_PaleGreen,X,Y,1.87f,0,19.72f,2.96f,.39f);
+                Place(TC_Viaduct,X,Y,3.83f,0,5.6f,1.8f,.34f);
+                for(int j:{-1,1})Place(TC_Gravel,X+j*6.9f,Y,.51f,0,2.8f,2.55f,.85f);
+                for(int j=-4;j<=4;++j)Place(TC_Render,X+j*2.15f,Y,2.63f,0,j%3?.15f:1.18f,2.98f,1.08f);
+            }
+        }
         // Generate entry and exit turnout tracks from the very same offsets
         // used by vehicle poses. No long parallel road on a single line.
         for(int Segment=0;Segment<40;++Segment){
@@ -42,6 +88,51 @@
                     const float Stretch=float((RightSide-LeftSide)/10.652);
                     Place(Negishi && ot::rail::town::within(ot::rail::town::Blue,BranchLine.local(A))?TC_TownBlueGantry:TC_Gantry,
                           OffsetX(A),float(LeftSide)+3.326f*Stretch,0,0,1.f,Stretch,1.f);
+                }
+            }
+        }
+        // Looking towards Tokyo from Hazawa. The JR pair climbs outside
+        // the two central roads which dive towards Shin-Yokohama.
+        const bool HazawaLine=ot::game::expansion::sotokyu(BranchLine.kind());
+        const bool HazawaJR=ot::game::expansion::sotokyuJr(BranchLine.kind());
+        const double HazawaM=BranchLine.kind()==BranchKind::EbinaOgawa || BranchLine.kind()==BranchKind::EbinaKawagoe?19800.:17000.;
+        if(HazawaLine && TileStartM+500.>HazawaM+55. && TileStartM<HazawaM+1100.){
+            for(int i=0;i<80;++i){
+                const double A=TileStartM+6.25*i,B=A+6.25,M=(A+B)*.5,u=M-HazawaM;
+                if(u<62.5 || u>=1100.)continue;
+                const float X=OffsetX(M);
+                const auto SpreadHZ=[&](double x){return 7.*BranchLine.ramp(x-HazawaM-62.5,87.5);};
+                if(u<150.){
+                    for(int side:{-1,1}){
+                        const auto LaneHZ=[&](double x){
+                            const double spread=SpreadHZ(x);
+                            return HazawaJR?(side<0?spread:4.+spread):(side<0?-spread:4.+spread);
+                        };
+                        Chord(TC_WayTrack,A,B,LaneHZ(A),LaneHZ(B),6.25,.045);
+                        Chord(TC_WayWire,A,B,LaneHZ(A),LaneHZ(B),12.5,.02);
+                    }
+                }
+                if(HazawaJR && u>=150. && u<300.){
+                    for(float y:{7.f,11.f})Chord(TC_WayTrack,A,B,y,y,6.25,.045);
+                    Place(TC_Viaduct,X,9.f,7.95f,0,6.42f,10.2f,.8f);
+                    for(float y:{4.f,14.f})Place(TC_Viaduct,X,y,3.9f,0,6.42f,.55f,8.35f);
+                }
+                if(u<150. || (HazawaJR && u<545.)){
+                    const float HZ=float(8.2-4.8*BranchLine.ramp(u-185.,310.));
+                    const float Left=HazawaJR?-3.65f:-11.f;
+                    const float Right=15.f;
+                    for(float y:{Left,Right}){
+                        Place(TC_Viaduct,X,y,HZ*.5f-.2f,0,6.48f,.52f,HZ+.45f);
+                        Place(TC_Render,X,y,HZ,0,6.48f,.68f,.18f);
+                        for(int k=0;k<3;k++)Place(TC_Gravel,X,y+(y<0?.33f:-.33f),2.15f+.19f*k,0,6.4f,.105f,.092f);
+                    }
+                }
+                if(HazawaJR && u>=300.){
+                    const float Barrier=float(3.6*(1.-BranchLine.ramp(u-650.,100.)));
+                    if(Barrier>.05f)Place(TC_Viaduct,X,-3.25f,Barrier*.5f,0,6.41f,.2f,Barrier);
+                    const auto OuterHZ=[&](double x){return 8.+4.*BranchLine.ramp(x-HazawaM-300.,400.);};
+                    for(int j=0;j<4;++j)
+                        Chord(TC_WayTrack,A,B,OuterHZ(A)+j*4.,OuterHZ(B)+j*4.,6.25,.045);
                 }
             }
         }
@@ -95,6 +186,7 @@
                     const double PortalM=FaceIndex?TunnelPiece.end:TunnelPiece.start;
                     const double Out=FaceIndex?1.:-1.;
                     if(Line.regionalCovered(PortalM+Out))continue;
+                    if(HazawaLine && PortalM>HazawaM && PortalM<HazawaM+160.)continue;
                     const auto Reach=[&](double At,float Side){
                         return Side<0.f?float(BranchLine.edge(At,false))-1.75f:float(BranchLine.edge(At,true))+1.75f;
                     };
@@ -130,6 +222,7 @@
             for(int FaceIndex=0;FaceIndex<2;++FaceIndex){
                 const double PortalM=FaceIndex?TunnelPiece.end:TunnelPiece.start;
                 if((FaceIndex && PortalM>TileStartM+500.) || (!FaceIndex && PortalM<TileStartM))continue;
+                if(HazawaLine && PortalM>HazawaM && PortalM<HazawaM+160.)continue;
                 if(Line.regionalCovered(PortalM+(FaceIndex?1.:-1.)))continue; // the next bore carries on
                 const float X=OffsetX(PortalM);
                 Place(Portal,X,float(CentreY),0.f,FaceIndex?180.f:0.f);

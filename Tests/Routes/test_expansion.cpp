@@ -19,8 +19,8 @@
 // Expresses with one door a side: on the middle cars, or on the leading cars.
 static bool single(ot::data::TrainSeries s,bool middle) {
     using T=ot::data::TrainSeries;
-    if(middle)return s==T::SeriesE257_2000 || s==T::SeriesHC85 || s==T::Series285;
-    return s==T::Series383 || s==T::SeriesHOT7000 || s==T::Series285;
+    if(middle)return s==T::SeriesE257_2000 || s==T::Series285;
+    return s==T::Series383 || s==T::Series285;
 }
 
 using namespace ot;
@@ -253,7 +253,7 @@ int main(int argc,char** argv){
         }
         if(w.route==ex::Route::Uno)REQUIRE(alignment.Branch.pattern(3)==Track::Opposed && alignment.Branch.pattern(12)==Track::Opposed);
         if(w.route==ex::Route::EbinaOgawa || w.route==ex::Route::ShonanOgawa) {
-            // Hazawa to Shin-Yokohama lies underground all the way. Neither
+            // The junction has a short daylight opening after Hazawa. Neither
             // Shin-Yokohama nor Shibuya, where two bores meet, sees the sky.
             double from=-1,to=-1,shibuya=-1;
             for(int i=0;i<c->count;++i){
@@ -272,7 +272,9 @@ int main(int argc,char** argv){
             }
             REQUIRE(four.quad(hiyoshi)==0. && four.quad(hiyoshi+5500.)==0.);
             // Hazawa's own platforms are roofed over as well.
-            for(double x=from-210.;x<=to+400.;x+=1.)REQUIRE(alignment.regionalCovered(x) && alignment.coverDepth(x)==1.);
+            for(double x=from-1860.;x<=to+400.;x+=1.)
+                REQUIRE(alignment.regionalCovered(x)==(x<from+63. || x>=from+147.));
+            REQUIRE(alignment.coverDepth(from)==1. && alignment.coverDepth(to)==1.);
             for(double x=shibuya-200.;x<=shibuya+200.;x+=1.)REQUIRE(alignment.coverDepth(x)==1.);
         }
         for(int j=0;j<c->length();j+=25) {

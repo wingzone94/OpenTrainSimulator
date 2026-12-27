@@ -100,7 +100,7 @@ function face313(m,s,F){
   if(m.near && a===-1){
    m.part='cab-placard';
    m.patch('shade',F,-1.305,-1.135,2.228,2.317,.061,.012,5,2);
-   lettering(m,F,'V13',-1.22,2.275,.134,.053,.065,'frost');
+   lettering(m,F,s.id==='C313'?'Y104':'V13',-1.22,2.275,s.id==='C313'?.17:.134,.053,.065,'frost');
   }
   if(m.mid)m.patch('edge',F,u-.009,u+.009,1.699,1.833,.079,.002,1,1);
   // The white moulded buffers overhang the skirt and turn backward at

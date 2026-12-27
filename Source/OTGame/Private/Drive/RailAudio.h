@@ -40,11 +40,15 @@ public:
     void CouplingTick(const ot::game::UnoCoupling& Link,uint64 Session,float Power,float Brake,bool Contact,bool Muted);
     void NextStop(uint64 Generation,size_t Call,const ot::audio::ServiceTalk* Service,
                   const ot::audio::StationTalk* Row,bool Terminal,double Distance,
-                  double Length,int Mode,bool Moving,bool Audible);
+                  double Length,int Mode,bool Moving,bool Audible,bool Solo,bool Shortened,bool CutHere,int Variant);
     void StopSpeech();
     // Speed limits have their own channel; an announcement goes on below them.
     void ReadLimit(const std::vector<std::string>& Names);
     void LimitTick(bool Muted);
+    // The incident talk: every clip of the exchange, the one due now with its
+    // number, and whether the exchange goes on. Announcements wait for its end.
+    void RadioTick(const std::vector<std::string>& Names,const std::string& Clip,int Number,bool Talking,bool Paused,bool Muted);
+    int RadioStarts=0,RadioMissing=0;
     int LimitReads=0;
     int VoiceRequests=0,VoiceReady=0,VoiceStarts=0,VoiceMissing=0;
     bool Speaking() const;
@@ -65,7 +69,7 @@ private:
     int StockRow=-1;
     UAudioComponent* StockBank[3]={};
     bool NeedOfflineDecoder=false;
-    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Traction, LimitVoice, Count };
+    enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Traction, LimitVoice, RadioVoice, Count };
     enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut,
                 CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, HornLoop, Compressor, Flange, TunnelBed, Points, Release,
                 AtsBell, AtsAnswered, ChimeEast, ChimeMetro, ChimeWest, DoorLatch, DoorBuzzer, Num };
@@ -93,6 +97,10 @@ private:
     TArray<FSoftObjectPath> LimitClips;
     TSharedPtr<FStreamableHandle> LimitPending;
     int LimitAt=0;
+    TArray<FSoftObjectPath> RadioClips;
+    TSharedPtr<FStreamableHandle> RadioPending;
+    int RadioNumber=0;
+    bool RadioBusy=false;
     bool HornOn=false;
     int Dir=0;
     double LastTime=0;

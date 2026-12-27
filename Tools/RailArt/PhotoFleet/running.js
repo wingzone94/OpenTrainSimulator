@@ -209,12 +209,12 @@ function truck(m,s,x,motor,isFront=false){
  }
  if(bt)tintFaces(m,from,bt,'ivory');
 }
-function cabinet(m,a,x,length,height,width,tone,vent,lv=0){
- const h=height,z=.928-h*.5-lv,y=a*(1.164-width/2);
- const front=a*1.164;
+function cabinet(m,a,x,length,height,width,tone,vent,lv=0,frontOff=0){
+ const h=height,z=.928-h*.5-lv,fPos=1.164+frontOff,y=a*(fPos-width/2);
+ const front=a*fPos;
  m.box(tone,x,y,z,length,width,h);
  if(!m.mid)return;
- m.box('under',x,a*(1.14-width/2),z+h*.5,length-.026,width-.031,.032);
+ m.box('under',x,a*(fPos-.024-width/2),z+h*.5,length-.026,width-.031,.032);
  const leaf=length>1.27?2:1,seg=length/leaf;
  for(let j=0;j<leaf;j++){
   const X=x-length/2+(j+.5)*seg;
@@ -248,8 +248,14 @@ function equipmentPlan(s,motor,a){
   (a>0?['box','valve','inverter','box','tank','reactor']:['reactor','box','inverter','valve','box','tank']):
   (a>0?['valve','tank','box','batt','aux','box','comp','box']:['box','batt','comp','box','aux','valve','tank','box']);
 }
-function equipment(m,a,x,l,kind,old,toneOverride=null){
- const tone=toneOverride||(old?'factory':'gray'),y=a*.86;
+function equipment(m,a,x,l,kind,old,toneOverride=null,hiU=null,idx=0){
+ const uo=hiU&&typeof hiU==='object'?hiU:{};
+ const varied=m.near&&hiU&&uo.varied!==false;
+ const frontOff=varied?[0,-.08,.02,-.12,-.04,.01,-.09,-.03][idx%8]:0;
+ const hMul=varied?[1,.86,1.06,.82,.96,.90,1.02,.88][idx%8]:1;
+ const wMul=varied?[1,.74,.96,.68,.88,.80,.94,.76][idx%8]:1;
+ const boxL=varied?Math.max(.36,l-.09):l;
+ const tone=toneOverride||(old?'factory':'gray'),y=a*.86,eFrom=m.faces.length;
  if(!m.mid){
   if(kind==='tank')m.rod('cast',[x-l/2,a*.9,.62],[x+l/2,a*.9,.62],.2,5);
   else m.box(tone,x,a*.7,.64,l,.93,.56);
@@ -299,10 +305,10 @@ function equipment(m,a,x,l,kind,old,toneOverride=null){
   break;}
  case 'inverter':{
   // Sealed case with a finned heat sink across the lower half.
-  cabinet(m,a,x,l,.62,.96,tone,false);
-  m.box('tar',x,a*1.17,.53,l*.62,.05,.25);
+  cabinet(m,a,x,boxL,.62*hMul,.96*wMul,tone,false,0,frontOff);
+  m.box('tar',x,a*(1.17+frontOff),.53,boxL*.62,.05,.25);
   const n=m.L(30,9,3);
-  for(let k=0;k<n;k++)m.box('cast',x+(k/(n-1)-.5)*l*.6,a*1.19,.53,m.near?.012:.05,.07,.24);
+  for(let k=0;k<n;k++)m.box('cast',x+(k/(n-1)-.5)*boxL*.6,a*(1.19+frontOff),.53,m.near?.012:.05,.07,.24);
   break;}
  case 'reactor':{
   m.box('hub',x,y,.86,l-.05,.6,.09);
@@ -324,13 +330,22 @@ function equipment(m,a,x,l,kind,old,toneOverride=null){
   }
   break;}
  case 'batt':
-  cabinet(m,a,x,l,.46,.9,old?'cast':tone,true,.02);break;
+  cabinet(m,a,x,boxL,.46*hMul,.9*wMul,old?'cast':tone,true,.02,frontOff);break;
  case 'cam':
-  cabinet(m,a,x,l,.6,.95,'cast',false);break;
+  cabinet(m,a,x,boxL,.6*hMul,.95*wMul,'cast',false,0,frontOff);break;
  case 'aux':
-  cabinet(m,a,x,l,.57,.95,tone,true);break;
+  cabinet(m,a,x,boxL,.57*hMul,.95*wMul,tone,true,0,frontOff);break;
  default:
-  cabinet(m,a,x,l,l>1.2?.5:.55,.93,tone,false);
+  cabinet(m,a,x,boxL,(l>1.2?.5:.55)*hMul,.93*wMul,tone,false,0,frontOff);
+ }
+ if(varied){
+  // Hanging mounting brackets visible inside the open gaps between equipment boxes.
+  for(const b of both)m.box('steel',x+b*(boxL*.42),a*(1.12+frontOff),.935,.045,.12,.06);
+  // Subtle brown brake-dust & cool grey grime variation per box (LOD0 only).
+  if(uo.wear!==false){
+   const dust=[[0.94,0.88,0.80],[0.88,0.89,0.90],[0.92,0.85,0.77],[0.90,0.90,0.88]][idx%4];
+   tintFaces(m,eFrom,dust);
+  }
  }
 }
 function running(m,s,lead,motor,back){
@@ -344,13 +359,14 @@ function running(m,s,lead,motor,back){
   m.part='floor-equipment';
   const shift=lead?-.27:0;
   const gt=s.gearTint?toTint(s.gearTint,'ivory'):null,gFrom=m.faces.length;
+  const hiU=m.near?hiCfg(s,'under'):null;
   const custom=s.undergear&&(lead&&s.undergear.lead?s.undergear.lead:motor?s.undergear.motor:s.undergear.trailer);
   if(custom){
-   for(const [cx,l,kind] of custom)equipment(m,a,cx,l,kind,truckKind(s)!=='beam',gt?'ivory':null);
+   custom.forEach(([cx,l,kind],j)=>equipment(m,a,cx,l,kind,truckKind(s)!=='beam',gt?'ivory':null,hiU,j));
   }else if(s.sparseTrailer&&!motor&&!lead){
    // Sparse trailer underframe (e.g. JR West SaHa 223).
    const items=a>0?[[-3.2,1.15,'tank'],[0.2,.95,'valve'],[3.0,1.25,'box']]:[[-2.8,1.20,'box'],[0.4,1.05,'tank'],[3.2,.90,'valve']];
-   for(const [cx,l,kind] of items)equipment(m,a,cx,l,kind,truckKind(s)!=='beam',gt?'ivory':null);
+   items.forEach(([cx,l,kind],j)=>equipment(m,a,cx,l,kind,truckKind(s)!=='beam',gt?'ivory':null,hiU,j));
   }else{
    const gear=hf?(back?[1.17,.83,1.693,1.18,.752,1.22,1.488,.792]:[1.76,.647,1.094,2.189,1.355,1.127,.879]):
     (motor?[1.68,.709,2.66,1.098,1.849,1.34]:[.911,1.29,1.103,.81,1.699,.855,1.528,.967]);
@@ -358,7 +374,7 @@ function running(m,s,lead,motor,back){
    let pos=-4.94+shift;
    for(let j=0;j<gear.length;j++){
     const l=gear[j];
-    equipment(m,a,pos+l/2,l,plan[j%plan.length],truckKind(s)!=='beam',gt?'ivory':null);
+    equipment(m,a,pos+l/2,l,plan[j%plan.length],truckKind(s)!=='beam',gt?'ivory':null,hiU,j);
     pos+=l+.084;
    }
   }
