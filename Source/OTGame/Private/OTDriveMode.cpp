@@ -321,7 +321,7 @@ struct FOTDrive {
             float(A.power),float(A.brake),&Link);
     }
     bool HornMuted=false;
-    int SoundRow=-1;
+    int SoundRow=-1,SoundArea=0;
     ot::game::Showroom Show;
     int SoundAction=0;
     void ReleaseControls() {
@@ -585,13 +585,26 @@ struct FOTDrive {
         const auto R=Pixels(Index);
         return FString::Printf(TEXT("%d × %d"),R.X,R.Y);
     }
+    // Real play, and the test that switches between window and full screen.
+    bool LiveScreen()const{return TestMode.IsEmpty() || TestMode==TEXT("screens");}
     // The drawable gets the chosen pixels whatever size the window has.
-    void WantOutput(FIntPoint Size) {WantedOutput=Size;OutputAt=FPlatformTime::Seconds()+.3;OutputTries=0;}
+    void WantOutput(FIntPoint Size) {WantedOutput=Size;OutputAt=FPlatformTime::Seconds()+.3;WatchOutputUntil=OutputAt+4.;OutputTries=0;}
+    double WatchOutputUntil=0.;
+    FIntPoint DrawnPx=FIntPoint::ZeroValue; // the layer on the display, as last seen
+    bool PlainSwitch=false; // the switch as it was, for the comparison test only
     void KeepOutput(UGameViewportClient* Client,double Now) {
         if(WantedOutput.X<1 || Benchmark.active() || Now<OutputAt || !Client || OutputTries>=20)return;
         auto* Scene=Client->GetGameViewport();
-        if(!Scene || Scene->GetSizeXY()==WantedOutput)return;
-        ++OutputTries;OutputAt=Now+.5;
+        const auto Pane=Client->GetWindow();
+        if(!Scene || !Pane)return;
+        // The end of a switch reports the window once more, and the back
+        // buffer takes that size while the scene keeps the chosen one. Full
+        // screen reads the size asked for here, so say it before resizing.
+        const bool Drawn=DrawnPx.X<1 || DrawnPx==WantedOutput || PlainSwitch;
+        if(Scene->GetSizeXY()==WantedOutput && Drawn){OutputTries=0;return;}
+        ++OutputTries;OutputAt=Now+(Now<WatchOutputUntil && !PlainSwitch?.25:.5);
+        if(!PlainSwitch && FSlateApplication::IsInitialized())
+            FSlateApplication::Get().GetRenderer()->RequestResize(Pane,WantedOutput.X,WantedOutput.Y);
         Scene->SetViewportSize(WantedOutput.X,WantedOutput.Y);
     }
     void FollowWindow(UGameViewportClient* Client) {
@@ -617,7 +630,7 @@ struct FOTDrive {
     }
     void ApplyResolution() {
         if (!GEngine || GIsEditor) return;
-        if (!TestMode.IsEmpty()) {
+        if (!LiveScreen()) {
             if (TestMode==TEXT("touchbar") || TestMode==TEXT("menubench")) {
                 const auto Size=Pixels(Graphics.Resolution);
                 UGameUserSettings::RequestResolutionChange(Size.X,Size.Y,EWindowMode::Windowed,false);
@@ -667,6 +680,9 @@ struct FOTDrive {
         else ResourceText=FString::Printf(TEXT("CPU %.1f%%    GPU —"),FPlatformTime::GetCPUTime().CPUTimePct);
     }
     int32 SettingsRow = 0;
+    bool TimetableDirect=false; // F1 while driving, not from the menu
+    int32 HelpPage=0; // keyboard, controller
+    int32 HelpPad=-1; // family drawn in the picture test
     bool GraphicsSaveRestoreOk = false;
     int32 LastDrawCalls = 0;
     int32 LastPrimitives = 0;
@@ -1369,7 +1385,7 @@ void AOTDriveMode::BeginPlay() {
         }
         // Throttle the offline photographer, never a performance route.
         if (Drive->TestMode==TEXT("chiba") || Drive->TestMode==TEXT("gates") || Drive->TestMode==TEXT("landmarks") || Drive->TestMode==TEXT("tokyo") ||
-            Drive->TestMode==TEXT("extension") || Drive->TestMode==TEXT("navlook") || Drive->TestMode==TEXT("rate") || Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") || Drive->TestMode==TEXT("regional") ||
+            Drive->TestMode==TEXT("uitour") || Drive->TestMode==TEXT("extension") || Drive->TestMode==TEXT("navlook") || Drive->TestMode==TEXT("rate") || Drive->TestMode==TEXT("handles") || Drive->TestMode==TEXT("controls") || Drive->TestMode==TEXT("regional") ||
             Drive->TestMode==TEXT("traffic") || Drive->TestMode==TEXT("maptest") || Drive->TestMode==TEXT("runall") ||
             Drive->TestMode==TEXT("weather12") || Drive->TestMode==TEXT("weather20") || Drive->TestMode==TEXT("sequence") || Prepare || MenuTest || LinkTest) {
             // Saving a PNG every other simulation tick competes for time
@@ -1582,6 +1598,12 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         Passed=true;}();if(!Passed)return;
         Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckRate.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
+#include "Drive/CheckUiTour.inl"
+        Passed=true;}();if(!Passed)return;
+        Passed=false;[&]() OT_CHECK_BODY {
+#include "Drive/CheckScreens.inl"
         Passed=true;}();if(!Passed)return;
         Passed=false;[&]() OT_CHECK_BODY {
 #include "Drive/CheckNavLook.inl"
@@ -1912,7 +1934,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
 #endif
         return;
     }
-    const bool Scripted=D.TestMode==TEXT("navlook") || D.TestMode==TEXT("unolink") || D.TestMode==TEXT("wheel") || D.TestMode==TEXT("playcheck") || D.TestMode==TEXT("rate") || D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
+    const bool Scripted=D.TestMode==TEXT("uitour") || D.TestMode==TEXT("navlook") || D.TestMode==TEXT("unolink") || D.TestMode==TEXT("wheel") || D.TestMode==TEXT("playcheck") || D.TestMode==TEXT("rate") || D.TestMode==TEXT("handles") || D.TestMode==TEXT("menubench") || D.TestMode==TEXT("maptest") || D.TestMode==TEXT("front") || D.TestMode==TEXT("controls") || D.TestMode==TEXT("tokyo") || D.TestMode==TEXT("touchbar");
     const bool Focused=Client->Viewport->HasFocus();
 #if PLATFORM_MAC
     // The in-menu benchmark owns its own cap and validity checks.

@@ -115,6 +115,9 @@ inline constexpr Working Workings[]={
     // Asked for on 26 December 2026: no published working runs this way.
     {Route::FreightFujisawa,Guest233,"藤沢",655,"svc_b3_fj_fujisawa_e233"},
     {Route::FreightFujisawa,Guest233,"藤沢",1090,"svc_b3_fj_evening_e233"},
+    // Asked for on 28 December 2026: the present suburban stock from Tokyo.
+    {Route::TokaidoEast,stock(data::TrainSeries::SeriesE231_1000_Ten),"熱海",575,"svc_b3_ta_atami_e231"},
+    {Route::TokaidoEast,stock(data::TrainSeries::SeriesE233_3000_Ten),"熱海",640,"svc_b3_ta_atami_e233"},
 };
 inline constexpr int Count=int(std::size(Workings));
 inline constexpr int Last=First+Count-1;

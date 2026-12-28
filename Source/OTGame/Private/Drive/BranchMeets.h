@@ -1,6 +1,7 @@
 #pragma once
 #include "BranchStock.h"
 #include "BranchTrack.h"
+#include "CarLayout.h"
 #include <string_view>
 #include <cmath>
 
@@ -23,6 +24,7 @@ struct Passing {
     bool loop()const{return trackM==0;}
     int cars()const{if(const auto* v=visitor(model))return v->cars;return model==MSE?6:model==RSE?7:Drivers[model].cars;}
     double pitch(int i)const{
+        if(greens(i))return TokaidoGreen.pitch;
         if(model<StockCount)return Drivers[model].pitch;
         if(visitor(model))return 20.;
         const bool end=i==0 || i+1==cars();
@@ -39,12 +41,17 @@ struct Passing {
     const char* board()const {
         if(visitor(model))return "Inland";
         if(model>=StockCount || fixedBoard(model))return "";
+        if(route==Route::TokaidoEast)return "Tokyo";
         return route==Route::Airport?"Chiba":route==Route::UnoUp?"Board":"Return";
     }
-    enum Piece{Front,Middle,Power,Tail,DoubleDeck};
+    // Tokyo-bound E231 and E233: car 10 leads, so car 5 comes before car 4.
+    bool greens(int i)const{return tokaidoGreen(model) && (i==5 || i==6);}
+    enum Piece{Front,Middle,Power,Tail,DoubleDeck,Green4=7,Green5=8,GreenDoor=9,Pieces};
     Piece part(int i)const{
         if(!i)return Front;
         if(i+1==cars())return Tail;
+        if(greens(i))return i==6?Green4:Green5;
+        if(tokaidoGreen(model))return (Drivers[model].pantographs&(1<<i))!=0?Power:Middle;
         if(const auto* v=visitor(model))return (v->pantographs&(1u<<(cars()-1-i)))!=0?Power:Middle;
         if(model==RSE){
             // The Shinjuku-bound train is led by car 7. Cars 4 and 3
@@ -100,6 +107,7 @@ inline constexpr Passing Traffic[]={
     {Route::TokaidoKansai,-1,stock(data::TrainSeries::SeriesHOT7000),139500},
     {Route::TokaidoKansai,-1,stock(data::TrainSeries::SeriesHC85),88500},
     {Route::TokaidoEast,-1,stock(data::TrainSeries::Series211_3000),9200},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series113_Shonan),24300},{Route::TokaidoEast,-1,stock(data::TrainSeries::SeriesE257_2000),43500},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series215),61000},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series185),79500},{Route::TokaidoEast,-1,stock(data::TrainSeries::Series211_3000),96800},
+    {Route::TokaidoEast,-1,stock(data::TrainSeries::SeriesE233_3000_Ten),16300},{Route::TokaidoEast,-1,stock(data::TrainSeries::SeriesE231_1000_Ten),52600},{Route::TokaidoEast,-1,stock(data::TrainSeries::SeriesE233_3000_Ten),86900},
     {Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series211_5000),21500},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series313_5000),47800},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series115_Shonan),71000},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series211_5000),94000},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series313_3000),121000},{Route::TokaidoShizuoka,-1,stock(data::TrainSeries::Series313_5000),140500},
     {Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series311),19200},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series313_5000),57000},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series211_5000),88000},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series313_5000),112500},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series311),145000},{Route::TokaidoNagoya,-1,stock(data::TrainSeries::Series313_5000),171000},
     {Route::TokaidoKansai,-1,stock(data::TrainSeries::Series223_2000),17500},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series225_0),43000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series221),61200},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series321),79000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series207),97000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series223_2000),117000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series321),131500},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series225_0),147000},{Route::TokaidoKansai,-1,stock(data::TrainSeries::Series113_Kansai),181000},

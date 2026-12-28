@@ -3,6 +3,37 @@
 if(D.TestMode==TEXT("rate")){
     const int Frame=D.TestTicks;
     D.ScriptKey=EKeys::Invalid;
+    // Twelve times normal speed towards a stop. The train must return to
+    // normal speed by itself and never stand still on the way.
+    if(FParse::Param(FCommandLine::Get(),TEXT("OTRateApproach"))){
+        static uint64 LastTick=0;
+        static int Fastest=1,Stalls=0,Back=0;
+        const auto& Live=D.Run->state().currentSnapshot();
+        if(Frame==1){
+            int Slot=0;
+            FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),Slot);
+            if(!D.Switch(Slot) || !D.Run->setAutomatic(true)){
+                D.FinishTestAndExit(TEXT("rate_start_failed_report.json"));return;
+            }
+            D.World.Quiet=true;D.View=0;
+        }
+        if(Frame==4 || Frame==6 || Frame==8 || Frame==10)D.ScriptKey=EKeys::F7;
+        if(Frame>4 && uint64(Live.tick)<=LastTick)++Stalls;
+        LastTick=uint64(Live.tick);
+        Fastest=FMath::Max(Fastest,D.Rate.factor);
+        if(!Back && Fastest==12 && D.Rate.factor==1){
+            Back=Frame;
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"rate_back\",\"frame\":%d,\"m\":%.1f,\"kmh\":%.1f}"),Frame,Live.pathM,Live.speedMps*3.6));
+            RequestShot(TEXT("08_back.png"));
+        }
+        if((Back && Frame>Back+60) || Frame>900){
+            const bool Good=Back>0 && Stalls==0 && !D.PauseOpen && Live.speedMps>0.;
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"rate_approach\",\"fastest\":%d,\"stalls\":%d,\"m\":%.1f,\"kmh\":%.1f,\"valid\":%d}"),
+                Fastest,Stalls,Live.pathM,Live.speedMps*3.6,int(Good)));
+            D.FinishTestAndExit(Good?TEXT("rate_report.json"):TEXT("rate_failed_report.json"));
+            return;
+        }
+    }else{
     if(Frame==1){
         if(!D.Switch(ot::game::hapi::Rapid) || !D.Run->setAutomatic(true)){
             D.FinishTestAndExit(TEXT("rate_start_failed_report.json"));return;
@@ -26,7 +57,7 @@ if(D.TestMode==TEXT("rate")){
     case 11:CheckRate(2,28,false,TEXT("01_double.png"));break;
     case 17:CheckRate(4,68,false,TEXT("02_quad.png"));break;
     case 19:D.ScriptKey=EKeys::Enter;break;
-    case 20:case 21:case 22:case 23:case 24:case 25:D.ScriptKey=EKeys::Down;break;
+    case 20:case 21:D.ScriptKey=EKeys::Down;break; // the speed is the third row
     case 26:CheckRate(4,84,true,nullptr);D.ScriptKey=EKeys::Left;break;
     case 27:CheckRate(2,84,true,TEXT("03_pause.png"));break;
     case 28:D.ScriptKey=EKeys::Escape;break;
@@ -65,5 +96,6 @@ if(D.TestMode==TEXT("rate")){
         if(!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))RequestShot(TEXT("07_navigation.png"));
         break;
     case 84:D.FinishTestAndExit(D.CheckIndex==0?TEXT("rate_report.json"):TEXT("rate_failed_report.json"));return;
+    }
     }
 }

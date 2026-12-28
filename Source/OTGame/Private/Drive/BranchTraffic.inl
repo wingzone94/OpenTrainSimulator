@@ -5,14 +5,16 @@
     namespace B3=ot::game::expansion;
     const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
     auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
-        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board()};
+        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(),"Green4","Green5","GreenDoor"};
         const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh();
-        const FString AssetName=FString::Printf(TEXT("%s%s_%s"),UTF8_TO_TCHAR(Entry.maker()),UTF8_TO_TCHAR(MeshB3),UTF8_TO_TCHAR(Parts[PartIndex]));
+        const bool PairB3=PartIndex>=int(B3::Passing::Green4);
+        const FString AssetName=PairB3?FString::Printf(TEXT("R113_%s%s"),UTF8_TO_TCHAR(Entry.mesh()),UTF8_TO_TCHAR(Parts[PartIndex])):FString::Printf(TEXT("%s%s_%s"),UTF8_TO_TCHAR(Entry.maker()),UTF8_TO_TCHAR(MeshB3),UTF8_TO_TCHAR(Parts[PartIndex]));
         return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Fleet/SM_OT_%s.SM_OT_%s"),*AssetName,*AssetName));
     };
     auto NeedsB3=[](const B3::Passing& Entry,int Piece) {
         if(Piece==5)return Entry.model<B3::StockCount || B3::visitor(Entry.model);
         if(Piece==6)return Entry.board()[0]!='\0';
+        if(Piece==int(B3::Passing::GreenDoor))return ot::game::tokaidoGreen(Entry.model);
         for(int K=0;K<Entry.cars();++K)if(int(Entry.part(K))==Piece)return true;
         return false;
     };
@@ -26,7 +28,7 @@
         if(ActiveRoute){
             TArray<FSoftObjectPath> RequestedB3;
             for(const auto& Entry:B3::Traffic)if(ActiveRoute==int(Entry.route)){
-                for(int K=0;K<7;++K)if(NeedsB3(Entry,K))RequestedB3.AddUnique(ReferenceB3(Entry,K));
+                for(int K=0;K<int(B3::Passing::Pieces);++K)if(NeedsB3(Entry,K))RequestedB3.AddUnique(ReferenceB3(Entry,K));
             }
             if(RequestedB3.Num()>0){
                 BranchLoad=UAssetManager::GetStreamableManager().RequestAsyncLoad(RequestedB3);
@@ -39,7 +41,7 @@
         const int NewStyle=Hit.train?Hit.train->model:-1;
         if(BranchStyle!=NewStyle){
             BranchStyle=NewStyle;
-            for(int K=0;K<7;++K){
+            for(int K=0;K<int(B3::Passing::Pieces);++K){
                 auto*& Part=BranchParts[K];
                 if(Part){Part->ClearInstances();Part->SetVisibility(false);}
                 if(!Hit.train || !NeedsB3(*Hit.train,K))continue;
@@ -64,7 +66,7 @@
         if(Hit.train){
             const auto& Entry=*Hit.train;
             RegionalSeen|=1<<Entry.model;
-            int InstanceCounts[7]={};
+            int InstanceCounts[B3::Passing::Pieces]={};
             auto SetPiece=[&](int Piece,const FTransform& WorldPose){
                 auto* Component=BranchParts[Piece];
                 if(!Component || !Component->IsVisible())return;
@@ -87,6 +89,13 @@
                 const auto BodyPose=Facing*TrackFrame;
                 SetPiece(int(Entry.part(K)),BodyPose);
                 if((K==0 || IsRear) && Entry.board()[0])SetPiece(6,BodyPose);
+                if(Entry.greens(K)){
+                    const auto& Datum=ot::game::TokaidoGreen;
+                    for(int D=0;D<Datum.portals;++D)for(int Side:{-1,1})
+                        SetPiece(int(B3::Passing::GreenDoor),FTransform(FRotator(0,Side>0?0.f:180.f,0),
+                            FVector(100.f*Datum.doors[D],100.f*Side*(Datum.halfWidth-.013f),0))*BodyPose);
+                    continue;
+                }
                 const auto* Guest=B3::visitor(Entry.model);
                 if(Entry.model<B3::StockCount || Guest){
                     auto Datum=ot::game::BranchGeometry[Guest?0:Entry.model][K==0 || IsRear?0:1];
@@ -103,7 +112,7 @@
                     }
                 }
             }
-            for(int K=0;K<7;++K)if(InstanceCounts[K])BranchParts[K]->MarkRenderStateDirty();
+            for(int K=0;K<int(B3::Passing::Pieces);++K)if(InstanceCounts[K])BranchParts[K]->MarkRenderStateDirty();
             if(Hit.speedKmh>1.)AudibleTrain(Hit.front-HeadM,Hit.speedKmh,float(Entry.length()),Entry.model==B3::MSE || Entry.model==B3::RSE?3:1);
         }
     }

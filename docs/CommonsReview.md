@@ -9,6 +9,8 @@
 | 113系運転台 | [ガラスパゴス](https://commons.wikimedia.org/wiki/File:JR西日本113系5300番台運転台.jpg) CC BY-SA 4.0 | JR西日本5300番台のため、丸計器、二つのハンドル、時計差しの構造のみ参考 |
 | E217系 | [T. Hanami](https://commons.wikimedia.org/wiki/File:JR_East_E217_Series_Yokosuka_Line_version.JPG) CC0 | 前面ガラスの外周、中央上の前照灯、白いスカートと連結器の関係 |
 | E217系運転台 | [Sakurayama 7](https://commons.wikimedia.org/wiki/File:E217系運転台.jpg) CC BY-SA 4.0 | 白地の計器と上の表示灯列、モニター、無線装置、ハンドル |
+| E231系グリーン車 | [toshinori baba](https://commons.wikimedia.org/wiki/File:E231_saro231kei.JPG) パブリックドメイン、[同](https://commons.wikimedia.org/wiki/File:E231saro230kei.JPG) | 窓の間隔と扉の位置、車端の窓の数、帯の高さ、四つ葉のマーク |
+| E233系グリーン車 | [Toshinori baba](https://commons.wikimedia.org/wiki/File:Saro_E232-3005.JPG) CC BY-SA 3.0、[同](https://commons.wikimedia.org/wiki/File:Saro_E233-3005.JPG) CC BY-SA 3.0、[kitmasterbloke](https://commons.wikimedia.org/wiki/File:Rush_Hour_on_the_Tokaido_Main_Line_-_48132380891.jpg) CC BY 2.0、[うゆゆ交通｜鉄道研究所](https://commons.wikimedia.org/wiki/File:E233系3000番台宇都宮線グリーン車.jpg) CC BY-SA 4.0 | 真横からの寸法、扉を横切る帯、黒い床下覆い、4・5号車の向き |
 | E235系1000番台 | [Wikimizuki](https://commons.wikimedia.org/wiki/File:Series_E235-1000_F-05_in_Yokosuka_Station_02.jpg) CC BY-SA 4.0 | F-05後端のドット、下辺に沿うワイパー、赤い尾灯の位置、窓上の帯 |
 | E235系1000番台運転台 | [MaedaAkihiko](https://commons.wikimedia.org/wiki/File:E235-1000-driving_seat.jpg) CC BY-SA 4.0 | クハE235-1101の明るい机、モニターと縦長の無線機、手前の受話器 |
 | 久里浜駅 | [Laurel04spl](https://commons.wikimedia.org/wiki/File:Kurihama_Station_Platform_2007.jpg) CC BY-SA 3.0 / GFDL | 島式ホームの舗装、架線支持、跨線橋 |

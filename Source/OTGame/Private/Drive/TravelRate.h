@@ -26,22 +26,7 @@ struct TravelRate {
     double noticeSeconds=0.;
     enum class Notice { None, Approach, Normal } notice=Notice::None;
 
-    bool question=false;
-    size_t offered=size_t(-1);
     void reset() { *this=TravelRate{}; }
-    bool ask(const sim::Simulation& model){
-        const auto& s=model.currentSnapshot();
-        if(factor>1 && s.phase==sim::RunPhase::Running && offered!=s.callIndex && approach(model)){
-            offered=s.callIndex;
-            question=true;
-            noticeSeconds=0.;
-        }
-        return question;
-    }
-    void answer(bool yes){
-        if(question && yes)normal(Notice::Approach);
-        question=false;
-    }
     static bool terminal(const sim::Snapshot& s){
         return s.phase==sim::RunPhase::Joining || s.phase==sim::RunPhase::Failed ||
                s.phase==sim::RunPhase::Completed || s.joinPrompt || s.detachBlackout;
@@ -67,6 +52,7 @@ struct TravelRate {
     }
     void change(const sim::Simulation& model,int direction){
         if(terminal(model.currentSnapshot())){reset();return;}
+        if(approach(model)){normal(Notice::Approach);return;}
         constexpr int rates[]={1,2,4,8,12};
         const int i=int(std::find(rates,rates+5,factor)-rates);
         const int next=rates[(i+(direction<0?4:1))%5];
@@ -83,7 +69,7 @@ struct TravelRate {
         }
         if(s.phase==sim::RunPhase::Paused)return 0;
         noticeSeconds=std::max(0.,noticeSeconds-seconds);
-        if(ask(model))return 0;
+        if(factor>1 && approach(model))normal(Notice::Approach);
         if(factor==1 && seconds<=sim::kFixedDt*sim::kMaxSubstepsPerFrame)return session.advance(seconds,cmd,manualJoin);
 
         // The base simulation allows four ticks per invocation. Bound the
@@ -95,7 +81,7 @@ struct TravelRate {
         for(int i=0;i<slices;++i){
             steps+=session.advance(duration/slices,cmd,false);
             if(terminal(s) || s.phase==sim::RunPhase::Paused || session.finished()){reset();break;}
-            if(ask(model))break;
+            if(factor>1 && approach(model)){normal(Notice::Approach);break;}
         }
         return steps;
     }

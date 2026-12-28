@@ -349,6 +349,8 @@ static size_t fixedCars(TrainSeries s) {
     if (s==TrainSeries::SeriesHOT7000)return 5;
     if (s==TrainSeries::Series285)return 7;
     if (s==TrainSeries::SeriesKiHa11_300)return 1;
+    if (s==TrainSeries::SeriesE231_1000_Ten)return 10;
+    if (s==TrainSeries::SeriesE233_3000_Ten)return 10;
     if (s==TrainSeries::Series521)return 2;
     if (singleTen(s))return 10;
     if (s==TrainSeries::Tokyu3020 || s==TrainSeries::Tokyu3000 ||
@@ -398,6 +400,8 @@ bool parseTrainSeries(std::string_view s, TrainSeries& out) {
     if (s=="hot7000") {out=TrainSeries::SeriesHOT7000;return true;}
     if (s=="285") {out=TrainSeries::Series285;return true;}
     if (s=="kiha11_300") {out=TrainSeries::SeriesKiHa11_300;return true;}
+    if (s=="e231_1000_ten") {out=TrainSeries::SeriesE231_1000_Ten;return true;}
+    if (s=="e233_3000_ten") {out=TrainSeries::SeriesE233_3000_Ten;return true;}
 	if (s=="e233_7000") {out=TrainSeries::SeriesE233_7000;return true;}
     if (s=="sotetsu12000") {out=TrainSeries::Sotetsu12000;return true;}
     if (s=="tokyu3020") {out=TrainSeries::Tokyu3020;return true;}
@@ -457,6 +461,8 @@ std::string_view trainSeriesToString(TrainSeries s) {
         case TrainSeries::SeriesHOT7000:return "hot7000";
         case TrainSeries::Series285:return "285";
         case TrainSeries::SeriesKiHa11_300:return "kiha11_300";
+        case TrainSeries::SeriesE231_1000_Ten:return "e231_1000_ten";
+        case TrainSeries::SeriesE233_3000_Ten:return "e233_3000_ten";
         case TrainSeries::Count:break;
 		case TrainSeries::SeriesE233_7000:return "e233_7000";
         case TrainSeries::Sotetsu12000:return "sotetsu12000";

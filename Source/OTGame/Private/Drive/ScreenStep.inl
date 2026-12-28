@@ -1,16 +1,17 @@
     // The display under the window, the size of the drawable and the inner size.
     {
-        auto Seen=ot::hdr::Screen(PaneHandle);
+        auto Seen=ot::hdr::Screen(PaneHandle,Now<D.WatchOutputUntil);
         int32 Pretend=0;
         // Pretend that a cable was pulled, for the isolated picture test only.
         if(!D.TestMode.IsEmpty() && FParse::Value(FCommandLine::Get(),TEXT("OTOtherDisplay="),Pretend) && D.TestTicks>=Pretend) {
             Seen={77,1920,1080,1920,1000,200,120,2};
         }
+        D.DrawnPx=FIntPoint(Seen.drawW,Seen.drawH);
         const auto Change=D.Display.look(Seen,Now);
         using Event=ot::settings::DisplayWatch::Event;
         if(Change==Event::Changed && D.HoldOnDisplay)D.SetHeld();
-        if(Change==Event::Settled && D.TestMode.IsEmpty() && !D.Benchmark.active())D.ApplyResolution();
-        if(D.TestMode.IsEmpty() && D.WantedOutput.X<1 && D.Display.current().known() && !D.OutputSized && !D.Benchmark.active()) {
+        if(Change==Event::Settled && D.LiveScreen() && !D.Benchmark.active())D.ApplyResolution();
+        if(D.LiveScreen() && D.WantedOutput.X<1 && D.Display.current().known() && !D.OutputSized && !D.Benchmark.active()) {
             D.OutputSized=true;D.ApplyResolution();
         }
         D.KeepOutput(GetWorld()->GetGameViewport(),Now);

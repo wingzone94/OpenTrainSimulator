@@ -15,5 +15,6 @@ inline void Request(bool){}
 inline void Tick(void*){}
 #endif
 // The display under the window, polled twice a second.
-settings::Display Screen(void* Window);
+// Often: ten times a second, while the window changes its shape.
+settings::Display Screen(void* Window,bool Often=false);
 }

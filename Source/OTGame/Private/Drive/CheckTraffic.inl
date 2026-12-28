@@ -1,6 +1,10 @@
         if (D.TestMode==TEXT("traffic")) {
             auto& T=D.World.Traffic;
-            if (D.CheckIndex>=ot::traffic::Count) {
+            // -OTInspectM= moves the photo along the other train, -OTFamilies= ends early.
+            int32 Families=ot::traffic::Count;float InspectAt=12.f;
+            FParse::Value(FCommandLine::Get(),TEXT("OTFamilies="),Families);
+            FParse::Value(FCommandLine::Get(),TEXT("OTInspectM="),InspectAt);
+            if (D.CheckIndex>=FMath::Min(Families,ot::traffic::Count)) {
                 D.FinishTestAndExit(TEXT("traffic_report.json"));return;
             }
             ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
@@ -11,7 +15,7 @@
             D.World.Cab.mode=ot::game::CabMode::Clear;
             D.World.Cab.yaw=16.f;
             D.HideHud=true;
-            T.InspectM=D.SettleFrames<19?12.f:D.SettleFrames<30?-.75f*(D.SettleFrames-19):-20.f*Item.count-90.f;
+            T.InspectM=D.SettleFrames<19?InspectAt:D.SettleFrames<30?-.75f*(D.SettleFrames-19):-20.f*Item.count-90.f;
             D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius);
             if (T.Current.family!=D.CheckIndex) {
                 if (++D.PassIndex>200 || T.Missing) {

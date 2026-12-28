@@ -104,6 +104,32 @@ inline constexpr FleetSound soundList[]={
     {"EbinaBlue","海老名留置車・通勤型","Steel","Suburban",1.023f},
     {"EbinaRed","海老名留置車・展望型","Express","Ltd",1.049f},
 };
+// The list by area, with the names of the departure board. Zero is all of it.
+inline constexpr const char* soundAreas[]={"すべて","東京・神奈川","千葉","相鉄・東急・小田急","信越","東海・西日本","東海道","関西・山陽"};
+inline constexpr std::string_view soundMembers[]={"",
+    " 113 E217 E235 E2337000 N233 Y233 Y205 M131 B131 115 E2310 E2350 209500 209900 E231900 Metro05 Metro07 Metro15000 Metro5000 E1311000 Keikyu1000 2090K 209500K E2331000 205Y E2336000 OdaJoban OdaChiyoda ",
+    " A131 2092000 E257500 E1310 E233Boso E259 ",
+    " S12000 S20000 T3020 T50504000 T3000 T3000R T5080 MSE RSE S8000 S9000 S10000 S11000 OdaOdakyu EbinaBlue EbinaRed ",
+    " K115 N115 S115 KSR1 E127 L189 ",
+    " HF01 G313 G211 G315 U113 U223 U227 U115 D11 JR521 IR521 J681 J683 ",
+    " T113 E185 E257T T211 E215 C311 C313 K231 K233 C373 C383 C85 E231s 215 N700S N700A 285 373 ",
+    " W113 W207 W221 W223 W225 W321 H7000 W285 "};
+constexpr bool soundIn(int row,int area) {
+    if(area==0)return true;
+    const std::string_view key=soundList[row].mesh,all=soundMembers[area];
+    for(size_t at=all.find(key);at!=std::string_view::npos;at=all.find(key,at+1))
+        if(all[at-1]==' ' && all[at+key.size()]==' ')return true;
+    return false;
+}
+constexpr bool soundAreasWhole() {
+    for(int i=0;i<int(std::size(soundList));++i) {
+        int found=0;
+        for(int a=1;a<int(std::size(soundAreas));++a)found+=soundIn(i,a);
+        if(found!=1)return false;
+    }
+    return true;
+}
+static_assert(std::size(soundAreas)==std::size(soundMembers) && soundAreasWhole(),"every sound in one area");
 constexpr int soundIndex(std::string_view key){
     for(int i=0;i<int(std::size(soundList));++i)if(key==soundList[i].mesh)return i;
     return -1;
@@ -154,8 +180,8 @@ constexpr int driverSound(data::TrainSeries s){
     case data::TrainSeries::Series223_2000:return soundIndex("W223");
     case data::TrainSeries::Series225_0:return soundIndex("W225");
     case data::TrainSeries::Series321:return soundIndex("W321");
-    case data::TrainSeries::SeriesE231_1000:return soundIndex("K231");
-    case data::TrainSeries::SeriesE233_3000:return soundIndex("K233");
+    case data::TrainSeries::SeriesE231_1000:case data::TrainSeries::SeriesE231_1000_Ten:return soundIndex("K231");
+    case data::TrainSeries::SeriesE233_3000:case data::TrainSeries::SeriesE233_3000_Ten:return soundIndex("K233");
     case data::TrainSeries::SeriesE131_500:return soundIndex("M131");
     case data::TrainSeries::SeriesE131_1000:return soundIndex("B131");
     case data::TrainSeries::Series373:return soundIndex("C373");

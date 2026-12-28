@@ -91,8 +91,13 @@ if(D.TestMode==TEXT("unolink")){
                !D.World.Audio.HornRequested())){FailLink();return;}
             NoteLink(TEXT("sound_listen"));
         }
-        if(Frame==21)D.ScriptKey=EKeys::Escape;
-        if(Frame==24){
+        if(Frame==21)D.ScriptKey=EKeys::Q;
+        if(Frame==25){
+            if(D.SoundArea!=7 || !ot::audio::soundIn(D.SoundRow,7)){FailLink();return;}
+            NoteLink(TEXT("sound_area"));
+        }
+        if(Frame==27)D.ScriptKey=EKeys::Escape;
+        if(Frame==30){
             if(D.SoundRow>=0 || D.World.Audio.HornRequested()){FailLink();return;}
             D.FinishTestAndExit(TEXT("unolink_report.json"));return;
         }

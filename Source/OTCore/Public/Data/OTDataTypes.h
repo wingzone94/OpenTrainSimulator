@@ -116,6 +116,8 @@ enum class TrainSeries : uint8_t {
     SeriesE231_1000, SeriesE233_3000, SeriesE131_500, SeriesE131_1000,
     Series373, Series383, SeriesHC85, SeriesHOT7000, Series285,
     SeriesKiHa11_300,
+    // Ten-car sets of the Tokaido line; the same bodies as the five-car sets.
+    SeriesE231_1000_Ten, SeriesE233_3000_Ten,
     Count
 };
 

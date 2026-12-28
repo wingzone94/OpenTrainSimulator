@@ -167,6 +167,7 @@ struct Display {
     int roomW=0,roomH=0;    // points left for a window
     int scale=100;          // backing pixels per 100 points
     int hertz=0,screens=0;
+    int drawW=0,drawH=0;     // pixels of the layer that is shown
     bool known() const {return width>0 && height>0;}
     bool same(const Display& o) const {
         return id==o.id && width==o.width && height==o.height && scale==o.scale && screens==o.screens;

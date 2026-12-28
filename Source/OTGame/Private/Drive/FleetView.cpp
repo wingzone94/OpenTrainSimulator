@@ -135,6 +135,7 @@ const TCHAR* FOTFleet::BoardRole(int Model) const {
     if(Kinds && ForNamba)return Note==TEXT("rapid")?TEXT("NambaRapid"):TEXT("Namba");
     if(Kinds && Note==TEXT("special"))return TEXT("Special");
     if(Kinds && Note==TEXT("rapid"))return TEXT("Rapid");
+    if(Type==T::SeriesE231_1000_Ten || Type==T::SeriesE233_3000_Ten)return TEXT("Atami");
     if(Type==T::SeriesE131_1000 && Note==TEXT("sea"))return TEXT("Sea");
     return TEXT("Board");
 }
@@ -142,15 +143,15 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     using ot::game::CarKind;
     const auto& G=P.geometry();
     const float Dir=P.reverse?-1.f:1.f;
-    // Unit cars 4 and 5 of the Tokaido 113 and 211 are Green cars.
+    // Unit cars 4 and 5 of the Tokaido 113, 211, E231 and E233 are Green cars.
     const bool Guest=P.branch>=0 && P.green();
     const auto Prefix=FString::Printf(TEXT("R%s_"),Family(P.series));
     const TCHAR* Names[]={TEXT("Front"),TEXT("Coach"),TEXT("Green4"),TEXT("Green5")};
     const FRotator Yaw(0.f,P.reverse?180.f:0.f,0.f);
     const FTransform T(Yaw,FVector(Centre*100.f,0,0));
-    auto Attach=[&](UInstancedStaticMeshComponent* Instance,const FTransform& Local,float Travel=0.f,int32 Side=0,bool WithinTaura=true) {
+    auto Attach=[&](UInstancedStaticMeshComponent* Instance,const FTransform& Local,float Travel=0.f,int32 Side=0,bool WithinTaura=true,float Inset=.5f) {
         const int32 Index=Instance->AddInstance(Local);
-        Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side,.5f*G.bogieCentres,WithinTaura});
+        Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side,.5f*G.bogieCentres,WithinTaura,Inset});
     };
     const auto FitCab=[&](){
         const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,0);
@@ -295,7 +296,9 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         return;
     }
     const bool Steel=Guest && ot::game::expansion::Drivers[P.branch].series==ot::data::TrainSeries::Series211_3000;
-    const FString GuestId=P.kind==CarKind::Green4?TEXT("R113_SDeck"):Steel?TEXT("R113_MFlat"):TEXT("R113_SFlat");
+    const bool Pocket=Guest && ot::game::tokaidoGreen(P.branch);
+    const FString Pair=Pocket?FString::Printf(TEXT("R113_%sGreen"),UTF8_TO_TCHAR(ot::game::expansion::Drivers[P.branch].mesh)):FString();
+    const FString GuestId=Pocket?Pair+(P.kind==CarKind::Green4?TEXT("4"):TEXT("5")):P.kind==CarKind::Green4?TEXT("R113_SDeck"):Steel?TEXT("R113_MFlat"):TEXT("R113_SFlat");
     // Ordinary cars of the Yokosuka stock use the sculpted bodies. The old
     // meshes remain for the Green cars, the live displays and the cabs.
     const bool Sculpted=!Guest && Commuter<0 && !P.green();
@@ -314,7 +317,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     if (P.collector && !Sculpted) Attach(Batch(Prefix+TEXT("Pan")),FTransform(Yaw,FVector((Centre-Dir*6.217f)*100.f,0,0)));
     if (P.reserve) Attach(Batch(TEXT("OppRoof_FoldSingle")),
         FTransform(FRotator(0,P.reverse?0.f:180.f,0),FVector((Centre+Dir*6.217f)*100.f,0,0)));
-    const auto LeafId=Guest?GuestId+TEXT("Door"):Sculpted?Sculpt+TEXT("Leaf"):Prefix+(P.green()?(P.series==0 && P.kind==CarKind::Green5?TEXT("Door5"):TEXT("Door4")):TEXT("Door"));
+    const auto LeafId=Pocket?Pair+TEXT("Door"):Guest?GuestId+TEXT("Door"):Sculpted?Sculpt+TEXT("Leaf"):Prefix+(P.green()?(P.series==0 && P.kind==CarKind::Green5?TEXT("Door5"):TEXT("Door4")):TEXT("Door"));
     auto* Panel=Batch(LeafId);
     for (int k=0;k<G.portals;++k) {
         for (const int Side:{1,-1}) for (const int Sign:{-1,1}) {
@@ -322,8 +325,10 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             const float Local=ot::game::leafCenter(G,k,Sign,0);
             const FVector Q((Centre+Dir*Local)*100,Side*(G.halfWidth-(Sculpted?0.f:.013f))*100,0);
             FRotator R(0,(Side>0)!=Sculpted?0.f:180.f,0);
-            Attach(Panel,FTransform(R,Q),Dir*Sign*G.leaf*100,Side,
-                ot::game::tauraHasPlatform(Centre+Dir*G.doors[k],G.leaf));
+            // Beside the end windows there is no room for a pocket. These leaves
+            // slide towards the decks, behind a side that leans inwards above.
+            Attach(Panel,FTransform(R,Q),(Pocket?-1.f:1.f)*Dir*Sign*G.leaf*100,Side,
+                ot::game::tauraHasPlatform(Centre+Dir*G.doors[k],G.leaf),Pocket?9.f:.5f);
         }
     }
 }
@@ -489,7 +494,7 @@ void FOTFleet::PoseLead(const ot::rail::Alignment& Line,const ot::rail::Pose& Ca
 }
 void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose,double HeadM,
                        int Side,float Fraction,int Cut,bool Rebuild) {
-    const bool Curved=!LeadingOnly && Line.active() && (Line.sotetsuRoute() || Commuter==3 || Line.coastal(HeadM-350.) || Line.Metro.active());
+    const bool Curved=!LeadingOnly && Line.active() && (Line.Branch.at(HeadM) || Line.sotetsuRoute() || Commuter==3 || Line.coastal(HeadM-350.) || Line.Metro.active());
     const bool Repose=Curved || CurvedLast;
     CurvedLast=Curved;
     const bool DoorChanged=Rebuild || !FMath::IsNearlyEqual(DoorOpen,Fraction) || Cut!=CutCar || Side!=PlatformSide;
@@ -514,7 +519,7 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
         }
         FTransform Local=A.Local;
         if (A.Side==Side && A.Car!=Cut && (Cut<0 || A.WithinTaura))
-            Local.AddToTranslation(FVector(A.Travel*Smooth,-.5f*Smooth*A.Side,0));
+            Local.AddToTranslation(FVector(A.Travel*Smooth,-A.Inset*(A.Inset>1.f?FMath::Min(1.f,Smooth*7.f):Smooth)*A.Side,0));
         A.Batch->UpdateInstanceTransform(A.Index,Local*Body,false,false,true);
         Affected.Add(A.Batch);
     }

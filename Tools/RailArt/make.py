@@ -30,6 +30,9 @@ if __name__=='__main__':
         elif arg=='shonan':
             import cars
             cars.generate_shonan()
+        elif arg=='tokaidogreen':
+            import cars
+            cars.generate_tokaido()
         elif arg=='regional':
             import regional
             regional.generate()

@@ -60,6 +60,9 @@ void OTProbeScreen(void* Window) {
         Next.scale=int(Screen.backingScaleFactor*100+.5);
         if (@available(macOS 12.0,*))Next.hertz=int(Screen.maximumFramesPerSecond);
         Next.screens=int(NSScreen.screens.count);
+        const CAMetalLayer* Layer=OTFindMetalLayer(Host.contentView);
+        Next.drawW=int(Layer.drawableSize.width);Next.drawH=int(Layer.drawableSize.height);
+        Next.viewW=int(Host.contentView.frame.size.width);Next.viewH=int(Host.contentView.frame.size.height);
         std::lock_guard<std::mutex> Hold(OTScreenLock);
         OTScreenNow=Next;OTScreenKnown=true;
     });

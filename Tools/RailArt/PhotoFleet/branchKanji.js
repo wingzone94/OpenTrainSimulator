@@ -1,5 +1,6 @@
 // Type set in M PLUS 1p Bold. See Data/Fonts/MPLUS1p-OFL.txt.
 const branchKanji={
+ "熱": "0000 0c60 3f60 3ffc 7f7c 3fec 3fec 7fee 3ffe 3ffe 7f8c 1248 3fec 336c 0200 0000",
  "わ": "0c00 0c00 0cf8 7ffc 0f8c 0f0e 0c06 1c06 3c06 7c0e 6c0c 0cfc 0cf8 0c00 0000 0000",
  "か": "0000 0e00 0c00 0c18 7fdc 7fec 1cec 186e 1866 1866 30e7 30e0 36c0 67c0 2380 0000",
  "お": "0000 0300 0300 3fec 3fee 0306 0302 0ff0 1ff8 3f1c 730c 630c 7718 3e78 0c60 0000",

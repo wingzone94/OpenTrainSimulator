@@ -207,12 +207,12 @@ localShapes.K231={...localShapes.N233,kin:'N233',front:'e231_1000',name:'E231系
  yawDamper:false,railGuard:true,
  undergear:{lead:[[-3.6,.90,'box'],[-1.9,1.50,'box'],[-.15,1.25,'tank'],[1.15,.72,'box'],[2.6,.68,'valve']]},
  scheme:[[1.47,1.65,'1a9d59'],[1.65,1.78,'f58b1c'],[3.09,3.26,'1a9d59']],
- signs:{Board:['','沼津','NUMAZU'],Return:['','国府津','KOZU']},signAt:{to:[0,3.315,.80,.22],d:.050,ink:'sorange'}};
+ signs:{Board:['','沼津','NUMAZU'],Return:['','国府津','KOZU'],Atami:['','熱海','ATAMI'],Tokyo:['','東京','TOKYO']},signAt:{to:[0,3.315,.80,.22],d:.050,ink:'sorange'}};
 // Sobu line local stock. Only seen from other trains and in the hall.
 localShapes.S231={...localShapes.N233,kin:'N233',front:'e231',passing:true,name:'E231系0番台',cars:10,pan:18,layout:'bench',canary:true,scheme:[[1.462,1.782,'f6cf1f'],[3.090,3.232,'f6cf1f']],
  signs:{Board:['','三鷹','MITAKA'],Return:['','千葉','CHIBA']},signAt:{to:[.36,3.33,.80,.205],d:.058,ink:'sorange'}};
 localShapes.K233={...localShapes.N233,kin:'N233',name:'E233系3000番台',cars:5,pan:10,layout:'semi',scheme:[[1.455,1.655,'1f9a5c'],[1.662,1.843,'ee7f2a'],[3.085,3.150,'ee7f2a'],[3.152,3.235,'1f9a5c']],
- signs:{Board:['普通','沼津','NUMAZU'],Return:['普通','国府津','KOZU']}};
+ signs:{Board:['普通','沼津','NUMAZU'],Return:['普通','国府津','KOZU'],Atami:['普通','熱海','ATAMI'],Tokyo:['普通','東京','TOKYO']}};
 localShapes.M131={...localShapes.A131,kin:'A131',name:'E131系500番台',cars:4,pan:2,layout:'bench',rim:'2f8fd0',dotRows:[[1.03,'wcw'],[1.10,'wccw'],[1.17,'ccccc'],[1.24,'cccccc']],
  scheme:[[1.40,1.56,'1f6fb8'],[1.56,1.715,'5fbbe4'],[3.118,3.292,'2f8fd0']],signs:{Board:['','橋本','HASHIMOTO'],Return:['','茅ケ崎','CHIGASAKI']}};
 localShapes.B131={...localShapes.A131,kin:'A131',name:'E131系1000番台',cars:3,pan:2,layout:'bench',flare:0,rim:'2f8fd0',flushDoor:true,dotRows:[[1.22,'yyyyy'],[1.15,'yyyyy'],[1.08,'rryyy'],[1.01,'rryy']],

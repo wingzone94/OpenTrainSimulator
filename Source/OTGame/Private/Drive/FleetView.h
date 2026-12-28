@@ -51,6 +51,7 @@ private:
         int32 Side=0;
         float HalfBase=6.9f;
         bool WithinTaura=true;
+        float Inset=.5f; // cm towards the centreline while open
     };
     TArray<FAttachment> Attachments;
     int YardStock=-1;

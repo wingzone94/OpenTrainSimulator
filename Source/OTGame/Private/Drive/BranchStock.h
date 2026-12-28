@@ -58,7 +58,11 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::SeriesHOT7000,"hot7000","HOT7000系 スーパーはくと",5,42000.,0.58,20.,1,"H7000",0},
     {data::TrainSeries::Series285,"285","285系 サンライズエクスプレス",7,48000.,0.62,20.,2,"W285",36},
     // One car with a cab at both ends, the only diesel railcar driven alone.
-    {data::TrainSeries::SeriesKiHa11_300,"kiha11_300","キハ11形300番台 城北線",1,31000.,0.52,18.,2,"D11",0}
+    {data::TrainSeries::SeriesKiHa11_300,"kiha11_300","キハ11形300番台 城北線",1,31000.,0.52,18.,2,"D11",0},
+    // Collectors on cars 3 and 9, and on 3, 7 and 9, of the real sets. The
+    // double-deck cars 4 and 5 have bodies of their own, see CarLayout.h.
+    {data::TrainSeries::SeriesE231_1000_Ten,"e231_1000_ten","E231系1000番台",10,32100.,0.70,20.,4,"K231",130},
+    {data::TrainSeries::SeriesE233_3000_Ten,"e233_3000_ten","E233系3000番台",10,33100.,0.80,20.,4,"K233",138}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {

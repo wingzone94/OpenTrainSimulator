@@ -332,10 +332,12 @@ int main(int argc,char** argv){
             auto cars=game::renderConsist(physical);
             REQUIRE(int(cars.size())==type.cars && cars.front().nose==0.f);
             REQUIRE(!cars.front().layout.reverse && (cars.size()==1 || cars.back().layout.reverse));
-            REQUIRE(cars.back().tail==-type.cars*type.pitch);
+            // The double-deck pair of the E231 and E233 is 20.5 m over couplers.
+            const bool deckers=game::tokaidoGreen(w.model);
+            REQUIRE(std::abs(cars.back().tail+type.cars*type.pitch+(deckers?1.:0.))<.001);
             // Cars 4 and 5 from the front of the Tokaido 113 and 211 are Green cars with
             // one narrow door at each end; every other car keeps the class's.
-            const bool greens=type.series==data::TrainSeries::Series113_Shonan || type.series==data::TrainSeries::Series211_3000;
+            const bool greens=deckers || type.series==data::TrainSeries::Series113_Shonan || type.series==data::TrainSeries::Series211_3000;
             int collectors=0,openings=0;
             for(size_t i=0;i<cars.size();++i) {
                 // Down trains: the leading car is car 1 at the Atami end.
@@ -346,6 +348,7 @@ int main(int argc,char** argv){
                 REQUIRE(car.layout.branch==w.model && (info.portals==(green?2:type.doors) || (info.portals==1 && single(type.series,i>0 && i+1<cars.size()))));
                 openings+=info.portals;
                 REQUIRE(car.layout.kind==((i==0||i+1==cars.size())?game::CarKind::Front:!green?game::CarKind::Coach:unit==4?game::CarKind::Green4:game::CarKind::Green5));
+                if(deckers && green)REQUIRE(car.layout.reverse && car.layout.twoDecks() && info.pitch==20.5f);
                 if(car.layout.collector)collectors|=1<<(physical[i].unitNumber-1);
                 for(int d=0;d<info.portals;++d) {
                     REQUIRE(car.door(d)>car.tail+1. && car.door(d)<car.nose-1.);

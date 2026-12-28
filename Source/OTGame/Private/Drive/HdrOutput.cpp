@@ -37,18 +37,19 @@ void ot::hdr::Tick(void* Window) {
     NextLook=Now+.5;
     OTTuneHdrLayer(Window,Wanted && Ready);
 }
-ot::settings::Display ot::hdr::Screen(void* Window) {
+ot::settings::Display ot::hdr::Screen(void* Window,bool Often) {
     static double Next=0.;
     const double Now=FPlatformTime::Seconds();
-    if(Window && Now>=Next) {Next=Now+.5;OTProbeScreen(Window);}
+    if(Often)Next=FMath::Min(Next,Now+.1);
+    if(Window && Now>=Next) {Next=Now+(Often?.1:.5);OTProbeScreen(Window);}
     settings::Display Out;
     OTScreenState State;
     if(OTScreenAnswer(State)) {
         Out.id=State.id;Out.width=State.width;Out.height=State.height;Out.roomW=State.roomW;Out.roomH=State.roomH;
-        Out.scale=State.scale;Out.hertz=State.hertz;Out.screens=State.screens;
+        Out.scale=State.scale;Out.hertz=State.hertz;Out.screens=State.screens;Out.drawW=State.drawW;Out.drawH=State.drawH;
     }
     return Out;
 }
 #else
-ot::settings::Display ot::hdr::Screen(void*) {return {};}
+ot::settings::Display ot::hdr::Screen(void*,bool) {return {};}
 #endif

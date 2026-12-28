@@ -1,9 +1,3 @@
-    if(D.Run && D.Rate.question && !D.Home.active() && !D.PauseOpen && !D.SettingsOpen){
-        if(Press(EKeys::Y) || Press(EKeys::Enter) || Press(EKeys::Gamepad_FaceButton_Bottom))D.Rate.answer(true);
-        else if(Press(EKeys::N) || Press(EKeys::Escape) || Press(EKeys::Gamepad_FaceButton_Right))D.Rate.answer(false);
-        D.LastTime=FPlatformTime::Seconds();
-        return;
-    }
     auto Up=[&](){return Press(EKeys::Up) || Press(EKeys::Gamepad_DPad_Up);};
     auto Down=[&](){return Press(EKeys::Down) || Press(EKeys::Gamepad_DPad_Down);};
     auto Right=[&](){return Press(EKeys::Right) || Press(EKeys::Gamepad_DPad_Right);};
@@ -40,7 +34,11 @@
 #include "RunBenchmark.inl"
 #include "SelectDeparture.inl"
 #include "RouteMapInput.inl"
-    if (!D.Home.active() && Press(EKeys::H)) D.ShowHelp=!D.ShowHelp;
+    if (!D.Home.active() && Press(EKeys::H)) {
+        D.ShowHelp=!D.ShowHelp;
+        if(D.ShowHelp)D.HelpPage=D.PadNow.connected?1:0;
+    } else if (D.ShowHelp && (Press(EKeys::Left) || Press(EKeys::Right) || Press(EKeys::Gamepad_LeftShoulder) || Press(EKeys::Gamepad_RightShoulder)))
+        D.HelpPage=1-D.HelpPage;
     if (!D.Home.active() && Press(EKeys::F3)) D.ShowTelemetry=!D.ShowTelemetry;
     if (!D.Home.active() && Press(EKeys::F2)) D.HideHud=!D.HideHud;
     if (!D.Run && !D.Home.active()) { if (Cancel || Confirm) D.OpenTitle(false); return; }
@@ -119,20 +117,30 @@
             }
         } else if (D.TimetablePage>=0) {
             const int Pages=(int(D.Run->state().service().calls.size())+8)/9;
-            if (Cancel || Confirm || ScheduleKey || PauseKey)D.TimetablePage=-1;
+            if (Cancel || Confirm || ScheduleKey || PauseKey) {
+                D.TimetablePage=-1;
+                // Opened with F1 while driving: straight back to the run.
+                if(D.TimetableDirect) {
+                    D.TimetableDirect=false;D.PauseOpen=false;
+                    if (D.Run->state().currentSnapshot().phase==ot::sim::RunPhase::Paused) {
+                        ot::sim::Command Command; Command.pauseToggle=true; D.Run->advance(0,Command);
+                    }
+                }
+            }
             else if (Up() || Left())D.TimetablePage=(D.TimetablePage+Pages-1)%Pages;
             else if (Right() || Down())D.TimetablePage=(D.TimetablePage+1)%Pages;
         } else if (SystemKey || (D.PauseOpen && D.PauseRow==2 && Confirm)) {
             D.SettingsOpen=true; D.DraftGraphics=D.Graphics; D.OpenPreferences(); D.SettingsRow=0; D.HudPref.open();
         } else if (!D.PauseOpen) {
             D.PauseOpen=true; D.PauseRow=0; D.HudPref.open();
-            D.ShowHelp=false;
+            D.ShowHelp=false;D.TimetableDirect=ScheduleKey;
             if (ScheduleKey)D.TimetablePage=int(D.Run->state().currentSnapshot().callIndex)/9;
             if (!D.Run->replaying() && D.Run->state().currentSnapshot().phase!=ot::sim::RunPhase::Paused) {
                 ot::sim::Command Command; Command.pauseToggle=true;
                 D.Run->advance(0,Command);
             }
         } else if (ScheduleKey || (D.PauseRow==4 && Confirm)) {
+            D.TimetableDirect=false;
             D.TimetablePage=int(D.Run->state().currentSnapshot().callIndex)/9;
         } else if (Cancel || PauseKey || (D.PauseRow==0 && Confirm)) {
             D.PauseOpen=false;

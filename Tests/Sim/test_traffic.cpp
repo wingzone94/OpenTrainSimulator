@@ -86,8 +86,8 @@ int main() {
         for(bool down:{false,true}){
             int first=0,last=0;
             for(int k=0;k<Types[id].count;++k){
-                if(olderShell(id,k)){complete=complete && id==0;continue;}
                 const auto part=piece(id,k,down);
+                if(role(id,k)==Double){complete=complete && id==0 && part==(k==3?PGreen4:PGreen5);continue;}
                 first+=part==PEnd;last+=part==PRear;
                 complete=complete && (part!=PMid || item->middle) && (part!=PPan || item->collector) && (part!=PIdle || item->idle);
             }

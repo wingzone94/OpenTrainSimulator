@@ -212,9 +212,8 @@
                 const float Top=Y+Board.listTop+r*Board.trainHeight;
                 const bool On=Row==Board.selection,Lit=On && Board.pane==BoardType::Pane::Trains;
                 Box(TrainX,Top,TrainW-7,Board.trainHeight-5,8,On?(Lit?Sea:FLinearColor(.026f,.09f,.125f)):Lead);
-                // Some older workings have no clock time. Show how long they take.
-                if(Entry.departure>0)BoldText(Clock(Entry.departure),TrainX+13,Top+8,Lit?Midnight:Paper,1.62f);
-                else FitField(FString::Printf(TEXT("約%d分"),(Entry.seconds+30)/60),TrainX+13,Top+19,1.36f,70.f,Lit?Midnight:Paper,Mode->BodyFont);
+                // The time it takes for every train; the clock time, if any, is below.
+                FitField(FString::Printf(TEXT("約%d分"),(Entry.seconds+30)/60),TrainX+13,Top+19,1.36f,70.f,Lit?Midnight:Paper,Mode->BodyFont);
                 Load(TrainX+13,Top+39,ot::game::crowdOf(Entry),Lit);
                 const int Task=ot::game::UnoCoupling::task(Entry.serviceId);
                 const FString Class=UTF8_TO_TCHAR(Entry.kind());
@@ -224,8 +223,7 @@
                 Box(TrainX+88,Top+8,66,21,5,Lit?Midnight:Fast?FLinearColor(.55f,.09f,.045f):FLinearColor(.07f,.17f,.24f));
                 Center(Class,TrainX+121,Top+18.5f,Paper,Class.Len()>3?.98f:1.08f);
                 FitField(UTF8_TO_TCHAR(Entry.destination())+FString(TEXT(" 行")),TrainX+163,Top+19,1.36f,TrainW-184.f-(Task>=0?50.f:0.f)-(Solo?70.f:0.f),Lit?Midnight:Paper,Mode->BodyFont);
-                FString Detail=U(Entry.origin)+TEXT("発  ")+StockName(Entry)+FString::Printf(TEXT("  %d両"),Entry.cars);
-                if(Entry.departure>0)Detail+=FString::Printf(TEXT("  約%d分"),(Entry.seconds+30)/60);
+                FString Detail=U(Entry.origin)+(Entry.departure>0?TEXT("  ")+Clock(Entry.departure):FString())+TEXT("発  ")+StockName(Entry)+FString::Printf(TEXT("  %d両"),Entry.cars);
                 if(Task>=0){
                     Box(TrainX+TrainW-62,Top+9,46,19,5,Gold);
                     Center(TEXT("連結"),TrainX+TrainW-39,Top+18.5f,Midnight,1.f);

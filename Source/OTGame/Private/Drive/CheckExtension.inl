@@ -109,8 +109,10 @@ if(D.TestMode==TEXT("extension")){
     const double StartM=SnapCheck.pathM,ClockStart=FPlatformTime::Seconds();
     const auto StartTick=SnapCheck.tick;
     B3Check::Meeting HitCheck;
-    for(int Iter=0;Iter<3800 && !ReachedCheck() && SnapCheck.pathM<StartM+394. &&
-           (!FocusPending || SnapCheck.pathM<FocusM) && RemainingMeet(HitCheck)>16.;++Iter){
+    // -OTDoorsOpen: take the photo at the first stop once the leaves are open.
+    const bool DoorShot=FocusPending && FParse::Param(FCommandLine::Get(),TEXT("OTDoorsOpen"));
+    for(int Iter=0;Iter<3800 && !(DoorShot && SnapCheck.pathM>50. && SnapCheck.speedMps<=0. && Iter>=12) && !ReachedCheck() && SnapCheck.pathM<StartM+394. &&
+           (!FocusPending || DoorShot || SnapCheck.pathM<FocusM) && RemainingMeet(HitCheck)>16.;++Iter){
         if(Iter && Iter%64==0 && FPlatformTime::Seconds()-ClockStart>.013)break;
         if(D.Run->advance(ot::sim::kFixedDt,{})!=1 || SnapCheck.phase==ot::sim::RunPhase::Failed){
             D.FinishTestAndExit(TEXT("extension_tick_failed_report.json"));return;
@@ -118,7 +120,7 @@ if(D.TestMode==TEXT("extension")){
     }
     D.Timing.observe(StartM,StartTick,SnapCheck.pathM,SnapCheck.tick);
     D.MaxPathRecorded=FMath::Max(D.MaxPathRecorded,SnapCheck.pathM);
-    if(FocusPending && (SnapCheck.pathM>=FocusM || ReachedCheck())){
+    if(DoorShot?SnapCheck.pathM>50. && D.World.Fleet.DoorOpen>.99f:FocusPending && (SnapCheck.pathM>=FocusM || ReachedCheck())){
         int ViewCheck=0;
         FParse::Value(FCommandLine::Get(),TEXT("OTView="),ViewCheck);
         // -OTLens=x+y+z+x+y+z (cm): eye and aim for station and lineside photos.
@@ -132,7 +134,7 @@ if(D.TestMode==TEXT("extension")){
                 D.World.BoardCamera=40;ViewCheck=1;
             }
         }
-        DrawCheck(FMath::Clamp(ViewCheck,0,2));
+        DrawCheck(FMath::Clamp(ViewCheck,0,4));
         D.World.BoardCamera=-1;
         if(++D.SettleFrames<(WithPhotos?10:2))return;
         const auto FocusHud=ot::sim::buildHudDisplay(SnapCheck,ServiceCheck,PathCheck,SimCheck.nodeNames());

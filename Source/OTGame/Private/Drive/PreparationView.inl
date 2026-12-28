@@ -12,9 +12,15 @@
         Label(FString::Printf(TEXT("%d  /  %d"),Prep.completed(),Stage::Steps),X+668.f,Y+154,Muted,1.2f);
         for(int i=0;i<Stage::Steps;++i)
             Rect(X+182*i,Y+195,171,5,(Prep.mask&(1<<i))?Teal:Muted*.24f);
-        Label(FPlatformProperties::RequiresCookedData()?TEXT("シェーダー   パッケージ収録済み"):
-            TEXT("シェーダー   開発環境"),X,Y+234,Muted,1.18f);
-        Label(Prep.queue?FString::Printf(TEXT("PSO   残り %u 件"),Prep.queue):
-            D.CacheEnabled?TEXT("PSO   待機なし"):TEXT("PSO   キャッシュ無効"),X+535.f,Y+234,Muted,1.18f);
+        const TCHAR* Hints[]={TEXT("F7 で倍速にできます。停車駅の手前で、自動で等速に戻ります。"),
+            TEXT("H で、キーボードとコントローラーの操作を確かめられます。"),
+            TEXT("停車中は K で、発車の少し前まで進められます。"),
+            TEXT("D で自動運転に切り替わります。力行や制動で手動に戻ります。"),
+            TEXT("停止位置を過ぎても、R で合わせ直せます。")};
+        constexpr int HintCount=int(UE_ARRAY_COUNT(Hints));
+        // Each start opens with another one, and every step brings the next.
+        static const int FirstHint=int(FPlatformTime::Cycles()%uint32(HintCount));
+        Label(TEXT("ヒント"),X,Y+234,Teal,1.18f);
+        Label(Hints[(FirstHint+Prep.completed())%HintCount],X+66.f,Y+234,Paper,1.18f);
         return;
     }

@@ -9,12 +9,25 @@ from faces import nose,lamps,side_colours
 from fittings import skin,plane,ring,pane,light,bogie,coupler,cable
 STOCK=json.loads(Path(__file__).with_name('stock.json').read_text())
 
+# Green cars of the E231-1000 and E233-3000. Window pitch 1.94 m, doors, sills
+# and bands were measured from a square side view of SaRo E232-3023 and from an
+# oblique view of SaRo E230 solved with the equal window pitch; both agree
+# within 3 cm. The skirt depth and everything inside are estimates.
+TOKAIDO={
+    'E231':{'doors':[-5.86,5.86],'floor':1.165,'waist':(1.467,1.650,1.783),'crown':(3.09,3.26),'banded':False},
+    'E233':{'doors':[-5.86,5.86],'floor':1.13,'waist':(1.437,1.688,1.826),'crown':(3.10,3.24),'banded':True},
+}
+PAINT={'E231':{'bandG':'1a9d59','bandO':'f58b1c','clover':'2fb84a'},
+       'E233':{'bandG':'1f9a5c','bandO':'ee7f2a','skirt':'3c4045','clover':'2fa348'}}
+
 def config(series,role,livery=None):
     d=STOCK[series].copy()
     d['shonan']=livery
     cab=role=='Front'
     green=role.startswith('Green')
     if green:d.update(d[role[0].lower()+role[1:]])
+    d['tokai']=livery in TOKAIDO
+    if d['tokai']:d.update(TOKAIDO[livery])
     else:d['doors']=d['cabDoors' if cab else 'ordinaryDoors']
     d.update(series=series,role=role,cab=cab,green=green,dd=d.get('levels')==2)
     d['half']=d['width']/2
@@ -29,6 +42,9 @@ def config(series,role,livery=None):
 
 def bands(d,center=False):
     if not d['green']:return side_colours(d['series'])
+    if d['tokai']:
+        if center:return ([(0.,.887,'skirt')] if d['banded'] else [])+[(2.012,2.449,'bandG'),(2.449,2.643,'bandO')]
+        a,b,c=d['waist'];return [(a,b,'bandG'),(b,c,'bandO'),(*d['crown'],'bandG')]
     if d['shonan']=='steel':
         return [(1.412,1.557,'green'),(1.558,1.825,'orange'),(3.109,3.191,'orange'),(3.192,3.225,'green')]
     if d['shonan'] and d['paint']:return [(1.85,3.03,'orange')]
@@ -51,6 +67,7 @@ def wall(m,d,s,a,b,z0,z1,center=False,y=None,slope=0.,basez=0.,door=False):
     def pos(z):return (y+slope*(z-basez))*s
     base=('leaf3' if d['shonan'] else 'navy') if d['paint'] else ('alloy' if door and d['green'] else 'metal')
     strips=[] if door and not d["paint"] else bands(d,center)
+    if door and d['tokai'] and d['banded']:strips=bands(d)[:2]
     cuts=sorted({z0,z1,*[z for lo,hi,c in strips for z in (lo,hi) if z0<z<z1]})
     for lo,hi in zip(cuts,cuts[1:]):
         mid=(lo+hi)*.5
@@ -80,7 +97,7 @@ def fenestration(m,d,s,a,b,z0,z1,xs,lo,hi,r=.075,divider=0,center=False,slope=0.
         strip(last,left,lo,hi)
         z=(lo+hi)*.5
         m.part='apertures'
-        pane(m,'y',s,(x,s*(half+slope*(z-basez)),z),width,hi-lo,r,divider=divider,
+        pane(m,'y',s,(x,s*(half+slope*(z-basez)),z),width,hi-lo,r,divider=0 if d['tokai'] and width<1. else divider,
              trim='ink' if d['weld'] else 'alloy',skew=s*slope)
         m.part='side sheets'
         last=right
@@ -150,6 +167,44 @@ def concertina(m,d,s,x):
             m.rod((x,side*.751,1.152),(x+s*.129,side*.751,1.152),.064,'ink',8)
     coupler(m, d['pitch']*.5*s,s)
 
+def tokaido_side(m,d,s,j,l,u,top):
+    """Four and a half windows on two decks, and the single-level ends. +x is
+    the service end of car 4 and the plain end of car 5; the short window
+    stands towards +x in both. Its lower twin is on one side only."""
+    f=d['floor'];h=d['half'];plain=-1 if d['role']=='Green4' else 1
+    if j==1:
+        lo,hi=-4.40,4.26
+        full=[(x,1.645) for x in (-3.478,-1.542,.394,2.330)];short=[(3.675,.905)]
+        for e,edge,p,q in ((-1,lo,l,lo),(1,hi,hi,u)):
+            wall(m,d,s,p,q,f-.17,2.56,True)
+            m.prism('y',s*(h-.086),s*h,[(edge,.21),(e*5.14,.26),(e*5.50,f-.17),(edge,f-.17)],'skirt')
+        fenestration(m,d,s,lo,hi,.212,2.56,full+(short if s<0 else []),1.035,1.866,.07,1,center=True)
+        fenestration(m,d,s,l,u,2.56,3.723,full+short,2.756,3.575,.085,1,center=True,slope=-.159,basez=2.56)
+        if not m.lod:
+            for e in (-1,1):
+                # Clover: four lobes parted by a white cross.
+                x=e*4.97;z=2.915
+                y=lambda v:s*(h+.012-.159*(v-2.56))
+                for a in (-1,1):
+                    for b in (-1,1):
+                        skin(m,'y',s,(x+a*.079,y(z+b*.079),z+b*.079),.168,.168,'clover',.066,skew=-s*.159)
+                    m.rod((x-a*.13,y(z-.13)+s*.002,z-.13),(x+a*.13,y(z+.13)+s*.002,z+.13),.005,'white',4)
+        return
+    e=-1 if j==0 else 1
+    big=[(e*x,w) for x,w in ((7.10,.78),(8.06,.79),(9.02,.77))]
+    if e==plain:
+        fenestration(m,d,s,l,u,f-.17,top,big,1.97,2.95,.085)
+        if not m.lod:
+            skin(m,'y',s,(e*7.86,s*(h+.006),3.175),.55,.15,'ink',.012)
+    elif d['role']=='Green5':
+        fenestration(m,d,s,l,u,f-.17,top,big[:2],1.97,2.95,.085)
+    else:
+        mid=e*8.76;a,b=sorted((mid,u if e>0 else l));p,q=sorted((mid,l if e>0 else u))
+        fenestration(m,d,s,p,q,f-.17,top,big[:2],1.97,2.95,.085)
+        fenestration(m,d,s,a,b,f-.17,top,[(e*9.41,.64)],1.995,2.68,.07)
+    if not m.lod:
+        m.panel('y',(e*6.92,s*(h+.006),3.17),.20,.17,.02,.02,'alloy',steps=2)
+
 def sides(m,d):
     old=d['old'];dd=d['dd'];green=d['green'];f=d['floor'];h=d['half']
     a=d['ax'];b=d['tip'];doors=d['doors'];r=d['leaf']*(.5 if green else 1)
@@ -160,6 +215,9 @@ def sides(m,d):
         intervals=list(zip([a]+[x+r for x in doors],[x-r for x in doors]+[b]))
         for j,(l,u) in enumerate(intervals):
             span=u-l;mid=(l+u)*.5
+            if dd and d['tokai']:
+                tokaido_side(m,d,s,j,l,u,top)
+                continue
             if dd and j==1:
                 # Five modules span the two-storey saloon, with a short end bay.
                 lo=-4.67;hi=4.67
@@ -416,7 +474,8 @@ def floor_and_equipment(m,d):
             m.prism('x',e*4.69,e*4.82,[(-1.343,.23),(1.343,.23),(1.344,1.074),(-1.344,1.074)],'undercar',.579)
             m.prism('y',-1.344,1.344,[(e*4.694,.204),(e*4.896,.251),(e*5.562,1.086),(e*4.694,1.079)],'undercar',.467)
         slab(-5.285,5.285,2.179,'carpet',.138)
-        slab(a,-5.503,f);slab(5.503,b,f)
+        near=5.285 if d['tokai'] else 5.503
+        slab(a,-near,f);slab(near,b,f)
         if not m.lod:
             for s in (-1,1):
                 m.box(0,s*(h-.092),.451,9.66,.088,.247,'frame')
@@ -481,6 +540,7 @@ def interior(m,d):
             for i in range(2 if (d['role']=='Green4')==(e==1) else 3):
                 green_row(m,d,e*(7.281+i*.929),f)
             m.part='stairwell and handrails'
+            stair=len(m.data)
             for k,z in [(-1,.332),(1,2.179)]:
                 for j in range(6):
                     level=f+(z-f)*(j+1)/6
@@ -497,6 +557,10 @@ def interior(m,d):
             m.box(e*5.10,0,1.463,1.1,.066,1.89,'render')
             m.panel('x',(e*5.55,0,3.124),1.451,.26,.052,.06,'ink')
             skin(m,'x',-e,(e*5.517,0,3.124),.928,.181,'lcd' if d['weld'] else 'display')
+            if d['tokai']:
+                # The whole stair moves in with the door.
+                m.data[stair:]=[(part,[(x-e*.33,y,z) for x,y,z in pts],mat,tex,ao,sm)
+                                for part,pts,mat,tex,ao,sm in m.data[stair:]]
         return
     if d['green']:
         for i in range(15):green_row(m,d,(i-7)*.996,f)
@@ -648,3 +712,34 @@ def generate_shonan():
             m.build().location=(-670+i*110,430,0)
     save('Shonan')
 
+
+
+def livery_paint(m,name):
+    """Exact band colours, tinted over the white swatch per vertex."""
+    def srgb(k):return [int(PAINT[name][k][i:i+2],16)/255 for i in (0,2,4)]
+    white=[int('d4d5d2'[i:i+2],16)/255 for i in (0,2,4)]
+    # The exporter writes the colours sRGB encoded and the game reads the bytes
+    # as plain factors, so the wanted factor is raised once more here.
+    tone={k:[min(1.,(c/w)**4.84) for c,w in zip(srgb(k),white)] for k in PAINT[name]}
+    if name=='E231':m.data=[(part,pts,'metal' if mat=='skirt' else mat,*rest) for part,pts,mat,*rest in m.data]
+    m.data=[(part,pts,'white',tex,[(tone[mat][0]*v,tone[mat][1]*v,tone[mat][2]*v,1) for v in ao],smooth) if mat in tone
+            else (part,pts,mat,tex,ao,smooth) for part,pts,mat,tex,ao,smooth in m.data]
+
+def generate_tokaido():
+    """Cars 4 and 5 of the ten-car E231-1000 and E233-3000 sets."""
+    setup()
+    for i,livery in enumerate(('E231','E233')):
+        for k,role in enumerate(('Green4','Green5','GreenDoor')):
+            d=config('E217','Green4' if role=='GreenDoor' else role,livery)
+            for lod in range(3):
+                m=Mesh('R113_K'+livery[1:]+role,lod)
+                if role=='GreenDoor':leaf(m,d)
+                else:
+                    floor_and_equipment(m,d)
+                    roof(m,d)
+                    sides(m,d)
+                    interior(m,d)
+                sections.shape(m,d,role=='GreenDoor')
+                livery_paint(m,livery)
+                m.build().location=(k*2300,-i*470,0)
+    save('TokaidoGreen')

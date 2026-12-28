@@ -65,7 +65,7 @@
         DrawRect(FLinearColor::Black,0,0,W,H);
         if (!D.PauseOpen && !D.SettingsOpen) return;
     }
-    if (D.HideHud && !D.Rate.question && !D.SettingsOpen && !D.PauseOpen && !D.ShowHelp && !D.ShowTelemetry && !S.joinPrompt &&
+    if (D.HideHud && !D.SettingsOpen && !D.PauseOpen && !D.ShowHelp && !D.ShowTelemetry && !S.joinPrompt &&
         S.phase!=ot::sim::RunPhase::Failed && !S.activeDoorCut && S.phase!=ot::sim::RunPhase::Completed) return;
     const auto Hud=ot::sim::buildHudDisplay(S,Service,Sim.resolvedPath(),Sim.nodeNames());
     const auto& End=Service.calls.back().nodeId;
@@ -93,7 +93,9 @@
         FString(Models[Series]);
 #include "RouteMapView.inl"
     if (D.Gallery>=0 && !D.PauseOpen && !D.SettingsOpen) return; // studio photographs only
-    if (!D.Home.active() && !S.detachBlackout && !D.HideHud) {
+    // A menu covers the instruments only in part, so they step back for it.
+    const bool Covered=D.SettingsOpen || D.PauseOpen || D.ShowHelp || D.TimetablePage>=0;
+    if (!D.Home.active() && !S.detachBlackout && !D.HideHud && !Covered) {
         const float X=D.HudPref.position(Width,348,22,D.SettingsOpen), Y=19;
         Box(X,Y,348,72,Pill?36.f:14.f,Pane);
         if(!D.SettingsOpen && !D.PauseOpen && !D.ShowHelp && D.Rate.noticeSeconds>0.){
@@ -225,33 +227,28 @@
         // continuous controller command between two physical game detents.
         using HandleModel=ot::game::MasterController;
         const auto Readout=D.CurrentHandles();
-        // Keep the vertical scales clear of both the map and the message strip.
-        const float HandleX=ShowLowerNav?358.f:22.f;
-        const float TopHandle=ShowLowerNav?B-200.f:Height-212.f;
-        Box(HandleX,TopHandle,156,192,13,Pane);
-        Rect(HandleX+77.5f,TopHandle+12,1,168,Muted*.35f);
+        const float TopHandle=B-18;
+        Box(22,TopHandle,322,60,13,Pane);
+        Rect(182,TopHandle+11,1,38,Muted*.35f);
         auto ShowAxis=[&](float Left,const TCHAR* Name,const TCHAR* Prefix,const TCHAR* Zero,
                           const HandleModel::Axis& Axis,int Count,FLinearColor Accent) {
             const bool Active=Axis.fraction>0.;
             const FString Number=Axis.step==0?FString(Zero):Axis.step>0?
                 FString::Printf(TEXT("%s%d"),Prefix,Axis.step):FString::Printf(TEXT("%d%%"),Axis.percent);
-            Center(Name,Left,TopHandle+18,Active?Paper:Muted,1.07f);
-            Center(Number,Left,TopHandle+46,Active?Accent:Paper,Axis.step>0?1.88f:1.38f);
-            constexpr float Total=112.f,Gap=3.f;
+            Center(Name,Left+29,TopHandle+23,Active?Paper:Muted,1.12f);
+            Center(Number,Left+104,TopHandle+22,Active?Accent:Paper,Axis.step>0?2.00f:1.51f);
+            constexpr float Total=132.f,Gap=3.f;
             const float Pitch=(Total+Gap)/Count;
             for(int i=0;i<Count;++i) {
                 const float Amount=FMath::Clamp(float(Axis.fraction*Count)-i,0.f,1.f);
-                const float Bottom=TopHandle+178.f-i*Pitch;
-                const float BarH=Pitch-Gap;
-                Rect(Left-13,Bottom-BarH,26,BarH,FLinearColor(.052f,.092f,.128f,.98f));
-                if(Amount>0.f) {
-                    const float Filled=FMath::Max(1.f,BarH*Amount);
-                    Rect(Left-13,Bottom-Filled,26,Filled,Accent);
-                }
+                const float WidthBar=Pitch-Gap;
+                const float Start=Left+i*Pitch;
+                if(Amount<1.f)Rect(Start,TopHandle+42,WidthBar,5,FLinearColor(.052f,.092f,.128f,.98f));
+                if(Amount>0.f)Rect(Start,TopHandle+42,FMath::Max(1.f,WidthBar*Amount),5,Accent);
             }
         };
-        ShowAxis(HandleX+39,TEXT("マスコン"),TEXT("P"),TEXT("N"),Readout.power,HandleModel::PowerSteps,Teal);
-        ShowAxis(HandleX+117,TEXT("ブレーキ"),TEXT("B"),TEXT("緩解"),Readout.brake,HandleModel::BrakeSteps,Gold);
+        ShowAxis(36,TEXT("マスコン"),TEXT("P"),TEXT("N"),Readout.power,HandleModel::PowerSteps,Teal);
+        ShowAxis(197,TEXT("ブレーキ"),TEXT("B"),TEXT("緩解"),Readout.brake,HandleModel::BrakeSteps,Gold);
         if (!ShowLowerNav && (D.Run->automatic() || D.Run->replaying())) {
             Box(22,TopHandle-37,112,30,9,FLinearColor(.006f,.12f,.14f,.95f));
             Center(D.Run->replaying()?TEXT("リプレイ"):TEXT("自動運転"),78,TopHandle-22,Teal,1.22f);
@@ -313,9 +310,7 @@
     }
     using ot::sim::RunPhase;
     FString Prompt;
-    if(D.Rate.question)Prompt=FString::Printf(TEXT("等速にしますか？    %s    現在 ×%d"),
-        D.PadNow.connected?(D.PadNow.nintendo?TEXT("A はい / B いいえ"):TEXT("× はい / ○ いいえ")):TEXT("Y はい / N いいえ"),D.Rate.factor);
-    else if(S.phase==RunPhase::Failed && S.failReason.rfind("overshoot:",0)!=0)Prompt=TEXT("運転中断    R で再試行");
+    if(S.phase==RunPhase::Failed && S.failReason.rfind("overshoot:",0)!=0)Prompt=TEXT("運転中断    R で再試行");
     else if (S.phase==RunPhase::Failed) Prompt=D.PadNow.connected?(D.PadNow.nintendo?TEXT("停止位置超過    A で修正"):TEXT("停止位置超過    × で修正")):TEXT("停止位置超過    R で修正");
     else if (D.Run->coupling().score() && !S.joinPrompt &&
              (S.phase==RunPhase::Completed || S.phase==RunPhase::Stopped) &&
@@ -360,8 +355,10 @@
     const auto* Leg=Review.latest();
     const bool Clear=!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && D.TimetablePage<0 && D.Gallery<0 && !S.joinPrompt;
     const auto Late=[](int Seconds) {
-        return FMath::Abs(Seconds)<=15?FString(TEXT("定時")):
-            FString::Printf(TEXT("%d秒%s"),FMath::Abs(Seconds),Seconds>0?TEXT("遅れ"):TEXT("早着"));
+        const int Off=FMath::Abs(Seconds);
+        if(Off<=15)return FString(TEXT("定時"));
+        const FString Span=Off<60?FString::Printf(TEXT("%d秒"),Off):Off%60?FString::Printf(TEXT("%d分%d秒"),Off/60,Off%60):FString::Printf(TEXT("%d分"),Off/60);
+        return Span+(Seconds>0?TEXT("遅れ"):TEXT("早着"));
     };
     // The pictogram of an incident on a coloured plate.
     auto Sign=[&](int Kind,float X,float Y,float Size,FLinearColor Plate) {
@@ -391,7 +388,7 @@
     if (Clear && S.phase==RunPhase::Completed && !Review.legs().empty()) {
         const auto& Legs=Review.legs();
         const int Shown=FMath::Min(8,int(Legs.size())),First=int(Legs.size())-Shown;
-        const float Tall=132+Shown*27,X=Width*.5f-300,Y=170;
+        const float Tall=164+Shown*27,X=Width*.5f-300,Y=170;
         Box(X,Y,600,Tall,18,FLinearColor(.005f,.015f,.032f,.95f));
         Label(TEXT("運転成績"),X+26,Y+18,Paper,1.7f);
         if(D.Run->curtailed())Label(D.Incidents.change().empty()?TEXT("輸送障害のため、")+Destination+TEXT("で運転を打ち切り"):
@@ -415,7 +412,10 @@
             for (int J=0;J<4;++J)
                 Center(Cells[J],X+Cols[J],Py,J==3 && !Row.assisted?(Row.total()>=80?Teal:Gold):Row.assisted?Muted:Paper,1.12f);
         }
-        if (First) Center(FString::Printf(TEXT("最後の %d 駅を表示    全 %d 駅"),Shown,int(Legs.size())),X+300,Y+Tall-13,Muted,1.f);
+        if (First) Center(FString::Printf(TEXT("最後の %d 駅を表示    全 %d 駅"),Shown,int(Legs.size())),X+300,Y+Tall-45,Muted,1.f);
+        Rect(X+26,Y+Tall-32,548,1,Muted*.37f);
+        Center(D.PadNow.connected?(D.PadNow.nintendo?TEXT("＋   メニューを開く"):TEXT("OPTIONS   メニューを開く")):
+            TEXT("Enter   メニューを開く（列車を選び直す・タイトルへ戻る）"),X+300,Y+Tall-16,Teal,1.14f);
     }
     const bool CanSkip=ot::game::WaitSkip::offered(*D.Run) && !D.Link.active();
     if (S.phase==RunPhase::Stopped && (D.Run->automatic() || CanSkip)) {
@@ -423,8 +423,8 @@
         Prompt+=TEXT("    発車まで  ")+U(ot::incident::countdown(DepartS,30.).clock);
         if(CanSkip)Prompt+=TEXT("     K / 十字キー右   発車までスキップ");
     }
-    if (!Prompt.IsEmpty() && !D.PauseOpen && !D.SettingsOpen) {
-        const float PromptHalf=D.Rate.question?325.f:CanSkip?300.f:190.f;
+    if (!Prompt.IsEmpty() && !Covered) {
+        const float PromptHalf=CanSkip?300.f:190.f;
         Box(Width*.5f-PromptHalf,110,PromptHalf*2,45,18,Pane); Center(Prompt,Width*.5f,132,Gold,1.36f);
         // The last half minute runs down below the text.
         if (S.phase==RunPhase::Stopped && (D.Run->automatic() || CanSkip)) {
@@ -432,7 +432,7 @@
             Rect(Width*.5f-PromptHalf+18,148,(PromptHalf*2-36)*Down.share,3,Down.last?FLinearColor(1.f,.16f,.1f):Teal);
         }
     }
-    if (D.ShowTelemetry && !D.SettingsOpen && !D.PauseOpen) {
+    if (D.ShowTelemetry && !Covered) {
         const float X=Width-354;
         Box(X,144,332,177,12,Pane);
         Label(FString::Printf(TEXT("%s   %s   %s"),GDynamicRHI?GDynamicRHI->GetName():TEXT("—"),BuildConfigName(),*QualityName(D.Graphics.Preset)),X+16,154,Blue);
@@ -458,36 +458,5 @@
 #include "PauseView.inl"
             return;
         }
-        const float X=Width*.5f-253,Size=514,Y=(Height-Size)*.5f;
-        Box(X,Y,506,Size,21,Ink);
-        Label(TEXT("操作案内"),X+25,Y+16,Paper,1.77f);
-        FitField(FString::Printf(TEXT("%s   %d 両    %s / %s"),*RunModel,int(S.carCount),Hours[int(D.TimeOfDay)],*WeatherName),X+200,Y+33,1.08f,284.f,Teal,Mode->CaptionFont);
-        Rect(X+24,Y+59,458,1,Muted*.37f);
-        {
-            const TCHAR* Rows[]={TEXT("↑ ↓   ノッチ  同時押しで中立     W / S   力行・制動"),
-                TEXT("D / X・□    自動運転     力行・制動で手動に戻る"),
-                TEXT("C / R3 / 右スティック上下     運転台の表示切り替え"),
-                TEXT("V   視点    Tab   次の便    F7   倍速    K   発車まで"),
-                D.World.Quiet?TEXT("U   音を出す    A   ATC    Space   警笛"):
-                              TEXT("U   消音する    A   ATC    Space   警笛"),
-                D.WheelMode==1?TEXT("ホイール   上で力行・下で制動    手動運転中のみ"):
-                D.WheelMode==2?TEXT("ホイール   下で力行・上で制動    手動運転中のみ"):
-                TEXT("連結時   ↑ 力行   ↓ 制動   15秒以内に低速で接触"),
-                TEXT("Enter ポーズ    M   広域路線図    N   ナビ    O   設定    F2   HUD"),
-#if PLATFORM_MAC
-                TEXT("T / Y   時間帯・天候     F3   計測     Touch Bar / F4   画質"),
-#else
-                TEXT("T / Y     時間帯・天候       F3     計測       F4     画質"),
-#endif
-                TEXT("F5 / F9 / F6     保存・復帰・再生       B     BVE取込"),
-                TEXT("F1   運転時刻表      H   案内を閉じる      Esc   ポーズ")};
-            for (int i=0;i<int(UE_ARRAY_COUNT(Rows));++i) Label(Rows[i],X+29,Y+73+i*30,Paper,1.21f);
-            Rect(X+24,Y+398,458,1,Muted*.37f);
-            Center(TEXT("AivisSpeech:  morioki  /  fumifumi  /  阿井田 茂  /  yukyu"),Width*.5f,Y+417,Muted,1.02f);
-            Center(TEXT("地図    © OpenStreetMap contributors    ODbL 1.0"),Width*.5f,Y+440,Muted,1.08f);
-            Center(TEXT("openstreetmap.org/copyright    ·    OpenFreeMap    ·    © OpenMapTiles"),Width*.5f,Y+460,Muted,1.00f);
-            Center(TEXT("航空写真    国土地理院「全国最新写真」を加工して使用"),Width*.5f,Y+484,Muted,1.06f);
-            Center(FString::Printf(TEXT("%s   %s    %s"),Views[FMath::Clamp(D.View,0,4)],*QualityName(D.Graphics.Preset),
-                *(Destination+TEXT(" 行"))),Width*.5f,Y+379,Teal,1.1f);
-        }
+#include "HelpView.inl"
     }

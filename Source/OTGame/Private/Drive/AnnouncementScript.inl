@@ -759,6 +759,8 @@ inline constexpr ServiceTalk services[]={
     {"svc_b3_jh_evening_kiha11","","Hail_johoku","Train_63",{"","",""},{"OneMan","Priority","Manner"}},
     {"svc_b3_fj_fujisawa_e233","","Hail_east","Train_64",{"","",""},{"Priority","Manner",""}},
     {"svc_b3_fj_evening_e233","","Hail_east","Train_64",{"","",""},{"Priority","Manner",""}},
+    {"svc_b3_ta_atami_e231","","Hail_east","Train_38",{"","",""},{"Priority","Manner",""}},
+    {"svc_b3_ta_atami_e233","","Hail_east","Train_38",{"","",""},{"Priority","Manner",""}},
     {"svc_narita_airport_e217","","Hail_east","Train_01",{"","",""},{"Green","Manner",""}},
     {"svc_kashima_jingu_113mix","","Hail_east","Train_02",{"","",""},{"Green","Manner",""}},
     {"svc_kimitsu_e235","","Hail_east","Train_03",{"","",""},{"Green","Manner",""}},
