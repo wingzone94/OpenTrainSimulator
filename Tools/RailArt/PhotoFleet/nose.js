@@ -41,6 +41,7 @@ function forebody(knots){
  };
 }
 function faceMap(s){
+ if(s.prow)return prowMap(s);
  const P=form(s),W=s.half,H=s.roof,X=forebody(P.knots);
  return (u,z,d=0)=>{
   const q=abs(u)/W,f=map(z,2.57,H);

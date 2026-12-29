@@ -39,6 +39,39 @@ if(D.TestMode==TEXT("unolink")){
                 RequestShot(*FString::Printf(TEXT("all_%02d_%d.png"),Item,int(Beat==Span-1)));
             }
         }
+    }else if(FParse::Param(FCommandLine::Get(),TEXT("OTShowWalk"))){
+        // Along one train of the hall, car by car, by key edges only. The row
+        // is OTShowRow of the driven trains, or of those met with OTShowMet.
+        static int Row=0,Count=0;
+        const bool Met=FParse::Param(FCommandLine::Get(),TEXT("OTShowMet"));
+        auto Shot=[&](const TCHAR* Title,int Car){
+            const bool Good=D.Show.car==Car && !D.World.Fleet.Missing;
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"walk\",\"shot\":\"%s\",\"row\":%d,\"car\":%d,\"wanted\":%d,\"cars\":%d,\"missing\":%d}"),
+                Title,D.Show.row(),D.Show.car,Car,Count,D.World.Fleet.Missing));
+            RequestShot(*FString::Printf(TEXT("%s.png"),Title));
+            return Good;
+        };
+        if(Frame==8)D.ScriptKey=EKeys::Down;
+        if(Frame==9)D.ScriptKey=EKeys::Enter;
+        if(Frame==12){
+            FParse::Value(FCommandLine::Get(),TEXT("OTShowRow="),Row);
+            if(!D.Home.showroom()){FailLink();return;}
+            D.Show.tab(Met);D.Show.choose(Row);Count=D.Show.cars(D.Home);
+            if(D.Show.row()!=Row || Count<2){FailLink();return;}
+        }
+        if(Frame==40 && !Shot(TEXT("walk_1_first"),0)){FailLink();return;}
+        if(Frame==42)D.ScriptKey=EKeys::Z; // already at the end: stays
+        if(Frame==44)D.ScriptKey=EKeys::X;
+        if(Frame==60 && !Shot(TEXT("walk_2_second"),1)){FailLink();return;}
+        if(Frame==62){D.Show.aim(2);D.ScriptKey=EKeys::X;}
+        if(Frame==80 && !Shot(TEXT("walk_3_side"),FMath::Min(2,Count-1))){FailLink();return;}
+        if(Frame==82){D.Show.aim(0);D.ScriptKey=EKeys::End;}
+        if(Frame==110 && !Shot(TEXT("walk_4_last"),Count-1)){FailLink();return;}
+        if(Frame==112)D.ScriptKey=EKeys::X; // the last car: stays
+        if(Frame==116 && D.Show.car!=Count-1){FailLink();return;}
+        if(Frame==118)D.ScriptKey=EKeys::Home;
+        if(Frame==140 && !Shot(TEXT("walk_5_home"),0)){FailLink();return;}
+        if(Frame==146){D.FinishTestAndExit(TEXT("unolink_report.json"));return;}
     }else if(FParse::Param(FCommandLine::Get(),TEXT("OTShowScreen"))){
         // The vehicle hall from the title and back, by key edges only.
         const int Half=int(D.Show.driven.size())/2;

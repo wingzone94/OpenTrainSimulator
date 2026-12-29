@@ -62,7 +62,34 @@ inline constexpr Train Drivers[]={
     // Collectors on cars 3 and 9, and on 3, 7 and 9, of the real sets. The
     // double-deck cars 4 and 5 have bodies of their own, see CarLayout.h.
     {data::TrainSeries::SeriesE231_1000_Ten,"e231_1000_ten","E231系1000番台",10,32100.,0.70,20.,4,"K231",130},
-    {data::TrainSeries::SeriesE233_3000_Ten,"e233_3000_ten","E233系3000番台",10,33100.,0.80,20.,4,"K233",138}
+    {data::TrainSeries::SeriesE233_3000_Ten,"e233_3000_ten","E233系3000番台",10,33100.,0.80,20.,4,"K233",138},
+    // Asked for on 28 December 2026. Weights and rates are estimates like the rest.
+    {data::TrainSeries::Series209_Keihin,"209_keihin","209系 京浜東北線",10,24500.,0.70,20.,4,"P209",18},
+    {data::TrainSeries::Series209_500_Keihin,"209_500_keihin","209系500番台 京浜東北線",10,25600.,0.70,20.,4,"K2095",18},
+    {data::TrainSeries::Series209_500,"209_500","209系500番台",10,25600.,0.70,20.,4,"S2095",18},
+    {data::TrainSeries::Series205_Yamanote,"205_yamanote","205系 山手線",11,30300.,0.70,20.,4,"M205",292},
+    {data::TrainSeries::SeriesE231_500,"e231_500","E231系500番台",11,28600.,0.84,20.,4,"M231",292},
+    {data::TrainSeries::SeriesE235_0,"e235_0","E235系0番台",11,28700.,0.84,20.,4,"M235",292},
+    {data::TrainSeries::Series201,"201","201系",10,37200.,0.64,20.,4,"C201",146},
+    {data::TrainSeries::SeriesE233_0,"e233_0","E233系0番台",10,31400.,0.84,20.,4,"C233",146},
+    {data::TrainSeries::SeriesE233_0_Four,"e233_0_four","E233系0番台",4,33000.,0.84,20.,4,"C233",2},
+    {data::TrainSeries::SeriesE257_0,"e257_0","E257系0番台 あずさ",9,35200.,0.66,20.,2,"C257",196},
+    {data::TrainSeries::SeriesE353,"e353","E353系 あずさ",9,38200.,0.66,20.,2,"C353",292},
+    {data::TrainSeries::SeriesE231_0,"e231_0","E231系0番台",10,28500.,0.70,20.,4,"S231",18},
+    {data::TrainSeries::SeriesE231_900,"e231_900","E231系900番台",10,28000.,0.70,20.,4,"S2319",18},
+    {data::TrainSeries::SeriesE235_Sobu,"e235_sobu","E235系0番台 中央・総武線",10,28700.,0.84,20.,4,"S235",146},
+    {data::TrainSeries::SeriesE231_800,"e231_800","E231系800番台",10,28500.,0.76,20.,4,"T231",18},
+    {data::TrainSeries::Metro05,"metro05","東京メトロ05系",10,28600.,0.80,20.,4,"P05",18},
+    {data::TrainSeries::Metro07,"metro07","東京メトロ07系",10,28200.,0.80,20.,4,"P07",18},
+    {data::TrainSeries::Metro15000,"metro15000","東京メトロ15000系",10,29900.,0.80,20.,4,"P15",18},
+    {data::TrainSeries::Toyo2000,"toyo2000","東葉高速2000系",10,28400.,0.80,20.,4,"P20",18},
+    {data::TrainSeries::Series103_Tsurumi,"103_tsurumi","103系 鶴見線",3,34800.,0.56,20.,4,"B103",2},
+    {data::TrainSeries::Series205_1100,"205_1100","205系1100番台 鶴見線",3,30800.,0.70,20.,4,"B205",2},
+    {data::TrainSeries::Series101_Nambu,"101_nambu","101系 南武支線",2,34600.,0.52,20.,4,"B101",1},
+    {data::TrainSeries::Series205_1000,"205_1000","205系1000番台 南武支線",2,32000.,0.70,20.,4,"J205",1},
+    {data::TrainSeries::SeriesE127_0,"e127_0","E127系0番台 南武支線",2,33100.,0.72,20.,3,"B127",1},
+    {data::TrainSeries::SeriesE131_200,"e131_200","E131系200番台",3,33700.,0.82,20.,4,"N131",2},
+    {data::TrainSeries::Series211_Nagano,"211_nagano","211系 長野色",6,33600.,0.63,20.,3,"N211",18}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {
@@ -81,20 +108,25 @@ constexpr int Uno227=stock(data::TrainSeries::Series227_500_L);
 // Steeply raked fronts: desk, dials and eye sit this far behind the usual place,
 // or the desk would come through the windscreen.
 constexpr double cabBack(int model){
-    return model==stock(data::TrainSeries::Series383) || model==stock(data::TrainSeries::SeriesHOT7000)?.5:0.;
+    return model==stock(data::TrainSeries::Series383) || model==stock(data::TrainSeries::SeriesHOT7000) ||
+           model==stock(data::TrainSeries::SeriesE353)?.5:0.;
 }
-constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series189)?.76:0.;}
+constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series189)?.76:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
+// Its centre pane is narrow, so the desk and the driver sit nearer the middle.
+constexpr double cabSide(int model){return model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
 constexpr bool fixedBoard(int model){
     using T=data::TrainSeries;
     for(const auto t:{T::Series115_Shinano,T::Series115_Nagano,T::Series115_Shonan,T::Series189,T::Series113_Okayama,T::Series115_Okayama,T::Series211_5000,
                       T::Series113_Shonan,T::Series185,T::SeriesE257_2000,T::Series211_3000,T::Series215,T::Series113_Kansai,
-                      T::Series373,T::Series383,T::SeriesHC85,T::SeriesHOT7000,T::Series285,T::SeriesKiHa11_300})if(model==stock(t))return true;
+                      T::Series373,T::Series383,T::SeriesHC85,T::SeriesHOT7000,T::Series285,T::SeriesKiHa11_300,
+                      T::SeriesE257_0,T::SeriesE353,T::Series211_Nagano})if(model==stock(t))return true;
     return false;
 }
 // White, blue or cream ends have leading doors without the saloon colours.
 constexpr bool endLeaf(data::TrainSeries s){
     using T=data::TrainSeries;
-    return s==T::SeriesE257_2000 || s==T::Series383 || s==T::SeriesHC85 || s==T::SeriesHOT7000 || s==T::Series285;
+    return s==T::SeriesE257_2000 || s==T::Series383 || s==T::SeriesHC85 || s==T::SeriesHOT7000 || s==T::Series285 ||
+           s==T::SeriesE257_0 || s==T::SeriesE353;
 }
 constexpr Train specFor(int model,bool previousUno){
     Train item=Drivers[model];

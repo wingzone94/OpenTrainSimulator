@@ -1,6 +1,7 @@
 #pragma once
 #include "BranchServices.h"
 #include "SkyLicense.h"
+#include "Data/OTDataValidator.h"
 #include <vector>
 #include <array>
 #include <algorithm>
@@ -16,6 +17,7 @@ inline const char* passengerClass(int slot,const std::string& id,std::string_vie
         if(run->route==expansion::Route::Airport)return "快速";
         if(expansion::sotokyu(run->route))return expansion::sotokyuJr(run->route)?"各駅停車":"急行";
         if(expansion::freight(run->route))return "各駅停車";
+        if(expansion::city(run->route))return expansion::cityClass(*run);
         if(expansion::tokaido(run->route) || expansion::kosei(run->route))return expansion::tokaidoClass(*run);
         return expansion::express(*run)?"特急":"普通";
     }
@@ -32,6 +34,7 @@ struct Departure {
     std::string serviceId,origin,end,node,serviceClass;
     std::vector<std::string> calls; // station names in order
     std::vector<int> times; // departure at each, the arrival at the last
+    std::vector<data::PhysicalCar> stock; // the cars from the leading cab back
     const char* kind()const{return passengerClass(slot,serviceId,serviceClass);}
     const char* destination()const{
         const auto* run=expansion::working(serviceId);
@@ -64,7 +67,8 @@ struct DepartureBoard {
     enum RouteGroup { East, Negishi, BosoUchi, BosoSoto, Kashima, Airport, Abiko, Sagami, SotokyuTokyu, SotokyuJr,
         Takasaki, Usui, Shinano, Myoko, Shinetsu, Gotenba, Fukui, Uno,
         TokaidoEast, TokaidoShizuoka, TokaidoNagoya, TokaidoKansai, SanyoHimeji, SanyoOkayama, SanyoHiroshima, SagamiJr, TsurumiLine,
-        KoseiJr, YamatojiJr, Johoku, FreightJr, Groups };
+        KoseiJr, YamatojiJr, Johoku, FreightJr,
+        Keihin, Yamanote, YokohamaJr, ChuoRapidJr, ChuoMain, ShinonoiJr, ChuoWestJr, OmeJr, ChuoSobu, TozaiToyo, NambuJr, Groups };
     struct LineInfo { const char* name; const char* span; int area; unsigned rgb; };
     inline static constexpr LineInfo info[Groups]={
         {"横須賀線・総武快速線","久里浜・逗子 ⇔ 東京・千葉",1,0x1069b4},
@@ -87,21 +91,32 @@ struct DepartureBoard {
         {"宇野みなと線","岡山 ⇔ 宇野",5,0x45b9d7},
         {"東海道線","東京 → 熱海",6,0xf28c1e},
         {"東海道線（静岡）","熱海 → 浜松",6,0xf28c1e},
-        {"東海道線（名古屋）","浜松 → 米原",6,0xf28c1e},
-        {"琵琶湖線・京都線・神戸線","米原 → 姫路",7,0x2a6fc4},
+        {"東海道線（名古屋）","浜松 → 米原・米原 ⇔ 大垣",6,0xf28c1e},
+        {"琵琶湖線・京都線・神戸線（東海道線）","米原 → 姫路",7,0x2a6fc4},
         {"山陽本線","姫路 → 岡山",7,0x3f8f5a},
         {"山陽本線（広島）","岡山 → 広島",7,0x3f8f5a},
         {"山陽本線（山口）","広島 → 下関",7,0x3f8f5a},
-        {"相模線","茅ケ崎 → 橋本",1,0x009793},
+        {"相模線","茅ケ崎 → 橋本・八王子",1,0x009793},
         {"鶴見線","鶴見 → 扇町・海芝浦",1,0xd9b300},
         {"湖西線","京都 → 近江塩津",7,0x2aa6c9},
         {"大和路線（関西本線）","奈良 → JR難波",7,0x2f9e54},
         {"城北線","勝川 → 枇杷島",5,0xe8741e},
-        {"埼京線（貨物線経由）","新宿 → 藤沢",1,0x12a07f}};
-    inline static constexpr const char* areas[]={"すべて","東京・神奈川","千葉","相鉄直通","信越","東海・西日本","東海道","関西・山陽"};
+        {"埼京線（貨物線経由）","新宿 → 藤沢",1,0x12a07f},
+        {"京浜東北線","大宮 → 横浜（大船方面）",1,0x00a7e3},
+        {"山手線","外回り・内回り",1,0x8fc31f},
+        {"横浜線","東神奈川 → 八王子",1,0x7fc342},
+        {"中央線快速","東京 → 高尾",1,0xf15a22},
+        {"中央本線（中央東線）","東京・高尾 → 松本",4,0x2a5caa},
+        {"篠ノ井線","塩尻 → 長野",4,0xc46a1b},
+        {"中央西線","名古屋 → 塩尻",5,0xe8741e},
+        {"青梅線","立川 → 奥多摩",1,0xf15a22},
+        {"中央・総武線（各駅停車）","三鷹 → 千葉",1,0xffd400},
+        {"東西線直通・東葉高速線","三鷹 → 津田沼・東葉勝田台",1,0x009bbf},
+        {"南武線（浜川崎支線）","尻手 → 浜川崎",1,0xffd400}};
+    inline static constexpr const char* areas[]={"すべて","東京・神奈川","千葉","相鉄直通","甲信越","東海・西日本","東海道","関西・山陽"};
     static constexpr int Areas=int(std::size(areas));
     // Tabs as wide as their names: letters plus a margin, in tenths.
-    inline static constexpr int areaShare[Areas]={44,71,33,53,33,71,44,58};
+    inline static constexpr int areaShare[Areas]={44,71,33,53,44,71,44,58};
     static float areaLeft(int tab){int before=0,all=0;for(int i=0;i<Areas;++i){all+=areaShare[i];if(i<tab)before+=areaShare[i];}return float(width)*before/all;}
     // Canvas and pointer share these coordinates in the 1280x720 layout.
     static constexpr int width=620,areaTop=112,areaHeight=32,stepTop=150,stepHeight=24,listTop=178;
@@ -210,6 +225,19 @@ struct DepartureBoard {
                 case R::YamatojiLine:return YamatojiJr;
                 case R::JohokuLine:return Johoku;
                 case R::FreightFujisawa:return FreightJr;
+                case R::KeihinTohoku:case R::KeihinRefresh:return Keihin;
+                case R::YamanoteOuter:case R::YamanoteInner:case R::YamanoteRefresh:return Yamanote;
+                case R::YokohamaLine:return YokohamaJr;
+                case R::ChuoRapid:return ChuoRapidJr;
+                case R::ChuoExpress:case R::ChuoEast:case R::ChuoKofu:return ChuoMain;
+                case R::ShinonoiLine:return ShinonoiJr;
+                case R::ChuoWest:case R::ChuoKiso:return ChuoWestJr;
+                case R::OmeLine:case R::OkutamaLine:return OmeJr;
+                case R::ChuoLocal:return ChuoSobu;
+                case R::TozaiThrough:case R::ToyoThrough:return TozaiToyo;
+                case R::NambuBranch:return NambuJr;
+                case R::SagamiHachioji:return SagamiJr;
+                case R::OgakiUp:return TokaidoNagoya;
                 default:if(expansion::tokaido(run->route))return RouteGroup(TokaidoEast+expansion::tokaidoPart(run->route));
             }
         }
@@ -369,6 +397,9 @@ struct DepartureBoard {
             for(const auto& call:service.calls)for(const auto& node:bundle.nodes)if(node.id==call.nodeId){
                 d.calls.push_back(node.name);d.times.push_back(int(d.calls.size()<service.calls.size()?call.depS:call.arrS));break;}
             for (const auto& group:bundle.formations) if (group.id==service.formationId) {
+                data::ResolvedFormation made;std::vector<data::Diagnostic> notes;
+                if(!data::composeFormation(group,bundle.units,bundle.carSpecs,bundle.fictionalMix,0,made,notes))return false;
+                d.stock=std::move(made.cars);
                 for (const auto& ref:group.units) {
                     const auto unit=std::find_if(bundle.units.begin(),bundle.units.end(),
                         [&](const auto& car){return car.id==ref.unitId;});

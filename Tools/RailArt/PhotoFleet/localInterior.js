@@ -216,7 +216,7 @@ function localInterior(m,s,lead){
 // Return faces around the real openings. The exterior skins are one-sided,
 // so the instrument desk needs a lined bulkhead even on a distant platform.
 function innerCabShell(m,s){
- const F=faceMap(s),W=Math.max(s.half-.105,s.frontWindows[s.frontWindows.length-1][1]+.017);
+ const F=faceMap(s),W=s.cabHalf||Math.max(s.half-.105,s.frontWindows[s.frontWindows.length-1][1]+.017);
  const roof=s.cabCeiling||(s.roof<3.50?Math.min(3.195,s.roof-.32):3.195),floor=1.085;
  const wall=s.jnr?'sand':s.legacy?'ivory':'desk';
  const G=(u,z,d=0)=>[F(u,z)[0]-.108-d,u,z];
@@ -259,8 +259,9 @@ function innerCabShell(m,s){
  // forward line of sight clear from the driving eye in all three camera modes.
  const w=s.frontWindows[s.frontWindows.length-1];
  const x=G(.795,w[3],.146)[0],z=w[3]+.069;
- m.rod('gunmetal',[x,w[0]+.025,z],[x,w[1]-.025,z],.043,m.sides);
- if(m.near){
+ const blind=!s.cabHalf; // no room for a roller under the canopy of the E353
+ if(blind)m.rod('gunmetal',[x,w[0]+.025,z],[x,w[1]-.025,z],.043,m.sides);
+ if(m.near&&blind){
   m.box('rubber2',x-.024,(w[0]+w[1])/2,z-.035,.021,w[1]-w[0]-.048,.058);
   if(s.passage){
    const p=G(-.211,1.853,.142);

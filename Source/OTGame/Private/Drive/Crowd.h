@@ -18,7 +18,11 @@ inline Crew crewOf(const Departure& d) {
     if(!run)return Crew::Conductor;
     using R=expansion::Route;
     switch(run->route) {
-    case R::SagamiLine:case R::TsurumiMain:case R::TsurumiSea:case R::JohokuLine:return Crew::OneMan;
+    case R::TsurumiMain:case R::TsurumiSea: // the older sets had a conductor
+        return d.series==int(data::TrainSeries::SeriesE131_1000)?Crew::OneMan:Crew::Conductor;
+    case R::SagamiLine:case R::JohokuLine:case R::NambuBranch:case R::OkutamaLine:return Crew::OneMan;
+    case R::YokohamaLine:return d.series==int(data::TrainSeries::SeriesE233_6000)?Crew::OneMan:Crew::Conductor;
+    case R::ChuoKiso:return d.cars==2?Crew::OneMan:Crew::Conductor;
     case R::Shinano:return Crew::OneMan; // two and three cars outside the rush hours
     case R::Myoko:return d.cars==2?Crew::OneMan:Crew::Conductor;
     case R::Gotemba:return d.cars==2?Crew::OneMan:Crew::Conductor;
@@ -39,7 +43,8 @@ inline int crowdOf(const Departure& d) {
         {60,120},{55,115},{50,100},{50,100},{40,85},{55,105},{40,80},{60,115},{60,115},{60,120}, // Yokosuka .. Sotetsu and JR
         {60,120},{25,55},{35,80},{35,75},{55,75},{35,75},{35,80},{40,85},                        // Takasaki .. Uno
         {65,125},{45,85},{50,100},{55,105},{40,85},{40,85},{35,75},                              // Tokaido .. Sanyo
-        {50,100},{25,110},{40,85},{50,95},{15,35},{65,125}};                                     // Sagami .. Fujisawa
+        {50,100},{25,110},{40,85},{50,95},{15,35},{65,125},
+        {65,135},{65,130},{55,125},{65,145},{45,75},{35,75},{40,95},{45,95},{60,145},{60,150},{25,70}};                                     // Sagami .. Fujisawa
     static_assert(int(std::size(lines))==DepartureBoard::Groups,"one level for each line");
     const auto level=lines[int(DepartureBoard::routeOf(d))];
     float value;

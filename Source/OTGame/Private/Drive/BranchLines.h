@@ -12,7 +12,11 @@ enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
     TokaidoEast, TokaidoShizuoka, TokaidoNagoya, TokaidoKansai, SanyoHimeji, SanyoOkayama, SanyoHiroshima,
     SagamiLine, TsurumiMain, TsurumiSea,
     KoseiLine, YamatojiLine, JohokuLine,
-    FreightFujisawa };
+    FreightFujisawa,
+    // In the order of CityParts, CityShapes.inl.
+    KeihinTohoku, KeihinRefresh, YamanoteOuter, YamanoteInner, YamanoteRefresh, YokohamaLine,
+    ChuoRapid, ChuoExpress, ChuoEast, ChuoKofu, ShinonoiLine, ChuoWest, ChuoKiso, OmeLine, OkutamaLine,
+    ChuoLocal, TozaiThrough, NambuBranch, ToyoThrough, SagamiHachioji, OgakiUp };
 struct Stop {const char* id;const char* name;int m,arrive,depart;};
 struct Band {int m,kmh;};
 // MLIT line profile, from Narita towards the airport. GSI places
@@ -31,6 +35,17 @@ inline constexpr bool sotokyuJr(Route r){return r==Route::EbinaKawagoe || r==Rou
 #include "KoseiShapes.inl"
 #include "JohokuShapes.inl"
 #include "FujisawaShapes.inl"
+#include "CityShapes.inl"
+// Tokyo's suburban railways, the Chuo and Shinonoi lines, and Maibara to Ogaki.
+inline constexpr bool city(Route r){return r>=Route::KeihinTohoku && r<=Route::OgakiUp;}
+inline constexpr int cityIndex(Route r){return int(r)-int(Route::KeihinTohoku);}
+inline constexpr const CityPart& cityPart(Route r){return CityParts[cityIndex(r)];}
+static_assert(cityIndex(Route::OgakiUp)+1==int(std::size(CityParts)),"city corridors in order");
+inline constexpr bool citySingle(Route r,double m){
+    if(city(r))for(const auto& s:CitySingles)if(s.part==cityIndex(r) && m>=s.from && m<=s.to)return true;
+    return false;
+}
+inline constexpr bool yamanote(Route r){return r>=Route::YamanoteOuter && r<=Route::YamanoteRefresh;}
 inline constexpr bool tsurumi(Route r){return r==Route::TsurumiMain || r==Route::TsurumiSea;}
 // Kyoto to Omi-Shiotsu along Lake Biwa, and Nara to JR-Namba.
 inline constexpr bool kosei(Route r){return r==Route::KoseiLine || r==Route::YamatojiLine;}
@@ -99,7 +114,7 @@ struct Corridor {
     int offset()const{return route==Route::Airport?60000:0;}
     bool single(double m)const{
         return route==Route::Gotemba || route==Route::Abiko || route==Route::SagamiLine ||
-               (tsurumi(route) && m>tsurumiSingle(route)) ||
+               (tsurumi(route) && m>tsurumiSingle(route)) || citySingle(route,m) ||
                (uno(route) && (fromOkayama(route,m)<10800. || fromOkayama(route,m)>13200.)) ||
                (route==Route::Airport && m>=TsuchiyaM) ||
                (shinetsu(route) && shinetsuSingle(m+chain(route).metre)) ||
@@ -225,6 +240,8 @@ inline constexpr Band AirportLimits[]={
 #include "JohokuStops.inl"
 #include "FujisawaStops.inl"
 #include "ExpressStops.inl"
+#include "CityStops.inl"
+#include "OgakiStops.inl"
 // One name at a time for the Joetsu side: the Takasaki line up to Takasaki,
 // then the Shin'etsu line, with the company of today beyond Karuizawa.
 inline constexpr double stopAt(const Stop* stops,int count,std::string_view id){
@@ -239,7 +256,11 @@ inline constexpr double KyotoM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKa
 inline constexpr double OsakaM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKansaiStops)),"tm_osaka");
 static_assert(KyotoM>0. && OsakaM>KyotoM,"Kansai line names");
 inline constexpr const char* lineAt(Route r,double m){
-    if(r==Route::TokaidoKansai)return m<KyotoM?"琵琶湖線":m<OsakaM?"JR京都線":"JR神戸線";
+    if(r==Route::TokaidoKansai)return m<KyotoM?"琵琶湖線（東海道線）":m<OsakaM?"JR京都線（東海道線）":"JR神戸線（東海道線）";
+    // Trains that run on from one railway into the next.
+    if(r==Route::SagamiHachioji)return m<33300.?"相模線":"横浜線";
+    if(r==Route::TozaiThrough)return m<9400.?"中央線（各駅停車）":m<40200.?"東西線":"総武線（各駅停車）";
+    if(r==Route::ToyoThrough)return m<9400.?"中央線（各駅停車）":m<40200.?"東西線":"東葉高速線";
     return shinetsuLine(r)?(fromUeno(r,m)<chain(Route::Usui).metre?"高崎線":"信越本線"):nullptr;
 }
 inline constexpr const char* operatorAt(Route r,double m){
@@ -259,6 +280,7 @@ inline constexpr Corridor Corridors[]={
 #include "KoseiCorridors.inl"
 #include "JohokuCorridors.inl"
 #include "FujisawaCorridors.inl"
+#include "CityCorridors.inl"
     {Route::UnoUp,"uo","宇野みなと線","jr_west",UnoUpStops,int(std::size(UnoUpStops)),UnoUpLimits,int(std::size(UnoUpLimits))},
     {Route::AsamaUp,"sd","信越本線","jr_east",AsamaUpStops,int(std::size(AsamaUpStops)),AsamaUpLimits,int(std::size(AsamaUpLimits))},
 };
@@ -280,6 +302,16 @@ inline const Corridor* serviceInfo(std::string_view id) {
 // tall blocks whatever the map calls the plot next to the fence.
 inline bool downtown(Route r,double m){
     if(r==Route::YamatojiLine)return m>34800. && m<39300.;
+    if(city(r)){
+        const auto& part=cityPart(r);
+        const std::string_view chainKey=part.chain;
+        const double g=part.metre+(part.turned?part.length-m:m);
+        if(chainKey=="mo")return true;
+        if(chainKey=="kt")return m<1200. || (m>11500. && m<34500.) || (m>47000. && m<49500.) || m>57800.;
+        if(chainKey=="cc")return g<15500. || (g>46400. && g<48000.) || (g>133200. && g<134800.);
+        if(chainKey=="cl")return m>8500. && m<30500.;
+        return chainKey=="cw" && m<8000.;
+    }
     if(!tokaido(r))return false;
     const double g=m+chain(r).metre;
     constexpr double Cores[][2]={{0.,10400.},{17200.,19300.},{26400.,30400.},{179400.,181100.},{256300.,257900.},{363400.,368200.},

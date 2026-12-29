@@ -19,7 +19,7 @@
 // Expresses with one door a side: on the middle cars, or on the leading cars.
 static bool single(ot::data::TrainSeries s,bool middle) {
     using T=ot::data::TrainSeries;
-    if(middle)return s==T::SeriesE257_2000 || s==T::Series285;
+    if(middle)return s==T::SeriesE257_2000 || s==T::SeriesE257_0 || s==T::Series285;
     return s==T::Series383 || s==T::Series285;
 }
 
@@ -364,7 +364,7 @@ int main(int argc,char** argv){
         if(w.route==ex::Route::Negishi)REQUIRE(d.end=="横浜" && d.end!=w.destination);
         double m=0;
         for(const auto& b:train.speedBands){
-            REQUIRE(b.startM==m && b.endM>b.startM && b.limitMps>0. && b.limitMps<=(ex::tokaido(w.route)?130.:120.)/3.6);
+            REQUIRE(b.startM==m && b.endM>b.startM && b.limitMps>0. && b.limitMps<=(ex::tokaido(w.route) || ex::city(w.route)?130.:120.)/3.6);
             m=b.endM;
         }
         REQUIRE(m==path.totalLengthM);
@@ -395,6 +395,11 @@ int main(int argc,char** argv){
         ++passed;
     }
     REQUIRE(shortRun || passed+left==ex::Count);
+    // Two trains at most run on these branches, so four classes never pass another run.
+    for(auto s:{data::TrainSeries::Series103_Tsurumi,data::TrainSeries::Series205_1100,data::TrainSeries::Series101_Nambu,data::TrainSeries::Series205_1000}){
+        REQUIRE(!seenModels.count(ex::stock(s)));seenModels.insert(ex::stock(s));
+    }
+    for(int i=0;i<ex::StockCount;++i)if(!seenModels.count(i))std::cerr<<"unused "<<ex::Drivers[i].name<<std::endl;
     REQUIRE(seenModels.size()==ex::StockCount+2+std::size(ex::Visitors));
     std::cout<<"PASS "<<opponents<<" scheduled encounters and 12 appearances"<<std::endl;
     std::cout<<"PASS "<<picks.size()<<" options "<<passed<<" full journeys"<<std::endl;

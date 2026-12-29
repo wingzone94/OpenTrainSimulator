@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 root=Path(__file__).resolve().parents[2]
 audio=root/'Content/OT/Audio'
-speakers={'SayF_':'AivisSpeech:morioki','SayM_':'AivisSpeech:fumifumi'}
+speakers={'SayF_':'AivisSpeech:morioki','SayM_':'AivisSpeech:fumifumi','SayD_':'AivisSpeech:yukyu'} # D: the driver calls the limits
 roles={'C':'指令','D':'運転士','T':'車掌','P':'車掌（車内放送）'}
 def main():
     p=argparse.ArgumentParser(description=__doc__)

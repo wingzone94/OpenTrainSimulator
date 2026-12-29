@@ -9,15 +9,15 @@ station names in them are then replaced by the reading of readings.csv with the
 fall of docs/Announcements/accents.csv (partly the engine's dictionary, partly
 estimated). Finished clips are kept, so a run can be stopped and continued.
 """
-import argparse,array,csv,hashlib,io,json,math,re,sys,time,wave
+import argparse,array,csv,hashlib,io,json,math,re,shutil,sys,time,wave
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request,ProxyHandler,build_opener
 sys.path.insert(0,str(Path(__file__).parent))
 import radio_render as rr
 REPO=Path(__file__).resolve().parents[2];DOCS=REPO/'docs/Announcements';RATE=44100
-SAY={'F':('morioki','ノーマル',.9),'M':('fumifumi','ノーマル',.837)}   # voice, style, speed
-LEVEL={'F':1660/32768,'M':1530/32768}                                    # as the recordings they replace
+SAY={'F':('morioki','ノーマル',.9),'M':('fumifumi','ノーマル',.837),'D':('yukyu','ノーマル',.8)}   # voice, style, speed
+LEVEL={'F':1660/32768,'M':1530/32768,'D':1700/32768}                                    # as the recordings they replace
 PLAIN={ # katakana of script.csv -> ordinary spelling
  **dict(p.split('=') for p in '''ジェーアールヒガシニホン=JR東日本 ジェーアールニシニホン=JR西日本 ジェーアールトーカイ=JR東海 ソーテツセン=相鉄線 ハピラインフクイ=ハピラインふくい ジョーホクセン=城北線
 シナノテツドー=しなの鉄道 エチゴトキメキテツドー=えちごトキめき鉄道 おきゃくさま=お客さま ほんじつ=本日 ふきん=付近 ヨコカワ=横川 カルイザワ=軽井沢
@@ -34,7 +34,11 @@ PLAIN={ # katakana of script.csv -> ordinary spelling
 ソーテツ=相鉄 エノシマセン=江ノ島線 アコーセン=赤穂線 ジェーアールタカラヅカセン=JR宝塚線 トーザイセン=東西線 イトーセン=伊東線 ミノブセン=身延線 フクエンセン=福塩線 タカヤマセン=高山線 バンタンセン=播但線 キシンセン=姫新線 ゲイビセン=芸備線 ガントクセン=岩徳線 カコガワセン=加古川線
 ゴテンバセン=御殿場線 ハクビセン=伯備線 クサツセン=草津線 ナラセン=奈良線 サガノセン=嵯峨野線 クレセン=呉線 カンサイセン=関西線 イイダセン=飯田線 アイチカンジョーテツドーセン=愛知環状鉄道線 タルミテツドーセン=樽見鉄道線 シエーチカテツセン=市営地下鉄線 ツヤマセン=津山線
 ヤマグチセン=山口線 ウベセン=宇部線 ミナトミライセン=みなとみらい線 セトオーハシセン=瀬戸大橋線 シズテツセン=静鉄線
-キンテツセン=近鉄線 ナンカイセン=南海線 ハンワセン=阪和線 ワカヤマセン=和歌山線 オーサカヒガシセン=おおさか東線'''.split())}
+キンテツセン=近鉄線 ナンカイセン=南海線 ハンワセン=阪和線 ワカヤマセン=和歌山線 オーサカヒガシセン=おおさか東線
+トーキョーメトロ=東京メトロ ケイヒントーホクセン=京浜東北線 ヤマノテセン=山手線 シンジュク=新宿 シナガワ=品川 ホーメン=方面 チューオー、ソーブセン=中央・総武線 チューオーセイセン=中央西線 チューオーセン=中央線
+カクエキテーシャ=各駅停車 マツモト=松本 コーフ=甲府 シノノイセン=篠ノ井線 シナノ=しなの ナガノ=長野 ナカツガワ=中津川 シオジリ=塩尻 オーメセン=青梅線 オーメ=青梅 オクタマ=奥多摩 ツダヌマ=津田沼 チバ=千葉
+ハマカワサキ=浜川崎 トーヨーコーソクセン=東葉高速線 トーヨーカツタダイ=東葉勝田台 アズサ=あずさ オーガキ=大垣 オオフナ=大船 タカオ=高尾 タマトシモノレール=多摩都市モノレール チバトシモノレール=千葉都市モノレール
+トーキョーモノレール=東京モノレール ツクバエクスプレスセン=つくばエクスプレス線 トデン=都電 アラカワセン=荒川線 フジサンロクデンキテツドーセン=富士山麓電気鉄道線 シブヤ=渋谷'''.split())}
 # whole stretches between commas that the engine misreads or cuts badly
 SEG={ # the engine reads 行って as itte
  'この先の区間で速度規制を行っています':"コノサキノク'カンデ/ソクドキ'セエオ/オコナッテイマ'ス",
@@ -46,6 +50,7 @@ SEG={ # the engine reads 行って as itte
  '車両の点検を行っておりますので':"シャリョオノ'/テンケンオ'/オコナッテオリマ'スノデ",
  'ワンマン運転を行っています':"ワンマンウ'ンテンオ/オコナッテイマ'ス",
 '上野行きです':"ウエノイキデ'ス",'直江津行きです':"ナオエツイキデ'ス",'枇杷島行きです':"ビワジマイキデ'ス",'倉吉方面行きです':"クラヨシホオメンイキデ'ス",
+ '新宿方面行きです':"シンジュクホオメンイキデ'ス",'東京方面行きです':"トオキョオホオメンイキデ'ス",
  '海芝浦行きです':"ウミシバウライキデ'ス",'鹿島神宮行きです':"カシマジングウイキデ'ス",'上総一ノ宮行きです':"カズサイチノミヤイキデ'ス",'JR難波行きです':"ジェイアアルナンバイキデ'ス",
  '線路上に置き石':"センロジョ'オニ/オキイシ'",'小田急':"オダキュウ'",'東急':"トオキュウ'",'アクティー':"ア'クティイ",
  '軽井沢では':"カルイザワデ'ワ",'軽井沢の間は':"カルイザワノ'/アイダワ'",'おおさか東線は':"オオサカヒガシセンワ'",'近鉄線は':"キンテツセンワ'",'南海線は':"ナンカイセンワ'",'阪和線':"ハンワセン'",'阪和線は':"ハンワセンワ'",'和歌山線':"ワカヤマセン'",'和歌山線は':"ワカヤマセンワ'",
@@ -133,9 +138,9 @@ def spoken(q):return ''.join(m['text'] for p in q['accent_phrases'] for m in p['
 def same(k):return re.sub('(?<=[エケゲセゼテデネヘベペメレェ])イ','エ',phon(k))
 def missing(t,q):
     """Words written in katakana in the script that are not heard as written."""
-    said=same(spoken(q));return [w for w in re.findall('[ァ-ヴー]{2,}',t) if same(w) not in said]
+    raw=spoken(q);said=same(raw);return [w for w in re.findall('[ァ-ヴー]{2,}',t) if same(w) not in said and w not in raw]
 def show(q):return ' '.join(''.join(m['text'] for m in p['moras'][:p['accent']])+'＼'+''.join(m['text'] for m in p['moras'][p['accent']:]) for p in q['accent_phrases'])
-FAST={'F':10.,'M':8.5}           # announcements: the usual pace is 7.4 and 5.6
+FAST={'F':10.,'M':8.5,'D':99.}           # announcements: the usual pace is 7.4 and 5.6
 PACE=8.;PAUSE={'、':.26}   # driver: morae a second without silence, seconds between phrases
 def speech(x):
     """First and last sounding sample, seconds of sound, longest silence inside."""
@@ -190,14 +195,19 @@ def main():
                 if n.startswith('SayM_'):continue
                 q=E.query(text,E.voice('morioki','ノーマル'),fixed);w.writerow([n,t,text,spoken(q),show(q)]);bad+=[(n,x) for x in missing(t,q)]
         print('FAIL' if bad else 'PASS','planned',a.set,len(names),bad[:20]);return
-    made=0;said=0.;t0=time.time()
+    made=0;reused=0;said=0.;t0=time.time()
+    TAKES={json.loads(f.read_text())['signature']:f.stem for f in sorted(a.out.glob('*.json'))}
     for n in names:
         role,text,fixed,_=C[n];wav=a.out/(n+'.wav');note=a.out/(n+'.json')
         if a.set=='say':who,how,speed=SAY[role];band,hiss=None,0.
         else:(who,how,band,hiss),speed=rr.VOICES[role],.8
-        own=role=='D' and a.set=='radio'
+        own=role=='D'
         sign=hashlib.sha256(json.dumps([text,sorted(fixed.items()),who,how,speed,band,hiss]+(['phrases 2',PACE,PAUSE] if own else [])).encode()).hexdigest()
         if wav.exists() and note.exists() and json.loads(note.read_text())['signature']==sign:continue
+        twin=TAKES.get(sign) # the same words by the same voice under another name
+        if twin and (a.out/(twin+'.wav')).exists():
+            for e in ('.wav','.json'):shutil.copyfile(a.out/(twin+e),a.out/(n+e))
+            reused+=1;continue
         v=E.voice(who,how);q=E.query(text,v,fixed)
         ends=(.12,.2) if a.set=='say' else (.05,.12)
         x=phrases(E,v,q,text,speed) if own else synthesis(E,v,q,speed,*ends)
@@ -216,5 +226,5 @@ def main():
         made+=1;said+=len(x)/RATE
         if made%25==0:print(time.strftime('%T'),made,'%.0f s of speech in %.0f s'%(said,time.time()-t0),flush=True)
         if a.limit and made>=a.limit:break
-    print('DONE made',made,'of',len(names),'%.0f s in %.0f s'%(said,time.time()-t0))
+    print('DONE made',made,'reused',reused,'of',len(names),'%.0f s in %.0f s'%(said,time.time()-t0))
 if __name__=='__main__':main()

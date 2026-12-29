@@ -269,4 +269,148 @@ inline constexpr Landmark LandmarkTable[]={
     {"fj",31828.,"日産スタジアム","Nissan Stadium"}, // 1708 m
     {"fj",51097.,"大船観音","Ofuna Kannon"}, // 197 m
     {"fj",52639.,"鎌倉車両センター","Kamakura Rail Yard"}, // 460 m
+    {"kt",1479.,"さいたまスーパーアリーナ","Saitama Super Arena"}, // 175 m
+    {"kt",20497.,"飛鳥山公園","Asukayama Park"}, // 88 m
+    {"kt",21756.,"旧古河庭園","Kyu-Furukawa Gardens"}, // 349 m
+    {"kt",25939.,"東京スカイツリー","Tokyo Skytree"}, // 2952 m
+    {"kt",26408.,"上野動物園","Ueno Zoo"}, // 587 m
+    {"kt",27953.,"神田明神","Kanda Myojin"}, // 506 m
+    {"kt",30339.,"東京駅丸の内駅舎","Tokyo Station Marunouchi Building"}, // 96 m
+    {"kt",30949.,"東京国際フォーラム","Tokyo International Forum"}, // 77 m
+    {"kt",32757.,"浜離宮恩賜庭園","Hama-rikyu Gardens"}, // 461 m
+    {"kt",33203.,"東京タワー","Tokyo Tower"}, // 1094 m
+    {"kt",35130.,"六本木ヒルズ","Roppongi Hills"}, // 2308 m
+    {"kt",36200.,"泉岳寺","Sengaku-ji Temple"}, // 458 m
+    {"kr",1479.,"さいたまスーパーアリーナ","Saitama Super Arena"}, // 175 m
+    {"kr",20497.,"飛鳥山公園","Asukayama Park"}, // 88 m
+    {"kr",21756.,"旧古河庭園","Kyu-Furukawa Gardens"}, // 349 m
+    {"kr",25939.,"東京スカイツリー","Tokyo Skytree"}, // 2952 m
+    {"kr",26408.,"上野動物園","Ueno Zoo"}, // 587 m
+    {"kr",27953.,"神田明神","Kanda Myojin"}, // 506 m
+    {"kr",30339.,"東京駅丸の内駅舎","Tokyo Station Marunouchi Building"}, // 96 m
+    {"kr",30949.,"東京国際フォーラム","Tokyo International Forum"}, // 77 m
+    {"kr",32757.,"浜離宮恩賜庭園","Hama-rikyu Gardens"}, // 461 m
+    {"kr",33203.,"東京タワー","Tokyo Tower"}, // 1094 m
+    {"kr",35130.,"六本木ヒルズ","Roppongi Hills"}, // 2308 m
+    {"kr",36200.,"泉岳寺","Sengaku-ji Temple"}, // 458 m
+    {"mo",4105.,"六本木ヒルズ","Roppongi Hills"}, // 2213 m
+    {"mo",6052.,"国立代々木競技場","Yoyogi National Gymnasium"}, // 182 m
+    {"mo",6991.,"明治神宮","Meiji Shrine"}, // 448 m
+    {"mo",8002.,"新宿御苑","Shinjuku Gyoen"}, // 698 m
+    {"mo",8683.,"東京都庁舎","Tokyo Metropolitan Government Building"}, // 764 m
+    {"mo",14561.,"サンシャイン60","Sunshine 60"}, // 553 m
+    {"mo",16714.,"六義園","Rikugien Gardens"}, // 320 m
+    {"mo",17157.,"旧古河庭園","Kyu-Furukawa Gardens"}, // 645 m
+    {"mo",21339.,"東京スカイツリー","Tokyo Skytree"}, // 2952 m
+    {"mo",21808.,"上野動物園","Ueno Zoo"}, // 587 m
+    {"mo",23353.,"神田明神","Kanda Myojin"}, // 506 m
+    {"mo",25739.,"東京駅丸の内駅舎","Tokyo Station Marunouchi Building"}, // 96 m
+    {"mo",26349.,"東京国際フォーラム","Tokyo International Forum"}, // 77 m
+    {"mo",28157.,"浜離宮恩賜庭園","Hama-rikyu Gardens"}, // 461 m
+    {"mo",28603.,"東京タワー","Tokyo Tower"}, // 1094 m
+    {"mo",31600.,"泉岳寺","Sengaku-ji Temple"}, // 458 m
+    {"mi",2900.,"泉岳寺","Sengaku-ji Temple"}, // 458 m
+    {"mi",5897.,"東京タワー","Tokyo Tower"}, // 1094 m
+    {"mi",6343.,"浜離宮恩賜庭園","Hama-rikyu Gardens"}, // 461 m
+    {"mi",8151.,"東京国際フォーラム","Tokyo International Forum"}, // 77 m
+    {"mi",8761.,"東京駅丸の内駅舎","Tokyo Station Marunouchi Building"}, // 96 m
+    {"mi",11147.,"神田明神","Kanda Myojin"}, // 506 m
+    {"mi",12692.,"上野動物園","Ueno Zoo"}, // 587 m
+    {"mi",13161.,"東京スカイツリー","Tokyo Skytree"}, // 2952 m
+    {"mi",17343.,"旧古河庭園","Kyu-Furukawa Gardens"}, // 645 m
+    {"mi",17786.,"六義園","Rikugien Gardens"}, // 320 m
+    {"mi",19939.,"サンシャイン60","Sunshine 60"}, // 553 m
+    {"mi",25817.,"東京都庁舎","Tokyo Metropolitan Government Building"}, // 764 m
+    {"mi",26498.,"新宿御苑","Shinjuku Gyoen"}, // 698 m
+    {"mi",27509.,"明治神宮","Meiji Shrine"}, // 448 m
+    {"mi",28448.,"国立代々木競技場","Yoyogi National Gymnasium"}, // 182 m
+    {"mi",30395.,"六本木ヒルズ","Roppongi Hills"}, // 2213 m
+    {"mr",4105.,"六本木ヒルズ","Roppongi Hills"}, // 2213 m
+    {"mr",6052.,"国立代々木競技場","Yoyogi National Gymnasium"}, // 182 m
+    {"mr",6991.,"明治神宮","Meiji Shrine"}, // 448 m
+    {"mr",8002.,"新宿御苑","Shinjuku Gyoen"}, // 698 m
+    {"mr",8683.,"東京都庁舎","Tokyo Metropolitan Government Building"}, // 764 m
+    {"mr",14561.,"サンシャイン60","Sunshine 60"}, // 553 m
+    {"mr",16714.,"六義園","Rikugien Gardens"}, // 320 m
+    {"mr",17157.,"旧古河庭園","Kyu-Furukawa Gardens"}, // 645 m
+    {"mr",21339.,"東京スカイツリー","Tokyo Skytree"}, // 2952 m
+    {"mr",21808.,"上野動物園","Ueno Zoo"}, // 587 m
+    {"mr",23353.,"神田明神","Kanda Myojin"}, // 506 m
+    {"mr",25739.,"東京駅丸の内駅舎","Tokyo Station Marunouchi Building"}, // 96 m
+    {"mr",26349.,"東京国際フォーラム","Tokyo International Forum"}, // 77 m
+    {"mr",28157.,"浜離宮恩賜庭園","Hama-rikyu Gardens"}, // 461 m
+    {"mr",28603.,"東京タワー","Tokyo Tower"}, // 1094 m
+    {"mr",31600.,"泉岳寺","Sengaku-ji Temple"}, // 458 m
+    {"yh",7236.,"日産スタジアム","Nissan Stadium"}, // 454 m
+    {"ch",2621.,"ニコライ堂","Holy Resurrection Cathedral"}, // 151 m
+    {"ch",3644.,"東京ドーム","Tokyo Dome"}, // 410 m
+    {"ch",4756.,"日本武道館","Nippon Budokan"}, // 862 m
+    {"ch",7238.,"迎賓館赤坂離宮","State Guest House"}, // 236 m
+    {"ch",7753.,"六本木ヒルズ","Roppongi Hills"}, // 2234 m
+    {"ch",8317.,"国立競技場","National Stadium"}, // 298 m
+    {"ch",8787.,"新宿御苑","Shinjuku Gyoen"}, // 417 m
+    {"ch",9380.,"明治神宮","Meiji Shrine"}, // 765 m
+    {"ch",10245.,"東京都庁舎","Tokyo Metropolitan Government Building"}, // 795 m
+    {"ch",14706.,"中野サンプラザ","Nakano Sunplaza"}, // 221 m
+    {"ch",23245.,"井の頭恩賜公園","Inokashira Park"}, // 519 m
+    {"az",2621.,"ニコライ堂","Holy Resurrection Cathedral"}, // 151 m
+    {"az",3644.,"東京ドーム","Tokyo Dome"}, // 410 m
+    {"az",4756.,"日本武道館","Nippon Budokan"}, // 862 m
+    {"az",7238.,"迎賓館赤坂離宮","State Guest House"}, // 236 m
+    {"az",7753.,"六本木ヒルズ","Roppongi Hills"}, // 2234 m
+    {"az",8317.,"国立競技場","National Stadium"}, // 298 m
+    {"az",8787.,"新宿御苑","Shinjuku Gyoen"}, // 417 m
+    {"az",9380.,"明治神宮","Meiji Shrine"}, // 765 m
+    {"az",10245.,"東京都庁舎","Tokyo Metropolitan Government Building"}, // 795 m
+    {"az",14706.,"中野サンプラザ","Nakano Sunplaza"}, // 221 m
+    {"az",23245.,"井の頭恩賜公園","Inokashira Park"}, // 519 m
+    {"az",56940.,"高尾山","Mount Takao"}, // 1577 m
+    {"az",62887.,"相模湖","Lake Sagami"}, // 691 m
+    {"az",83976.,"猿橋","Saruhashi Bridge"}, // 347 m
+    {"az",112857.,"勝沼ぶどう郷","Katsunuma Vineyards"}, // 587 m
+    {"az",133712.,"甲府城","Kofu Castle"}, // 128 m
+    {"az",133863.,"武田神社","Takeda Shrine"}, // 2333 m
+    {"az",163884.,"南アルプス","Southern Alps"}, // 13256 m
+    {"az",201110.,"高島城","Takashima Castle"}, // 528 m
+    {"az",205397.,"諏訪湖","Lake Suwa"}, // 2434 m
+    {"ce",3840.,"高尾山","Mount Takao"}, // 1577 m
+    {"ce",9787.,"相模湖","Lake Sagami"}, // 691 m
+    {"ce",30876.,"猿橋","Saruhashi Bridge"}, // 347 m
+    {"ce",59757.,"勝沼ぶどう郷","Katsunuma Vineyards"}, // 587 m
+    {"ce",80612.,"甲府城","Kofu Castle"}, // 128 m
+    {"ce",80763.,"武田神社","Takeda Shrine"}, // 2333 m
+    {"cs",29784.,"南アルプス","Southern Alps"}, // 13256 m
+    {"cs",67010.,"高島城","Takashima Castle"}, // 528 m
+    {"cs",71297.,"諏訪湖","Lake Suwa"}, // 2434 m
+    {"sh",13905.,"松本城","Matsumoto Castle"}, // 750 m
+    {"cw",9365.,"ナゴヤドーム","Nagoya Dome"}, // 922 m
+    {"cw",70374.,"恵那峡","Ena Gorge"}, // 1686 m
+    {"cw",79541.,"中津川宿","Nakatsugawa-juku"}, // 220 m
+    {"cn",44117.,"寝覚の床","Nezame no Toko"}, // 76 m
+    {"cn",50762.,"御嶽山","Mount Ontake"}, // 19725 m
+    {"cn",73803.,"奈良井宿","Narai-juku"}, // 25 m
+    {"om",1981.,"国営昭和記念公園","Showa Kinen Park"}, // 432 m
+    {"om",17924.,"青梅鉄道公園","Ome Railway Park"}, // 264 m
+    {"cl",855.,"井の頭恩賜公園","Inokashira Park"}, // 519 m
+    {"cl",9394.,"中野サンプラザ","Nakano Sunplaza"}, // 221 m
+    {"cl",13855.,"東京都庁舎","Tokyo Metropolitan Government Building"}, // 795 m
+    {"cl",14720.,"明治神宮","Meiji Shrine"}, // 765 m
+    {"cl",15313.,"新宿御苑","Shinjuku Gyoen"}, // 417 m
+    {"cl",15783.,"国立競技場","National Stadium"}, // 298 m
+    {"cl",16347.,"六本木ヒルズ","Roppongi Hills"}, // 2234 m
+    {"cl",16862.,"迎賓館赤坂離宮","State Guest House"}, // 236 m
+    {"cl",19344.,"日本武道館","Nippon Budokan"}, // 862 m
+    {"cl",20456.,"東京ドーム","Tokyo Dome"}, // 410 m
+    {"cl",21479.,"ニコライ堂","Holy Resurrection Cathedral"}, // 151 m
+    {"cl",24201.,"両国国技館","Ryogoku Kokugikan"}, // 130 m
+    {"cl",25561.,"東京スカイツリー","Tokyo Skytree"}, // 1509 m
+    {"cl",52071.,"幕張メッセ","Makuhari Messe"}, // 2373 m
+    {"tz",855.,"井の頭恩賜公園","Inokashira Park"}, // 519 m
+    {"tz",9437.,"中野サンプラザ","Nakano Sunplaza"}, // 205 m
+    {"tz",18264.,"日本武道館","Nippon Budokan"}, // 275 m
+    {"tz",29660.,"葛西臨海公園","Kasai Rinkai Park"}, // 2377 m
+    {"ty",855.,"井の頭恩賜公園","Inokashira Park"}, // 519 m
+    {"ty",9437.,"中野サンプラザ","Nakano Sunplaza"}, // 205 m
+    {"ty",18264.,"日本武道館","Nippon Budokan"}, // 275 m
+    {"ty",29660.,"葛西臨海公園","Kasai Rinkai Park"}, // 2377 m
 };

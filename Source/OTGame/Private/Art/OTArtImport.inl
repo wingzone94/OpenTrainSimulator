@@ -118,11 +118,16 @@ UMaterial* BuildSurface(const FString& Name, UTexture2D* SkyTexture) {
         Input(Alpha,TEXT("Pane"),Laminated);
         Input(Alpha,TEXT("Outward"),Side);
         Input(Alpha,TEXT("Edge"),F);
+        // Some cabs have the bulkhead ahead of the driving eye. A pane that near
+        // the eye is not in the picture.
+        auto* Near=NewObject<UMaterialExpressionPixelDepth>(Mat);
+        Mat->Expressions.Add(Near);
+        Input(Alpha,TEXT("DepthCm"),Near);
         Alpha->OutputType=CMOT_Float1;
         Alpha->Code=TEXT("float front=1.-step(0.07,Pane.b);")
             TEXT("float top=smoothstep(0.72,0.95,Pane.r*Pane.r);")
-            TEXT("float outside=lerp(0.72,0.855+0.082*top,front);")
-            TEXT("return Outward>0.0?lerp(outside,0.955,Edge):lerp(.025,.11,Edge);");
+            TEXT("float outside=lerp(0.44,0.700+0.200*top,front);")
+            TEXT("return smoothstep(60.,95.,DepthCm)*(Outward>0.0?lerp(outside,0.955,Edge):lerp(.025,.11,Edge));");
         Mat->Expressions.Add(Alpha);
         Mat->Opacity.Expression=Alpha;
         // The sin-elevation mapping preserves thin overhead wires near the
@@ -460,7 +465,7 @@ int32 ImportArt(const FString& Params) {
     if (FParse::Param(*Params,TEXT("OTShinetsuPanels"))) {
         for(int I=0;I<3;++I)if(!Tex(FString::Printf(TEXT("Shinetsu%dPanels"),I)) ||
             !Tex(FString::Printf(TEXT("Sotokyu%dPanels"),I)))return 1;
-        for(int I=0;I<12;++I)if(!Tex(FString::Printf(TEXT("Tokaido%dPanels"),I)))return 1;
+        for(int I=0;I<24;++I)if(!Tex(FString::Printf(TEXT("Tokaido%dPanels"),I)))return 1;
         return 0;
     }
     if(FParse::Param(*Params,TEXT("OTGlazing")))
@@ -475,7 +480,12 @@ int32 ImportArt(const FString& Params) {
         auto* Packed=Existing(TEXT("Regional_ORM"));
         auto* Sky=Existing(TEXT("Fleet_Refl"));
         if(!Albedo || !Normal || !Packed || !Sky)return 1;
-        return CreatePbrMasterMaterial(Albedo,Normal,Packed,true,false,Sky,true)?0:1;
+        auto* Shell=Existing(TEXT("Fleet_BC"));
+        auto* Dent=Existing(TEXT("Fleet_N"));
+        auto* Finish=Existing(TEXT("Fleet_ORM"));
+        if(!Shell || !Dent || !Finish)return 1;
+        return CreatePbrMasterMaterial(Albedo,Normal,Packed,true,false,Sky,true) &&
+            CreatePbrMasterMaterial(Shell,Dent,Finish,true,false,Sky)?0:1;
     }
     if (FParse::Param(*Params,TEXT("OTRegionalPanels"))) {
         if (!Tex(TEXT("SotetsuPanels")) || !Tex(TEXT("HapiPanels")))return 1;

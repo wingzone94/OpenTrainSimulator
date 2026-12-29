@@ -1,5 +1,6 @@
 #undef NDEBUG
 #include "Announcement.h"
+#include "PointCall.h"
 #include <algorithm>
 #include <cassert>
 #include <fstream>
@@ -56,6 +57,8 @@ int main(int argc,char** argv) {
     assert(talk(ogawa,station("sk_hazawa"),1,false,true,2000.,1).back()=="SayF_HazawaJR");
     assert(talk(ogawa,station("sk_musashikosugi"),1,false,true,2000.,2).back()=="SayM_KosugiToyoko");
     assert(talk(kawagoe,station("sk_musashikosugi"),1,false,true,2000.,2).back()=="SayM_KosugiJR");
+    // The driver's own calls belong to the cab, not to the announcements.
+    for(const char* word:ot::game::PointCall::Words)assert(script.count(std::string("SayD_Point_")+word) && used.insert(std::string("SayD_Point_")+word).second);
     assert(used==script);
     const auto* oi=station("nishi_oi");
     assert(oi && !station("../nishi_oi") && !service("svc_none"));

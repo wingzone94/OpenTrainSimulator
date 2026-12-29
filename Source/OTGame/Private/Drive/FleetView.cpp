@@ -136,7 +136,7 @@ const TCHAR* FOTFleet::BoardRole(int Model) const {
     if(Kinds && Note==TEXT("special"))return TEXT("Special");
     if(Kinds && Note==TEXT("rapid"))return TEXT("Rapid");
     if(Type==T::SeriesE231_1000_Ten || Type==T::SeriesE233_3000_Ten)return TEXT("Atami");
-    if(Type==T::SeriesE131_1000 && Note==TEXT("sea"))return TEXT("Sea");
+    if((Type==T::SeriesE131_1000 || Type==T::Series103_Tsurumi || Type==T::Series205_1100) && Note==TEXT("sea"))return TEXT("Sea");
     return TEXT("Board");
 }
 void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool First,bool Last) {
@@ -176,13 +176,15 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):P.collector?TEXT("Pan"):TEXT("Mid");
         Attach(Batch(Code+Role),T);
         if(First || Last){
-            if(Type.series==ot::data::TrainSeries::SeriesE233_1000)
+            if(const char* Sign=ot::game::expansion::citySign(RunRoute,RunNote,Type.series);*Sign && !ot::game::expansion::fixedBoard(P.branch))
+                Attach(Batch(Code+UTF8_TO_TCHAR(Sign)),T);
+            else if(Type.series==ot::data::TrainSeries::SeriesE233_1000)
                 Attach(Batch(Code+(SouthUrawa?TEXT("Urawa"):TEXT("Omiya"))),T);
             else if(!ot::game::expansion::fixedBoard(P.branch))
                 Attach(Batch(Code+BoardRole(P.branch)),T);
             // Formation indicators differ even on the two E233 variants.
             const auto DeskId=Code+TEXT("Desk");
-            const auto Face=FVector((Centre+Dir*(Pitch*.5f-float(ot::game::expansion::cabBack(P.branch))))*100.f,0,float(ot::game::expansion::cabRise(P.branch)*100.));
+            const auto Face=FVector((Centre+Dir*(Pitch*.5f-float(ot::game::expansion::cabBack(P.branch))))*100.f,Dir*float(ot::game::expansion::cabSide(P.branch)*100.),float(ot::game::expansion::cabRise(P.branch)*100.));
             Attach(Batch(DeskId),FTransform(Yaw,Face));
             if(First){
                 Series=P.series;
@@ -401,11 +403,26 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     ForOkayama=Bound && Bound->route==expansion::Route::UnoUp;
     Lakeside=Bound && Bound->route==expansion::Route::KoseiLine;ForNamba=Bound && Bound->route==expansion::Route::YamatojiLine;
     ForHiroshima=Bound && Bound->route==expansion::Route::SanyoOkayama;ForShimonoseki=Bound && Bound->route==expansion::Route::SanyoHiroshima;
+    RunRoute=Bound?Bound->route:expansion::Route::None;
     RunNote=!Bound?"":Bound->route==expansion::Route::TsurumiSea?"sea":Bound->pattern;
     const bool AwaySO=Bound && expansion::sotokyu(Bound->route);
     FarSO=!AwaySO?nullptr:expansion::sotokyuJr(Bound->route)?TEXT("Kawagoe"):TEXT("Ogawa");
     if(AwaySO)ClassSO=expansion::sotokyuJr(Bound->route)?3:1;
     if(Bound && expansion::freight(Bound->route)){FarSO=TEXT("Fujisawa");ClassSO=3;}
+    PreviewCentres.Reset();PreviewLengthM=0.f;
+    if(Gallery>=0 && PreviewCars && !PreviewCars->empty()){
+        // The formation of the timetable, on straight track, the leading car
+        // where the single car of the title stands.
+        const auto Train=renderConsist(*PreviewCars);
+        const float First=Train.front().centre;
+        Series=Commuter>=0?2:Series;
+        for(size_t i=0;i<Train.size();++i){
+            AddCar(Train[i].layout,Train[i].centre-First,Train[i].nose-Train[i].tail,int(i),i==0,i+1==Train.size());
+            PreviewCentres.Add(First-Train[i].centre);
+        }
+        PreviewLengthM=Train.front().nose-Train.back().tail;
+        return;
+    }
     if(Sample && Sample->model>=0){
         const auto& Vehicle=expansion::Drivers[Sample->model];
         ot::data::PhysicalCar PreviewCar{};
@@ -578,11 +595,12 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const bool NeedBank=BranchInfo && ot::game::expansion::banked(BranchInfo->route,S.pathM);
     const int NextLead=Gallery>=0 || !Lead.here?0:Lead.coupled && View==0?2:1;
     const bool Use233=NextStock==0 && (Gallery>=0 || View==1);
-    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LeadShown!=NextLead || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
+    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastPreviewTrain!=PreviewTrain || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LeadShown!=NextLead || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         Exterior233=Use233;
         if(Use233)Series=2;
         LastPreviewSlot=PreviewSlot;
+        LastPreviewTrain=PreviewTrain;
         LastReviewRow=ReviewRow;
         Commuter=NextStock;
         Bankers=NeedBank;

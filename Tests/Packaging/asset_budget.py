@@ -121,7 +121,7 @@ def classify(name):
             kind='音源'
             if part.startswith(PA_PREFIX):note='車内放送'
             elif part.startswith('FleetFX'):
-                note='共用警笛' if part.startswith('FleetFXHorn') else '共用ドア開閉音'
+                note='共用警笛' if part.startswith('FleetFXHorn') else 'ドア開閉音（形式グループ別）'
             elif part.startswith('OnceLink_'):
                 # One payload per ordered pair. Never charge it to both cars.
                 codes=part.split('_')

@@ -12,7 +12,7 @@ function throughGlass(m,s,source){
   const T=v=>[v[0],v[1],v[2],v[3],v[4],v[5],v[6]*g[0],v[7]*g[1],v[8]*g[2]];
   return [mat,T(a),T(b),T(c),part];
  };
- if(s.dome){for(const f of source.faces)m.faces.push(tintGlass(f));return} // the glass is part of the dome
+ if(s.dome||s.prow){for(const f of source.faces)m.faces.push(tintGlass(f));return} // the glass is part of the dome
  const windows=s.frontWindows|| (s.design==='egg'?[[-1.064,-.605,2.153,2.861],[-.383,1.096,2.148,2.821]]:
   s.design==='three'?[[-1.307,-.897,2.178,2.947],[-.738,-.163,2.17,2.944],[.002,1.297,2.175,3.00]]:
   [[s.top==='sakura'?-1.174:-1.212,-.876,2.041,2.99],[-.719,-.151,2.04,3.006],[.05,s.top==='sakura'?1.155:1.19,2.041,2.98]]);

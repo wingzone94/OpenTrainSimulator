@@ -1,5 +1,6 @@
-"""Original door chimes, door-closed buzzer and ATS tones. No samples and no
-transcription of a railway's melody: every note and time here is invented.
+"""Door chimes, door-closed buzzer and ATS tones, all synthesised. No samples.
+How many strokes a chime gives, how far apart and near which pitch was measured
+on public videos (docs in STOCK_FACTS below); the waveforms are our own.
 python3 Tools/RailArt/door_audio.py --root Art
 OTGenerateAssets -OTArt -OTAudio -OTAudioPrefix=OnceDoor_   (and OnceAts, Ats)
 """
@@ -25,6 +26,17 @@ def chime(notes,partials,length,decay):
     n=int(length*RATE)
     return sum(tone(n,at,f,decay,1,partials) for at,f in notes)
 
+PURE=((1,1,1),(2,.05,.5))
+def pairs(high,low,every,times):
+    # A short high stroke that stops as the low one starts to ring.
+    n=int((every*times+.35)*RATE);t=np.arange(n)/RATE;x=np.zeros(n)
+    for k in range(times):
+        at=k*every
+        x+=tone(n,at,high,.6,.9,SOFT)*np.clip((at+.235-t)/.03,0,1)
+        cut=np.clip((at+every-t)/.03,0,1) if k<times-1 else 1
+        x+=tone(n,at+.215,low,.62,1,SOFT)*cut
+    return x*np.clip((n/RATE-t)/.12,0,1)
+
 def buzzer(length,f):
     n=int(length*RATE);t=np.arange(n)/RATE
     x=np.tanh(2.6*np.sin(2*np.pi*f*t)+.8*np.sin(2*np.pi*2*f*t+.5))
@@ -48,9 +60,20 @@ def bell():
     return x[n:2*n]
 
 SOUNDS={
-    'OnceDoor_ChimeEast':lambda:chime(((0,784),(.24,659),(.48,784),(.72,659)),SOFT,1.35,.21),
-    'OnceDoor_ChimeMetro':lambda:chime(((0,880),(.31,698)),BAR,1.35,.34),
-    'OnceDoor_ChimeWest':lambda:chime(((0,1047),(.17,1047),(.34,1047)),SOFT,.95,.09),
+    # STOCK_FACTS: pitch in Hz and spacing in seconds, read off a spectrum (12 Hz steps).
+    # 209, E231-500, E233 and Tozai 15000: 815 then 609, every 1.02 s, three times.
+    'OnceDoor_ChimeEast':lambda:pairs(815,609,1.02,3),
+    # E235: one high stroke near 2496, every 0.97 s, three times.
+    'OnceDoor_ChimeNew':lambda:chime(((0,2496),(.97,2496),(1.94,2496)),PURE,3.0,.52),
+    'OnceDoor_ChimeTriple':lambda:pairs(809,609,.96,3),
+    # 05: 703 then 574, every 1.4 s, twice.
+    'OnceDoor_ChimeMetro':lambda:pairs(703,574,1.40,2),
+    # 223-2000: 762 then 504, every 0.95 s, twice.
+    'OnceDoor_ChimeWest':lambda:pairs(762,504,.95,2),
+    # 5050: 996 then 797, 0.6 s later, once.
+    'OnceDoor_ChimeTokyu':lambda:chime(((0,996),(.60,797)),SOFT,1.7,.45),
+    # 313: 703 then 527, every 1.0 s, twice.
+    'OnceDoor_ChimeCentral':lambda:pairs(703,527,1.0,2),
     'OnceDoor_Latch':latch,
     'OnceDoor_Buzzer':lambda:buzzer(.55,172),
     'AtsBell':bell,

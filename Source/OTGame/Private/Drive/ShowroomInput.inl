@@ -6,6 +6,7 @@
             const float MarginR=Pixels.X/UIScale-FMath::Max(48.f,.049f*Pixels.X/UIScale);
             auto Aim=Point?Show.hit(MX,MY):Hall::Hit{};
             if(Point && Aim.zone==Hall::Zone::None)Aim=Show.barHit(MouseX/UIScale-(MarginR-Hall::barWidth),MY);
+            if(Point && Aim.zone==Hall::Zone::None)Aim=Show.stripHit(MouseX/UIScale-(MarginR-Hall::barWidth),MY,Show.cars(Menu));
             auto Leave=[&](){Menu.home(Menu.resume);Menu.select(ot::game::DepartureBoard::Entry::Showroom);D.Status.Empty();};
             if(Cancel || (Click && Aim.zone==Hall::Zone::Back)){Leave();D.DisplayTrain(Camera);return;}
             Show.move(int(Down())-int(Up()));
@@ -15,6 +16,10 @@
             if(Right())Show.step(1);
             if(Left())Show.step(-1);
             if(Press(EKeys::C) || Press(EKeys::Gamepad_FaceButton_Top))Show.nextBody(Menu);
+            // Along the train, one car at a time.
+            Show.walk(Menu,int(Press(EKeys::X) || Press(EKeys::Gamepad_RightTrigger))-int(Press(EKeys::Z) || Press(EKeys::Gamepad_LeftTrigger)));
+            if(Press(EKeys::Home))Show.toCar(Menu,0);
+            if(Press(EKeys::End))Show.toCar(Menu,Show.cars(Menu)-1);
             bool ToTimetable=Confirm;
             if(Click)switch(Aim.zone){
                 case Hall::Zone::Driven:Show.tab(false);break;
@@ -23,6 +28,9 @@
                 case Hall::Zone::Look:Show.aim(Aim.index);break;
                 case Hall::Zone::Body:Show.nextBody(Menu);break;
                 case Hall::Zone::Drive:ToTimetable=true;break;
+                case Hall::Zone::Car:Show.toCar(Menu,Aim.index);break;
+                case Hall::Zone::Before:Show.walk(Menu,-1);break;
+                case Hall::Zone::After:Show.walk(Menu,1);break;
                 default:break;
             }
             if(Live){

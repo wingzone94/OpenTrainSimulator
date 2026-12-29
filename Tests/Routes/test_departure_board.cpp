@@ -131,6 +131,28 @@ int main() {
         hall.tab(true);check(hall.item()==hall.met.front() && !hall.wholeTrain(board),"the second list keeps its own place");
         const auto pick=hall.hit(20,Showroom::listTop+5);
         check(pick.zone==Showroom::Zone::Row && pick.index==hall.first(),"point at a train");
+        {
+            Showroom walk;walk.open(board,seen);bool every=true,strip=true;
+            for(int i=0;i<int(walk.driven.size());++i){
+                walk.choose(i);
+                const auto& d=board.services[walk.item()];
+                const int n=walk.cars(board);
+                every=every && n==d.cars && walk.car==0;
+                for(int k=0;k<n+3;++k)walk.walk(board,1);
+                every=every && walk.car==n-1;
+                for(int k=0;k<n;++k){
+                    const auto at=walk.stripHit(Showroom::arrowWidth+(k+.5f)*Showroom::carWidth(n),Showroom::stripTop+4,n);
+                    strip=strip && at.zone==Showroom::Zone::Car && at.index==k;
+                }
+                walk.walk(board,-1);every=every && walk.car==std::max(0,n-2);
+            }
+            check(every,"walk along every formation, car by car, and stop at its ends");
+            check(strip && walk.stripHit(3,Showroom::stripTop+4,10).zone==Showroom::Zone::Before &&
+                walk.stripHit(Showroom::barWidth-3,Showroom::stripTop+4,10).zone==Showroom::Zone::After &&
+                Showroom::stripTop+Showroom::stripHeight<=Showroom::barTop,"each car of the strip answers to its own area");
+            walk.choose(0);check(walk.car==0,"another class starts at its leading car");
+            walk.tab(true);walk.walk(board,1);check(walk.cars(board)<2 || walk.car==1,"the trains met can be walked along as well");
+        }
         hall.step(1);check(hall.look==1 && hall.angle==0.f,"turn to the front");
         hall.turn(.1f,9999.f,-9999.f);
         check(hall.look<0 && hall.height==1050.f && hall.radius==Showroom::minRadius,"free view keeps its limits");

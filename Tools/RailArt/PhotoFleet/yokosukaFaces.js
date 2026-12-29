@@ -22,7 +22,7 @@ function dotPanel(m,F,w,b,t,d,low,high){
 }
 Object.assign(trunkFronts,{
  e235(m,s,F){
-  const blue=s.tone,cream=paintB3('f3e3b4'),w=1.352;
+  const blue=s.tone,cream=paintB3(s.sheet||'f3e3b4'),w=1.352;
   // Rounded edge of the coloured hoop, standing proud of the panel.
   m.part='front-hoop';
   const hoop=(k,t)=>{

@@ -18,6 +18,7 @@ Object.assign(trunkFronts,{
   if(m.mid)for(const u of [l,r])noseSeam(m,F,u,b+.02,t-.02,.026,'gunmetal',.007);
  },
  metroSigns(m,s,F,z,run,ja,en,o={}){
+  if(s.signs)return; // drivable trains carry changeable blinds
   const {u0=-.83,u1=.68,w0=.40,w1=.86,h=.165,ink='snow'}=o;
   m.part='destination';
   display(m,F,u0,z,w0,h,run,'','',.040,ink);
@@ -30,9 +31,9 @@ Object.assign(trunkFronts,{
   beltAll(m,s,F,1.985,2.018,'f2f4f4',.012);
   beltAll(m,s,F,1.795,1.955,'27429c',.012);
   beltAll(m,s,F,1.600,1.790,'6fc0df',.012);
-  for(const a of both)trunkLamps(m,s,F,a,{u:1.045,z:1.735,w:.43,h:.175,out:true});
+  for(const a of both)trunkLamps(m,s,F,a,{u:1.045,z:1.735,w:.43,h:.175,out:!!s.passing});
   if(m.mid){
-   m.part='front-lettering';lettering(m,F,'05 117',-.34,1.695,.30,.062,.026,'panel');
+   m.part='front-lettering';lettering(m,F,'05 120',-.185,1.695,.36,.074,.026,'frost');
    m.part='gangway-surround';for(const u of [-.47,.10])noseSeam(m,F,u,1.16,2.05,.014,'seam',.006);
    m.patch('seam',F,-.47,.10,1.155,1.163,.014,.001,6,1);
   }
@@ -48,8 +49,8 @@ Object.assign(trunkFronts,{
   for(const a of both){
    m.patch('edge',F,a*1.055-.245,a*1.055+.245,1.565,1.815,.020,.115,12,4);
    m.patch('obsidian',F,a*1.055-.228,a*1.055+.228,1.582,1.798,.030,.105,12,4);
-   lens(m,F,a*1.165,1.690,.077,.036,s.back?'marker':'warm');
-   lens(m,F,a*.955,1.690,.077,.036,s.back?'tail':'redglass');
+   lens(m,F,a*(s.passing?1.165:.955),1.690,.077,.036,s.back?'marker':'warm');
+   lens(m,F,a*(s.passing?.955:1.165),1.690,.077,.036,s.back?'tail':'redglass');
   }
   if(m.mid){
    m.part='gangway-surround';for(const u of [-.50,.13])noseSeam(m,F,u,1.14,1.94,.014,'seam',.006);
@@ -63,14 +64,14 @@ Object.assign(trunkFronts,{
  m15(m,s,F){
   const sky='3fa3dc',navy='22306f',W=s.half;
   m.part='upper-mask';
-  const w=z=>1.262-.10*map(z,3.28,3.64)**1.6;
+  const w=z=>1.318-.10*map(z,3.28,3.64)**1.6;
   m.patch('obsidian',F,z=>-w(z),w,1.525,3.646,.014,[.02,.02],36,18);
   m.part='front-livery';
   beltAll(m,s,F,.985,1.345,'c3c6c8',.010,1.24);
   for(const a of both)m.surface('white',(v,z)=>{const p=F(a*1.21,z,.012);return [mix(p[0],s.join,v),a*mix(abs(p[1]),radiusAt(s,z)+.010,Math.min(1,v*3.2)**.5),z]},samples(0,1,m.L(12,7,4)),[.985,1.10,1.22,1.345],a<0,true,paintB3('c3c6c8'));
-  frontStripe(m,F,-1.262,1.262,1.345,1.425,inkB3(sky),.018);
-  frontStripe(m,F,-1.262,1.262,1.425,1.488,inkB3(navy),.018);
-  frontStripe(m,F,-1.262,1.262,1.488,1.526,inkB3('f3f5f6'),.018);
+  frontStripe(m,F,-1.318,1.318,1.345,1.425,inkB3(sky),.018);
+  frontStripe(m,F,-1.318,1.318,1.425,1.488,inkB3(navy),.018);
+  frontStripe(m,F,-1.318,1.318,1.488,1.526,inkB3('f3f5f6'),.018);
   m.part='screen-frame';
   const top=z=>.17*map(z,3.22,3.50)**1.5;
   const panes=[
@@ -78,7 +79,7 @@ Object.assign(trunkFronts,{
    [()=>-.688,()=>-.034,1.925,3.520],
    [()=>.030,z=>1.228-top(z)-.52*(1-map(z,1.925,2.19)),1.925,3.500]];
   for(const [l,r,b,t] of panes){
-   m.patch('tin',F,z=>l(z)-.013,z=>r(z)+.013,b-.013,t+.013,.022,[.035,.05],14,14);
+   m.patch('gunmetal',F,z=>l(z)-.007,z=>r(z)+.007,b-.007,t+.007,.022,[.035,.05],14,14);
    m.patch('seal',F,l,r,b,t,.027,[.03,.045],14,14);
    m.patch('windscreen',F,z=>l(z)+.016,z=>r(z)-.016,b+.016,Math.min(t-.016,3.045),.033,[.022,.01],14,12);
   }
@@ -327,8 +328,20 @@ Object.assign(trunkFronts,{
   if(m.mid){m.part='front-mark';railMark(m,F,.80,1.555,.52,.038,.0125)}
   m.part='lamps';
   for(const a of both){
+   if(s.id==='P209'){
+    m.patch('gunmetal',F,a*.865-.235,a*.865+.235,1.255,1.405,.026,.03,8,3);
+    rectangularLight(m,F,a*.965,1.330,.150,.105,.032,s.back?'tail':'redglass');
+    rectangularLight(m,F,a*.765,1.330,.170,.120,.032,s.back?'marker':'beam');
+    continue;
+   }
    lens(m,F,a*.985,1.330,.054,.030,s.back?'tail':'redglass');
    lens(m,F,a*.800,1.330,.062,.030,s.back?'marker':'beam');
+  }
+  if(s.id==='P209'&&m.mid){
+   // The class number in its white slanted plate at the left of the band.
+   m.part='front-mark';
+   m.surface('white',(q,z)=>F(-1.065+q*.40+.10*map(z,1.535,1.69),z,.036),[0,.5,1],[1.535,1.69],false,true,paintB3('f1f3f4'));
+   lettering(m,(u,z,d=0)=>F(u+.55*(z-1.612),z,d),'209',-.815,1.612,.27,.092,.041,'gunmetal');
   }
   m.part='destination';
   if(s.unit209&&m.near){m.patch('sea',F,-1.09,-.92,2.985,3.065,.058,.008,4,2);lettering(m,F,s.unit209,-1.005,3.025,.10,.050,.064,'snow')}

@@ -1,5 +1,6 @@
 #pragma once
 #include "BranchStock.h"
+#include "BranchServices.h"
 #include "BranchTrack.h"
 #include "CarLayout.h"
 #include <string_view>
@@ -42,6 +43,7 @@ struct Passing {
         if(visitor(model))return "Inland";
         if(model>=StockCount || fixedBoard(model))return "";
         if(route==Route::TokaidoEast)return "Tokyo";
+        if(const char* sign=citySign(route,"",Drivers[model].series,true);*sign)return sign;
         return route==Route::Airport?"Chiba":route==Route::UnoUp?"Board":"Return";
     }
     // Tokyo-bound E231 and E233: car 10 leads, so car 5 comes before car 4.
@@ -120,7 +122,87 @@ inline constexpr Passing Traffic[]={
     {Route::KoseiLine,-1,stock(data::TrainSeries::Series223_2000),13500},{Route::KoseiLine,-1,stock(data::TrainSeries::Series113_Kansai),31500},{Route::KoseiLine,-1,stock(data::TrainSeries::Series225_0),48500},{Route::KoseiLine,-1,stock(data::TrainSeries::Series221),64500},
     {Route::YamatojiLine,-1,stock(data::TrainSeries::Series221),6500},{Route::YamatojiLine,-1,stock(data::TrainSeries::Series113_Kansai),16500},{Route::YamatojiLine,-1,stock(data::TrainSeries::Series221),27500},{Route::YamatojiLine,-1,stock(data::TrainSeries::Series207),36000},
     {Route::JohokuLine,-1,stock(data::TrainSeries::SeriesKiHa11_300),5600},
-    {Route::FreightFujisawa,-1,4,2300},{Route::FreightFujisawa,-1,V12000,14600},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series215),25200},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series185),43800},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series211_3000),50200}
+    {Route::FreightFujisawa,-1,4,2300},{Route::FreightFujisawa,-1,V12000,14600},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series215),25200},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series185),43800},{Route::FreightFujisawa,-1,stock(data::TrainSeries::Series211_3000),50200},
+    {Route::KeihinTohoku,-1,stock(data::TrainSeries::SeriesE233_1000),5200},
+    {Route::KeihinTohoku,-1,stock(data::TrainSeries::Series209_500_Keihin),17300},
+    {Route::KeihinTohoku,-1,stock(data::TrainSeries::SeriesE233_1000),29800},
+    {Route::KeihinTohoku,-1,stock(data::TrainSeries::SeriesE233_1000),39700},
+    {Route::KeihinTohoku,-1,stock(data::TrainSeries::Series209_500_Keihin),52600},
+    {Route::KeihinRefresh,-1,stock(data::TrainSeries::SeriesE233_1000),5200},
+    {Route::KeihinRefresh,-1,stock(data::TrainSeries::Series209_500_Keihin),17300},
+    {Route::KeihinRefresh,-1,stock(data::TrainSeries::Series209_Keihin),29800},
+    {Route::KeihinRefresh,-1,stock(data::TrainSeries::SeriesE233_1000),39700},
+    {Route::KeihinRefresh,-1,stock(data::TrainSeries::Series209_500_Keihin),52600},
+    {Route::YamanoteOuter,-1,stock(data::TrainSeries::SeriesE235_0),3900},
+    {Route::YamanoteOuter,-1,stock(data::TrainSeries::SeriesE231_500),12600},
+    {Route::YamanoteOuter,-1,stock(data::TrainSeries::SeriesE235_0),21500},
+    {Route::YamanoteOuter,-1,stock(data::TrainSeries::Series205_Yamanote),29300},
+    {Route::YamanoteInner,-1,stock(data::TrainSeries::SeriesE231_500),3900},
+    {Route::YamanoteInner,-1,stock(data::TrainSeries::SeriesE231_500),12600},
+    {Route::YamanoteInner,-1,stock(data::TrainSeries::SeriesE231_500),21500},
+    {Route::YamanoteInner,-1,stock(data::TrainSeries::Series205_Yamanote),29300},
+    {Route::YamanoteRefresh,-1,stock(data::TrainSeries::SeriesE231_500),3900},
+    {Route::YamanoteRefresh,-1,stock(data::TrainSeries::SeriesE231_500),12600},
+    {Route::YamanoteRefresh,-1,stock(data::TrainSeries::SeriesE231_500),21500},
+    {Route::YamanoteRefresh,-1,stock(data::TrainSeries::Series205_Yamanote),29300},
+    {Route::YokohamaLine,-1,stock(data::TrainSeries::SeriesE233_6000),5600},
+    {Route::YokohamaLine,-1,stock(data::TrainSeries::Series205_Yokohama),16300},
+    {Route::YokohamaLine,-1,stock(data::TrainSeries::SeriesE233_6000),27100},
+    {Route::YokohamaLine,-1,stock(data::TrainSeries::SeriesE233_6000),38600},
+    {Route::ChuoRapid,-1,stock(data::TrainSeries::SeriesE233_0),5200},
+    {Route::ChuoRapid,-1,stock(data::TrainSeries::Series201),19200},
+    {Route::ChuoRapid,-1,stock(data::TrainSeries::SeriesE353),29900},
+    {Route::ChuoRapid,-1,stock(data::TrainSeries::SeriesE233_0),40200},
+    {Route::ChuoRapid,-1,stock(data::TrainSeries::SeriesE257_0),50300},
+    {Route::ChuoExpress,-1,stock(data::TrainSeries::SeriesE233_0),12200},
+    {Route::ChuoExpress,-1,stock(data::TrainSeries::Series201),36700},
+    {Route::ChuoExpress,-1,stock(data::TrainSeries::Series211_Nagano),72300},
+    {Route::ChuoExpress,-1,stock(data::TrainSeries::SeriesE257_0),104700},
+    {Route::ChuoExpress,-1,stock(data::TrainSeries::Series115_Nagano),142300},
+    {Route::ChuoExpress,-1,stock(data::TrainSeries::SeriesE353),182000},
+    {Route::ChuoExpress,-1,stock(data::TrainSeries::Series211_Nagano),228300},
+    {Route::ChuoEast,-1,stock(data::TrainSeries::SeriesE131_200),19200},
+    {Route::ChuoEast,-1,stock(data::TrainSeries::SeriesE353),39700},
+    {Route::ChuoEast,-1,stock(data::TrainSeries::Series115_Nagano),57300},
+    {Route::ChuoEast,-1,stock(data::TrainSeries::SeriesE257_0),74300},
+    {Route::ChuoKofu,-1,stock(data::TrainSeries::Series211_Nagano),8200},
+    {Route::ChuoKofu,-1,stock(data::TrainSeries::SeriesE353),30300},
+    {Route::ChuoKofu,-1,stock(data::TrainSeries::Series115_Nagano),51200},
+    {Route::ChuoKofu,-1,stock(data::TrainSeries::SeriesE257_0),82300},
+    {Route::ShinonoiLine,-1,stock(data::TrainSeries::Series211_Nagano),5300},
+    {Route::ShinonoiLine,-1,stock(data::TrainSeries::Series383),24300},
+    {Route::ShinonoiLine,-1,stock(data::TrainSeries::Series115_Nagano),71800},
+    {Route::ChuoWest,-1,stock(data::TrainSeries::Series315_3000),5800},
+    {Route::ChuoWest,-1,stock(data::TrainSeries::Series313_5000),21900},
+    {Route::ChuoWest,-1,stock(data::TrainSeries::Series383),47700},
+    {Route::ChuoWest,-1,stock(data::TrainSeries::Series315_3000),70300},
+    {Route::ChuoKiso,-1,stock(data::TrainSeries::Series383),6200},
+    {Route::ChuoKiso,-1,stock(data::TrainSeries::Series313_3000),49700},
+    {Route::ChuoKiso,-1,stock(data::TrainSeries::Series315_3000),88700},
+    {Route::OmeLine,-1,stock(data::TrainSeries::SeriesE233_0),4400},
+    {Route::OmeLine,-1,stock(data::TrainSeries::Series201),11900},
+    {Route::OkutamaLine,4,stock(data::TrainSeries::SeriesE233_0_Four),0},
+    {Route::OkutamaLine,9,stock(data::TrainSeries::SeriesE233_0_Four),0},
+    {Route::ChuoLocal,-1,stock(data::TrainSeries::SeriesE231_0),5900},
+    {Route::ChuoLocal,-1,stock(data::TrainSeries::SeriesE235_Sobu),18600},
+    {Route::ChuoLocal,-1,stock(data::TrainSeries::Series209_500),33300},
+    {Route::ChuoLocal,-1,stock(data::TrainSeries::SeriesE231_900),48300},
+    {Route::TozaiThrough,-1,stock(data::TrainSeries::SeriesE231_800),5900},
+    {Route::TozaiThrough,-1,stock(data::TrainSeries::Metro15000),17300},
+    {Route::TozaiThrough,-1,stock(data::TrainSeries::Metro05),27300},
+    {Route::TozaiThrough,-1,stock(data::TrainSeries::Metro07),37300},
+    {Route::ToyoThrough,-1,stock(data::TrainSeries::SeriesE231_800),5900},
+    {Route::ToyoThrough,-1,stock(data::TrainSeries::Metro15000),17300},
+    {Route::ToyoThrough,-1,stock(data::TrainSeries::Metro05),27300},
+    {Route::ToyoThrough,-1,stock(data::TrainSeries::Metro07),37300},
+    {Route::ToyoThrough,-1,stock(data::TrainSeries::Toyo2000),46500},
+    {Route::NambuBranch,2,stock(data::TrainSeries::SeriesE127_0),0},
+    {Route::SagamiHachioji,3,stock(data::TrainSeries::SeriesE131_500),0},
+    {Route::SagamiHachioji,7,stock(data::TrainSeries::SeriesE131_500),0},
+    {Route::SagamiHachioji,11,stock(data::TrainSeries::SeriesE131_500),0},
+    {Route::SagamiHachioji,14,stock(data::TrainSeries::SeriesE131_500),0},
+    {Route::OgakiUp,-1,stock(data::TrainSeries::Series311),8300},
+    {Route::OgakiUp,-1,stock(data::TrainSeries::Series223_2000),25200}
 };
 struct Meeting {
     const Passing* train=nullptr;

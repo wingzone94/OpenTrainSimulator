@@ -83,6 +83,15 @@ def lexicon():
     for key,_,_,_,_,t in johoku.LINES:
         # Hira and Biwajima are other stations, or other platforms, elsewhere.
         for ja,k,_ in johoku.rows(t):lex[key+'_'+johoku.latin(k)]=({'比良':'比良（城北線）','枇杷島':'枇杷島（城北線）'}.get(ja,ja),long(k))
+    # The lines of 28 December 2026; each keeps its own interchanges.
+    import city_tables,city_talk,city
+    old={n for n,_ in lex.values()}
+    for ja in old:transfer.setdefault(ja,'')
+    for key in city.CHAINS:
+        for ja,k,_,_ in city_tables.stations(key):
+            place='西条（篠ノ井線）' if ja=='西条' else city_talk.names(key,ja,transfer)
+            lex[key+'_'+city.latin(k)]=(place,long(k))
+    lex['mo_osakiend']=lex['mo_osaki'] # the far end of a full turn
     names={}
     tables=[(art/f).read_text() for f in ('branch_names.tsv','shinetsu_names.tsv','sotokyu_names.tsv')]
     for row in '\n'.join(tables).splitlines():

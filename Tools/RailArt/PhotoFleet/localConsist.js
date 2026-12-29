@@ -24,8 +24,6 @@ function localCar(m,id,role){
  // Both services run towards Uno. KuHa 111-2071 and KuHa 115-348 are
  // the leading cars, with the toilet on local -Y at the gangway end.
  const s={...localShapes[id],back,jnrWC:role==='End'&&!!localShapes[id].jnr};
- // Keep the sill fold but simplify the shoulder on distant Boso cars and leaves.
- if(id==='P257'&&!m.near)s.lean=0;
  if(id==='C373'&&!m.mid){
   // Base silver on the distant moving leaf, without a duplicate full-height layer.
   s.leafZones=s.leafZones.slice(1);
@@ -48,7 +46,8 @@ function localCar(m,id,role){
   localFace(nose,s);
   if(role==='Idle')idleLamps(nose);
   throughGlass(m,s,nose);
-  if(m.mid&&!s.dome)innerCabShell(m,s);
+  if(m.mid&&s.prow)prowCab(m,s);
+  else if(m.mid&&!s.dome)innerCabShell(m,s);
  }
 }
 function localPreview(m,o){

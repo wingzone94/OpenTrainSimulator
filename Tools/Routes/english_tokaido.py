@@ -32,8 +32,21 @@ def main():
     f=here.parents[1]/'Source/OTGame/Private/Drive/EnglishNames.inl';s=f.read_text()
     have=set(re.findall(r'\{"([^"]+)"',s));add=[]
     rows=[(a,k) for a,k,_ in T.stations()]+[(l[0],l[1]) for x in sagami.LINES+kosei.LINES+johoku.LINES for l in sagami.rows(x[5])]
+    import city_tables
+    CITY={'たかなわげーとうぇい':'Takanawa Gateway','さいたましんとしん':'Saitama-Shintoshin','おちゃのみず':'Ochanomizu','かつぬまぶどうきょう':'Katsunuma-Budōkyō','すずらんのさと':'Suzuran-no-Sato',
+        'はちおうじみなみの':'Hachiōji-Minamino','いさわおんせん':'Isawa-Onsen','かいやまと':'Kai-Yamato','しなのまち':'Shinanomachi','しなのざかい':'Shinano-Sakai','みさかもと':'Mino-Sakamoto','みのさかもと':'Mino-Sakamoto',
+        'きそふくしま':'Kiso-Fukushima','きそひらさわ':'Kiso-Hirasawa','みやのこし':'Miyanokoshi','ふなばしにちだいまえ':'Funabashi-Nichidaimae','やちよみどりがおか':'Yachiyo-Midorigaoka','やちよちゅうおう':'Yachiyo-Chūō',
+        'とうようかつただい':'Tōyō-Katsutadai','もんぜんなかちょう':'Monzen-Nakachō','ばらきなかやま':'Baraki-Nakayama','しもうさなかやま':'Shimōsa-Nakayama','けみがわ':'Kemigawa','しんけみがわ':'Shin-Kemigawa','まくはりほんごう':'Makuharihongō',
+        'もとやわた':'Moto-Yawata','あきかわ':'Akikawa','あきはばら':'Akihabara','にしじょう':'Nishijō','みどりこ':'Midoriko','たかおの':'Takaono','こうえんじ':'Kōenji','こうぞうじ':'Kōzōji','しんりょう':'Jinryō'}
+    rows+=[(n,k) for key in city_tables.LINES for n,k,_,_ in city_tables.stations(key)]
     for ja,k in rows:
+        if k in CITY and ja not in have:have.add(ja);add.append((ja,CITY[k]));continue
         if ja not in have:have.add(ja);add.append((ja,name(ja,k)))
+    lines=[('琵琶湖線（東海道線）','Biwako (Tōkaidō) Line'),('JR京都線（東海道線）','JR Kyōto (Tōkaidō) Line'),('JR神戸線（東海道線）','JR Kōbe (Tōkaidō) Line'),('琵琶湖線・JR京都線・JR神戸線（東海道線）','Biwako, Kyōto & Kōbe Lines'),
+        ('山手線','Yamanote Line'),('横浜線','Yokohama Line'),('中央線','Chūō Line'),('中央線快速','Chūō Rapid Line'),('中央線（快速）','Chūō Rapid Line'),('中央線（各駅停車）','Chūō Line (Local)'),('中央本線','Chūō Main Line'),('中央東線','Chūō Main Line (East)'),('中央西線','Chūō Main Line (West)'),
+        ('篠ノ井線','Shinonoi Line'),('青梅線','Ōme Line'),('中央・総武線（各駅停車）','Chūō-Sōbu Line'),('総武線（各駅停車）','Sōbu Line (Local)'),('東西線','Tōzai Line'),('東葉高速線','Tōyō Rapid Line'),('南武支線','Nambu Branch Line'),('南武線','Nambu Line')]
+    for ja,en in lines:
+        if ja not in have:have.add(ja);add.append((ja,en))
     for ja,en in (('東海道線','Tōkaidō Line'),('山陽本線','San\'yō Main Line'),('琵琶湖線・JR京都線・JR神戸線','Biwako, Kyōto & Kōbe Lines'),('琵琶湖線','Biwako Line'),('JR京都線','JR Kyōto Line'),('JR神戸線','JR Kōbe Line'),('相模線','Sagami Line'),('湖西線','Kosei Line'),('城北線','Johoku Line'),('大和路線','Yamatoji Line'),('鶴見線','Tsurumi Line'),('鶴見線・海芝浦支線','Tsurumi Line'),('伊豆急下田','Izukyū-Shimoda')):
         if ja not in have:add.append((ja,en))
     body=s.rstrip();assert body.endswith('};')

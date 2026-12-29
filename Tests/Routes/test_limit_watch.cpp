@@ -1,4 +1,5 @@
 #undef NDEBUG
+#include "PointCall.h"
 #include "LimitWatch.h"
 #include "TravelRate.h"
 #include "EbinaLocal.h"
@@ -45,10 +46,29 @@ int main() {
     s.tick=9;assert((call.step(1,s,a,-1,'F')==L{"SayF_Limit_80"}));
     s.tick=2;assert((call.step(1,s,a,-1,'F')==L{"SayF_Limit_80"})); // rewound
     s.phase=sim::RunPhase::Stopped;s.tick=10;assert(call.step(1,s,b,-1,'F').empty());
-    for(char v:{'F','M'})for(int k=0;k<=130;++k)if(LimitCall::spoken(k))
+    for(char v:{'F','M','D'})for(int k=0;k<=130;++k)if(LimitCall::spoken(k))
         assert(script.count(std::string("Say")+v+(k?"_Limit_"+std::to_string(k):"_LimitStop")));
     for(const char* n:{"SayF_LimitAhead","SayM_LimitAhead","SayF_LimitOrder","SayM_LimitOrder"})assert(script.count(n));
 
+    {   // Pointing and calling along three stations, the middle one passed.
+        data::Service train;data::ResolvedPath path;path.cumulativeM={0.,3000.,6000.,9000.};
+        train.calls={{0,"a",100,100},{2,"c",400,430},{3,"d",600,600}};
+        game::PointCall point;using P=game::PointCall::List;
+        sim::Snapshot t;t.phase=sim::RunPhase::Stopped;t.tick=0;
+        assert(point.step(7,t,train,path,false).empty());
+        t.phase=sim::RunPhase::Running;t.tick=60;t.pathM=.1;assert((point.step(7,t,train,path,false)==P{"SayD_Point_Go"}));
+        t.tick=120;t.pathM=200;assert((point.step(7,t,train,path,false)==P{"SayD_Point_NextPass"}));
+        t.tick=180;t.pathM=2700;assert((point.step(7,t,train,path,false)==P{"SayD_Point_Pass"}));
+        t.tick=240;t.pathM=3200;assert((point.step(7,t,train,path,false)==P{"SayD_Point_NextStop"}));
+        t.tick=300;t.pathM=5500;assert((point.step(7,t,train,path,false)==P{"SayD_Point_Stop"}));
+        t.tick=301;assert(point.step(7,t,train,path,false).empty());
+        t.phase=sim::RunPhase::Stopped;t.callIndex=1;t.pathM=6000.5;t.tick=60*300;assert((point.step(7,t,train,path,false)==P{"SayD_Point_Mark"}));
+        t.tick=60*320;assert((point.step(7,t,train,path,false)==P{"SayD_Point_Time"}));
+        t.tick=60*327;assert((point.step(7,t,train,path,false)==P{"SayD_Point_Doors"}));
+        t.phase=sim::RunPhase::Running;t.tick=60*331;assert((point.step(7,t,train,path,true)==P{"SayD_Point_CabGo"}));
+        t.tick=60*340;t.pathM=6300;assert((point.step(7,t,train,path,true)==P{"SayD_Point_NextLast"}));
+        for(const char* w:game::PointCall::Words)assert(script.count(std::string("SayD_Point_")+w));
+    }
     // Skipping a wait gives the same state as sitting through it.
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
     std::ostringstream raw;raw<<file.rdbuf();

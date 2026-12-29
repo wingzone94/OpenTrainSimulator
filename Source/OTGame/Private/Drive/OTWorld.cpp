@@ -459,11 +459,13 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
 
     FRotator SunRot(-31.f, 131.f, 0.f);
     FLinearColor SunCol(1.0f, 0.905f, 0.755f);
-    float SunInt = 4.75f;
+    float SunInt = 4.3f;
     FLinearColor FillCol(0.88f, 0.90f, 0.97f);
-    float FillInt = .37f;
-    FLinearColor SkyCol(0.95f, 0.92f, 0.92f);
-    float SkyInt = .64f;
+    float FillInt = .75f;
+    // The captured dome is a deep blue. A warmer, stronger sky light keeps the
+    // side away from the sun grey instead of navy.
+    FLinearColor SkyCol(1.0f, 0.86f, 0.70f);
+    float SkyInt = 1.2f;
     FLinearColor FogCol(.422f,.546f,.674f);
     float FogDens = .0072f;
 
@@ -480,6 +482,10 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         FogDens = 0.014f;
         break;
     case EOTTimeOfDay::Day:
+        // Sun, fill and sky can be tried out from the command line.
+        FParse::Value(FCommandLine::Get(),TEXT("OTDaySun="),SunInt);
+        FParse::Value(FCommandLine::Get(),TEXT("OTDayFill="),FillInt);
+        FParse::Value(FCommandLine::Get(),TEXT("OTDaySky="),SkyInt);
         break;
     case EOTTimeOfDay::Evening:
         SunRot = FRotator(-11.f, -65.f, 0.f);
@@ -1118,7 +1124,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     if (PermanentWay) {
         // Use the same track-space datum as the meshes even while rebasing.
         const float Extent=bGallery?(Group==4?20.f:10.f):0.f;
-        const float Length=bGallery?Extent*2.f:(Line.coastal(HeadM)?32.f:FMath::Min(240.f,float(S.totalLengthM)));
+        const float Length=bGallery && Fleet.PreviewCars?FMath::Max(20.f,Fleet.PreviewLengthM):bGallery?Extent*2.f:(Line.coastal(HeadM)?32.f:FMath::Min(240.f,float(S.totalLengthM)));
         const FVector Foot=TrackDatum+FrontCm+FVector(Extent*100.f,ShowOther?400.f:0.f,0)+
             (Link?Cm(CabPose.axis*(Link->fromAhead()?20.*Link->cars(Link->movingModel())+Link->motion.metres():double(20*Link->cars(Link->waitingModel())))):Cm(CabPose.axis*(View==1?LeadM:0.)));
         PermanentWay->SetVectorParameterValue(TEXT("FrontCm"),FLinearColor(Foot.X,Foot.Y,Link?float(20*(Link->cars(Link->movingModel())+Link->cars(Link->waitingModel()))+Link->motion.metres()):Length));
@@ -1133,7 +1139,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     // A raised express cab lifts the desk, the dials and the eye together.
     const float Raised=bGallery || Sim.resolvedFormation().cars.empty()?0.f:
         View==0 && Fleet.Lead.coupled?0.f:float(100.*ot::game::expansion::cabRise(ot::game::expansion::stock(Sim.resolvedFormation().cars.front().series)));
-    FVector Eye(-215.f,-82.f,265.5f+Raised+Rz), Aim=Eye+FVector(8000,0,-1518);
+    const float Inward=bGallery || Sim.resolvedFormation().cars.empty()?0.f:
+        float(100.*ot::game::expansion::cabSide(ot::game::expansion::stock(Sim.resolvedFormation().cars.front().series)));
+    FVector Eye(-215.f,-82.f+Inward,265.5f+Raised+Rz), Aim=Eye+FVector(8000,0,-1518);
     if (bGallery && Group!=6) {
         Eye=FVector(Radius*FMath::Cos(Angle),Radius*FMath::Sin(Angle),GalleryElevation);
         Aim=FVector(Group==0 && FMath::Abs(FMath::Cos(Angle))>.15f?565.f:Group==5?-565.f:0.f,0.f,215.f);
@@ -1156,7 +1164,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
                 Eye.X-=Back;Aim.X-=Back;
             }
         }
-        if (bClear) {Eye=FVector(24,-79.5f,264.f+Raised+Rz);Aim=Eye+FVector(8000,0,-425);}
+        if (bClear) {Eye=FVector(24,-79.5f+Inward,264.f+Raised+Rz);Aim=Eye+FVector(8000,0,-425);}
         if (bZoom) {Fov=52.f;Aim=Eye+FVector(8000,0,-392);}
         if (Group==6) { Eye.X+=1000.f; Aim.X+=1000.f; }
     } else if (View==1) {
@@ -1198,6 +1206,17 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         const float Reach=FMath::Lerp(Radius,FMath::Max(300.f,Radius-1000.f),Head);
         const FVector Beside=FVector::CrossProduct(FVector::UpVector,Aim-Eye).GetSafeNormal()*(Reach*ShowShift);
         Eye-=Beside;Aim-=Beside;
+        // Along the train to the chosen car. Never stand inside its neighbours.
+        const float Behind=100.f*(ShowOther?float(ot::traffic::carCentre(Traffic.Inspect,ShowCar)-ot::traffic::carCentre(Traffic.Inspect,0)):
+            Fleet.PreviewCentres.IsValidIndex(ShowCar)?Fleet.PreviewCentres[ShowCar]:0.f);
+        const float Way=ShowOther?1.f:-1.f; // the other train leaves the other way
+        Eye.X+=Way*Behind;Aim.X+=Way*Behind;
+        const float Rest=100.f*(ShowOther?float(ot::traffic::carCentre(Traffic.Inspect,ot::traffic::Types[Traffic.Inspect].count-1))+10.f:Fleet.PreviewLengthM);
+        const float Reached=Way*Eye.X;
+        if(Rest>0.f && Reached>-1060.f && Reached<Rest-940.f){
+            const float Track=ShowOther?400.f:0.f,Away=Eye.Y-Track;
+            if(FMath::Abs(Away)<430.f)Eye.Y=Track+(Away<0.f?-430.f:430.f);
+        }
     }
     if (TitleCamera && bGallery) {
         Eye=FVector(2086.f,702.f,192.f);

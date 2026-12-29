@@ -246,6 +246,70 @@ TRUNK=[l.split('|') for l in '''
 鶴見線営業所|Tsurumi Line Depot|弁天橋駅|300
 '''.strip().splitlines()]
 TRUNK=[r for r in TRUNK if r[3]!='10']
+# Lines of 28 December 2026: the capital, the Chuo and Shinonoi lines.
+CITY=[l.split('|') for l in '''
+鉄道博物館|Railway Museum|鉄道博物館_(さいたま市)|1500
+さいたまスーパーアリーナ|Saitama Super Arena|さいたまスーパーアリーナ|500
+飛鳥山公園|Asukayama Park|飛鳥山公園|400
+旧古河庭園|Kyu-Furukawa Gardens|旧古河庭園|700
+上野動物園|Ueno Zoo|恩賜上野動物園|700
+東京スカイツリー|Tokyo Skytree|東京スカイツリー|3200
+神田明神|Kanda Myojin|神田明神|700
+東京駅丸の内駅舎|Tokyo Station Marunouchi Building|東京駅|300
+東京国際フォーラム|Tokyo International Forum|東京国際フォーラム|300
+東京タワー|Tokyo Tower|東京タワー|1300
+浜離宮恩賜庭園|Hama-rikyu Gardens|浜離宮恩賜庭園|700
+泉岳寺|Sengaku-ji Temple|泉岳寺|700
+六本木ヒルズ|Roppongi Hills|六本木ヒルズ森タワー|3000
+目黒雅叙園|Hotel Gajoen Tokyo|目黒雅叙園|600
+渋谷スクランブルスクエア|Shibuya Scramble Square|渋谷スクランブルスクエア|300
+国立代々木競技場|Yoyogi National Gymnasium|国立代々木競技場|700
+明治神宮|Meiji Shrine|明治神宮|900
+新宿御苑|Shinjuku Gyoen|新宿御苑|700
+東京都庁舎|Tokyo Metropolitan Government Building|東京都庁舎|1000
+サンシャイン60|Sunshine 60|サンシャイン60|900
+六義園|Rikugien Gardens|六義園|600
+国立競技場|National Stadium|国立競技場|700
+迎賓館赤坂離宮|State Guest House|迎賓館赤坂離宮|900
+東京ドーム|Tokyo Dome|東京ドーム|500
+ニコライ堂|Holy Resurrection Cathedral|ニコライ堂|400
+両国国技館|Ryogoku Kokugikan|両国国技館|300
+中野サンプラザ|Nakano Sunplaza|中野サンプラザ|300
+井の頭恩賜公園|Inokashira Park|井の頭恩賜公園|900
+多摩川|Tama River|多摩川橋梁_(中央本線)|600
+国営昭和記念公園|Showa Kinen Park|国営昭和記念公園|1200
+高尾山|Mount Takao|高尾山|3500
+相模湖|Lake Sagami|相模湖|1200
+猿橋|Saruhashi Bridge|猿橋|900
+勝沼ぶどう郷|Katsunuma Vineyards|ぶどうの丘|1500
+武田神社|Takeda Shrine|武田神社|2800
+甲府城|Kofu Castle|甲府城|400
+南アルプス|Southern Alps|甲斐駒ヶ岳|14000
+八ヶ岳|Yatsugatake|赤岳|14000
+諏訪湖|Lake Suwa|諏訪湖|2500
+高島城|Takashima Castle|高島城|1300
+松本城|Matsumoto Castle|松本城|1500
+善光寺平|Zenkoji Plain|姨捨_(千曲市)|2500
+川中島古戦場|Kawanakajima Battlefield|川中島古戦場|3000
+善光寺|Zenko-ji Temple|善光寺|2800
+奈良井宿|Narai-juku|奈良井駅|600
+御嶽山|Mount Ontake|御嶽山_(長野県)|26000
+寝覚の床|Nezame no Toko|寝覚の床|700
+木曽福島|Kiso-Fukushima|福島関|900
+馬籠宿|Magome-juku|馬籠宿|5000
+中津川宿|Nakatsugawa-juku|中津川宿|900
+恵那峡|Ena Gorge|恵那峡|3500
+ナゴヤドーム|Nagoya Dome|ナゴヤドーム|1200
+奥多摩湖|Lake Okutama|奥多摩湖|7000
+御岳渓谷|Mitake Gorge|御岳渓谷|600
+青梅鉄道公園|Ome Railway Park|青梅鉄道公園|700
+皇居|Imperial Palace|皇居|900
+日本武道館|Nippon Budokan|日本武道館|900
+葛西臨海公園|Kasai Rinkai Park|葛西臨海公園|3500
+幕張メッセ|Makuhari Messe|幕張メッセ|2500
+日産スタジアム|Nissan Stadium|横浜国際総合競技場|1200
+町田GIONスタジアム|Machida GION Stadium|町田GIONスタジアム|3500
+'''.strip().splitlines()]
 # Kept where the drawing or the request asks for them.
 FIXED=[('su',34400,'めがね橋','Megane-bashi Bridge'),('st',135800,'めがね橋','Megane-bashi Bridge'),
        ('su',31630,'丸山信号場','Maruyama Signal Station'),('st',133030,'丸山信号場','Maruyama Signal Station')]
@@ -256,7 +320,7 @@ BY_HAND={'富士山':[35.3606,138.7274],'成田山新勝寺':[35.7861,140.3184],
          '阪神甲子園球場':[34.7213,135.3616],'錦帯橋':[34.1676,132.1783],'関門橋':[33.9617,130.9587]}
 TOMEI='東名高速道路'
 def fetch(path):
-    out=json.loads(path.read_text()) if path.exists() else {};names=list(dict.fromkeys(t for _,_,t,_ in SIGHTS+TRUNK if t not in out))
+    out=json.loads(path.read_text()) if path.exists() else {};names=list(dict.fromkeys(t for _,_,t,_ in SIGHTS+TRUNK+CITY if t not in out))
     for i in range(0,len(names),40):
         q=urllib.parse.urlencode(dict(action='query',prop='coordinates',redirects=1,format='json',colimit=500,titles='|'.join(n.replace('_',' ') for n in names[i:i+40])))
         r=json.load(urllib.request.urlopen(urllib.request.Request('https://ja.wikipedia.org/w/api.php?'+q,headers={'User-Agent':'Mozilla/5.0'}),timeout=30))['query']
@@ -287,11 +351,12 @@ def nearest(track,p,scale):
 # The published point lies too far from the bridge, or names the wrong yard here.
 DROP={('tg','原爆ドーム'),('ks','京都タワー'),('ta','酒匂川'),('tb','静岡車両区#沼津')}
 NEW='ta tb tc td te tf tg sm tr tu ks ym jh'.split()
-def append(path):
+CITYLINES='kt kr mo mi mr yh ch az ce cs sh cw cn om oo cl tz nb ty hc'.split()
+def append(path,NEW=NEW,own=None):
     '''Rows for the new sections only. Earlier rows, some set by hand, stay as they are.'''
     if '--fetch' in sys.argv:fetch(path)
     at={**json.loads(path.read_text()),**BY_HAND};at['静岡車両区#静岡']=at['静岡車両区#沼津'];tracks=sections();rows=[];lost=[];unused=[];seen=set()
-    for label,en,title,reach in SIGHTS+TRUNK:
+    for label,en,title,reach in own or SIGHTS+TRUNK:
         if title in seen:continue
         seen.add(title)
         if title not in at:lost.append(title);continue
@@ -300,13 +365,16 @@ def append(path):
             if (e,title) in DROP:continue
             d,m=nearest(tracks[e],p,scale)
             if d<=float(reach) and tracks[e][0][0]+1<m<tracks[e][-1][0]-150:rows.append((e,round(m),label,en,d));n+=1
-        if not n and [label,en,title,reach] in TRUNK:unused.append(label)
+        if not n and (own or [label,en,title,reach] in TRUNK):unused.append(label)
+    # Two sights within 60 m share one moment on the panel; the nearer one stays.
+    rows=[r for r in rows if not any(o[0]==r[0] and o[2]!=r[2] and abs(o[1]-r[1])<60 and o[4]<r[4] for o in rows)]
     rows.sort(key=lambda r:(NEW.index(r[0]),r[1]));f=drive/'LandmarkTable.inl'
     old=[l for l in f.read_text().splitlines() if not re.match(r'    \{"(%s)",'%'|'.join(NEW),l)]
     assert old[-1]=='};'
     f.write_text('\n'.join(old[:-1]+['    {"%s",%d.,"%s","%s"}, // %d m'%r for r in rows]+['};'])+'\n',encoding='utf8')
     print(len(rows),'new rows; no coordinates:',lost,'; out of reach:',unused)
 def main():
+    if '--city' in sys.argv:return append(Path(sys.argv[1]),[k for k in CITYLINES if k in sections()],CITY)
     if '--append' in sys.argv:return append(Path(sys.argv[1]))
     path=Path(sys.argv[1])
     if '--fetch' in sys.argv:fetch(path)

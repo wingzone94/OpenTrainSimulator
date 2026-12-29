@@ -49,7 +49,12 @@ FIXED={
  'Thanks':'ご乗車、ありがとうございました。',
  'LimitAhead':'この先。','LimitOrder':'信号の指示です。','LimitStop':'停止です。',
  **{'Limit_%d'%v:'制限、%dキロ。'%v for v in range(5,131,5)},
+ 'Hail_metro':'ほんじつも、トーキョーメトロをご利用くださいまして、ありがとうございます。',
 }
+# The driver points and calls; one voice, the one of the driver in the radio talks.
+DRIVER='yukyu'
+POINT={'Time':'時刻、よし。','Doors':'戸閉め、よし。','Go':'出発、進行。','CabGo':'車内信号、進行。','NextStop':'次駅、停車。','NextPass':'次駅、通過。',
+ 'NextLast':'次駅、終点、停車。','Stop':'停車。','Pass':'通過。','OnTime':'定時。','Mark':'停止位置、よし。'}
 def services():
     """service id -> (greeting, spoken train, extra sentences after the next stop)"""
     ids=[];first={};last={}
@@ -58,6 +63,7 @@ def services():
         first.setdefault(r['ダイヤ'],r['前駅']);last[r['ダイヤ']]=r['駅名']
     lex=old.lexicon();read={n:k for n,k in lex.values()}
     read.update({'大宮':'オーミヤ','南浦和':'ミナミウラワ','八王子':'ハチオージ','伊豆急下田':'イズキューシモダ','静岡':'シズオカ','高松・出雲市':'タカマツ、およびイズモシ','大阪':'オーサカ','鳥取・倉吉':'トットリ、クラヨシ方面'})
+    read.update({'渋谷・新宿方面':'シブヤ、シンジュクホーメン','品川・東京方面':'シナガワ、トーキョーホーメン'})
     for s in ids:
         end=last[s];hail='east';extra=['Manner'];kind='普通';chime='';before=[]
         if s.startswith('svc_so_'):
@@ -78,7 +84,7 @@ def services():
         elif '_my_' in s:hail='toki';chime='Chime';before=['EachStop','Smoke','Manner'];extra=[]
         elif '_tk_' in s:kind='タカサキセン、普通';extra=['Manner']
         elif '_ab_' in s:kind='ナリタセン、普通'
-        elif re.search('_t[a-g]_',s) and '_tr_' not in s:
+        elif re.search('_t[a-g]_',s) and '_tr_' not in s and '_tc_ogaki_' not in s:
             line=s.split('_')[2];fast='特急、オドリコゴー' if 'odoriko' in s else '新快速' if 'special' in s else '快速' if 'rapid' in s else '快速、アクティー' if s.endswith('atami_215') else '普通'
             hail='east' if line=='ta' else 'tokai' if line in('tb','tc') else 'west'
             kind=fast if 'odoriko' in s else ('トーカイドーセン、' if line<'td' else 'ジェーアールキョートセン、コーベセン直通、' if line=='td' else 'サンヨーホンセン、')+fast
@@ -88,6 +94,21 @@ def services():
                      'tc_hida':('特急、ヒダ','大阪'),'td_hakuto':('特急、スーパーハクト','鳥取・倉吉')}
             for key,(name,place) in limited.items():
                 if key in s:kind,end,extra,chime=name,place,['Limited','Smoke','Manner'],'Bell'
+        elif re.search('_(kt|kr|mo|mi|mr|yh|ch|az|ce|cs|sh|cw|cn|om|oo|cl|tz|nb|ty|hc|og)_',s):
+            line=s.split('_')[2];extra=['Priority','Manner']
+            fast='中央特快' if 'special' in s else '快速' if 'rapid' in s or line=='tz' and s.endswith(('_05','_15000')) or line=='ty' and s.endswith('_15000') else ''
+            kind,end={'kt':('ケイヒントーホクセン、',"大船"),'kr':('ケイヒントーホクセン、','大船'),'mo':('ヤマノテセン、','渋谷・新宿方面'),'mr':('ヤマノテセン、','渋谷・新宿方面'),
+                'mi':('ヤマノテセン、','品川・東京方面'),'yh':('ヨコハマセン、','八王子'),'ch':('チューオーセン、','高尾'),'az':('特急、アズサ','松本'),'ce':('チューオーセン、','甲府'),
+                'cs':('チューオーセン、','松本'),'sh':('シノノイセン、','長野'),'cw':('チューオーセン、','中津川'),'cn':('チューオーセン、','塩尻'),'om':('オーメセン、','青梅'),
+                'oo':('オーメセン、','奥多摩'),'cl':('チューオー、ソーブセン、','千葉'),'tz':('トーザイセン直通、','津田沼'),'nb':('ナンブシセン、','浜川崎'),
+                'ty':('トーザイセン、トーヨーコーソクセン直通、','東葉勝田台'),'hc':('サガミセン、ヨコハマセン直通、','八王子'),'og':('トーカイドーセン、','大垣')}[line]
+            if line in('mo','mi','mr'):kind=kind.rstrip('、');extra=['Priority','Manner']
+            elif line=='az':chime='Bell';extra=['Limited','Smoke','Manner']
+            elif 'shinano' in s:kind='特急、シナノ';end='長野';chime='Bell';extra=['Limited','Smoke','Manner']
+            else:kind+=fast or ('各駅停車' if line in('kt','kr','ch','cl','tz','ty') else '普通')
+            hail='tokai' if line in('cw','cn') or line=='sh' and 'shinano' in s else 'west' if line=='og' else 'metro' if line=='ty' else 'east'
+            if line in('nb','oo','cn') and 'shinano' not in s:extra=['OneMan']+extra
+        elif '_tc_ogaki_' in s:hail='west';kind='トーカイドーセン、普通';end='姫路';extra=['Priority','Manner']
         elif '_sm_' in s:kind='サガミセン、普通';extra=['Priority','Manner']
         elif '_fj_' in s:kind='埼京線直通、東海道貨物線経由、各駅停車';extra=['Priority','Manner']
         elif '_jh_' in s:hail='johoku';kind='ジョーホクセン、普通';extra=['OneMan','Priority','Manner']
@@ -135,6 +156,8 @@ def compile_():
         name=trains.setdefault(say,'Train_%02d'%len(trains));text[name]=say
         rows.append((s,chime,hail,name,before,extra))
     bank={'Say%s_%s'%(v,n):dict(text=t,speaker=VOICES[v]) for n,t in sorted(text.items()) for v in VOICES}
+    bank.update({'SayD_'+n:dict(text=t,speaker=DRIVER) for n,t in sorted(text.items()) if n.startswith('Limit') and n!='Limited'})
+    bank.update({'SayD_Point_'+n:dict(text=t,speaker=DRIVER) for n,t in sorted(POINT.items())})
     lines=[[n,'AivisSpeech:'+r['speaker'],r['text']] for n,r in bank.items()]
     lines+=[['Say%s_%s'%(v,n),'自作の音',n] for n in sorted(TUNES) for v in VOICES]
     old.writecsv(out,['ファイル','話者','読み原稿'],lines)

@@ -33,6 +33,7 @@ struct Surrounding {
 #include "KoseiLand.inl"
 #include "JohokuLand.inl"
 #include "FujisawaLand.inl"
+#include "CityLand.inl"
 // Elevated railways beside the line, right of travel positive.
 struct DeckKnot { int m; float y; };
 struct DeckRun { const char* key; int from,to; };
@@ -72,6 +73,32 @@ inline const Surrounding& cover(std::string_view key){
             return out;
         }();
         return Slices[size_t(game::expansion::tokaidoPart(part->route))];
+    }
+    if(const auto* part=game::expansion::pathInfo(std::string("p_b3_").append(key)))if(game::expansion::city(part->route)){
+        struct Piece {Surrounding zone;std::string turned;};
+        static const auto Pieces=[]{
+            std::array<Piece,std::size(game::expansion::CityParts)> out{};
+            for(const auto& c:game::expansion::Corridors)if(game::expansion::city(c.route)){
+                const auto& p=game::expansion::cityPart(c.route);
+                const char* from=std::string_view(p.chain)=="ts"?cover_ts:nullptr;
+                for(const auto& zone:CityCover)if(std::string_view(zone.key)==p.chain)from=zone.bands;
+                auto& piece=out[size_t(game::expansion::cityIndex(c.route))];
+                from+=5*(p.metre/25);
+                const int size=p.length/25;
+                if(p.turned)for(int n=size-1;n>=0;--n){
+                    const char* x=from+5*n;
+                    piece.turned.append(x+2,2).append(x,2).append(x+4,1);
+                }
+                piece.zone={c.key,from,size};
+            }
+            return out;
+        }();
+        static const auto Zones=[]{
+            std::array<Surrounding,std::size(game::expansion::CityParts)> out{};
+            for(size_t i=0;i<out.size();++i){out[i]=Pieces[i].zone;if(!Pieces[i].turned.empty())out[i].bands=Pieces[i].turned.c_str();}
+            return out;
+        }();
+        return Zones[size_t(game::expansion::cityIndex(part->route))];
     }
     static constexpr Surrounding None{"",nullptr,0};
     for(const auto& zone:CoverTable)if(key==zone.key)return zone;

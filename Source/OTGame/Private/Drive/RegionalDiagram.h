@@ -4,6 +4,7 @@
 #include "Hapi.h"
 #include <algorithm>
 #include <initializer_list>
+#include <set>
 #include <string>
 
 namespace ot::game::area {
@@ -34,7 +35,7 @@ struct Region {
                 case expansion::Route::EbinaOgawa:case expansion::Route::ShonanOgawa:
                 case expansion::Route::EbinaKawagoe:case expansion::Route::ShonanKawagoe:kind=Sotokyu;break;
                 default:
-                    if(expansion::tokaido(corridor->route) || expansion::local(corridor->route)){kind=Trunk;break;}
+                    if(expansion::tokaido(corridor->route) || expansion::local(corridor->route) || expansion::city(corridor->route)){kind=Trunk;break;}
                     return; // Both Narita services use the eastern sheet.
             }
             count=corridor->count;
@@ -89,8 +90,15 @@ struct Region {
                     {"米原","敦賀"},{"草津","柘植"},{"山科",corridor->route==expansion::Route::KoseiLine?"草津":"近江今津"},{"京都","奈良"},{"大阪","京橋"},{"姫路","新見"},{"岡山","宇野"},{"倉敷","総社"},
                     {"福山","府中"},{"三原","忠海"},{"広島","呉"},{"岩国","錦町"},{"新山口","津和野"},{"下関","門司"},{"海老名","湘南台"},
                     {"橋本","八王子"},{"鶴見","横浜"},{"浜川崎","尻手"},
-                    {"近江塩津","敦賀"},{"奈良","加茂"},{"王寺","高田"},{"久宝寺","放出"},{"天王寺","和歌山"},{"勝川","多治見"},{"枇杷島",corridor->route==expansion::Route::JohokuLine?"名古屋":"勝川"}};
-                for(const auto& e:exits)for(int i=0;i<count;++i)if(e.name && std::string(corridor->stops[i].name)==e.at){
+                    {"近江塩津","敦賀"},{"奈良","加茂"},{"王寺","高田"},{"久宝寺","放出"},{"天王寺","和歌山"},{"勝川","多治見"},{"枇杷島",corridor->route==expansion::Route::JohokuLine?"名古屋":"勝川"},
+                    {"青梅","奥多摩"},{"青梅","立川"},{"大宮","高崎"},{"赤羽","池袋"},{"田端","駒込"},{"秋葉原","千葉"},{"東京","千葉"},{"品川","新横浜"},{"横浜","大船"},
+                    {"東神奈川","横浜"},{"菊名","渋谷"},{"新横浜","名古屋"},{"町田","小田原"},{"立川","川崎"},{"国分寺","東村山"},{"拝島","高麗川"},{"八王子","高麗川"},
+                    {"大月","河口湖"},{"甲府","富士"},{"小淵沢","小諸"},{"岡谷","辰野"},{"塩尻",corridor->route==expansion::Route::ChuoKiso?"松本":"木曽福島"},{"松本","信濃大町"},{"篠ノ井","軽井沢"},{"長野","飯山"},
+                    {"金山","豊橋"},{"多治見","美濃太田"},{"恵那","明智"},{"三鷹","高尾"},{"中野","新宿"},{"西船橋","府中本町"},{"千葉","蘇我"},{"尻手","川崎"}};
+                // A place already on this line is not repeated beside it.
+                const auto shown=[&](const char* name){for(int i=0;i<count;++i)if(std::string(corridor->stops[i].name)==name)return true;return false;};
+                std::set<std::string> beside;
+                for(const auto& e:exits)for(int i=0;i<count;++i)if(e.name && !shown(e.name) && std::string(corridor->stops[i].name)==e.at && beside.insert(e.name).second){
                     const float a=px(i),b=py(i);
                     track(a,b,a,b-14.f,false,3.5f);track(a,b-14.f,a+12.f,b-27.f,false,3.5f);
                     point(Point{e.name},a+12.f,b-27.f,1.f,false);

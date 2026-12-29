@@ -17,7 +17,7 @@ function hamasenFront(m,s,F){
  if(m.mid){
   m.part='cab-placard';
   m.patch('jade',F,-1.172,-.924,2.577,2.694,.067,.011,4,2);
-  lettering(m,F,'H28',-1.048,2.641,.191,.078,.069,'frost');
+  lettering(m,F,s.unit||'H28',-1.048,2.641,.191,.078,.069,'frost');
  }
  for(const [b,t,tint] of s.scheme.filter(d=>d[1]<2))
   frontStripe(m,F,-1.325,1.325,b,t,tint,.046);

@@ -60,6 +60,7 @@ public:
     // Sets the train beside the list of the vehicle hall, as part of the
     // viewing distance. Zero everywhere else.
     float ShowShift=0.f;
+    int ShowCar=0; // of the vehicle hall, from the leading end
     // Explicit photo tests only. Neither the rider nor the replay camera sets this.
     int32 PlantCamera=-1;
     int32 BoardCamera=-1;

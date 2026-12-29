@@ -138,7 +138,7 @@ function frameBody(m,s,lead){
  m.box('under',(x0+x1)/2,0,s.base+.004,x1-x0,W*2-.296,.146);
  m.box('darkfloor',(x0+x1)/2,0,1.086,x1-x0,W*2-.147,.039);
  m.part='roof';
- const U=samples(-pi/2,pi/2,m.L(28,16,s.id==='S231'||s.east233Detail?4:8)).map(sin);
+ const U=samples(-pi/2,pi/2,m.L(28,16,s.id==='S231'||s.like==='S231'||s.east233Detail?4:8)).map(sin);
  const top=(x,q)=>[x,E*q,H-crown(q)];
  const cabStart=lead?x1-.092:x1;
  m.surface(s.design==='naval'?'night':s.roofTint?'white':'roof',top,[x0,cabStart],U,false,true,s.roofTint?paintB3(s.roofTint):null);

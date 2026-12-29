@@ -53,6 +53,7 @@
         case NavInk: {const TCHAR* V[]={TEXT("初期色"),TEXT("GTA VI カラーリング"),TEXT("カスタム")};RowName=TEXT("ナビの色");RowValue=V[D.DraftNavTheme.kind];Hint=TEXT("カスタムでは、右の色見本から選べます。");break;}
         case Voice: {const TCHAR* V[]={TEXT("女声＋男声"),TEXT("女声"),TEXT("男声"),TEXT("オフ")};RowName=TEXT("車内放送");RowValue=V[D.DraftAnnouncementMode];Hint=TEXT("女声＋男声では、発車後を女声、到着前を男声で流します。");break;}
         case ot::settings::Radio: RowName=TEXT("輸送障害の会話音声");RowValue=Yes(D.DraftRadio!=0);Hint=TEXT("運転士、指令、車掌の会話を声で流します。オフでも字幕は出ます。");break;
+        case ot::settings::Pointing: RowName=TEXT("運転士の指差喚呼");RowValue=Yes(D.DraftPointing!=0);Hint=TEXT("「出発、進行」「次駅、停車」など、運転士の確認の声を流します。");break;
         case ReadLimit: RowName=TEXT("制限速度の読み上げ");RowValue=Yes(D.DraftReadLimit!=0);Hint=TEXT("制限が変わる前と、変わったときに声で知らせます。");break;
         case ot::settings::Wheel: {const TCHAR* V[]={TEXT("オフ"),TEXT("上で力行"),TEXT("下で力行")};RowName=TEXT("マスコンのホイール操作");RowValue=V[D.DraftWheel];Hint=TEXT("マウスのホイールでノッチを動かします。");break;}
         case Incident: {const TCHAR* V[]={TEXT("なし"),TEXT("ときどき"),TEXT("多い")};RowName=TEXT("輸送障害");RowValue=V[D.DraftIncidents];Hint=TEXT("抑止や徐行などの出来事。次の運転から変わります。");break;}

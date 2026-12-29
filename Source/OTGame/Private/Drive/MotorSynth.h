@@ -80,6 +80,33 @@ constexpr int motorVoice(data::TrainSeries s){
     // Diesels: an engine model of their own, see DieselVoice.
     case T::SeriesHOT7000:case T::SeriesKiHa11_300:return DieselVoice;
     case T::Series285:return motorVoice("R223");
+    // The nearest relative again; none of these has a study of its own.
+    case T::Series209_Keihin:return motorVoice("E217");
+    case T::Series209_500_Keihin:return motorVoice("E217");
+    case T::Series209_500:return motorVoice("E217");
+    case T::Series205_Yamanote:return motorVoice("R205");
+    case T::SeriesE231_500:return motorVoice("E233");
+    case T::SeriesE235_0:return motorVoice("E235");
+    case T::Series201:return motorVoice("R211");
+    case T::SeriesE233_0:return motorVoice("E233");
+    case T::SeriesE233_0_Four:return motorVoice("E233");
+    case T::SeriesE257_0:return motorVoice("E233");
+    case T::SeriesE353:return motorVoice("E235");
+    case T::SeriesE231_0:return motorVoice("E233");
+    case T::SeriesE231_900:return motorVoice("E233");
+    case T::SeriesE235_Sobu:return motorVoice("E235");
+    case T::SeriesE231_800:return motorVoice("E233");
+    case T::Metro05:return motorVoice("E217");
+    case T::Metro07:return motorVoice("T3000");
+    case T::Metro15000:return motorVoice("E233");
+    case T::Toyo2000:return motorVoice("E233");
+    case T::Series103_Tsurumi:return motorVoice("R113");
+    case T::Series205_1100:return motorVoice("R205");
+    case T::Series101_Nambu:return motorVoice("R113");
+    case T::Series205_1000:return motorVoice("R205");
+    case T::SeriesE127_0:return motorVoice("E127");
+    case T::SeriesE131_200:return motorVoice("E131");
+    case T::Series211_Nagano:return motorVoice("R211");
     case T::Count:break;
     }
     return -1;

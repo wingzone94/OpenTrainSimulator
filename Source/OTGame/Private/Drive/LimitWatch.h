@@ -18,6 +18,12 @@ struct LimitSource {
         const auto* line=expansion::serviceInfo(id);
         if(!line)return false;
         if(line->route==expansion::Route::Negishi)return true;
+        // Digital cab signals on the Yamanote, Keihin-Tohoku and Yokohama lines, and
+        // those of the Tozai line between Nakano and Nishi-Funabashi.
+        using R=expansion::Route;
+        if(expansion::yamanote(line->route) || line->route==R::KeihinTohoku || line->route==R::KeihinRefresh || line->route==R::YokohamaLine)return true;
+        if(line->route==R::TozaiThrough)return m>=9400. && m<40200.;
+        if(line->route==R::ToyoThrough)return m>=9400.;
         if(!expansion::sotokyu(line->route))return false;
         const auto at=[&](std::string_view stop){return expansion::stopAt(line->stops,line->count,stop);};
         if(expansion::sotokyuJr(line->route)) // by radio between Ikebukuro and Omiya

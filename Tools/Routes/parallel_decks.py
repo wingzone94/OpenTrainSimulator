@@ -14,6 +14,7 @@ STEP=25
 ADD='--append' in sys.argv
 if ADD:
     every={'ts':('ta','tb','tc','td','te','tf','tg'),'ks':('ks',),'ym':('ym',),'sm':('sm',),'tr':('tr',)}
+    every.update({k:(k,) for k in lines if k not in every})
     KEYS={k:v for k,v in every.items() if k in lines};at=[0,104600,257100,445900,644300,732900,894200,1e9]
     CUT={k:(at[i],at[i+1]) for i,k in enumerate(every['ts'])}
 def collect():
@@ -44,6 +45,8 @@ def collect():
     return found
 # On a line that is elevated itself, a deck this close is its own other track.
 OWN={'ks':14.,'ym':14.}
+# City lines run on four or more tracks at one level.
+OWN.update({k:26. for k in ('kt','kr','mo','mi','mr','ch','az','cl','tz')})
 def runs(strips,own=0.):
     out=[]
     for sign in (-1,1):
@@ -79,7 +82,7 @@ if ADD:
         table.append(f'    {{"{key}",{len(rows)},{len(rows)+len(part)}}},');rows+=part
     print('kept',len(table),'runs')
 for code,strips in collect().items():
-    for run in runs(strips,OWN.get(key,0.)):
+    for run in runs(strips,OWN.get(code,0.)):
         k=thin(run);print(code,k[0],k[-1],len(k),'knots')
         for key in KEYS[code]:
             lo,hi=CUT.get(key,(0,1e9));part=[(m-lo,y) for m,y in k if lo<=m<hi]

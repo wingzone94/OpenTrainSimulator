@@ -8,109 +8,126 @@ namespace ot::audio {
 // passing stock. A preset is a family of synthesized tones, not a sample.
 struct FleetSound { const char *mesh,*name,*door,*horn; float pitch; };
 inline constexpr FleetSound soundList[]={
-    {"113","横須賀線・113系","Jnr","Classic",.962f},
-    {"E217","横須賀線・E217系","Early","East",.942f},
-    {"E235","横須賀線・E235系1000番台","East","East",1.042f},
-    {"E2337000","埼京線・E233系7000番台","East","East",.99f},
-    {"S12000","相鉄12000系","East","Sotetsu",.995f},
-    {"S20000","相鉄20000系","Metro","Sotetsu",1.038f},
-    {"HF01","ハピラインふくい・521系","West","West",1.008f},
-    {"T3020","東急3020系・通常塗装","Metro","Tokyu",1.027f},
-    {"T50504000","東急5050系4000番台","Metro","Tokyu",.989f},
-    {"T3000","東急3000系・従来塗装","Early","Tokyu",.964f},
-    {"T3000R","東急3000系・更新塗装","Early","Tokyu",.964f},
-    {"T5080","東急5080系","Metro","Tokyu",.978f},
-    {"G313","御殿場線・313系3000番台","Early","Central",1.007f},
-    {"G211","御殿場線・211系5000番台","Steel","Classic",.969f},
-    {"G315","御殿場線・315系3000番台","East","Central",1.039f},
-    {"N233","京浜東北線・E233系1000番台","East","East",.981f},
-    {"Y233","横浜線・E233系6000番台","East","East",1.006f},
-    {"Y205","横浜線・205系","Steel","Suburban",1.002f},
-    {"U113","岡山・113系B編成","Jnr","Classic",.987f},
-    {"U223","岡山・223系0番台","Early","West",1.032f},
-    {"U227","岡山・227系500番台","West","WestEM",.996f},
-    {"A131","成田線・E131系0番台","East","East",1.014f},
-    {"U115","岡山・115系D編成","Jnr","Suburban",1.021f},
-    {"K115","115系 しなの鉄道色","Jnr","Suburban",1.018f},
-    {"N115","115系 長野色","Jnr","Suburban",1.026f},
-    {"S115","115系 湘南色","Jnr","Classic",1.01f},
-    {"KSR1","SR1系200番台","East","East",1.024f},
-    {"E127","ET127系","Early","East",0.988f},
-    {"L189","189系 あさま色","Hinged","Ltd",0.991f},
-    {"T113","113系 湘南色","Jnr","Classic",0.975f},
-    {"E185","185系 踊り子","Express","Ltd",0.965f},
-    {"E257T","E257系2000番台 踊り子","Express","East",0.955f},
-    {"T211","211系 湘南帯","Steel","Suburban",0.975f},
-    {"E215","215系","Steel","Suburban",0.912f},
-    {"C311","311系","Steel","Central",0.982f},
-    {"C313","313系5000番台","Early","Central",1.000f},
-    {"W113","113系 JR西日本更新色","Jnr","Classic",0.981f},
-    {"W207","207系1000番台","West","West",0.969f},
-    {"W221","221系","Steel","West",0.961f},
-    {"W223","223系2000番台","West","West",1.012f},
-    {"W225","225系0番台","West","WestEM",1.003f},
-    {"W321","321系","West","WestEM",0.988f},
-    {"K231","E231系1000番台","Early","East",0.967f},
-    {"K233","E233系3000番台","East","East",0.988f},
-    {"M131","E131系500番台 相模線","East","East",1.017f},
-    {"B131","E131系1000番台 鶴見線","East","East",1.024f},
-    {"C373","373系 東海","Express","Central",1.000f},
-    {"C383","383系 しなの","Express","Central",1.020f},
-    {"C85","HC85系 ひだ","Express","Central",0.985f},
-    {"H7000","HOT7000系 スーパーはくと","Express","Ltd",0.970f},
-    {"W285","285系 サンライズエクスプレス","Express","West",0.950f},
-    {"D11","キハ11形300番台 城北線","Steel","Central",0.940f},
-    {"E231s","E231系近郊タイプ","Early","East",.967f},
-    {"115","115系横須賀色","Jnr","Classic",1.013f},
-    {"215","215系","Steel","Suburban",.912f},
-    {"E2310","中央・総武線・E231系0番台","Early","East",.987f},
-    {"E2350","中央・総武線・E235系0番台","East","East",1.021f},
-    {"209500","中央・総武線・209系500番台","Early","Suburban",1.03f},
-    {"209900","京浜東北線・209系900番台","Steel","Classic",1.004f},
-    {"E231900","中央・総武線・E231系900番台","Early","Suburban",.968f},
-    {"Metro05","東京メトロ05系","Early","Metro",.963f},
-    {"Metro07","東京メトロ07系","Early","Metro",.983f},
-    {"Metro15000","東京メトロ15000系","Metro","Metro",1.01f},
-    {"Metro5000","営団5000系","Jnr","Metro",.941f},
-    {"2092000","房総・209系2000番台","Early","Suburban",.993f},
-    {"E257500","房総・E257系500番台","Express","East",.951f},
-    {"E1310","房総・E131系0番台","East","East",1.014f},
-    {"N700S","東海道新幹線・N700S","Hinged","High",1.014f},
-    {"N700A","東海道新幹線・N700A","Hinged","High",.98f},
-    {"E1311000","鶴見線・E131系1000番台","East","East",1.024f},
-    {"Keikyu1000","京急1000形","Metro","Keikyu",1.0f},
-    {"285","サンライズ・285系","Express","Ltd",.97f},
-    {"373","特急東海・373系","Express","Central",.95f},
-    {"E233Boso","房総色・E233系0番台","East","East",.98f},
-    {"E259","成田エクスプレス・E259系","Express","East",1.018f},
-    {"2090K","京浜東北線・209系0番台","Classic","Suburban",.974f},
-    {"209500K","京浜東北線・209系500番台","Early","Suburban",1.03f},
-    {"E2331000","京浜東北線・E233系1000番台（対向）","East","East",.981f},
-    {"205Y","横浜線・205系（対向）","Steel","Suburban",1.002f},
-    {"E2336000","横浜線・E233系6000番台（対向）","East","East",1.006f},
-    {"MSE","小田急60000形・MSE","Express","Ltd",1.083f},
-    {"RSE","小田急20000形・RSE","Hinged","Ltd",.975f},
-    {"S8000","相鉄8000系","Steel","Sotetsu",.914f},
-    {"S9000","相鉄9000系","Early","Sotetsu",.965f},
-    {"S10000","相鉄10000系","Early","Sotetsu",.984f},
-    {"S11000","相鉄11000系","East","Sotetsu",1.014f},
-    {"JR521","JR塗装・521系","West","West",.985f},
-    {"IR521","IR塗装・521系","West","West",1.008f},
-    {"J681","681系・しらさぎ","Hinged","Ltd",1.013f},
-    {"J683","683系・サンダーバード","Express","Ltd",.989f},
-    {"OdaJoban","常磐線・E233系2000番台","East","East",1.015f},
-    {"OdaOdakyu","小田急4000形","Metro","Metro",.97f},
-    {"OdaChiyoda","千代田線・16000系","Metro","Metro",1.038f},
+    {"113","横須賀線・113系","113","Classic",.962f},
+    {"E217","横須賀線・E217系","E217","East",.942f},
+    {"E235","横須賀線・E235系1000番台","E235","East",1.042f},
+    {"E2337000","埼京線・E233系7000番台","E233L","East",.99f},
+    {"S12000","相鉄12000系","S12000","Sotetsu",.995f},
+    {"S20000","相鉄20000系","S20000","Sotetsu",1.038f},
+    {"HF01","ハピラインふくい・521系","521","West",1.008f},
+    {"T3020","東急3020系・通常塗装","3020T","Tokyu",1.027f},
+    {"T50504000","東急5050系4000番台","5050T","Tokyu",.989f},
+    {"T3000","東急3000系・従来塗装","3000T","Tokyu",.964f},
+    {"T3000R","東急3000系・更新塗装","3000T","Tokyu",.964f},
+    {"T5080","東急5080系","5080T","Tokyu",.978f},
+    {"G313","御殿場線・313系3000番台","313G","Central",1.007f},
+    {"G211","御殿場線・211系5000番台","211C","Classic",.969f},
+    {"G315","御殿場線・315系3000番台","315","Central",1.039f},
+    {"N233","京浜東北線・E233系1000番台","E233N","East",.981f},
+    {"Y233","横浜線・E233系6000番台","E233J","East",1.006f},
+    {"Y205","横浜線・205系","205","Suburban",1.002f},
+    {"U113","岡山・113系B編成","113W","Classic",.987f},
+    {"U223","岡山・223系0番台","223","West",1.032f},
+    {"U227","岡山・227系500番台","227","WestEM",.996f},
+    {"A131","成田線・E131系0番台","E131","East",1.014f},
+    {"U115","岡山・115系D編成","115W","Suburban",1.021f},
+    {"K115","115系 しなの鉄道色","115","Suburban",1.018f},
+    {"N115","115系 長野色","115","Suburban",1.026f},
+    {"S115","115系 湘南色","115","Classic",1.01f},
+    {"KSR1","SR1系200番台","SR1","East",1.024f},
+    {"E127","ET127系","ET127","East",0.988f},
+    {"L189","189系 あさま色","189","Ltd",0.991f},
+    {"T113","113系 湘南色","113","Classic",0.975f},
+    {"E185","185系 踊り子","185","Ltd",0.965f},
+    {"E257T","E257系2000番台 踊り子","E257","East",0.955f},
+    {"T211","211系 湘南帯","211","Suburban",0.975f},
+    {"E215","215系","215","Suburban",0.912f},
+    {"C311","311系","311","Central",0.982f},
+    {"C313","313系5000番台","313","Central",1.000f},
+    {"W113","113系 JR西日本更新色","113W","Classic",0.981f},
+    {"W207","207系1000番台","207","West",0.969f},
+    {"W221","221系","221","West",0.961f},
+    {"W223","223系2000番台","223","West",1.012f},
+    {"W225","225系0番台","225","WestEM",1.003f},
+    {"W321","321系","321","WestEM",0.988f},
+    {"K231","E231系1000番台","E231K","East",0.967f},
+    {"K233","E233系3000番台","E233K","East",0.988f},
+    {"M131","E131系500番台 相模線","E131M","East",1.017f},
+    {"B131","E131系1000番台 鶴見線","E131T","East",1.024f},
+    {"C373","373系 東海","373","Central",1.000f},
+    {"C383","383系 しなの","383","Central",1.020f},
+    {"C85","HC85系 ひだ","HC85","Central",0.985f},
+    {"H7000","HOT7000系 スーパーはくと","HOT7","Ltd",0.970f},
+    {"W285","285系 サンライズエクスプレス","285","West",0.950f},
+    {"D11","キハ11形300番台 城北線","KH11","Central",0.940f},
+    {"E231s","E231系近郊タイプ","E231K","East",.967f},
+    {"115","115系横須賀色","115","Classic",1.013f},
+    {"215","215系","215","Suburban",.912f},
+    {"E2310","中央・総武線・E231系0番台","E231","East",.987f},
+    {"E2350","中央・総武線・E235系0番台","E235Y","East",1.021f},
+    {"209500","中央・総武線・209系500番台","209E","Suburban",1.03f},
+    {"209900","京浜東北線・209系900番台","209","Classic",1.004f},
+    {"E231900","中央・総武線・E231系900番台","E231P","Suburban",.968f},
+    {"Metro05","東京メトロ05系","05","Metro",.963f},
+    {"Metro07","東京メトロ07系","07","Metro",.983f},
+    {"Metro15000","東京メトロ15000系","15000","Metro",1.01f},
+    {"Metro5000","営団5000系","5000M","Metro",.941f},
+    {"2092000","房総・209系2000番台","209","Suburban",.993f},
+    {"E257500","房総・E257系500番台","E257","East",.951f},
+    {"E1310","房総・E131系0番台","E131","East",1.014f},
+    {"N700S","東海道新幹線・N700S","N700","High",1.014f},
+    {"N700A","東海道新幹線・N700A","N700","High",.98f},
+    {"E1311000","鶴見線・E131系1000番台","E131T","East",1.024f},
+    {"Keikyu1000","京急1000形","K1000","Keikyu",1.0f},
+    {"285","サンライズ・285系","285","Ltd",.97f},
+    {"373","特急東海・373系","373","Central",.95f},
+    {"E233Boso","房総色・E233系0番台","E233","East",.98f},
+    {"E259","成田エクスプレス・E259系","E259","East",1.018f},
+    {"2090K","京浜東北線・209系0番台","209","Suburban",.974f},
+    {"209500K","京浜東北線・209系500番台","209E","Suburban",1.03f},
+    {"E2331000","京浜東北線・E233系1000番台（対向）","E233N","East",.981f},
+    {"205Y","横浜線・205系（対向）","205","Suburban",1.002f},
+    {"E2336000","横浜線・E233系6000番台（対向）","E233J","East",1.006f},
+    {"MSE","小田急60000形・MSE","MSE","Ltd",1.083f},
+    {"RSE","小田急20000形・RSE","RSE","Ltd",.975f},
+    {"S8000","相鉄8000系","S8000","Sotetsu",.914f},
+    {"S9000","相鉄9000系","S9000","Sotetsu",.965f},
+    {"S10000","相鉄10000系","S10000","Sotetsu",.984f},
+    {"S11000","相鉄11000系","S11000","Sotetsu",1.014f},
+    {"JR521","JR塗装・521系","521","West",.985f},
+    {"IR521","IR塗装・521系","521","West",1.008f},
+    {"J681","681系・しらさぎ","681","Ltd",1.013f},
+    {"J683","683系・サンダーバード","683","Ltd",.989f},
+    {"OdaJoban","常磐線・E233系2000番台","E233L","East",1.015f},
+    {"OdaOdakyu","小田急4000形","O4000","Metro",.97f},
+    {"OdaChiyoda","千代田線・16000系","16000","Metro",1.038f},
     {"EbinaBlue","海老名留置車・通勤型","Steel","Suburban",1.023f},
     {"EbinaRed","海老名留置車・展望型","Express","Ltd",1.049f},
+    {"M205","山手線・205系","205","Suburban",1.000f},
+    {"M231","山手線・E231系500番台","E231M","East",1.003f},
+    {"M235","山手線・E235系0番台","E235Y","East",1.009f},
+    {"C201","中央線快速・201系","201","Suburban",1.007f},
+    {"C233","中央線快速・E233系0番台","E233","East",0.994f},
+    {"C257","E257系0番台 あずさ","E257","East",0.958f},
+    {"C353","E353系 あずさ","E353","East",0.992f},
+    {"T231","東西線直通・E231系800番台","E231T","East",0.978f},
+    {"P20","東葉高速2000系","T2000","Metro",0.991f},
+    {"B103","鶴見線・103系","103","Suburban",0.994f},
+    {"B101","南武支線・101系","101","Classic",0.983f},
+    {"B205","鶴見線・205系1100番台","205S","Suburban",1.012f},
+    {"J205","南武支線・205系1000番台","205N","Suburban",0.989f},
+    {"B127","南武支線・E127系0番台","E127","East",1.004f},
+    {"N131","中央本線・E131系200番台","E131N","East",1.011f},
+    {"N211","中央本線・211系","211","Suburban",0.984f},
 };
 // The list by area, with the names of the departure board. Zero is all of it.
 inline constexpr const char* soundAreas[]={"すべて","東京・神奈川","千葉","相鉄・東急・小田急","信越","東海・西日本","東海道","関西・山陽"};
 inline constexpr std::string_view soundMembers[]={"",
+    " M205 M231 M235 C201 C233 T231 P20 B103 B101 B205 J205 B127"
     " 113 E217 E235 E2337000 N233 Y233 Y205 M131 B131 115 E2310 E2350 209500 209900 E231900 Metro05 Metro07 Metro15000 Metro5000 E1311000 Keikyu1000 2090K 209500K E2331000 205Y E2336000 OdaJoban OdaChiyoda ",
     " A131 2092000 E257500 E1310 E233Boso E259 ",
     " S12000 S20000 T3020 T50504000 T3000 T3000R T5080 MSE RSE S8000 S9000 S10000 S11000 OdaOdakyu EbinaBlue EbinaRed ",
-    " K115 N115 S115 KSR1 E127 L189 ",
+    " K115 N115 S115 KSR1 E127 L189 C257 C353 N131 N211 ",
     " HF01 G313 G211 G315 U113 U223 U227 U115 D11 JR521 IR521 J681 J683 ",
     " T113 E185 E257T T211 E215 C311 C313 K231 K233 C373 C383 C85 E231s 215 N700S N700A 285 373 ",
     " W113 W207 W221 W223 W225 W321 H7000 W285 "};
@@ -130,6 +147,22 @@ constexpr bool soundAreasWhole() {
     return true;
 }
 static_assert(std::size(soundAreas)==std::size(soundMembers) && soundAreasWhole(),"every sound in one area");
+// Which chime sounds over the doors, by the door sound of the class. The older
+// cars, and those for which no chime was found, have the air and panels only.
+enum class DoorBell { None, East, New, Metro, Triple, Tokyu, West, Central };
+constexpr DoorBell doorBell(std::string_view door) {
+    struct Row { DoorBell bell;std::string_view doors; };
+    constexpr Row all[]={
+        {DoorBell::East," 209 209E E217 E231 E231M E231T E231P E231K E233 E233N E233L E233K E233J E127 205N SR1 S9000 S10000 S11000 S20000 O4000 "},
+        {DoorBell::New," E235 E235Y E131 E131M E131T E131N S12000 "},
+        {DoorBell::Metro," 05 07 T2000 K1000 "},{DoorBell::Triple," 15000 16000 "},
+        {DoorBell::Tokyu," 3000T 5050T 5080T 3020T "},{DoorBell::West," 207 221 223 225 227 321 521 "},
+        {DoorBell::Central," 211C 311 313 313G 315 373 383 "}};
+    for(const auto& row:all)for(size_t at=row.doors.find(door);at!=std::string_view::npos;at=row.doors.find(door,at+1))
+        if(row.doors[at-1]==' ' && row.doors[at+door.size()]==' ')return row.bell;
+    return DoorBell::None;
+}
+static_assert(doorBell("103")==DoorBell::None && doorBell("E231")==DoorBell::East && doorBell("15000")==DoorBell::Triple && doorBell("313")==DoorBell::Central);
 constexpr int soundIndex(std::string_view key){
     for(int i=0;i<int(std::size(soundList));++i)if(key==soundList[i].mesh)return i;
     return -1;
@@ -190,6 +223,32 @@ constexpr int driverSound(data::TrainSeries s){
     case data::TrainSeries::SeriesHOT7000:return soundIndex("H7000");
     case data::TrainSeries::Series285:return soundIndex("W285");
     case data::TrainSeries::SeriesKiHa11_300:return soundIndex("D11");
+    case data::TrainSeries::Series209_Keihin:return soundIndex("2090K");
+    case data::TrainSeries::Series209_500_Keihin:return soundIndex("209500K");
+    case data::TrainSeries::Series209_500:return soundIndex("209500");
+    case data::TrainSeries::Series205_Yamanote:return soundIndex("M205");
+    case data::TrainSeries::SeriesE231_500:return soundIndex("M231");
+    case data::TrainSeries::SeriesE235_0:return soundIndex("M235");
+    case data::TrainSeries::Series201:return soundIndex("C201");
+    case data::TrainSeries::SeriesE233_0:return soundIndex("C233");
+    case data::TrainSeries::SeriesE233_0_Four:return soundIndex("C233");
+    case data::TrainSeries::SeriesE257_0:return soundIndex("C257");
+    case data::TrainSeries::SeriesE353:return soundIndex("C353");
+    case data::TrainSeries::SeriesE231_0:return soundIndex("E2310");
+    case data::TrainSeries::SeriesE231_900:return soundIndex("E231900");
+    case data::TrainSeries::SeriesE235_Sobu:return soundIndex("E2350");
+    case data::TrainSeries::SeriesE231_800:return soundIndex("T231");
+    case data::TrainSeries::Metro05:return soundIndex("Metro05");
+    case data::TrainSeries::Metro07:return soundIndex("Metro07");
+    case data::TrainSeries::Metro15000:return soundIndex("Metro15000");
+    case data::TrainSeries::Toyo2000:return soundIndex("P20");
+    case data::TrainSeries::Series103_Tsurumi:return soundIndex("B103");
+    case data::TrainSeries::Series205_1100:return soundIndex("B205");
+    case data::TrainSeries::Series101_Nambu:return soundIndex("B101");
+    case data::TrainSeries::Series205_1000:return soundIndex("J205");
+    case data::TrainSeries::SeriesE127_0:return soundIndex("B127");
+    case data::TrainSeries::SeriesE131_200:return soundIndex("N131");
+    case data::TrainSeries::Series211_Nagano:return soundIndex("N211");
     case data::TrainSeries::Count:break;
     }
     return -1;

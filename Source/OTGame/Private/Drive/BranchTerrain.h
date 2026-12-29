@@ -1,6 +1,8 @@
 #pragma once
 #include "BranchTrack.h"
 #include "RegionalBores.h"
+#include <array>
+#include <vector>
 
 namespace ot::rail {
 struct SectionMark {int angle,level,left,right;}; // millidegrees, mm, two decimetre reliefs
@@ -13,6 +15,28 @@ struct TrackProfile {const char* key;const SectionMark* samples;int size;};
 #include "KoseiGeography.inl"
 #include "JohokuGeography.inl"
 #include "FujisawaGeography.inl"
+#include "CityGeography.inl"
+static_assert(std::size(CityPaths)==std::size(game::expansion::CityParts),"one surveyed path for each city corridor");
+// The survey of one city corridor. A run against its chain reads it backwards:
+// bends and heights stay as they are, the two sides change places.
+inline TrackProfile cityProfile(BranchRoute route){
+    const int i=game::expansion::cityIndex(route);
+    const auto& part=game::expansion::CityParts[i];
+    const SectionMark* first=CityPaths[i]+part.metre/25;
+    const int size=part.length/25+1;
+    if(!part.turned)return {"",first,size};
+    static const auto Turned=[]{
+        std::array<std::vector<SectionMark>,std::size(game::expansion::CityParts)> out;
+        for(size_t k=0;k<out.size();++k){
+            const auto& c=game::expansion::CityParts[k];
+            if(!c.turned)continue;
+            const SectionMark* from=CityPaths[k]+c.metre/25;
+            for(int n=c.length/25;n>=0;--n)out[k].push_back({from[n].angle,from[n].level,from[n].right,from[n].left});
+        }
+        return out;
+    }();
+    return {"",Turned[size_t(i)].data(),size};
+}
 #include "BranchTunnels.inl"
 struct BranchTerrain:BranchTrack {
     const TrackProfile* profile=nullptr;
@@ -34,6 +58,10 @@ struct BranchTerrain:BranchTrack {
         if(info)for(const auto& p:FujisawaProfiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info && game::expansion::shinetsu(info->route)){
             slice={info->key,path_st+game::expansion::chain(info->route).metre/25,info->length()/25+1};
+            profile=&slice;
+        }
+        if(info && game::expansion::city(info->route)){
+            slice=cityProfile(info->route);slice.key=info->key;
             profile=&slice;
         }
         if(info && game::expansion::tokaido(info->route)){

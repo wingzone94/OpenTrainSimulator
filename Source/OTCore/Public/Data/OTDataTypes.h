@@ -118,6 +118,13 @@ enum class TrainSeries : uint8_t {
     SeriesKiHa11_300,
     // Ten-car sets of the Tokaido line; the same bodies as the five-car sets.
     SeriesE231_1000_Ten, SeriesE233_3000_Ten,
+    // Keihin-Tohoku, Yamanote, Chuo, Sobu, Tozai, Toyo, Tsurumi and Nambu lines.
+    Series209_Keihin, Series209_500_Keihin, Series209_500, Series205_Yamanote, SeriesE231_500,
+    SeriesE235_0, Series201, SeriesE233_0, SeriesE233_0_Four, SeriesE257_0,
+    SeriesE353, SeriesE231_0, SeriesE231_900, SeriesE235_Sobu, SeriesE231_800,
+    Metro05, Metro07, Metro15000, Toyo2000, Series103_Tsurumi,
+    Series205_1100, Series101_Nambu, Series205_1000, SeriesE127_0, SeriesE131_200,
+    Series211_Nagano,
     Count
 };
 

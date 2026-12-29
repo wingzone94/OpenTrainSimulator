@@ -51,7 +51,7 @@ def stations():
 CUTS=[('ta','TokaidoEast','東海道線','東京','熱海','jr_east'),
       ('tb','TokaidoShizuoka','東海道線','熱海','浜松','jr_central'),
       ('tc','TokaidoNagoya','東海道線','浜松','米原','jr_central'),
-      ('td','TokaidoKansai','琵琶湖線・JR京都線・JR神戸線','米原','姫路','jr_west'),
+      ('td','TokaidoKansai','琵琶湖線・JR京都線・JR神戸線（東海道線）','米原','姫路','jr_west'),
       ('te','SanyoHimeji','山陽本線','姫路','岡山','jr_west'),
       ('tf','SanyoOkayama','山陽本線','岡山','広島','jr_west'),
       ('tg','SanyoHiroshima','山陽本線','広島','下関','jr_west')]

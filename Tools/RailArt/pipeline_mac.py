@@ -18,6 +18,7 @@ def main():
     p.add_argument('--coat',action='store_true')
     p.add_argument('--regional',action='store_true')
     p.add_argument('--glazing',action='store_true',help='Rebuild M_OT_Glass only from the shared reflection texture')
+    p.add_argument('--paint',action='store_true',help='Rebuild M_OT_Regional and M_OT_Coachwork only from the textures in the project')
     p.add_argument('--regional-panels',action='store_true',help='Import only the two regional station atlases')
     p.add_argument('--route-panels',action='store_true',help='Import only the Shinetsu and Sotetsu through line station atlases')
     p.add_argument('--mesh-only',action='store_true',help='Import filtered FBX files without starting a Metal viewport')
@@ -66,6 +67,7 @@ def main():
         if args.boards:cmd+=['-OTBoards']
         if args.coat:cmd+=['-OTCoat']
         if args.regional:cmd+=['-OTRegional']
+        if args.paint:cmd+=['-OTRegionalPaint','-nullrhi','-NoSplash']
         if args.glazing:cmd+=['-OTGlazing','-nullrhi','-NoSplash']
         if args.regional_panels:cmd+=['-OTRegionalPanels','-nullrhi','-NoSplash']
         if args.route_panels:cmd+=['-OTShinetsuPanels','-nullrhi','-NoSplash']
@@ -74,7 +76,8 @@ def main():
         if args.surfaces:cmd+=['-OTSurfaces']
         if args.filter:cmd+=['-OTFilter='+args.filter]
     if args.utility:
-        cmd=['/usr/bin/nice','-n','14','/usr/sbin/taskpolicy','-c','utility',*cmd]
+        # OT_QOS=background is slower and cooler, for a machine that is in use.
+        cmd=['/usr/bin/nice','-n','14','/usr/sbin/taskpolicy','-c',os.environ.get('OT_QOS','utility'),*cmd]
     directory.mkdir(parents=True,exist_ok=False)
     (directory/'command.json').write_text(json.dumps(cmd))
     code=guarded(cmd,env,directory,1800, drive=True)

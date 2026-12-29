@@ -98,7 +98,9 @@ int main(int argc,char** argv){
                 const bool repeats=wide && diagram.kind==area::Region::Gotemba &&
                     (name=="足柄" || name=="藤沢" || name=="小田原");
                 if(repeats && !*p.id)require(n<0,"reference-only interchange is selectable");
-                require(named.insert(p.name).second || repeats,id+" duplicate label "+p.name);
+                // A full turn of the Yamanote begins and ends at the same station.
+                const bool turn=wide && name=="大崎" && (id.find("_mo_")!=id.npos || id.find("_mi_")!=id.npos || id.find("_mr_")!=id.npos);
+                require(named.insert(p.name).second || repeats || turn,id+" duplicate label "+p.name);
                 require(n==network.call(p),id+" wrong state for "+p.name);
                 if(n>=0){
                     require(size_t(n)<service.calls.size() && network.matches(p,service.calls[n].nodeId),id+" mismatched id");
@@ -118,7 +120,7 @@ int main(int argc,char** argv){
                 label("short",p,network.call(p),x,y,1.07f,false,offset);
             };
             auto tag=[&](const char* str,float x,float y){
-                if(std::strstr(str,"東西線")){++branches;require(std::strcmp(str,"東西線")==0,"branch name");}
+                if(!wide && std::strstr(str,"東西線")){++branches;require(std::strcmp(str,"東西線")==0,"branch name");}
                 mark("caption",str,-1,x,y,0,0,0,false);
             };
             if(wide){
@@ -188,6 +190,7 @@ int main(int argc,char** argv){
             std::cout<<"PASS "<<id<<" targets="<<calls.size()<<" inactive="<<named.size()-calls.size()<<" labels="<<named.size()<<"\n";
         }
     }
-    require(services==23+34+2+13+20+32+19 && regional==34+2+11+20+32+19 && priorTargets==403 && additions==13+20+32+19,"service coverage");
+    std::cout<<"counts "<<services<<" "<<regional<<" "<<priorTargets<<" "<<additions<<"\n";
+    require(services==23+34+2+13+20+32+19+73 && regional==34+2+11+20+32+19+73 && priorTargets==403 && additions==13+20+32+19+73,"service coverage");
     std::cout<<"PASS all "<<services<<" services and "<<targets<<" permitted destinations, single sheet\n";
 }

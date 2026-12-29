@@ -1,4 +1,5 @@
 // ATS acknowledgement, door timing and controller touch, without hardware.
+#include "FleetSound.h"
 #include "AtsConfirm.h"
 #include "DoorCycle.h"
 #include "PadFeel.h"
@@ -96,8 +97,10 @@ int main() {
     check(!ot::pad::Bank().read(reinterpret_cast<const uint8_t*>(bytes.data()),bytes.size()/2),"cut bank is refused");
     bool all=true;
     for(const char* n:{"Horn","OnceOpen","OnceClose","FleetFXHornEast","FleetFXOnceOpenEast","FleetFXOnceShutJnr",
-        "OnceDoor_ChimeEast","OnceDoor_ChimeMetro","OnceDoor_ChimeWest","OnceDoor_Latch","OnceDoor_Buzzer","AtsBell","OnceAtsConfirm"})
+        "OnceDoor_ChimeEast","OnceDoor_ChimeMetro","OnceDoor_ChimeWest","OnceDoor_ChimeNew","OnceDoor_ChimeTriple","OnceDoor_ChimeTokyu","OnceDoor_ChimeCentral","OnceDoor_Latch","OnceDoor_Buzzer","AtsBell","OnceAtsConfirm"})
         all&=bank.find(n)>=0;
+    for(const auto& row:ot::audio::soundList)
+        all&=bank.find((std::string("FleetFXOnceOpen")+row.door).c_str())>=0 && bank.find((std::string("FleetFXOnceShut")+row.door).c_str())>=0;
     check(all && bank.clips[size_t(bank.find("Horn"))].loop && !bank.clips[size_t(bank.find("OnceOpen"))].loop,"every sound has a clip");
     auto level=[&](const ot::pad::Feel& f,int clip,float& l,float& r,float& peak){
         ot::pad::Synth synth(bank);

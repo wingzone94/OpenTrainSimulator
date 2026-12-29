@@ -333,9 +333,10 @@ public:
                 scenery.cumulativeM.push_back(servicePath.totalLengthM-*p);
         }
         const auto& path=geography(servicePath);
-        if (gallery || path.edgeIds.size()<5 || path.cumulativeM.size()<6 ||
-            path.vertexNodeIds.size()<6)return;
+        if(gallery)return;
+        // The Nambu branch has five stations, fewer than any older line.
         Branch.load(path);
+        if(!Branch.active() && (path.edgeIds.size()<5 || path.cumulativeM.size()<6 || path.vertexNodeIds.size()<6))return;
         if(Branch.active() && !Branch.info->offset()){
             // Keep the integrated arc length equal to the distance used by
             // the simulator. The z14 raster retains the original N02 trace.

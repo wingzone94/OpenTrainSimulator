@@ -34,9 +34,9 @@ function pathTest(faces,name,origin,rays){
  return panes;
 }
 const expected={
- G313:'End Rear Leaf Desk Board Return',G211:'End Rear Leaf Desk Pan',
- G315:'End Rear Leaf Desk Mid Pan Board Return',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return',
- Y233:'End Rear Leaf Desk Mid Pan Board Return',Y205:'End Rear Leaf Desk Mid Pan Board Return',
+ G313:'End Rear Leaf Desk Board Return Nakatsugawa Shiojiri',G211:'End Rear Leaf Desk Pan',
+ G315:'End Rear Leaf Desk Mid Pan Board Return Nakatsugawa Shiojiri Nagoya',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return OfunaRapid',
+ Y233:'End Rear Leaf Desk Mid Pan Board Return Rapid',Y205:'End Rear Leaf Desk Mid Pan Board Return',
  U113:'End Rear Leaf Desk Mid Pan',U115:'End Rear Leaf Desk Pan',U223:'End Rear Leaf Desk Board Return',
  U227:'End Rear Leaf Desk Mid Board Return Hiroshima Shimonoseki',A131:'End Rear Leaf Desk Board Return Chiba',
  KSR1:'End Rear Leaf Desk Board Return',E127:'End Rear Leaf Desk Board Return',K115:'End Rear Leaf Desk Pan',N115:'End Rear Leaf Desk Pan',S115:'End Rear Leaf Desk Pan Mid',L189:'End Rear Mid Pan Desk Leaf',D11:'End Leaf Desk',F63:'End Rear Desk',
@@ -49,32 +49,50 @@ const expected={
  E257T:'End Rear Leaf Desk Mid Pan LeafEnd',
  C373:'End Rear Idle Leaf Desk Pan',C383:'End Rear Leaf Desk Mid Pan LeafEnd',C85:'End Rear Leaf Desk Mid LeafEnd',
  H7000:'End Rear Leaf Desk Mid LeafEnd',W285:'End Rear Idle Leaf Desk Mid Pan LeafEnd',
- K231:'End Rear Idle Leaf Desk Mid Pan Board Return',
- K233:'End Rear Leaf Desk Mid Pan Board Return',
- M131:'End Rear Leaf Desk Mid Pan Board Return',
+ K231:'End Rear Idle Leaf Desk Mid Pan Board Return Tokyo Atami',
+ K233:'End Rear Leaf Desk Mid Pan Board Return Tokyo Atami',
+ M131:'End Rear Leaf Desk Mid Pan Board Return Hachioji',
  B131:'End Rear Leaf Desk Pan Board Return Sea',
- C313:'End Rear Leaf Desk Mid Pan Board Return Rapid Special',
+ C313:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Nakatsugawa NakatsuRapid Nagoya',
  C311:'End Rear Leaf Desk Mid Pan Board Return Rapid Special',
- W221:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei Namba NambaRapid',
- W223:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial',
- W225:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial',
+ W221:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei Namba NambaRapid Ogaki',
+ W223:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial Ogaki',
+ W225:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial Ogaki',
  W207:'End Rear Leaf Desk Mid Pan Board Return',
  W321:'End Rear Leaf Desk Mid Pan Board Return',
  S233:'End Rear Leaf Desk Mid Pan City Inland Kawagoe Fujisawa',
- P05:'End Rear Leaf Mid Pan',
- P07:'End Rear Leaf Mid Pan',
- P15:'End Rear Leaf Mid Pan',
+ P05:'End Rear Leaf Desk Pan Mid Board Return Tsudanuma',
+ P07:'End Rear Leaf Desk Pan Mid Board Return Tsudanuma',
+ P15:'End Rear Leaf Desk Pan Mid Board Return Tsudanuma',
  P50:'End Rear Leaf Mid Pan',
  PKQ:'End Rear Leaf Mid Pan',
  P257:'End Rear Leaf Mid Pan LeafEnd',
  P259:'End Rear Leaf Mid Pan LeafEnd',
- P209:'End Rear Leaf Mid Pan Board',
+ P209:'End Rear Leaf Desk Pan Mid Board Return',
  P2099:'End Rear Leaf Mid Pan Board',
  P2092:'End Rear Leaf Mid Pan Board',
- S231:'End Rear Leaf Mid Pan Board Return',
- S2095:'End Rear Leaf Mid Pan Board',
- K2095:'End Rear Leaf Mid Pan Board',
+ S231:'End Rear Leaf Desk Pan Mid Board Return',
+ S2095:'End Rear Leaf Desk Pan Mid Board Return',
+ K2095:'End Rear Leaf Desk Pan Mid Board Return Rapid',
  H233:'End Rear Leaf Mid Pan Board',
+ M205:'End Rear Leaf Desk Mid Pan Board',
+ C201:'End Rear Leaf Desk Pan Mid Board Return Special Ome',
+ B103:'End Rear Leaf Desk Pan Board Return Sea',
+ B101:'End Rear Leaf Desk Board Return',
+ B205:'End Rear Leaf Desk Pan Board Return Sea',
+ J205:'End Rear Leaf Desk Board Return',
+ B127:'End Rear Leaf Desk Board Return',
+ N131:'End Rear Leaf Desk Pan Board Return Nagano',
+ N211:'End Rear Leaf Desk Pan Mid',
+ S2319:'End Rear Leaf Desk Pan Mid Board Return',
+ M231:'End Rear Leaf Desk Mid Pan Board',
+ T231:'End Rear Leaf Desk Pan Mid Board Return Mitaka',
+ C233:'End Rear Leaf Desk Pan Mid Board Return Local Special Ome Okutama',
+ M235:'End Rear Leaf Desk Mid Pan Board',
+ S235:'End Rear Leaf Desk Pan Mid Board Return',
+ C257:'End Rear Leaf Desk Mid Pan LeafEnd',
+ C353:'End Rear Leaf Desk Mid Pan LeafEnd',
+ P20:'End Rear Leaf Desk Pan Mid Board Return',
  MSE:'End Rear Mid Pan',RSE:'End Rear Mid Pan Upper'
 };
 const all=Object.entries(expected).flatMap(([id,r])=>r.split(' ').map(role=>'RSO_B3'+id+'_'+role)).sort();
@@ -174,7 +192,9 @@ for(const name of all){
   if(role==='Upper')assert(groups.has('observation-windows'));
   // Nobody drives the E259: its high cab is closed off behind dark glass.
   if(local&&!local.dome&&['End','Desk','Board','Rapid','Special','Urawa','Omiya'].includes(role)){
-   const origin=[role==='Desk'?-2.15:7.85,.82,2.655];
+   // The E353 is driven .85 m higher, .50 m further back and nearer the middle.
+   const high=local.id==='C353'&&role!=='Desk';
+   const origin=[role==='Desk'?-2.15:high?7.35:7.85,high?.46:.82,high?3.505:2.655];
    const glass=pathTest(faces,name,origin,rays);
    if(role==='End')assert.equal(glass,rays.length,name+' holes in front glass');
    checked+=rays.length;

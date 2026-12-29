@@ -35,7 +35,11 @@ struct BranchTrack{
             case BranchRoute::YamatojiLine:return 598+i;
             case BranchRoute::JohokuLine:return 617+i;
             case BranchRoute::FreightFujisawa:return game::expansion::Board_fj[i];
-            default:if(info && game::expansion::tokaido(kind()))return 256+game::expansion::chain(kind()).station+i;
+            default:if(info && game::expansion::city(kind())){
+                    const auto& part=game::expansion::cityPart(kind());
+                    return part.board+(part.turned?info->count-1-i:i);
+                }
+                if(info && game::expansion::tokaido(kind()))return 256+game::expansion::chain(kind()).station+i;
                 return info && game::expansion::shinetsuLine(kind())?64+game::expansion::uenoStation(kind(),i):-1;
         }
     }
@@ -52,6 +56,14 @@ struct BranchTrack{
             case BranchRoute::JohokuLine:return 4;
             case BranchRoute::FreightFujisawa:return 10;
             case BranchRoute::Shinano:return 8;
+            case BranchRoute::KeihinTohoku:case BranchRoute::KeihinRefresh:case BranchRoute::ChuoLocal:
+            case BranchRoute::TozaiThrough:case BranchRoute::ToyoThrough:case BranchRoute::OmeLine:
+            case BranchRoute::ChuoEast:case BranchRoute::ChuoKofu:case BranchRoute::ShinonoiLine:case BranchRoute::ChuoWest:return 10;
+            case BranchRoute::YamanoteOuter:case BranchRoute::YamanoteInner:case BranchRoute::YamanoteRefresh:return 11;
+            case BranchRoute::YokohamaLine:case BranchRoute::ChuoKiso:return 8;
+            case BranchRoute::ChuoRapid:case BranchRoute::ChuoExpress:case BranchRoute::OgakiUp:return 12;
+            case BranchRoute::OkutamaLine:case BranchRoute::SagamiHachioji:return 4;
+            case BranchRoute::NambuBranch:return 3;
             case BranchRoute::Myoko:return 6;
             case BranchRoute::EbinaOgawa:case BranchRoute::ShonanOgawa:
             case BranchRoute::EbinaKawagoe:case BranchRoute::ShonanKawagoe:return 10;
@@ -117,6 +129,14 @@ struct BranchTrack{
                             kind()==BranchRoute::KoseiLine?ex::Shape_ks:kind()==BranchRoute::YamatojiLine?ex::Shape_ym:
                             kind()==BranchRoute::JohokuLine?ex::Shape_jh:kind()==BranchRoute::FreightFujisawa?ex::Shape_fj:ex::Shape_tu;
             return row[i]=='I'?Island:row[i]=='O'?Opposed:row[i]=='F'?FourRoads:row[i]=='R'?SingleRight:SingleLeft;
+        }
+        if(info && ex::city(kind())){
+            const auto& part=ex::cityPart(kind());
+            const char form=part.shapes[i];
+            // The table names shapes along the chain; a turned run sees them mirrored.
+            const bool turned=part.turned;
+            return form=='F'?FourRoads:form=='O' || form=='Q'?Opposed:form=='T'?TwoIslands:form=='S'?(turned?IslandSide:SideIsland):
+                   form=='L'?(turned?SingleRight:SingleLeft):form=='R'?(turned?SingleLeft:SingleRight):Island;
         }
         if(info && ex::tokaido(kind())){
             const char form=ex::TokaidoShape[ex::chain(kind()).station+i];
@@ -223,6 +243,12 @@ struct BranchTrack{
         }
         if(game::expansion::sotokyu(kind()))return 4.*ramp(game::expansion::sotokyuSingle(kind())-x,220.)+8.*quad(m);
         if(game::expansion::tokaido(kind()))return 4.+8.*quad(m);
+        if(game::expansion::city(kind())){
+            double open=1.;
+            for(const auto& s:game::expansion::CitySingles)if(s.part==game::expansion::cityIndex(kind()))
+                open=std::min(open,std::max(ramp(s.from-x,220.),ramp(x-s.to,220.)));
+            return 4.*open;
+        }
         if(game::expansion::kosei(kind()) || game::expansion::freight(kind()))return 4.;
         // Double track between short single sections at either end.
         if(game::expansion::johoku(kind()))return 4.*ramp(x-450.,180.)*ramp(10750.-x,180.);

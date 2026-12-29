@@ -60,7 +60,7 @@ function localSign(m,s,board){
  const back=board==='Chiba'?['千葉','CHIBA']:T.startsWith('G')?['国府津','KOZU']:
   T.startsWith('U')?['岡山','OKAYAMA']:T==='A131'?['我孫子','ABIKO']:['大船','OFUNA'];
  const own=s.signs&&(s.signs[board]||s.signs.Board);
- const [ja,en]=own?[own[1],own[2]]:s.id==='E127'?(reverse?['新井','ARAI']:['直江津','NAOETSU']):s.id==='KSR1'?(reverse?['軽井沢','KARUIZAWA']:['長野','NAGANO']):reverse?back:places[T];
+ const [ja,en]=own?[own[1],own[2]]:(s.id==='E127'||s.like==='E127')?(reverse?['新井','ARAI']:['直江津','NAOETSU']):s.id==='KSR1'?(reverse?['軽井沢','KARUIZAWA']:['長野','NAGANO']):reverse?back:places[T];
  if(s.id==='S233'){
   // The Saikyo sets run through to Sotetsu, all stations on this side.
   const [place,roman]=board==='City'?['横浜','YOKOHAMA']:board==='Kawagoe'?['川越','KAWAGOE']:board==='Fujisawa'?['藤沢','FUJISAWA']:['海老名','EBINA'];
@@ -68,7 +68,7 @@ function localSign(m,s,board){
   if(m.near){m.patch('screen',F,-1.115,-.815,2.052,2.142,.058,.012,4,2);lettering(m,F,'119K',-.965,2.097,.25,.058,.064,'matrix');}
  }else if(s.design==='east'){
   // One lit unit with the class beside the destination, set in the arch.
-  display(m,F,0,3.315,1.44,.206,ja,en,board==='Atami'||board==='Tokyo'?'普通':'各停',.050,'snow');
+  display(m,F,0,3.315,1.44,.206,ja,en,own?own[0]:board==='Atami'||board==='Tokyo'?'普通':'各停',.050,'snow');
   if(m.near&&!reverse&&board!=='Tokyo'){
    const run=s.id==='K233'?'2625M':T==='N233'?board==='Urawa'?'560A':'450B':'2131K';
    m.patch('screen',F,-1.115,-.815,2.052,2.142,.058,.012,4,2);
@@ -78,10 +78,18 @@ function localSign(m,s,board){
   display(m,F,.095,3.235,.68,.189,ja,'','',.055,'amber');
   display(m,F,-.847,3.235,.473,.181,reverse?'32K':'31K','','',.055,'amber');
  }else if(T==='G211'){
-  serviceBox(m,F,0,3.351,.601,.238,'普通','steel');
+  if(s.id==='N211'){
+   // Nagano sets: white on a dark blind, and the train number behind the
+   // top of the left-hand window.
+   serviceBox(m,F,0,3.351,.601,.238,'','steel');
+   m.patch('panel',F,-.285,.285,3.250,3.452,.101,.022,6,3);
+   if(m.mid)lettering(m,F,'普通',0,3.351,.40,.150,.106,'frost');
+   m.patch('screen',F,-1.13,-.69,3.225,3.355,.075,.012,5,2);
+   if(m.mid)lettering(m,F,'544M',-.91,3.290,.33,.085,.081,'sorange');
+  }else serviceBox(m,F,0,3.351,.601,.238,'普通','steel');
  }else if(T==='U227'||T==='A131'){
   const v=T==='A131';
-  if(s.id==='E127')display(m,F,-.93,3.27,.6,.19,ja,en,'',.078,'snow');
+  if((s.id==='E127'||s.like==='E127'))display(m,F,-.93,3.27,.6,.19,ja,en,'',.078,'snow');
   else if(s.face)display(m,F,0,3.375,.78,.2,ja,en,'普通',.13,'snow',.37);
   else display(m,F,0,v?3.38:3.366,s.id==='B131'?.72:v?.976:.748,s.id==='B131'?.206:v?.242:.253,ja,en,'普通',.103,'snow',.37);
  }else if(T==='U223'){
@@ -101,6 +109,7 @@ function localFace(m,s){
  const shell=old?'white':east?'frost':west?'tin':y205?'aluminium':flat?'frost':high?'satin':'porcelain';
  // The SR1 carries its red round the lower corners of a silver cab.
  const first=m.faces.length;
+ if(s.prow)return prowFace(m,s);
  if(s.front){
   if(s.front==='e235'){
    baseNose(m,{...s},F,'white','white',s.hoopTone);
@@ -114,7 +123,7 @@ function localFace(m,s){
   baseNose(m,s,F,skin,skin,skin==='white'?s.front==='e217'?paintB3('dfe0e3'):s.front==='f215'?paintB3('f0f1ef'):s.noseTint?paintB3(s.noseTint):s.tone:null);
   return trunkFace(m,s,F);
  }
- if(s.id==='E127')baseNose(m,s,F,'white','white',paintB3('cfd1d0'));
+ if((s.id==='E127'||s.like==='E127'))baseNose(m,s,F,'white','white',paintB3('cfd1d0'));
  else baseNose(m,s,F,s.face||s.rim?'white':shell,s.face||s.rim?'white':shell,s.rim?s.rim:s.face?paintB3(s.face):s.faceRows?([,,z])=>faceTone(s,z):s.tone);
  if(east){
   e233Face(m,s,F);
@@ -123,7 +132,7 @@ function localFace(m,s){
   m.part='front-lettering';
   if(m.mid)railMark(m,F,.80,1.972,.58,.046,.0145);
  }else if(old||west)localOkayama(m,s,F);
- else if(s.id==='E127')localToki(m,s,F);
+ else if((s.id==='E127'||s.like==='E127'))localToki(m,s,F);
  else if(boso)localBoso(m,s,F);
  else{
   localTokai(m,s,F);
@@ -185,6 +194,12 @@ function e233Face(m,s,F){
  const bands=s.scheme.filter(d=>d[1]<2),low=Math.min(...bands.map(d=>d[0])),high=Math.max(...bands.map(d=>d[1]));
  for(const [b,t,tint] of bands){
   const lo=b===low?1.448:b,hi=t===high?1.858:t;
+  if(s.corner){
+   // E233-0: a white apron, the orange only turns the corners.
+   m.patch('porcelain',F,-1.02,1.02,lo,hi,.042,0,m.L(22,12,6),3);
+   for(const a of both)m.patch('white',F,a>0?1.02:z=>ns(z)+.008,a>0?z=>w(z)-.008:-1.02,lo,hi,.042,0,m.L(6,4,2),3,false,typeof tint==="string"?paintB3(tint):tint);
+   continue;
+  }
   m.patch('white',F,z=>ns(z)+.008,z=>w(z)-.008,lo,hi,.042,0,m.L(30,18,8),3,false,typeof tint==="string"?paintB3(tint):tint);
  }
  // Two aerials on the cab roof, one slim and one stout.

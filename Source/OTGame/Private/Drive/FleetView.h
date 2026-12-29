@@ -29,6 +29,12 @@ public:
     int Series=1;
     int PreviewStock=-1;
     int PreviewSlot=-1;
+    // The vehicle hall shows a whole formation. The number tells one from the next.
+    int PreviewTrain=-1;
+    const std::vector<ot::data::PhysicalCar>* PreviewCars=nullptr;
+    // Middle of each car of the hall's train, metres behind that of the first.
+    TArray<float> PreviewCentres;
+    float PreviewLengthM=0.f;
     // Isolated photo fixture. Never entered from the interactive selector.
     int ReviewRow=-1,LastReviewRow=-1;
     FString ReviewBody,ReviewBoard,ReviewBand;
@@ -96,8 +102,9 @@ private:
     bool WestSO=false;
     // Destination plate of a Sotetsu / Tokyu body beyond its own line.
     const TCHAR* FarSO=nullptr;
-    int ClassSO=0, LastPreviewSlot=-1;
+    int ClassSO=0, LastPreviewSlot=-1, LastPreviewTrain=-1;
     bool Exterior233=false,SouthUrawa=false,ForOkayama=false,Lakeside=false,ForNamba=false,ForHiroshima=false,ForShimonoseki=false;
+    ot::game::expansion::Route RunRoute=ot::game::expansion::Route::None;
     const char* RunNote=""; // calling pattern of the driven service
     const TCHAR* BoardRole(int Model) const;
 };

@@ -126,6 +126,7 @@ int main(){
         rail::Alignment line;line.reset(p,false,svc.serviceClass=="so_trial_3");
         if(const auto* b=game::expansion::serviceInfo(svc.id)){
             ++branch;
+            if(line.Branch.info!=b)std::cerr<<svc.id<<" "<<p.id<<std::endl;
             REQUIRE(line.Branch.info==b);
             REQUIRE(line.Branch.at(b->offset()) && !nav::supported(p)); // no legacy 60-km fallback
             REQUIRE(nav::raster::locate(line,p,b->offset()).x>0.);
@@ -141,10 +142,11 @@ int main(){
                 const bool ts=game::expansion::tokaido(b->route),shortLine=game::expansion::local(b->route),lake=game::expansion::kosei(b->route);
                 // Shinjuku to Fujisawa shows the plates of the two lines it is joined from.
                 const bool joined=game::expansion::freight(b->route);
-                REQUIRE(joined?(i+1<b->count?panel>=160 && panel<256:std::string_view(game::expansion::TokaidoEastStops[panel-256].id)=="tm_fujisawa"):se?panel>=64 && panel<160:so?panel>=160 && panel<256:ts?panel>=256 && panel<256+279:lake?panel>=576 && panel<617:b->route==game::expansion::Route::JohokuLine?panel>=617 && panel<623:shortLine?panel>=544 && panel<574:panel>=-32 && panel<64);
+                const bool city=game::expansion::city(b->route);
+                REQUIRE(city?panel>=(b->route==game::expansion::Route::OgakiUp?353:640) && panel<1014:joined?(i+1<b->count?panel>=160 && panel<256:std::string_view(game::expansion::TokaidoEastStops[panel-256].id)=="tm_fujisawa"):se?panel>=64 && panel<160:so?panel>=160 && panel<256:ts?panel>=256 && panel<256+279:lake?panel>=576 && panel<617:b->route==game::expansion::Route::JohokuLine?panel>=617 && panel<623:shortLine?panel>=544 && panel<574:panel>=-32 && panel<64);
                 const auto plan=line.Branch.station(i);
                 const bool twoPairs=b->route==game::expansion::Route::Airport && (i==0 || i==5 || i==7);
-                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=(se || so || ts || lake || joined?6:3)) && plan.platforms>0 && plan.faces>0);
+                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=(se || so || ts || lake || joined || city?6:3)) && plan.platforms>0 && plan.faces>0);
                 if(twoPairs)REQUIRE(plan.platforms==2 && plan.faces==4 && line.Branch.hasSiding(station,2));
                 REQUIRE(std::abs(line.Branch.opposite(station)-plan.tracks[plan.other])<.0001);
                 for(int r=0;r<plan.roads;++r)for(int h=0;h<plan.platforms;++h)

@@ -75,8 +75,8 @@ function trunkSkirt(m,s,o){
  }
 }
 // Kind and destination for the classes that run several sorts of train.
-const kindTint={新快速:'2a78c4',快速:'d9601f',普通:'1a1d24'};
-const kindRoman={新快速:'SPECIAL RAPID',快速:'RAPID',普通:'LOCAL'};
+const kindTint={各停:'2b7fc0',新快速:'2a78c4',快速:'d9601f',普通:'1a1d24'};
+const kindRoman={各停:'LOCAL',新快速:'SPECIAL RAPID',快速:'RAPID',普通:'LOCAL'};
 function kindBox(m,F,u,z,w,h,kind,d,tint){
  m.part='destination';
  m.patch('seal',F,u-w/2-.018,u+w/2+.018,z-h/2-.016,z+h/2+.016,d,.022,8,2);
@@ -85,17 +85,45 @@ function kindBox(m,F,u,z,w,h,kind,d,tint){
  lettering(m,F,kind,u,z+h*.10,w*(kind.length>2?.86:.62),h*.56,d+.010,'snow',false,false);
  if(m.near)lettering(m,F,kindRoman[kind],u,z-h*.34,w*.66,h*.15,d+.010,'snow');
 }
+// Two big characters and two small ones, as on the blinds of the 201.
+const typeBlinds={
+ 中央特快:[['中',-.335,0,.25,.80,'indigo'],['央',-.145,-.20,.12,.40,'tky'],['特',.110,0,.27,.80,'indigo'],['快',.335,-.20,.12,.40,'tky']],
+ 青梅特快:[['青',-.335,0,.25,.80,'indigo'],['梅',-.145,-.20,.12,.40,'tky'],['特',.110,0,.27,.80,'indigo'],['快',.335,-.20,.12,.40,'tky']]
+};
 function trunkSign(m,s,board){
  const F=faceMap(s),k=s.signs[board]||s.signs.Board,[kind,ja,en]=k,p=s.signAt;
  if(p.run){
   m.part='destination';
   const [ru,rz,rw,rh,txt,col]=p.run;
-  m.patch('seal',F,ru-rw/2-.018,ru+rw/2+.018,rz-rh/2-.016,rz+rh/2+.016,p.d,.022,6,2);
-  m.patch('screen',F,ru-rw/2,ru+rw/2,rz-rh/2,rz+rh/2,p.d+.004,.014,6,2);
+  m.patch('seal',F,ru-rw/2-.018,ru+rw/2+.018,rz-rh/2-.016,rz+rh/2+.016,p.d,p.pale?.085:.022,6,2);
+  m.patch(p.pale?'frost':'screen',F,ru-rw/2,ru+rw/2,rz-rh/2,rz+rh/2,p.d+.004,p.pale?.077:.014,6,2);
   if(m.mid)lettering(m,F,txt||'A0234',ru,rz,rw*.78,rh*.52,p.d+.010,col||'snow',false,m.near);
  }
+ if(p.type){
+  // The wide blind over the coupler: plain orange cloth unless it is a
+  // limited-stop train, whose two big characters lean to the right.
+  m.part='destination';const [z,w,h,d]=p.type,mark=typeBlinds[kind];
+  m.patch('white',F,-w/2,w/2,z-h/2,z+h/2,d,.012,10,3,false,mark?paintB3('f4f4f0'):s.tone.map(v=>v*.62));
+  if(mark&&m.mid){
+   const L=(u,q,k=0)=>F(u+.20*(q-z),q,k);
+   for(const [c,u,dz,cw,ch,ink] of mark)lettering(m,L,c,u*w,z+dz*h,cw*w,ch*h,d+.008,ink,false,m.near);
+  }
+ }
+ if(p.line){
+  const [u,z,w,h,a,b]=p.line;m.part='destination';
+  m.patch('screen',F,u-w/2,u+w/2,z-h/2,z+h/2,p.d+.004,.014,6,2);
+  if(m.mid)lettering(m,F,a,u,z+h*.12,w*.90,h*.50,p.d+.010,'snow',false,m.near);
+  if(m.near)lettering(m,F,b,u,z-h*.30,w*.84,h*.15,p.d+.010,'snow');
+ }
  if(p.kind)kindBox(m,F,p.kind[0],p.kind[1],p.kind[2],p.kind[3],kind,p.d,p.tint&&p.tint[kind]);
- if(p.to){m.part='destination';display(m,F,p.to[0],p.to[1],p.to[2],p.to[3],ja,en,'',p.d,p.ink||'amber')}
+ if(p.to&&p.pale){
+  // A cloth blind behind glass with rounded corners, dark on white.
+  m.part='destination';const [u,z,w,h]=p.to;
+  m.patch('seal',F,u-w/2-.018,u+w/2+.018,z-h/2-.016,z+h/2+.016,p.d,.075,8,4);
+  m.patch('frost',F,u-w/2,u+w/2,z-h/2,z+h/2,p.d+.004,.065,8,4);
+  if(m.mid)lettering(m,F,ja,u,z+(m.near?.022:0),Math.min(w*.72,ja.length*h*.82),h*.56,p.d+.010,p.ink,false,m.near);
+  if(m.near)lettering(m,F,en,u,z-.355*h,Math.min(w*.76,en.length*.15*h),.14*h,p.d+.010,p.ink);
+ }else if(p.to){m.part='destination';display(m,F,p.to[0],p.to[1],p.to[2],p.to[3],ja,en,'',p.d,p.ink||'amber')}
 }
 function cornerWindows(m,s,F,l,r,b,t,o={}){
  for(const a of both){
@@ -431,9 +459,9 @@ const trunkFronts={
     m.surface('seam',(v,z)=>F(a*(w(z)+mix(-.004,.006,v)),z,.020),[0,1],[1.175,1.48,1.70,1.943,2.30,3.18,3.52],a<0);
   }
   m.part='front-livery';
-  m.patch('white',F,z=>-w(z)+.004,z=>w(z)-.004,2.315,2.448,.030,0,32,2,false,paintB3('0e76a8'));
+  if(!s.azusa)m.patch('white',F,z=>-w(z)+.004,z=>w(z)-.004,2.315,2.448,.030,0,32,2,false,paintB3('0e76a8'));
   // Continuous peninsula-blue chin lip with only a narrow cutout right above the coupler head.
-  for(const a of both)m.surface('white',(q,z)=>F(a*mix(.26,1.462,q),z,.012),samples(0,1,m.L(18,10,6)),[.985,1.05,1.105],a<0,true,paintB3('0b5c8a'));
+  for(const a of both)m.surface('white',(q,z)=>F(a*mix(.26,1.462,q),z,.012),samples(0,1,m.L(18,10,6)),[.985,1.05,1.105],a<0,true,paintB3(s.azusa?'eceeed':'0b5c8a'));
   m.patch('seal',F,-.26,.26,.985,1.105,.010,0,6,2);
   m.part='destination';
   m.patch('gunmetal',F,-.590,.590,1.488,1.938,.028,.012,12,4);
@@ -445,7 +473,12 @@ const trunkFronts={
    panelSeam(m,F,-.580,.580,1.496,1.496,.036,.005);
    for(const a of both)for(const z of [1.525,1.902])washer(m,F,a*.558,z,.036,.006,'cast');
   }
-  if(!s.back){
+  if(s.azusa){
+   if(!s.back)lettering(m,F,'AZUSA',0,1.765,.70,.165,.048,'lime',false,m.near);
+   m.part='front-mark';
+   for(const [u,z,c] of [[-1.06,2.165,'e8b81c'],[-1.13,2.095,'c8447a'],[-.99,2.095,'2f9e8f'],[-1.06,2.025,'3a78c2']])m.patch('white',F,x=>u-.062+abs(x-z)*.9,x=>u+.062-abs(x-z)*.9,z-.062,z+.062,.034,0,2,4,false,paintB3(c));
+   if(m.mid){lettering(m,F,'E257',-.76,2.045,.30,.085,.034,'snow');if(m.near)lettering(m,F,'SERIES',-.81,2.130,.19,.038,.034,'snow')}
+  }else if(!s.back){
    lettering(m,F,'踊り子',.135,1.765,.64,.160,.048,'tail',false,m.near);
    // Slender diagonally leaning Odoriko dancer icon beside the lettering.
    m.patch('tail',F,-.465,-.405,1.812,1.838,.048,.010,3,2);
@@ -488,6 +521,13 @@ const trunkFronts={
      m.patch(mat,F,a*p-r,a*p+r,z-r*.86,z+r*.86,.039,.007,2,2);
     }else m.patch(mat,F,a*p-.024,a*p+.024,z-.021,z+.021,.036,.008,2,2);
    };
+   if(s.azusa){
+    // The first sets carry one big reflector lamp and a small fog lamp.
+    lens(m,F,a*1.265,1.690,.072,.040,s.back?'visor':'warm');
+    lens(m,F,a*1.115,1.655,.045,.040,s.back?'visor':'beam');
+    if(s.back)for(let k=0;k<3;k++)cell(1.065-k*.050,1.612-k*.016,'tail',true);
+    continue;
+   }
    for(let k=0;k<4;k++)cell(1.315-k*.062,1.735-k*.006,s.back?'visor':'led',!s.back);
    for(let k=0;k<4;k++)cell(1.270-k*.062,1.672-k*.008,s.back?'tail':'unlit',!!s.back);
    if(m.near){
@@ -496,7 +536,8 @@ const trunkFronts={
     washer(m,F,a*.985,1.555,.026,.005,'steel');
    }
   }
-  if(m.near){
+  if(s.azusa&&m.mid){m.part='front-mark';railMark(m,F,.84,2.045,.44,.034,.013)}
+  if(m.near&&!s.azusa){
    m.part='front-lettering';
    lettering(m,F,'SERIES E257',.965,2.125,.47,.068,.032,'frost');
    lettering(m,F,'EAST JAPAN RAILWAY COMPANY',.965,2.062,.47,.024,.032,'frost');
@@ -557,7 +598,7 @@ const trunkFronts={
   m.patch('obsidian',F,-1.240,1.240,1.172,1.365,.030,.04,28,3);
   for(const a of both){
    // The commuter version has all its lamps in the slot under the band.
-   if(s.id==='S231'){
+   if(s.id==='S231'||s.id==='S2319'||s.id==='S2095'||s.id==='K2095'){
     rectangularLight(m,F,a*1.06,1.268,.152,.107,.042,s.back?'tail':'redglass');
     rectangularLight(m,F,a*.885,1.268,.17,.13,.042,s.back?'marker':'beam');
     continue;
@@ -673,6 +714,7 @@ function trunkFace(m,s,F){
  if(s.front==='e217')return e217Skirt(m,s);
  if(s.front==='e257')return e257Skirt(m,s);
  if(s.front==='e259')return e259Skirt(m,s);
+ if(s.front==='e353')return e353Skirt(m,s);
  if(s.front==='x7000'){
   m.part='pilot';
   const rows=[[.28,1.02,9.46],[.43,1.17,9.63],[.55,1.24,9.72],[.62,1.27,9.85],[.79,1.30,9.95],[.89,1.30,9.93],[.975,1.27,9.73]];
@@ -685,6 +727,12 @@ function trunkFace(m,s,F){
   return;
  }
  if(s.front==='f185')return frameSkirt(m,s,{t:.99,b:.275,W:1.275,low:1.20,x:9.66,gap:0,bar:.53,post:1.06,tone:'2b2e32'});
+ if(s.bareFoot){
+  m.box('well',9.235,0,.721,.231,2.318,.656);m.box('under',9.29,0,.942,.46,2.34,.102);
+  coupling(m,9.964,.843,false,s.back,false);
+  if(m.mid){m.part='pilot';for(const a of both){m.panel('bogie',0,9.58,a*.54,.80,.14,.22,.10,.05);m.rod('tar',[9.60,a*.78,.92],[9.72,a*.80,.50],.030,8);m.box('steel',9.40,a*.72,.36,.05,.10,.30)}}
+  return;
+ }
  if(s.guard||guards[s.front])return guardOf(m,s,s.guard?Object.assign({},guards[s.front],s.guard):guards[s.front]);
  trunkSkirt(m,s,s.skirt);
  if(s.front==='f215'&&m.mid){m.part='pilot';for(let k=0;k<6;k++)m.box('gunmetal',9.735,-.92,.58+k*.045,.03,.22,.018)}

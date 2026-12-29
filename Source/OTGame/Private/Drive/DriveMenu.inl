@@ -98,6 +98,7 @@
                     case 28: D.DraftHold=1-D.DraftHold;break;
                     case 29: D.DraftReadLimit=1-D.DraftReadLimit;break;
                     case 30: D.DraftRadio=1-D.DraftRadio;break;
+                    case 31: D.DraftPointing=1-D.DraftPointing;break;
                     }
                 }
                 if (Press(EKeys::BackSpace)) G=FOTGraphicsSettings::FromPreset(EOTQualityPreset::Low);
@@ -106,7 +107,7 @@
                     const bool Resize=D.Graphics.Resolution!=G.Resolution || D.Graphics.FullScreen!=G.FullScreen;
                     D.HoldOnDisplay=D.DraftHold;
                     D.Graphics=G; D.MapStyle=D.DraftMapStyle; D.NavTheme=D.DraftNavTheme; D.NavEnglish=D.DraftNavEnglish; if(D.HdrOutput!=D.DraftHdr){D.HdrOutput=D.DraftHdr;ot::hdr::Request(D.HdrOutput==1);} D.DistanceUnit=D.DraftDistanceUnit;
-                    D.WheelMode=D.DraftWheel;D.ReadLimit=D.DraftReadLimit;D.RadioTalk=D.DraftRadio;
+                    D.WheelMode=D.DraftWheel;D.ReadLimit=D.DraftReadLimit;D.RadioTalk=D.DraftRadio;D.Pointing=D.DraftPointing;
                     D.IncidentRate=D.DraftIncidents;
                     D.AnnouncementMode=D.DraftAnnouncementMode; D.World.AnnouncementMode=D.AnnouncementMode;
                     D.HudPref.apply(); D.World.ApplyQuality(G); D.Adapting=false;

@@ -70,6 +70,7 @@ void FOTRailAudio::Init(AActor* Scene) {
         TEXT("Drive113"),TEXT("DriveE217"),TEXT("DriveE235"),TEXT("Horn"),
         TEXT("MechPump"),TEXT("MechFlange"),TEXT("MechTunnel"),TEXT("MechOncePoint"),TEXT("MechOnceRelease"),
         TEXT("AtsBell"),TEXT("OnceAtsConfirm"),TEXT("OnceDoor_ChimeEast"),TEXT("OnceDoor_ChimeMetro"),TEXT("OnceDoor_ChimeWest"),
+        TEXT("OnceDoor_ChimeNew"),TEXT("OnceDoor_ChimeTriple"),TEXT("OnceDoor_ChimeTokyu"),TEXT("OnceDoor_ChimeCentral"),
         TEXT("OnceDoor_Latch"),TEXT("OnceDoor_Buzzer")};
     static_assert(UE_ARRAY_COUNT(Names)==Num,"sound bank");
     auto Make=[&](){
@@ -101,9 +102,11 @@ void FOTRailAudio::StopSpeech() {
     SpeechLeft.Reset();
     if(Speaking())Channels[Announcement]->Stop();
 }
-void FOTRailAudio::ReadLimit(const std::vector<std::string>& Names) {
-    if(auto* C=Channels[LimitVoice])C->Stop();
-    LimitClips.Reset();LimitAt=0;
+void FOTRailAudio::ReadLimit(const std::vector<std::string>& Names,bool After) {
+    if(!After || !LimitPending){
+        if(auto* C=Channels[LimitVoice])C->Stop();
+        LimitClips.Reset();LimitAt=0;
+    }
     for(const auto& Name:Names) {
         const FString Asset=UTF8_TO_TCHAR(Name.c_str());
         LimitClips.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Audio/S_OT_%s.S_OT_%s"),*Asset,*Asset)));
@@ -260,8 +263,16 @@ void FOTRailAudio::Feel(FTouch::EKind Kind,const USoundWave* Wave,float Gain,flo
 // Stock with a chime over the doors. Older cars have the air and panels only.
 int FOTRailAudio::DoorChime() const {
     if(StockRow<0)return -1;
-    const std::string_view Kind=ot::audio::soundList[StockRow].door;
-    return Kind=="East"?ChimeEast:Kind=="Metro"?ChimeMetro:Kind=="West"?ChimeWest:-1;
+    switch(ot::audio::doorBell(ot::audio::soundList[StockRow].door)){
+    case ot::audio::DoorBell::East:return ChimeEast;
+    case ot::audio::DoorBell::New:return ChimeNew;
+    case ot::audio::DoorBell::Metro:return ChimeMetro;
+    case ot::audio::DoorBell::Triple:return ChimeTriple;
+    case ot::audio::DoorBell::Tokyu:return ChimeTokyu;
+    case ot::audio::DoorBell::West:return ChimeWest;
+    case ot::audio::DoorBell::Central:return ChimeCentral;
+    default:return -1;
+    }
 }
 void FOTRailAudio::SetHorn(bool On) {
     auto* C=Channels[Horn];
@@ -289,12 +300,21 @@ void FOTRailAudio::PlayDoor(bool IsOpening,float Pitch,float Level){
 }
 void FOTRailAudio::StockPreview(int Row,int DoorAction,bool HornKey,bool Muted){
     if(Row<0 || Muted){
-        SetHorn(false);if(Channels[Door])Channels[Door]->Stop();return;
+        SetHorn(false);
+        for(auto Id:{Door,Chime})if(Channels[Id])Channels[Id]->Stop();
+        return;
     }
     SetStock(Row);
     if(Row!=StockRow)return;
     SetHorn(HornKey);
-    if(DoorAction)PlayDoor(DoorAction>0,ot::audio::soundList[Row].pitch,.44f);
+    if(DoorAction){
+        PlayDoor(DoorAction>0,ot::audio::soundList[Row].pitch,.44f);
+        // The chime of the class as well, as it is heard at a platform.
+        if(const int Bell=DoorChime();Bell>=0 && Sounds[Bell] && Channels[Chime]){
+            auto* C=Channels[Chime];
+            C->Stop();C->SetSound(Sounds[Bell]);C->SetPitchMultiplier(1.f);C->SetVolumeMultiplier(.30f);C->Play();
+        }
+    }
 }
 
 uint32 FOTRailAudio::TractionMade(bool Heard) const {

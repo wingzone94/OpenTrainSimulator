@@ -98,7 +98,15 @@ int main(int argc,char** argv){
                 if(line==Menu::Gotenba)REQUIRE(kind=="普通"&&destination=="沼津");
                 if(line==Menu::Negishi)REQUIRE(kind=="各駅停車"&&destination!="横浜"&&trip.end=="横浜");
                 else if(destination=="伊豆急下田")REQUIRE(kind=="特急"&&trip.end=="熱海");
-                else if(const auto* job=expansion::atSlot(slot);job&&expansion::limited(job->pattern))REQUIRE(kind=="特急"&&destination!=trip.end);
+                else if(const auto* job=expansion::atSlot(slot);job&&expansion::city(job->route)&&destination!=trip.end){
+                    // The train goes on beyond the drawn line, or round the loop.
+                    using R=expansion::Route;
+                    if(job->route==R::KeihinTohoku||job->route==R::KeihinRefresh)REQUIRE(destination=="大船"&&trip.end=="横浜");
+                    else if(expansion::yamanote(job->route))REQUIRE(kind=="各駅停車"&&trip.end=="大崎"&&destination==(job->route==R::YamanoteInner?"品川・東京方面":"渋谷・新宿方面"));
+                    else REQUIRE(kind=="特急"&&destination=="長野"&&trip.end==(job->route==R::ChuoWest?"中津川":"塩尻"));
+                }
+                else if(job&&std::string_view(job->pattern)=="ogaki")REQUIRE(destination=="姫路"&&trip.end=="米原");
+                else if(job&&expansion::limited(job->pattern))REQUIRE(kind=="特急"&&(expansion::city(job->route)||destination!=trip.end));
                 else REQUIRE(destination==trip.end);
                 if(line==Menu::Airport)REQUIRE(kind=="快速"&&destination=="成田空港");
                 if(line==Menu::Abiko)REQUIRE(kind=="普通"&&destination=="成田");

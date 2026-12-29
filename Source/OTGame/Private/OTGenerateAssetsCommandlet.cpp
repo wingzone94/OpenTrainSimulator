@@ -7,12 +7,16 @@
 #include "Factories/FbxImportUI.h"
 #include "Factories/FbxStaticMeshImportData.h"
 #include "Materials/MaterialExpressionFresnel.h"
+#include "Materials/MaterialExpressionPixelDepth.h"
 #include "Materials/MaterialExpressionTime.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionReflectionVectorWS.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionTwoSidedSign.h"
 #include "Materials/MaterialExpressionAdd.h"
+#include "Materials/MaterialExpressionPreSkinnedPosition.h"
+#include "Materials/MaterialExpressionPreSkinnedNormal.h"
+#include "Materials/MaterialExpressionVertexInterpolator.h"
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "StaticMeshResources.h"
@@ -122,6 +126,14 @@ UTexture2D* ImportPngTexture(const FString& PngPath, const FString& AssetName, b
 	}
 	UE_LOG(LogTemp, Display, TEXT("OTGen: Saved texture %s (%dx%d)"), *PkgName, Wrapper->GetWidth(), Wrapper->GetHeight());
 	return Tex;
+}
+
+// The weathering is kept in Tools/RailArt/railway_*.hlsl, so that it can be tuned
+// without building the editor.
+static FString RailwayCode(const TCHAR* Part) {
+	FString Text;
+	FFileHelper::LoadFileToString(Text,*(FPaths::ProjectDir()/TEXT("Tools/RailArt")/FString::Printf(TEXT("railway_%s.hlsl"),Part)));
+	return Text;
 }
 
 UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, UTexture2D* DefaultORM, bool bFleet = false, bool bBed = false, UTexture2D* Reflection = nullptr, bool bRegional = false) {
@@ -275,7 +287,55 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
                 TEXT("return float4(lerp(c,paint*0.78,smoothstep(0.015,0.075,chroma)),Corner.a);");
             Shade->B.Expression=Dye;
         }
-        Mat->BaseColor.Expression = Shade;
+        UMaterialExpression* Coat=Shade;
+        UMaterialExpression* CoatRough=RoughClamp;
+        if (Reflection) {
+            // Dust, rain marks and soot, worked out for each pixel from the place
+            // on the car. docs/design/車両の質感.md has the measures. The local
+            // position of an instance is known to the vertex shader only.
+            auto Carry=[&](UMaterialExpression* E){
+                AddExpr(E);
+                auto* Across=AddExpr(NewObject<UMaterialExpressionVertexInterpolator>(Mat));
+                Across->Input.Expression=E;
+                return Across;
+            };
+            auto Node=[&](const FString& Code,ECustomMaterialOutputType Type){
+                auto* C=AddExpr(NewObject<UMaterialExpressionCustom>(Mat));
+                C->Inputs.Reset();C->Code=Code;C->OutputType=Type;
+                return C;
+            };
+            auto Take=[](UMaterialExpressionCustom* C,const TCHAR* Key,UMaterialExpression* E){
+                FCustomInput In;In.InputName=Key;In.Input.Expression=E;C->Inputs.Add(In);
+            };
+            auto* Place=Carry(NewObject<UMaterialExpressionPreSkinnedPosition>(Mat));
+            auto* Facing=Carry(NewObject<UMaterialExpressionPreSkinnedNormal>(Mat));
+            auto* Soil=Node(RailwayCode(TEXT("soil")),CMOT_Float4);
+            Take(Soil,TEXT("PlaceCm"),Place);Take(Soil,TEXT("Facing"),Facing);
+            auto* Soiled=Node(RailwayCode(TEXT("paint")),CMOT_Float4);
+            Take(Soiled,TEXT("Paint"),Shade);Take(Soiled,TEXT("Soil"),Soil);
+            Take(Soiled,TEXT("PlaceCm"),Place);Take(Soiled,TEXT("Steel"),MetalClamp);
+            auto* Out=Node(TEXT("return saturate((-Facing.y-.3)*2.5);"),CMOT_Float1);
+            Take(Out,TEXT("Facing"),Facing);Take(Soiled,TEXT("Face"),Out);
+            for(auto* C:{Soil,Soiled})if(C->Code.IsEmpty()){UE_LOG(LogTemp,Error,TEXT("OTGen: railway_*.hlsl not found"));return nullptr;}
+            Coat=Soiled;
+            auto* Duller=Node(TEXT("return clamp(Gloss+Soil.z*(1.-Wet),.18,1.);"),CMOT_Float1);
+            Take(Duller,TEXT("Gloss"),RoughClamp);Take(Duller,TEXT("Soil"),Soil);Take(Duller,TEXT("Wet"),Wetness);
+            CoatRough=Duller;
+            Mat->Roughness.Expression=CoatRough;
+            // Brushed steel scatters the sky as well as mirroring it. Taken as
+            // pure metal it turns black on the side away from the sun.
+            auto* Bare=Node(RailwayCode(TEXT("metal")),CMOT_Float1);
+            if(Bare->Code.IsEmpty()){UE_LOG(LogTemp,Error,TEXT("OTGen: railway_metal.hlsl not found"));return nullptr;}
+            Take(Bare,TEXT("PlaceCm"),Place);Take(Bare,TEXT("Face"),Out);
+            Take(Bare,TEXT("Steel"),MetalClamp);Take(Bare,TEXT("Soil"),Soil);
+            Mat->Metallic.Expression=Bare;
+            // A steel panel is never quite flat, which bends what it mirrors.
+            auto* Panel=Node(RailwayCode(TEXT("panel")),CMOT_Float3);
+            Take(Panel,TEXT("Flat"),NTex);Take(Panel,TEXT("PlaceCm"),Place);
+            Take(Panel,TEXT("Soil"),Soil);Take(Panel,TEXT("Steel"),MetalClamp);
+            Mat->Normal.Expression=Panel;
+        }
+        Mat->BaseColor.Expression = Coat;
         if (bBed) {
             // Screen-independent contact shadow, only on the permanent way.
             // Coordinates are rebased with the 500 m tile pool. An analytic
@@ -348,8 +408,8 @@ UMaterial* CreatePbrMasterMaterial(UTexture2D* DefaultBC, UTexture2D* DefaultN, 
                 FCustomInput In; In.InputName=Key; In.Input.Expression=E; Finish->Inputs.Add(In);
             };
             Feed(TEXT("ReflDir"),Ray);Feed(TEXT("Edge"),F);Feed(TEXT("EnvMap"),Env);
-            Feed(TEXT("SurfaceRough"),RoughClamp);
-            Feed(TEXT("MaskRGB"),ORMTex);Feed(TEXT("Coat"),Shade);
+            Feed(TEXT("SurfaceRough"),CoatRough);
+            Feed(TEXT("MaskRGB"),ORMTex);Feed(TEXT("Coat"),Coat);
             Feed(TEXT("Lit"),State);Feed(TEXT("GlowRGB"),Power);
             Finish->OutputType=CMOT_Float3;
             // Lacquer over regional paint shows a clearer horizon at grazing angles.

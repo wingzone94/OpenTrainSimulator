@@ -43,7 +43,7 @@ public:
                   double Length,int Mode,bool Moving,bool Audible,bool Solo,bool Shortened,bool CutHere,int Variant);
     void StopSpeech();
     // Speed limits have their own channel; an announcement goes on below them.
-    void ReadLimit(const std::vector<std::string>& Names);
+    void ReadLimit(const std::vector<std::string>& Names,bool After=false); // After: once the present words end
     void LimitTick(bool Muted);
     // The incident talk: every clip of the exchange, the one due now with its
     // number, and whether the exchange goes on. Announcements wait for its end.
@@ -72,7 +72,7 @@ private:
     enum Layer { Idle, Wheel, Air, Motor, Crawl, DriveTone, Friction, Rain, Pass, Shock, Door, Horn, Announcement, Pump, Curve, Reverb, ImpactA, ImpactB, Pressure, Thunder, Latch, Rebound, Ats, Chime, Lock, Traction, LimitVoice, RadioVoice, Count };
     enum Clip { Fan, Rail, Wind, DC, Early, Latest, Squeal, Drops, Old, Induction, Modern, Express, Open, Shut,
                 CrawlDC, CrawlEarly, CrawlLatest, Brush, Carrier217, Carrier235, HornLoop, Compressor, Flange, TunnelBed, Points, Release,
-                AtsBell, AtsAnswered, ChimeEast, ChimeMetro, ChimeWest, DoorLatch, DoorBuzzer, Num };
+                AtsBell, AtsAnswered, ChimeEast, ChimeMetro, ChimeWest, ChimeNew, ChimeTriple, ChimeTokyu, ChimeCentral, DoorLatch, DoorBuzzer, Num };
     UAudioComponent* Channels[Count]={};
     // A registered component holds every sound even between changes of train.
     UAudioComponent* Bank[Num]={};
