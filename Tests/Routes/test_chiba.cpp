@@ -92,13 +92,13 @@ int main(int argc,char** argv) {
         std::cout<<"bridge chord errors m rail="<<trackGap<<" truss="<<wallGap<<'\n';
         check(trackGap<.064 && wallGap<.342,"bridge envelope");
         for(double k=0;k<1600;k+=1.) {
-            const auto local=traffic::cityTraffic(corridor,corridor.kosugi+k).local;
+            const auto local=traffic::cityTraffic(corridor,corridor.kosugi+k,path,sim.service(),uint64_t(std::lround(60.*traffic::timeAt(path,sim.service(),corridor.kosugi+k)))).local;
             if(!local.visible())continue;
             check(local.track()==4.f,"only the pair of running lines south of Osaki");
             for(int c=0;c<10;++c) {
                 auto pose=traffic::carPose(line,corridor.kosugi+k,local,c);
                 double u=k+local.distance+traffic::carCentre(local.family,c);
-                check((pose.p-line.point(u+corridor.kosugi,4.)).length()<.222,"train on the down line");
+                check((pose.p-line.point(u+corridor.kosugi,line.opposite(u+corridor.kosugi))).length()<.222,"train on the down line");
             }
         }
         for(int f=0;f<traffic::Count;++f) {

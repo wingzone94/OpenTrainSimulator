@@ -306,3 +306,8 @@ add_executable(audit_timetable EXCLUDE_FROM_ALL Tests/Routes/audit_timetable.cpp
 target_include_directories(audit_timetable PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(audit_timetable PRIVATE OTCore)
 target_compile_definitions(audit_timetable PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+
+add_executable(test_kosugi_revision Tests/Routes/test_kosugi_revision.cpp)
+target_include_directories(test_kosugi_revision PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_kosugi_revision PRIVATE OTCore)
+add_test(NAME Kosugi_ClockDeckAndTransfers COMMAND test_kosugi_revision)
