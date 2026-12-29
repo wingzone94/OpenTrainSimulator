@@ -267,7 +267,7 @@
         ot::game::Interchange ChangeAt;
         if (!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && S.callIndex+1<Service.calls.size() &&
             ot::game::connectsSoon(D.Index>=0,S.phase==ot::sim::RunPhase::Running,Hud.remainingM.value_or(-1.))) {
-            ChangeAt=ot::game::connections(Service.calls[S.callIndex+1].nodeId,End);
+            ChangeAt=ot::game::connections(Service.calls[S.callIndex+1].nodeId,End,Service.id);
         }
         if (ChangeAt.count>0) {
             const uint64 Elapsed=Mode->Drive->TransferTime.elapsed(D.Generation,S.generation,S.callIndex,S.tick);

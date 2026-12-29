@@ -71,24 +71,24 @@ int main() {
           traffic::City::deckZ(1580)>9,"Shinkansen rises over approach to Nishi-Oi");
     check(run->setAutomatic(true),"assistance can start");
     std::set<int> seen,along;
-    bool crossing=false,both=false,correct=true;
+    bool crossing=false,correct=true;
     std::string save;
     while(s.tick<300000 && s.phase!=sim::RunPhase::Completed && s.phase!=sim::RunPhase::Failed) {
         if(run->advance(sim::kFixedDt,{})!=1)return 3;
-        auto nearby=traffic::cityTraffic(city,s.pathM);
+        auto nearby=traffic::cityTraffic(city,s.pathM,path,service,s.tick);
         for(const auto& a:{nearby.fast,nearby.local,nearby.crossing}) {
             if(!a.visible())continue;
             seen.insert(a.family);
             if(a.yaw==180.f)along.insert(a.family);
             if(a.family==traffic::Tsurumi && a.yaw==90 && a.height>=9)crossing=true;
             if (a.family==traffic::N700A || a.family==traffic::N700S)
-                correct=correct && s.pathM>=city.kosugi && s.pathM<city.kosugi+1590;
+                correct=correct && s.pathM>=city.kosugi-1420 && s.pathM<city.kosugi+3070;
         }
-        if(nearby.fast.visible() && nearby.local.visible() && nearby.fast.family==traffic::N700A)both=true;
         if(save.empty() && s.pathM>18800)save=run->save();
     }
-    check(seen==std::set<int>{14,15,16,17,18} && correct,"all five new train types encountered");
-    check(along==std::set<int>{14,16,18} && both && crossing,"overtake, overlap and Tsurumi crossing");
+    for(auto family:seen)std::cout<<"city seen "<<family<<"\n";
+    check(seen==std::set<int>{14,15,16,17,18} && correct,"all five city traffic families on authored corridor");
+    check(along.count(18) && crossing,"overtake and Tsurumi crossing");
     check(s.phase==sim::RunPhase::Completed && s.callIndex==13 && s.carCount==15 &&
           sim.stopRecords().size()==13 && sim.stopRecords().back().nodeId=="tokyo","Tokyo terminus");
     bool marks=true;

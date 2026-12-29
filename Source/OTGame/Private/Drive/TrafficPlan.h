@@ -1,6 +1,7 @@
 #pragma once
 #include "Data/OTDataTypes.h"
 #include "Sobu.h"
+#include "Sim/OfunaProfile.h"
 #include "CollectorPositions.h"
 #include <algorithm>
 #include <cmath>
@@ -173,7 +174,7 @@ template<class Visit> void visitRoof(int family,int index,bool down,Visit visit)
         visit(RoofPart{gearFor(code[k]),flipped?offset:-offset,height-3.625f,flipped});
     }
 }
-enum class Corridor { None, Tokaido,Keihin,Sobu,Tozai,Chiba,Coast,Local };
+enum class Corridor { None, Tokaido,Keihin,KeihinShinagawa,Sobu,Tozai,Chiba,Coast,Local };
 inline Corridor area(const data::ResolvedPath& path,double pos) {
     if (path.cumulativeM.size()!=path.edgeIds.size()+1 || path.edgeIds.empty() ||
         pos<0 || pos>=path.cumulativeM.back())return Corridor::None;
@@ -184,8 +185,8 @@ inline Corridor area(const data::ResolvedPath& path,double pos) {
     const std::string_view edge=leg?std::string_view(leg->source):std::string_view(id);
     const double local=pos-*(it-1)+(leg?leg->offset:0);
     if (edge.substr(0,4)=="e_08")return Corridor::Tokaido;
-    if ((edge=="e_09a" && local<2500.) || (edge=="e_09d" && local>=450.))return Corridor::Keihin;
-    if (edge=="e_09" && (local<2500. || local>=7000.))return Corridor::Keihin;
+    if ((edge=="e_09a" && local<2500.) || (edge=="e_09" && local<2500.))return Corridor::Keihin;
+    if ((edge=="e_09d" && local>=450.) || (edge=="e_09" && local>=7000.))return Corridor::KeihinShinagawa;
     if (edge=="e_12" && local>=6000.)return Corridor::Tozai;
     if (edge=="e_13")return Corridor::Tozai;
     if (edge=="e_12" || edge=="e_14")return Corridor::Sobu;
@@ -196,7 +197,7 @@ inline Corridor area(const data::ResolvedPath& path,double pos) {
     return Corridor::None;
 }
 inline bool parallel(Corridor a) {
-    return a==Corridor::Tokaido || a==Corridor::Keihin || a==Corridor::Sobu || a==Corridor::Tozai;
+    return a==Corridor::Tokaido || a==Corridor::Keihin || a==Corridor::KeihinShinagawa || a==Corridor::Sobu || a==Corridor::Tozai;
 }
 inline int select(Corridor areaId,int slot) {
     // No 115 series here: it never ran beside the Yokosuka line in this era.
@@ -208,7 +209,8 @@ inline int select(Corridor areaId,int slot) {
     constexpr int local[]={13,11,13,12};
     switch(areaId) {
     case Corridor::Tokaido:return east[slot%4];
-    case Corridor::Keihin:return 5;
+    case Corridor::Keihin:return 5; // Preserve the historical mixed-era working north of Yokohama.
+    case Corridor::KeihinShinagawa:return Keihin233; // Not the 209-900 prototype near Shinagawa.
     case Corridor::Sobu:return sobu[slot%6];
     case Corridor::Tozai:return metro[slot%5];
     case Corridor::Chiba:return 11;
@@ -251,9 +253,9 @@ inline Encounter at(const data::ResolvedPath& path,double head,uint64_t tick) {
     if (end==Corridor::None || parallel(end)!=parallel(corridor))return {};
     return train;
 }
-// Authored on the two all-stop edges only. BVE and the old express graph
-// have no matching anchors. Keeping the cues in path space makes them
-// independent of how long the player waits at the preceding station.
+// The legacy express edge spans the same compressed eight kilometres.
+// Resolve the same anchors even when the player passes Musashi-Kosugi.
+// Imported BVE routes have no matching edge IDs.
 struct City {
     double yokohama=-1.,kosugi=-1.;
     explicit City(const data::ResolvedPath& path) {
@@ -261,6 +263,9 @@ struct City {
         for (size_t i=0;i<path.edgeIds.size();++i) {
             if (path.edgeIds[i]=="e_09a")yokohama=path.cumulativeM[i];
             if (path.edgeIds[i]=="e_09c")kosugi=path.cumulativeM[i];
+            if(path.edgeIds[i]=="e_09" && std::abs(path.cumulativeM[i+1]-path.cumulativeM[i]-8000.)<.01) {
+                yokohama=path.cumulativeM[i];kosugi=yokohama+4960.;
+            }
         }
     }
     bool active() const {return yokohama>=0 && kosugi>yokohama;}
@@ -270,10 +275,55 @@ struct City {
         const double t=std::clamp(std::min(x-900.,1450.-x)/200.,0.,1.);
         return -14.+16.*(t*t*(3.-2.*t));
     }
-    static double deckZ(double x) {return 1.5+std::clamp((x-600.)*.028,0.,8.4);}
+    static double deckZ(double x) {
+        // Ease the grade at both ends, before the lateral crossover begins.
+        const double t=std::clamp((x-400.)/500.,0.,1.);
+        return 1.5+8.4*t*t*(3.-2.*t);
+    }
+    static constexpr double deckBegin=-600.,deckEnd=2250.;
 };
 struct CityTraffic {Encounter fast,local,crossing;};
-inline CityTraffic cityTraffic(const City& city,double head) {
+// Timetable time at a geographical point: interpolate across skipped calls,
+// and use the departure/arrival endpoints on each leg. The clock does not
+// stop when the player is held at the platform (unless the game is paused).
+inline double journeyAt(const data::ResolvedPath& path,double geography,bool down) {
+    // The full reverse Yokosuka route's physical stop datum is 245 m
+    // behind its northbound marker; use the same origin as Alignment.
+    return down?(path.totalLengthM==60000.?sim::ofuna::DownOrigin:path.totalLengthM)-geography:geography;
+}
+inline double timeAt(const data::ResolvedPath& path,const data::Service& service,double m) {
+    if(service.calls.empty())return -1.e6;
+    const auto first=service.calls.front().vertex;
+    if(first<0 || size_t(first)>=path.cumulativeM.size() || m<path.cumulativeM[first])return -1.e6;
+    for(size_t i=1;i<service.calls.size();++i) {
+        const auto& a=service.calls[i-1];const auto& b=service.calls[i];
+        if(a.vertex<0 || b.vertex<0 || size_t(b.vertex)>=path.cumulativeM.size() ||
+           size_t(a.vertex)>=path.cumulativeM.size())continue;
+        const double x=path.cumulativeM[a.vertex],y=path.cumulativeM[b.vertex];
+        if(y>x && m>=x && m<=y)
+            return a.depS+(b.arrS-a.depS)*(m-x)/(y-x)-service.calls.front().depS;
+    }
+    return -1.e6;
+}
+// A working advances at its own speed in geographical space. Reversal
+// changes only the player's relative view. Whole consists must fit the
+// authored track; return early for asset prefetch, not just visibility.
+inline Encounter cityWorking(int family,double head,double anchor,double now,double target,
+    float speed,bool northbound,bool down,double begin,double end,float track) {
+    const double length=trainLength(family);
+    const double sign=northbound?1.:-1.;
+    const double nose=anchor+sign*speed*(now-target);
+    const double tail=nose-sign*length;
+    if(std::min(nose,tail)<begin || std::max(nose,tail)>end)return {};
+    const bool opposite=northbound==down;
+    const double gap=(nose-head)*(down?-1.:1.)-(opposite?0.:length);
+    if(gap>820. || gap+length< -232.)return {};
+    auto e=make(family,track==0.f?1:2,float(gap),opposite?speed:-speed);
+    e.lateral=track;e.yaw=opposite?0.f:180.f;
+    return e;
+}
+inline CityTraffic cityTraffic(const City& city,double head,const data::ResolvedPath& path,
+                               const data::Service& service,uint64_t tick,bool down=false) {
     CityTraffic r;
     if (!city.active())return r;
     const double y=head-city.yokohama,k=head-city.kosugi;
@@ -282,25 +332,35 @@ inline CityTraffic cityTraffic(const City& city,double head) {
         a.lateral=track;a.height=z;a.yaw=yaw;
         return a;
     };
-    if (y>0 && y<2050.) {
+    if (!down && y>0 && y<2050.) {
         // Opposite direction on a separate pair of tracks.
         r.fast=cue(Keikyu,float((680.-y)*2.08),21.f,22.6f,0,0);
         if (y>860.)r.local=cue(Keikyu,float((y-1460.)*.91-144.),-28.f,18.f,0,180);
     }
-    if (y>1640. && y<2420.) {
+    if (!down && y>1640. && y<2420.) {
         const float side=float((2185.-y)*.89)+2.3f;
         if (side<138 && side> -194)
             r.crossing=cue(Tsurumi,float(2350.-y),15.f,side,9.f,90);
     }
-    if (y>2730. && y<4140.)r.local=cue(Sotetsu,float((y-3300.)*.68-200.),-19.f,10.5f,0,180);
-    if (k> -50. && k<1540.) {
-        if (k<720.)r.local=cue(Sotetsu,float((324.-k)*2.45),18.f,4.f,0,0);
-        // Place both leading couplers inside the cab's forward windscreen
-        // at the existing 18,832 and 19,104 m camera marks on the curve.
-        if (k<680.)r.fast=cue(N700A,float((384.-k)*3.82),46.f,-11.7f,1.5f,0);
-        if (k>290.)r.crossing=cue(N700S,float((k-589.)*1.96-trainLength(N700S)),-48.f,-16.3f,1.5f,180);
-        // Meets on the down line; there is no third or fourth track here.
-        if (k>=900.)r.local=cue(Sotetsu,float((1230.-k)*2.45),18.f,4.f,0,0);
+    if (!down && y>2730. && y<4140.)r.local=cue(Sotetsu,float((y-3300.)*.68-200.),-19.f,10.5f,0,180);
+    if (k>=City::deckBegin-820. && k<=City::deckEnd+820.) {
+        const double now=double(tick)/60.;
+        // Nominal meeting locations are references for the fictional
+        // working, not triggers tied to the driver's distance.
+        auto when=[&](double at){return timeAt(path,service,journeyAt(path,at,down));};
+        const double start=city.kosugi;
+        auto working=[&](int family,double relative,float speed,bool north,float track,double lo,double hi){
+            const double anchor=start+relative;
+            return cityWorking(family,head,anchor,now,when(anchor),speed,north,down,start+lo,start+hi,track);
+        };
+        // Two physical Shinkansen roads, in both driving directions.
+        r.fast=working(N700A,384.,46.f,false,-11.7f,City::deckBegin,City::deckEnd);
+        r.crossing=working(N700S,589.,48.f,true,-16.3f,City::deckBegin,City::deckEnd);
+        // Keep the Saikyo trains on the opposite JR road, not a fictional
+        // third road. A late driver may miss a scheduled encounter.
+        auto first=working(Sotetsu,324.,18.f,down,0.f,-100.,1590.);
+        auto second=working(Sotetsu,1230.,18.f,down,0.f,-100.,1590.);
+        if(first.family>=0 || second.family>=0)r.local=first.visible() || (first.family>=0 && !second.visible())?first:second;
     }
     r.fast.chain=r.crossing.chain=r.local.chain=float(k);
     return r;

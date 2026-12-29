@@ -61,9 +61,17 @@ struct PassingPlan {
         }
         return {};
     }
-    Encounter oncoming(const data::ResolvedPath& path,double head,uint64_t tick) const {
+    Encounter oncoming(const data::ResolvedPath& path,double head,uint64_t tick,
+                      const data::ResolvedPath* servicePath=nullptr,const data::Service* service=nullptr) const {
         if(inEast(head))return east(head);
-        if(city.active() && head>=city.yokohama+2450. && head<city.kosugi+2050.)return rare(head);
+        if(city.active() && head>=city.yokohama+2450. && head<city.kosugi+2050.) {
+            if(!service || !servicePath)return rare(head);
+            if(special<0)return {};
+            const double at=city.kosugi-588.;
+            const double t=timeAt(*servicePath,*service,journeyAt(*servicePath,at,down));
+            return cityWorking(special,head,at,double(tick)/60.,t,special==Sunrise?25.f:26.5f,
+                               down,down,city.kosugi-1210.,city.kosugi-100.,0.f);
+        }
         if(!down)return at(path,head,tick);
         // Mirror ordinary traffic in the new direction. Avoid any oncoming
         // traffic on the peninsula's single-track sections.

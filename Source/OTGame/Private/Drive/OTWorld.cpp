@@ -1079,12 +1079,12 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
 #include "SotetsuTraffic.inl"
 #include "BranchTraffic.inl"
 #include "RoadTraffic.inl"
-    auto Meet=(bGallery || PrivateLine)?ot::traffic::Encounter{}:Plan.oncoming(GeoPath,HeadM,S.tick);
+    auto Meet=(bGallery || PrivateLine)?ot::traffic::Encounter{}:Plan.oncoming(GeoPath,HeadM,S.tick,&Sim.resolvedPath(),&Sim.service());
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
     const auto& CityPlan=Plan.city;
     Traffic.Update(Meet,Line,Origin,HeadM,Tunnel);
-    auto CityTrains=PrivateLine || bGallery || Line.down || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
-        ot::traffic::cityTraffic(CityPlan,HeadM);
+    auto CityTrains=PrivateLine || bGallery || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
+        ot::traffic::cityTraffic(CityPlan,HeadM,Sim.resolvedPath(),Sim.service(),S.tick,Line.down);
     const auto NgRoute=Line.Branch.kind();
     const double NgM=ot::game::expansion::fromUeno(NgRoute,Line.Branch.local(HeadM))-217200.;
     if(Generation!=NaganoSession || NgM<1050. || S.tick<NaganoStart){
