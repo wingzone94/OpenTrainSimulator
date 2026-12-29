@@ -21,10 +21,11 @@
                 for (float Side:{19.f,23.f,27.f,31.f})Chord(TC_Track,M,M+25.,Side,Side,25.,.088);
                 if (n%4==0) Place(TC_Shed,X,43.f,0,180.f,1.05f,1.12f,1.24f);
             }
-            if (K>=-600 && K<2250.) {
+            if (K>=-600 && K<2675.) {
                 using CityAxis=ot::traffic::City;
                 const double U=CityAxis::deckY(K),V=CityAxis::deckY(K+25.);
-                const double Z=CityAxis::deckZ(K),Rise=CityAxis::deckZ(K+25.)-Z;
+                const double Z=CityAxis::deckRail(K,Line.height(M));
+                const double Rise=CityAxis::deckRail(K+25.,Line.height(M+25.))-Z;
                 const auto FirstPoint=Line.point(M,U);
                 const auto Delta=Line.point(M+25.,V)-FirstPoint;
                 const float Yaw=float(Delta.degrees()-Line.at(M).axis.degrees());
@@ -34,11 +35,11 @@
                     FVector(float(P.x),float(P.y),float(Z))*100.f,
                     FVector(float((std::hypot(Delta.length(),Rise)+.036)/25.),1,1));
                 if(U< -11.) {
-                    if(!(n%2))Place(TC_TokyoPier,X,float(U),float(Z),Yaw);
+                    if(!(n%2))Place(TC_TokyoPier,X,float(U),float(CityAxis::deckZ(K)),Yaw);
                 } else {
                     // Portal frames straddle both roads, or the platforms.
                     const bool Behind=K>=1262.;
-                    const float L=Behind?-9.4f:-5.1f,R=Behind?13.4f:9.1f,Top=float(Z)-2.6f;
+                    const float L=Behind?-9.4f:-5.1f,R=Behind?13.4f:9.1f,Top=float(CityAxis::deckZ(K))-2.6f;
                     for(float C:{L,R})Place(TC_Viaduct,X,C,Top*.5f,0,1.55f,1.35f,Top);
                     const float Reach=FMath::Min(L,float(U)-5.6f);
                     Place(TC_Viaduct,X,(Reach+R)*.5f,Top+.55f,0,1.62f,R-Reach+1.4f,1.1f);

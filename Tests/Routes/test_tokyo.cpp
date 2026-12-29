@@ -67,7 +67,7 @@ int main() {
     traffic::City city(path);
     check(city.yokohama==13500 && city.kosugi==18460,"anchor positions");
     check(!traffic::City(original.resolvedPaths.back()).active(),"no spill onto Ofuna terminus");
-    check(traffic::City::deckY(400)<0 && traffic::City::deckY(1180)>0 && traffic::City::deckY(1580)<-10 &&
+    check(traffic::City::deckY(400)<0 && traffic::City::deckY(1580)>0 && traffic::City::deckY(2250)<-10 &&
           traffic::City::deckZ(1580)>9,"Shinkansen rises over approach to Nishi-Oi");
     check(run->setAutomatic(true),"assistance can start");
     std::set<int> seen,along;

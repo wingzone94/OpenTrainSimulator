@@ -1083,8 +1083,12 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
     const auto& CityPlan=Plan.city;
     Traffic.Update(Meet,Line,Origin,HeadM,Tunnel);
+    const auto KosugiTime=ot::traffic::City::kosugiTime(Sim.resolvedPath(),Sim.service());
+    const auto KosugiClock=KosugiTime?std::optional<double>(double(S.tick)/60.-*KosugiTime):std::nullopt;
     auto CityTrains=PrivateLine || bGallery || Line.down || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
-        ot::traffic::cityTraffic(CityPlan,HeadM);
+        ot::traffic::cityTraffic(CityPlan,HeadM,KosugiClock);
+    if(!PrivateLine && !bGallery && Line.down && Traffic.Inspect<0 && KosugiClock)
+        CityTrains.local=ot::traffic::kosugiMeet(CityPlan,HeadM,*KosugiClock,true);
     const auto NgRoute=Line.Branch.kind();
     const double NgM=ot::game::expansion::fromUeno(NgRoute,Line.Branch.local(HeadM))-217200.;
     if(Generation!=NaganoSession || NgM<1050. || S.tick<NaganoStart){

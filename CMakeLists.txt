@@ -306,3 +306,8 @@ add_executable(audit_timetable EXCLUDE_FROM_ALL Tests/Routes/audit_timetable.cpp
 target_include_directories(audit_timetable PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(audit_timetable PRIVATE OTCore)
 target_compile_definitions(audit_timetable PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+
+# Route-wide transfer labels, clocked opposing trains and shared deck profile.
+add_executable(test_transfer_guidance Tests/Routes/test_transfer_guidance.cpp)
+target_include_directories(test_transfer_guidance PRIVATE Source/OTGame/Private/Drive Source/OTCore/Public)
+add_test(NAME RouteTransferGuidance COMMAND test_transfer_guidance)
