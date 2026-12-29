@@ -871,6 +871,18 @@
       "roof": 3.35,
       "base": 1.02,
       "design": "loco"
+    },
+    "F210": {
+      "name": "EF210形",
+      "variant": "コキ20両",
+      "cars": 21,
+      "half": 1.4435,
+      "roof": 3.3,
+      "base": 1.05,
+      "design": "loco",
+      "wheelR": 0.56,
+      "truckPitch": 1.25,
+      "yawDamper": true
     }
   },
   "meshes": {
@@ -118504,6 +118516,1334 @@
             966.0654907226562,
             101.0,
             344.84698486328125
+          ]
+        ]
+      }
+    ],
+    "RSO_B3N233_OmiyaRapid": [
+      {
+        "count": 1428,
+        "parts": [
+          "destination"
+        ],
+        "counts": {
+          "destination": 1428
+        },
+        "exported": 1428,
+        "vertices": 1653,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            964.7979736328125,
+            -111.5,
+            205.1999969482422
+          ],
+          [
+            984.2808837890625,
+            74.4000015258789,
+            343.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 406,
+        "parts": [
+          "destination"
+        ],
+        "counts": {
+          "destination": 406
+        },
+        "exported": 406,
+        "vertices": 421,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            964.8358154296875,
+            -74.4000015258789,
+            318.2886047363281
+          ],
+          [
+            972.2061157226562,
+            74.4000015258789,
+            343.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 128,
+        "parts": [
+          "destination"
+        ],
+        "counts": {
+          "destination": 128
+        },
+        "exported": 128,
+        "vertices": 90,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            964.8358154296875,
+            -74.4000015258789,
+            318.2886047363281
+          ],
+          [
+            972.2061157226562,
+            74.4000015258789,
+            343.8999938964844
+          ]
+        ]
+      }
+    ],
+    "RSO_B3F210_End": [
+      {
+        "count": 58772,
+        "parts": [
+          "cab-end",
+          "cab-side",
+          "windscreen",
+          "lamps",
+          "hand-rails",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 2912,
+          "cab-side": 1648,
+          "windscreen": 2560,
+          "lamps": 7880,
+          "hand-rails": 144,
+          "pilot": 792,
+          "body": 3228,
+          "underframe": 684,
+          "roof": 1220,
+          "collector": 6912,
+          "roof-power": 2376,
+          "truck": 180,
+          "wheels": 9648,
+          "axlebox": 5028,
+          "suspension": 13560
+        },
+        "exported": 58640,
+        "vertices": 37978,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -920.0,
+            -153.35000610351562,
+            -1.7000000476837158
+          ],
+          [
+            909.0,
+            153.35000610351562,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 23256,
+        "parts": [
+          "cab-end",
+          "cab-side",
+          "windscreen",
+          "lamps",
+          "hand-rails",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 1344,
+          "cab-side": 1264,
+          "windscreen": 1056,
+          "lamps": 2896,
+          "hand-rails": 144,
+          "pilot": 528,
+          "body": 1652,
+          "underframe": 476,
+          "roof": 224,
+          "collector": 3184,
+          "roof-power": 792,
+          "truck": 144,
+          "wheels": 3024,
+          "axlebox": 2256,
+          "suspension": 4272
+        },
+        "exported": 23196,
+        "vertices": 15164,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -920.0,
+            -153.35000610351562,
+            -0.2533000111579895
+          ],
+          [
+            909.0,
+            153.35000610351562,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 5820,
+        "parts": [
+          "cab-end",
+          "cab-side",
+          "windscreen",
+          "lamps",
+          "hand-rails",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 576,
+          "cab-side": 736,
+          "windscreen": 424,
+          "lamps": 1104,
+          "hand-rails": 144,
+          "pilot": 256,
+          "body": 744,
+          "underframe": 124,
+          "roof": 96,
+          "collector": 656,
+          "truck": 120,
+          "wheels": 336,
+          "axlebox": 264,
+          "suspension": 240
+        },
+        "exported": 5820,
+        "vertices": 4116,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -909.0,
+            -150.9499969482422,
+            0.0
+          ],
+          [
+            909.0,
+            150.9499969482422,
+            501.8999938964844
+          ]
+        ]
+      }
+    ],
+    "RSO_B3F510_End": [
+      {
+        "count": 59324,
+        "parts": [
+          "cab-end",
+          "cab-side",
+          "windscreen",
+          "lamps",
+          "hand-rails",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 2912,
+          "cab-side": 1648,
+          "windscreen": 2560,
+          "lamps": 8072,
+          "hand-rails": 144,
+          "pilot": 792,
+          "body": 3564,
+          "underframe": 684,
+          "roof": 1220,
+          "collector": 6912,
+          "roof-power": 2400,
+          "truck": 180,
+          "wheels": 9648,
+          "axlebox": 5028,
+          "suspension": 13560
+        },
+        "exported": 59192,
+        "vertices": 38236,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -989.0001220703125,
+            -153.35000610351562,
+            -1.7000000476837158
+          ],
+          [
+            989.0001220703125,
+            153.35000610351562,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 23652,
+        "parts": [
+          "cab-end",
+          "cab-side",
+          "windscreen",
+          "lamps",
+          "hand-rails",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 1344,
+          "cab-side": 1264,
+          "windscreen": 1056,
+          "lamps": 3048,
+          "hand-rails": 144,
+          "pilot": 528,
+          "body": 1896,
+          "underframe": 476,
+          "roof": 224,
+          "collector": 3184,
+          "roof-power": 792,
+          "truck": 144,
+          "wheels": 3024,
+          "axlebox": 2256,
+          "suspension": 4272
+        },
+        "exported": 23592,
+        "vertices": 15414,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -989.0001220703125,
+            -153.35000610351562,
+            -0.2533000111579895
+          ],
+          [
+            989.0001220703125,
+            153.35000610351562,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 6144,
+        "parts": [
+          "cab-end",
+          "cab-side",
+          "windscreen",
+          "lamps",
+          "hand-rails",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 576,
+          "cab-side": 736,
+          "windscreen": 424,
+          "lamps": 1232,
+          "hand-rails": 144,
+          "pilot": 256,
+          "body": 940,
+          "underframe": 124,
+          "roof": 96,
+          "collector": 656,
+          "truck": 120,
+          "wheels": 336,
+          "axlebox": 264,
+          "suspension": 240
+        },
+        "exported": 6144,
+        "vertices": 4342,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -989.0001220703125,
+            -150.9499969482422,
+            0.0
+          ],
+          [
+            989.0001220703125,
+            150.9499969482422,
+            501.8999938964844
+          ]
+        ]
+      }
+    ],
+    "RSO_B3H200_End": [
+      {
+        "count": 61588,
+        "parts": [
+          "cab-end",
+          "windscreen",
+          "lamps",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 168,
+          "windscreen": 1272,
+          "lamps": 7896,
+          "pilot": 448,
+          "body": 3264,
+          "underframe": 480,
+          "roof": 752,
+          "collector": 6912,
+          "roof-power": 2496,
+          "truck": 240,
+          "wheels": 12864,
+          "axlebox": 6704,
+          "suspension": 18092
+        },
+        "exported": 61412,
+        "vertices": 38928,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1251.0,
+            -147.0,
+            -1.7000000476837158
+          ],
+          [
+            1251.0,
+            147.0,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 23712,
+        "parts": [
+          "cab-end",
+          "windscreen",
+          "lamps",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 168,
+          "windscreen": 600,
+          "lamps": 2924,
+          "pilot": 400,
+          "body": 2128,
+          "underframe": 272,
+          "roof": 304,
+          "collector": 3184,
+          "roof-power": 792,
+          "truck": 192,
+          "wheels": 4032,
+          "axlebox": 3008,
+          "suspension": 5708
+        },
+        "exported": 23632,
+        "vertices": 15122,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1251.0,
+            -147.0,
+            -0.2533000111579895
+          ],
+          [
+            1251.0,
+            147.0,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 5404,
+        "parts": [
+          "cab-end",
+          "windscreen",
+          "lamps",
+          "pilot",
+          "body",
+          "underframe",
+          "roof",
+          "collector",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 168,
+          "windscreen": 216,
+          "lamps": 1120,
+          "pilot": 208,
+          "body": 1424,
+          "underframe": 176,
+          "roof": 144,
+          "collector": 656,
+          "truck": 160,
+          "wheels": 448,
+          "axlebox": 352,
+          "suspension": 332
+        },
+        "exported": 5404,
+        "vertices": 3992,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1251.0,
+            -147.0,
+            0.0
+          ],
+          [
+            1251.0,
+            147.0,
+            501.8999938964844
+          ]
+        ]
+      }
+    ],
+    "RSO_B3F64_End": [
+      {
+        "count": 55720,
+        "parts": [
+          "cab-end",
+          "windscreen",
+          "hand-rails",
+          "lamps",
+          "through-door",
+          "pilot",
+          "body",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 1384,
+          "windscreen": 2904,
+          "hand-rails": 320,
+          "lamps": 5144,
+          "through-door": 2400,
+          "pilot": 1528,
+          "body": 3824,
+          "roof": 400,
+          "collector": 6912,
+          "roof-power": 2184,
+          "truck": 180,
+          "wheels": 9648,
+          "axlebox": 5028,
+          "suspension": 13864
+        },
+        "exported": 55576,
+        "vertices": 36220,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -937.0,
+            -146.5,
+            -1.7000000476837158
+          ],
+          [
+            937.0,
+            146.5,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 23868,
+        "parts": [
+          "cab-end",
+          "windscreen",
+          "hand-rails",
+          "lamps",
+          "through-door",
+          "pilot",
+          "body",
+          "roof",
+          "collector",
+          "roof-power",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 808,
+          "windscreen": 1784,
+          "hand-rails": 320,
+          "lamps": 2104,
+          "through-door": 1416,
+          "pilot": 984,
+          "body": 2280,
+          "roof": 324,
+          "collector": 3184,
+          "roof-power": 792,
+          "truck": 144,
+          "wheels": 3024,
+          "axlebox": 2256,
+          "suspension": 4448
+        },
+        "exported": 23808,
+        "vertices": 15975,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -937.0,
+            -146.5,
+            -0.5792999863624573
+          ],
+          [
+            937.0,
+            146.5,
+            501.8999938964844
+          ]
+        ]
+      },
+      {
+        "count": 6964,
+        "parts": [
+          "cab-end",
+          "windscreen",
+          "hand-rails",
+          "lamps",
+          "through-door",
+          "pilot",
+          "body",
+          "roof",
+          "collector",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "cab-end": 424,
+          "windscreen": 1152,
+          "hand-rails": 320,
+          "lamps": 1000,
+          "through-door": 804,
+          "pilot": 328,
+          "body": 1140,
+          "roof": 68,
+          "collector": 656,
+          "truck": 120,
+          "wheels": 336,
+          "axlebox": 264,
+          "suspension": 352
+        },
+        "exported": 6964,
+        "vertices": 4810,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -937.0,
+            -146.5,
+            0.0
+          ],
+          [
+            937.0,
+            146.5,
+            501.8999938964844
+          ]
+        ]
+      }
+    ],
+    "RSO_B3Koki_Mid": [
+      {
+        "count": 32288,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container"
+        ],
+        "counts": {
+          "wagon": 1940,
+          "truck": 120,
+          "wheels": 6432,
+          "axlebox": 3208,
+          "suspension": 12296,
+          "container": 8292
+        },
+        "exported": 32288,
+        "vertices": 27726,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -1.7000000476837158
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            353.0
+          ]
+        ]
+      },
+      {
+        "count": 9184,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container"
+        ],
+        "counts": {
+          "wagon": 1100,
+          "truck": 96,
+          "wheels": 2016,
+          "axlebox": 1360,
+          "suspension": 2320,
+          "container": 2292
+        },
+        "exported": 9184,
+        "vertices": 6802,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -0.6420000195503235
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            353.0
+          ]
+        ]
+      },
+      {
+        "count": 1548,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container"
+        ],
+        "counts": {
+          "wagon": 192,
+          "truck": 80,
+          "wheels": 224,
+          "axlebox": 32,
+          "suspension": 160,
+          "container": 860
+        },
+        "exported": 1548,
+        "vertices": 1086,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -124.0,
+            0.0
+          ],
+          [
+            1018.9998779296875,
+            124.0,
+            353.0
+          ]
+        ]
+      }
+    ],
+    "RSO_B3Koki_Pan": [
+      {
+        "count": 30860,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container"
+        ],
+        "counts": {
+          "wagon": 1940,
+          "truck": 120,
+          "wheels": 6432,
+          "axlebox": 3208,
+          "suspension": 12296,
+          "container": 6864
+        },
+        "exported": 30860,
+        "vertices": 26080,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -1.7000000476837158
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            353.0
+          ]
+        ]
+      },
+      {
+        "count": 8956,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container"
+        ],
+        "counts": {
+          "wagon": 1100,
+          "truck": 96,
+          "wheels": 2016,
+          "axlebox": 1360,
+          "suspension": 2320,
+          "container": 2064
+        },
+        "exported": 8956,
+        "vertices": 6488,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -0.6420000195503235
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            353.0
+          ]
+        ]
+      },
+      {
+        "count": 1376,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container"
+        ],
+        "counts": {
+          "wagon": 192,
+          "truck": 80,
+          "wheels": 224,
+          "axlebox": 32,
+          "suspension": 160,
+          "container": 688
+        },
+        "exported": 1376,
+        "vertices": 958,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -124.0,
+            0.0
+          ],
+          [
+            1018.9998779296875,
+            124.0,
+            353.0
+          ]
+        ]
+      }
+    ],
+    "RSO_B3Koki_Upper": [
+      {
+        "count": 29360,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "tank"
+        ],
+        "counts": {
+          "wagon": 1940,
+          "truck": 120,
+          "wheels": 6432,
+          "axlebox": 3208,
+          "suspension": 12296,
+          "tank": 5364
+        },
+        "exported": 29360,
+        "vertices": 23294,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -1.7000000476837158
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            378.0
+          ]
+        ]
+      },
+      {
+        "count": 9748,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "tank"
+        ],
+        "counts": {
+          "wagon": 1100,
+          "truck": 96,
+          "wheels": 2016,
+          "axlebox": 1360,
+          "suspension": 2320,
+          "tank": 2856
+        },
+        "exported": 9748,
+        "vertices": 6582,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -0.6420000195503235
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            378.0
+          ]
+        ]
+      },
+      {
+        "count": 2056,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "tank"
+        ],
+        "counts": {
+          "wagon": 192,
+          "truck": 80,
+          "wheels": 224,
+          "axlebox": 32,
+          "suspension": 160,
+          "tank": 1368
+        },
+        "exported": 2056,
+        "vertices": 1265,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -124.0,
+            0.0
+          ],
+          [
+            1018.9998779296875,
+            124.0,
+            378.0
+          ]
+        ]
+      }
+    ],
+    "RSO_B3Koki_Rear": [
+      {
+        "count": 31132,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container",
+          "tail-marker"
+        ],
+        "counts": {
+          "wagon": 1940,
+          "truck": 120,
+          "wheels": 6432,
+          "axlebox": 3208,
+          "suspension": 12296,
+          "container": 6864,
+          "tail-marker": 272
+        },
+        "exported": 31132,
+        "vertices": 26224,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -1.7000000476837158
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            353.0
+          ]
+        ]
+      },
+      {
+        "count": 9100,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container",
+          "tail-marker"
+        ],
+        "counts": {
+          "wagon": 1100,
+          "truck": 96,
+          "wheels": 2016,
+          "axlebox": 1360,
+          "suspension": 2320,
+          "container": 2064,
+          "tail-marker": 144
+        },
+        "exported": 9100,
+        "vertices": 6568,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -126.5,
+            -0.6420000195503235
+          ],
+          [
+            1018.9998779296875,
+            126.5,
+            353.0
+          ]
+        ]
+      },
+      {
+        "count": 1472,
+        "parts": [
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "container",
+          "tail-marker"
+        ],
+        "counts": {
+          "wagon": 192,
+          "truck": 80,
+          "wheels": 224,
+          "axlebox": 32,
+          "suspension": 160,
+          "container": 688,
+          "tail-marker": 96
+        },
+        "exported": 1472,
+        "vertices": 1014,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -1018.9998779296875,
+            -124.0,
+            0.0
+          ],
+          [
+            1018.9998779296875,
+            124.0,
+            353.0
+          ]
+        ]
+      }
+    ],
+    "RSO_B3Taki_Mid": [
+      {
+        "count": 25204,
+        "parts": [
+          "tank",
+          "walkway",
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "tank": 1200,
+          "walkway": 1708,
+          "wagon": 240,
+          "truck": 120,
+          "wheels": 6432,
+          "axlebox": 3208,
+          "suspension": 12296
+        },
+        "exported": 25204,
+        "vertices": 19366,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -679.0,
+            -137.5218048095703,
+            -1.7000000476837158
+          ],
+          [
+            679.0,
+            137.827392578125,
+            387.5216979980469
+          ]
+        ]
+      },
+      {
+        "count": 7480,
+        "parts": [
+          "tank",
+          "walkway",
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "tank": 480,
+          "walkway": 968,
+          "wagon": 240,
+          "truck": 96,
+          "wheels": 2016,
+          "axlebox": 1360,
+          "suspension": 2320
+        },
+        "exported": 7480,
+        "vertices": 4804,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -679.0,
+            -137.5218048095703,
+            -0.6420000195503235
+          ],
+          [
+            679.0,
+            137.827392578125,
+            387.5216979980469
+          ]
+        ]
+      },
+      {
+        "count": 968,
+        "parts": [
+          "tank",
+          "walkway",
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension"
+        ],
+        "counts": {
+          "tank": 288,
+          "walkway": 64,
+          "wagon": 120,
+          "truck": 80,
+          "wheels": 224,
+          "axlebox": 32,
+          "suspension": 160
+        },
+        "exported": 968,
+        "vertices": 572,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -679.0,
+            -130.13470458984375,
+            0.0
+          ],
+          [
+            679.0,
+            130.13470458984375,
+            380.0
+          ]
+        ]
+      }
+    ],
+    "RSO_B3Taki_Rear": [
+      {
+        "count": 25476,
+        "parts": [
+          "tank",
+          "walkway",
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "tail-marker"
+        ],
+        "counts": {
+          "tank": 1200,
+          "walkway": 1708,
+          "wagon": 240,
+          "truck": 120,
+          "wheels": 6432,
+          "axlebox": 3208,
+          "suspension": 12296,
+          "tail-marker": 272
+        },
+        "exported": 25476,
+        "vertices": 19510,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -679.0,
+            -137.5218048095703,
+            -1.7000000476837158
+          ],
+          [
+            679.0,
+            137.827392578125,
+            387.5216979980469
+          ]
+        ]
+      },
+      {
+        "count": 7624,
+        "parts": [
+          "tank",
+          "walkway",
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "tail-marker"
+        ],
+        "counts": {
+          "tank": 480,
+          "walkway": 968,
+          "wagon": 240,
+          "truck": 96,
+          "wheels": 2016,
+          "axlebox": 1360,
+          "suspension": 2320,
+          "tail-marker": 144
+        },
+        "exported": 7624,
+        "vertices": 4884,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -679.0,
+            -137.5218048095703,
+            -0.6420000195503235
+          ],
+          [
+            679.0,
+            137.827392578125,
+            387.5216979980469
+          ]
+        ]
+      },
+      {
+        "count": 1064,
+        "parts": [
+          "tank",
+          "walkway",
+          "wagon",
+          "truck",
+          "wheels",
+          "axlebox",
+          "suspension",
+          "tail-marker"
+        ],
+        "counts": {
+          "tank": 288,
+          "walkway": 64,
+          "wagon": 120,
+          "truck": 80,
+          "wheels": 224,
+          "axlebox": 32,
+          "suspension": 160,
+          "tail-marker": 96
+        },
+        "exported": 1064,
+        "vertices": 628,
+        "glass": 0,
+        "bounds_cm": [
+          [
+            -679.0,
+            -130.13470458984375,
+            0.0
+          ],
+          [
+            679.0,
+            130.13470458984375,
+            380.0
           ]
         ]
       }
