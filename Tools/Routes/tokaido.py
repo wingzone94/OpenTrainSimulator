@@ -198,6 +198,10 @@ def timetable(stops,bands,calls):
         dwell=0 if m==length else 120 if name in MAJOR and calls is None else 60 if name in MAJOR else 30
         t=arrive+dwell;rows.append((arrive,t))
     return rows
+# Approximate local metres from the conventional line, checked against
+# Iwakuni -> Hiroshima cab footage. Keep the third bore after Kuba (15:10).
+HIROSHIMA_BORES=((23793,23903),(24253,24313),(30610,30705),(33456,33553),(38761,38820))
+
 def main(folder):
     names=stations();stops,parts=chain(folder,names);total=stops[-1][1]
     (folder/'geo/lines.json').write_text(json.dumps({'ts':['東京','下関',parts]},ensure_ascii=False))
@@ -209,6 +213,9 @@ def main(folder):
     # The surveyed centreline is straightened inside long bores, hence the wide reach.
     tunnels=[(a,b) for a,b in tunnels if b>6500 and not 586000<a<588200 and not 555900<a<557000]
     tunnels=[(a,b) for a,b in tunnels if not any(a<m+60 and b>m-420 for _,m,_ in stops) or b-a>900]
+    origin=next(m for name,m,_ in stops if name=='広島')
+    surveyed=[(origin+a,origin+b) for a,b in HIROSHIMA_BORES]
+    tunnels=sorted([(a,b) for a,b in tunnels if not any(a<v and b>u for u,v in surveyed)]+surveyed)
     az=bearing(parts);z,side,lost=heights(parts,folder/'gsi-dem',tunnels,bridges);n=total//25+1
     print('samples',n,len(az),len(z),'missing DEM tiles',lost,'tunnels',len(tunnels),sum(b-a for a,b in tunnels),'m; bridges',len(bridges),'steepest',round(max(abs(b-a) for a,b in zip(z,z[1:]))/.025,1))
     d=here.parents[1]/'Source/OTGame/Private/Drive'
@@ -234,7 +241,7 @@ def main(folder):
         metre.append(s);first.append(order.index(a))
         for u,v in tunnels:
             u,v=max(u,s),min(v,e)
-            if v-u>=75:
+            if v-u>=75 or (u,v) in surveyed:
                 j=max(i for i,(_,m,_) in enumerate(stops) if m<=u) if u else 0
                 bore.append(f'    {{BranchRoute::{enum},{u-s},{v-s},"{stops[j][0]}・{stops[min(j+1,len(stops)-1)][0]}間のトンネル"}},')
     text+=['struct Pattern {Route route;const char* tag;const Stop* stops;};','inline constexpr Pattern Patterns[]={',*pat,'};']

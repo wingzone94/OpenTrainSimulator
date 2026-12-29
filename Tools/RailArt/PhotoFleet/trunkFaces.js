@@ -440,10 +440,12 @@ const trunkFronts={
  // on the nose, blue line under it, a deep shield and a broad LED panel.
  e257(m,s,F){
   m.part='upper-mask';
-  const edge=[[1.17,.795],[1.48,.795],[1.60,.89],[1.70,.985],[1.82,1.10],[1.943,1.225],[2.10,1.315],[2.30,1.385],[2.60,1.392],[3.18,1.335],[3.56,1.15]];
+  const edge=s.id==='E257T'?
+   [[1.124,.78],[1.45,.79],[1.54,.84],[1.69,.991],[1.89,1.203],[2.07,1.317],[2.29,1.365],[2.65,1.355],[3.13,1.322],[3.28,1.288],[3.38,1.217],[3.47,1.095],[3.535,.91]]:
+   [[1.17,.795],[1.48,.795],[1.60,.89],[1.70,.985],[1.82,1.10],[1.943,1.225],[2.10,1.315],[2.30,1.385],[2.60,1.392],[3.18,1.335],[3.56,1.15]];
   const w=z=>{for(let i=1;i<edge.length;i++)if(z<=edge[i][0])return mix(edge[i-1][1],edge[i][1],map(z,edge[i-1][0],edge[i][0]));return edge[edge.length-1][1]};
   const Z=[1.175,1.30,1.48,1.54,1.60,1.70,1.82,1.8849,1.943,2.10,2.20,2.30,2.45,2.60,2.80,3.0,3.18,3.28,3.38,3.47,3.535];
-  m.surface('obsidian',(q,z)=>F(q*w(z),z,.018),samples(-1,1,m.L(34,20,10)),Z);
+  m.surface(s.id==='E257T'?'panel':'obsidian',(q,z)=>F(q*w(z),z,.018),samples(-1,1,m.L(34,20,10)),s.id==='E257T'?[1.124,...Z]:Z);
   m.patch('seal',F,z=>-w(z)+.03,z=>w(z)-.03,2.455,3.195,.028,[.03,.06],32,8);
   m.patch('windscreen',F,z=>-w(z)+.052,z=>w(z)-.052,2.478,3.172,.040,[.03,.05],32,8);
   if(m.mid){
@@ -459,7 +461,20 @@ const trunkFronts={
     m.surface('seam',(v,z)=>F(a*(w(z)+mix(-.004,.006,v)),z,.020),[0,1],[1.175,1.48,1.70,1.943,2.30,3.18,3.52],a<0);
   }
   m.part='front-livery';
-  if(!s.azusa)m.patch('white',F,z=>-w(z)+.004,z=>w(z)-.004,2.315,2.448,.030,0,32,2,false,paintB3('0e76a8'));
+  if(!s.azusa&&s.id!=='E257T')m.patch('white',F,z=>-w(z)+.004,z=>w(z)-.004,2.315,2.448,.030,0,32,2,false,paintB3('0e76a8'));
+  if(s.id==='E257T'){
+   m.patch('white',F,z=>-w(z)+.008,z=>w(z)-.008,2.319,2.446,.037,0,32,2,false,paintB3('008ac0'));
+   m.patch('visor',F,-1.243,1.243,2.994,3.151,.047,.022,34,4);
+   m.part='wipers';
+   m.patch('rubber',F,-.012,.012,2.48,3.167,.067,0,2,8);
+   m.part='front-livery';
+   const chin=paintB3('105675');
+   m.surface('white',(q,z)=>F(q*1.455,z,.035),samples(-1,1,m.L(44,26,16)),[.982,1.045,1.12],false,true,chin);
+   for(const a of both)m.surface('white',(k,z)=>{
+    const p=F(a*1.455,z,.035);
+    return [mix(p[0],9.04,k),a*mix(1.455,radiusAt(s,z)+.005,k),z];
+   },[0,.5,1],[.982,1.045,1.12],a<0,true,chin);
+  }
   // Continuous peninsula-blue chin lip with only a narrow cutout right above the coupler head.
   for(const a of both)m.surface('white',(q,z)=>F(a*mix(.26,1.462,q),z,.012),samples(0,1,m.L(18,10,6)),[.985,1.05,1.105],a<0,true,paintB3(s.azusa?'eceeed':'0b5c8a'));
   m.patch('seal',F,-.26,.26,.985,1.105,.010,0,6,2);
@@ -503,7 +518,7 @@ const trunkFronts={
    }
   }
   // Slanted wedge LED lamp units: flat top, tapered inner point, 4 upper head + 4 lower tail LEDs.
-  const lens4=[[-1,1.625,1.795],[-.42,1.585,1.790],[-.05,1.555,1.760],[.55,1.522,1.655],[1,1.512,1.545]];
+  const lens4=s.id==='E257T'?[[-1,1.60,1.820],[-.42,1.565,1.824],[-.05,1.532,1.795],[.55,1.497,1.645],[1,1.493,1.531]]:[[-1,1.625,1.795],[-.42,1.585,1.790],[-.05,1.555,1.760],[.55,1.522,1.655],[1,1.512,1.545]];
   for(const a of both){
    const at=(k,i)=>{for(let n=1;n<lens4.length;n++)if(k<=lens4[n][0])return mix(lens4[n-1][i],lens4[n][i],map(k,lens4[n-1][0],lens4[n][0]));return lens4[4][i]};
    const u=k=>a*mix(1.392,.925,(k+1)/2),K=samples(-1,1,m.L(16,10,6));
@@ -713,6 +728,17 @@ function trunkFace(m,s,F){
   for(const u of z>2?[-.62,.02,.90]:[-.55,.10,.98])wiper(m,F,[u,z],[u-.16,z+.08],[u-.62,z+.11],.075,true,hiW);
  }
  if(s.front==='e217')return e217Skirt(m,s);
+ if(s.front==='x251'){
+  const P=frameSkirt(m,s,{t:.99,b:.245,W:1.397,low:1.196,knee:.93,x:9.844,gap:0,bar:.594,post:.41,slant:.012,tone:'49b4be',rake:.14,lip:.26,noJumpers:true});
+  if(m.mid){
+   m.patch('seam',P,-.006,.006,.25,.59,.006,0,1,3);
+   for(const a of both){
+    m.patch('seam',P,a*.89-.20,a*.89+.20,.57,.834,.009,.022,8,3);
+    m.patch('white',P,a*.89-.19,a*.89+.19,.58,.824,.013,.016,8,3,false,paintB3('49b4be'));
+   }
+  }
+  return;
+ }
  if(s.front==='e257')return e257Skirt(m,s);
  if(s.front==='e259')return e259Skirt(m,s);
  if(s.front==='e353')return e353Skirt(m,s);

@@ -214,12 +214,13 @@ function guardOf(m,s,o){
 // E257: black centre, white corners stepped in below the coupler gap and a
 // white lip along the foot.
 function e257Skirt(m,s){
- const F=frameSkirt(m,s,{noJumpers:true,t:.790,b:.240,W:1.350,low:1.15,knee:.44,x:9.735,gap:0,bar:.440,post:.92,slant:.02,tone:'25282d',rake:.10});
+ const izu=s.id==='E257T';
+ const F=frameSkirt(m,s,{noJumpers:true,t:izu?.868:.790,b:.240,W:1.350,low:1.15,knee:.44,x:9.735,gap:0,bar:.440,post:.92,slant:.02,tone:'25282d',rake:.10});
  const outer=z=>mix(1.15,1.350,map(z,.240,.44));
  const cheek=(b,t,inner)=>{for(const a of both)m.surface('white',(q,z)=>F(a*mix(inner(z),outer(z)-.003,q),z,.010),samples(0,1,m.L(10,6,4)),[b,(b+t)/2,t],a<0,true,s.tone)};
- cheek(.560,.785,z=>.920);cheek(.410,.560,z=>mix(1.060,.920,map(z,.410,.560)));
+ cheek(.560,izu?.864:.785,z=>.920);cheek(.410,.560,z=>mix(1.060,.920,map(z,.410,.560)));
  for(const a of both)m.surface('white',(v,z)=>{const p=F(a*outer(z),z);return [p[0]-.80*v,p[1]+a*.006,p[2]+(z<.5?.16*v**1.5:.03*v)]},samples(0,1,m.L(6,4,2)),[.410,.46,.62,.785],a<0,true,s.tone);
- m.surface('white',(q,z)=>F(q*mix(.890,.700,map(z,.245,.405)),z,.010),samples(-1,1,m.L(16,8,5)),[.245,.32,.405],false,true,s.tone);
+ m.surface('white',(q,z)=>F(q*mix(izu?.806:.890,izu?.585:.700,map(z,.245,.405)),z,.010),samples(-1,1,m.L(16,8,5)),[.245,.32,.405],false,true,s.tone);
  if(m.mid)for(let i=0;i<3;i++)for(let j=0;j<2;j++){const p=F(1.040+i*.095,.535+j*.115,.012);m.rod('well',[p[0]-.02,p[1],p[2]],[p[0]+.003,p[1],p[2]],.033,10)}
 }
 // E259: white cheeks about a deep coupler gap and a grey lip that sweeps up.

@@ -756,6 +756,7 @@ struct FOTDrive {
     bool TestCaptureArmed = false;
     bool TestFinished = false;
     double NextFrameMarker=0.;
+    int ChooserMoves=0; // key edges before departure, separate from the frame marker
     int CheckHold=0;double CheckHoldFrom=0.; // frames a check spent waiting
     void MarkFrame(double Now,bool Finishing=false) {
         if (!Run || (TestMode.IsEmpty() && !GuardPlay) || (!Finishing && Now<NextFrameMarker))return;

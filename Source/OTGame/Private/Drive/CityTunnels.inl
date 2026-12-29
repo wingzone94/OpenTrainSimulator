@@ -146,6 +146,7 @@
     {BranchRoute::KeihinNorth,10275,10400,"新杉田・洋光台間のトンネル"},
     {BranchRoute::KeihinNorth,16175,16775,"山手・根岸間のトンネル"},
     {BranchRoute::KeihinNorth,17800,18075,"石川町・山手間のトンネル"},
+    {BranchRoute::KeihinNorth,58430,58494,"田端・上中里間のトンネル"},
     {BranchRoute::OgakiUp,18500,19000,"関ケ原・柏原間のトンネル"},
     {BranchRoute::OdakyuDown,3950,6000,"代々木上原・東北沢間のトンネル"}, //+
     {BranchRoute::OdakyuDown,11350,12150,"祖師ヶ谷大蔵・成城学園前間のトンネル"}, //+

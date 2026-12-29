@@ -257,23 +257,23 @@
             Step(3,TEXT("列車"),FString::Printf(TEXT("%d 本"),int(Trains.size())),TrainX,Y+Board.stepTop,TrainW-7.f,Board.pane==BoardType::Pane::Trains);
             for(int r=0;r<Board.trainRows && TrainBase+r<int(Trains.size());++r){
                 const int Row=Trains[TrainBase+r];
-                const auto& Entry=Board.services[Row];
+                const auto& TrainEntry=Board.services[Row];
                 const float Top=Y+Board.listTop+r*Board.trainHeight;
                 const bool On=Row==Board.selection,Lit=On && Board.pane==BoardType::Pane::Trains;
                 Box(TrainX,Top,TrainW-7,Board.trainHeight-5,8,On?(Lit?Sea:FLinearColor(.026f,.09f,.125f)):Lead);
                 // The time it takes for every train; the clock time, if any, is below.
-                FitField(FString::Printf(TEXT("約%d分"),(Entry.seconds+30)/60),TrainX+13,Top+19,1.36f,70.f,Lit?Midnight:Paper,Mode->BodyFont);
-                Load(TrainX+13,Top+39,ot::game::crowdOf(Entry),Lit);
-                const int Task=ot::game::UnoCoupling::task(Entry.serviceId);
-                const FString Class=UTF8_TO_TCHAR(Entry.kind());
-                const auto Staff=ot::game::crewOf(Entry);
+                FitField(FString::Printf(TEXT("約%d分"),(TrainEntry.seconds+30)/60),TrainX+13,Top+19,1.36f,70.f,Lit?Midnight:Paper,Mode->BodyFont);
+                Load(TrainX+13,Top+39,ot::game::crowdOf(TrainEntry),Lit);
+                const int Task=ot::game::UnoCoupling::task(TrainEntry.serviceId);
+                const FString Class=UTF8_TO_TCHAR(TrainEntry.kind());
+                const auto Staff=ot::game::crewOf(TrainEntry);
                 const bool Solo=Staff!=ot::game::Crew::Conductor;
                 const bool Fast=Class!=TEXT("普通") && Class!=TEXT("各駅停車");
                 Box(TrainX+88,Top+8,66,21,5,Lit?Midnight:Fast?FLinearColor(.55f,.09f,.045f):FLinearColor(.07f,.17f,.24f));
                 Center(Class,TrainX+121,Top+18.5f,Paper,Class.Len()>4?6.1f/Class.Len():Class.Len()>3?.98f:1.08f);
-                FitField(UTF8_TO_TCHAR(Entry.destination())+FString(TEXT(" 行")),TrainX+163,Top+19,1.36f,TrainW-184.f-(Task>=0?50.f:0.f)-(Solo?70.f:0.f),Lit?Midnight:Paper,Mode->BodyFont);
-                FString Detail=U(Entry.origin)+(Entry.departure>0?TEXT("  ")+Clock(Entry.departure):FString())+TEXT("発  ")+StockName(Entry)+FString::Printf(TEXT("  %d両"),Entry.cars);
-                if(const auto* Job=ot::game::expansion::working(Entry.serviceId))
+                FitField(UTF8_TO_TCHAR(TrainEntry.destination())+FString(TEXT(" 行")),TrainX+163,Top+19,1.36f,TrainW-184.f-(Task>=0?50.f:0.f)-(Solo?70.f:0.f),Lit?Midnight:Paper,Mode->BodyFont);
+                FString Detail=U(TrainEntry.origin)+(TrainEntry.departure>0?TEXT("  ")+Clock(TrainEntry.departure):FString())+TEXT("発  ")+StockName(TrainEntry)+FString::Printf(TEXT("  %d両"),TrainEntry.cars);
+                if(const auto* Job=ot::game::expansion::working(TrainEntry.serviceId))
                     if(ot::game::expansion::sotokyu(Job->route) && !ot::game::expansion::sotokyuJr(Job->route))Detail+=TEXT("  東急線内は急行");
                 if(Task>=0){
                     Box(TrainX+TrainW-62,Top+9,46,19,5,Gold);

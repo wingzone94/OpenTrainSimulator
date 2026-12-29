@@ -172,6 +172,13 @@ int main(int argc,char** argv){
         alignment.reset(path);
         REQUIRE(alignment.Branch.profile && alignment.Branch.info==c);
         REQUIRE(alignment.Branch.profile->size==c->length()/25+1);
+        if(w.route==ex::Route::KeihinNorth){
+            REQUIRE(!alignment.regionalCovered(58420.));
+            REQUIRE(alignment.regionalCovered(58460.));
+            REQUIRE(!alignment.regionalCovered(58505.));
+        }
+        if(w.route==ex::Route::KeihinTohoku || w.route==ex::Route::KeihinRefresh)
+            REQUIRE(!alignment.regionalCovered(22740.));
         using Track=rail::BranchTrack;
         for(int station=0;station<c->count;++station){
             const auto& track=alignment.Branch;

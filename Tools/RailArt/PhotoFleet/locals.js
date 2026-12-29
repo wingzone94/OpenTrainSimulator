@@ -409,7 +409,11 @@ localShapes.O400=odaStock('Odakyu',{name:'小田急4000形',pan:82,body:'roof',s
  signs:{Board:['急行','小田原','ODAWARA'],Return:['急行','新宿','SHINJUKU'],Local:['各停','小田原','ODAWARA'],ExpressFujisawa:['急行','藤沢','FUJISAWA'],ExpressSagami:['急行','相模大野','SAGAMI-ONO'],RapidSagami:['快速急行','相模大野','SAGAMI-ONO'],Rapid:['快速急行','小田原','ODAWARA'],RapidUp:['快速急行','新宿','SHINJUKU'],LocalUp:['各停','新宿','SHINJUKU'],
   Fujisawa:['各停','藤沢','FUJISAWA'],Enoshima:['各停','片瀬江ノ島','KATASE-ENOSHIMA'],Karakida:['各停','唐木田','KARAKIDA'],Yurigaoka:['各停','新百合ヶ丘','SHIN-YURIGAOKA'],Sagami:['各停','相模大野','SAGAMI-ONO'],RapidFujisawa:['快速急行','藤沢','FUJISAWA'],
   Toride:['各駅停車','取手','TORIDE'],Uehara:['各駅停車','代々木上原','YOYOGI-UEHARA']}});
-localShapes.C160=odaStock('Chiyoda',{name:'東京メトロ16000系',pan:162,body:'aluminium',scheme:[[1.384,1.453,'c6da42'],[1.453,1.809,'10a277'],[3.115,3.157,'c6da42'],[3.161,3.303,'10a277']],leafBelt:[[1.384,1.453,'c6da42'],[1.453,1.809,'10a277']],ac:[[-1.7,3.456],[3.464,3.456]],midAc:[[-2.6,3.456],[2.6,3.456]],
+localShapes.C160=odaStock('Chiyoda',{name:'東京メトロ16000系',pan:162,body:'aluminium',glassTint:'284356',capTint:'858a90',
+ profile:{knots:[1.012,9.618,1.186,9.685,1.237,9.701,1.332,9.68,1.564,9.803,1.837,9.816,2.166,9.771,2.652,9.599,3.209,9.341,3.36,9.263,3.5,9.142,3.608,9.026,3.651,8.937],curve:.29,rad:.236,cap:.18},
+ frontWindows:[[-1.178,-.741,2.139,3.006],[-.618,-.051,1.995,3.303],[.075,1.174,2.109,3.006]],
+ signAt:{to:[.619,3.157,1.027,.208],d:.086,ink:'snow'},
+ scheme:[[1.521,1.749,'00996f'],[1.749,1.821,'aaca34'],[3.184,3.222,'aaca34'],[3.222,3.327,'00996f']],leafBelt:[[1.521,1.749,'00996f'],[1.749,1.821,'aaca34']],ac:[[-1.7,3.456],[3.464,3.456]],midAc:[[-2.6,3.456],[2.6,3.456]],
  signs:{Board:['各駅停車','代々木上原','YOYOGI-UEHARA'],Return:['各駅停車','取手','TORIDE'],Abiko:['各駅停車','我孫子','ABIKO']}});
 localShapes.J233=odaStock('Joban',{name:'E233系2000番台',pan:146,body:'roof',steelTint:'eaeae8',scheme:[[1.398,1.809,'22998c'],[3.161,3.303,'22998c']],leafBelt:[[1.398,1.809,'22998c']],mullions:[.38],ac:[[0,4.31]],midAc:[[0,4.31]],
  signs:{Board:['各駅停車','代々木上原','YOYOGI-UEHARA'],Return:['各駅停車','取手','TORIDE'],Abiko:['各駅停車','我孫子','ABIKO']}});
@@ -423,12 +427,30 @@ localShapes.V251={...expressBase,front:'x251',name:'251系 スーパービュー
  solo:{lead:[4.55,-6.55,6],mid:[7.45,-7.45,8],post:.055,mull:false,low:{lead:[2.95,-6.10,5],mid:[0,0,0],z:[1.24,1.74],post:.06}},
  gate:.520,leafHalf:.510,leafPane:.200,leafSill:1.90,datum:{half:1.475,doors:[-8.45],midDoors:[-8.75],cab:2},flushGlass:true,glassTint:'2a3646',noWindowStickers:true,
  paint:'eef1f1',noseTint:'eef1f1',flare:0,lean:0,base:.98,join:7.05,crew:6.20,crewHalf:.29,crewBase:1.15,crewTop:3.02,crewWin:[.17,2.05,2.86],roof:3.80,
- profile:{knots:[.98,9.83,1.10,9.93,1.35,9.985,1.62,9.96,1.84,9.86,2.05,9.70,2.40,9.36,2.80,8.90,3.10,8.50,3.35,8.10,3.55,7.72,3.70,7.38,3.80,7.10],curve:.34,rad:.42,cap:.16},
- frontWindows:[[-1.08,1.08,2.06,3.16]],zones:[[0,1.80,'12a79c'],[1.80,1.86,'5b63b8'],[1.90,3.42,'35404f','panes'],[1.16,1.80,'35404f','low251']],leafZones:[[0,1.80,'12a79c'],[1.80,1.86,'5b63b8']],
- ac:[[.2,3.6]],midAc:[[0,4.4]],smoothRoof:true,roofBeads:[],yawDamper:true,truckType:'beam',skirt:{mat:'white',x:9.80,b:.24,t:.98,hole:.50,cut:.50,tint:'12a79c'},capTint:'d5d9da',
- sideSign:{x:5.25,midX:-7.95,w:.66,b:2.95,t:3.10,style:'express'},beacons:[{x:3.6,h:.20}],wipers:[[[-.45,2.03],[-.30,2.12],[.30,2.20],.05,true],[[.75,2.03],[.60,2.12],[.02,2.20],.05,true]],
+ profile:{knots:[.98,9.83,1.10,9.93,1.35,9.985,1.62,9.96,1.84,9.86,2.05,9.77,2.40,9.58,2.80,9.28,3.10,8.98,3.35,8.59,3.55,8.11,3.70,7.57,3.80,7.10],curve:.39,rad:.44,cap:.24},
+ frontWindows:[[-1.199,1.199,2.015,3.088]],zones:[[0,1.80,'49b4be'],[1.80,1.86,'5863a3'],[1.90,3.42,'35404f','panes'],[1.16,1.80,'35404f','low251']],leafZones:[[0,1.80,'49b4be'],[1.80,1.86,'5863a3']],
+ ac:[[.2,3.6]],midAc:[[0,4.4]],smoothRoof:true,roofBeads:[],yawDamper:true,truckType:'beam',skirt:{mat:'white',x:9.80,b:.24,t:.98,hole:.50,cut:.50,tint:'49b4be'},capTint:'d5d9da',
+ sideSign:{x:5.25,midX:-7.95,w:.66,b:2.95,t:3.10,style:'express'},beacons:[{x:3.6,h:.20}],wipers:[],
  hiDetail:{wipers:true,glass:true,lamps:true,side:{sill:true,beads:false,prioritySeat:false},roof:true,under:true}};
 // Classes that carry their name on the nose and need no separate blind.
+// Keep the original 0-series profile. On the 2000 the black cab
+// has a wider shoulder and a continuous curved transition to the roof.
+localShapes.E257T={...localShapes.E257T,
+ glassTint:'395468',frontWindows:[[-1.252,1.252,2.465,3.181]],
+ profile:{knots:[.98,9.735,1.10,9.814,1.29,9.873,1.55,9.867,1.84,9.826,2.12,9.755,2.32,9.671,2.46,9.596,2.72,9.462,3.03,9.303,3.20,9.195,3.34,9.085,3.46,8.948,3.53,8.819,3.56,8.61],curve:.224,rad:.275,cap:.206},
+ wipers:[[[-.52,2.416],[-.69,2.516],[-1.035,2.539],.088,true],[[.74,2.416],[.53,2.542],[.094,2.572],.088,true]]};
+// Approximate equipment centres in metres, not measured diagrams.
+// Keep the low saloon of the observation car clear between the trucks.
+localShapes.V251.undergear={
+ lead:[[-4.66,.80,'box'],[-3.58,.94,'batt'],[3.41,1.26,'tank'],[4.62,.79,'valve']],
+ motor:[[-4.06,1.71,'grid'],[-2.42,1.25,'box'],[-.65,1.97,'cam'],[1.3,1.62,'grid'],[2.98,1.31,'fan'],[4.51,.98,'valve']],
+ trailer:[[-4.22,1.38,'tank'],[-2.58,1.48,'comp'],[-.94,1.32,'box'],[1.23,1.60,'batt'],[3.09,1.28,'tank'],[4.55,.78,'valve']]};
+localShapes.C160.undergear={
+ lead:[[-4.29,1.11,'batt'],[-2.69,1.54,'box'],[-1.35,.82,'valve'],[.06,1.68,'comp'],[1.91,1.52,'tank'],[3.86,1.61,'box']],
+ motor:[[-4.33,1.03,'box'],[-2.47,2.29,'inverter'],[-.42,1.39,'reactor'],[1.05,1.04,'box'],[2.61,1.63,'inverter'],[4.30,1.10,'valve']],
+ trailer:[[-4.13,1.46,'box'],[-2.09,1.95,'aux'],[-.27,1.08,'batt'],[1.46,1.61,'tank'],[3.76,1.81,'comp']]};
+localShapes.E257T.undergear={...localShapes.E257T.undergear,
+ lead:[[-4.14,1.43,'tank'],[-2.56,1.29,'comp'],[-1.18,.91,'valve'],[.29,1.65,'box'],[2.43,2.02,'aux'],[4.29,1.18,'batt']]};
 const quietNose=id=>['E257U','E185','E257T','C257','C353','E215','Y217','Y235','P05','P07','P15','P20','P50','PKQ','P257','P259'].includes(id)||(localShapes[id].front||'')[0]==='x';
 const leadLeaf=id=>id==='E257T'||['V251','E257U','P257','C257','C353','P259','C85','C383','H7000','W285'].includes(id);
 // Sets that run coupled on the parallel tracks: dark lamps at the joint.

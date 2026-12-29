@@ -235,13 +235,14 @@
                 // The old resort station: open grassland beyond its yard, a low town opposite.
                 char Close=Old && Old->Karuizawa?(Side==-Old->West?'p':'r'):Land.side(Along,Side);
                 // Nihongi: the chemical works beside the station, no office blocks.
-                if(Close=='c' && BranchLine.refugeStop()>0. && std::abs(M-BranchLine.refugeStop())<900.)Close='i';
+                const bool WorksDistrict=BranchLine.refugeStop()>0. && std::abs(M-BranchLine.refugeStop())<1100.;
+                if(Close=='c' && WorksDistrict)Close='i';
                 const char Farther=Old && Old->Karuizawa?'.':Land.side(Along,Side,true);
                 const float Elevation=float(BranchLine.relief(M,Side));
                 const bool Wood=Close=='g' || (Close=='.' && (Mountain || Elevation>17.f));
                 const bool Fields=Close=='f' || (LocalField && !NearPlatform && !Wood && Close=='.' && !Downtown);
                 const bool Workshop=Close=='i' || (Wharf && Side>0 && Close!='w');
-                const bool Apart=!Old && (Close=='c' || Downtown || (Negishi && Close=='r' && Strip%3==1));
+                const bool Apart=!Old && !WorksDistrict && (Close=='c' || Downtown || (Negishi && Close=='r' && Strip%3==1));
                 const bool Homes=(Old && (Close=='r' || Close=='c')) || !Wood && !Workshop && !Fields && (Close=='r' || (AtStation && Close=='.'));
                 const int Plot=FMath::Max(0,int(M/25.));
                 const auto Vary=[&](int Salt){return float((Plot*7919+Salt*104729+(Side>0?3571:0))%997)/997.f;};
@@ -339,7 +340,7 @@
                     for(int n=0;n<(Wood?4:2);++n){
                         const float H=Rng.FRandRange(.79f,Wood?1.64f:1.05f);
                         Place((n+Strip)%3?TC_LeafOak:TC_LeafElm,X-9.36f+6.29f*n+Rng.FRandRange(-2.1f,2.1f),
-                              Y(Rng.FRandRange(6.14f,16.53f)),Low-.06f,Rng.FRandRange(0.f,360.f),H,H,H+.13f);
+                              Y(Rng.FRandRange(6.14f,16.53f)),Low-.06f,Rng.FRandRange(0.f,360.f),H*(.81f+.38f*Vary(n+104)),H*(.82f+.33f*Vary(n+112)),H+.13f);
                     }
                     Place(TC_LeafBush,X,Y(4.72f),Low+.02f,Facing,1.89f,1.16f,1.11f);
                 }else if(Fields && !Workshop){
@@ -373,13 +374,19 @@
                 }else if(Apart || Homes){
                     if(!NearPlatform && (Strip%3!=0 || Apart))Place(TC_Margin,X,Y(5.9f),Low+.19f,Facing);
                     const float Back=NearPlatform?32.f:18.f;
-                    if(Apart)Place(Strip%3?TC_Office:TC_Apart,X,Y(Back+3.73f),Low,HouseAngle,
-                        Rng.FRandRange(.86f,1.27f),1.09f,Rng.FRandRange(.72f,Downtown?2.66f:1.43f));
+                    // Keep the same instance budget and RNG stream. Vary the setback
+                    // and footprint independently of the roof height.
+                    if(Apart)Place(Vary(126)>.38f?TC_Office:TC_Apart,X+1.6f*(Vary(167)-.5f),Y(Back+2.1f+4.4f*Vary(111)),Low,HouseAngle,
+                        Rng.FRandRange(.86f,1.27f),.89f+.3f*Vary(188),Rng.FRandRange(.72f,Downtown?2.66f:1.43f));
                     else for(int n:{-1,1}) {
                         const float H=Rng.FRandRange(.83f,1.076f);
-                        Place(TC_HomeA+Rng.RandRange(0,2),X+5.95f*n,Y(Back+Rng.FRandRange(-2.f,2.8f)),Low,HouseAngle,H,.99f,H);
+                        Place(TC_HomeA+Rng.RandRange(0,2),X+5.95f*n,Y(Back+Rng.FRandRange(-2.f,2.8f)),Low,HouseAngle+(Vary(189+n)-.5f)*6.f,H,.83f+.26f*Vary(124+n),H);
                     }
-                    if(Strip%3==1)Place(TC_LeafElm,X-6.83f,Y(11.21f),Low,Facing,.75f,.78f,.83f);
+                    if(Strip%3==1){
+                        const float CrownScale=.59f+.38f*Vary(120);
+                        Place(Vary(165)>.46f?TC_LeafElm:TC_LeafOak,X-6.83f+2.6f*(Vary(121)-.5f),Y(11.21f),Low,
+                              Facing+360.f*Vary(150),CrownScale,.66f+.22f*Vary(140),.70f+.42f*Vary(162));
+                    }
                     // A town has depth: hedges at the plots, a second and a
                     // third row behind, garden trees between them. Positions
                     // come from Vary, so the shared sequence is untouched.
@@ -402,7 +409,8 @@
                 }
                 if(!Old && Room>100.f && Strip%2==0 && (Farther=='r' || Farther=='c' || Downtown)){
                     const float Floors=Rng.FRandRange(.86f,Downtown?2.11f:1.34f);
-                    if(Downtown)Place(TC_TamaBlock,X,Y(68.f),Low,Facing,1.19f,1.15f,Floors);
+                    if(WorksDistrict)Place(TC_Shed,X,Y(59.f),Low,Facing,1.86f,1.32f,1.12f);
+                    else if(Downtown)Place(TC_TamaBlock,X,Y(68.f),Low,Facing,1.19f,1.15f,Floors);
                     else if(Farther=='c')Place(TC_Office,X,Y(62.f),Low,Facing,1.39f,1.01f,Floors);
                     else Place(TC_TamaRow,X,Y(54.4f),Low,Facing,1.17f,1.f,Floors);
                 }

@@ -260,6 +260,10 @@ def main(folder,out=None):
             j=max([i for i,r in enumerate(rows) if r[1]<=u+60] or [0]);pair=(rows[j][0],rows[min(j+1,len(rows)-1)][0])
             name=BORENAME[ch] if ch in BORENAME else '東西線のトンネル' if ch in('tz','ty') and u<40000 else NAMED[pair] if pair in NAMED and v-u>1500 else '・'.join(pair)+'間のトンネル'
             bore.append(f'    {{BranchRoute::{enum},{lo},{hi},"{name}"}},')
+        # Northbound only: short underpass beyond Tabata. It falls below
+        # the general 75 m threshold. Chainage estimated from the rail tile.
+        if key=='ku' and not any(L-v<=58460<L-u for u,v in sv['tunnels'] if v-u>=75):
+            bore.append('    {BranchRoute::KeihinNorth,58430,58494,"田端・上中里間のトンネル"},')
         where={r[0]:r[1] for r in rows[::-1]};where['普門寺']=FUMONJI
         for u,v in SINGLE.get(ch,()):
             m,n,name=max(where[u],s),min(where[v],e),u+'-'+v

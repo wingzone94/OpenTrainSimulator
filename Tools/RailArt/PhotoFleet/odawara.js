@@ -114,7 +114,11 @@ function odawaraCab(m,id,back,signed=false){
  for(const a of both){
   const cx=a*(own?(jr?1.120:ch?1.130:1.110):jr?1.161:ch?1.13:1.103),z=own?(jr?1.560:ch?1.735:1.545):jr?3.299:ch?1.878:1.908;
   const hw=own?(jr?.190:ch?.150:.185):jr?.124:ch?.128:.148;
-  surface('obsidian',cx-hw,cx+hw,z-.09,z+.092,.11,.048,null,5);
+  if(own&&od){
+   // The black lamp pockets taper into the blue waist band.
+   m.surface('obsidian',(u,t)=>nose(a*u,mix(1.428,1.47+.245*Math.sqrt(map(u,.866,1.307)),t),.11),
+             samples(.866,1.307,m.L(13,8,5)),[0,.5,1],a<0);
+  }else surface('obsidian',cx-hw,cx+hw,z-.09,z+.092,.11,.048,null,5);
   if(!own)surface('mirror',cx-hw+.012,cx+hw-.012,z-.065,z+.066,.113,.04,null,5);
   lens(m,nose,cx-a*(own?.075:.048),z,own?.060:.052,.126,back?'unlit':'beam');
   lens(m,nose,cx+a*(own?.080:.061),z,own?.042:.033,.126,back?'tail':'redglass');
@@ -135,4 +139,73 @@ function odawaraCab(m,id,back,signed=false){
   if(own&&jr){m.part='front-mark';railMark(m,nose,.93,1.905,.24,.075,.012,'snow');m.part='destination'}
   number(m,nose,back?s.tail:s.head,own&&od?-.80:.69,own&&od?1.880:jr?1.855:1.225,own&&od?.26:.362,own&&od?.066:.097,.099,own&&od?'snow':jr?'tin':'shade');
  }
+}
+
+// Fourth batch, 16117. Use the same surface for the skin, windows and LED insert.
+// Coordinates estimated from the 16017 cab and a broadside view of 16117.
+function metro16117(m,s,F){
+ baseNose(m,s,F,'aluminium');
+ const mint=paintB3('00bc8c'),jade=paintB3('009876'),lime=paintB3('b9d93d');
+ const U=samples(-1,1,m.L(48,32,20)),arch=u=>1.883+.274*(u/1.24)**2;
+ const width=z=>1.025+.297*smooth(map(z,1.23,2.99))-.065*smooth(map(z,3.23,3.52));
+ const band=(mat,b,t,d,tint=null)=>m.surface(mat,(v,k)=>{
+  const z=mix(b(v),t(v),k);
+  return F(v*width(z),z,d);
+ },U,samples(0,1,m.L(9,6,4)),false,true,tint);
+ m.part='front-livery';
+ const line=v=>arch(v*1.20);
+ band('white',()=>1.224,()=>1.563,.018,jade);
+ band('white',()=>1.56,v=>line(v)-.142,.020,mint);
+ band('white',v=>line(v)-.145,v=>line(v)-.055,.024,lime);
+ band('white',v=>line(v)-.058,line,.026,jade);
+ band('obsidian',v=>line(v)-.002,()=>3.365,.028);
+ band('gunmetal',()=>3.363,()=>3.626,.022);
+ // Offset escape door. The bottom follows the fold in the turquoise apron.
+ for(const a of [-.675,.009]){
+  m.surface('rubber',(u,z)=>F(a+u,z,.048),[-.013,.013],
+   [1.23,1.31,1.408,1.56,1.82,2.06,2.47,2.85,3.19,3.36]);
+ }
+ m.patch('seal',F,-.66,-.007,1.217,1.238,.042,0,10,1);
+ m.patch('screen',F,-1.171,-.726,3.048,3.281,.054,.028,9,4);
+ m.patch('screen',F,.07,1.18,3.042,3.279,.055,.026,14,5);
+ m.part='destination';
+ if(m.mid)lettering(m,F,'51S',-.941,3.157,.305,.126,.076,'matrix');
+ m.part='front-lettering';
+ if(m.mid)number(m,F,s.back?'16017':'16117',-.333,1.636,.361,.092,.046,'panel');
+ for(const a of both){
+  m.part='lamps';
+  const z=1.674;
+  m.surface('obsidian',(q,k)=>{
+   const u=mix(.786,1.057+.079*k,q),b=z-.079+.015*q;
+   return F(a*u,mix(b,z+.06+.189*smooth(map(q,.33,.91)),k),.046);
+  },samples(0,1,m.L(14,9,6)),[0,.5,1],a<0);
+  m.patch('obsidian',F,a*.841-.090,a*.841+.090,z-.077,z+.077,.052,.073,8,5);
+  lens(m,F,a*.856,z,.041,.077,s.back?'unlit':'beam');
+  lens(m,F,a*.966,z+.004,.032,.076,s.back?'tail':'redglass');
+  m.part='front-livery';
+  m.surface('white',(q,z)=>{
+   const u=mix(.385,1.375,q);return F(a*u,z,.015);
+  },samples(0,1,12),[1.015,1.10,1.205],a<0,true,paintB3('aeb4b5'));
+ }
+ m.part='wipers';
+ if(m.mid){
+  wiper(m,F,[.91,1.926],[.66,2.115],[.203,2.65],.114,true,true);
+  wiper(m,F,[-.734,2.041],[-.852,2.277],[-1.044,2.71],.106,false,true);
+ }
+ m.patch('well',F,-.367,.367,1.013,1.15,.044,.031,12,4);
+ // The silver cheeks curve inward to a recessed black lower crossmember.
+ m.part='pilot';
+ const zs=[.315,.35,.46,.60,.81,.99,1.023], skin=(v,z)=>{
+  const f=map(z,.315,1.023),w=1.123+.244*Math.sqrt(f);
+  return [9.482+.126*f-.295*v*v-.117*v**8,w*v,z];
+ };
+ for(const a of both){
+  m.surface('aluminium',(q,z)=>skin(a*mix(.704,1,q),z),samples(0,1,10),zs,a<0);
+  m.surface('aluminium',(q,z)=>{const p=skin(a,z);return [mix(p[0],8.92,q),p[1],p[2]]},[0,1],zs,a<0);
+  m.surface('gunmetal',(q,z)=>{const p=skin(a*.704,z);return [p[0]-.25*q,p[1],p[2]]},[0,1],zs,a>0);
+  m.surface('well',(q,z)=>{const p=skin(a*mix(.24,.705,q),z);return [p[0]-.072,p[1],p[2]]},samples(0,1,6),zs,a<0);
+ }
+ m.surface('rubber',skin,samples(-.71,.71,20),[.316,.367,.438,.51]);
+ m.box('well',9.196,0,.755,.122,1.69,.555);
+ coupling(m,9.82,.866,false,s.back,false);
 }

@@ -167,6 +167,23 @@
         BranchLine.tunnels([&](const ot::rail::RegionBore& TunnelPiece){
             if(!TunnelPiece.overlaps(TileStartM,TileStartM+500.))return;
             const double Mid=(TunnelPiece.start+TunnelPiece.end)*.5;
+            // Only the northbound line dives below the other tracks at Tabata.
+            // Do not build a hillside across the adjacent surface tracks.
+            if(BranchLine.kind()==BranchKind::KeihinNorth && TunnelPiece.contains(58460.)){
+                for(int Part=0;Part<40;++Part){
+                    const double A=std::max(TunnelPiece.start,TileStartM+12.5*Part);
+                    const double B=std::min(TunnelPiece.end,TileStartM+12.5*(Part+1));
+                    if(B>A+.001)Chord(TC_WayShaft,A,B,0.,0.,12.5,.132);
+                }
+                for(int FaceIndex=0;FaceIndex<2;++FaceIndex){
+                    const double PortalM=FaceIndex?TunnelPiece.end:TunnelPiece.start;
+                    if(!Within(PortalM))continue;
+                    const float X=OffsetX(PortalM);
+                    Place(TC_WayStone,X,0.f,0.f,FaceIndex?180.f:0.f);
+                    Place(TC_Viaduct,X,0.f,7.26f,0,1.7f,7.1f,.62f);
+                }
+                return;
+            }
             // Near stations the island or a flaring second track can be
             // wider than a two-road bore. Form a covered box around the
             // measured platform envelope instead of intersecting the rails.
