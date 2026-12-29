@@ -80,7 +80,7 @@ struct PassingPlan {
         if(family<0)return {};
         auto train=make(family,parallel(corridor)?2:1,float(distance),float(speed));
         const auto end=area(path,nose-train.length);
-        if(end==Corridor::None || parallel(end)!=parallel(corridor))return {};
+        if(end==Corridor::None || parallel(end)!=parallel(corridor) || (family==5 && end!=Corridor::Keihin))return {};
         if(train.direction==2)train.lateral=14.5f;
         return train;
     }

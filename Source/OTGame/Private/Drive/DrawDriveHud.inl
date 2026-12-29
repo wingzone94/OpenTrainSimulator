@@ -265,12 +265,16 @@
             Label(TEXT("移動完了"),373,B+11,Paper,1.07f);
         }
         ot::game::Interchange ChangeAt;
-        if (!D.PauseOpen && !D.SettingsOpen && !D.ShowHelp && S.callIndex+1<Service.calls.size() &&
-            ot::game::connectsSoon(D.Index>=0,S.phase==ot::sim::RunPhase::Running,Hud.remainingM.value_or(-1.))) {
-            ChangeAt=ot::game::connections(Service.calls[S.callIndex+1].nodeId,End);
+        size_t ChangeCall=S.callIndex;
+        const bool AtStop=S.phase==ot::sim::RunPhase::Stopped || S.phase==ot::sim::RunPhase::Completed;
+        const bool Approaching=ot::game::connectsSoon(D.Index>=0,S.phase==ot::sim::RunPhase::Running,Hud.remainingM.value_or(-1.));
+        if(Approaching)++ChangeCall;
+        if(D.Index>=0 && !D.PauseOpen && !D.SettingsOpen && !D.ShowHelp &&
+           (AtStop || Approaching) && ChangeCall<Service.calls.size()) {
+            ChangeAt=ot::game::connections(Service.calls[ChangeCall].nodeId,End,Service.id);
         }
         if (ChangeAt.count>0) {
-            const uint64 Elapsed=Mode->Drive->TransferTime.elapsed(D.Generation,S.generation,S.callIndex,S.tick);
+            const uint64 Elapsed=Mode->Drive->TransferTime.elapsed(D.Generation,S.generation,ChangeCall,S.tick);
             const auto Page=ot::game::transferPage(ChangeAt.count,Elapsed);
             constexpr float Cell=253.f,PanelWidth=Cell+20.f;
             const float Left=Width-22-PanelWidth;
@@ -278,7 +282,9 @@
             const float Top=Height-20-PanelHeight;
             Box(Left,Top,PanelWidth,PanelHeight,13,FLinearColor(.005f,.014f,.029f,.94f));
             Label(TEXT("乗換案内"),Left+14,Top+10,Teal,1.14f);
-            FitName(U(Station),Left+94,Top+19,1.21f,Page.total>1?116.f:154.f);
+            const auto& ChangeId=Service.calls[ChangeCall].nodeId;
+            const auto ChangeName=Sim.nodeNames().find(ChangeId);
+            FitName(U(ChangeName==Sim.nodeNames().end()?ChangeId:ChangeName->second),Left+94,Top+19,1.21f,Page.total>1?116.f:154.f);
             if (Page.total>1) {
                 Center(FString::Printf(TEXT("%d/%d"),Page.number,Page.total),Left+PanelWidth-33.f,Top+18,Muted,1.12f);
                 for (int i=0;i<Page.total;++i)

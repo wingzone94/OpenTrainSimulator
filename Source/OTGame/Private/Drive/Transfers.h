@@ -2,6 +2,7 @@
 #include "StationNames.h"
 #include <array>
 #include <cstdint>
+#include <cstddef>
 
 namespace ot::game {
 // The current interchange network is an optional aid even for heritage stock.
@@ -14,9 +15,30 @@ struct Interchange {
     std::array<Change,10> lines{};
     int count=0;
     constexpr void add(const char* name,uint32_t rgb) {
-        lines[count++]={name,rgb};
+        for(int i=0;i<count;++i)if(std::string_view(lines[i].name)==name)return;
+        if(count<int(lines.size()))lines[count++]={name,rgb};
     }
 };
+struct TransferRow {
+    std::string_view call;
+    std::array<Change,10> lines;
+    int count;
+};
+#include "RegionalTransfers.inl"
+// Sorted lookup by scheduled call ID (not displayed name, which can be
+// duplicated on distinct routes). No runtime CSV or audio file is required.
+inline constexpr Interchange regionalConnections(std::string_view call) {
+    size_t first=0,last=sizeof(RegionalTransfers)/sizeof(RegionalTransfers[0]);
+    while(first<last) {
+        const size_t mid=first+(last-first)/2;
+        if(RegionalTransfers[mid].call<call)first=mid+1;
+        else last=mid;
+    }
+    if(first==sizeof(RegionalTransfers)/sizeof(RegionalTransfers[0]) ||
+       RegionalTransfers[first].call!=call)return {};
+    const auto& row=RegionalTransfers[first];
+    return {row.lines,row.count};
+}
 inline constexpr bool connectsSoon(bool bundled,bool running,double remaining) {
     return bundled && running && remaining>=0. && remaining<=400.;
 }
@@ -43,7 +65,8 @@ struct TransferClock {
     }
 };
 // Input is a *scheduled call* ID, never a RouteGuide proximity point.
-inline constexpr Interchange connections(std::string_view call,std::string_view end) {
+inline constexpr Interchange connections(std::string_view call,std::string_view end,
+                                          std::string_view service={}) {
     Interchange r;
     if (call=="kurihama") r.add("京急久里浜線",0xef5971);
     if (call=="zushi") {
@@ -141,6 +164,55 @@ inline constexpr Interchange connections(std::string_view call,std::string_view 
         else r.add("内房線",0x59bfff);
     } else if (call=="kisarazu") r.add("久留里線",0x83cf96);
     else if (call=="ohara") r.add("いすみ鉄道  いすみ線",0xffda55);
+    // Branch/through trains use the same station-specific variants as the
+    // announcement subsystem, avoiding the lines this train already serves.
+    const bool toJR=service.find("_ek_")!=service.npos || service.find("_yk_")!=service.npos;
+    const bool toTokyu=service.find("_eo_")!=service.npos || service.find("_yo_")!=service.npos;
+    if(call=="sk_hazawa") {
+        if(toJR)r.add("相鉄新横浜線",0x6cb4ff);
+        if(toTokyu)r.add("JR線直通",0x6aaaff);
+        if(r.count)return r;
+    }
+    if(call=="sk_musashikosugi" || (call=="musashi_kosugi" && (toJR || toTokyu || service.find("_fj_")!=service.npos))) {
+        r={};
+        r.add("南武線",0xffcd4d);
+        r.add("横須賀線",0x6aaaff);
+        r.add("湘南新宿ライン",0xff7857);
+        if(!toJR)r.add("相鉄線直通",0x6cb4ff);
+        if(!toTokyu)r.add("東急東横線",0xff5270);
+        r.add("東急目黒線",0x59c6ff);
+        return r;
+    }
+    if(call=="sk_nishioi" || call=="fj_nishioi") {
+        r.add("横須賀線",0x6aaaff);
+        r.add("湘南新宿ライン",0xff7857);
+    }
+    if(call=="bakurocho"){r.add("都営浅草線",0xfa6b89);r.add("都営新宿線",0x73bf75);}
+    if(call=="shin_nihombashi")r.add("銀座線（三越前）",0xffb732),r.add("半蔵門線（三越前）",0xae87ed);
+    if(call=="na_terminal2"){r.add("京成本線",0x66b7ff);r.add("成田スカイアクセス線",0xff9d49);}
+    if(r.count)return r;
+    r=regionalConnections(call);
+    auto remove=[&](std::string_view name) constexpr {
+        for(int i=0;i<r.count;++i)if(r.lines[i].name==name) {
+            for(int j=i+1;j<r.count;++j)r.lines[j-1]=r.lines[j];
+            r.lines[--r.count]={};--i;
+        }
+    };
+    if(call=="so_yokohama") {
+        remove("相鉄線");r.add("東海道線",0xff9a32);r.add("横須賀線",0x6aaaff);
+        r.add("みなとみらい線",0x63b9ff);r.add("ブルーライン",0x5dc0ff);
+    }
+    if(call=="sk_akabane" && toJR) {
+        remove("埼京線");r.add("高崎線",0xff9a32);r.add("宇都宮線",0xff9a32);
+    }
+    if(call=="un_okayama") {
+        remove("瀬戸大橋線");r.add("山陽本線",0xff9a32);
+    }
+    if(call=="tm_shinagawa")r.add("横須賀線",0x6aaaff);
+    if(call=="sk_shinyokohama")r.add("ブルーライン",0x5dc0ff);
+    if(call=="sk_nishiya" && (toJR || toTokyu)) {
+        remove("相鉄新横浜線");r.add("相鉄本線 横浜方面",0x6cb4ff);
+    }
     return r;
 }
 } // namespace ot::game

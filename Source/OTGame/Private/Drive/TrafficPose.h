@@ -41,7 +41,8 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
         return double(train.track())+shift+line.Locals.shift(u,train.track())+(train.track()>=10.5f?line.Gates.widening(u):0.);
     };
     auto elevation=[&](double u) {
-        return line.height(u)+(train.nagano?11.38:fast && train.lateral!=0.f?City::deckZ(train.chain+u-head):double(train.height));
+        if(fast && train.lateral!=0.f && !train.nagano)return City::deckRail(train.chain+u-head,line.height(u));
+        return line.height(u)+(train.nagano?11.38:double(train.height));
     };
     const double axleHalf=fast?8.75:type==Keikyu?6.:6.9;
     const double a=m-axleHalf,b=m+axleHalf;
