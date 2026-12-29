@@ -181,7 +181,7 @@ Object.assign(trunkFronts,{
  e2575(m,s,F){
   // One dark screen under a yellow hood, light grey aprons, lamps in black
   // wedges at the outer corners and a yellow lip that rolls under the face.
-  const grey=paintB3('c4c7c9');
+  const izu=s.izu,grey=paintB3(izu?'1b2027':'c4c7c9');
   m.part='upper-mask';
   m.patch('obsidian',F,-1.372,1.372,2.330,3.372,.014,[.14,.17],m.L(34,24,14),m.L(14,10,7));
   for(const a of both){
@@ -206,7 +206,8 @@ Object.assign(trunkFronts,{
    lens(m,F,a*.625,1.480,.058,.022,s.back?'tail':'redglass');
    m.part='front-livery';
    m.surface('white',(q,z)=>{const k=map(z,1.02,1.10)*(1-map(z,1.16,1.33));return F(a*mix(.430,1.462,q),z,.004+.050*smooth(k)*map(q,0,.10))},
-    samples(0,1,m.L(20,9,4)),samples(1.0,1.34,m.L(10,7,4)),a<0,true,paintB3('f1b51f'));
+    samples(0,1,m.L(20,9,4)),samples(1.0,1.34,m.L(10,7,4)),a<0,true,paintB3(izu?'0b5c8a':'f1b51f'));
+   if(izu)m.surface('white',(q,z)=>F(a*mix(.440,1.340,q),z,.040),samples(0,1,m.L(12,7,4)),[2.215,2.330],a<0,true,paintB3('0e76a8'));
   }
   // Boso cab side glass, sloping sill ahead of the white crew door.
   m.part='quarter-light';
@@ -227,14 +228,16 @@ Object.assign(trunkFronts,{
    for(const z of [1.32,2.16,3.10])washer(m,F,a*.350,z,.080,.013,'steel')}
   m.part='destination';
   m.patch('gunmetal',F,-.205,.205,1.480,2.060,.090,.012,4,4);m.patch('screen',F,-.190,.190,1.495,2.045,.096,.010,4,4);
-  if(m.mid&&!s.back){lettering(m,F,'BOSO',0,1.975,.16,.052,.104,'tail',false,m.near);lettering(m,F,'EXPRESS',0,1.910,.26,.052,.104,'tail',false,m.near);
+  if(izu){if(m.mid&&!s.back){lettering(m,F,'湘',0,1.915,.20,.20,.104,'tail',false,m.near);lettering(m,F,'南',0,1.645,.20,.20,.104,'tail',false,m.near)}}
+  else if(m.mid&&!s.back){lettering(m,F,'BOSO',0,1.975,.16,.052,.104,'tail',false,m.near);lettering(m,F,'EXPRESS',0,1.910,.26,.052,.104,'tail',false,m.near);
    lettering(m,F,'わかしお',0,1.785,.33,.092,.104,'sorange',false,m.near);
    m.surface('jade',(u,k)=>F(u,1.62+.075*sin(u*13)+k*.030,.104),samples(-.15,.16,m.L(12,7,4)),[0,1])}
   m.part='lamps';
   m.patch('gunmetal',F,-.190,.190,3.425,3.545,.012,.055,8,4);
   m.patch('obsidian',F,-.172,.172,3.438,3.532,.017,.045,8,4);
   for(const a of both)rectangularLight(m,F,a*.072,3.485,.105,.066,.024,s.back?'marker':'led');
-  if(m.mid){m.part='front-mark';railMark(m,F,.86,2.075,.38,.024,.0115,'panel');lettering(m,F,'BOSO EXPRESS',1.02,2.015,.34,.042,.024,'panel');
+  if(izu){if(m.mid){m.part='front-mark';lettering(m,F,'SERIES E257',.90,2.120,.46,.050,.024,'snow');lettering(m,F,'NC-31',-1.08,3.170,.26,.066,.044,'frost')}}
+  else if(m.mid){m.part='front-mark';railMark(m,F,.86,2.075,.38,.024,.0115,'panel');lettering(m,F,'BOSO EXPRESS',1.02,2.015,.34,.042,.024,'panel');
    lettering(m,F,'NB-10',-1.08,3.170,.26,.066,.044,'frost')}
  },
  // E259: silver centre panel under a high windscreen, tall lamps at the edges.

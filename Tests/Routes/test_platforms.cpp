@@ -121,6 +121,16 @@ int main(){
                 check(line.enclosed(g.totsuka.mark+700.) && !line.enclosed(g.totsuka.mark+600.) &&
                       !line.enclosed(g.hodogaya.mark-300.),"short hill");
             }
+            if(g.kosugi.kind){
+                // The same platforms as the Sotetsu-JR through trains use.
+                const auto twin=ot::rail::BranchTrack::platform(ot::rail::BranchTrack::FencedTwin,0);
+                check(g.kosugi.spacing()==twin.tracks[1] && g.kosugi.faces()==1 && twin.slabs[0]==4.84 && twin.slabs[1]==15.18,"shared Musashi-Kosugi");
+                check(line.rightAtStop(line.location(g.kosugi.stop(line.down)))==!line.down,"Kosugi door side");
+                for(double x=g.kosugi.mark-300.;x<=g.kosugi.mark+20.;x+=5.)check(line.opposite(x)==10.34,"Kosugi clear of the rails");
+                for(double x=g.kosugi.mark-700.;x<g.kosugi.mark+400.;x+=.5)
+                    check(std::abs(line.opposite(x)-line.opposite(x+.5))<.036,"Kosugi throat");
+                check(line.opposite(g.kosugi.mark+177.5)==4.,"plain pair on the Tama bridge");
+            }
             if(g.airport.kind) {
                 ++airports;
                 check(!g.second.sliding() && g.second.faces()==1 && g.airport.faces()==2 &&

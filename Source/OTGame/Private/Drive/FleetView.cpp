@@ -173,7 +173,9 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
     if(P.branch>=0 && !Guest){
         const auto& Type=ot::game::expansion::Drivers[P.branch];
         const FString Code=FString::Printf(TEXT("RSO_B3%s_"),UTF8_TO_TCHAR(Type.mesh));
-        const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):P.collector?TEXT("Pan"):TEXT("Mid");
+        // The two cabs that face each other inside a coupled Shonan are dark.
+        const bool Joint=!First && !Last && P.kind==CarKind::Front;
+        const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?TEXT("Idle"):P.collector?TEXT("Pan"):TEXT("Mid");
         Attach(Batch(Code+Role),T);
         if(First || Last){
             if(const char* Sign=ot::game::expansion::citySign(RunRoute,RunNote,Type.series);*Sign && !ot::game::expansion::fixedBoard(P.branch))
@@ -209,7 +211,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             }
         }
         auto* Panel=Batch(Code+TEXT("Leaf"));
-        auto* Fore=(First || Last) && ot::game::expansion::endLeaf(Type.series)?Batch(Code+TEXT("LeafEnd")):Panel;
+        auto* Fore=(First || Last || Joint) && ot::game::expansion::endLeaf(Type.series)?Batch(Code+TEXT("LeafEnd")):Panel;
         const bool Lone=ot::game::singleLeaf(G);
         for(int K=0;K<G.portals;++K)for(int Side:{-1,1})for(int Half:{-1,1}){
             // One sliding leaf that runs into the wall towards the saloon.
@@ -408,6 +410,11 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     const bool AwaySO=Bound && expansion::sotokyu(Bound->route);
     FarSO=!AwaySO?nullptr:expansion::sotokyuJr(Bound->route)?TEXT("Kawagoe"):TEXT("Ogawa");
     if(AwaySO)ClassSO=expansion::sotokyuJr(Bound->route)?3:1;
+    if(Bound && expansion::toyoko(Bound->route)){FarSO=Bound->route==expansion::Route::ToyokoDown?TEXT("Motomachi"):TEXT("Shibuya");ClassSO=0;}
+    if(Bound && expansion::meguro(Bound->route)){
+        const bool Fast=*Bound->pattern!=0,South=Bound->route==expansion::Route::MeguroDown;
+        FarSO=South?(Fast?TEXT("ExpressHiyoshi"):TEXT("Hiyoshi")):Fast?TEXT("ExpressMeguro"):TEXT("Meguro");ClassSO=0;
+    }
     if(Bound && expansion::freight(Bound->route)){FarSO=TEXT("Fujisawa");ClassSO=3;}
     PreviewCentres.Reset();PreviewLengthM=0.f;
     if(Gallery>=0 && PreviewCars && !PreviewCars->empty()){
@@ -563,7 +570,7 @@ bool FOTFleet::DoorsMayOpen(const ot::sim::Simulation& Sim,const ot::rail::Align
     const double Head=Line.location(S.pathM);
     const auto Site=Line.Gates.here(Head);
     if(ot::game::DoorCycle::closing(Sim))return false;
-    return AtStop && (!Site.kind || Site.kind==ot::rail::GateSite::OpenIsland ||
+    return AtStop && (!Site.kind || Site.kind==ot::rail::GateSite::OpenIsland || Site.kind==ot::rail::GateSite::FencedTwin ||
         (ot::game::doors::callAt(Site,Sim.service()) && ot::game::doors::aligned(Site,Line.down,Head)));
 }
 
@@ -589,7 +596,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const bool Only=Gallery<0 && View==0 && !Shadows;
     bool Rebuild=false;
     const int NextStock=Gallery>=0?PreviewStock:(Sim.service().id.rfind("svc_so_",0)==0 || Sim.service().id.rfind("svc_hp_",0)==0 ||
-        (ot::game::expansion::serviceInfo(Sim.service().id) && ot::game::expansion::visiting(ot::game::expansion::serviceInfo(Sim.service().id)->route)))?
+        (ot::game::expansion::working(Sim.service().id) && ot::game::expansion::guest(ot::game::expansion::working(Sim.service().id)->model)))?
         int(Sim.resolvedFormation().cars.front().series)-3:-1;
     const auto* BranchInfo=Gallery<0?ot::game::expansion::pathInfo(Sim.resolvedPath().id):nullptr;
     const bool NeedBank=BranchInfo && ot::game::expansion::banked(BranchInfo->route,S.pathM);

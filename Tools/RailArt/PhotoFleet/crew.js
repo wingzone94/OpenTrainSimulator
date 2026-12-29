@@ -15,7 +15,7 @@ function crewBay(m,s,a,back=false){
   const bend=eg?
    [[7.118,3.184],[7.25,3.172],[7.399,3.133],[7.531,3.055],[7.627,2.959],[7.72,2.804],[7.817,2.592],[7.965,2.224],[8.121,1.943],[8.322,1.621],[8.549,1.343],[J,1.128]]:
    [[7.681,3.176],[7.806,3.14],[7.907,3.104],[8.011,3.011],[8.122,2.881],[8.24,2.625],[8.462,2.024],[8.63,1.674],[8.84,1.242],[J,1.098]];
-  const paint=eg?'meguro':'renew';
+  const paint=eg?'meguro':s.hue||'renew';
   const left=[],right=[];
   for(let j=0;j<bend.length;j++){
    const v=bend[j],p=bend[Math.max(j-1,0)],q=bend[Math.min(j+1,bend.length-1)];
@@ -26,7 +26,7 @@ function crewBay(m,s,a,back=false){
   m.grid(paint,[left,right],rev,true);
   if(s.renewed){
    const vars=[1.016,1.21,1.54,1.88,2.025,2.557,2.917,3.122];
-   m.surface('gleam',(p,z)=>F(mix(at(z,bend.slice().reverse().flatMap(([x,y])=>[y,x]))-.025,J,p),z,.029),[0,.5,1],vars,rev,true,p=>linColour('renew','white',smooth((p[2]-1.321)/1.14)));
+   m.surface('gleam',(p,z)=>F(mix(at(z,bend.slice().reverse().flatMap(([x,y])=>[y,x]))-.025,J,p),z,.029),[0,.5,1],vars,rev,true,p=>linColour(s.hue||'renew','white',smooth((p[2]-1.321)/1.14)));
   }
  }else if(s.design==='five'){
   T(s.top,7.79,7.813,3.124,3.249,.012);

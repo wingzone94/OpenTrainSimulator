@@ -73,13 +73,23 @@
                 Chord(TC_WayTrack,M,B,C,W,6.25,.058);
                 if(Wired)Chord(TC_WayWire,A,B,V,W,12.5,.025);
             };
-            RunRail([](double){return 0.;});
+            const bool Refuge=BranchLine.nearRefuge(M);
+            const double RefugeAt=Refuge?BranchLine.refugeStop():0.;
+            const bool Beyond=Refuge && M>RefugeAt+ot::rail::BranchTrack::StubEnd;
+            if(Refuge){
+                if(M>RefugeAt-ot::rail::BranchTrack::Diamond)RunRail([&](double m){return BranchLine.bypass(m);});
+                else if(M>RefugeAt-ot::rail::BranchTrack::RefugeEnd)RunRail([&](double m){return BranchLine.refuge(m);});
+            }
+            if(!Beyond)RunRail([](double){return 0.;});
             const double Far=BranchLine.opposite(M);
-            if(Far>0. || BranchLine.opposite(A)>0. || BranchLine.opposite(B)>0.)
+            if(!Beyond && (Far>0. || BranchLine.opposite(A)>0. || BranchLine.opposite(B)>0.))
                 RunRail([&](double m){return BranchLine.opposite(m);});
             for(int Inner=1;Inner<=2;++Inner)
                 if(BranchLine.hasSiding(M,Inner) || BranchLine.hasSiding(A,Inner) || BranchLine.hasSiding(B,Inner))
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
+            for(bool OnRight:{false,true})for(int Beside=0;Beside<ot::rail::BranchTrack::Lanes;++Beside)
+                if(BranchLine.lane(M,OnRight,Beside)>0. && !Line.regionalCovered(M))
+                    RunRail([&](double m){return BranchLine.neighbour(m,OnRight,Beside);});
             if(Wired && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
                 const double LeftSide=BranchLine.edge(A,false)-1.32;
                 const double RightSide=BranchLine.edge(A,true)+1.32;
@@ -88,6 +98,24 @@
                     const float Stretch=float((RightSide-LeftSide)/10.652);
                     Place(Negishi && ot::rail::town::within(ot::rail::town::Blue,BranchLine.local(A))?TC_TownBlueGantry:TC_Gantry,
                           OffsetX(A),float(LeftSide)+3.326f*Stretch,0,0,1.f,Stretch,1.f);
+                }
+            }
+        }
+        // Nihongi: buffers of the platform roads and of the siding, and its shed.
+        if(BranchLine.refugeStop()>0.){
+            const double Stop=BranchLine.refugeStop(),Tail=Stop-ot::rail::BranchTrack::RefugeEnd;
+            const double Heads=Stop+ot::rail::BranchTrack::StubEnd;
+            if(Within(Heads))for(double Y:{0.,9.68})Place(TC_WayStop,OffsetX(Heads),float(Y),0,180.f);
+            if(Within(Tail))Place(TC_WayStop,OffsetX(Tail),float(BranchLine.refuge(Tail)),0,0.f);
+            for(int n=0;n<9;++n){
+                const double M=Tail+12.+12.*n;
+                if(!Within(M))continue;
+                const float X=OffsetX(M),Y=float(BranchLine.refuge(M));
+                Place(TC_Viaduct,X,Y,6.55f,0,12.1f,5.7f,.17f);
+                for(float Side:{-1.f,1.f}){
+                    const float Wall=Y+Side*2.62f;
+                    Place(TC_Render,X,Wall,4.9f,0,12.05f,.12f,3.1f);
+                    for(int j=0;j<3;++j)Place(TC_Viaduct,X-4.5f+4.5f*j,Wall,3.2f,0,.24f,.2f,6.7f);
                 }
             }
         }
@@ -254,6 +282,8 @@
                 const double M=At+(Approach?-390.:36.);
                 if(!Within(M) || M>LastRail || M<FirstRail || Line.Gates.airportBore(M))continue;
                 const bool Under=Line.regionalCovered(M);
+                // The starting signal of a dead-end road would stand past the buffers.
+                if(!Approach && At==BranchLine.refugeStop())continue;
                 Place(TC_Signal,OffsetX(M),Under?-2.04f:-2.33f,0,0,1,1,Under?.73f:1.f);
                 Slot.Heads.Add(FTileSlot::FHead{Slot.Instances[TC_Signal].Last(),M,false,int(i),bool(Approach)});
             }

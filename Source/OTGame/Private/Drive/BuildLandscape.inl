@@ -5,6 +5,9 @@
     Slot.Heads.Reset();
     Slot.LastRelease=-1;
     const auto TileOrigin=Line.point(TileStartM);
+    const ot::traffic::City Town(Line.geography(Sim.resolvedPath()));
+    const bool Lowered=!bGallery && !Line.Branch.at(TileStartM+250.) && Town.active() &&
+        TileStartM>=Town.kosugi-461. && TileStartM<Town.kosugi+172.;
     auto Place=[&](int32 Ch,float X,float Y,float Z=0.f,float Yaw=0.f,
                    float Sx=1.f,float Sy=1.f,float Sz=1.f) {
         const auto Frame=Line.at(TileStartM+X);
@@ -27,6 +30,11 @@
                    FMath::Clamp(.794f+Sz*.116f,.87f,1.18f);
             }
         }
+        if(Lowered && Z>-5.f && (Ch==TC_Ground || Ch==TC_HomeA || Ch==TC_HomeB || Ch==TC_HomeC || Ch==TC_Office ||
+            Ch==TC_Apart || Ch==TC_Shed || Ch==TC_Fence || Ch==TC_Margin || Ch==TC_Pole || Ch==TC_Oak || Ch==TC_Elm ||
+            Ch==TC_Shrub || Ch==TC_LeafOak || Ch==TC_LeafElm || Ch==TC_LeafBush || Ch==TC_LeafGrass || Ch==TC_LeafSedge ||
+            Ch==TC_TamaBlock || Ch==TC_TamaRow || Ch==TC_TamaTower))
+            Z-=float(ot::rail::RiverSpan::drop(M-Town.kosugi));
         const bool Rigid=Ch==TC_WayVerge || Ch==TC_WayLawn || Ch==TC_WayBank || Ch==TC_LeafBank || Ch==TC_Fence;
         const float Pitch=Rigid && !Street?float(Line.pitch(M)*std::cos(Yaw*ot::rail::Rad)):0.f;
         Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Frame.axis.degrees())+Yaw,0),
@@ -151,9 +159,33 @@
             const auto Pos=Base.lateral(Site.Y)+Base.axis*Site.X-TileOrigin;
             Slot.Instances[TC_TamaTower].Emplace(
                 FRotator(0.f,float(Base.axis.degrees())+Site.Yaw,0.f),
-                FVector(float(Pos.x),float(Pos.y),-.127f)*100.f,
+                FVector(float(Pos.x),float(Pos.y),-.127f-float(Span::drop(Site.X)))*100.f,
                 FVector(Site.Length/34.774f,Site.Width/32.297f,Site.Height/141.952f));
         }
+    }
+    if(Lowered)for(int n=0;n<40;++n){
+        const float X=6.25f+12.5f*n;
+        const double K=Kosugi+X;
+        const float Deep=float(Span::drop(K));
+        if(Deep<.05f || K>Span::start)continue;
+        // Platforms reach from 300 m behind the stopping mark to 20 m ahead.
+        const bool Stop=K>-318. && K<32.;
+        const float L=-4.1f,R=Stop?18.7f:float(Line.opposite(TileStartM+X))+4.1f,Mid=(L+R)*.5f,W=R-L;
+        const float Top=-.26f;
+        Place(TC_Viaduct,X,Mid,Top-.5f,0,12.62f,W,1.f);
+        for(float Edge:{L,R}){
+            const float In=Edge<0.f?.12f:-.12f;
+            Place(TC_Viaduct,X,Edge+In,Top+(Stop?1.7f:.62f),0,12.62f,.2f,Stop?3.5f:1.3f);
+            Place(TC_Viaduct,X,Edge+4.f*In,Top-1.2f,0,12.62f,.7f,.7f);
+        }
+        if(Deep<3.4f){
+            Place(TC_Viaduct,X,Mid,Top-1.f-Deep*.5f,0,12.56f,W-.6f,Deep);
+        }else if(n%2==0){
+            Place(TC_Viaduct,X,Mid,Top-1.45f,0,1.5f,W-.9f,1.1f);
+            for(float C:{L+1.7f,R-1.7f})Place(TC_Viaduct,X,C,Top-1.f-Deep*.5f,0,1.3f,1.3f,Deep);
+        }
+        // Shops and the ticket hall below the platforms.
+        if(K>-200. && K<-80.)Place(TC_Viaduct,X,Mid,Top-Deep+1.9f,0,12.58f,W-2.6f,4.2f);
     }
     if(!Cutting && !BankCell && !Stream)Place(TC_Ground,250.f,0.f,-.748f,0,500.f,720.f,1.f);
     else if(Cutting) {
@@ -490,17 +522,19 @@
 #include "BuildTotsuka.inl"
     }
     const struct {ot::rail::GateSite Site;const char* Name;} OpenSites[]={{Line.Gates.shin,nullptr},
-        {Line.Gates.totsuka,"東戸塚"},{Line.Gates.hodogaya,"保土ケ谷"}};
+        {Line.Gates.totsuka,"東戸塚"},{Line.Gates.hodogaya,"保土ケ谷"},{Line.Gates.kosugi,"武蔵小杉"}};
     if(!bGallery)for(const auto& Isle:OpenSites) {
         const auto& Gate=Isle.Site;
         if(!Gate.kind || Gate.mark<TileStartM || Gate.mark>=TileStartM+500.)continue;
         // The island is owned by a single tile even on legacy through services.
         // The platforms themselves stay put when the player changes direction.
         const float Stop=float(Gate.mark-TileStartM);
-        const float Mid=float(Gate.spacing()*.5);
+        const bool Twin=Gate.kind==ot::rail::GateSite::FencedTwin;
+        const float Mid=Twin?4.84f:float(Gate.spacing()*.5);
+        constexpr float DownSide=15.18f;
         const bool Totsuka=Isle.Name && Isle.Site.mark==Line.Gates.totsuka.mark;
         const int Board=Isle.Name?ot::game::stationIndex(Isle.Name):22;
-        if(Isle.Name && !Totsuka)Place(TC_Bridge,Stop-150.f,8.f,0,0,1.f,1.35f,1.f);
+        if(Isle.Name && !Totsuka && !Twin)Place(TC_Bridge,Stop-150.f,8.f,0,0,1.f,1.35f,1.f);
         for(int j=0;j<16;++j) {
             const float X=Stop+10.f-20.f*j;
             const double A=TileStartM+X-10.;
@@ -510,17 +544,28 @@
                 Chord(TC_Shelter,A,A+20.,Mid,Mid,20.,.05,0,true);
                 if(j%3==2)Place(TC_Bench,X+4.38f,Mid-.42f);
             }
+            if(Twin){
+                Chord(TC_Platform,A,A+20.,DownSide,DownSide,20.,.052,0,true);
+                if(j>=1 && j<15)Chord(TC_Shelter,A,A+20.,DownSide,DownSide,20.,.05,0,true);
+                for(float Back:{Mid+2.97f,DownSide+2.97f}){
+                    Place(TC_Viaduct,X,Back,1.86f,0,20.19f,.084f,1.21f);
+                    Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
+                }
+                if(ot::game::nameboard::hasBoard(j,16))
+                    StationPlate(X,DownSide,Board,j>=1 && j<15?TC_SubBracket:TC_SubStanding);
+            }
             if(ot::game::nameboard::hasBoard(j,16))
                 StationPlate(X,Mid,Board,j>=1 && j<15 && !Hall?TC_SubBracket:TC_SubStanding);
         }
         Place(TC_Target,Stop+1.64f,-1.93f);
-        Place(TC_Target,Stop-246.64f,2.f*Mid+1.93f,0.f,180.f);
+        Place(TC_Target,Stop-246.64f,Twin?float(Gate.spacing())+1.93f:2.f*Mid+1.93f,0.f,180.f);
     }
     if (!bGallery) for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
         const double Rel=Path.cumulativeM[v]-TileStartM;
         if (Rel<0. || Rel>=500.) continue;
         const auto& Id=Path.vertexNodeIds[v];
         if((Id=="shin_koiwa" && Line.Gates.shin.kind) || Id=="so_yamato" ||
+            (Id=="musashi_kosugi" && Line.Gates.kosugi.kind) ||
             ((Id=="higashi_totsuka" || Id=="hodogaya") && Line.Gates.totsuka.kind))continue;
         if(SOTracks && Id.rfind("so_",0)==0 && v<size_t(ot::rail::sagami::Count)){
 #include "BuildSotetsuPlatforms.inl"

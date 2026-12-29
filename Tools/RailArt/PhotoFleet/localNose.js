@@ -110,6 +110,7 @@ function localFace(m,s){
  // The SR1 carries its red round the lower corners of a silver cab.
  const first=m.faces.length;
  if(s.prow)return prowFace(m,s);
+ if(s.oda)return odawaraCab(m,s.oda,back);
  if(s.front){
   if(s.front==='e235'){
    baseNose(m,{...s},F,'white','white',s.hoopTone);

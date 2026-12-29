@@ -51,7 +51,15 @@ function odawaraVehicle(m,id,role){
   }
   if(lead&&m.near)number(m,F,back?s.tail:s.head,5.842,1.248,.411,.115,.019,'shade',sign>0);
  }
- if(!lead)return;
+ if(lead)odawaraCab(m,id,back,true);
+}
+// The cab end alone, shared with the sets driven by the player.
+// `signed` is the neighbour in passing. The sets driven by the player follow
+// photographs of 29 December 2026: lamps low in the band, pale skirts.
+function odawaraCab(m,id,back,signed=false){
+ const own=!signed;
+ const s=odawaraFamilies[id],jr=id==='Joban',ch=id==='Chiyoda',od=id==='Odakyu',W=s.half,H=s.roof,j=s.join;
+ const main=own?paintB3(jr?'22998c':ch?'10a277':'2a86d3'):jr?[.014,.245,.104]:ch?[.018,.36,.259]:[.012,.174,.475],secondary=ch?[.485,.74,.051]:jr?[.03,.394,.202]:[.069,.405,.852];
  m.part='cab-face';
  const nose=odawaraForm(id);
  const sw=m.L(28,17,11);
@@ -73,7 +81,7 @@ function odawaraVehicle(m,id,role){
  },samples(-W,W,sw),[0,1],true);
  const frame=ch?1.344:od?1.327:1.36;
  surface('rubber',-frame,frame,ch?1.24:1.36,H-.061,.014,ch?.241:od?.164:.103);
- if(ch)surface('white',-1.306,1.306,1.32,H-.083,.024,.213,main);
+ if(ch&&!own)surface('white',-1.306,1.306,1.32,H-.083,.024,.213,main);
  surface('panel',-frame+.046,frame-.046,jr?1.786:ch?1.673:1.822,3.527,.036,.119);
  if(jr){
   surface('frost',-1.342,1.342,1.29,1.806,.04,.034);
@@ -104,16 +112,16 @@ function odawaraVehicle(m,id,role){
   m.rod('polish',nose(right-.044,1.433,.108),nose(right-.044,1.668,.108),.011,6);
  }
  for(const a of both){
-  const cx=a*(jr?1.161:ch?1.13:1.103),z=jr?3.299:ch?1.878:1.908;
-  const hw=jr?.124:ch?.128:.148;
+  const cx=a*(own?(jr?1.120:ch?1.130:1.110):jr?1.161:ch?1.13:1.103),z=own?(jr?1.560:ch?1.735:1.545):jr?3.299:ch?1.878:1.908;
+  const hw=own?(jr?.190:ch?.150:.185):jr?.124:ch?.128:.148;
   surface('obsidian',cx-hw,cx+hw,z-.09,z+.092,.11,.048,null,5);
-  surface('mirror',cx-hw+.012,cx+hw-.012,z-.065,z+.066,.113,.04,null,5);
-  lens(m,nose,cx-a*.048,z,.052,.126,back?'unlit':'beam');
-  lens(m,nose,cx+a*.061,z,.033,.126,back?'tail':'redglass');
-  if(ch)surface('white',cx-.086,cx+.084,2.997,3.275,.089,.059,secondary,5);
+  if(!own)surface('mirror',cx-hw+.012,cx+hw-.012,z-.065,z+.066,.113,.04,null,5);
+  lens(m,nose,cx-a*(own?.075:.048),z,own?.060:.052,.126,back?'unlit':'beam');
+  lens(m,nose,cx+a*(own?.080:.061),z,own?.042:.033,.126,back?'tail':'redglass');
+  if(ch&&!own)surface('white',cx-.086,cx+.084,2.997,3.275,.089,.059,secondary,5);
   const skirt=(u,z,d)=>[9.588-.18*(u/W)**4+.13*map(z,.197,1.01)+d,u,z];
-  m.patch(ch?'gray':'steel',skirt,z=>a<0?-1.305:-.32*(1-map(z,.248,.865))+.801,
-          z=>a<0?.32*(1-map(z,.248,.865))-.801:1.305,.212,.976,0,.033,7,2);
+  m.patch(own?'white':ch?'gray':'steel',skirt,z=>a<0?-1.305:-.32*(1-map(z,.248,.865))+.801,
+          z=>a<0?.32*(1-map(z,.248,.865))-.801:1.305,.212,.976,0,.033,7,2,false,own?paintB3(ch?'b9bdbd':'d3d6d6'):null);
   m.box('well',9.365,a*.779,.903,.425,.813,.137);
  }
  surface('steel',-1.302,1.302,.966,1.078,.039,.026);
@@ -121,8 +129,10 @@ function odawaraVehicle(m,id,role){
  coupling(m,9.985,.685,false,back);
  if(m.mid){
   m.part='destination';
-  display(m,nose,.342,3.314,1.149,.199,'海老名','EBINA','各停',.106);
+  if(signed)display(m,nose,.342,3.314,1.149,.199,'海老名','EBINA','各停',.106);
   lettering(m,nose,jr?'27K':ch?'51S':'15E',(left+right)/2,3.316,.337,.109,.115,'matrix');
-  number(m,nose,back?s.tail:s.head,.69,jr?1.855:1.225,.362,.097,.099,jr?'tin':'shade');
+  if(own&&od)lettering(m,nose,'ODAKYU',.80,1.880,.42,.070,.095,'snow',false,m.near);
+  if(own&&jr){m.part='front-mark';railMark(m,nose,.93,1.905,.24,.075,.012,'snow');m.part='destination'}
+  number(m,nose,back?s.tail:s.head,own&&od?-.80:.69,own&&od?1.880:jr?1.855:1.225,own&&od?.26:.362,own&&od?.066:.097,.099,own&&od?'snow':jr?'tin':'shade');
  }
 }

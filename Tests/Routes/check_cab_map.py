@@ -11,7 +11,7 @@ def tiles(file):
     cursor=8+16*n
     for i in range(n):
         x,y,start,streets,air=struct.unpack_from('<HHIII',data,8+16*i)
-        assert start==cursor and 0<streets<200000 and 0<air<200000
+        assert start==cursor and 0<streets<200000 and 0<=air<200000 # city sections have no aerial layer
         cursor+=streets+air
         yield (x,y),data[start:start+streets],data[start+streets:cursor]
     assert cursor==len(data)
@@ -24,7 +24,7 @@ def check(current,previous=None):
         assert key not in tested
         tested.add(key)
         if previous:assert old.pop(key)==photo,key
-        assert len(zlib.decompress(photo))==131072
+        assert not photo or len(zlib.decompress(photo))==131072
         pixels=zlib.decompress(streets)
         assert len(pixels)==131072
         palette.update(struct.unpack('<65536H',pixels))

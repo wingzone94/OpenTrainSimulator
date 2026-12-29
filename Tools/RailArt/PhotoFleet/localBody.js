@@ -347,12 +347,12 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
    if(m.near)lettering(m,at0(5.32),'EAST JAPAN RAILWAY COMPANY',.10,2.215,.36,.016,.010,'gunmetal');
   }
  }
- if((s.id==='E257T'||s.id==='P257'||s.azusa)&&m.mid){
+ if((s.id==='E257T'||s.id==='P257'||s.izu||s.azusa)&&m.mid){
   const dir=a>0?-1:1,at0=x=>(u,z,d)=>F(x+dir*u*(a>0?1:1),z,d);
   const plate=lead?5.71:-7.0,T=paintB3('3b3e44');
   const say=(txt,x,z,w,h,mat)=>lettering(m,at0(x),txt,0,z,w,h,.018,mat);
   m.part='livery';
-  if(s.id==='E257T'){
+  if(s.id==='E257T'||s.izu){
    // Dark plate with six bars that thin out downwards.
    const bars=(c,w,b,k)=>{at('white',c-w,c+w,b,b+1.10*k,.0125,paintB3('24272d'));
     let z=b+1.10*k-.075*k;for(const h of [.128,.115,.100,.086,.072,.058]){at('porcelain',c-w+.09*k,c+w-.09*k,z-h*k,z,.0145);z-=(h+.034)*k}
@@ -368,7 +368,7 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
   if(!s.sideSign){
    const x=lead?4.55:-6.6;
    at('gunmetal',x-.39,x+.39,3.095,3.275,.014);at('screen',x-.365,x+.365,3.113,3.257,.018);
-   if(m.near){say(s.id==='E257T'?'踊り子':'わかしお',x,3.187,.44,.095,'sorange');
+   if(m.near){say(s.id==='E257T'?'踊り子':s.izu?'湘南':'わかしお',x,3.187,.44,.095,'sorange');
     for(const z of [3.15,3.23]){const p=F(x+.56,z,.0);m.rod('gunmetal',p,F(x+.56,z,.022),.032,8)}}
   }
   if(lead&&m.near)railMark(m,at0(8.36-dir*.10),0,1.70,.50,.020,.0125,s.id==='E257T'?'edge':'panel');
@@ -555,7 +555,14 @@ function branchSide(m,s,a,x0,x1,lead){
     const Z=!lead?[p,q]:mergeKnees(samples(p,q,Math.max(1,Math.ceil((q-p)/m.L(.05,.20,.30)))));
     if(where==='arc')m.surface('white',(k,z)=>F(mix(l,clampTo(lim(z),l,r),k),z,at),[0,1],Z,reverse,true,toTint(tint));
     else if(lead)m.surface('white',(k,z)=>F(clampTo(lim(z)+k*(.10+.32*map(z,2.6,3.05)),l,r),z,at),[0,1],Z,reverse,true,toTint(tint));
+   }else if(where==='jambs'||where==='besides'){
+    // Narrow jambs beside every doorway, or upright panels beside every window.
+    for(const x of lead?s.datum.doors:s.datum.midDoors)for(const k of both)
+     for(const [u,v] of where==='jambs'?[[.675,.735]]:[[.98,1.30]]){
+      const e=k>0?[x+u,x+v]:[x-v,x-u];put(Math.max(l,e[0]),Math.min(r,e[1]),at);
+     }
    }else if(where==='bay'){put(Math.max(l,-7.25),Math.min(r,lead?5.12:7.25),at);
+   }else if(where==='low251'){if(lead)put(Math.max(l,-6.20),Math.min(r,3.05),at);
    }else if(where==='strip85'){put(l,lead?Math.min(r,4.35):r,at);
    }else if(where==='nose'){if(lead)put(Math.max(l,s.noseFrom),r,at);
    }else if(where==='tail'){put(l,lead?Math.min(r,s.noseFrom):r,at);

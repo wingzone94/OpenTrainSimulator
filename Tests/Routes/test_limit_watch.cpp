@@ -41,14 +41,15 @@ int main() {
     s.tick=4;assert(call.step(1,s,a,60,'M').empty());
     s.tick=5;assert(call.step(1,s,b,-1,'M').empty()); // already told
     s.tick=6;assert((call.step(1,s,a,-1,'F')==L{"SayF_Limit_80"}));
-    s.tick=7;assert((call.step(1,s,order,-1,'F')==L{"SayF_LimitOrder","SayF_Limit_25"}));
-    s.tick=8;assert((call.step(1,s,stop,-1,'F')==L{"SayF_LimitOrder","SayF_LimitStop"}));
+    s.tick=7;assert((call.step(1,s,order,-1,'F')==L{"SayF_Signal_25"}));
+    s.tick=8;assert((call.step(1,s,stop,-1,'F')==L{"SayF_LimitStop"}));
     s.tick=9;assert((call.step(1,s,a,-1,'F')==L{"SayF_Limit_80"}));
     s.tick=2;assert((call.step(1,s,a,-1,'F')==L{"SayF_Limit_80"})); // rewound
     s.phase=sim::RunPhase::Stopped;s.tick=10;assert(call.step(1,s,b,-1,'F').empty());
     for(char v:{'F','M','D'})for(int k=0;k<=130;++k)if(LimitCall::spoken(k))
         assert(script.count(std::string("Say")+v+(k?"_Limit_"+std::to_string(k):"_LimitStop")));
-    for(const char* n:{"SayF_LimitAhead","SayM_LimitAhead","SayF_LimitOrder","SayM_LimitOrder"})assert(script.count(n));
+    for(const char* n:{"SayF_LimitAhead","SayM_LimitAhead","SayD_LimitAhead","SayF_Signal_70","SayM_Signal_70","SayD_Signal_70",
+        "SayF_Signal_45","SayM_Signal_45","SayD_Signal_45","SayF_Signal_25","SayM_Signal_25","SayD_Signal_25"})assert(script.count(n));
 
     {   // Pointing and calling along three stations, the middle one passed.
         data::Service train;data::ResolvedPath path;path.cumulativeM={0.,3000.,6000.,9000.};

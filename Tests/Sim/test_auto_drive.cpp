@@ -45,7 +45,7 @@ int main() {
                     }
                     if (slot==18)break;
                 }
-                check(order && stops==(ofuna?8:18) && adjacent==(ofuna?0:6),
+                check(order && stops==(ofuna?8:18) && adjacent==(ofuna?0:3),
                       "stations called in order, neighbouring tracks remain parallel");
                 check(service.calls.at(8).nodeId=="ofuna" && service.calls.at(8).arrS==2340 &&
                       (!ofuna || (service.calls.size()==9 && service.calls.back().depS==2340 &&

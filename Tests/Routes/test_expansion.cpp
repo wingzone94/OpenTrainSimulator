@@ -143,7 +143,7 @@ int main(int argc,char** argv){
     REQUIRE(pairs==1968 && forests>1200 && meadows>210 && bridges>50);
     std::cout<<"PASS "<<pairs<<" mirrored Sotetsu strips. Hokuriku raw cover: "<<forests
              <<" woods or parks, "<<meadows<<" fields or parks, "<<bridges<<" waterside samples\n";
-    int passed=0,opponents=0;
+    int passed=0,opponents=0,goods=0;
     std::set<int> seenModels;
     static_assert(ex::MSE==ex::StockCount && ex::RSE>ex::StockCount,"Passing-only trains cannot be selected");
     const auto hash=data::sha256Hex(raw.str()+ex::Revision);
@@ -162,7 +162,7 @@ int main(int argc,char** argv){
         REQUIRE(path.totalLengthM==c->length()+c->offset());
         REQUIRE(d.stops==(w.route==ex::Route::Airport?36:w.route==ex::Route::Shinetsu?17:w.route==ex::Route::AsamaUp?7:ex::sotokyu(w.route) || *w.pattern?int(train.calls.size()):c->count));
         if(ex::sotokyu(w.route))REQUIRE(d.stops>=30 && d.stops<c->count);
-        REQUIRE(s.carCount==(ex::guest(w.model)?10:w.model<0?11:ex::Drivers[w.model].cars));
+        REQUIRE(s.carCount==(std::string(w.id).find("shonan_e2575")!=std::string::npos?14:ex::guest(w.model)?ex::stockCars(w.model):w.model<0?11:ex::Drivers[w.model].cars));
         REQUIRE(train.calls.front().depS==w.minute*60);
         REQUIRE(ot::audio::service(w.id));
         for(size_t k=1;k<train.calls.size();++k){
@@ -177,8 +177,10 @@ int main(int argc,char** argv){
             const auto& track=alignment.Branch;
             const double at=track.mark(station);
             const auto p=track.station(station);
-            REQUIRE(p.platforms>=1 && p.platforms<=2 && p.faces>=p.platforms && p.faces<=4);
-            REQUIRE(p.roads>=1 && p.roads<=4 && p.other<p.roads);
+            const bool beside=ex::laned(w.route); // other railways alongside
+            if(p.platforms<1 || p.platforms>(beside?6:2) || p.faces<p.platforms || p.faces>(beside?12:4) || p.ownFaces>4)std::cerr<<c->key<<" "<<c->stops[station].id<<" layout "<<p.platforms<<" platforms "<<p.faces<<" faces "<<p.ownFaces<<" own"<<std::endl;
+            REQUIRE(p.platforms>=1 && p.platforms<=(beside?6:2) && p.faces>=p.platforms && p.faces<=(beside?12:4) && p.ownFaces<=4);
+            REQUIRE(p.roads>=1 && p.roads<=(beside?12:4) && p.other<p.roads);
             REQUIRE(std::abs(track.opposite(at)-p.tracks[p.other])<.001);
             REQUIRE(p.right==alignment.rightAtStop(at));
             int near=0;
@@ -189,6 +191,12 @@ int main(int argc,char** argv){
             for(int j=1;j<p.other;++j)REQUIRE(track.hasSiding(at,j) && std::abs(track.siding(at,j)-p.tracks[j])<.001);
             REQUIRE(!track.hasSiding(at,p.other));
             if(track.pattern(station)==Track::FencedTwin)REQUIRE(p.faces==2 && p.right);
+            // One JR station at Musashi-Kosugi, whichever line the train is on.
+            if(std::string_view(c->stops[station].id)=="sk_musashikosugi" && (ex::sotokyuJr(w.route) || ex::freight(w.route))){
+                const auto up=Track::platform(Track::FencedTwin,0);
+                REQUIRE(p.platforms==2 && p.faces==2 && p.tracks[1]==up.tracks[1] && p.right!=ex::freight(w.route));
+                if(!p.right)for(int a=0;a<2;++a)REQUIRE(std::abs(up.tracks[1]-p.slabs[a]-up.slabs[1-a])<.001);
+            }
         }
         if(w.route==ex::Route::Gotemba){
             REQUIRE(alignment.Branch.pattern(2)==Track::Opposed && !alignment.rightAtStop(13100.));
@@ -252,6 +260,15 @@ int main(int argc,char** argv){
             REQUIRE(near.info->limits[0].m==0 && near.info->limits[0].kmh==40 && near.info->limits[1].m==11700);
         }
         if(w.route==ex::Route::Uno)REQUIRE(alignment.Branch.pattern(3)==Track::Opposed && alignment.Branch.pattern(12)==Track::Opposed);
+        if(w.route==ex::Route::TokaidoKansai) {
+            // Four roads all the way from Kusatsu to Nishi-Akashi, past every
+            // station, and none of them closer than 3.99 m.
+            const auto& four=alignment.Branch;
+            for(double x=46010.;x<=166090.;x+=5.){
+                REQUIRE(four.hasSiding(x,1) && four.hasSiding(x,2));
+                REQUIRE(four.siding(x,1)>=3.99 && four.siding(x,2)-four.siding(x,1)>=3.99 && four.opposite(x)-four.siding(x,2)>=3.99);
+            }
+        }
         if(w.route==ex::Route::EbinaOgawa || w.route==ex::Route::ShonanOgawa) {
             // The junction has a short daylight opening after Hazawa. Neither
             // Shin-Yokohama nor Shibuya, where two bores meet, sees the sky.
@@ -295,12 +312,19 @@ int main(int argc,char** argv){
             const auto& line=alignment.Branch;
             const double center=meet.at(line);
             REQUIRE(center>line.info->offset() && center<path.totalLengthM);
-            REQUIRE((meet.cars()>=2 || meet.route==ex::Route::JohokuLine) && meet.cars()<=11);
+            REQUIRE((meet.cars()>=2 || meet.route==ex::Route::JohokuLine) && meet.cars()<=(ex::goods(meet.model)?21:11));
             REQUIRE(meet.part(0)==ex::Passing::Front && (meet.cars()==1 || meet.part(meet.cars()-1)==ex::Passing::Tail));
             if(const auto* v=ex::visitor(meet.model)){
-                REQUIRE((ex::sotokyu(w.route) || ex::freight(w.route)) && !meet.loop() && meet.cars()==v->cars && meet.length()==20.*v->cars);
+                REQUIRE(ex::visiting(w.route) && !meet.loop() && meet.cars()==v->cars && meet.length()==20.*v->cars);
                 int pans=0;for(int i=0;i<meet.cars();++i)pans+=meet.part(i)==ex::Passing::Power;
                 REQUIRE(pans==3 && std::string(meet.maker())=="RSO_");
+            }else if(const auto* g=ex::goods(meet.model)){
+                ++goods;
+                REQUIRE(!meet.loop() && meet.cars()==1+g->wagons && std::abs(meet.length()-g->engineM-g->wagons*g->wagonM)<1.e-6);
+                REQUIRE(std::string(meet.mesh())==g->engine && std::string(meet.mesh(ex::Passing::Tail))==g->wagon && !*meet.board() && !ex::visitor(meet.model));
+                // Clear of every other train of the line, which is drawn from the same pool.
+                for(const auto& other:ex::Traffic)if(&other!=&meet && other.route==meet.route)
+                    REQUIRE(std::abs(other.at(line)-center)>1000.);
             }else if(meet.model>=ex::StockCount){
                 REQUIRE(w.route==ex::Route::Gotemba && meet.loop());
                 REQUIRE(meet.cars()==(meet.model==ex::MSE?6:7));
@@ -330,11 +354,12 @@ int main(int argc,char** argv){
             const auto& type=ex::Drivers[w.model];
             const auto& physical=sim.resolvedFormation().cars;
             auto cars=game::renderConsist(physical);
-            REQUIRE(int(cars.size())==type.cars && cars.front().nose==0.f);
+            const int rake=ex::stockCars(w.model); // nine and five coupled
+            REQUIRE(int(cars.size())==rake && cars.front().nose==0.f);
             REQUIRE(!cars.front().layout.reverse && (cars.size()==1 || cars.back().layout.reverse));
             // The double-deck pair of the E231 and E233 is 20.5 m over couplers.
             const bool deckers=game::tokaidoGreen(w.model);
-            REQUIRE(std::abs(cars.back().tail+type.cars*type.pitch+(deckers?1.:0.))<.001);
+            REQUIRE(std::abs(cars.back().tail+rake*type.pitch+(deckers?1.:0.))<.001);
             // Cars 4 and 5 from the front of the Tokaido 113 and 211 are Green cars with
             // one narrow door at each end; every other car keeps the class's.
             const bool greens=deckers || type.series==data::TrainSeries::Series113_Shonan || type.series==data::TrainSeries::Series211_3000;
@@ -345,6 +370,10 @@ int main(int argc,char** argv){
                 const bool green=greens && (unit==4 || unit==5);
                 const auto& car=cars[i];
                 const auto& info=car.layout.geometry();
+                // The up "Shonan" couples five 2500s ahead of nine 2000s.
+                const bool shonan=type.series==data::TrainSeries::SeriesE257_2500;
+                const auto own=shonan && i>=size_t(type.cars)?data::TrainSeries::SeriesE257_2000:type.series;
+                if(shonan){REQUIRE(car.layout.branch==ex::stock(own) && (info.portals==2 || info.portals==1));openings+=info.portals;continue;}
                 REQUIRE(car.layout.branch==w.model && (info.portals==(green?2:type.doors) || (info.portals==1 && single(type.series,i>0 && i+1<cars.size()))));
                 openings+=info.portals;
                 REQUIRE(car.layout.kind==((i==0||i+1==cars.size())?game::CarKind::Front:!green?game::CarKind::Coach:unit==4?game::CarKind::Green4:game::CarKind::Green5));
@@ -355,9 +384,10 @@ int main(int argc,char** argv){
                     if(d)REQUIRE(std::abs(car.door(d)-car.door(d-1))>3.0);
                 }
             }
-            REQUIRE(collectors==type.pantographs);
+            const bool coupled=type.series==data::TrainSeries::SeriesE257_2500;
+            if(!coupled)REQUIRE(collectors==type.pantographs);
             auto gates=game::doors::plan(physical,false,true,size_t(type.cars));
-            REQUIRE(openings==type.doors*type.cars-(greens?2*(type.doors-2):0)-(single(type.series,true)?type.cars-2:0)-(single(type.series,false)?2:0));
+            if(!coupled)REQUIRE(openings==type.doors*type.cars-(greens?2*(type.doors-2):0)-(single(type.series,true)?type.cars-2:0)-(single(type.series,false)?2:0));
             REQUIRE(gates.served==openings);
             REQUIRE(int(gates.bays.size())==(type.series==data::TrainSeries::Series113_Okayama?4*type.cars:openings));
         }
@@ -374,16 +404,26 @@ int main(int argc,char** argv){
         if((slot-ex::First)%share!=turn){++left;continue;}
         REQUIRE(run->setAutomatic(true));
         size_t previous=0;
+        double furthest=0.,backed=0.;bool storedBacking=false; // Nihongi
         while(s.phase!=sim::RunPhase::Completed){
             if(s.phase==sim::RunPhase::Failed || s.tick>1200000 || !run->advance(4./60.,{})){
                 std::cerr<<"Stopped "<<d.serviceId<<" phase "<<int(s.phase)<<" tick "<<s.tick<<" at "<<s.pathM<<" calls "<<s.callIndex<<std::endl;
                 return 1;
+            }
+            furthest=std::max(furthest,s.pathM);backed=std::max(backed,furthest-s.pathM);
+            if(sim.backingOut() && !storedBacking && backed>100.){
+                storedBacking=true;
+                const auto half=game::RunSession::open(pack,hash,d.serviceId,run->save(),false);
+                REQUIRE(half && half->state().backingOut() && half->state().currentSnapshot().pathM==s.pathM);
+                REQUIRE(s.speedMps<=6.9 && s.speedMps>3.);
             }
             if(previous!=s.callIndex){
                 REQUIRE(s.callIndex==++previous);
                 REQUIRE(s.displayPathM==path.cumulativeM[train.calls[previous].vertex]);
             }
         }
+        const bool switchback=w.route==ex::Route::Myoko;
+        REQUIRE(storedBacking==switchback && (switchback?std::abs(backed-430.)<4.:backed<.001));
         REQUIRE(s.callIndex+1==train.calls.size());
         REQUIRE(s.carCount==ex::stockCars(w.model));
         REQUIRE(sim.stopRecords().size()==train.calls.size()-1);
@@ -396,11 +436,12 @@ int main(int argc,char** argv){
     }
     REQUIRE(shortRun || passed+left==ex::Count);
     // Two trains at most run on these branches, so four classes never pass another run.
-    for(auto s:{data::TrainSeries::Series103_Tsurumi,data::TrainSeries::Series205_1100,data::TrainSeries::Series101_Nambu,data::TrainSeries::Series205_1000}){
+    // The E257-2500 only runs coupled ahead of a nine-car set, which no passing train is drawn as.
+    for(auto s:{data::TrainSeries::Series103_Tsurumi,data::TrainSeries::Series205_1100,data::TrainSeries::Series101_Nambu,data::TrainSeries::Series205_1000,data::TrainSeries::SeriesE257_2500}){
         REQUIRE(!seenModels.count(ex::stock(s)));seenModels.insert(ex::stock(s));
     }
     for(int i=0;i<ex::StockCount;++i)if(!seenModels.count(i))std::cerr<<"unused "<<ex::Drivers[i].name<<std::endl;
-    REQUIRE(seenModels.size()==ex::StockCount+2+std::size(ex::Visitors));
-    std::cout<<"PASS "<<opponents<<" scheduled encounters and 12 appearances"<<std::endl;
+    REQUIRE(seenModels.size()==ex::StockCount+2+std::size(ex::Visitors)+std::size(ex::Freights));
+    std::cout<<"PASS "<<opponents<<" scheduled encounters ("<<goods<<" goods trains) and 12 appearances"<<std::endl;
     std::cout<<"PASS "<<picks.size()<<" options "<<passed<<" full journeys"<<std::endl;
 }

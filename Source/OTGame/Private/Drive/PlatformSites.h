@@ -8,19 +8,21 @@ namespace ot::rail {
 // platform is present on a service which passes it without a timetable call.
 struct GateSite {
     // An open island has no platform doors.
-    enum Kind { Absent, SlidingIsland, RopeSide, RopeIsland, OpenIsland };
+    // FencedTwin: Musashi-Kosugi, an island for the up line alone and a platform
+    // of its own for the down line, as BranchTrack draws it for the through trains.
+    enum Kind { Absent, SlidingIsland, RopeSide, RopeIsland, OpenIsland, FencedTwin };
     Kind kind=Absent;
     double mark=0.;
     bool sliding()const {return kind==SlidingIsland;}
-    int faces()const {return !kind?0:kind==RopeSide?1:2;}
-    double spacing()const {return sliding() || kind==OpenIsland?9.68:11.6;}
+    int faces()const {return !kind?0:kind==RopeSide || kind==FencedTwin?1:2;}
+    double spacing()const {return kind==FencedTwin?10.34:sliding() || kind==OpenIsland?9.68:11.6;}
     bool right()const {return kind!=RopeSide;}
     double edge(int side)const {return side==0?(right()?1.97:-1.97):spacing()-1.97;}
     bool platform(double m)const {return kind && m>=mark-301. && m<=mark+21.;}
     double stop(bool down)const {return mark-(down?245.:0.);}
 };
 struct PlatformSites {
-    GateSite shin,second,airport,totsuka,hodogaya;
+    GateSite shin,second,airport,totsuka,hodogaya,kosugi;
     void reset(const data::ResolvedPath& path) {
         *this={};
         if(path.edgeIds.size()+1!=path.vertexNodeIds.size() ||
@@ -28,6 +30,7 @@ struct PlatformSites {
         for(size_t i=0;i<path.edgeIds.size();++i) {
             const auto& e=path.edgeIds[i];
             const double begin=path.cumulativeM[i],end=path.cumulativeM[i+1];
+            if(e=="e_09c" && path.vertexNodeIds[i]=="musashi_kosugi")kosugi={GateSite::FencedTwin,begin};
             if(e=="e_08" && end-begin==6000.){
                 totsuka={GateSite::OpenIsland,begin+3010.};
                 hodogaya={GateSite::OpenIsland,begin+4620.};
@@ -65,10 +68,14 @@ struct PlatformSites {
             const double f=std::clamp(std::min(d+640.,340.-d)/300.,0.,1.);
             sum+=(s.spacing()-4.)*(f*f*(3.-2.*f));
         }
+        if(kosugi.kind){ // back in place before the Tama River
+            const double d=m-kosugi.mark,f=std::clamp(std::min((d+640.)/300.,(170.-d)/140.),0.,1.);
+            sum+=(kosugi.spacing()-4.)*(f*f*(3.-2.*f));
+        }
         return sum;
     }
     bool nearShin(double m)const {
-        for(const auto& s:{shin,totsuka,hodogaya})
+        for(const auto& s:{shin,totsuka,hodogaya,kosugi})
             if(s.kind && m>=s.mark-890. && m<=s.mark+590.)return true;
         return false;
     }
@@ -86,7 +93,7 @@ struct PlatformSites {
         return f*f*(3.-2.*f);
     }
     GateSite here(double m)const {
-        for(const auto& site:{shin,second,airport,totsuka,hodogaya})if(site.platform(m))return site;
+        for(const auto& site:{shin,second,airport,totsuka,hodogaya,kosugi})if(site.platform(m))return site;
         return {};
     }
     GateSite airportHall(double m)const {

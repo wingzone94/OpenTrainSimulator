@@ -18,7 +18,7 @@ for count,key in entries:
         v=p[kind]
         assert (len(v)==int(count) or ('leaf' in p and len(v)==1)) and v==sorted(v) and all(abs(x)<9.1 for x in v)
         fmt=lambda x:str(float(x))+'f'
-        leaf=.7 if key=='L189' else p.get('leaf',.65)
+        leaf=.7 if key in ('L183','L189') else p.get('leaf',.65)
         parts.append('{'+'%g.f,'%p.get('length',20)+fmt(p['half'])+','+fmt(leaf).lstrip('0')+','+('%g.f'%p['bogies'] if 'bogies' in p else '13.8f')+','+str(len(v))+',{'+','.join(map(fmt,v))+'}}')
     out.append('    {'+', '.join(parts)+'}, // '+key)
 out+=['};','inline constexpr int BranchCab[]={'+','.join(cabs)+'};',

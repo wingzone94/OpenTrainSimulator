@@ -45,11 +45,13 @@ inline void installProfile(data::Service& s,int terminal) {
     }
 }
 struct Meet {int at,style,cars,kmh;};
-// Scheduled opposing paths. Style 0 JR 521, 1 Hapi 521, 2 IR 521, 3 681, 4 683.
+// Scheduled opposing paths. Style 0 JR 521, 1 Hapi 521, 2 IR 521, 3 681, 4 683,
+// 5 a goods train: EF510 with container wagons.
 inline constexpr Meet Meets[]={
- {950,0,4,70},{12600,3,6,105},{20100,1,2,80},{28400,2,2,85},{36900,4,9,95},
- {45900,0,2,90},{52300,1,4,70},{58200,3,6,100},{64800,2,4,85},{73700,4,6,90},{81000,1,2,75}
+ {950,0,4,70},{12600,3,6,105},{20100,1,2,80},{28400,2,2,85},{32700,5,21,80},{36900,4,9,95},{41300,5,21,80},
+ {45900,0,2,90},{52300,1,4,70},{58200,3,6,100},{64800,2,4,85},{69300,5,21,80},{73700,4,6,90},{81000,1,2,75}
 };
+inline double length(const Meet& p){return p.style==5?19.8+20.4*(p.cars-1):p.style<3?20.1*p.cars:20.5*p.cars+1.2;}
 inline int legSeconds(int n) {
     return int(std::ceil((Stops[n+1].m-Stops[n].m)*3.6/Trial[n]))+39;
 }

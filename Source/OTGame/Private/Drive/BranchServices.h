@@ -12,11 +12,12 @@ struct Guest {const char* formation;const char* name;int cars;};
 inline constexpr Guest Guests[]={
     {"f_tokyu5050_4000","東急5050系4000番台",10},{"f_sotetsu20000","相鉄20000系",10},
     {"f_sotetsu12000","相鉄12000系",10},{"f_e233_7000","E233系7000番台",10},
+    {"f_tokyu3020","東急3020系",8},{"f_tokyu3000","東急3000系",8},{"f_tokyu3000renewal","東急3000系 リニューアル車",8},{"f_tokyu5080","東急5080系",8},
 };
-enum GuestModel:int {Guest5050=-2,Guest20000=-3,Guest12000=-4,Guest233=-5};
+enum GuestModel:int {Guest5050=-2,Guest20000=-3,Guest12000=-4,Guest233=-5,Guest3020=-6,Guest3000=-7,Guest3000R=-8,Guest5080=-9};
 inline constexpr const Guest* guest(int model){return model<=-2 && model>=-1-int(std::size(Guests))?&Guests[-2-model]:nullptr;}
 inline const char* stockName(int model){const auto* g=guest(model);return g?g->name:model>=0?Drivers[model].name:"";}
-inline int stockCars(int model){const auto* g=guest(model);return g?g->cars:model>=0?Drivers[model].cars:15;}
+inline int stockCars(int model){const auto* g=guest(model);return g?g->cars:model<0?15:model==stock(data::TrainSeries::SeriesE257_2500)?14:Drivers[model].cars;}
 struct Working {
     Route route;
     int model;
@@ -193,6 +194,101 @@ inline constexpr Working Workings[]={
     {Route::TokaidoNagoya,stock(data::TrainSeries::Series221),"姫路",480,"svc_b3_tc_ogaki_221","ogaki"},
     {Route::TokaidoNagoya,stock(data::TrainSeries::Series223_2000),"姫路",375,"svc_b3_tc_ogaki_223","ogaki"},
     {Route::TokaidoNagoya,stock(data::TrainSeries::Series225_0),"姫路",400,"svc_b3_tc_ogaki_225","ogaki"},
+    // Asked for on 29 December 2026: Ofuna to Omiya, the way back. Trial times.
+    {Route::KeihinNorth,stock(data::TrainSeries::SeriesE233_1000),"大宮",385,"svc_b3_ku_omiya_e233"},
+    {Route::KeihinNorth,stock(data::TrainSeries::SeriesE233_1000),"大宮",630,"svc_b3_ku_rapid_e233","rapid"},
+    {Route::KeihinNorth,stock(data::TrainSeries::Series209_Keihin),"大宮",690,"svc_b3_ku_omiya_209","old"},
+    {Route::KeihinNorth,stock(data::TrainSeries::Series209_500_Keihin),"大宮",420,"svc_b3_ku_omiya_2095","old"},
+    // Asked for on 29 December 2026: Odakyu, Chiyoda, Joban, and the Shonan trains with
+    // the classes that ran them in turn. Times are trial times, not a year's timetable.
+    {Route::OdakyuDown,stock(data::TrainSeries::Odakyu4000),"小田原",540,"svc_b3_od_local_4000"},
+    {Route::OdakyuDown,stock(data::TrainSeries::Odakyu4000),"小田原",620,"svc_b3_od_express_4000","express"},
+    {Route::OdakyuDown,stock(data::TrainSeries::Odakyu4000),"小田原",600,"svc_b3_od_rapid_4000","rapid"},
+    {Route::OdakyuDown,stock(data::TrainSeries::Odakyu60000),"小田原",660,"svc_b3_od_romance_mse","romance"},
+    {Route::OdakyuUp,stock(data::TrainSeries::Odakyu4000),"新宿",430,"svc_b3_ou_local_4000"},
+    {Route::OdakyuUp,stock(data::TrainSeries::Odakyu4000),"新宿",470,"svc_b3_ou_express_4000","express"},
+    {Route::OdakyuUp,stock(data::TrainSeries::Odakyu4000),"新宿",500,"svc_b3_ou_rapid_4000","rapid"},
+    {Route::OdakyuUp,stock(data::TrainSeries::Odakyu60000),"新宿",930,"svc_b3_ou_romance_mse","romance"},
+    {Route::EnoshimaDown,stock(data::TrainSeries::Odakyu4000),"藤沢",570,"svc_b3_oe_local_4000"},
+    {Route::EnoshimaDown,stock(data::TrainSeries::Odakyu4000),"藤沢",640,"svc_b3_oe_express_4000","express"},
+    {Route::EnoshimaDown,stock(data::TrainSeries::Odakyu4000),"藤沢",610,"svc_b3_oe_rapid_4000","rapid"},
+    {Route::EnoshimaUp,stock(data::TrainSeries::Odakyu4000),"相模大野",480,"svc_b3_ow_local_4000"},
+    {Route::EnoshimaUp,stock(data::TrainSeries::Odakyu4000),"相模大野",520,"svc_b3_ow_express_4000","express"},
+    {Route::EnoshimaUp,stock(data::TrainSeries::Odakyu4000),"相模大野",450,"svc_b3_ow_rapid_4000","rapid"},
+    {Route::EnoshimaSea,stock(data::TrainSeries::Odakyu4000),"片瀬江ノ島",600,"svc_b3_of_sea_4000"},
+    {Route::EnoshimaBack,stock(data::TrainSeries::Odakyu4000),"藤沢",630,"svc_b3_oz_fujisawa_4000"},
+    {Route::TamaDown,stock(data::TrainSeries::Odakyu4000),"唐木田",560,"svc_b3_ot_karakida_4000"},
+    {Route::TamaUp,stock(data::TrainSeries::Odakyu4000),"新百合ヶ丘",500,"svc_b3_oy_yurigaoka_4000"},
+    {Route::ChiyodaJoban,stock(data::TrainSeries::Metro16000),"取手",600,"svc_b3_cy_through_16000"},
+    {Route::ChiyodaJoban,stock(data::TrainSeries::SeriesE233_2000),"取手",625,"svc_b3_cy_through_e233"},
+    {Route::ChiyodaJoban,stock(data::TrainSeries::Odakyu4000),"取手",650,"svc_b3_cy_through_4000"},
+    {Route::JobanChiyoda,stock(data::TrainSeries::Metro16000),"代々木上原",540,"svc_b3_cu_through_16000"},
+    {Route::JobanChiyoda,stock(data::TrainSeries::SeriesE233_2000),"代々木上原",565,"svc_b3_cu_through_e233"},
+    {Route::JobanChiyoda,stock(data::TrainSeries::Odakyu4000),"代々木上原",590,"svc_b3_cu_through_4000"},
+    {Route::JobanDown,stock(data::TrainSeries::SeriesE231_Joban),"取手",615,"svc_b3_jk_rapid_e231"},
+    {Route::JobanUp,stock(data::TrainSeries::SeriesE231_Joban),"上野",455,"svc_b3_jn_rapid_e231"},
+    {Route::ShonanShinjuku,stock(data::TrainSeries::SeriesE257_2000),"小田原",1170,"svc_b3_ln_shonan_e257","shonan"},
+    {Route::ShonanShinjuku,stock(data::TrainSeries::SeriesE257_0),"小田原",1155,"svc_b3_ln_liner_e2570","liner"},
+    {Route::ShonanShinjuku,stock(data::TrainSeries::Series251),"小田原",1230,"svc_b3_ln_liner_251","liner"},
+    {Route::ShonanShinjuku,stock(data::TrainSeries::Series185),"小田原",1265,"svc_b3_ln_liner_185","liner"},
+    {Route::ShonanShinjuku,stock(data::TrainSeries::Series215),"小田原",1290,"svc_b3_ln_liner_215","liner"},
+    {Route::ShonanShinjuku,stock(data::TrainSeries::Series183),"小田原",1320,"svc_b3_ln_liner_183","liner"},
+    {Route::ShonanShinjukuUp,stock(data::TrainSeries::SeriesE257_2000),"新宿",400,"svc_b3_lu_shonan_e257","shonan"},
+    {Route::ShonanShinjukuUp,stock(data::TrainSeries::SeriesE257_0),"新宿",390,"svc_b3_lu_liner_e2570","liner"},
+    {Route::ShonanShinjukuUp,stock(data::TrainSeries::Series251),"新宿",410,"svc_b3_lu_liner_251","liner"},
+    {Route::ShonanShinjukuUp,stock(data::TrainSeries::Series215),"新宿",375,"svc_b3_lu_liner_215","liner"},
+    {Route::ShonanShinjukuUp,stock(data::TrainSeries::Series183),"新宿",420,"svc_b3_lu_liner_183","liner"},
+    {Route::ShonanTokyo,stock(data::TrainSeries::SeriesE257_2000),"小田原",1140,"svc_b3_lx_shonan_e257","shonan"},
+    {Route::ShonanTokyo,stock(data::TrainSeries::Series215),"小田原",1110,"svc_b3_lx_liner_215","liner"},
+    {Route::ShonanTokyo,stock(data::TrainSeries::Series185),"小田原",1200,"svc_b3_lx_liner_185","liner"},
+    {Route::ShonanTokyo,stock(data::TrainSeries::Series251),"小田原",1260,"svc_b3_lx_liner_251","liner"},
+    {Route::ShonanTokyo,stock(data::TrainSeries::Series183),"小田原",1350,"svc_b3_lx_liner_183","liner"},
+    {Route::ShonanTokyoUp,stock(data::TrainSeries::SeriesE257_2000),"東京",385,"svc_b3_lt_shonan_e257","shonan"},
+    {Route::ShonanTokyoUp,stock(data::TrainSeries::SeriesE257_2500),"東京",415,"svc_b3_lt_shonan_e2575","shonan"},
+    {Route::ShonanTokyoUp,stock(data::TrainSeries::Series185),"東京",395,"svc_b3_lt_liner_185","liner"},
+    {Route::ShonanTokyoUp,stock(data::TrainSeries::Series251),"東京",435,"svc_b3_lt_liner_251","liner"},
+    {Route::ShonanTokyoUp,stock(data::TrainSeries::Series215),"東京",370,"svc_b3_lt_liner_215","liner"},
+    {Route::ShonanTokyoUp,stock(data::TrainSeries::Series183),"東京",445,"svc_b3_lt_liner_183","liner"},
+    {Route::ShonanSobuUp,stock(data::TrainSeries::SeriesE257_2000),"東京",420,"svc_b3_lb_shonan_e257","shonan"},
+    {Route::ShonanSobuUp,stock(data::TrainSeries::Series215),"東京",405,"svc_b3_lb_liner_215","liner"},
+    // Asked for on 29 December 2026: the Toyoko line, with set 5162. Trial times.
+    {Route::ToyokoDown,stock(data::TrainSeries::Tokyu5050_Renewal),"元町・中華街",600,"svc_b3_qd_local_5162"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Tokyu5050_Renewal),"元町・中華街",640,"svc_b3_qd_express_5162","express"},
+    {Route::ToyokoDown,Guest5050,"元町・中華街",660,"svc_b3_qd_tokkyu_5050","tokkyu"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Tokyu5050_Renewal),"渋谷",540,"svc_b3_qu_local_5162"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Tokyu5050_Renewal),"渋谷",570,"svc_b3_qu_express_5162","express"},
+    {Route::ToyokoUp,Guest5050,"渋谷",620,"svc_b3_qu_tokkyu_5050","tokkyu"},
+    // The closed section to Sakuragicho. No train of the time is in the game, so today's set runs there.
+    {Route::ToyokoOldDown,stock(data::TrainSeries::Tokyu5050_Renewal),"桜木町",615,"svc_b3_qa_local_5162"},
+    {Route::ToyokoOldDown,stock(data::TrainSeries::Tokyu5050_Renewal),"桜木町",655,"svc_b3_qa_express_5162","express"},
+    {Route::ToyokoOldUp,stock(data::TrainSeries::Tokyu5050_Renewal),"渋谷",555,"svc_b3_qb_local_5162"},
+    {Route::ToyokoOldUp,stock(data::TrainSeries::Tokyu5050_Renewal),"渋谷",585,"svc_b3_qb_express_5162","express"},
+    // Trains of the companies beyond Shibuya, and the 5050 in its first livery. Trial times.
+    {Route::ToyokoDown,stock(data::TrainSeries::Tokyu5050),"元町・中華街",700,"svc_b3_qd_local_5050"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Metro10000),"元町・中華街",720,"svc_b3_qd_express_10000","express"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Metro17000),"元町・中華街",735,"svc_b3_qd_tokkyu_17000","tokkyu"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Metro17000_8),"元町・中華街",750,"svc_b3_qd_local_17000_8"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Seibu6000),"元町・中華街",765,"svc_b3_qd_tokkyu_6000","tokkyu"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Seibu40000),"元町・中華街",780,"svc_b3_qd_express_40000","express"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Tobu9000),"元町・中華街",800,"svc_b3_qd_express_9000","express"},
+    {Route::ToyokoDown,stock(data::TrainSeries::Tobu50070),"元町・中華街",815,"svc_b3_qd_tokkyu_50070","tokkyu"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Tokyu5050),"渋谷",655,"svc_b3_qu_local_5050"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Metro10000),"渋谷",675,"svc_b3_qu_express_10000","express"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Metro17000),"渋谷",690,"svc_b3_qu_tokkyu_17000","tokkyu"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Metro17000_8),"渋谷",705,"svc_b3_qu_local_17000_8"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Seibu6000),"渋谷",720,"svc_b3_qu_tokkyu_6000","tokkyu"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Seibu40000),"渋谷",735,"svc_b3_qu_express_40000","express"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Tobu9000),"渋谷",755,"svc_b3_qu_express_9000","express"},
+    {Route::ToyokoUp,stock(data::TrainSeries::Tobu50070),"渋谷",770,"svc_b3_qu_tokkyu_50070","tokkyu"},
+    // Meguro Line. Trial times.
+    {Route::MeguroDown,Guest3000,"日吉",560,"svc_b3_qm_local_3000"},
+    {Route::MeguroDown,Guest3000R,"日吉",580,"svc_b3_qm_express_3000r","express"},
+    {Route::MeguroDown,Guest3020,"日吉",600,"svc_b3_qm_express_3020","express"},
+    {Route::MeguroDown,Guest5080,"日吉",620,"svc_b3_qm_local_5080"},
+    {Route::MeguroUp,Guest3000,"目黒",530,"svc_b3_qn_local_3000"},
+    {Route::MeguroUp,Guest3000R,"目黒",550,"svc_b3_qn_express_3000r","express"},
+    {Route::MeguroUp,Guest3020,"目黒",570,"svc_b3_qn_express_3020","express"},
+    {Route::MeguroUp,Guest5080,"目黒",590,"svc_b3_qn_local_5080"},
 };
 inline constexpr int Count=int(std::size(Workings));
 inline constexpr int Last=First+Count-1;
@@ -210,7 +306,7 @@ inline constexpr bool previousUnoAvailable(int slot){
 // Menu rows 7.. follow Takasaki, Usui, Shinano, Myoko, the through express
 // the four Sotetsu through lines, Uno to Okayama, the up Asama and the
 // seven sections from Tokyo to Shimonoseki.
-inline constexpr int ShinetsuFirst=First+13,Lines=53;
+inline constexpr int ShinetsuFirst=First+13,Lines=8+int(Route::ShonanSobuUp)-int(Route::Takasaki);
 inline constexpr int lineOf(int slot){
     // Older lines keep their own rows even when a train joins them later.
     return slot<ShinetsuFirst || slot>Last || Workings[slot-First].route<Route::Takasaki?-1:7+int(Workings[slot-First].route)-int(Route::Takasaki);
@@ -229,7 +325,7 @@ inline constexpr int lineCount(int line){
     for(int i=ShinetsuFirst;i<=Last;++i)n+=lineOf(i)==line;
     return n;
 }
-inline constexpr bool limited(std::string_view p){return p=="odoriko" || p=="tokai" || p=="sunrise" || p=="shinano" || p=="hida" || p=="hakuto" || p=="azusa" || p=="superazusa";}
+inline constexpr bool limited(std::string_view p){return p=="odoriko" || p=="tokai" || p=="sunrise" || p=="shinano" || p=="hida" || p=="hakuto" || p=="azusa" || p=="superazusa" || p=="romance" || p=="shonan";}
 inline constexpr bool express(const Working& w){return w.model==stock(data::TrainSeries::Series189) || limited(w.pattern);}
 inline const Stop* stopsFor(const Working& w,const Corridor& c){
     if(*w.pattern)for(const auto& p:Patterns)if(p.route==w.route && std::string_view(p.tag)==w.pattern)return p.stops;
@@ -248,10 +344,15 @@ inline const char* cityClass(const Working& w){
     const std::string_view p=w.pattern;
     if(limited(p))return "特急";
     if(p=="special")return "中央特快";
+    if(p=="liner")return w.route==Route::ShonanShinjuku?"ホームライナー小田原":w.route==Route::ShonanShinjukuUp?"おはようライナー新宿":"湘南ライナー";
+    if(toyoko(w.route) || meguro(w.route))return p=="tokkyu"?"特急":p=="express"?"急行":"各駅停車";
+    if(odakyu(w.route))return p=="express"?"急行":p=="rapid"?"快速急行":"各駅停車";
+    if(w.route==Route::JobanDown || w.route==Route::JobanUp)return "快速";
     if(p.substr(0,5)=="rapid")return "快速";
     switch(w.route){
-    case Route::KeihinTohoku:case Route::KeihinRefresh:case Route::YamanoteOuter:case Route::YamanoteInner:case Route::YamanoteRefresh:
-    case Route::ChuoRapid:case Route::ChuoLocal:case Route::TozaiThrough:case Route::ToyoThrough:return "各駅停車";
+    case Route::KeihinTohoku:case Route::KeihinRefresh:case Route::KeihinNorth:case Route::YamanoteOuter:case Route::YamanoteInner:case Route::YamanoteRefresh:
+    case Route::ChuoRapid:case Route::ChuoLocal:case Route::TozaiThrough:case Route::ToyoThrough:
+    case Route::ChiyodaJoban:case Route::JobanChiyoda:return "各駅停車";
     default:return "普通";
     }
 }
@@ -263,6 +364,9 @@ inline const char* citySign(Route r,std::string_view pattern,data::TrainSeries s
     case Route::KeihinTohoku:case Route::KeihinRefresh:
         if(s==T::SeriesE233_1000)return oncoming?"Omiya":rapid?"OfunaRapid":"Return";
         if(s==T::Series209_500_Keihin)return oncoming?"Board":rapid?"Rapid":"Return";
+        return oncoming?"Return":"Board";
+    case Route::KeihinNorth:
+        if(s==T::SeriesE233_1000)return oncoming?"Return":rapid?"OmiyaRapid":"Omiya";
         return oncoming?"Return":"Board";
     case Route::YokohamaLine:return oncoming?"Return":rapid && s==T::SeriesE233_6000?"Rapid":"Board";
     case Route::ChuoRapid:
@@ -288,6 +392,23 @@ inline const char* citySign(Route r,std::string_view pattern,data::TrainSeries s
     case Route::SagamiHachioji:return oncoming?"Return":s==T::SeriesE131_500?"Hachioji":"Board";
     case Route::OgakiUp:return oncoming?(s==T::Series311?"Board":"Return"):"Ogaki";
     case Route::TsurumiSea:return oncoming?"Return":"Sea";
+    case Route::OdakyuDown:return oncoming?"Return":pattern=="express"?"Board":rapid?"Rapid":"Local";
+    case Route::OdakyuUp:return oncoming?"Board":pattern=="express"?"Return":rapid?"RapidUp":"LocalUp";
+    case Route::EnoshimaDown:return oncoming?"Sagami":pattern=="express"?"ExpressFujisawa":rapid?"RapidFujisawa":"Fujisawa";
+    case Route::EnoshimaUp:return oncoming?"Fujisawa":pattern=="express"?"ExpressSagami":rapid?"RapidSagami":"Sagami";
+    case Route::EnoshimaSea:return oncoming?"Fujisawa":"Enoshima";
+    case Route::EnoshimaBack:return oncoming?"Enoshima":"Fujisawa";
+    case Route::TamaDown:return oncoming?"Yurigaoka":"Karakida";
+    case Route::TamaUp:return oncoming?"Karakida":"Yurigaoka";
+    case Route::ChiyodaJoban:if(s==T::Odakyu4000)return oncoming?"Uehara":"Toride";return oncoming?"Board":"Return";
+    case Route::JobanChiyoda:if(s==T::Odakyu4000)return oncoming?"Toride":"Uehara";return oncoming?"Return":"Board";
+    case Route::JobanDown:return oncoming?"Return":"Board";
+    case Route::JobanUp:return oncoming?"Board":"Return";
+    case Route::EbinaOgawa:case Route::ShonanOgawa:return oncoming && s==T::Tokyu5050_Renewal?"Board":"";
+    case Route::ToyokoDown:return oncoming?"Return":pattern=="express"?"Express":pattern=="tokkyu"?"Motomachi":"Board";
+    case Route::ToyokoUp:return oncoming?"Board":pattern=="express"?"ExpressUp":pattern=="tokkyu"?"Shibuya":"Return";
+    case Route::ToyokoOldDown:return oncoming?"Return":pattern=="express"?"ExpressSakuragicho":"Sakuragicho";
+    case Route::ToyokoOldUp:return oncoming?"Sakuragicho":pattern=="express"?"ExpressUp":"Return";
     default:return yamanote(r)?"Board":"";
     }
 }
@@ -319,7 +440,7 @@ inline const char* zone(Route r,double m){
     if(shinetsuLine(r)){
         const double g=fromUeno(r,m);
         if(g<30000 || (g>99000 && g<103500) || (g>179500 && g<184500) || (g>214000 && g<220500) || g>284500)return "se_urban";
-        return (g>129000 && g<144500) || (g>228000 && g<268000)?"se_hills":"se_rural";
+        return (g>129000 && g<144500) || (g>228000 && g<271500)?"se_hills":"se_rural";
     }
     if(sotokyu(r))return m>(sotokyuJr(r)?86000.:78000.)?"sk_suburb":"sk_urban";
     if(tokaido(r)){
@@ -335,8 +456,13 @@ inline const char* zone(Route r,double m){
         const auto& part=cityPart(r);
         const std::string_view key=part.chain;
         const double g=part.metre+(part.turned?part.length-m:m);
-        if(key=="kt" || key=="mo" || key=="cl" || key=="tz" || key=="ty")return key=="ty" && g>45000.?"sk_suburb":"sk_urban";
+        if(key=="kt" || key=="mo" || key=="cl" || key=="tz" || key=="ty" || key=="tq" || key=="qs")return key=="ty" && g>45000.?"sk_suburb":"sk_urban";
         if(key=="yh" || key=="nb")return key=="nb"?"ng_industrial":"se_urban";
+        // Tanzawa foot beyond Hon-Atsugi, the dunes, and the fields past Kita-Kogane.
+        if(key=="od")return g>49000. && g<74000.?"se_hills":g>45000.?"se_rural":"se_urban";
+        if(key=="oe" || key=="of" || key=="ot")return "se_urban";
+        if(key=="cy" || key=="jk")return g>(key=="cy"?45500.:33500.)?"ab_rural":"sk_urban";
+        if(key=="ln" || key=="lt" || key=="lb")return g>64000.?"se_rural":"se_urban";
         if(key=="hc")return g<3000 || (g>13800 && g<17000) || g>27500?"ab_urban":"ab_rural";
         if(key=="om")return g<19000.?"se_urban":"se_hills";
         // Kobotoke and Sasago, the Kofu basin, Suwa, then the Shinonoi line over Hijiri.
@@ -449,6 +575,7 @@ inline bool append(data::ScenarioBundle& bundle,bool previousUno=false){
         trip.seed=4272000+First+i;trip.era="fictional_mixed_era";
         if(w.route==Route::Uno && !previousUno && w.model!=Uno223)
             trip.era=w.model==Uno113?"reference_2023_653M":w.model==Uno115?"reference_2019_661M":"reference_2024_657M";
+        int later=0;
         for(int j=first+1;j<c.count;++j){
             const auto& stop=stopsFor(w,c)[j];
             if(stop.arrive<0)continue;
@@ -464,7 +591,11 @@ inline bool append(data::ScenarioBundle& bundle,bool previousUno=false){
                     a=d-(j==c.count-1?0:25);
                 }
             }
-            trip.calls.push_back({vertex+j,stop.id,start+a,start+d});
+            // Nihongi: out of the dead-end platform backwards. The time it takes
+            // is an estimate of this game, added to the provisional times.
+            if(w.route==Route::Myoko && !trip.calls.empty() && trip.calls.back().switchbackM>0.)later=150;
+            trip.calls.push_back({vertex+j,stop.id,start+a+later,start+d+later});
+            if(w.route==Route::Myoko && std::string_view(stop.id)=="se_nihongi")trip.calls.back().switchbackM=430.;
         }
         installBands(c,trip);
         bundle.services.push_back(trip);

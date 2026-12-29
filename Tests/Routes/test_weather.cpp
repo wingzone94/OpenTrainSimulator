@@ -23,10 +23,12 @@ using Menu=DepartureBoard;
 static bool same(const Menu::Hit& h,Menu::Zone z,int i){return h.zone==z && h.index==i;}
 static bool click(DepartureBoard& board,Menu::Zone zone,int i){
     if(zone==Menu::Zone::Line){
+        board.pane=Menu::Pane::Trains; // lines in the left column
         const float y=Menu::listTop+(i-board.firstLine()+.5f)*Menu::lineHeight;
         return same(board.hit(20,y),zone,i) && !board.apply(board.hit(Menu::lineWidth-1.f,y)) && board.lineRow()==i;
     }
     if(zone==Menu::Zone::Train){
+        board.pane=Menu::Pane::Trains;
         const float y=Menu::listTop+(i-board.firstTrain()+.5f)*Menu::trainHeight;
         return same(board.hit(Menu::trainLeft,y),zone,i) && !board.apply(board.hit(Menu::width-1.f,y)) && board.trainRow()==i;
     }
@@ -65,6 +67,7 @@ int main(int argc,char** argv){
     }
     std::set<int> found;
     int options=0;
+    board.chooseArea(0);
     for(int n=0;n<int(board.lines().size());++n) {
         // A row outside the window is reached by the visible edge first.
         for(int guard=0;guard<20 && board.lineRow()!=n;++guard)
@@ -87,8 +90,8 @@ int main(int argc,char** argv){
                 REQUIRE(board.hit(-1,200).zone==Menu::Zone::None && board.hit(Menu::width,200).zone==Menu::Zone::None);
                 if(line==Menu::Sagami)REQUIRE(kind==sotetsu::Types[sotetsu::kindOf(slot)]);
                 if(line==Menu::Fukui)REQUIRE(kind==(slot==hapi::Rapid?"快速":"普通")&&destination==(slot==hapi::Rapid?"福井":"大聖寺"));
-                if(line==Menu::SotokyuTokyu)REQUIRE(kind=="急行"&&destination=="小川町");
-                if(line==Menu::SotokyuJr)REQUIRE(kind=="各駅停車"&&destination=="川越");
+                if(line==Menu::SotokyuTokyu)REQUIRE(kind=="各駅停車"&&destination=="小川町");
+                if(line==Menu::SaikyoSotetsu)REQUIRE(kind=="各駅停車"&&(destination=="川越"||destination=="藤沢"));
                 if(line>=Menu::Takasaki&&line<=Menu::Shinetsu){
                     const char* end[]={"高崎","軽井沢","長野","直江津","直江津"};
                     const bool asama=expansion::atSlot(slot)->model==ot::game::expansion::stock(ot::data::TrainSeries::Series189);
@@ -96,13 +99,12 @@ int main(int argc,char** argv){
                 }
                 if(line==Menu::Uno)REQUIRE(kind=="普通"&&destination==(slot>=80&&slot<84?"岡山":"宇野"));
                 if(line==Menu::Gotenba)REQUIRE(kind=="普通"&&destination=="沼津");
-                if(line==Menu::Negishi)REQUIRE(kind=="各駅停車"&&destination!="横浜"&&trip.end=="横浜");
+                if(expansion::atSlot(slot)&&expansion::atSlot(slot)->route==expansion::Route::Negishi)REQUIRE(kind=="各駅停車"&&destination!="横浜"&&trip.end=="横浜");
                 else if(destination=="伊豆急下田")REQUIRE(kind=="特急"&&trip.end=="熱海");
                 else if(const auto* job=expansion::atSlot(slot);job&&expansion::city(job->route)&&destination!=trip.end){
                     // The train goes on beyond the drawn line, or round the loop.
                     using R=expansion::Route;
-                    if(job->route==R::KeihinTohoku||job->route==R::KeihinRefresh)REQUIRE(destination=="大船"&&trip.end=="横浜");
-                    else if(expansion::yamanote(job->route))REQUIRE(kind=="各駅停車"&&trip.end=="大崎"&&destination==(job->route==R::YamanoteInner?"品川・東京方面":"渋谷・新宿方面"));
+                    if(expansion::yamanote(job->route))REQUIRE(kind=="各駅停車"&&trip.end=="大崎"&&destination==(job->route==R::YamanoteInner?"品川・東京方面":"渋谷・新宿方面"));
                     else REQUIRE(kind=="特急"&&destination=="長野"&&trip.end==(job->route==R::ChuoWest?"中津川":"塩尻"));
                 }
                 else if(job&&std::string_view(job->pattern)=="ogaki")REQUIRE(destination=="姫路"&&trip.end=="米原");
@@ -130,7 +132,10 @@ int main(int argc,char** argv){
     // Every train can be reached with the keys alone, from any other one.
     size_t inAreas=0;
     for(int a=1;a<Menu::Areas;++a)inAreas+=board.lines(a).size();
-    REQUIRE(inAreas==size_t(Menu::Groups));
+    size_t listed=0;
+    for(const auto& line:Menu::info)for(int a=1;a<Menu::Areas;++a)listed+=line.companies>>a&1u;
+    REQUIRE(inAreas==listed && inAreas>=size_t(Menu::Groups));
+    for(const auto& line:Menu::info)REQUIRE(line.companies!=0);
     board.routesPage(EOTWeather::Rain);
     int presses=0,longest=0;
     constexpr int All=expansion::Last+1;
@@ -139,8 +144,8 @@ int main(int argc,char** argv){
         const int goal=(k*37+5)%All;
         int used=0;
         for(auto step=menuStep(board,goal);step!=MenuStep::There;step=menuStep(board,goal)){
-            if(step==MenuStep::Left)board.pane=Menu::Pane::Lines;
-            else if(step==MenuStep::Right)board.pane=Menu::Pane::Trains;
+            if(step==MenuStep::Left)board.step(-1);
+            else if(step==MenuStep::Right)board.step(1);
             else board.move(step==MenuStep::Down?1:-1);
             REQUIRE(++used<40);
         }
@@ -155,10 +160,13 @@ int main(int argc,char** argv){
         board.chooseArea(a);
         const auto shown=board.lines();
         REQUIRE(std::find(shown.begin(),shown.end(),board.line())!=shown.end());
-        for(float x:{Menu::areaLeft(a)+1.f,Menu::areaLeft(a+1)-1.f})REQUIRE(same(board.hit(x,Menu::areaTop+3.f),Menu::Zone::Area,a));
+        board.pane=Menu::Pane::Companies;
+        REQUIRE(same(board.hit(20.f,Menu::listTop+(a-board.firstArea()+.5f)*Menu::lineHeight),Menu::Zone::Area,a));
+        for(size_t i=0;i<shown.size() && i<size_t(Menu::lineRows);++i)REQUIRE(same(board.hit(Menu::trainLeft+9.f,Menu::listTop+(i+.5f)*Menu::lineHeight),Menu::Zone::Line,board.firstLine()+int(i)));
     }
+    for(int c=0;c<Menu::Crumbs;++c){const auto at=board.hit((c+.5f)*Menu::crumbWidth(),Menu::areaTop+3.f);REQUIRE(same(at,Menu::Zone::Crumb,c));board.apply(at);REQUIRE(int(board.pane)==c);}
     // A line remembers the train last looked at.
-    board.pick(80);board.chooseLine(Menu::Negishi);board.chooseLine(Menu::Uno);
+    board.pick(80);board.chooseLine(Menu::Keihin);board.chooseLine(Menu::Uno);
     REQUIRE(board.current().slot==80);
     board.changeWeather(-1);REQUIRE(board.forecast==EOTWeather::Thunderstorm);
     board.changeWeather(1);

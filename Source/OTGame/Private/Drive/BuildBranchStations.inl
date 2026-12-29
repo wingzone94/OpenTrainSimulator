@@ -35,7 +35,9 @@
             const bool Terminus=Uno && StationNo==(UnoUp?0:BranchLine.info->count-1);
             // Buffers and concourse lie ahead of an arrival, behind a departure.
             const float EndFace=UnoUp?-1.f:1.f,EndX=UnoUp?StopX-20.f*BranchLine.cars():StopX;
-            const int StairsAt=std::min(Sections-2,(Sections/2)+(StationNo%3)-1);
+            const double Hall=BranchLine.crossHall();
+            const bool Crossed=Hall>0. && std::abs(Hall-Marker)<30.;
+            const int StairsAt=Crossed?2:std::min(Sections-2,(Sections/2)+(StationNo%3)-1);
             namespace Boards=ot::game::nameboard;
             const bool StairBay=!Halt && !Terminus && !Line.regionalCovered(Marker-StairsAt*20.-4.5);
             const auto Nameplate=[&](float X,float Y,const Boards::Spot& At){
@@ -44,7 +46,13 @@
             };
             for(int Isle=0;Isle<Layout.platforms;++Isle){
                 const float Y=float(Layout.slabs[Isle]);
-                const bool Outside=Y<0.f || Y>Layout.tracks[Layout.roads-1];
+                bool Lower=false,Upper=false;
+                for(int Road=0;Road<Layout.roads;++Road){
+                    const float Gap=float(Layout.tracks[Road])-Y;
+                    Lower|=Gap<0.f && Gap>-4.86f;
+                    Upper|=Gap>0.f && Gap<4.86f;
+                }
+                const bool Outside=Lower!=Upper;
                 for(int j=0;j<Sections;++j){
                     const float X=StopX-float(j*20);
                     const double A=Marker-10.-j*20.;
@@ -55,13 +63,15 @@
                         else Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,0,true);
                         if(j%4==2 && j!=StairsAt)Place(TC_Bench,X-4.34f,Y+.36f,0,Isle?180.f:0.f);
                     }
-                    const bool ShutEdge=!Isle && BranchLine.pattern(StationNo)==ot::rail::BranchTrack::FencedTwin;
+                    const auto Pattern=BranchLine.pattern(StationNo);
+                    const bool ShutDown=Pattern==ot::rail::BranchTrack::FencedTwinDown;
+                    const bool ShutEdge=!Isle && (ShutDown || Pattern==ot::rail::BranchTrack::FencedTwin);
                     if(Seaside){
                         const float Back=Y+(Y<0.f?-2.97f:2.97f);
                         for(float H:{1.52f,1.86f,2.2f})Place(TC_Viaduct,X,Back,H,0,20.1f,.05f,.05f);
                         for(int n=0;n<10;++n)Place(TC_Viaduct,X-9.f+2.f*n,Back,1.66f,0,.055f,.055f,1.14f);
                     }else if((Outside || ShutEdge) && !Terminus){
-                        const float Back=Y+(Y<0.f?-2.97f:2.97f);
+                        const float Back=Y+(Y<0.f || ShutDown?-2.97f:2.97f);
                         Place(TC_Viaduct,X,Back,1.86f,0,20.19f,.084f,1.21f);
                         Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
                     }
@@ -84,6 +94,8 @@
                 // The station already sits under a covered cutting.
             } else if(Seaside) {
                 Place(TC_HomeB,StopX+13.f,8.6f,-.04f,0.f,.62f,.7f,.6f);
+            } else if(Crossed) {
+#include "BuildCrossHall.inl"
             } else if(!Halt) {
                 const float X=StopX-StairsAt*20.f-4.5f;
                 if(Layout.platforms==2 && !Big){

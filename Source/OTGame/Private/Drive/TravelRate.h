@@ -20,44 +20,23 @@ public:
     }
 };
 // Only the presentation clock changes. Each extra slice uses the normal input
-// log, fixed 60 Hz integrator, train protection and replay path.
+// log, fixed 60 Hz integrator, train protection and replay path. The chosen
+// speed stays until the player changes it, also through station stops.
 struct TravelRate {
     int factor=1;
     double noticeSeconds=0.;
-    enum class Notice { None, Approach, Normal } notice=Notice::None;
 
     void reset() { *this=TravelRate{}; }
     static bool terminal(const sim::Snapshot& s){
         return s.phase==sim::RunPhase::Joining || s.phase==sim::RunPhase::Failed ||
                s.phase==sim::RunPhase::Completed || s.joinPrompt || s.detachBlackout;
     }
-    static double returnMetres(double speedMps){
-        // A viewing aid, independent of the traction and brake model.
-        const double v=std::max(0.,speedMps);
-        return std::max(600.,v*v/(2.*.55)+v*4.+80.);
-    }
-    static bool approach(const sim::Simulation& model){
-        const auto& s=model.currentSnapshot();
-        const auto& calls=model.service().calls;
-        if(s.callIndex+1>=calls.size())return true;
-        const size_t index=size_t(calls[s.callIndex+1].vertex);
-        const auto& path=model.resolvedPath();
-        return index>=path.cumulativeM.size() ||
-            path.cumulativeM[index]-s.pathM<=returnMetres(s.speedMps);
-    }
-    void normal(Notice reason) {
-        factor=1;
-        notice=reason;
-        noticeSeconds=2.4;
-    }
     void change(const sim::Simulation& model,int direction){
         if(terminal(model.currentSnapshot())){reset();return;}
-        if(approach(model)){normal(Notice::Approach);return;}
         constexpr int rates[]={1,2,4,8,12};
         const int i=int(std::find(rates,rates+5,factor)-rates);
-        const int next=rates[(i+(direction<0?4:1))%5];
-        if(next==1)normal(Notice::Normal);
-        else {factor=next;notice=Notice::None;noticeSeconds=2.4;}
+        factor=rates[(i+(direction<0?4:1))%5];
+        noticeSeconds=2.4;
     }
     int advance(RunSession& session,double seconds,const sim::Command& cmd,bool manualJoin){
         const auto& model=session.state();
@@ -69,7 +48,6 @@ struct TravelRate {
         }
         if(s.phase==sim::RunPhase::Paused)return 0;
         noticeSeconds=std::max(0.,noticeSeconds-seconds);
-        if(factor>1 && approach(model))normal(Notice::Approach);
         if(factor==1 && seconds<=sim::kFixedDt*sim::kMaxSubstepsPerFrame)return session.advance(seconds,cmd,manualJoin);
 
         // The base simulation allows four ticks per invocation. Bound the
@@ -81,7 +59,6 @@ struct TravelRate {
         for(int i=0;i<slices;++i){
             steps+=session.advance(duration/slices,cmd,false);
             if(terminal(s) || s.phase==sim::RunPhase::Paused || session.finished()){reset();break;}
-            if(factor>1 && approach(model)){normal(Notice::Approach);break;}
         }
         return steps;
     }

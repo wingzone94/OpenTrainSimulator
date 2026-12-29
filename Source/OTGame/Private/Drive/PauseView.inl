@@ -16,7 +16,7 @@
         case ot::pause::NavMode:return D.NavigationAtStationsOnly?TEXT("停車・通過時のみ"):TEXT("常時表示");
         case ot::pause::ScreenMode:return D.Graphics.FullScreen?TEXT("全画面"):TEXT("ウィンドウ");
         case Automatic:return D.Run->replaying()?TEXT("再生中"):D.Run->automatic()?TEXT("オン"):TEXT("オフ");
-        case Rate:return AtApproach?FString(TEXT("等速のみ")):D.Rate.factor==1?FString(TEXT("等速")):FString::Printf(TEXT("%d 倍"),D.Rate.factor);
+        case Rate:return AtApproach || D.Rate.factor==1?FString(TEXT("通常")):FString::Printf(TEXT("%d 倍"),D.Rate.factor);
         default:return FString();
         }
     };

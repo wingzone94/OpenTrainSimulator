@@ -65,6 +65,10 @@ for(const id of throughStock)for(const role of ['End','Rear','Mid','Pan','Leaf',
  if(id==='T5080'&&role==='Leaf')continue;
  assets['RSO_'+id+'_'+role]=m=>throughBody(m,id,role);
 }
+for(const role of ['End','Rear','Mid','Pan','Leaf','Desk','Board','Return','Express','ExpressUp','Sakuragicho','ExpressSakuragicho'])for(const id of ['T505','T50A'])assets['RSO_B3'+id+'_'+role]=m=>throughBody(m,id,role);
+// Meguro Line. The two 3000 liveries share their destination displays.
+for(const id of ['T3020','T3000','T5080'])for(const role of ['Hiyoshi','ExpressHiyoshi','Meguro','ExpressMeguro'])assets['RSO_'+id+'_'+role]=m=>throughBody(m,id,role);
+for(const role of ['Motomachi','Shibuya'])assets['RSO_T50504000_'+role]=m=>throughBody(m,'T50504000',role);
 assets.RSO_T50504000_Ogawa=m=>throughBody(m,'T50504000','Ogawa');
 for(const name of ['Blue','Red'])for(const role of ['Mid','Cab'])
  assets['RSO_Ebina'+name+'_'+role]=m=>ebinaVehicle(m,name==='Red',role==='Cab');
@@ -77,7 +81,12 @@ for(const id in localShapes)for(const role of localRoles(id))
 for(const id in romanceRoles)for(const role of romanceRoles[id])
  assets['RSO_B3'+id+'_'+role]=m=>romance(m,id,role);
 for(const role of ['End','Rear','Mid','Pan','Desk','Leaf'])assets['RSO_B3L189_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):asama(m,role);
+for(const role of ['End','Rear','Mid','Pan','Desk','Leaf']){
+ assets['RSO_B3L183_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):express183(m,role);
+ assets['RSO_B3M600_'+role]=m=>mseOwn(m,role);
+}
 for(const role of ['End','Rear','Desk'])assets['RSO_B3F63_'+role]=m=>role==='Desk'?ef63Desk(m):ef63(m,role==='Rear');
+for(const id in freightAssets)assets['RSO_B3'+id]=freightAssets[id];
 // One car with a cab at each end. The desk is the 313's: JR Central's own.
 assets.RSO_B3D11_End=kihaCar;assets.RSO_B3D11_Leaf=kihaLeaf;assets.RSO_B3D11_Desk=m=>branchDesk(m,'G313');
 // Header and ceiling of the Toyoko line cabs. The shell is open inside, so

@@ -40,7 +40,7 @@ int main() {
     check(game::headboardPage(stops.back(),false)==10,"Tokyo headboard");
     game::RouteGuide guide;
     guide.build(path,service,sim.nodeNames());
-    check(guide.points.size()==19 && guide.points.back().name=="東京" && guide.next(0)->name=="鎌倉",
+    check(guide.points.size()==16 && guide.points.back().name=="東京" && guide.next(0)->name=="鎌倉",
           "guide and adjacent lines");
     rail::Alignment line,full;
     line.reset(path);

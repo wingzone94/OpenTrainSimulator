@@ -34,8 +34,9 @@ function pathTest(faces,name,origin,rays){
  return panes;
 }
 const expected={
+ F210:'End',F510:'End',H200:'End',F64:'End',Koki:'Mid Pan Upper Rear',Taki:'Mid Rear',
  G313:'End Rear Leaf Desk Board Return Nakatsugawa Shiojiri',G211:'End Rear Leaf Desk Pan',
- G315:'End Rear Leaf Desk Mid Pan Board Return Nakatsugawa Shiojiri Nagoya',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return OfunaRapid',
+ G315:'End Rear Leaf Desk Mid Pan Board Return Nakatsugawa Shiojiri Nagoya',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return OfunaRapid OmiyaRapid',
  Y233:'End Rear Leaf Desk Mid Pan Board Return Rapid',Y205:'End Rear Leaf Desk Mid Pan Board Return',
  U113:'End Rear Leaf Desk Mid Pan',U115:'End Rear Leaf Desk Pan',U223:'End Rear Leaf Desk Board Return',
  U227:'End Rear Leaf Desk Mid Board Return Hiroshima Shimonoseki',A131:'End Rear Leaf Desk Board Return Chiba',
@@ -46,7 +47,18 @@ const expected={
  T211:'End Rear Leaf Desk Mid Pan',
  E185:'End Rear Leaf Desk Mid Pan',
  E215:'End Rear Leaf Desk Mid Pan',
- E257T:'End Rear Leaf Desk Mid Pan LeafEnd',
+ E257T:'End Rear Idle Leaf Desk Mid Pan LeafEnd',
+ E257U:'End Rear Idle Leaf Desk Mid Pan LeafEnd',
+ V251:'End Rear Leaf Desk Mid Pan LeafEnd',
+ L183:'End Rear Mid Pan Desk Leaf',
+ M600:'End Rear Mid Pan Desk Leaf',
+ T505:'End Rear Mid Pan Desk Leaf Board Return Express ExpressUp Sakuragicho ExpressSakuragicho',
+ O400:'End Rear Leaf Desk Pan Mid Board Return Local Rapid RapidUp LocalUp Fujisawa Enoshima Karakida Yurigaoka Sagami RapidFujisawa ExpressFujisawa ExpressSagami RapidSagami Toride Uehara',
+ M100:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',M170:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',M17T:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',S600:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',S400:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',T507:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',T900:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',
+ T50A:'End Rear Leaf Desk Mid Pan Board Return Express ExpressUp Sakuragicho ExpressSakuragicho',
+ C160:'End Rear Leaf Desk Pan Mid Board Return Abiko',
+ J233:'End Rear Leaf Desk Pan Mid Board Return Abiko',
+ J231:'End Rear Leaf Desk Pan Mid Board Return Shinagawa',
  C373:'End Rear Idle Leaf Desk Pan',C383:'End Rear Leaf Desk Mid Pan LeafEnd',C85:'End Rear Leaf Desk Mid LeafEnd',
  H7000:'End Rear Leaf Desk Mid LeafEnd',W285:'End Rear Idle Leaf Desk Mid Pan LeafEnd',
  K231:'End Rear Idle Leaf Desk Mid Pan Board Return Tokyo Atami',
@@ -161,7 +173,9 @@ for(const name of all){
     xmin=Math.min(xmin,u[0]);xmax=Math.max(xmax,u[0]);zmin=Math.min(zmin,u[2]);zmax=Math.max(zmax,u[2]);
    }
   }
-  if(['End','Rear','Idle'].includes(role)){
+  // Locomotives and wagons have lengths of their own.
+  if(/^B3(F210|F510|H200|F64|Koki|Taki)$/.test(series))assert(xmax-xmin>12&&xmax-xmin<25.2&&zmin>=-.072&&zmax<5.55,name+' '+xmin+' '+xmax);
+  else if(['End','Rear','Idle'].includes(role)){
    assert(xmin>=-10.6&&xmax<=10.6&&xmax>(series==='B3F63'?9:series==='B3D11'?8.7:9.62)&&zmin>=-.072&&zmax<5.55,name);
    if(local){
     assert(groups.has('windscreen')&&groups.has('saloon-shell'),name);
@@ -189,7 +203,7 @@ for(const name of all){
     assert(lit.length&&lit.every(x=>x*e<0),name+' head lamps at the wrong end');
    }
   }
-  if(role==='Upper')assert(groups.has('observation-windows'));
+  if(role==='Upper'&&series!=='B3Koki')assert(groups.has('observation-windows'));
   // Nobody drives the E259: its high cab is closed off behind dark glass.
   if(local&&!local.dome&&['End','Desk','Board','Rapid','Special','Urawa','Omiya'].includes(role)){
    // The E353 is driven .85 m higher, .50 m further back and nearer the middle.

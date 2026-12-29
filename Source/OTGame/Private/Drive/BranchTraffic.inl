@@ -6,7 +6,7 @@
     const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
     auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
         const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(),"Green4","Green5","GreenDoor"};
-        const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh();
+        const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh(PartIndex);
         const bool PairB3=PartIndex>=int(B3::Passing::Green4);
         const FString AssetName=PairB3?FString::Printf(TEXT("R113_%s%s"),UTF8_TO_TCHAR(Entry.mesh()),UTF8_TO_TCHAR(Parts[PartIndex])):FString::Printf(TEXT("%s%s_%s"),UTF8_TO_TCHAR(Entry.maker()),UTF8_TO_TCHAR(MeshB3),UTF8_TO_TCHAR(Parts[PartIndex]));
         return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Fleet/SM_OT_%s.SM_OT_%s"),*AssetName,*AssetName));

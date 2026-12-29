@@ -1,6 +1,7 @@
 #include "PlatformView.h"
 #include "PlatformDoors.h"
 #include "FleetView.h"
+#include "BranchServices.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -31,6 +32,18 @@ void FOTPlatformView::Init(AActor* Scene,UMaterialInstanceDynamic* Surface) {
     }
 }
 
+// Sliding doors of the Negishi and Keihin-Tohoku lines. The older workings
+// and the days on the other pair of tracks come from before they were put up.
+static bool LocalDoors(const ot::sim::Simulation& Sim,const ot::rail::Alignment& Line) {
+    using R=ot::rail::BranchRoute;
+    const auto Kind=Line.Branch.kind();
+    if(Kind==R::Negishi)return true;
+    if(Kind!=R::KeihinTohoku && Kind!=R::KeihinNorth)return false;
+    const auto* Run=ot::game::expansion::working(Sim.service().id);
+    const std::string_view Pattern=Run?Run->pattern:"";
+    return Pattern.empty() || Pattern=="rapid";
+}
+
 void FOTPlatformView::FBank::Add(const FTransform& Closed,const FTransform* Open) {
     const int32 Index=Poses.Add(Closed);
     if(Open)Motion.Add(FMovement{Index,Closed,*Open});
@@ -53,9 +66,9 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
     Generation=Sim.currentSnapshot().generation;
     Station=StationId;
     const bool StationGates=StationId>=0;
-    const bool Negishi=Line.Branch.kind()==ot::rail::BranchRoute::Negishi;
+    const bool Negishi=LocalDoors(Sim,Line);
     const auto Plan=StationGates?(Negishi?Line.Branch.station(StationId):Line.stationPlan(StationId)):ot::rail::sagami::Plan{};
-    Faces=StationGates?Plan.faces:Site.faces();
+    Faces=StationGates?Plan.ownFaces:Site.faces();
     if(StationGates){
         Serves=false;
         const char* Key=Negishi?Line.Branch.info->stops[StationId].id:ot::game::sotetsu::Stops[StationId].id;
@@ -80,7 +93,7 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
         if(Site.sliding()) {
             // Two telescoping panels per leaf. The stationary posts fill the
             // actual space between the 2.80 m openings, including cab bays.
-            const bool Ofuna=Negishi && StationId==0;
+            const bool Ofuna=Negishi && FCStringAnsi::Strstr(Line.Branch.info->stops[StationId].id,"_ofuna");
             const double Z=1.377;
             double End=StationGates?-209.:-299.9;
             auto CaseTo=[&](double Next) {
@@ -142,7 +155,7 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
     Current=-1;
     ot::rail::GateSite Sites[SectionCount]={Line.Gates.shin,Line.Gates.second,Line.Gates.airport,{},{}};
     int32 StationKeys[SectionCount]={-1,-1,-1,-1,-1};
-    const bool Negishi=Line.Branch.kind()==ot::rail::BranchRoute::Negishi;
+    const bool Negishi=LocalDoors(Sim,Line);
     if(Line.sotetsuRoute() || Negishi){
         const int32 N=Negishi?Line.Branch.info->count:ot::rail::sagami::Count;
         for(int32 I=0;I<N;++I){

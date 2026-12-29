@@ -319,8 +319,57 @@ BY_HAND={'富士山':[35.3606,138.7274],'成田山新勝寺':[35.7861,140.3184],
          '掛川城':[34.7753,138.0142],'関ヶ原古戦場':[35.3706,136.4614],'高槻城':[34.8447,135.6178],'梅田スカイビル':[34.7053,135.4903],
          '阪神甲子園球場':[34.7213,135.3616],'錦帯橋':[34.1676,132.1783],'関門橋':[33.9617,130.9587]}
 TOMEI='東名高速道路'
+# Odakyu, Chiyoda, Joban and Shonan lines, 29 December 2026.
+MORE=[l.split('|') for l in '''
+東京都庁舎|Tokyo Metropolitan Government|東京都庁舎|1300
+新宿御苑|Shinjuku Gyoen|新宿御苑|900
+明治神宮|Meiji Shrine|明治神宮|900
+代々木公園|Yoyogi Park|代々木公園|800
+豪徳寺|Gotoku-ji Temple|豪徳寺|700
+よみうりランド|Yomiuri Land|よみうりランド|1800
+日本民家園|Japan Open-Air Folk House Museum|川崎市立日本民家園|1200
+丹沢大山|Mount Oyama|大山_(神奈川県)|8500
+小田原城|Odawara Castle|小田原城|700
+江の島|Enoshima|江の島|1500
+新江ノ島水族館|Enoshima Aquarium|新江ノ島水族館|700
+サンリオピューロランド|Sanrio Puroland|サンリオピューロランド|900
+国会議事堂|National Diet Building|国会議事堂|700
+東京タワー|Tokyo Tower|東京タワー|1800
+湯島天満宮|Yushima Tenmangu|湯島天満宮|500
+根津神社|Nezu Shrine|根津神社|500
+東京スカイツリー|Tokyo Skytree|東京スカイツリー|4500
+上野動物園|Ueno Zoo|恩賜上野動物園|700
+柴又帝釈天|Shibamata Taishakuten|題経寺|1800
+手賀沼|Lake Teganuma|手賀沼|2500
+松戸中央公園|Matsudo Central Park|松戸中央公園|600
+二宮町吾妻山公園|Azumayama Park|吾妻山公園|900
+湘南平|Shonandaira|湘南平|1600
+大船観音|Ofuna Kannon|大船観音寺|700
+'''.strip().splitlines()]
+# Toyoko and Minatomirai lines, the same day.
+TOYOKO=[l.split('|') for l in '''
+恵比寿ガーデンプレイス|Yebisu Garden Place|恵比寿ガーデンプレイス|1200
+駒沢オリンピック公園|Komazawa Olympic Park|駒沢オリンピック公園|1700
+等々力陸上競技場|Todoroki Stadium|等々力陸上競技場|1400
+慶應義塾大学 日吉キャンパス|Keio University Hiyoshi|慶應義塾大学日吉キャンパス|700
+日産スタジアム|Nissan Stadium|横浜国際総合競技場|2600
+三ツ沢公園|Mitsuzawa Park|三ツ沢公園|1700
+横浜ランドマークタワー|Yokohama Landmark Tower|横浜ランドマークタワー|700
+横浜赤レンガ倉庫|Yokohama Red Brick Warehouse|横浜赤レンガ倉庫|800
+横浜スタジアム|Yokohama Stadium|横浜スタジアム|700
+山下公園|Yamashita Park|山下公園|500
+横浜中華街|Yokohama Chinatown|横浜中華街|600
+'''.strip().splitlines()]
+MEGURO=[l.split('|') for l in '''
+林試の森公園|Rinshi-no-mori Park|林試の森公園|900
+東京科学大学 大岡山キャンパス|Science Tokyo Ookayama Campus|東京科学大学|600
+洗足池|Senzoku-ike Pond|洗足池|1200
+等々力陸上競技場|Todoroki Stadium|等々力陸上競技場|1400
+慶應義塾大学 日吉キャンパス|Keio University Hiyoshi|慶應義塾大学日吉キャンパス|700
+'''.strip().splitlines()]
+MORELINES='od ou oe ow of oz ot oy cy cu jk jn ln lu lx lt lb'.split()
 def fetch(path):
-    out=json.loads(path.read_text()) if path.exists() else {};names=list(dict.fromkeys(t for _,_,t,_ in SIGHTS+TRUNK+CITY if t not in out))
+    out=json.loads(path.read_text()) if path.exists() else {};names=list(dict.fromkeys(t for _,_,t,_ in SIGHTS+TRUNK+CITY+MORE+TOYOKO+MEGURO if t not in out))
     for i in range(0,len(names),40):
         q=urllib.parse.urlencode(dict(action='query',prop='coordinates',redirects=1,format='json',colimit=500,titles='|'.join(n.replace('_',' ') for n in names[i:i+40])))
         r=json.load(urllib.request.urlopen(urllib.request.Request('https://ja.wikipedia.org/w/api.php?'+q,headers={'User-Agent':'Mozilla/5.0'}),timeout=30))['query']
@@ -375,6 +424,9 @@ def append(path,NEW=NEW,own=None):
     print(len(rows),'new rows; no coordinates:',lost,'; out of reach:',unused)
 def main():
     if '--city' in sys.argv:return append(Path(sys.argv[1]),[k for k in CITYLINES if k in sections()],CITY)
+    if '--more' in sys.argv:return append(Path(sys.argv[1]),[k for k in MORELINES if k in sections()],MORE)
+    if '--toyoko' in sys.argv:return append(Path(sys.argv[1]),['qd','qu','qa','qb'],TOYOKO)
+    if '--meguro' in sys.argv:return append(Path(sys.argv[1]),['qm','qn'],MEGURO)
     if '--append' in sys.argv:return append(Path(sys.argv[1]))
     path=Path(sys.argv[1])
     if '--fetch' in sys.argv:fetch(path)

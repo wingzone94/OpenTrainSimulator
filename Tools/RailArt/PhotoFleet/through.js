@@ -15,7 +15,7 @@ function throughGlass(m,s,source){
  if(s.dome||s.prow){for(const f of source.faces)m.faces.push(tintGlass(f));return} // the glass is part of the dome
  const windows=s.frontWindows|| (s.design==='egg'?[[-1.064,-.605,2.153,2.861],[-.383,1.096,2.148,2.821]]:
   s.design==='three'?[[-1.307,-.897,2.178,2.947],[-.738,-.163,2.17,2.944],[.002,1.297,2.175,3.00]]:
-  [[s.top==='sakura'?-1.174:-1.212,-.876,2.041,2.99],[-.719,-.151,2.04,3.006],[.05,s.top==='sakura'?1.155:1.19,2.041,2.98]]);
+  [[s.top==='sakura'||s.renewed?-1.174:-1.212,-.876,2.041,2.99],[-.719,-.151,2.04,3.006],[.05,s.top==='sakura'||s.renewed?1.155:1.19,2.041,2.98]]);
  const clip=(poly,axis,t,positive)=>{
   const out=[];
   for(let i=0;i<poly.length;i++){
@@ -59,7 +59,7 @@ function throughGlass(m,s,source){
   }
   for(const p of pieces)for(let j=1;j+1<p.length;++j)m.tri(mat,p[0],p[j],p[j+1]);
  }
- const F=s.design==='egg'?eggFace(m,s):faceMap(s);
+ const F=s.map||(s.design==='egg'?eggFace(m,s):faceMap(s));
  for(const [l,r,b,t] of windows)setWindscreen(m,s,F,l,r,b,t);
 }
 function limitedSigns(m,s,city,far){
@@ -75,11 +75,24 @@ function limitedSigns(m,s,city,far){
    display(m,F,.439,3.237,.76,.201,...dest,'',.078);break;
  }
 }
+// Trains of the Toyoko line: 'far' towards Motomachi-Chukagai, else Shibuya.
+function toyokoSigns(m,s,type,far){
+ const F=s.design==='egg'?eggFace(m,s):faceMap(s),en={'各停':'LOCAL','急行':'EXPRESS','特急':'LTD EXP'}[type];
+ m.part='destination';
+ const place=far==='日吉'?[far,'HIYOSHI']:far==='目黒'?[far,'MEGURO']:null;
+ if(s.design==='egg')return display(m,F,0,3.269,1.474,.202,...place,type,.042);
+ if(s.design==='three')return display(m,F,.681,3.195,1.006,.245,...place,type,.068);
+ display(m,F,-.446,3.237,.664,.201,type,en,'',.078,'amber');
+ display(m,F,.439,3.237,.76,.201,...(place||far==='桜木町'&&[far,'SAKURAGICHO']||(far?['元町・中華街','MOTOMACHI-CHUKAGAI']:['渋谷','SHIBUYA'])),'',.078);
+}
+const toyokoRoles={Board:['各停',true],Return:['各停',false],Express:['急行',true],ExpressUp:['急行',false],Sakuragicho:['各停','桜木町'],ExpressSakuragicho:['急行','桜木町'],Motomachi:['特急',true],Shibuya:['特急',false],Hiyoshi:['各停','日吉'],ExpressHiyoshi:['急行','日吉'],Meguro:['各停','目黒'],ExpressMeguro:['急行','目黒']};
 function throughBody(m,id,role){
  const back=role==='Rear',lead=role==='End'||back;
  const base=stock[id];
+ if(role==='Desk')return branchDesk(m,'G315'); // one lever for power and brake, like the MSE's stand-in
  const s={...base,head:back?base.tail:base.head,rider:true,operable:true};
  if(role==='Leaf')return navyLeaf(m,s);
+ if(toyokoRoles[role])return toyokoSigns(m,s,...toyokoRoles[role]);
  if(role==='Inland'||role==='City'||role==='Ogawa')return limitedSigns(m,s,role==='City',role==='Ogawa');
  frameBody(m,s,lead);
  running(m,s,lead,!lead,back);overhead(m,s,lead,role==='Pan',back);

@@ -10,6 +10,23 @@ Object.assign(kanji,{
  行:'100 23e 400 100 2ff 610 210 210 210 210 230',特:'110 110 77e 510 51f 120 7ff 122 322 521 126',急:'100 3f8 408 010 3fe 002 3fe 002 3fe 148 52b',
  通:'4fe 022 014 4ff 094 4ff 494 4ff 495 500 2ff',勤:'227 7f2 222 7ff 52a 7fa 22a 7ea 22a 7ca 039'
 });
+const inner0=.024;
+// White front of the renewed 5050 with its line colour below, and the band that
+// comes down from the eaves to the lower edge of the face, around the cab window.
+function sweep(m,s,a,l,r,b,t){
+ const F=flank(s,a),rev=a>0,J=s.join,low=1.0;
+ const bend=[[7.70,3.176],[7.83,3.14],[7.94,3.08],[8.05,2.96],[8.17,2.78],[8.29,2.53],[8.45,2.1],[8.62,1.69],[8.82,1.28],[J,1.05]];
+ const X=z=>at(z,bend.slice().reverse().flatMap(([x,y])=>[y,x]));
+ const tone=p=>linColour(s.hue,'white',smooth((p[2]-1.31)/.62));
+ const part=(lo,hi,z0,z1)=>m.surface('gleam',(p,z)=>F(mix(Math.min(Math.max(X(z),lo),hi),hi,p),z,.005),[0,.5,1],samples(z0,z1,m.L(12,7,4)),rev,true,tone);
+ part(0,J,low,b-.024);part(0,J,t+.024,3.122);part(0,l,b-.024,t+.024);part(r,J,b-.024,t+.024);
+ const L=[],R=[],Z=samples(1.05,3.17,m.L(40,24,12)),runs=[[]];
+ for(const z of Z){
+  const x=X(z),inside=x+.06>l&&x-.06<r&&z>b-.024&&z<t+.024;
+  if(inside){if(runs[runs.length-1].length)runs.push([])}else runs[runs.length-1].push([x,z]);
+ }
+ for(const q of runs)if(q.length>1)m.grid(s.hue,[q.map(([x,z])=>F(x-.055,z,.009)),q.map(([x,z])=>F(x+.055,z,.009))],!rev,true);
+}
 function navyWall(m,s,a,x0,x1,lead,doors){
  const F=flank(s,a),rev=a>0,H=s.roof-crown(1),W=s.half;
  const metal=s.operable?s.body:'night';
@@ -33,12 +50,13 @@ function navyWall(m,s,a,x0,x1,lead,doors){
   skin(metal,l,r,1.112,b,0,'frost');skin(metal,l,r,t,3.106,0,'frost');
   skin(metal,l,left,b,t,0,'frost');skin(metal,right,r,b,t,0,'frost');
   if(s.operable)bands(m,s,a,l,crew?cx-.351:r);
+  if(crew&&s.hue)sweep(m,s,a,left-inner0,right+inner0,b,t);
   if(crew){
    for(const k of both)skin('rubber',cx+k*.336-.008,cx+k*.336+.008,1.098,3.108,.011);
    skin('rubber',cx-.337,cx+.337,3.088,3.112,.012);
    skin('rubber',cx-.337,cx+.337,1.104,1.136,.012);
    m.panel('tin',1,cx-.261,a*(W+.012),1.937,.041,.159,.012,.022);
-   if(m.mid)number(m,(u,z,d)=>F(-a*u,z,d),s.head,-a*7.12,3.211,.47,.103,.023,'tin');
+   if(m.mid&&!s.hue)number(m,(u,z,d)=>F(-a*u,z,d),s.head,-a*7.12,3.211,.47,.103,.023,'tin');
   }
   const inner=crew?.024:.036;
   const c=crew?'rubber':'edge';
@@ -63,8 +81,8 @@ function navyWall(m,s,a,x0,x1,lead,doors){
     m.panel('liner',0,x,a*(W-.317),1.593,.444,.963,.094,.042);
    }
    const q=r-l-.254;
-   m.panel('navseat',2,cx,a*(W-.34),1.515,q,.502,.076,.169,.019);
-   m.panel('seat',1,cx,a*(W-.153),1.802,q,.49,.065,.116,.015);
+   m.panel(s.hue?'grassIR':'navseat',2,cx,a*(W-.34),1.515,q,.502,.076,.169,.019);
+   m.panel(s.hue?'grassIR':'seat',1,cx,a*(W-.153),1.802,q,.49,.065,.116,.015);
    m.box('grill',cx,a*(W-.305),1.298,q,.445,.324);
    m.rod('polish',[l,a*(W-.665),2.899],[r,a*(W-.665),2.899],.019,7);
    if(m.near)for(let n=0;n<Math.floor(q/.426);n++){
@@ -80,7 +98,7 @@ function navyWall(m,s,a,x0,x1,lead,doors){
   for(const k of both)skin('rubber',x+k*.653-.019,x+k*.653+.019,1.113,3.101,.007);
   if(s.operable){
    const l=x-.665,r=x+.665,col=s.design==='three'?(s.renewed?'renew':'tky'):s.top;
-   const [bot,top]=s.design==='three'?(s.renewed?[3.123,3.229]:[3.17,3.232]):s.design==='egg'?[3.142,3.224]:[3.124,3.249];
+   const [bot,top]=s.design==='three'?(s.renewed?[3.123,3.229]:[3.17,3.232]):s.design==='egg'?[3.142,3.224]:s.renewed?[3.123,3.229]:[3.124,3.249];
    skin(col,l,r,bot,top,.006);
   }
   if(m.mid)m.panel('led',1,x,a*(W+.011),3.247,.137,.04,.008,.023);

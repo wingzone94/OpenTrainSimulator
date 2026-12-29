@@ -249,6 +249,23 @@ constexpr int driverSound(data::TrainSeries s){
     case data::TrainSeries::SeriesE127_0:return soundIndex("B127");
     case data::TrainSeries::SeriesE131_200:return soundIndex("N131");
     case data::TrainSeries::Series211_Nagano:return soundIndex("N211");
+    case data::TrainSeries::Series183:return soundIndex("L189");
+    case data::TrainSeries::Series251:return soundIndex("E185");
+    case data::TrainSeries::SeriesE257_2500:return soundIndex("E257T");
+    case data::TrainSeries::Odakyu4000:return soundIndex("OdaOdakyu");
+    case data::TrainSeries::Metro16000:return soundIndex("OdaChiyoda");
+    case data::TrainSeries::SeriesE233_2000:return soundIndex("OdaJoban");
+    case data::TrainSeries::SeriesE231_Joban:return soundIndex("E2310");
+    case data::TrainSeries::Odakyu60000:return soundIndex("MSE");
+    case data::TrainSeries::Tokyu5050_Renewal:return soundIndex("T50504000");
+    case data::TrainSeries::Tokyu5050:return soundIndex("T50504000");
+    case data::TrainSeries::Metro10000:return soundIndex("OdaChiyoda");
+    case data::TrainSeries::Metro17000:return soundIndex("OdaChiyoda");
+    case data::TrainSeries::Metro17000_8:return soundIndex("OdaChiyoda");
+    case data::TrainSeries::Seibu6000:return soundIndex("OdaJoban");
+    case data::TrainSeries::Seibu40000:return soundIndex("OdaOdakyu");
+    case data::TrainSeries::Tobu9000:return soundIndex("OdaJoban");
+    case data::TrainSeries::Tobu50070:return soundIndex("OdaOdakyu");
     case data::TrainSeries::Count:break;
     }
     return -1;

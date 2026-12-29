@@ -62,6 +62,7 @@ public:
 	const data::Service& service() const { return service_; }
 	const std::vector<StopRecord>& stopRecords() const { return stopRecords_; }
 	const std::map<std::string, std::string>& nodeNames() const { return nodeNames_; }
+	bool backingOut() const; // in reverse, towards the siding of a switchback
 	int autoCutTriggerCount() const { return autoCutTriggerCount_; }
 	int rhythmJoinSuccessCount() const { return rhythmJoinSuccessCount_; }
 

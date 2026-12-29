@@ -12,6 +12,13 @@ const stock={
    doors:[-7.51,-2.71,2.09,6.89],bay:1.97,split:.333,crew:8.56,ac:[[.21,4.3]],design:'five',body:'bright',top:'sakura',flare:.077},
  T5080:{name:'東急5080系',variant:'目黒線',head:'5184',tail:'5884',cars:8,half:1.394,roof:3.645,base:.97,join:8.965,
    doors:[-7.51,-2.71,2.09,6.89],bay:1.985,split:.34,crew:8.56,ac:[[.21,4.3]],design:'five',body:'inox',top:'indigo'},
+ // Set 5162, the first renewed 5050, in service from 28 December 2026. Face,
+ // skirt and side curve after the press photographs of 24 December 2026.
+ T505:{name:'東急5050系',variant:'リニューアル塗装 5162編成',head:'5162',tail:'5862',cars:8,half:1.41,roof:3.645,base:.97,join:8.965,
+   doors:[-7.51,-2.71,2.09,6.89],bay:1.97,split:.333,crew:8.56,ac:[[.21,4.3]],design:'five',body:'bright',top:'rouge',flare:.077,renewed:true,hue:'rouge'},
+ // The eight car 5050 as built. The ten car sets are the 4000 numbers above.
+ T50A:{name:'東急5050系',variant:'登場時の塗装 8両',head:'5155',tail:'5855',cars:8,half:1.41,roof:3.645,base:.97,join:8.965,
+   doors:[-7.51,-2.71,2.09,6.89],bay:1.97,split:.333,crew:8.56,ac:[[.21,4.3]],design:'five',body:'bright',top:'sakura',flare:.077},
  S8000:{name:'相鉄8000系',variant:'グループカラー',head:'8701',tail:'8501',cars:10,half:1.465,roof:3.695,base:.98,join:8.835,
    doors:[-7.43,-2.61,2.21,7.03],bay:2.039,split:.5,crew:8.54,ac:[[-.03,4.025]],design:'wedge',body:'aluminium',top:'sblue',flare:.089},
  S9000:{name:'相鉄9000系',variant:'YOKOHAMA NAVYBLUE',head:'9704',tail:'9504',cars:10,half:1.465,roof:3.705,base:.974,join:8.87,
@@ -61,7 +68,7 @@ const palette={
  halo:['f2e9cb',.182,.24,.37],tail:['ff2920',.205,.161,1.065],unlit:['401b20',.223,.256],
  redglass:['711d1d',.239,.15],marker:['beb9a9',.186,.387],matrix:['f3ddbb',.193,.03,.64],jade:['48e6b8',.276,.014,.79],
  amber:['fcb069',.231,.022,.93],lcd:['48898d',.258,.046,.27],snow:['ebf2ef',.223,.015,.715],
- meguro:['38b9e7',.25,.078],pale:['66c7eb',.251,.069],renew:['83cbfa',.251,.073],indigo:['14356d',.266,.074],tky:['df142f',.244,.067],
+ meguro:['38b9e7',.25,.078],pale:['66c7eb',.251,.069],renew:['66b9ee',.251,.073],rouge:['ec3f62',.251,.073],indigo:['14356d',.266,.074],tky:['df142f',.244,.067],
  sakura:['de77a0',.259,.077],night:['14233e',.223,.18],nightTrim:['293e5a',.231,.24],sblue:['4288cd',.253,.108],slight:['79b1e6',.267,.074],
  sorange:['f27824',.284,.052],gray:['625f5f',.292,.387],nimbus:['4a4749',.317,.241],
  hapi:['ec2a82',.26,.069],petal:['fa6a9c',.285,.061],lime:['cce744',.28,.073],bud:['96ce57',.283,.07],

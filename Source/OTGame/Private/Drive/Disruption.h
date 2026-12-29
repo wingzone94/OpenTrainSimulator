@@ -97,7 +97,7 @@ public:
             switch(e.kind){
             case Kind::Quake:e.cautionKmh=15.;e.cautionM=700.;break;
             case Kind::Wind:case Kind::Rain:e.cautionKmh=45.;e.cautionM=2600.;break;
-            case Kind::Ahead:e.cautionKmh=40.;e.cautionM=1400.;break;
+            case Kind::Ahead:e.cautionKmh=70.;e.cautionM=1500.;break; // then 45 and 25, see step()
             default:break;
             }
             e.holdS=wait(e.kind).least+int(longer%uint64_t(wait(e.kind).more));
@@ -132,10 +132,12 @@ public:
         const auto& s=run.currentSnapshot();
         while(next<events.size() && events[next].at<s.pathM)++next;
         // A save made during an incident resumes in the matching stage.
-        if(next && s.mode==sim::SignalMode::Atc && s.commandMps && s.limitMps && *s.commandMps<*s.limitMps-.01){
+        // Behind another train the first step may equal the line's own limit.
+        const bool closing=next && events[next-1].kind==Kind::Ahead && s.pathM<events[next-1].at+events[next-1].cautionM;
+        if(next && s.mode==sim::SignalMode::Atc && s.commandMps && s.limitMps && (closing || *s.commandMps<*s.limitMps-.01)){
             --next;since=s.tick;
             stage_=*s.commandMps<=0.?Stage::Order:Stage::Caution;
-            until=s.pathM+.5*events[next].cautionM;
+            until=closing?events[next].at+events[next].cautionM:s.pathM+.5*events[next].cautionM;
         }
     }
     // Once per frame, after the session has advanced.
@@ -165,6 +167,7 @@ public:
         case Stage::Caution:
             // The normal limit returns before the braking curve of a stop.
             if(s.pathM>=until || s.phase!=sim::RunPhase::Running)finish(run);
+            else if(e.kind==Kind::Ahead)step(run,e,s);
             return;
         }
     }
@@ -269,6 +272,13 @@ private:
         }
         end(first);
         for(int i=first+1;i<last;++i)if(major(name(i))){end(i);break;}
+    }
+    // Closing up on the train in front: reduced, caution, then restricted.
+    static double aheadKmh(double left,double whole){return left>whole*2./3.?70.:left>whole/3.?45.:25.;}
+    void step(RunSession& run,const Event& e,const sim::Snapshot& s){
+        double v=aheadKmh(until-s.pathM,e.cautionM)/3.6;
+        if(s.limitMps)v=std::min(v,*s.limitMps);
+        if(!s.commandMps || std::abs(*s.commandMps-v)>.01)run.signal(sim::SignalMode::Atc,v);
     }
     void caution(RunSession& run,const Event& e,double here){
         menu.clear();stage_=Stage::Caution;until=here+e.cautionM;

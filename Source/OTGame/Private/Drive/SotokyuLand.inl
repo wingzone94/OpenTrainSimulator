@@ -483,9 +483,9 @@ inline constexpr char cover_ek[]=
     "rrrr.rrrr.rrrr.rrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrr.rirr.rirr.rirr.rirr.rirr."
     "rirr.rirr.rirr.rirr.rirr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rirr.iirr.rirr.iirr.iirr.iirr.iirr.rrrr.rirr.rirr.rrrr."
     "rrrr.rrrr.irrr.iirr.iirr.iirr.iirr.iirr.iirr.iirr.rirr.rrrrurrrr.rrrr.rrrgwrrrg.rrrg.rrrg.rrrg.rrrr.rrrr.rrrr."
-    "rrrr.rrrr.rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.crrr.rrrr.rcrr.rcrr.crrr.rrcr.rccr.ccrr.ccrr.ccrr."
-    "crrr.rrrr.crcrurrrr.rrii.rriivrriivrriivrciivrriivrriivrriivrriivrriivrriivrriivrrii.rrir.rriibrriibrriibrrir."
-    "rrii.rrri.rrri.crri.crri.crrr.crrr.crri.crrivcrrivcriivcriivcrirvcrrrvcrrrvcrrrvcrrrvcrrcvcrrrvcrrrvccrrvccrrv"
+    "rrrr.rrrr.rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.crrr.rrrr.rcrr.rcrr.crrr.rrcr.rccr.ccrr.ccrrvccrrv"
+    "crrrvrrrrvcrcrvrrrrvrriivrriivrriivrriivrciivrriivrriivrriivrriivrriivrriivrriivrriivrrirvrriivrriivrriivrrirv"
+    "rriivrrrivrrrivcrrivcrrivcrrrvcrrrvcrrivcrrivcrrivcriivcriivcrirvcrrrvcrrrvcrrrvcrrrvcrrcvcrrrvcrrrvccrrvccrrv"
     "rrrcvrrrrvrrrrvrrrrvrrrrurrrrbrrrrbcrrr.rrrr.rrrr.rrrr.crrrbcrrrbcrrr.rrcr.cccrvrccpvppppvppppvppppvppppvpppwv"
     "wpwwwwwwwwwwwwwwwwwwwwppwppppvppppvppppvppppvrrrr.rrrr.rrrrurrrr.rrrrbrrrrbrrrr.rrrr.rrrrwrrgr.rrrr.rrrr.rrgr."
     "rrrrurrrr.rrrr.rrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrrurrrr.rrrr."
@@ -598,8 +598,7 @@ inline constexpr char cover_ek[]=
     "ffrg.frrg.frrg.frrr.frrr.frrr.frrr.rrrr.rrgr.rfgruffgr.ffgr.ffgr.ffgr.ffgr.ffgr.ffgr.fwgr.rwgr.rfgr.rggr.wggrw"
     "rgwrwrggw.rrgf.rrrr.rrrr.rrrr.rrrr.rrgr.rrrr.rrrr.rrrrurrrrurrrr.rrrr.rrrr.rrrr.frrrufrrr.rrrr.rrrr.rrrr.rrrr."
     "rrrr.rrrr.rrrr.rrrf.rrrf.rrrfurrrfurrrf.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rfrr.rrrrurfrr.rfrr."
-    "rrrrurrrr.crrr.crrr.crcr.rrcr.rrcr.rrcr.rrcr.rrrr."
-;
+    "rrrrurrrr.crrr.crrr.crcr.rrcr.rrcr.rrcr.rrcr.rrrr.";
 inline constexpr char cover_yk[]=
     "crcc.rrrr.rrrr.rrrrucrrcurrrr.rrrr.rrrr.rcrr.rcrrurrrr.rrrr.rrrruprppuprpr.pppp.pppr.prpr.prpr.rrrr.rrrrurrrr."
     "rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrrurrrr.rrrr.rrrrurrrpurrrpvrrppvrrpwvrrpwvrrpwvrrpgvrrrgvrrwgvrrrrwrwrrv"
@@ -660,9 +659,9 @@ inline constexpr char cover_yk[]=
     "rrrr.rrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrgr.rrgrurrrrurrgr.rrgr.rrgr.rrgr.rrrr.rirr.rirr.rirr.rirr.rirr.rirr.rirr."
     "rirr.rirr.rirr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rirr.iirr.rirr.iirr.iirr.iirr.iirr.rrrr.rirr.rirr.rrrr.rrrr.rrrr."
     "irrr.iirr.iirr.iirr.iirr.iirr.iirr.iirr.rirr.rrrrurrrr.rrrr.rrrrwrrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr."
-    "rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.crrr.rrrr.rcrr.rcrr.crrr.rrrr.rcrr.ccrr.ccrr.ccrr.crrr.rrrr."
-    "crcrurrrr.rrii.rriivrriivrriivrciivrriivrriivrriivrriivrriivrriivrriivrrii.rrir.rriibrriibrciibrcir.rrii.rrri."
-    "rrri.rrri.rrri.crrr.crrr.crri.crrivcrrivcriivcriivcrirvcrrrvcrrrvcrrrvcrrrvcrrcvcrrrvcrrrvccrrvccrrvrrrcvrrrrv"
+    "rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.crrr.rrrr.rcrr.rcrr.crrr.rrrr.rcrr.ccrr.ccrrvccrrvcrrrvrrrrv"
+    "crcrvrrrrvrriivrriivrriivrriivrciivrriivrriivrriivrriivrriivrriivrriivrriivrrirvrriivrriivrciivrcirvrriivrrriv"
+    "rrrivrrrivrrrivcrrrvcrrrvcrrivcrrivcrrivcriivcriivcrirvcrrrvcrrrvcrrrvcrrrvcrrcvcrrrvcrrrvccrrvccrrvrrrcvrrrrv"
     "rrrrvrrrrvrrrrurrrrbrrrrbcrrr.rrrr.rrrr.rrrr.crrrbcrrrbcrrr.rrcr.cccrvcccpvppppvppppvppppvppppvpppwvwpwwwwwwww"
     "wwwwwwwwwwwwppwppppvppppvppppvppppvrrrr.rrrr.rrrrurrrr.rrrrbrrrrbrrrr.rrrr.rrrrwrrrr.rrrr.rrrg.rrrg.rrrrurrrr."
     "rrrr.rrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrgrurrrr.rrrr.rrrr.rrrr."
@@ -775,8 +774,7 @@ inline constexpr char cover_yk[]=
     "frrf.frrf.frrf.frrr.frrr.rrrr.rrrr.rfrrufffr.fffr.fffr.fffr.fffr.fffr.fffr.fwfr.fwfr.fffr.rffr.wffrwrfwrwrffw."
     "rrfr.rrrr.rrrr.rrrr.rrrr.rrgr.rrrr.rrrr.rrrrurrrrurrrr.rrrr.rrrr.rrrr.rrrrurrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr."
     "rrrr.rrrf.rrrf.rrrfurrrfurrrf.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rrrr.rgrr.rrrrurgrr.rgrr.rrrrurrrr."
-    "rrrr.rrrr.crcr.rrcr.rrcr.rrcr.rrcr.rrrr."
-;
+    "rrrr.rrrr.crcr.rrcr.rrcr.rrcr.rrcr.rrrr.";
 inline constexpr Surrounding SotokyuCover[]={
     {"eo",cover_eo,4608},
     {"yo",cover_yo,4496},

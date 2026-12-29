@@ -103,17 +103,20 @@
             // The wheel turns the list with the cursor.
             const int Turn=int(Down() || Press(EKeys::MouseScrollDown))-int(Up() || Press(EKeys::MouseScrollUp));
             const int Area=int(Press(EKeys::E) || Press(EKeys::Gamepad_RightShoulder))-int(Press(EKeys::Q) || Press(EKeys::Gamepad_LeftShoulder));
-            if(Turn)Menu.move(Turn);
+            // On the route map the arrows go along the line and from row to row.
+            const bool OnMap=Menu.pane==BoardType::Pane::Stations;
+            if(OnMap)Menu.mapMove(int(Right())-int(Left()),Turn);
+            else if(Turn)Menu.move(Turn);
             if(Area)Menu.chooseArea(Menu.area+Area);
             if(Press(EKeys::W) || Press(EKeys::Gamepad_FaceButton_Top))Menu.changeWeather(1);
-            if(Right())Menu.step(1);
-            if(Left())Menu.step(-1);
+            if(!OnMap && Right())Menu.step(1);
+            if(!OnMap && Left())Menu.step(-1);
             if(Cancel || (Click && Aim.zone==BoardType::Zone::Back)) {
-                if(Cancel && Menu.pane!=BoardType::Pane::Lines)Menu.step(-1);
+                if(Cancel && Menu.pane!=BoardType::Pane::Companies)Menu.step(-1);
                 else Menu.home(Menu.resume);
             } else if(Click)Start=Menu.apply(Aim);
             else if(Confirm) {
-                if(Menu.pane!=BoardType::Pane::Lines)Start=true;
+                if(Menu.pane>=BoardType::Pane::Trains)Start=true;
                 else Menu.step(1);
             }
         } else if(Cancel) {

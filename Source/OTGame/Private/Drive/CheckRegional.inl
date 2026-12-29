@@ -119,7 +119,7 @@ if(D.TestMode==TEXT("regional")){
     const auto& TrainCheck=hpCheck::Meets[HPCheck?IndexCheck:0];
     const auto& CrossCheck=soCheck::Crossings[HPCheck?0:IndexCheck];
     const int StyleCheck=HPCheck?TrainCheck.style:CrossCheck.stock;
-    const char* TypesCheck[]={"JR521","HF521","IR521","JR681","JR683"};
+    const char* TypesCheck[]={"JR521","HF521","IR521","JR681","JR683","F510"};
     const char* NameCheck=HPCheck?TypesCheck[StyleCheck]:soCheck::Roster[StyleCheck].mesh;
     auto DistanceCheck=[&]()->double {
         const double SecondsCheck=SnapCheck.tick/60.;

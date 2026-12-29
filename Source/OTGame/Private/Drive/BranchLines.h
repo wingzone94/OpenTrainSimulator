@@ -16,7 +16,12 @@ enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
     // In the order of CityParts, CityShapes.inl.
     KeihinTohoku, KeihinRefresh, YamanoteOuter, YamanoteInner, YamanoteRefresh, YokohamaLine,
     ChuoRapid, ChuoExpress, ChuoEast, ChuoKofu, ShinonoiLine, ChuoWest, ChuoKiso, OmeLine, OkutamaLine,
-    ChuoLocal, TozaiThrough, NambuBranch, ToyoThrough, SagamiHachioji, OgakiUp };
+    ChuoLocal, TozaiThrough, NambuBranch, ToyoThrough, SagamiHachioji, KeihinNorth, OgakiUp,
+    OdakyuDown, OdakyuUp, EnoshimaDown, EnoshimaUp, EnoshimaSea, EnoshimaBack, TamaDown, TamaUp,
+    ChiyodaJoban, JobanChiyoda, JobanDown, JobanUp,
+    ShonanShinjuku, ShonanShinjukuUp, ShonanTokyo, ShonanTokyoUp, ShonanSobuUp,
+    ToyokoDown, ToyokoUp, ToyokoOldDown, ToyokoOldUp,
+    MeguroDown, MeguroUp };
 struct Stop {const char* id;const char* name;int m,arrive,depart;};
 struct Band {int m,kmh;};
 // MLIT line profile, from Narita towards the airport. GSI places
@@ -37,14 +42,26 @@ inline constexpr bool sotokyuJr(Route r){return r==Route::EbinaKawagoe || r==Rou
 #include "FujisawaShapes.inl"
 #include "CityShapes.inl"
 // Tokyo's suburban railways, the Chuo and Shinonoi lines, and Maibara to Ogaki.
-inline constexpr bool city(Route r){return r>=Route::KeihinTohoku && r<=Route::OgakiUp;}
+inline constexpr bool city(Route r){return r>=Route::KeihinTohoku && r<=Route::MeguroUp;}
 inline constexpr int cityIndex(Route r){return int(r)-int(Route::KeihinTohoku);}
 inline constexpr const CityPart& cityPart(Route r){return CityParts[cityIndex(r)];}
-static_assert(cityIndex(Route::OgakiUp)+1==int(std::size(CityParts)),"city corridors in order");
+static_assert(cityIndex(Route::MeguroUp)+1==int(std::size(CityParts)),"city corridors in order");
 inline constexpr bool citySingle(Route r,double m){
     if(city(r))for(const auto& s:CitySingles)if(s.part==cityIndex(r) && m>=s.from && m<=s.to)return true;
     return false;
 }
+// Omiya to Ofuna by the Keihin-Tohoku and Negishi lines, both ways.
+inline constexpr bool keihin(Route r){return r==Route::KeihinTohoku || r==Route::KeihinRefresh || r==Route::KeihinNorth;}
+inline constexpr bool odakyu(Route r){return r>=Route::OdakyuDown && r<=Route::TamaUp;}
+// Shibuya to Motomachi-Chukagai by the Toyoko and Minatomirai lines.
+inline constexpr bool toyoko(Route r){return r>=Route::ToyokoDown && r<=Route::ToyokoOldUp;}
+// By way of Takashimacho to Sakuragicho, closed after 30 January 2004.
+inline constexpr bool toyokoOld(Route r){return r==Route::ToyokoOldDown || r==Route::ToyokoOldUp;}
+// Meguro to Hiyoshi, on the inner pair from Den-en-chofu.
+inline constexpr bool meguro(Route r){return r==Route::MeguroDown || r==Route::MeguroUp;}
+inline constexpr bool chiyoda(Route r){return r==Route::ChiyodaJoban || r==Route::JobanChiyoda;}
+// Shonan limited expresses and the Shonan Liners before them.
+inline constexpr bool shonanLine(Route r){return r>=Route::ShonanShinjuku && r<=Route::ShonanSobuUp;}
 inline constexpr bool yamanote(Route r){return r>=Route::YamanoteOuter && r<=Route::YamanoteRefresh;}
 inline constexpr bool tsurumi(Route r){return r==Route::TsurumiMain || r==Route::TsurumiSea;}
 // Kyoto to Omi-Shiotsu along Lake Biwa, and Nara to JR-Namba.
@@ -54,11 +71,18 @@ inline constexpr bool johoku(Route r){return r==Route::JohokuLine;}
 // Shinjuku to Fujisawa by the freight line, when Sotetsu cannot be entered.
 inline constexpr bool freight(Route r){return r==Route::FreightFujisawa;}
 // Trains of the through service carry their own bodies on these routes.
-inline constexpr bool visiting(Route r){return sotokyu(r) || freight(r);}
+inline constexpr bool visiting(Route r){return sotokyu(r) || freight(r) || toyoko(r) || meguro(r);}
 inline constexpr bool local(Route r){return r==Route::SagamiLine || tsurumi(r) || kosei(r) || johoku(r) || freight(r);}
 // Double track of the Tsurumi line ends at Hama-Kawasaki and at Shin-Shibaura.
 inline constexpr int tsurumiSingle(Route r){return r==Route::TsurumiMain?5300:3900;}
 inline constexpr bool tokaido(Route r){return r>=Route::TokaidoEast && r<=Route::SanyoHiroshima;}
+// Lines drawn with the railways beside them. The Tokaido Line out of Tokyo,
+// the Saikyo Line and the freight line to Fujisawa have the last rows of the tables in CityShapes.inl.
+inline constexpr bool laned(Route r){return city(r) || r==Route::TokaidoEast || r==Route::EbinaKawagoe ||
+    r==Route::ShonanKawagoe || r==Route::FreightFujisawa;}
+inline constexpr int laneIndex(Route r){return city(r)?cityIndex(r):int(std::size(CityParts))+
+    (r==Route::EbinaKawagoe?1:r==Route::ShonanKawagoe?2:r==Route::FreightFujisawa?3:0);}
+static_assert(std::size(CityLaneStops)==std::size(CityParts)+4,"neighbours in order");
 inline constexpr int tokaidoPart(Route r){return int(r)-int(Route::TokaidoEast);}
 inline constexpr int sotokyuSingle(Route r){
     return r==Route::EbinaOgawa?Single_eo:r==Route::ShonanOgawa?Single_yo:r==Route::EbinaKawagoe?Single_ek:Single_yk;
@@ -261,6 +285,11 @@ inline constexpr const char* lineAt(Route r,double m){
     if(r==Route::SagamiHachioji)return m<33300.?"相模線":"横浜線";
     if(r==Route::TozaiThrough)return m<9400.?"中央線（各駅停車）":m<40200.?"東西線":"総武線（各駅停車）";
     if(r==Route::ToyoThrough)return m<9400.?"中央線（各駅停車）":m<40200.?"東西線":"東葉高速線";
+    if(r==Route::ChiyodaJoban)return m<21900.?"千代田線":"常磐線（各駅停車）";
+    if(r==Route::JobanChiyoda)return m<29700.?"常磐線（各駅停車）":"千代田線";
+    if(r==Route::ShonanShinjuku)return m<8600.?"山手貨物線":m<17900.?"横須賀線":m<55500.?"東海道貨物線":"東海道線";
+    if(r==Route::ShonanShinjukuUp)return m<32800.?"東海道線":m<70400.?"東海道貨物線":m<79700.?"横須賀線":"山手貨物線";
+    if(r==Route::ShonanSobuUp)return m<32800.?"東海道線":m<70400.?"東海道貨物線":"横須賀線";
     return shinetsuLine(r)?(fromUeno(r,m)<chain(Route::Usui).metre?"高崎線":"信越本線"):nullptr;
 }
 inline constexpr const char* operatorAt(Route r,double m){

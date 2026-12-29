@@ -104,7 +104,7 @@ int main(int argc,char** argv) {
                 const double platform[]={-4.86,4.86,4.86,4.86,8.86,8.86,4.86,8.86,17.22};
                 // Higashi-Totsuka and Hodogaya are islands between the two roads.
                 const bool open=path.vertexNodeIds[j]=="higashi_totsuka" || path.vertexNodeIds[j]=="hodogaya";
-                double y=k<9?platform[k]:k>=17 && k<=20?5.8:k==22 || open?4.84:7.25;
+                double y=k<9?platform[k]:k>=17 && k<=20?5.8:k==22 || open?4.84:path.vertexNodeIds[j]=="musashi_kosugi"?15.18:7.25;
                 // The stop marker of the short Taura platform lies beyond its end.
                 double centre=m+(k==3?45.:15.);
                 double gap=y-line.southTrack(centre);
@@ -175,7 +175,7 @@ int main(int argc,char** argv) {
                 for(int c=0;c<Types[e.family].count;++c) {
                     auto pose=carPose(line,m,e,c);
                     const double z=m+(down?-1.:1.)*(e.distance+carCentre(e.family,c));
-                    require((pose.p-line.point(z,down?0.:4.)).length()<.48,"opposite line");
+                    require((pose.p-line.point(z,down?0.:line.opposite(z))).length()<.48,"opposite line");
                     if(!c)require(std::cos((pose.yaw-line.at(z).axis.degrees())*rail::Rad)*(down?1.:-1.)>.99,"heading");
                 }
             }

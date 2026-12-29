@@ -27,7 +27,7 @@ int main() {
         CHECK(std::string(game::crowdWord(d)).size()>0);
         // A limited express always has a conductor in this timetable.
         CHECK(!game::seatsOnly(d) || game::crewOf(d)==Crew::Conductor);
-        CHECK(d.cars<=8 || game::crewOf(d)!=Crew::OneMan);
+        CHECK(d.cars<=8 || game::crewOf(d)!=Crew::OneMan || d.serviceId.rfind("svc_b3_q",0)==0); // ten cars on the Toyoko Line
     }
     CHECK(seen==game::expansion::Last+1);
     const auto at=[&](int slot)->const game::Departure&{return board.services[size_t(board.rowFor(slot))];};

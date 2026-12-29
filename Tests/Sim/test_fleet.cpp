@@ -208,7 +208,7 @@ int main(){
         return true;
     };
     check(std::is_sorted(points.begin(),points.end(),[](const auto& a,const auto& b){return a.atM<b.atM;}),"ordered guide");
-    check(sequence({"横浜","東神奈川","新子安","鶴見","川崎","新川崎","蒲田","武蔵小杉","西大井","大井町","品川"}),"Yokohama to Shinagawa");
+    check(sequence({"横浜","東神奈川","新子安","鶴見","新川崎","武蔵小杉","西大井","品川"}),"Yokohama to Shinagawa");
     check(sequence({"馬喰町","両国","錦糸町","亀戸","平井","新小岩","小岩","市川","本八幡","下総中山","西船橋","船橋"}),"Bakurocho to Funabashi");
     check(sequence({"船橋","東船橋","津田沼","幕張本郷","幕張","新検見川","稲毛","西千葉","千葉"}),"Funabashi to Chiba");
     check(sequence({"千葉","東千葉","都賀","四街道","物井","佐倉","酒々井","成田"}),"Sobu and Narita lines");

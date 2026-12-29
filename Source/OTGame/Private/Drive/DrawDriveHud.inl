@@ -99,11 +99,10 @@
         const float X=D.HudPref.position(Width,348,22,D.SettingsOpen), Y=19;
         Box(X,Y,348,72,Pill?36.f:14.f,Pane);
         if(!D.SettingsOpen && !D.PauseOpen && !D.ShowHelp && D.Rate.noticeSeconds>0.){
-            const bool Approach=D.Rate.factor==1 && D.Rate.notice==ot::game::TravelRate::Notice::Approach;
-            const float Half=Approach?128.f:78.f;
+            const float Half=78.f;
             Box(Width*.5f-Half,101,Half*2,32,10,Pane);
             const FString Feedback=D.Rate.factor>1?FString::Printf(TEXT("早送り  ×%d     F7"),D.Rate.factor):
-                Approach?FString(TEXT("停車駅に接近　等速で運転")):FString(TEXT("等速  ×1"));
+                FString(TEXT("早送りを解除"));
             Center(Feedback,Width*.5f,117,D.Rate.factor>1?Gold:Teal,1.18f);
         }
         if(!D.SettingsOpen && !D.PauseOpen && !D.ShowHelp && !D.SkyNote.IsEmpty() && FPlatformTime::Seconds()<D.SkyNoteUntil && !D.Incidents.choosing()){
@@ -349,6 +348,7 @@
         }
     }
     else if (S.activeDoorCut) Prompt=S.carCount>11?TEXT("田浦    ホーム外の扉は開きません"):TEXT("田浦    先頭車・2両目の一番前は開きません");
+    else if (Sim.backingOut()) Prompt=TEXT("引込線へ後退中    自動");
     else if (S.phase==RunPhase::Stopped) Prompt=ot::game::DoorCycle::closing(Sim)?TEXT("戸閉め    発車できます"):TEXT("停車完了");
     // Marks for the last stop, then a sheet for the whole run at the terminus.
     const auto& Review=D.Run->review();

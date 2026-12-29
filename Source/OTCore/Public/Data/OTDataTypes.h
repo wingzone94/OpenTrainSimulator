@@ -125,6 +125,10 @@ enum class TrainSeries : uint8_t {
     Metro05, Metro07, Metro15000, Toyo2000, Series103_Tsurumi,
     Series205_1100, Series101_Nambu, Series205_1000, SeriesE127_0, SeriesE131_200,
     Series211_Nagano,
+    // Shonan, Odakyu, Chiyoda and Joban lines.
+    Series183, Series251, SeriesE257_2500, Odakyu4000, Metro16000, SeriesE233_2000, SeriesE231_Joban, Odakyu60000,
+    Tokyu5050_Renewal,
+    Tokyu5050, Metro10000, Metro17000, Metro17000_8, Seibu6000, Seibu40000, Tobu9000, Tobu50070,
     Count
 };
 
@@ -178,6 +182,9 @@ struct Call {
 	std::string nodeId;
 	int64_t arrS = 0;
 	int64_t depS = 0;
+	// A dead-end platform beside a grade: the train first backs this far
+	// into the refuge siding, then goes on past the station.
+	double switchbackM = 0.0;
 };
 
 struct SpeedBand {

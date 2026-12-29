@@ -107,6 +107,23 @@ constexpr int motorVoice(data::TrainSeries s){
     case T::SeriesE127_0:return motorVoice("E127");
     case T::SeriesE131_200:return motorVoice("E131");
     case T::Series211_Nagano:return motorVoice("R211");
+    case T::Series183:return motorVoice("R189");
+    case T::Series251:return motorVoice("R211");
+    case T::SeriesE257_2500:return motorVoice("E233");
+    case T::Odakyu4000:return motorVoice("E233");
+    case T::Metro16000:return motorVoice("E233");
+    case T::SeriesE233_2000:return motorVoice("E233");
+    case T::SeriesE231_Joban:return motorVoice("E233");
+    case T::Odakyu60000:return motorVoice("T3000");
+    case T::Tokyu5050_Renewal:return motorVoice("T5050");
+    case T::Tokyu5050:return motorVoice("T5050");
+    case T::Metro10000:return motorVoice("E233");
+    case T::Metro17000:return motorVoice("E233");
+    case T::Metro17000_8:return motorVoice("E233");
+    case T::Seibu6000:return motorVoice("E233");
+    case T::Seibu40000:return motorVoice("E233");
+    case T::Tobu9000:return motorVoice("E233");
+    case T::Tobu50070:return motorVoice("E233");
     case T::Count:break;
     }
     return -1;

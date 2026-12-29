@@ -8,6 +8,7 @@
 #include "BuildUsui.inl"
 #include "BuildUsuiSites.inl"
 #include "BuildNegishiTown.inl"
+        const double HallAt=BranchLine.crossHall();
         for(int Strip=0;Strip<20;++Strip) {
             const double A=TileStartM+Strip*25.,B=A+25.,M=A+12.5;
             const double Along=BranchLine.local(M);
@@ -232,7 +233,9 @@
                 const float Facing=Side<0?180.f:0.f;
                 const float HouseAngle=Facing+Rng.FRandRange(-4.f,4.f);
                 // The old resort station: open grassland beyond its yard, a low town opposite.
-                const char Close=Old && Old->Karuizawa?(Side==-Old->West?'p':'r'):Land.side(Along,Side);
+                char Close=Old && Old->Karuizawa?(Side==-Old->West?'p':'r'):Land.side(Along,Side);
+                // Nihongi: the chemical works beside the station, no office blocks.
+                if(Close=='c' && BranchLine.refugeStop()>0. && std::abs(M-BranchLine.refugeStop())<900.)Close='i';
                 const char Farther=Old && Old->Karuizawa?'.':Land.side(Along,Side,true);
                 const float Elevation=float(BranchLine.relief(M,Side));
                 const bool Wood=Close=='g' || (Close=='.' && (Mountain || Elevation>17.f));
@@ -322,7 +325,8 @@
                     }
                 }
                 if(Negishi || Water || OpenGrade || AtGradePoint || (Elevated && Dug<7.f) || Banked || ot::rail::underRamp(BranchLine.info->key,Along,Side) ||
-                   (GradePoint && GradePoint->above() && FMath::Abs(float(Along-GradePoint->m))<32.f))continue;
+                   (GradePoint && GradePoint->above() && FMath::Abs(float(Along-GradePoint->m))<32.f) ||
+                   (HallAt>0. && std::abs(M-HallAt)<48.))continue;
                 const float Room=Side>0 && Shore>0.f?Shore:1000.f;
                 if(Close=='w' && Shore>0.f && Side>0){
                     // The lake itself is already there.

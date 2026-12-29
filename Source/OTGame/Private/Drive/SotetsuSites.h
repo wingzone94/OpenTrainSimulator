@@ -45,11 +45,22 @@ inline double stop(int index,bool east) {
 struct Plan {
     int index=0,roads=0,platforms=0,own=0,other=1,faces=0;
     bool right=false;
-    double tracks[6]={},slabs[4]={},edges[6]={};
+    double tracks[12]={},slabs[8]={},edges[16]={};
+    int ownFaces=0; // of our own railway, where another one stops alongside
     double nearEdge() const {return (right?1.:-1.)*1.97;}
     bool serves(int i)const{return std::abs(edges[i]-nearEdge())<.001;}
-    double left()const{return std::min(tracks[0]-2.,slabs[0]-3.18);}
-    double outer()const{return std::max(tracks[roads-1]+2.,slabs[platforms-1]+3.18);}
+    double left()const{
+        double v=tracks[0]-2.;
+        for(int i=0;i<roads;++i)v=std::min(v,tracks[i]-2.);
+        for(int i=0;i<platforms;++i)v=std::min(v,slabs[i]-3.18);
+        return v;
+    }
+    double outer()const{
+        double v=tracks[0]+2.;
+        for(int i=0;i<roads;++i)v=std::max(v,tracks[i]+2.);
+        for(int i=0;i<platforms;++i)v=std::max(v,slabs[i]+3.18);
+        return v;
+    }
 };
 inline Plan layout(int index,bool east,bool local){
     const auto& spec=Patterns[index];

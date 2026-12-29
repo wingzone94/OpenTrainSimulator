@@ -34,6 +34,7 @@ struct Surrounding {
 #include "JohokuLand.inl"
 #include "FujisawaLand.inl"
 #include "CityLand.inl"
+#include "CityMoreLand.inl"
 // Elevated railways beside the line, right of travel positive.
 struct DeckKnot { int m; float y; };
 struct DeckRun { const char* key; int from,to; };
@@ -82,6 +83,7 @@ inline const Surrounding& cover(std::string_view key){
                 const auto& p=game::expansion::cityPart(c.route);
                 const char* from=std::string_view(p.chain)=="ts"?cover_ts:nullptr;
                 for(const auto& zone:CityCover)if(std::string_view(zone.key)==p.chain)from=zone.bands;
+                for(const auto& zone:CityMoreCover)if(std::string_view(zone.key)==p.chain)from=zone.bands;
                 auto& piece=out[size_t(game::expansion::cityIndex(c.route))];
                 from+=5*(p.metre/25);
                 const int size=p.length/25;

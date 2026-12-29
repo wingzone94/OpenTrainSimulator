@@ -10,7 +10,7 @@ from PIL import Image,ImageDraw,ImageFont
 N=24
 def main(font,folder):
     folder=Path(folder);src=''.join((folder/n).read_text(encoding='utf8') for n in ('lettering.js','navy.js','branchKanji.js'))
-    han=sorted(set(re.findall(r'["\s,{]"?([\u3040-\u9fff\u30f6])"?:\s*[\'"]',src)))
+    han=sorted(set(re.findall(r'["\s,{]"?([\u3005\u3040-\u9fff\u30f6])"?:\s*[\'"]',src)))
     ascii_=[c for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./']
     big=ImageFont.truetype(font,24);latin=ImageFont.truetype(font,31)
     out=[]

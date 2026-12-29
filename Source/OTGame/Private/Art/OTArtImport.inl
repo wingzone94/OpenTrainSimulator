@@ -465,7 +465,7 @@ int32 ImportArt(const FString& Params) {
     if (FParse::Param(*Params,TEXT("OTShinetsuPanels"))) {
         for(int I=0;I<3;++I)if(!Tex(FString::Printf(TEXT("Shinetsu%dPanels"),I)) ||
             !Tex(FString::Printf(TEXT("Sotokyu%dPanels"),I)))return 1;
-        for(int I=0;I<24;++I)if(!Tex(FString::Printf(TEXT("Tokaido%dPanels"),I)))return 1;
+        for(int I=0;I<31;++I)if(!Tex(FString::Printf(TEXT("Tokaido%dPanels"),I)))return 1;
         return 0;
     }
     if(FParse::Param(*Params,TEXT("OTGlazing")))

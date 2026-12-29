@@ -394,16 +394,50 @@ localShapes.C353={...localShapes.P259,prow:true,wipers:undefined,dome:false,pass
  solo:{lead:[4.20,-6.95,6],mid:[6.95,-6.95,7],post:.045,mull:false},hexBand:{lead:[-7.38,4.63],mid:[-7.38,7.38],b:1.855,t:2.795,tip:.37},beacons:[],roofTint:'54565c',
  zones:[[3.065,3.30,'5f60cc']],cabHalf:1.10,frontWindows:[[-.60,.60,3.295,3.745]],capTint:'3a3d44',sideName:'E353',
  sideSign:{x:-6.55,midX:-7.7,w:.62,b:2.90,t:3.015,style:'express'},own:{pan:292}};
+// 29 December 2026: Odakyu, Chiyoda and Joban sets driven by the player. The
+// cabs are those of the neighbours in odawara.js, bodies follow the same sides.
+const odaStock=(fam,o)=>{const f=odawaraFamilies[fam],X={
+  Odakyu:[.985,9.655,1.176,9.723,1.506,9.761,1.872,9.764,2.092,9.758,3.21,9.703,3.391,9.692,3.502,9.658,3.611,9.561,3.645,9.461],
+  Chiyoda:[1.012,9.634,1.277,9.72,1.641,9.753,1.871,9.762,2.184,9.751,3.188,9.689,3.408,9.672,3.543,9.631,3.626,9.544,3.651,9.468],
+  Joban:[.969,9.651,1.156,9.713,1.463,9.754,1.897,9.761,2.083,9.756,3.208,9.713,3.436,9.692,3.54,9.654,3.605,9.584,3.635,9.469]}[fam];
+ const jr=fam==='Joban',ch=fam==='Chiyoda',l=jr?-1.179:ch?-1.042:-1.146,r=jr?-.503:ch?-.34:-.48;
+ return {...localShapes.W207,windowBand:undefined,layout:'bench',passage:false,cars:10,flare:0,lean:0,zones:undefined,base:f.base,join:f.join,crew:f.crew,crewHalf:.265,crewWin:[.165,1.98,2.92],roof:f.roof,
+  oda:fam,front:'oda',windows:2,split:.16,sash:[1.95,2.92],noCabBay:true,datum:{half:f.half,doors:f.doors,midDoors:[-7.2,-2.4,2.4,7.2],cab:2},
+  profile:{knots:X,curve:jr?.118:ch?.248:.157,rad:ch?.133:.121,cap:.10},frontWindows:[[-1.267,l-.064,1.994,3.144],[l+.042,r-.042,1.994,3.144],[r+.074,1.253,1.994,3.144]],
+  signAt:{to:[.342,3.314,1.149,.199],d:.106,ink:'snow'},flushGlass:true,railGuard:true,capTint:jr?'c9cbca':'c4c7c9',sideSign:{bay:2,midBay:2,w:.86,b:3.06,t:3.26},...o}};
+localShapes.O400=odaStock('Odakyu',{name:'小田急4000形',pan:82,body:'roof',steelTint:'dfe2e4',scheme:[[1.437,1.809,'1f7fcd']],leafBelt:[[1.437,1.809,'1f7fcd']],ac:[[0,4.24]],midAc:[[0,4.24]],
+ signs:{Board:['急行','小田原','ODAWARA'],Return:['急行','新宿','SHINJUKU'],Local:['各停','小田原','ODAWARA'],ExpressFujisawa:['急行','藤沢','FUJISAWA'],ExpressSagami:['急行','相模大野','SAGAMI-ONO'],RapidSagami:['快速急行','相模大野','SAGAMI-ONO'],Rapid:['快速急行','小田原','ODAWARA'],RapidUp:['快速急行','新宿','SHINJUKU'],LocalUp:['各停','新宿','SHINJUKU'],
+  Fujisawa:['各停','藤沢','FUJISAWA'],Enoshima:['各停','片瀬江ノ島','KATASE-ENOSHIMA'],Karakida:['各停','唐木田','KARAKIDA'],Yurigaoka:['各停','新百合ヶ丘','SHIN-YURIGAOKA'],Sagami:['各停','相模大野','SAGAMI-ONO'],RapidFujisawa:['快速急行','藤沢','FUJISAWA'],
+  Toride:['各駅停車','取手','TORIDE'],Uehara:['各駅停車','代々木上原','YOYOGI-UEHARA']}});
+localShapes.C160=odaStock('Chiyoda',{name:'東京メトロ16000系',pan:162,body:'aluminium',scheme:[[1.384,1.453,'c6da42'],[1.453,1.809,'10a277'],[3.115,3.157,'c6da42'],[3.161,3.303,'10a277']],leafBelt:[[1.384,1.453,'c6da42'],[1.453,1.809,'10a277']],ac:[[-1.7,3.456],[3.464,3.456]],midAc:[[-2.6,3.456],[2.6,3.456]],
+ signs:{Board:['各駅停車','代々木上原','YOYOGI-UEHARA'],Return:['各駅停車','取手','TORIDE'],Abiko:['各駅停車','我孫子','ABIKO']}});
+localShapes.J233=odaStock('Joban',{name:'E233系2000番台',pan:146,body:'roof',steelTint:'eaeae8',scheme:[[1.398,1.809,'22998c'],[3.161,3.303,'22998c']],leafBelt:[[1.398,1.809,'22998c']],mullions:[.38],ac:[[0,4.31]],midAc:[[0,4.31]],
+ signs:{Board:['各駅停車','代々木上原','YOYOGI-UEHARA'],Return:['各駅停車','取手','TORIDE'],Abiko:['各駅停車','我孫子','ABIKO']}});
+localShapes.J231={...localShapes.S231,like:'S231',name:'E231系0番台 常磐線快速',signs:{Board:['快速','取手','TORIDE'],Return:['快速','上野','UENO'],Shinagawa:['快速','品川','SHINAGAWA']},signAt:{to:[.20,3.33,.80,.205],run:[-.80,3.33,.48,.17,'1351H','sorange'],d:.058,ink:'sorange'},
+ canary:'16a58c',lime:'8fcf4a',own:{crewPaint:'16a58c',scheme:[[1.462,1.700,'16a58c'],[1.700,1.782,'8fcf4a'],[3.090,3.232,'16a58c']]}};
+// Izu sets of the former Boso class: gangway cabs at both ends, five cars.
+localShapes.E257U={...localShapes.P257,izu:true,guard:{tone:'e6e8e9'},passing:undefined,name:'E257系2500番台',paint:'f4f5f5',noseTint:'f4f5f5',leafTint:undefined,capTint:'23272e',zones:localShapes.E257T.zones,leafZones:localShapes.E257T.leafZones,
+ roofTint:'eef0ef',skirt:{mat:'white',x:9.71,b:.25,t:.98,hole:.52,cut:.52}};
+// 251 series: high floor, windows that climb into the roof, two decks at the ends.
+localShapes.V251={...expressBase,front:'x251',name:'251系 スーパービュー踊り子',cars:10,pan:292,windows:7,decks:true,split:.10,sash:[2.36,3.34],
+ solo:{lead:[4.55,-6.55,6],mid:[7.45,-7.45,8],post:.055,mull:false,low:{lead:[2.95,-6.10,5],mid:[0,0,0],z:[1.24,1.74],post:.06}},
+ gate:.520,leafHalf:.510,leafPane:.200,leafSill:1.90,datum:{half:1.475,doors:[-8.45],midDoors:[-8.75],cab:2},flushGlass:true,glassTint:'2a3646',noWindowStickers:true,
+ paint:'eef1f1',noseTint:'eef1f1',flare:0,lean:0,base:.98,join:7.05,crew:6.20,crewHalf:.29,crewBase:1.15,crewTop:3.02,crewWin:[.17,2.05,2.86],roof:3.80,
+ profile:{knots:[.98,9.83,1.10,9.93,1.35,9.985,1.62,9.96,1.84,9.86,2.05,9.70,2.40,9.36,2.80,8.90,3.10,8.50,3.35,8.10,3.55,7.72,3.70,7.38,3.80,7.10],curve:.34,rad:.42,cap:.16},
+ frontWindows:[[-1.08,1.08,2.06,3.16]],zones:[[0,1.80,'12a79c'],[1.80,1.86,'5b63b8'],[1.90,3.42,'35404f','panes'],[1.16,1.80,'35404f','low251']],leafZones:[[0,1.80,'12a79c'],[1.80,1.86,'5b63b8']],
+ ac:[[.2,3.6]],midAc:[[0,4.4]],smoothRoof:true,roofBeads:[],yawDamper:true,truckType:'beam',skirt:{mat:'white',x:9.80,b:.24,t:.98,hole:.50,cut:.50,tint:'12a79c'},capTint:'d5d9da',
+ sideSign:{x:5.25,midX:-7.95,w:.66,b:2.95,t:3.10,style:'express'},beacons:[{x:3.6,h:.20}],wipers:[[[-.45,2.03],[-.30,2.12],[.30,2.20],.05,true],[[.75,2.03],[.60,2.12],[.02,2.20],.05,true]],
+ hiDetail:{wipers:true,glass:true,lamps:true,side:{sill:true,beads:false,prioritySeat:false},roof:true,under:true}};
 // Classes that carry their name on the nose and need no separate blind.
-const quietNose=id=>['E185','E257T','C257','C353','E215','Y217','Y235','P05','P07','P15','P20','P50','PKQ','P257','P259'].includes(id)||(localShapes[id].front||'')[0]==='x';
-const leadLeaf=id=>id==='E257T'||['P257','C257','C353','P259','C85','C383','H7000','W285'].includes(id);
+const quietNose=id=>['E257U','E185','E257T','C257','C353','E215','Y217','Y235','P05','P07','P15','P20','P50','PKQ','P257','P259'].includes(id)||(localShapes[id].front||'')[0]==='x';
+const leadLeaf=id=>id==='E257T'||['V251','E257U','P257','C257','C353','P259','C85','C383','H7000','W285'].includes(id);
 // Sets that run coupled on the parallel tracks: dark lamps at the joint.
-for(const id of ['K231','C373','W285'])localShapes[id].coupled=true;
+for(const id of ['K231','C373','W285','E257T','E257U'])localShapes[id].coupled=true;
 // Real stainless cars look like dull grey sheet, not chrome, and brake dust
 // turns everything below the floor a warm grey.
 for(const [id,tint] of Object.entries({T231:'dadada',S2319:'dadada',S231:'dadada',S2095:'dadada',K2095:'dadada',M231:'dddddc',N211:'d6d6d4',M205:'e2e2e0',B205:'e2e2e0',J205:'e2e2e0',B127:'dcdcda',
- C233:'eaeae8',M235:'eaeae8',S235:'eaeae8',N131:'eaeae8',P05:'f2f3f3',P07:'f2f3f3',P15:'eceded',P20:'e4e5e5'}))Object.assign(localShapes[id],{body:'roof',steelTint:tint});
-for(const id of ['B103','B101','B205','J205','B127','N131','N211','C201','M205','C233','M231','M235','T231','S2319','S231','S235','P05','P07','P15','P20','S2095','K2095'])
+ C233:'eaeae8',M235:'eaeae8',S235:'eaeae8',N131:'eaeae8',P05:'f2f3f3',P07:'f2f3f3',P15:'eceded',P20:'e4e5e5',J231:'dadada'}))Object.assign(localShapes[id],{body:'roof',steelTint:tint});
+for(const id of ['B103','B101','B205','J205','B127','N131','N211','C201','M205','C233','M231','M235','T231','S2319','S231','S235','P05','P07','P15','P20','S2095','K2095','J231','J233','O400','C160'])
  Object.assign(localShapes[id],{bogieTint:'7a736a',gearTint:'857e74'});
 
 // Cab cars of the JNR four door family keep the even door pitch of 4.87 m: the
@@ -427,6 +461,51 @@ Object.assign(localShapes.P07,{windows:1,paneWidth:1.52,paneMid:1.95,crew:8.52})
 // KuHa E126-12: no window ahead of the crew door.
 Object.assign(localShapes.B127,{quarter:undefined,crew:8.90,ac:[[-.20,3.30]],midAc:[[-.20,3.30]]});
 for(const id of ['P05','P07','P15','P20'])Object.assign(localShapes[id],{ac:[[0,5.25]],midAc:[[0,5.25]]});
+
+// Guests of the Toyoko Line. Their fronts are in fukutoshin.js.
+const guestStock={...metroStock,signs:undefined,cars:10,pan:146,windows:1,paneWidth:1.95,zones:[],flare:0,lean:0,crewHalf:.265,crewWin:[.165,1.98,2.92],sash:[1.93,2.92],railGuard:true,flushGlass:true,noCabBay:true,
+ yawDamper:false,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true},bogieTint:'7a736a',gearTint:'857e74',ac:[[0,4.3]],midAc:[[0,4.3]],sideSign:{bay:2,midBay:2,w:.80,b:3.05,t:3.24},datum:{half:1.4,doors:[-7.60,-2.80,2.00,6.80],midDoors:[-7.2,-2.4,2.4,7.2],cab:2}};
+delete guestStock.passing;
+const guestSigns=()=>({Board:['各停','元町・中華街','MOTOMACHI-CHUKAGAI'],Return:['各停','渋谷','SHIBUYA'],Express:['急行','元町・中華街','MOTOMACHI-CHUKAGAI'],ExpressUp:['急行','渋谷','SHIBUYA'],Motomachi:['特急','元町・中華街','MOTOMACHI-CHUKAGAI'],Shibuya:['特急','渋谷','SHIBUYA']});
+const guestKinds={各停:'2b6fc0',急行:'d8322b',特急:'e07a1a'};
+Object.assign(localShapes,{
+ M100:{...guestStock,name:'東京メトロ10000系',front:'m100',body:'aluminium',skin:'white',noseTint:'b9bcbe',capTint:'2c2927',signs:guestSigns(),
+  scheme:[[1.485,1.575,'f1f1ee'],[1.575,1.615,'dcae2a'],[1.615,1.775,'a4532c'],[3.095,3.190,'f1f1ee'],[3.190,3.228,'dcae2a'],[3.228,3.303,'a4532c']],leafBelt:[[1.485,1.575,'f1f1ee'],[1.575,1.615,'dcae2a'],[1.615,1.775,'a4532c']],
+  profile:{knots:[1.0,9.70,1.06,9.745,1.40,9.775,1.90,9.765,2.4,9.690,3.0,9.560,3.3,9.480,3.45,9.420,3.55,9.34,3.61,9.24,3.65,9.09],curve:.150,rad:.17,cap:.20},
+  frontWindows:[[-1.255,-.425,2.140,3.100],[-.325,.325,2.140,3.330],[.425,1.255,2.140,3.100]],wipers:[[[.70,1.915],[.86,2.08],[1.12,2.72],.080,true]],
+  guard:{tone:'d9dcde',gap:0,bar:.400,post:1.18,slant:.42,W:1.345,low:1.13,knee:.46,b:.200,t:.985,x:9.740,box:true},
+  signAt:{run:[-1.055,3.320,.34,.190,'89S','snow'],kind:[-.665,3.320,.36,.190],to:[.830,3.320,.78,.200],tint:guestKinds,d:.044,ink:'snow'}},
+ M170:{...guestStock,name:'東京メトロ17000系',cars:8,pan:0x24,front:'m170',body:'aluminium',skin:'white',noseTint:'b9bcbe',capTint:'2e3138',capEdge:[1.245,'e2652c'],signs:guestSigns(),triple:true,
+  scheme:[[1.560,1.655,'e9d22a'],[1.655,1.765,'e2652c'],[3.110,3.190,'e9d22a'],[3.190,3.303,'e2652c']],leafBelt:[[1.560,1.655,'e9d22a'],[1.655,1.765,'e2652c']],
+  profile:{knots:[1.0,9.735,1.06,9.775,1.40,9.815,1.80,9.805,2.3,9.715,2.9,9.560,3.2,9.465,3.42,9.370,3.54,9.28,3.61,9.17,3.65,9.02],curve:.165,rad:.27,cap:.19},
+  frontWindows:[[-1.150,-.635,2.250,3.330],[-.505,.015,2.190,3.330],[.135,1.150,2.190,3.330]],wipers:[[[.72,1.925],[.56,2.10],[.20,2.60],.080,true]],
+  guard:{tone:'c9cccf',gap:0,bar:.390,post:.80,slant:.22,W:1.350,low:1.18,knee:.48,b:.200,t:1.020,x:9.760,box:true},
+  signAt:{run:[-.900,3.215,.34,.175,'15S','snow'],kind:[.315,3.215,.30,.180],to:[.800,3.215,.66,.180],tint:guestKinds,d:.050,ink:'snow'}},
+ S600:{...guestStock,name:'西武6000系50番台',front:'s600',body:'aluminium',skin:'white',noseTint:'f0f1ee',capTint:'e6e7e4',signs:guestSigns(),
+  scheme:[[1.525,1.735,'1f48a8'],[1.752,1.800,'1f48a8'],[3.150,3.235,'1f48a8']],leafBelt:[[1.525,1.735,'1f48a8'],[1.752,1.800,'1f48a8']],
+  profile:{knots:[1.0,9.720,1.06,9.755,1.40,9.775,1.90,9.770,2.4,9.735,3.0,9.665,3.3,9.625,3.45,9.590,3.55,9.53,3.61,9.44,3.65,9.29],curve:.075,rad:.15,cap:.18},
+  frontWindows:[[-1.085,-.655,2.240,2.955],[-.375,1.200,2.190,3.105]],wipers:[[[.30,2.115],[.10,2.22],[-.28,2.60],.075,true],[[1.02,2.115],[.84,2.22],[.44,2.64],.075,true]],
+  guard:{tone:'8d9399',gap:0,bar:.500,post:.86,slant:.10,W:1.325,low:1.20,knee:.50,b:.240,t:.985,x:9.700,box:true},
+  signAt:{kind:[-.140,3.300,.42,.205],to:[.610,3.300,.98,.215],run:[-.870,3.345,.42,.150,'32M','snow'],tint:guestKinds,d:.044,ink:'snow'}},
+ S400:{...guestStock,name:'西武40000系50番台',front:'s400',body:'aluminium',skin:'aluminium',capTint:'b4b7ba',signs:guestSigns(),scheme:[],zones:[[1.16,3.02,'2a9fdc','jambs']],leafZones:[],
+  profile:{knots:[1.0,9.700,1.06,9.745,1.40,9.790,1.90,9.785,2.4,9.725,3.0,9.600,3.3,9.505,3.45,9.430,3.55,9.35,3.61,9.25,3.65,9.09],curve:.165,rad:.24,cap:.19},
+  frontWindows:[[-1.180,-.655,2.105,3.120],[-.550,.025,2.025,3.120],[.125,1.180,2.025,3.120]],wipers:[[[.66,1.900],[.48,2.10],[.16,2.52],.082,true],[[-.05,1.850],[-.06,2.05],[-.08,2.50],.082,false]],
+  guard:{tone:'c4c7ca',gap:0,bar:.560,post:.62,slant:.52,W:1.350,low:1.18,knee:.62,b:.220,t:1.000,x:9.740,box:true},
+  signAt:{kind:[-.400,3.315,.36,.190],to:[.165,3.315,.72,.200],tint:guestKinds,d:.044,ink:'snow'}},
+ T507:{...guestStock,name:'東武50070型',front:'t507',body:'aluminium',skin:'tin',capTint:'c3c6c8',signs:guestSigns(),scheme:[],zones:[[1.93,2.92,'f07d14','besides']],leafZones:[],
+  profile:{knots:[1.0,9.725,1.06,9.755,1.40,9.775,1.90,9.770,2.4,9.740,3.0,9.665,3.3,9.610,3.45,9.565,3.55,9.49,3.61,9.38,3.65,9.22],curve:.080,rad:.16,cap:.18},
+  frontWindows:[[-1.250,-.610,2.150,3.480],[-.460,1.250,2.150,3.120]],wipers:[[[.42,2.075],[.18,2.14],[-.36,2.20],.075,true],[[1.10,2.075],[.88,2.13],[.40,2.17],.075,true]],
+  guard:{tone:'777d82',gap:0,bar:.420,post:1.28,slant:.02,W:1.300,low:1.16,knee:.42,b:.190,t:.460,x:9.700,box:true},
+  signAt:{kind:[-.185,3.300,.34,.180],to:[.355,3.300,.68,.190],run:[.965,3.300,.34,.170,'03T','jade'],tint:guestKinds,d:.046,ink:'snow'}},
+ T900:{...guestStock,name:'東武9000型',front:'t900',body:'bright',skin:'satin',capTint:'cfd2d3',signs:guestSigns(),
+  scheme:[[1.560,1.745,'a5182f']],leafBelt:[[1.560,1.745,'a5182f']],
+  profile:{knots:[1.0,9.735,1.06,9.755,1.40,9.765,1.90,9.765,2.4,9.750,3.0,9.710,3.3,9.685,3.45,9.655,3.55,9.60,3.61,9.51,3.65,9.37],curve:.060,rad:.13,cap:.19},
+  frontWindows:[[-1.185,-.620,2.190,3.080],[-.345,.055,2.250,2.850],[.300,1.185,2.190,3.080]],wipers:[[[1.02,2.080],[.82,2.13],[.40,2.16],.070,true]],
+  guard:{tone:'9ba0a3',gap:0,bar:.400,post:1.26,slant:.06,W:1.310,low:1.14,knee:.44,b:.190,t:.980,x:9.690,box:true},
+  signAt:{kind:[.480,3.270,.34,.185],to:[.915,3.270,.50,.190],run:[-.900,3.270,.40,.165,'82T','snow'],tint:guestKinds,d:.040,ink:'snow'}}
+});
+// The ten car sets of the 17000 class. Numbers and length differ, the pantographs are placed as on the 10000 class.
+localShapes.M17T={...localShapes.M170,cars:10,pan:146,signs:guestSigns()};
 
 for(const [name,item] of Object.entries(localShapes)){
  const id=item.like||name; // a repainted sister takes the same fittings
@@ -508,7 +587,7 @@ for(const [name,item] of Object.entries(localShapes)){
  own('G315',['Board','Return'],{Nakatsugawa:['普通','中津川','NAKATSUGAWA'],Shiojiri:['普通','塩尻','SHIOJIRI'],Nagoya:['普通','名古屋','NAGOYA']});
  own('M131',['Board','Return'],{Hachioji:['普通','八王子','HACHIOJI']});
  own('Y233',['Board','Return'],{Rapid:['快速','八王子','HACHIOJI']});
- own('N233',['Omiya','Urawa','Return'],{OfunaRapid:['快速','大船','OFUNA']});
+ own('N233',['Omiya','Urawa','Return'],{OfunaRapid:['快速','大船','OFUNA'],OmiyaRapid:['快速','大宮','OMIYA']});
  Object.assign(localShapes.K2095.signs,{Rapid:['快速','大船','OFUNA']});
  Object.assign(localShapes.C313.signs,{Nakatsugawa:['普通','中津川','NAKATSUGAWA'],NakatsuRapid:['快速','中津川','NAKATSUGAWA'],Nagoya:['普通','名古屋','NAGOYA']});
  for(const id of ['W221','W223','W225'])localShapes[id].signs.Ogaki=['普通','大垣','OGAKI'];

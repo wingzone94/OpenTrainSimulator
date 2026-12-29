@@ -14,9 +14,9 @@ def main(source,folder):
     read=(lambda n:z.read(n)) if z else (lambda n:(Path(source)/n).read_bytes())
     sec=json.loads(read('N02-25_GML/UTF-8/N02-25_RailroadSection.geojson'))['features']
     sta=json.loads(read('N02-25_GML/UTF-8/N02-25_Station.geojson'))['features']
-    firms=('東日本旅客鉄道','東海旅客鉄道','東京地下鉄','東葉高速鉄道')
+    firms=('東日本旅客鉄道','東海旅客鉄道','東京地下鉄','東葉高速鉄道','小田急電鉄','東急電鉄','東京急行電鉄','横浜高速鉄道')
     for key,line in LINES.items():
-        if line.get('of') or (folder/f'trace-{key}.json').exists():continue
+        if not line['n02'] or (folder/f'trace-{key}.json').exists():continue
         L=set(line['n02']);G=collections.defaultdict(list);cent=collections.defaultdict(list)
         for f in sec:
             p=f['properties']
@@ -50,7 +50,7 @@ def main(source,folder):
         cost={c:(0.,None) for c in first};layers.append(cost)
         paths=[]
         for (a,_,ka,_),(b,_,kb,_) in zip(table,table[1:]):
-            want=[c for c,n in cent[norm(b)] if c in G];new={};keep={}
+            want=[c for c,n in cent[norm(b)] if c in G and (b!=table[-1][0] or n==line.get('end',n))];new={};keep={}
             for s,(base,_) in layers[-1].items():
                 D,P=search({s:0.})
                 for g in want:
@@ -84,7 +84,7 @@ def main(source,folder):
             marks.append(len(line_)-1)
         # The cross-over is drawn out to an easy slant of some 600 metres.
         for i in [i for i in range(1,len(line_)) if (line_[i-1],line_[i]) in cross and d(line_[i-1],line_[i])>12]:
-            lo=max(j for j in range(i) if km[j]<=km[i-1]-.35);hi=min(j for j in range(i,len(line_)) if km[j]>=km[i]+.35)
+            lo=max((j for j in range(i) if km[j]<=km[i-1]-.35),default=0);hi=min((j for j in range(i,len(line_)) if km[j]>=km[i]+.35),default=len(line_)-1)
             a,b=line_[lo],line_[hi]
             print('  cross-over',key,round(km[i],2),round(d(line_[i-1],line_[i])),'m')
             for j in range(lo+1,hi):

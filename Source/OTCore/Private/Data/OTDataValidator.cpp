@@ -377,10 +377,20 @@ static size_t fixedCars(TrainSeries s) {
     if (s==TrainSeries::SeriesE127_0)return 2;
     if (s==TrainSeries::SeriesE131_200)return 3;
     if (s==TrainSeries::Series211_Nagano)return 6;
+    if (s==TrainSeries::Series183)return 10;
+    if (s==TrainSeries::Series251)return 10;
+    if (s==TrainSeries::SeriesE257_2500)return 5;
+    if (s==TrainSeries::Odakyu4000)return 10;
+    if (s==TrainSeries::Metro16000)return 10;
+    if (s==TrainSeries::SeriesE233_2000)return 10;
+    if (s==TrainSeries::SeriesE231_Joban)return 10;
+    if (s==TrainSeries::Odakyu60000)return 10;
     if (s==TrainSeries::Series521)return 2;
     if (singleTen(s))return 10;
     if (s==TrainSeries::Tokyu3020 || s==TrainSeries::Tokyu3000 ||
-        s==TrainSeries::Tokyu3000Renewal || s==TrainSeries::Tokyu5080)return 8;
+        s==TrainSeries::Tokyu3000Renewal || s==TrainSeries::Tokyu5080 || s==TrainSeries::Tokyu5050_Renewal ||
+        s==TrainSeries::Tokyu5050 || s==TrainSeries::Metro17000_8)return 8;
+    if (s==TrainSeries::Metro10000 || s==TrainSeries::Metro17000 || s==TrainSeries::Seibu6000 || s==TrainSeries::Seibu40000 || s==TrainSeries::Tobu9000 || s==TrainSeries::Tobu50070)return 10;
     return 0;
 }
 bool parseTrainSeries(std::string_view s, TrainSeries& out) {
@@ -454,6 +464,23 @@ bool parseTrainSeries(std::string_view s, TrainSeries& out) {
     if (s=="e127_0") {out=TrainSeries::SeriesE127_0;return true;}
     if (s=="e131_200") {out=TrainSeries::SeriesE131_200;return true;}
     if (s=="211_nagano") {out=TrainSeries::Series211_Nagano;return true;}
+    if (s=="183") {out=TrainSeries::Series183;return true;}
+    if (s=="251") {out=TrainSeries::Series251;return true;}
+    if (s=="e257_2500") {out=TrainSeries::SeriesE257_2500;return true;}
+    if (s=="odakyu4000") {out=TrainSeries::Odakyu4000;return true;}
+    if (s=="metro16000") {out=TrainSeries::Metro16000;return true;}
+    if (s=="e233_2000") {out=TrainSeries::SeriesE233_2000;return true;}
+    if (s=="e231_joban") {out=TrainSeries::SeriesE231_Joban;return true;}
+    if (s=="odakyu60000") {out=TrainSeries::Odakyu60000;return true;}
+    if (s=="tokyu5050_renewal") {out=TrainSeries::Tokyu5050_Renewal;return true;}
+    if (s=="tokyu5050") {out=TrainSeries::Tokyu5050;return true;}
+    if (s=="metro10000") {out=TrainSeries::Metro10000;return true;}
+    if (s=="metro17000") {out=TrainSeries::Metro17000;return true;}
+    if (s=="metro17000_8") {out=TrainSeries::Metro17000_8;return true;}
+    if (s=="seibu6000") {out=TrainSeries::Seibu6000;return true;}
+    if (s=="seibu40000") {out=TrainSeries::Seibu40000;return true;}
+    if (s=="tobu9000") {out=TrainSeries::Tobu9000;return true;}
+    if (s=="tobu50070") {out=TrainSeries::Tobu50070;return true;}
 	if (s=="e233_7000") {out=TrainSeries::SeriesE233_7000;return true;}
     if (s=="sotetsu12000") {out=TrainSeries::Sotetsu12000;return true;}
     if (s=="tokyu3020") {out=TrainSeries::Tokyu3020;return true;}
@@ -541,6 +568,23 @@ std::string_view trainSeriesToString(TrainSeries s) {
         case TrainSeries::SeriesE127_0:return "e127_0";
         case TrainSeries::SeriesE131_200:return "e131_200";
         case TrainSeries::Series211_Nagano:return "211_nagano";
+        case TrainSeries::Series183:return "183";
+        case TrainSeries::Series251:return "251";
+        case TrainSeries::SeriesE257_2500:return "e257_2500";
+        case TrainSeries::Odakyu4000:return "odakyu4000";
+        case TrainSeries::Metro16000:return "metro16000";
+        case TrainSeries::SeriesE233_2000:return "e233_2000";
+        case TrainSeries::SeriesE231_Joban:return "e231_joban";
+        case TrainSeries::Odakyu60000:return "odakyu60000";
+        case TrainSeries::Tokyu5050_Renewal:return "tokyu5050_renewal";
+        case TrainSeries::Tokyu5050:return "tokyu5050";
+        case TrainSeries::Metro10000:return "metro10000";
+        case TrainSeries::Metro17000:return "metro17000";
+        case TrainSeries::Metro17000_8:return "metro17000_8";
+        case TrainSeries::Seibu6000:return "seibu6000";
+        case TrainSeries::Seibu40000:return "seibu40000";
+        case TrainSeries::Tobu9000:return "tobu9000";
+        case TrainSeries::Tobu50070:return "tobu50070";
         case TrainSeries::Count:break;
 		case TrainSeries::SeriesE233_7000:return "e233_7000";
         case TrainSeries::Sotetsu12000:return "sotetsu12000";
@@ -586,6 +630,9 @@ bool composeFormation(
 		return false;
 	}
 
+	// Shonan of the evening and morning peaks: five cars coupled ahead of nine.
+	const auto seriesAt=[&](size_t i){const auto it=unitMap.find(formation.units[i].unitId);return it==unitMap.end()?TrainSeries::Count:it->second->series;};
+	const bool coupledShonan=formation.units.size()==2 && seriesAt(0)==TrainSeries::SeriesE257_2500 && seriesAt(1)==TrainSeries::SeriesE257_2000;
 	std::vector<const Unit*> resolvedUnits;
 	for (size_t ui = 0; ui < formation.units.size(); ++ui) {
 		const auto& ref = formation.units[ui];
@@ -595,7 +642,7 @@ bool composeFormation(
 			return false;
 		}
 		const Unit* u = it->second;
-		if (fixedCars(u->series) ? (formation.units.size()!=1 || u->role!=UnitRole::Main || u->carIds.size()!=fixedCars(u->series)) : (u->role == UnitRole::Main && u->carIds.size() != 11)) {
+		if (fixedCars(u->series) ? ((formation.units.size()!=1 && !coupledShonan) || u->role!=UnitRole::Main || u->carIds.size()!=fixedCars(u->series)) : (u->role == UnitRole::Main && u->carIds.size() != 11)) {
 			addError(outDiagnostics, "unit_size", "unit." + u->id, "incorrect unit length or role for this stock");
 			return false;
 		}
@@ -606,7 +653,7 @@ bool composeFormation(
 		resolvedUnits.push_back(u);
 	}
 
-	if (resolvedUnits.size() == 2) {
+	if (resolvedUnits.size() == 2 && !coupledShonan) {
 		bool validRoles =
 			(resolvedUnits[0]->role == UnitRole::Main && resolvedUnits[1]->role == UnitRole::Addon) ||
 			(resolvedUnits[0]->role == UnitRole::Addon && resolvedUnits[1]->role == UnitRole::Main);
@@ -670,8 +717,8 @@ bool composeFormation(
 
 	size_t totalCars = candidate.cars.size();
 	const bool single = totalCars == 1 && fixedCars(candidate.cars.front().series) == 1;
-	if ((totalCars < 2 && !single) || (totalCars > 11 && totalCars != 15)) {
-		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 2 to 11, or 15");
+	if ((totalCars < 2 && !single) || (totalCars > 11 && totalCars != 15 && !(coupledShonan && totalCars == 14))) {
+		addError(outDiagnostics, "formation_size", "formation." + formation.id, "total cars must be 2 to 11, 14 or 15");
 		return false;
 	}
 

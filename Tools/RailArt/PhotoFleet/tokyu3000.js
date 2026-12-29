@@ -6,7 +6,7 @@ function three(m,s,back){
   const edge=smooth((z-1.777+d*.456)/.819);
   const white=linColour('renew','white',edge);
   const base=linColour('renew','panel',ratio);
-  return lerp(base,white,smooth((abs(y)-1.201)/.17));
+  return lerp(base,white,smooth((abs(y)-1.350)/.044));
  };
  baseNose(m,s,F,R?'gleam':'bright',R?'gleam':'polish',R?tint:null);
  const width=1.366;

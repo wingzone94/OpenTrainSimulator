@@ -136,9 +136,9 @@ for(const auto& s:OldStations){
         }
     }
     // Station building, forecourt shops and lamps on the town side.
-    const auto Town=[&](double M,float Off){return float(BranchLine.edge(M,s.West>0))-Out*Off;};
+    const auto TownSide=[&](double M,float Off){return float(BranchLine.edge(M,s.West>0))-Out*Off;};
     if(Mine(-6.)){
-        const double M=At(-6.);const float X=OffsetX(M),Y=Town(M,7.6f);
+        const double M=At(-6.);const float X=OffsetX(M),Y=TownSide(M,7.6f);
         const float L=s.Karuizawa?34.f:25.f;
         Place(TC_Viaduct,X,Y,.25f,0,L+1.4f,8.6f,.9f);
         Place(TC_Render,X,Y,2.6f,0,L,7.4f,4.1f);
@@ -159,16 +159,16 @@ for(const auto& s:OldStations){
         // Shops by the station, and the wooded hills close behind the town.
         for(int k=0;k<5;++k)if(const double W=-62.-17.*k;Mine(W)){
             const double M=At(W);
-            Place(TC_HomeA+k%3,OffsetX(M),Town(M,11.f+1.3f*(k%2)),-.1f,s.West>0?0.f:180.f,1.2f,1.05f,.9f+.06f*k);
+            Place(TC_HomeA+k%3,OffsetX(M),TownSide(M,11.f+1.3f*(k%2)),-.1f,s.West>0?0.f:180.f,1.2f,1.05f,.9f+.06f*k);
         }
         for(int k=0;k<6;++k)if(const double W=-420.+165.*k;Mine(W)){
             const double M=At(W);
-            Place(TC_Hill,OffsetX(M),Town(M,132.f),-1.f,s.West>0?0.f:180.f,1.7f,1.5f,1.f);Tall(3.3f+.7f*((k*3)%4));
+            Place(TC_Hill,OffsetX(M),TownSide(M,132.f),-1.f,s.West>0?0.f:180.f,1.7f,1.5f,1.f);Tall(3.3f+.7f*((k*3)%4));
         }
     } else {
         for(int k=0;k<7;++k)if(const double W=-190.+58.*k;Mine(W) && std::abs(W+6.)>30.){
             const double M=At(W);
-            for(int t:{0,1,2})Place(t%2?TC_LeafOak:TC_LeafElm,OffsetX(M)+9.f*t-9.f,Town(M,9.f+4.f*(t%2)),-.2f,71.f*k+40.f*t,1.1f,1.1f,1.35f);
+            for(int t:{0,1,2})Place(t%2?TC_LeafOak:TC_LeafElm,OffsetX(M)+9.f*t-9.f,TownSide(M,9.f+4.f*(t%2)),-.2f,71.f*k+40.f*t,1.1f,1.1f,1.35f);
         }
         // Woods behind the villas and the hills around the plateau. Heights and
         // distances are drawn in, as the view beyond 400 m is not modelled.
@@ -176,14 +176,14 @@ for(const auto& s:OldStations){
             const double M=At(W);
             for(int t=0;t<4;++t){
                 const float V=float((k*7919+t*104729)%997)/997.f,Size=1.f+.5f*V;
-                Place((k+t)%3?TC_LeafElm:TC_LeafOak,OffsetX(M)-15.f+10.f*t,Town(M,74.f+13.f*t+9.f*V),-.3f,360.f*V,Size,Size,Size*1.25f);
+                Place((k+t)%3?TC_LeafElm:TC_LeafOak,OffsetX(M)-15.f+10.f*t,TownSide(M,74.f+13.f*t+9.f*V),-.3f,360.f*V,Size,Size,Size*1.25f);
                 if(t<3)Place((k+t)%3?TC_LeafOak:TC_LeafElm,OffsetX(M)-15.f+10.f*t,
                     YardLine(s,M)+Out*(float(YardReach(s,M))+42.f+12.f*t+9.f*V),-.3f,300.f*V,Size,Size,Size*1.2f);
             }
         }
         for(int k=0;k<7;++k)if(const double W=-500.+165.*k;Mine(W)){
             const double M=At(W);
-            Place(TC_Hill,OffsetX(M),Town(M,235.f),-1.f,s.West>0?0.f:180.f,1.7f,1.8f,1.f);Tall(1.5f+.8f*float((k*3)%4));
+            Place(TC_Hill,OffsetX(M),TownSide(M,235.f),-1.f,s.West>0?0.f:180.f,1.7f,1.8f,1.f);Tall(1.5f+.8f*float((k*3)%4));
             Place(TC_Hill,OffsetX(M),YardLine(s,M)+Out*(float(YardReach(s,M))+190.f),-1.f,s.West>0?180.f:0.f,1.7f,1.8f,1.f);Tall(1.2f+.5f*float((k*5)%4));
         }
     }

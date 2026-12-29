@@ -28,6 +28,7 @@ function romanceFront(m,s){
   return [contour(z)-edge*(.57*y+.43*y**3)-cornerOffset(W,radius,u)+dn,
       u*flare,z+.081*lower*y-crown(q)*trim**2+gradient*dn];
  };
+ s.map=F;
  const U=samples(-pi/2,pi/2,m.L(36,22,14)).map(x=>W*sin(x));
  const Z=Zx.filter((v,i)=>i%2===0);
  if(m.near)for(let i=Z.length-1;i>0;i--)if(Z[i]-Z[i-1]>.14)Z.splice(i,0,.5*(Z[i]+Z[i-1]));
@@ -92,10 +93,17 @@ function romanceFront(m,s){
  }
  m.surface('white',(u,t)=>{const p=F(u,H);return [mix(p[0],J,t),mix(p[1],u*romanceWidth(s,H)/W,t),mix(p[2],H-crown(u/W),t)]},U,[0,.24,.56,1],false,true,body);
  m.surface('under',(u,v)=>{const p=F(u,floor);return [mix(p[0],J,v),p[1],mix(p[2],.995,v)]},U,[0,1],true);
- if(blue)mseMask(m,F,flat);
+ if(blue)mseMask(m,F,flat,s.own);
  else rseMask(m,F,back,W);
 }
-function mseMask(m,F,flat){
+// Lining, floor and sill of the curved cab. Same axes as the body.
+function mseCab(m){
+ if(!m.mid)return;
+ m.part='cab-lining';
+ m.box('rubber',7.55,0,1.55,2.5,2.40,.05);m.box('liner',6.34,0,2.45,.05,2.45,1.85);
+ for(const a of both)m.box('liner',7.30,a*1.24,1.80,1.95,.04,.55);
+}
+function mseMask(m,F,flat,own=null){
  m.part='windscreen';
  const w=flat?1.325:1.317,b=flat?2.01:2.039,t=flat?3.261:3.087;
  m.patch('seal',F,-w,w,b,t,.024,[flat?.149:.235,.069],m.L(29,17,10),7);
@@ -124,13 +132,14 @@ function mseMask(m,F,flat){
   m.patch('seal',F,doorU,z=>doorU(z)+.056,b+.021,t,.069,.006,2,6);
   m.patch('seal',F,-.031,.021,b+.021,t,.069,.006,2,6);
   lineOn(m,F,[...samples(3.084,1.441,10).map(z=>[doorU(z),z]),[-.735,1.357],[-.568,1.288],[-.355,1.251],[0,1.242],...samples(1.273,3.099,12).map(z=>[0,z])],.068,.008,'seam');
-  display(m,F,.841,2.181,.572,.178,'ふじさん','FUJISAN','',.077,'amber');
+  if(own)display(m,F,.841,2.181,.572,.178,own.name,own.roman,'',.077,'amber');
+  else display(m,F,.841,2.181,.572,.178,'ふじさん','FUJISAN','',.077,'amber');
   wiper(m,F,[.591,1.982],[.289,2.113],[.063,2.516],.097);
   wiper(m,F,[-.201,3.035],[-.176,2.768],[-.304,2.242],.101);
   for(const a of both){
    m.patch('gunmetal',F,a*.618-.069,a*.618+.069,.564,.934,.038,.046,4,4);
-   lens(m,F,a*.618,.832,.061,.058,'marker');
-   lens(m,F,a*.618,.674,.048,.062,'tail');
+   lens(m,F,a*.618,.832,.061,.058,own&&!own.back?'beam':'marker');
+   lens(m,F,a*.618,.674,.048,.062,own&&!own.back?'redglass':'tail');
   }
  }
  m.part='pilot';
@@ -309,7 +318,7 @@ function rseCollector(m,s,x){
   for(const b of both)m.path('steel',[[p,b*.762,4.977],[p,b*.883,4.929],[p,b*.963,4.765]],.018,6);
  }
 }
-function romance(m,id,role){
+function romance(m,id,role,own=null){
  const blue=id==='MSE',back=role==='Rear',cab=back||role==='End',upper=role==='Upper',pan=role==='Pan';
  const W=blue?1.425:1.45,H=blue?3.747:upper?4.08:3.904;
  const pitch=blue?(back?20.22:20):cab?20.90:upper?20.25:20;
@@ -326,7 +335,8 @@ function romance(m,id,role){
   if(m.mid)for(let i=0;i<3;i++)m.panel('rubber2',0,x+a*(.084+i*.067),0,upper?2.65:2.151,1.261,2.253,.093,.029);
  }
  for(const a of both)romanceSide(m,s,a,x0,x1);
- if(cab)romanceFront(m,s);
+ if(cab&&own){const nose=new Mesh(m.lod),t={...s,own};nose.localNose=true;romanceFront(nose,t);throughGlass(m,{...t,localStock:true,flushGlass:true,join:5.6,frontWindows:[[-1.06,-.86,2.12,2.80],[-.72,-.05,2.12,2.80],[.04,1.06,2.12,2.80]]},nose);mseCab(m)}
+ else if(cab)romanceFront(m,s);
  if(blue){
   for(const x of [-3.776,3.042])airUnit(m,s,x,3.794,'local');
   if(pan)raiseCollector(m,s,-7.734,true);
@@ -350,4 +360,11 @@ function romance(m,id,role){
    }
   });
  }
+}
+// Both ends of the ten-car train have the streamlined cab.
+function mseOwn(m,role){
+ if(role==='Desk'){branchDesk(m,'G315');return}
+ if(role==='Leaf')return asamaLeaf(m);
+ if(role==='Mid'||role==='Pan')return romance(m,'MSE',role);
+ romance(m,'MSE','Rear',{back:role==='Rear',name:'はこね',roman:'HAKONE'});
 }

@@ -76,7 +76,7 @@ function trunkSkirt(m,s,o){
 }
 // Kind and destination for the classes that run several sorts of train.
 const kindTint={各停:'2b7fc0',新快速:'2a78c4',快速:'d9601f',普通:'1a1d24'};
-const kindRoman={各停:'LOCAL',新快速:'SPECIAL RAPID',快速:'RAPID',普通:'LOCAL'};
+const kindRoman={各停:'LOCAL',新快速:'SPECIAL RAPID',快速:'RAPID',普通:'LOCAL',急行:'EXPRESS',特急:'LTD EXP'};
 function kindBox(m,F,u,z,w,h,kind,d,tint){
  m.part='destination';
  m.patch('seal',F,u-w/2-.018,u+w/2+.018,z-h/2-.016,z+h/2+.016,d,.022,8,2);
@@ -588,6 +588,7 @@ const trunkFronts={
   m.patch('panel',F,z=>-w(z)+.03,z=>w(z)-.03,3.165,3.475,.040,[.02,.12],26,3);
   m.part='front-livery';
   if(s.canary)beltAll(m,s,F,1.462,1.782,s.canary===true?'f6cf1f':s.canary,.012);
+  if(s.lime)beltAll(m,s,F,1.700,1.782,s.lime,.016);
   else{
    beltAll(m,s,F,1.632,1.782,'ee7f2a',.012);
    beltAll(m,s,F,1.425,1.622,'1f9a5c',.012);
@@ -598,7 +599,7 @@ const trunkFronts={
   m.patch('obsidian',F,-1.240,1.240,1.172,1.365,.030,.04,28,3);
   for(const a of both){
    // The commuter version has all its lamps in the slot under the band.
-   if(s.id==='S231'||s.id==='S2319'||s.id==='S2095'||s.id==='K2095'){
+   if(s.id==='S231'||s.id==='J231'||s.id==='S2319'||s.id==='S2095'||s.id==='K2095'){
     rectangularLight(m,F,a*1.06,1.268,.152,.107,.042,s.back?'tail':'redglass');
     rectangularLight(m,F,a*.885,1.268,.17,.13,.042,s.back?'marker':'beam');
     continue;

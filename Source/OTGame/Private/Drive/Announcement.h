@@ -9,7 +9,9 @@ namespace ot::audio {
 // One announcement is a list of short sentences played in turn. The female and
 // the male voice hold the same set, so a setting can swap them at any leg.
 struct StationTalk {const char* id;const char* key;int change,end;};
-struct ServiceTalk {const char* id;const char* chime;const char* hail;const char* train;const char* before[3];const char* extra[3];};
+struct ServiceTalk {const char* id;const char* chime;const char* hail;const char* train;const char* before[3];const char* extra[3];
+    // From this leg on the train is introduced differently: another line begins.
+    struct Later {int call;const char* train;} later[2];};
 #include "AnnouncementScript.inl"
 inline const StationTalk* station(const std::string& id) {
     for(const auto& row:stations)if(id==row.id)return &row;
@@ -73,7 +75,12 @@ inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* n
     double used=19.; // measured: 6.3 greeting, 5-9.6 train, 3.2 next, 3.5 change
     if(first && *run->chime && room>26.){say(run->chime);used+=3.6;}
     if(first && room>20.5)say(run->hail);
-    if(!shortened && run && (!call || call%4==0) && room>17.)say(run->train);
+    if(!shortened && run && room>17.){
+        const char* train=run->train;
+        bool changed=false;
+        for(const auto& part:run->later)if(part.call && int(call)>=part.call){train=part.train;changed=int(call)==part.call;}
+        if(!call || call%4==0 || changed)say(train);
+    }
     const bool johoku=run && std::string(run->id).find("_jh_")!=std::string::npos;
     if(!call && (solo || johoku)){
         say(johoku?"OneMan":"Solo");

@@ -272,6 +272,25 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 		}
 	}
 
+	// Backing out of a switchback station. The displayed distance keeps the
+	// stop until the siding is reached, so a saved run knows which way it goes.
+	if (backingOut()) {
+		const double target = resolvedPath_.cumulativeM[static_cast<size_t>(service_.calls[callIndex_].vertex)] -
+			service_.calls[callIndex_].switchbackM;
+		const double left = pathM_ - target;
+		const double before = speedMps_;
+		speedMps_ = std::min({6.9, speedMps_ + 0.4 * kFixedDt, std::sqrt(2.0 * 0.35 * std::max(0.0, left)) + 0.03});
+		pathM_ = std::max(target, pathM_ - speedMps_ * kFixedDt);
+		accelMps2_ = (speedMps_ - before) / kFixedDt;
+		appliedPower_ = appliedBrake_ = 0.0;
+		if (pathM_ <= target + 1e-9) {
+			displayPathM_ = pathM_ = target;
+			speedMps_ = accelMps2_ = 0.0;
+		}
+		rebuildSnapshot();
+		return;
+	}
+
 	// Physics integration (ARCHITECTURE.md):
 	// a = sum(drive - brake - drag) / sum(mass)
 	// v' = max(0, v + a*dt)
@@ -324,6 +343,12 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 	}
 
 	rebuildSnapshot();
+}
+
+bool Simulation::backingOut() const {
+	if (phase_ != RunPhase::Running || callIndex_ >= service_.calls.size()) return false;
+	const auto& call = service_.calls[callIndex_];
+	return call.switchbackM > 0.0 && displayPathM_ == resolvedPath_.cumulativeM[static_cast<size_t>(call.vertex)];
 }
 
 bool Simulation::correctOvershoot() {
@@ -611,7 +636,7 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 			previous = r.tick;
 		}
 		double at = resolvedPath_.cumulativeM[service_.calls[state.callIndex].vertex];
-		if (state.pathM < at-kStopToleranceM) return false;
+		if (state.pathM < at-service_.calls[state.callIndex].switchbackM-kStopToleranceM) return false;
 		if (effectivePhase != RunPhase::Running && effectivePhase != RunPhase::Failed &&
 		    (std::abs(state.pathM-at)>kStopToleranceM || state.speedMps || state.displayPathM!=at)) return false;
 		if (state.callIndex+1 < service_.calls.size() && effectivePhase != RunPhase::Failed &&

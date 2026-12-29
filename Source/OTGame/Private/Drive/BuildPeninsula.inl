@@ -221,7 +221,7 @@
                     (M>16170 && M<16712) || (Right && M>17320 && M<17600);
                 const bool Asphalt=(Right && ((M>=225 && M<350) || (M>1480 && M<2125) ||
                     (M>3335 && M<3615) || (M>10120 && M<10500))) || (!Right && ((M>7100 && M<7610) || (M>15820 && M<16192)));
-                const bool Town=(M>295 && M<440) || (M>1875 && M<2520) ||
+                const bool TownSide=(M>295 && M<440) || (M>1875 && M<2520) ||
                     (M>3150 && M<3560) || (M>5180 && M<5600) || (M>11425 && M<12300) ||
                     (M>14720 && M<15526) || (M>18644 && M<19540);
                 const bool Island=rightPlatform(M);
@@ -234,7 +234,7 @@
                 auto Lat=[&](double D){return Outer+Side*D;};
                 const float Near=Cut?3.09f:Meadow?3.56f:Asphalt?3.92f:Station?4.47f:4.68f;
                 const bool RoadGap=crossing(M,13.);
-                if (Meadow || Town || Cut || YardSide || Station || M<250.)
+                if (Meadow || TownSide || Cut || YardSide || Station || M<250.)
                     Put(TC_WayLawn,M,Lat(19.239),-.236f,Turn,1.147f,1.512f,1.f);
                 if (!RoadGap && !nearBore(M,16.)) {
                     for (int k:{-1,1})
@@ -277,7 +277,7 @@
                 // sections without another mast would leave wires in mid-air.
                 if (Asphalt && !RoadGap && !Station && !YardSide && !nearBore(M,27.))
                     Span(TC_Pole,M-12.5,M+12.5,Lat(12.33),Lat(12.33),25,0);
-                if (ActiveQuality.Foliage && (!Town || j%3==0) && !(Meadow && M<225)) {
+                if (ActiveQuality.Foliage && (!TownSide || j%3==0) && !(Meadow && M<225)) {
                     int N=Cut?(Dense?4:2):Meadow?1:Dense?2:1;
                     for (int i=0;i<N;++i) {
                         if ((Asphalt || Station) && i)continue;
@@ -292,8 +292,8 @@
                 }
                 if (nearBore(M,21) || crossing(M,11) || (Cut && j%3) || (Meadow && M>=225 && j%2))continue;
                 const float Centre=Cut?26.65f:Asphalt?19.57f:Meadow?Rng.FRandRange(37.8f,59.1f):
-                    Town?Rng.FRandRange(15.71f,23.04f):Rng.FRandRange(11.17f,15.92f);
-                if (Town && (j%3!=2 || Station)) {
+                    TownSide?Rng.FRandRange(15.71f,23.04f):Rng.FRandRange(11.17f,15.92f);
+                if (TownSide && (j%3!=2 || Station)) {
                     Put(j%4?TC_Apart:TC_Office,M,Lat(Centre+4.26),0,Turn+Rng.FRandRange(-5.f,4.f),
                         Rng.FRandRange(.83f,1.158f),.931f,Rng.FRandRange(.48f,1.492f));
                 } else if (YardSide || (j%4==0 && !Meadow && !Station)) {

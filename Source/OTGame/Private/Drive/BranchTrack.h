@@ -3,6 +3,7 @@
 #include "SotetsuSites.h"
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 
 namespace ot::rail {
 using BranchRoute=game::expansion::Route;
@@ -37,7 +38,10 @@ struct BranchTrack{
             case BranchRoute::FreightFujisawa:return game::expansion::Board_fj[i];
             default:if(info && game::expansion::city(kind())){
                     const auto& part=game::expansion::cityPart(kind());
-                    return part.board+(part.turned?info->count-1-i:i);
+                    const int station=part.turned?info->count-1-i:i;
+                    if(std::string_view(part.chain)=="kt" && station>=game::expansion::LateStation)
+                        return game::expansion::LateBoard+station-game::expansion::LateStation;
+                    return part.board+station;
                 }
                 if(info && game::expansion::tokaido(kind()))return 256+game::expansion::chain(kind()).station+i;
                 return info && game::expansion::shinetsuLine(kind())?64+game::expansion::uenoStation(kind(),i):-1;
@@ -56,15 +60,20 @@ struct BranchTrack{
             case BranchRoute::JohokuLine:return 4;
             case BranchRoute::FreightFujisawa:return 10;
             case BranchRoute::Shinano:return 8;
-            case BranchRoute::KeihinTohoku:case BranchRoute::KeihinRefresh:case BranchRoute::ChuoLocal:
+            case BranchRoute::KeihinTohoku:case BranchRoute::KeihinRefresh:case BranchRoute::KeihinNorth:case BranchRoute::ChuoLocal:
             case BranchRoute::TozaiThrough:case BranchRoute::ToyoThrough:case BranchRoute::OmeLine:
             case BranchRoute::ChuoEast:case BranchRoute::ChuoKofu:case BranchRoute::ShinonoiLine:case BranchRoute::ChuoWest:return 10;
             case BranchRoute::YamanoteOuter:case BranchRoute::YamanoteInner:case BranchRoute::YamanoteRefresh:return 11;
+            case BranchRoute::MeguroDown:case BranchRoute::MeguroUp:
             case BranchRoute::YokohamaLine:case BranchRoute::ChuoKiso:return 8;
             case BranchRoute::ChuoRapid:case BranchRoute::ChuoExpress:case BranchRoute::OgakiUp:return 12;
             case BranchRoute::OkutamaLine:case BranchRoute::SagamiHachioji:return 4;
             case BranchRoute::NambuBranch:return 3;
             case BranchRoute::Myoko:return 6;
+            case BranchRoute::OdakyuDown:case BranchRoute::OdakyuUp:case BranchRoute::EnoshimaDown:case BranchRoute::EnoshimaUp:
+            case BranchRoute::EnoshimaSea:case BranchRoute::EnoshimaBack:case BranchRoute::TamaDown:case BranchRoute::TamaUp:
+            case BranchRoute::ChiyodaJoban:case BranchRoute::JobanChiyoda:case BranchRoute::ToyokoDown:case BranchRoute::ToyokoUp:
+            case BranchRoute::ToyokoOldDown:case BranchRoute::ToyokoOldUp:
             case BranchRoute::EbinaOgawa:case BranchRoute::ShonanOgawa:
             case BranchRoute::EbinaKawagoe:case BranchRoute::ShonanKawagoe:return 10;
             case BranchRoute::TokaidoShizuoka:return 12;
@@ -86,7 +95,11 @@ struct BranchTrack{
     enum Shape{SingleLeft,SingleRight,Island,Opposed,TwoIslands,SideIsland,
                IslandSide,FencedTwin,FourRoads,ThreeIslands,
                // Yokokawa and Karuizawa until 1997: island, a middle road, side platform.
-               IslandLoopSide,SideLoopIsland};
+               IslandLoopSide,SideLoopIsland,
+               // One island on the four-track line: the other pair runs past it.
+               QuadIsland,
+               // The same fenced twin seen from the down line, Musashi-Kosugi.
+               FencedTwinDown};
     Shape pattern(int i)const{
         static constexpr Shape gt[]={
             Island,Island,Opposed,SingleLeft,IslandSide,SingleLeft,Island,Opposed,Island,Island,
@@ -119,6 +132,10 @@ struct BranchTrack{
         namespace ex=game::expansion;
         static_assert(std::size(ex::Shape_eo)==std::size(ex::EbinaOgawaStops)+1 && std::size(ex::Shape_yo)==std::size(ex::ShonanOgawaStops)+1 &&
                       std::size(ex::Shape_ek)==std::size(ex::EbinaKawagoeStops)+1 && std::size(ex::Shape_yk)==std::size(ex::ShonanKawagoeStops)+1,"Through line stop order changed");
+        // JR Musashi-Kosugi: one station for the Yokosuka Line, the through trains
+        // to Sotetsu and the freight line, laid out as PlatformSites.h has it.
+        if(info && (ex::sotokyuJr(kind()) || ex::freight(kind())) && std::string_view(info->stops[i].id)=="sk_musashikosugi")
+            return ex::freight(kind())?FencedTwinDown:FencedTwin;
         if(info && ex::sotokyu(kind())){
             const char* row=kind()==BranchRoute::EbinaOgawa?ex::Shape_eo:kind()==BranchRoute::ShonanOgawa?ex::Shape_yo:
                             kind()==BranchRoute::EbinaKawagoe?ex::Shape_ek:ex::Shape_yk;
@@ -140,6 +157,9 @@ struct BranchTrack{
         }
         if(info && ex::tokaido(kind())){
             const char form=ex::TokaidoShape[ex::chain(kind()).station+i];
+            if(form=='I' && quad(mark(i))>0.)return QuadIsland;
+            // Totsuka: islands outside our pair, shared with the Yokosuka Line.
+            if(kind()==BranchRoute::TokaidoEast && std::string_view(info->stops[i].id)=="tm_totsuka")return Opposed;
             return form=='F'?FourRoads:form=='O'?Opposed:form=='T'?TwoIslands:form=='S'?SideIsland:Island;
         }
         switch(kind()){
@@ -162,7 +182,77 @@ struct BranchTrack{
             default:return info && game::expansion::shinetsu(kind())?se[game::expansion::chain(kind()).station+i]:SingleLeft;
         }
     }
-    sagami::Plan station(int i)const{return platform(pattern(i),i);}
+    // Another railway beside ours. Lanes count outwards from our own pair; the
+    // places at a station leave room for the platforms of that railway.
+    static constexpr int Lanes=6;
+    struct Beside {double lane[2][Lanes]={},slab[2][2]={};int slabs[2]={};};
+    Beside beside(int i,const sagami::Plan& own)const{
+        Beside b;
+        namespace ex=game::expansion;
+        for(int s=0;s<2;++s){
+            const double sign=s?1.:-1.;
+            double track=0.,edge=-1e9;
+            for(int r=0;r<own.roads;++r)track=r?std::max(track,sign*own.tracks[r]):sign*own.tracks[r];
+            for(int h=0;h<own.platforms;++h)edge=std::max(edge,sign*own.slabs[h]);
+            const char form=info && ex::laned(kind())?ex::CityLaneStops[ex::laneIndex(kind())][s][i]:'.';
+            const bool shut=edge>track; // our outer platform; its back serves the next track
+            double at=shut?edge+4.84:track+4.;
+            const auto put=[&](int k,double y){b.lane[s][k]=sign*y;};
+            const auto deck=[&](double y){b.slab[s][b.slabs[s]++]=sign*y;};
+            int k=0;
+            if(form=='o'){
+                deck(shut?edge+6.2:track+4.84);
+                at=(shut?edge+6.2:track+4.84)+4.84;
+                put(0,at);put(1,at+4.);deck(at+8.84);
+                at+=13.68;k=2;
+            }else for(int pair=0;pair<(form=='f'?2:form=='i'?1:0);++pair){
+                put(k++,at);deck(at+4.84);put(k++,at+9.68);at+=13.68;
+            }
+            for(;k<Lanes;++k,at+=4.)put(k,at);
+        }
+        return b;
+    }
+    // How far a lane has parted from our own track, 0 none, 1 in place.
+    double lane(double m,bool rightSide,int k)const{
+        if(!info || !game::expansion::laned(kind()))return 0.;
+        const double x=local(m);
+        double open=0.;
+        for(const auto& l:game::expansion::CityLanes)
+            if(l.part==game::expansion::laneIndex(kind()) && (l.side>0)==rightSide && k>=l.first && k<l.first+l.count)
+                open=std::max(open,std::min(ramp(x-l.from,220.),ramp(l.to-x,220.)));
+        return open;
+    }
+    double neighbour(double m,bool rightSide,int k)const{
+        const double open=lane(m,rightSide,k);
+        const double own=rightSide?opposite(m):0.;
+        if(open<=0.)return own;
+        const int i=nearest(m);
+        const double f=extension(m,i),common=rightSide?base(m)+4.+4.*k:-4.-4.*k;
+        const double here=f>0.?beside(i,platform(pattern(i),i)).lane[rightSide?1:0][k]:common;
+        return own+(common+(here-common)*f-own)*open;
+    }
+    sagami::Plan station(int i)const{
+        auto p=platform(pattern(i),i);
+        p.ownFaces=p.faces;
+        if(!info || !game::expansion::laned(kind()))return p;
+        const auto b=beside(i,p);
+        for(int s=0;s<2;++s){
+            for(int k=0;k<Lanes;++k)if(lane(mark(i),s,k)>.99 && p.roads<int(std::size(p.tracks)))p.tracks[p.roads++]=b.lane[s][k];
+            for(int h=0;h<b.slabs[s];++h){
+                bool used=false; // a platform only where its tracks have arrived
+                for(int r=0;r<p.roads;++r)used=used || std::abs(b.slab[s][h]-p.tracks[r])<4.841;
+                if(used)p.slabs[p.platforms++]=b.slab[s][h];
+            }
+        }
+        for(int a=0;a<p.platforms;++a)for(int r=0;r<p.roads;++r){
+            const double delta=p.slabs[a]-p.tracks[r];
+            const double y=p.tracks[r]+(delta>0?1.97:-1.97);
+            bool known=false;
+            for(int e=0;e<p.faces;++e)known=known || std::abs(p.edges[e]-y)<.01;
+            if(std::abs(delta)<4.841 && !known && p.faces<int(std::size(p.edges)))p.edges[p.faces++]=y;
+        }
+        return p;
+    }
     static sagami::Plan platform(Shape shape,int i){
         sagami::Plan p{};
         p.index=i;p.roads=2;p.platforms=1;p.other=1;
@@ -180,9 +270,14 @@ struct BranchTrack{
         case FourRoads:
             p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=23.36;
             p.roads=4;p.other=3;p.slabs[0]=4.84;p.slabs[1]=18.52;p.platforms=2;p.right=true;break;
+        case QuadIsland:
+            p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=17.68;
+            p.roads=4;p.other=3;p.slabs[0]=4.84;p.right=true;break;
         case FencedTwin:
             p.tracks[1]=10.34;p.slabs[0]=4.84;p.slabs[1]=15.18;
             p.platforms=2;p.right=true;break;
+        case FencedTwinDown:
+            p.tracks[1]=10.34;p.slabs[0]=-4.84;p.slabs[1]=5.5;p.platforms=2;break;
         case IslandSide:
             p.tracks[1]=9.68;p.tracks[2]=13.68;p.roads=3;p.other=2;
             p.slabs[0]=4.84;p.slabs[1]=18.52;p.platforms=2;p.right=true;break;
@@ -216,6 +311,40 @@ struct BranchTrack{
         const double t=std::clamp(1.-past/available,0.,1.);
         return t*t*(3.-2.*t);
     }
+    // Nishi-Funabashi: the Musashino and Keiyo lines cross above the front of
+    // our platforms, 10 m behind the stopping mark. Negative elsewhere.
+    double crossHall()const{
+        if(!info || !game::expansion::city(kind()))return -1.;
+        for(int i=0;i<info->count;++i){
+            const std::string_view id=info->stops[i].id;
+            if(id.size()==18 && id.substr(3)=="nishifunabashi")return mark(i)-10.;
+        }
+        return -1.;
+    }
+    // Nihongi, trains towards Naoetsu. The platform roads end ahead of the
+    // buffers; the running line passes on the right, and a siding under a snow
+    // shed lies across it on the Nagano side. Layout after OpenStreetMap (ODbL),
+    // distances rounded, all on one level.
+    static constexpr double RefugeBack=430.,RefugeEnd=590.,Diamond=380.,Rejoin=330.,StubEnd=24.;
+    double refugeStop()const{
+        if(kind()!=BranchRoute::Myoko)return -1.;
+        for(int i=0;i<info->count;++i)if(std::string_view(info->stops[i].id)=="se_nihongi")return mark(i);
+        return -1.;
+    }
+    bool nearRefuge(double m)const{
+        const double s=refugeStop();
+        return s>0. && m>s-RefugeEnd-30. && m<s+Rejoin;
+    }
+    double bypass(double m)const{ // running line, right of the platform road
+        const double x=m-refugeStop();
+        return 22.*ramp(x+Diamond,190.)*ramp(Rejoin-x,220.);
+    }
+    double refuge(double m)const{return 5.6*ramp(refugeStop()-Diamond-m,95.);}
+    // Where our own train is, 0 before it leaves the platform, 1 backing, 2 on.
+    double ownRoad(double m,int phase)const{
+        if(!phase || !nearRefuge(m))return 0.;
+        return m<refugeStop()-Diamond?refuge(m):phase==2?bypass(m):0.;
+    }
     static double ramp(double x,double d){
         const double t=std::clamp(x/d,0.,1.);
         return t*t*(3.-2.*t);
@@ -225,6 +354,11 @@ struct BranchTrack{
     double quad(double m)const{
         // Four tracks from Kusatsu to Nishi-Akashi: fast trains keep outside.
         if(kind()==BranchRoute::TokaidoKansai)return ramp(local(m)-45700.,300.)*ramp(166400.-local(m),300.);
+        if(game::expansion::city(kind())){
+            for(const auto& q:game::expansion::CityQuads)if(q.part==game::expansion::cityIndex(kind()))
+                return ramp(local(m)-q.from,300.)*ramp(q.to-local(m),300.);
+            return 0.;
+        }
         const double a=kind()==BranchRoute::EbinaOgawa?29800.:kind()==BranchRoute::ShonanOgawa?27000.:-1.;
         if(a<0.)return 0.;
         const double x=local(m)-a;
@@ -247,7 +381,7 @@ struct BranchTrack{
             double open=1.;
             for(const auto& s:game::expansion::CitySingles)if(s.part==game::expansion::cityIndex(kind()))
                 open=std::min(open,std::max(ramp(s.from-x,220.),ramp(x-s.to,220.)));
-            return 4.*open;
+            return 4.*open+8.*quad(m);
         }
         if(game::expansion::kosei(kind()) || game::expansion::freight(kind()))return 4.;
         // Double track between short single sections at either end.
@@ -289,7 +423,14 @@ struct BranchTrack{
         const auto p=station(k);
         const double f=extension(m,k);
         const double ordinary=rightSide?base(m)+2.:-2.;
-        return ordinary+((rightSide?p.outer():p.left())-ordinary)*f;
+        double out=ordinary+((rightSide?p.outer():p.left())-ordinary)*f;
+        if(rightSide && nearRefuge(m))out=std::max({out,bypass(m)+2.,m<refugeStop()-Diamond?refuge(m)+2.:0.});
+        if(info && game::expansion::laned(kind()))for(int n=0;n<Lanes;++n){
+            if(lane(m,rightSide,n)<=0.)continue;
+            const double y=neighbour(m,rightSide,n)+(rightSide?2.:-2.);
+            out=rightSide?std::max(out,y):std::min(out,y);
+        }
+        return out;
     }
 };
 } // namespace ot::rail

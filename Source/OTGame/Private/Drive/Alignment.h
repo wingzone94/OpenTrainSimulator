@@ -278,7 +278,7 @@ public:
     bool rightAtStop(double m)const {
         const double x=location(m);
         if(sotetsuRoute())return stationThroat(x).plan.right;
-        if(const auto site=Gates.here(x);site.kind)return site.right();
+        if(const auto site=Gates.here(x);site.kind)return site.kind==GateSite::FencedTwin?!down:site.right();
         if(Branch.at(x))return Branch.right(x);
         const auto* h=Metro.hall(x);
         if(h && h->platform(x-Metro.tokyo))return true;
@@ -423,6 +423,7 @@ public:
         return {a.p+(b.p-a.p)*f,(a.axis+(b.axis-a.axis)*f).unit()};
     }
     XY point(double m,double y=0) const {return at(m).lateral(y);}
+    int refugePhase=0; // our own train at Nihongi, see BranchTrack::ownRoad
     // The two truck centres follow the rails, even on a transition curve.
     // The rigid driver's station shares this frame with its instruments.
     Pose car(double m,double y=0,double halfBase=6.9) const {
@@ -431,7 +432,8 @@ public:
             const XY a=point(r,southTrack(r)-y),b=point(f,southTrack(f)-y);
             return {(a+b)*.5,(b-a).unit()};
         }
-        const XY a=point(m-halfBase,y),b=point(m+halfBase,y);
+        const auto own=[&](double at){return y==0. && refugePhase?Branch.ownRoad(at,refugePhase):y;};
+        const XY a=point(m-halfBase,own(m-halfBase)),b=point(m+halfBase,own(m+halfBase));
         return {(a+b)*.5,(b-a).unit()};
     }
     Pose cab(double m,double length=20.) const {

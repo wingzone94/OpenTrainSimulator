@@ -5,6 +5,7 @@
 #include <vector>
 #include <array>
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <string_view>
 
@@ -15,7 +16,7 @@ inline const char* passengerClass(int slot,const std::string& id,std::string_vie
     if(const auto* run=expansion::working(id)){
         if(run->route==expansion::Route::Negishi)return "各駅停車";
         if(run->route==expansion::Route::Airport)return "快速";
-        if(expansion::sotokyu(run->route))return expansion::sotokyuJr(run->route)?"各駅停車":"急行";
+        if(expansion::sotokyu(run->route))return "各駅停車"; // an express only on the Tokyu side
         if(expansion::freight(run->route))return "各駅停車";
         if(expansion::city(run->route))return expansion::cityClass(*run);
         if(expansion::tokaido(run->route) || expansion::kosei(run->route))return expansion::tokaidoClass(*run);
@@ -58,66 +59,78 @@ struct DepartureBoard {
     // The title: one or two wide cards, then two by two tiles.
     enum class Entry { Resume, Routes, Showroom, Coupling, Sounds, Settings };
     static constexpr int cardsTop=218,wideHeight=76,wideStep=84,tileStep=216,tileWidth=208,tileHeight=88,tileRow=96;
-    // One screen, read from left to right in three numbered steps: the line,
-    // its trains, and the card with everything about the departure itself
-    // (start station, weather, the start button). The areas only filter.
-    enum class Pane { Lines, Trains, Stations };
-    enum class Zone { None, Area, Line, Train, Weather, Start, Back, Earlier, Later, Station };
+    // Four steps from left to right: the company, its lines, the trains of one
+    // line, and the route map on which the start station is pointed at. The two
+    // columns move on with the cursor, so a step always shows the next one. The
+    // card with the weather and the start button stays on the right.
+    enum class Pane { Companies, Lines, Trains, Stations };
+    enum class Zone { None, Crumb, Area, Line, Train, Weather, Start, Back, Earlier, Later, Station };
     struct Hit { Zone zone=Zone::None; int index=-1; };
-    enum RouteGroup { East, Negishi, BosoUchi, BosoSoto, Kashima, Airport, Abiko, Sagami, SotokyuTokyu, SotokyuJr,
+    enum RouteGroup { East, BosoUchi, BosoSoto, Kashima, Airport, Abiko, Sagami, SotokyuTokyu, ToyokoMain, MeguroMain, SaikyoSotetsu,
         Takasaki, Usui, Shinano, Myoko, Shinetsu, Gotenba, Fukui, Uno,
-        TokaidoEast, TokaidoShizuoka, TokaidoNagoya, TokaidoKansai, SanyoHimeji, SanyoOkayama, SanyoHiroshima, SagamiJr, TsurumiLine,
-        KoseiJr, YamatojiJr, Johoku, FreightJr,
-        Keihin, Yamanote, YokohamaJr, ChuoRapidJr, ChuoMain, ShinonoiJr, ChuoWestJr, OmeJr, ChuoSobu, TozaiToyo, NambuJr, Groups };
-    struct LineInfo { const char* name; const char* span; int area; unsigned rgb; };
+        TokaidoEast, TokaidoShizuoka, TokaidoNagoya, TokaidoSanyo, SagamiJr, TsurumiLine,
+        KoseiJr, YamatojiJr, Johoku,
+        Keihin, Yamanote, YokohamaJr, ChuoRapidJr, ChuoMain, ShinonoiJr, ChuoWestJr, OmeJr, ChuoSobu, TozaiToyo, NambuJr,
+        OdakyuMain, OdakyuEno, OdakyuTama, ChiyodaLocal, JobanRapid, ShonanLiner, Groups };
+    // Rows of companies[]. A line worked by several is listed under each of them.
+    enum Company { AllLines, JrEast, JrCentral, JrWest, OdakyuCo, MetroCo, SotetsuCo, TokyuCo, ToyoCo, ShinanoCo, EchigoCo, FukuiCo, JohokuCo, Areas };
+    struct LineInfo { const char* name; const char* span; unsigned companies; unsigned rgb; };
     inline static constexpr LineInfo info[Groups]={
-        {"横須賀線・総武快速線","久里浜・逗子 ⇔ 東京・千葉",1,0x1069b4},
-        {"根岸線","大船 → 横浜",1,0x00a7e3},
-        {"内房線直通","横須賀線 ⇔ 君津・館山",2,0x00a0d2},
-        {"外房線直通","横須賀線 ⇔ 上総一ノ宮・大原・勝浦",2,0xdb4028},
-        {"鹿島線直通","横須賀線 ⇔ 鹿島神宮",2,0xb06a34},
-        {"成田空港方面","久里浜 → 成田空港",2,0x2f9e54},
-        {"成田線　我孫子支線","我孫子 → 成田",2,0x36ae6c},
-        {"相鉄本線","海老名 ⇔ 横浜",3,0x2b5fa8},
-        {"相鉄・東急直通線","海老名・湘南台 → 小川町",3,0xd8345f},
-        {"相鉄・JR直通線","海老名・湘南台 → 川越",3,0x12a07f},
-        {"高崎線","上野 → 高崎",4,0xee7b1a},
-        {"信越本線","高崎 → 軽井沢",4,0x7d9a3a},
-        {"信越本線（しなの鉄道線）","軽井沢 → 長野",4,0xc3383b},
-        {"信越本線（えちごトキめき鉄道線）","長野 → 直江津",4,0x3a6fc0},
-        {"特急あさま","上野 → 直江津",4,0xb0893a},
-        {"御殿場線","国府津 → 沼津",5,0xef6b20},
-        {"ハピラインふくい","敦賀 → 福井・大聖寺",5,0xd65a8c},
-        {"宇野みなと線","岡山 ⇔ 宇野",5,0x45b9d7},
-        {"東海道線","東京 → 熱海",6,0xf28c1e},
-        {"東海道線（静岡）","熱海 → 浜松",6,0xf28c1e},
-        {"東海道線（名古屋）","浜松 → 米原・米原 ⇔ 大垣",6,0xf28c1e},
-        {"琵琶湖線・京都線・神戸線（東海道線）","米原 → 姫路",7,0x2a6fc4},
-        {"山陽本線","姫路 → 岡山",7,0x3f8f5a},
-        {"山陽本線（広島）","岡山 → 広島",7,0x3f8f5a},
-        {"山陽本線（山口）","広島 → 下関",7,0x3f8f5a},
-        {"相模線","茅ケ崎 → 橋本・八王子",1,0x009793},
-        {"鶴見線","鶴見 → 扇町・海芝浦",1,0xd9b300},
-        {"湖西線","京都 → 近江塩津",7,0x2aa6c9},
-        {"大和路線（関西本線）","奈良 → JR難波",7,0x2f9e54},
-        {"城北線","勝川 → 枇杷島",5,0xe8741e},
-        {"埼京線（貨物線経由）","新宿 → 藤沢",1,0x12a07f},
-        {"京浜東北線","大宮 → 横浜（大船方面）",1,0x00a7e3},
-        {"山手線","外回り・内回り",1,0x8fc31f},
-        {"横浜線","東神奈川 → 八王子",1,0x7fc342},
-        {"中央線快速","東京 → 高尾",1,0xf15a22},
-        {"中央本線（中央東線）","東京・高尾 → 松本",4,0x2a5caa},
-        {"篠ノ井線","塩尻 → 長野",4,0xc46a1b},
-        {"中央西線","名古屋 → 塩尻",5,0xe8741e},
-        {"青梅線","立川 → 奥多摩",1,0xf15a22},
-        {"中央・総武線（各駅停車）","三鷹 → 千葉",1,0xffd400},
-        {"東西線直通・東葉高速線","三鷹 → 津田沼・東葉勝田台",1,0x009bbf},
-        {"南武線（浜川崎支線）","尻手 → 浜川崎",1,0xffd400}};
-    inline static constexpr const char* areas[]={"すべて","東京・神奈川","千葉","相鉄直通","甲信越","東海・西日本","東海道","関西・山陽"};
-    static constexpr int Areas=int(std::size(areas));
-    // Tabs as wide as their names: letters plus a margin, in tenths.
-    inline static constexpr int areaShare[Areas]={44,71,33,53,44,71,44,58};
-    static float areaLeft(int tab){int before=0,all=0;for(int i=0;i<Areas;++i){all+=areaShare[i];if(i<tab)before+=areaShare[i];}return float(width)*before/all;}
+        {"横須賀線・総武快速線","久里浜・逗子 ⇔ 東京・千葉",1u<<JrEast,0x1069b4},
+        {"内房線直通","横須賀線 ⇔ 君津・館山",1u<<JrEast,0x00a0d2},
+        {"外房線直通","横須賀線 ⇔ 上総一ノ宮・大原・勝浦",1u<<JrEast,0xdb4028},
+        {"鹿島線直通","横須賀線 ⇔ 鹿島神宮",1u<<JrEast,0xb06a34},
+        {"成田空港方面","久里浜 → 成田空港",1u<<JrEast,0x2f9e54},
+        {"成田線　我孫子支線","我孫子 → 成田",1u<<JrEast,0x36ae6c},
+        {"相鉄本線","海老名 ⇔ 横浜",1u<<SotetsuCo,0x2b5fa8},
+        {"相鉄・東急直通線","海老名・湘南台 → 小川町",1u<<SotetsuCo|1u<<TokyuCo,0xd8345f},
+        {"東急東横線・みなとみらい線","渋谷 ⇔ 元町・中華街／桜木町（廃線）",1u<<TokyuCo,0xda2f4a},
+        {"東急目黒線","目黒 ⇔ 日吉",1u<<TokyuCo,0x009cd2},
+        {"埼京線・相鉄・JR直通線","海老名・湘南台 → 川越／新宿 → 藤沢",1u<<JrEast|1u<<SotetsuCo,0x12a07f},
+        {"高崎線","上野 → 高崎",1u<<JrEast,0xee7b1a},
+        {"信越本線","高崎 → 軽井沢",1u<<JrEast,0x7d9a3a},
+        {"信越本線（しなの鉄道線）","軽井沢 → 長野",1u<<ShinanoCo,0xc3383b},
+        {"信越本線（えちごトキめき鉄道線）","長野 → 直江津",1u<<ShinanoCo|1u<<EchigoCo,0x3a6fc0},
+        {"特急あさま","上野 → 直江津",1u<<JrEast|1u<<ShinanoCo|1u<<EchigoCo,0xb0893a},
+        {"御殿場線","国府津 → 沼津",1u<<JrCentral,0xef6b20},
+        {"ハピラインふくい","敦賀 → 福井・大聖寺",1u<<FukuiCo,0xd65a8c},
+        {"宇野みなと線","岡山 ⇔ 宇野",1u<<JrWest,0x45b9d7},
+        {"東海道線","東京 → 熱海",1u<<JrEast,0xf28c1e},
+        {"東海道線（静岡）","熱海 → 浜松",1u<<JrCentral,0xf28c1e},
+        {"東海道線（名古屋）","浜松 → 米原",1u<<JrCentral,0xf28c1e},
+        {"東海道線・山陽線","大垣 → 米原 → 姫路 → 岡山 → 広島 → 下関",1u<<JrCentral|1u<<JrWest,0x2a6fc4},
+        {"相模線","茅ケ崎 → 橋本・八王子",1u<<JrEast,0x009793},
+        {"鶴見線","鶴見 → 扇町・海芝浦",1u<<JrEast,0xd9b300},
+        {"湖西線","京都 → 近江塩津",1u<<JrWest,0x2aa6c9},
+        {"大和路線（関西本線）","奈良 → JR難波",1u<<JrWest,0x2f9e54},
+        {"城北線","勝川 → 枇杷島",1u<<JohokuCo,0xe8741e},
+        {"京浜東北線・根岸線","大宮 ⇔ 横浜 ⇔ 大船",1u<<JrEast,0x00a7e3},
+        {"山手線","外回り・内回り",1u<<JrEast,0x8fc31f},
+        {"横浜線","東神奈川 → 八王子",1u<<JrEast,0x7fc342},
+        {"中央線快速","東京 → 高尾",1u<<JrEast,0xf15a22},
+        {"中央本線（中央東線）","東京・高尾 → 松本",1u<<JrEast,0x2a5caa},
+        {"篠ノ井線","塩尻 → 長野",1u<<JrEast,0xc46a1b},
+        {"中央西線","名古屋 → 塩尻",1u<<JrCentral,0xe8741e},
+        {"青梅線","立川 → 奥多摩",1u<<JrEast,0xf15a22},
+        {"中央・総武線（各駅停車）","三鷹 → 千葉",1u<<JrEast,0xffd400},
+        {"東西線・東葉高速線","三鷹 → 津田沼・東葉勝田台",1u<<JrEast|1u<<MetroCo|1u<<ToyoCo,0x009bbf},
+        {"南武線（浜川崎支線）","尻手 → 浜川崎",1u<<JrEast,0xffd400},
+        {"小田急小田原線","新宿 ⇔ 小田原",1u<<OdakyuCo,0x1f7fcd},
+        {"小田急江ノ島線","相模大野 ⇔ 藤沢 ⇔ 片瀬江ノ島",1u<<OdakyuCo,0x1f7fcd},
+        {"小田急多摩線","新百合ヶ丘 ⇔ 唐木田",1u<<OdakyuCo,0x1f7fcd},
+        {"千代田線・常磐線各駅停車","代々木上原 ⇔ 綾瀬 ⇔ 取手",1u<<MetroCo|1u<<JrEast,0x00a650},
+        {"常磐線快速","上野 ⇔ 取手",1u<<JrEast,0x00b48d},
+        {"特急湘南・湘南ライナー","新宿・東京 ⇔ 小田原",1u<<JrEast,0xf28c1e}};
+    struct CompanyInfo { const char* name; const char* note; unsigned rgb; };
+    inline static constexpr CompanyInfo companies[]={
+        {"すべての会社","路線をまとめて見る",0x8fa3b5},{"JR東日本","首都圏・中央本線・信越",0x1f9d49},{"JR東海","静岡・名古屋・御殿場線",0xf77f00},
+        {"JR西日本","京阪神・山陽・湖西線",0x0072ba},{"小田急電鉄","小田原線・江ノ島線・多摩線",0x1f7fcd},{"東京メトロ","千代田線・東西線",0x00a3d9},
+        {"相模鉄道","本線・都心直通",0x22418f},{"東急電鉄","新横浜線・東横線・目黒線方面",0xe60012},{"東葉高速鉄道","東葉高速線",0xe8413b},
+        {"しなの鉄道","軽井沢・長野・妙高高原",0xc3383b},{"えちごトキめき鉄道","妙高高原・直江津",0x3a6fc0},{"ハピラインふくい","敦賀・福井・大聖寺",0xd65a8c},
+        {"東海交通事業","城北線",0xe8741e}};
+    static_assert(std::size(companies)==Areas,"a name for each company");
+    static constexpr int Crumbs=4;
+    static constexpr float crumbWidth(){return 155.f;}
     // Canvas and pointer share these coordinates in the 1280x720 layout.
     static constexpr int width=620,areaTop=112,areaHeight=32,stepTop=150,stepHeight=24,listTop=178;
     static constexpr int lineWidth=250,lineHeight=46,lineRows=10;
@@ -135,7 +148,7 @@ struct DepartureBoard {
     static float weatherY(int i){return weatherTop+i/weatherColumns*weatherRow+.5f*weatherHeight;}
 
     Page page=Page::Drive;
-    Pane pane=Pane::Lines;
+    Pane pane=Pane::Companies;
     std::vector<Departure> services=std::vector<Departure>(TokyoSlot+1);
     int choice=0,selection=0,area=0;
     int from=0; // call at which the player takes over
@@ -201,18 +214,32 @@ struct DepartureBoard {
     bool expanded()const{return services.size()==expansion::Last+1;}
     const Departure& current() const {return services[selection];}
     void home(bool resumable) {resume=resumable;choice=0;page=Page::Title;}
-    void routesPage(EOTWeather previous=EOTWeather::Clear){page=Page::Routes;pane=Pane::Lines;area=0;refused=-1;forecast=guided && automatic?drawn:previous;}
+    void routesPage(EOTWeather previous=EOTWeather::Clear){page=Page::Routes;pane=Pane::Companies;area=companyOf(line());refused=-1;forecast=guided && automatic?drawn:previous;}
     void leave(){page=Page::Drive;resume=false;}
 
+    // Place of a train between Ogaki and Shimonoseki, or -1 for other lines.
+    // The way back from Maibara to Ogaki comes last.
+    static int section(const expansion::Working& run){
+        using R=expansion::Route;
+        switch(run.route){
+            case R::TokaidoNagoya:return std::string_view(run.pattern)=="ogaki"?0:-1;
+            case R::TokaidoKansai:return 1;
+            case R::SanyoHimeji:return 2;
+            case R::SanyoOkayama:return 3;
+            case R::SanyoHiroshima:return 4;
+            case R::OgakiUp:return 5;
+            default:return -1;
+        }
+    }
     static RouteGroup routeOf(const Departure& d){
         if(const auto* run=expansion::atSlot(d.slot)){
             using R=expansion::Route;
-            if(expansion::sotokyu(run->route))return expansion::sotokyuJr(run->route)?SotokyuJr:SotokyuTokyu;
+            if(expansion::sotokyu(run->route))return expansion::sotokyuJr(run->route)?SaikyoSotetsu:SotokyuTokyu;
             switch(run->route){
                 case R::Uno:case R::UnoUp:return Uno;
                 case R::Abiko:return Abiko;
                 case R::Airport:return Airport;
-                case R::Negishi:return Negishi;
+                case R::Negishi:return Keihin;
                 case R::Gotemba:return Gotenba;
                 case R::Takasaki:return Takasaki;
                 case R::Usui:case R::AsamaUp:return Usui;
@@ -224,8 +251,8 @@ struct DepartureBoard {
                 case R::KoseiLine:return KoseiJr;
                 case R::YamatojiLine:return YamatojiJr;
                 case R::JohokuLine:return Johoku;
-                case R::FreightFujisawa:return FreightJr;
-                case R::KeihinTohoku:case R::KeihinRefresh:return Keihin;
+                case R::FreightFujisawa:return SaikyoSotetsu;
+                case R::KeihinTohoku:case R::KeihinRefresh:case R::KeihinNorth:return Keihin;
                 case R::YamanoteOuter:case R::YamanoteInner:case R::YamanoteRefresh:return Yamanote;
                 case R::YokohamaLine:return YokohamaJr;
                 case R::ChuoRapid:return ChuoRapidJr;
@@ -236,9 +263,21 @@ struct DepartureBoard {
                 case R::ChuoLocal:return ChuoSobu;
                 case R::TozaiThrough:case R::ToyoThrough:return TozaiToyo;
                 case R::NambuBranch:return NambuJr;
+                case R::OdakyuDown:case R::OdakyuUp:return OdakyuMain;
+                case R::EnoshimaDown:case R::EnoshimaUp:case R::EnoshimaSea:case R::EnoshimaBack:return OdakyuEno;
+                case R::TamaDown:case R::TamaUp:return OdakyuTama;
+                case R::ToyokoDown:case R::ToyokoUp:case R::ToyokoOldDown:case R::ToyokoOldUp:return ToyokoMain;
+                case R::MeguroDown:case R::MeguroUp:return MeguroMain;
+                case R::ChiyodaJoban:case R::JobanChiyoda:return ChiyodaLocal;
+                case R::JobanDown:case R::JobanUp:return JobanRapid;
+                case R::ShonanShinjuku:case R::ShonanShinjukuUp:case R::ShonanTokyo:case R::ShonanTokyoUp:case R::ShonanSobuUp:return ShonanLiner;
                 case R::SagamiHachioji:return SagamiJr;
-                case R::OgakiUp:return TokaidoNagoya;
-                default:if(expansion::tokaido(run->route))return RouteGroup(TokaidoEast+expansion::tokaidoPart(run->route));
+                case R::TokaidoEast:return TokaidoEast;
+                case R::TokaidoShizuoka:return TokaidoShizuoka;
+                default:
+                    // Ogaki to Shimonoseki is one entry, whatever the section.
+                    if(section(*run)>=0)return TokaidoSanyo;
+                    if(run->route==R::TokaidoNagoya)return TokaidoNagoya;
             }
         }
         if(hapi::active(d.serviceId))return Fukui;
@@ -257,7 +296,10 @@ struct DepartureBoard {
         for(size_t i=0;i<services.size();++i)if(services[i].slot>=0 && !services[i].origin.empty() && routeOf(services[i])==g)rows.push_back(int(i));
         std::vector<std::string> first;
         for(int row:rows)if(std::find(first.begin(),first.end(),services[row].origin)==first.end())first.push_back(services[row].origin);
-        const auto way=[&](int row){return std::find(first.begin(),first.end(),services[row].origin)-first.begin();};
+        const auto way=[&](int row)->int{
+            if(g==TokaidoSanyo)if(const auto* run=expansion::atSlot(services[row].slot))return section(*run);
+            return int(std::find(first.begin(),first.end(),services[row].origin)-first.begin());
+        };
         std::stable_sort(rows.begin(),rows.end(),[&](int a,int b){
             return way(a)!=way(b)?way(a)<way(b):services[a].departure<services[b].departure;
         });
@@ -267,7 +309,7 @@ struct DepartureBoard {
         std::array<bool,Groups> any{};
         for(const auto& d:services)if(d.slot>=0 && !d.origin.empty())any[routeOf(d)]=true;
         std::vector<RouteGroup> out;
-        for(int i=0;i<Groups;++i)if(any[i] && (!within || info[i].area==within))out.push_back(RouteGroup(i));
+        for(int i=0;i<Groups;++i)if(any[i] && (!within || (info[i].companies>>within&1u)))out.push_back(RouteGroup(i));
         return out;
     }
     std::vector<RouteGroup> lines()const{return lines(area);}
@@ -286,7 +328,9 @@ struct DepartureBoard {
         if(row!=selection)from=0;
         selection=row;remembered[line()]=services[row].slot;
     }
-    void pick(int slot){choose(rowFor(slot));if(area && info[line()].area!=area)area=0;pane=Pane::Trains;}
+    void pick(int slot){choose(rowFor(slot));if(area && !(info[line()].companies>>area&1u))area=companyOf(line());pane=Pane::Trains;}
+    // The first company that works a line.
+    static int companyOf(RouteGroup g){for(int i=1;i<Areas;++i)if(info[g].companies>>i&1u)return i;return 0;}
     void chooseLine(RouteGroup g){
         if(g==line())return;
         const auto rows=trains(g);
@@ -296,7 +340,7 @@ struct DepartureBoard {
         choose(row);
     }
     void chooseArea(int next){
-        area=(next%Areas+Areas)%Areas;pane=Pane::Lines;
+        area=(next%Areas+Areas)%Areas;pane=std::min(pane,Pane::Lines);
         const auto list=lines();
         if(!list.empty() && std::find(list.begin(),list.end(),line())==list.end())chooseLine(list.front());
     }
@@ -304,6 +348,54 @@ struct DepartureBoard {
     int lastStart()const{return std::max(0,int(current().calls.size())-2);}
     void startAt(int call){from=std::clamp(call,0,lastStart());}
     void step(int delta){pane=Pane(std::clamp(int(pane)+delta,0,int(Pane::Stations)));}
+    // Which two columns are shown: companies and lines, lines and trains, or the map.
+    int stage()const{return pane<=Pane::Lines?0:pane==Pane::Trains?1:2;}
+    int firstArea()const{return scroll(area,Areas,lineRows);}
+    // The route map: every station of the line in rows that run to and fro.
+    // Stations the train passes are drawn but cannot be chosen (call is -1).
+    struct Halt { std::string name; int call; };
+    static constexpr int mapWidest=9,mapRows=8;
+    static constexpr float mapLeft=40.f,mapTop=196.f,mapHeight=448.f;
+    std::vector<Halt> halts()const{
+        std::vector<Halt> out;
+        const auto& calls=current().calls;
+        if(const auto* c=expansion::serviceInfo(current().serviceId)){
+            int next=0;
+            for(int i=0;i<c->count;++i){
+                const bool here=next<int(calls.size()) && calls[next]==c->stops[i].name;
+                if(next>0 || here)out.push_back({c->stops[i].name,here?next++:-1});
+                if(next==int(calls.size()))break;
+            }
+            if(next!=int(calls.size()) || int(out.size())>mapWidest*mapRows)out.clear();
+        }
+        if(out.empty())for(size_t i=0;i<calls.size();++i)out.push_back({calls[i],int(i)});
+        return out;
+    }
+    static int mapColumns(int n){return std::max(std::min(n,7),std::min(mapWidest,(n+mapRows-1)/mapRows));}
+    static float mapPitch(int n){return (width-2.f*mapLeft)/std::max(1,mapColumns(n)-1);}
+    static float mapRow(int n){const int c=mapColumns(n);return std::min(68.f,mapHeight/((n+c-1)/c));}
+    struct Spot { float x,y; };
+    static Spot haltAt(int i,int n){
+        const int c=mapColumns(n),row=i/c,col=row%2?c-1-i%c:i%c;
+        return {mapLeft+col*mapPitch(n),mapTop+(row+.28f)*mapRow(n)};
+    }
+    // One step on the map with an arrow key, to the next station that is a call.
+    void mapMove(int dx,int dy){
+        const auto list=halts();const int n=int(list.size()),c=mapColumns(n);
+        int at=0;for(int i=0;i<n;++i)if(list[i].call==from)at=i;
+        const auto free=[&](int i){return i>=0 && i<n && list[i].call>=0 && list[i].call<=lastStart();};
+        if(dx){
+            const int way=(at/c)%2?-dx:dx;
+            for(int i=at+way;i>=0 && i<n;i+=way)if(free(i)){startAt(list[i].call);return;}
+            return;
+        }
+        const int row=at/c+dy;
+        if(!dy || row<0 || row*c>=n)return;
+        const float x=haltAt(at,n).x;int best=-1;
+        for(int i=row*c;i<std::min(n,row*c+c);++i)
+            if(free(i) && (best<0 || std::abs(haltAt(i,n).x-x)<std::abs(haltAt(best,n).x-x)))best=i;
+        if(best>=0)startAt(list[best].call);
+    }
     void changeWeather(int delta){
         if(!guided){forecast=weather::Choices[(weather::row(forecast)+weather::Count+delta)%weather::Count].kind;return;}
         const int all=weather::Count+1;
@@ -319,7 +411,8 @@ struct DepartureBoard {
     }
     void move(int delta) {
         if(!routes()){choice=(choice+count()+delta)%count();return;}
-        if(pane==Pane::Lines){
+        if(pane==Pane::Companies)chooseArea(area+delta);
+        else if(pane==Pane::Lines){
             const auto list=lines();const int n=int(list.size());
             if(n)chooseLine(list[((lineRow()+delta)%n+n)%n]);
         }else if(pane==Pane::Stations)startAt(from+delta);
@@ -331,15 +424,26 @@ struct DepartureBoard {
     Hit hit(float x,float y)const{
         if(x>=backLeft && x<width && y>=backTop && y<backTop+backHeight)return {Zone::Back,0};
         if(x<0 || x>=width)return {};
-        if(y>=areaTop && y<areaTop+areaHeight){
-            int tab=0;while(tab+1<Areas && x>=areaLeft(tab+1))++tab;
-            return {Zone::Area,tab};
+        if(y>=areaTop && y<areaTop+areaHeight)return {Zone::Crumb,std::min(Crumbs-1,int(x/crumbWidth()))};
+        if(stage()==2){
+            const auto list=halts();const int n=int(list.size());
+            for(int i=0;i<n;++i){
+                const auto p=haltAt(i,n);
+                if(std::abs(x-p.x)<=.5f*std::min(mapPitch(n),120.f) && y>=p.y-.3f*mapRow(n) && y<p.y+.7f*mapRow(n))
+                    return list[i].call>=0 && list[i].call<=lastStart()?Hit{Zone::Station,list[i].call}:Hit{};
+            }
+            return {};
         }
-        if(y>=listTop && x<lineWidth && y<listTop+lineRows*lineHeight){
-            const int i=firstLine()+int((y-listTop)/lineHeight);
+        const bool left=x<lineWidth,right=x>=trainLeft;
+        if(y<listTop || (!left && !right))return {};
+        if(stage()==0 ? true : left){
+            if(y>=listTop+lineRows*lineHeight)return {};
+            const int row=int((y-listTop)/lineHeight);
+            if(stage()==0 && left){const int i=firstArea()+row;return i<Areas?Hit{Zone::Area,i}:Hit{};}
+            const int i=firstLine()+row;
             return i<int(lines().size())?Hit{Zone::Line,i}:Hit{};
         }
-        if(y>=listTop && x>=trainLeft && y<listTop+trainRows*trainHeight){
+        if(y<listTop+trainRows*trainHeight){
             const int i=firstTrain()+int((y-listTop)/trainHeight);
             return i<int(trains(line()).size())?Hit{Zone::Train,i}:Hit{};
         }
@@ -368,7 +472,9 @@ struct DepartureBoard {
     // True when the pointer asks for a departure. Back is left to the caller.
     bool apply(const Hit& h){
         if(h.zone==Zone::Area)chooseArea(h.index);
-        else if(h.zone==Zone::Line){pane=Pane::Lines;chooseLine(lines()[h.index]);}
+        else if(h.zone==Zone::Crumb)pane=Pane(h.index);
+        // A chosen line at once shows its trains.
+        else if(h.zone==Zone::Line){chooseLine(lines()[h.index]);pane=Pane::Trains;}
         else if(h.zone==Zone::Train){pane=Pane::Trains;choose(trains(line())[h.index]);}
         else if(h.zone==Zone::Earlier || h.zone==Zone::Later){pane=Pane::Stations;startAt(from+(h.zone==Zone::Later?1:-1));}
         else if(h.zone==Zone::Station){pane=Pane::Stations;startAt(h.index);}

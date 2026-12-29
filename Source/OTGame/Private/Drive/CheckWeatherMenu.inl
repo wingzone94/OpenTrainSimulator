@@ -16,6 +16,7 @@ if(Drive->TestMode==TEXT("weathermenu")) {
     if(Good){
         using Menu=ot::game::DepartureBoard;
         Board.routesPage(EOTWeather::Clear);
+        Board.chooseArea(0);Board.pane=Menu::Pane::Trains;
         // Click the line, the train and the weather where they are drawn.
         for(int Slot=0;Slot<=ot::game::expansion::Last && Good;++Slot) {
             const int Row=Board.rowFor(Slot);

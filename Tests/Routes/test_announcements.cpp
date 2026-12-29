@@ -13,7 +13,7 @@ int main(int argc,char** argv) {
     std::set<std::string> script,used;
     assert(argc==2);
     std::ifstream file(argv[1]);
-    for(std::string line;std::getline(file,line);)if(line.rfind("Say",0)==0 && (line.find("_Limit")==line.npos || line.find("_Limited")!=line.npos))script.insert(line.substr(0,line.find(',')));
+    for(std::string line;std::getline(file,line);)if(line.rfind("Say",0)==0 && ((line.find("_Limit")==line.npos && line.find("_Signal_")==line.npos) || line.find("_Limited")!=line.npos))script.insert(line.substr(0,line.find(',')));
     assert(script.size()>1200);
     std::set<std::string> ids;
     for(const auto& s:stations) {
@@ -23,6 +23,7 @@ int main(int argc,char** argv) {
                 const auto list=talk(service(id),&s,call,last,near,m,mode);
                 assert(!list.empty() && list.size()<=11);
                 for(const auto& n:list) {
+                    if(!script.count(n))std::cerr<<"not in the script: "<<n<<" at "<<s.id<<"\n";
                     assert(script.count(n) && (n[3]==voiceOf(mode,near) || (!mode && n[3]=='M')));used.insert(n);
                 }
             }
@@ -32,6 +33,15 @@ int main(int argc,char** argv) {
         assert(ids.insert(r.id).second && service(r.id)==&r);
         for(int mode:{1,2})for(const auto& n:talk(&r,station("nishi_oi"),0,false,false,9000.,mode)) {assert(script.count(n));used.insert(n);}
     }
+    // Through trains are renamed where the next railway begins, and only there.
+    int renamed=0;
+    for(const auto& r:services)for(int mode:{1,2})for(const auto& part:r.later)if(part.call){
+        const auto at=talk(&r,station("nishi_oi"),size_t(part.call),false,false,9000.,mode);
+        const std::string name=std::string("Say")+at[0][3]+"_"+part.train;
+        assert(std::count(at.begin(),at.end(),name)==1);++renamed;
+        for(const auto& n:at){assert(script.count(n));used.insert(n);}
+    }
+    assert(renamed>=30);
     for(int mode:{1,2}){
         const auto* my=service("svc_b3_my_naoetsu_et127");
         const auto* kuro=station("se_kurohime");
@@ -59,6 +69,8 @@ int main(int argc,char** argv) {
     assert(talk(kawagoe,station("sk_musashikosugi"),1,false,true,2000.,2).back()=="SayM_KosugiJR");
     // The driver's own calls belong to the cab, not to the announcements.
     for(const char* word:ot::game::PointCall::Words)assert(script.count(std::string("SayD_Point_")+word) && used.insert(std::string("SayD_Point_")+word).second);
+    for(const auto& n:script)if(!used.count(n))std::cerr<<"unused "<<n<<std::endl;
+    for(const auto& n:used)if(!script.count(n))std::cerr<<"missing "<<n<<std::endl;
     assert(used==script);
     const auto* oi=station("nishi_oi");
     assert(oi && !station("../nishi_oi") && !service("svc_none"));

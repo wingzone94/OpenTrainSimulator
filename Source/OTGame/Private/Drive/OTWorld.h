@@ -242,7 +242,7 @@ private:
     bool RoadRequested=false,RoadReady=false;
     int RoadBlock=MIN_int32;
     uint64 RoadGeneration=0;
-    UInstancedStaticMeshComponent* HapiParts[8]={};
+    UInstancedStaticMeshComponent* HapiParts[13]={};
     TSharedPtr<FStreamableHandle> HpLoad;
     UInstancedStaticMeshComponent* SoParts[9][6]={};
     UInstancedStaticMeshComponent* SoYard[4]={};

@@ -45,7 +45,7 @@
         const float Brand=Y+(Routes?37.f:48.f); // the list needs the room
         Mark(X+1,Brand-2);
         BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Brand,Paper,1.1f);
-        BoldText(TEXT("RC1"),X+275,Brand,Sea,1.08f);
+        BoldText(TEXT("RC2"),X+275,Brand,Sea,1.08f);
         if (!Routes) {
             BoldText(TEXT("OpenTrain Simulator"),X-3,Y+98,Paper,3.0f);
             using Entry=ot::game::DepartureBoard::Entry;
@@ -61,7 +61,7 @@
                                 TEXT("    ")+UTF8_TO_TCHAR(Now.destination())+TEXT(" 行");
                         break;}
                     case Entry::Routes:Name=TEXT("運転する");
-                        Note=D.DeparturesLoaded?FString::Printf(TEXT("%d路線・%d本から、列車と開始駅を選ぶ"),int(Board.lines(0).size()),Trains):FString(TEXT("路線・列車・開始駅を選ぶ"));break;
+                        Note=D.DeparturesLoaded?FString::Printf(TEXT("%d路線・%d本から、会社・路線・列車・開始駅を選ぶ"),int(Board.lines(0).size()),Trains):FString(TEXT("路線・列車・開始駅を選ぶ"));break;
                     case Entry::Showroom:Name=TEXT("車両展示室");Note=TEXT("全形式を回して見る");break;
                     case Entry::Coupling:Name=TEXT("連結ゲーム");Note=TEXT("低速で静かにつなぐ");break;
                     case Entry::Sounds:Name=TEXT("車両の音");Note=TEXT("警笛とドアを聴く");break;
@@ -144,7 +144,7 @@
                 }
             };
             Label(TEXT("路線とダイヤ"),X-2,Y+70,Paper,2.0f);
-            FitField(TEXT("地域でしぼり込む    Q  E"),X+236,Y+Board.backTop+Board.backHeight*.5f+3,1.06f,260.f,Secondary,Mode->CaptionFont);
+            FitField(TEXT("会社を切り替える    Q  E"),X+236,Y+Board.backTop+Board.backHeight*.5f+3,1.06f,260.f,Secondary,Mode->CaptionFont);
             // Numbered headings lead from the left to the right.
             const FLinearColor Field(.026f,.075f,.108f);
             auto Step=[&](int Number,const FString& Name,const FString& More,float Px,float Py,float Room,bool On){
@@ -156,11 +156,17 @@
             Box(X+Board.backLeft,Y+Board.backTop,100,Board.backHeight,8,Lead);
             Center(TEXT("‹  戻る"),X+Board.backLeft+50,Y+Board.backTop+Board.backHeight*.5f,Paper,1.12f);
 
-            for(int i=0;i<Board.Areas;++i){
-                const bool On=Board.area==i;
-                const float TabX=X+BoardType::areaLeft(i),TabW=BoardType::areaLeft(i+1)-BoardType::areaLeft(i)-5;
+            // The way through the four steps; every one can be clicked again.
+            const int Stage=Board.stage();
+            const FString Chosen[]={UTF8_TO_TCHAR(BoardType::companies[Board.area].name),UTF8_TO_TCHAR(BoardType::info[RouteLine].name),
+                UTF8_TO_TCHAR(Trip.destination())+FString(TEXT(" 行")),Trip.calls.empty()?FString():U(Trip.calls[FMath::Clamp(Board.from,0,int(Trip.calls.size())-1)])};
+            const TCHAR* Steps[]={TEXT("会社"),TEXT("路線"),TEXT("列車"),TEXT("開始駅")};
+            for(int i=0;i<Board.Crumbs;++i){
+                const bool On=int(Board.pane)==i;
+                const float TabX=X+i*BoardType::crumbWidth(),TabW=BoardType::crumbWidth()-5.f,Mid=Y+Board.areaTop+Board.areaHeight*.5f;
                 Box(TabX,Y+Board.areaTop,TabW,Board.areaHeight,8,On?Paper:Lead);
-                Center(UTF8_TO_TCHAR(BoardType::areas[i]),TabX+TabW*.5f,Y+Board.areaTop+Board.areaHeight*.5f,On?Midnight:Secondary,1.08f);
+                FitField(FString::Printf(TEXT("%d %s"),i+1,Steps[i]),TabX+9,Mid,1.f,48.f,On?Midnight:Sea,Mode->CaptionFont);
+                FitField(Chosen[i],TabX+60,Mid,1.06f,TabW-68.f,On?Midnight:Secondary,Mode->BodyFont);
             }
             auto Slider=[&](float Px,int First,int Shown,int Total,float Span){
                 if(Total<=Shown)return;
@@ -187,25 +193,68 @@
             // plain outline of the same choice, so the path stays readable.
             const bool AtLines=Board.pane==BoardType::Pane::Lines;
             const auto Lines=Board.lines();
-            const int LineBase=Board.firstLine();
-            Step(1,TEXT("路線"),FString::Printf(TEXT("%d 路線"),int(Lines.size())),X,Y+Board.stepTop,Board.lineWidth-7.f,AtLines);
-            for(int r=0;r<Board.lineRows && LineBase+r<int(Lines.size());++r){
-                const auto Id=Lines[LineBase+r];
-                const auto& Info=BoardType::info[Id];
-                const float Top=Y+Board.listTop+r*Board.lineHeight;
-                const bool On=Id==RouteLine;
-                const FLinearColor Fill=On?(AtLines?Sea:FLinearColor(.026f,.09f,.125f)):Lead;
-                Box(X,Top,Board.lineWidth-7,Board.lineHeight-4,7,Fill);
-                Box(X+7,Top+8,5,Board.lineHeight-20,2,Tinted(Info.rgb));
-                FitField(UTF8_TO_TCHAR(Info.name),X+21,Top+15,1.2f,219.f,On && AtLines?Midnight:Paper,Mode->BodyFont);
-                FitField(UTF8_TO_TCHAR(Info.span),X+21,Top+32,.95f,212.f,On && AtLines?Lead:Secondary,Mode->CaptionFont);
+            const FLinearColor Kept(.026f,.09f,.125f);
+            auto Entry=[&](float Px,float Top,float Room,const char* Name,const char* More,unsigned Rgb,bool On,bool Lit){
+                Box(Px,Top,Room,Board.lineHeight-4,7,On?(Lit?Sea:Kept):Lead);
+                Box(Px+7,Top+8,5,Board.lineHeight-20,2,Tinted(Rgb));
+                FitField(UTF8_TO_TCHAR(Name),Px+21,Top+15,1.2f,Room-31.f,On && Lit?Midnight:Paper,Mode->BodyFont);
+                FitField(UTF8_TO_TCHAR(More),Px+21,Top+32,.95f,Room-31.f,On && Lit?Lead:Secondary,Mode->CaptionFont);
+            };
+            if(Stage==0){
+                const bool AtFirms=!AtLines;
+                const int FirmBase=Board.firstArea();
+                Step(1,TEXT("会社"),FString::Printf(TEXT("%d 社"),Board.Areas-1),X,Y+Board.stepTop,Board.lineWidth-7.f,AtFirms);
+                for(int r=0;r<Board.lineRows && FirmBase+r<Board.Areas;++r){
+                    const auto& Firm=BoardType::companies[FirmBase+r];
+                    Entry(X,Y+Board.listTop+r*Board.lineHeight,Board.lineWidth-7.f,Firm.name,Firm.note,Firm.rgb,FirmBase+r==Board.area,AtFirms);
+                }
+                Slider(X+Board.lineWidth-4,FirmBase,Board.lineRows,Board.Areas,Board.lineRows*Board.lineHeight-4);
             }
-            Slider(X+Board.lineWidth-4,LineBase,Board.lineRows,int(Lines.size()),Board.lineRows*Board.lineHeight-4);
+            if(Stage<2){
+                const float LineX=Stage?X:X+Board.trainLeft,LineW=(Stage?float(Board.lineWidth):float(Board.width-Board.trainLeft))-7.f;
+                const int LineBase=Board.firstLine();
+                Step(2,TEXT("路線"),FString::Printf(TEXT("%d 路線"),int(Lines.size())),LineX,Y+Board.stepTop,LineW,AtLines);
+                for(int r=0;r<Board.lineRows && LineBase+r<int(Lines.size());++r){
+                    const auto Id=Lines[LineBase+r];
+                    const auto& Info=BoardType::info[Id];
+                    Entry(LineX,Y+Board.listTop+r*Board.lineHeight,LineW,Info.name,Info.span,Info.rgb,Id==RouteLine,AtLines);
+                }
+                Slider(LineX+LineW+3.f,LineBase,Board.lineRows,int(Lines.size()),Board.lineRows*Board.lineHeight-4);
+            }
+            if(Stage==2){
+                // The route map. Any station where the train calls can be the start.
+                const auto Halts=Board.halts();
+                const int N=int(Halts.size());
+                Step(4,TEXT("路線図から開始駅を選ぶ"),FString::Printf(TEXT("%d 駅"),N),X,Y+Board.stepTop,Board.width-7.f,true);
+                Box(X,Y+Board.listTop,Board.width-7.f,470,12,Lead);
+                const auto Colour=Tinted(BoardType::info[RouteLine].rgb);
+                const FLinearColor Gone(.13f,.19f,.25f);
+                int Here=0;
+                for(int i=0;i<N;++i)if(Halts[i].call==Board.from)Here=i;
+                for(int i=0;i+1<N;++i){
+                    const auto A=BoardType::haltAt(i,N),B=BoardType::haltAt(i+1,N);
+                    Line(X+A.x,Y+A.y,X+B.x,Y+B.y,i<Here?Gone:Colour,6.f);
+                }
+                const float Pitch=FMath::Min(BoardType::mapPitch(N),110.f)-5.f;
+                for(int i=0;i<N;++i){
+                    const auto P=BoardType::haltAt(i,N);
+                    const bool Now=i==Here,Stops=Halts[i].call>=0,End=Halts[i].call>Board.lastStart();
+                    const float Size=Now?19.f:Stops?12.f:6.f;
+                    Box(X+P.x-Size*.5f,Y+P.y-Size*.5f,Size,Size,Size*.5f,Now?Sea:!Stops?Gone:i<Here?Secondary:Paper);
+                    if(Now)Box(X+P.x-4.f,Y+P.y-4.f,8,8,4,Midnight);
+                    const FString Name=U(Halts[i].name);
+                    const float Pt=FMath::Min(1.12f,Pitch/(Name.Len()*11.2f));
+                    Center(Name,X+P.x,Y+P.y+19.f,Now?Sea:Stops?Paper:FLinearColor(.25f,.34f,.42f),Pt);
+                    if(Stops && Trip.departure>0 && BoardType::mapRow(N)>50.f)
+                        Center(Clock(Trip.times[Halts[i].call])+(End?TEXT("着"):TEXT("")),X+P.x,Y+P.y+33.f,Secondary,.88f);
+                }
+            }
 
             const auto Trains=Board.trains(RouteLine);
             const int TrainBase=Board.firstTrain();
             const float TrainX=X+Board.trainLeft,TrainW=float(Board.width-Board.trainLeft);
-            Step(2,TEXT("列車"),FString::Printf(TEXT("%d 本"),int(Trains.size())),TrainX,Y+Board.stepTop,TrainW-7.f,Board.pane==BoardType::Pane::Trains);
+            if(Stage==1){
+            Step(3,TEXT("列車"),FString::Printf(TEXT("%d 本"),int(Trains.size())),TrainX,Y+Board.stepTop,TrainW-7.f,Board.pane==BoardType::Pane::Trains);
             for(int r=0;r<Board.trainRows && TrainBase+r<int(Trains.size());++r){
                 const int Row=Trains[TrainBase+r];
                 const auto& Entry=Board.services[Row];
@@ -221,9 +270,11 @@
                 const bool Solo=Staff!=ot::game::Crew::Conductor;
                 const bool Fast=Class!=TEXT("普通") && Class!=TEXT("各駅停車");
                 Box(TrainX+88,Top+8,66,21,5,Lit?Midnight:Fast?FLinearColor(.55f,.09f,.045f):FLinearColor(.07f,.17f,.24f));
-                Center(Class,TrainX+121,Top+18.5f,Paper,Class.Len()>3?.98f:1.08f);
+                Center(Class,TrainX+121,Top+18.5f,Paper,Class.Len()>4?6.1f/Class.Len():Class.Len()>3?.98f:1.08f);
                 FitField(UTF8_TO_TCHAR(Entry.destination())+FString(TEXT(" 行")),TrainX+163,Top+19,1.36f,TrainW-184.f-(Task>=0?50.f:0.f)-(Solo?70.f:0.f),Lit?Midnight:Paper,Mode->BodyFont);
                 FString Detail=U(Entry.origin)+(Entry.departure>0?TEXT("  ")+Clock(Entry.departure):FString())+TEXT("発  ")+StockName(Entry)+FString::Printf(TEXT("  %d両"),Entry.cars);
+                if(const auto* Job=ot::game::expansion::working(Entry.serviceId))
+                    if(ot::game::expansion::sotokyu(Job->route) && !ot::game::expansion::sotokyuJr(Job->route))Detail+=TEXT("  東急線内は急行");
                 if(Task>=0){
                     Box(TrainX+TrainW-62,Top+9,46,19,5,Gold);
                     Center(TEXT("連結"),TrainX+TrainW-39,Top+18.5f,Midnight,1.f);
@@ -232,11 +283,12 @@
                 FitField(Detail,TrainX+88,Top+42,1.06f,TrainW-106.f,Lit?Lead:Secondary,Mode->CaptionFont);
             }
             Slider(X+Board.width-4,TrainBase,Board.trainRows,int(Trains.size()),Board.trainRows*Board.trainHeight-5);
+            }
 
             // Facts and calling points of the highlighted train.
             const float CardW=ot::game::cardWidth(Width,Width-X),CardX=Width-X-CardW,CardY=Y+Board.cardTop;
             Box(CardX,CardY,CardW,Board.cardHeight,13,FLinearColor(.004f,.016f,.033f,.93f));
-            Step(3,TEXT("出発の設定"),FString(),CardX+Board.cardInset,CardY+10,150.f,Board.pane==BoardType::Pane::Stations);
+            FitField(TEXT("出発の設定"),CardX+Board.cardInset,CardY+20,1.2f,150.f,Paper,Mode->BodyFont);
             const auto* Work=ot::game::expansion::atSlot(Trip.slot);
             FString Facts=FString::Printf(TEXT("%d両    %d駅に停車    約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60);
             if(Work){
@@ -282,8 +334,6 @@
             }
             FString Note=TEXT("時刻・配車・速度・信号は暫定");
             if(Work && ot::game::expansion::unoRow(Trip.slot)>=0)Note=U(ot::game::expansion::unoEdition(Work->model))+TEXT("   ・   速度と信号は暫定");
-            else if(RouteLine==BoardType::FreightJr)Note=TEXT("相鉄線に入れないときの経路   ・   時刻と速度は暫定");
-            else if(RouteLine==BoardType::Negishi)Note=TEXT("横浜まで運転   ・   速度と信号は暫定");
             if(Board.refused>=0)Note=TEXT("天気は、1区間を走り切ると選べるようになります");
             FitField(Note,CardX+192,CardY+20,.98f,CardW-212,Gold,Mode->CaptionFont);
             // The weather and the button belong to the departure as well.
@@ -338,6 +388,7 @@
         // Only the keys that do something where the cursor is.
         using At=ot::game::DepartureBoard::Pane;
         Label(!Routes?TEXT("↑ ↓ ← →  選ぶ    Enter  決定    クリックでも選べます"):
-            Board.pane==At::Lines?TEXT("↑ ↓  路線を選ぶ    → / Enter  列車へ    Q E  地域    W  天気    Esc  タイトルへ"):
-            Board.pane==At::Trains?TEXT("↑ ↓  列車を選ぶ    Enter  この列車を運転    →  開始駅を変える    ← / Esc  路線へ    W  天気"):
-            TEXT("↑ ↓  開始駅を変える    Enter  この駅から運転    ← / Esc  列車へ    W  天気"),X,Height-36,Paper,1.13f);
+            Board.pane==At::Companies?TEXT("↑ ↓  会社を選ぶ    → / Enter  路線へ    W  天気    Esc  タイトルへ"):
+            Board.pane==At::Lines?TEXT("↑ ↓  路線を選ぶ    → / Enter  列車へ    Q E  会社    W  天気    ← / Esc  会社へ"):
+            Board.pane==At::Trains?TEXT("↑ ↓  列車を選ぶ    Enter  この列車を運転    →  路線図で開始駅を選ぶ    ← / Esc  路線へ    W  天気"):
+            TEXT("↑ ↓ ← →  路線図の駅を選ぶ    Enter  この駅から運転    Esc  列車へ    W  天気    クリックでも選べます"),X,Height-36,Paper,1.13f);

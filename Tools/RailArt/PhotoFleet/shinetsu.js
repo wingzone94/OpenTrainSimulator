@@ -1,6 +1,6 @@
 // Shin'etsu Line stock. Shapes are visual fits to photographs of the trains
 // kept at Yokokawa; nothing here is a measured drawing. +X is forward.
-const asamaPaint={green:paintB3('4a6843'),grey:paintB3('8f9793'),white:paintB3('dcdfda')};
+let asamaPaint={green:paintB3('4a6843'),grey:paintB3('8f9793'),white:paintB3('dcdfda')};
 Object.assign(stock,{
  L189:{name:'189系',variant:'あさま色',cars:9,half:1.474,roof:3.482,base:1.015,design:'asama'},
  F63:{name:'EF63形',variant:'2両',cars:2,half:1.4,roof:3.35,base:1.02,design:'loco'}
@@ -45,8 +45,8 @@ function asamaNose(m,s,rear){
    m.surface('white',(u,z)=>{const p=F(a*u,z,d);return [p[0],p[1]+a*d*(u/W)**6,p[2]]},samples(.60,W,m.L(16,10,6)),V,a<0,true,tint);
    m.surface('white',(v,z)=>flank(a,v,z,d),[0,.3,.7,1],V,a>0,true,tint);
   };
-  bands(1.80,2.90,asamaPaint.green,.012);
-  bands(1.55,1.80,asamaPaint.grey,.012);
+  if(asamaPaint.jnr)for(const [lo,hi] of [[1.34,1.50],[1.55,1.70],[1.75,1.90],[1.95,2.10]])bands(lo,hi,asamaPaint.green,.012);
+  else{bands(1.80,2.90,asamaPaint.green,.012);bands(1.55,1.80,asamaPaint.grey,.012)}
   m.part='nose';
  }
  // Ledge between the nose and the foot of the narrower cab. It stays clear
@@ -104,7 +104,11 @@ function asamaNose(m,s,rear){
  m.patch('steel',F,-.40,.40,1.70,2.35,.02,.1,10,6);
  m.patch('seal',F,-.375,.375,1.725,2.325,.03,.09,10,6);
  if(rear)m.patch('white',F,-.355,.355,1.745,2.305,.036,.08,10,6,false,paintB3('e9e6da'));
- else{
+ else if(asamaPaint.jnr){
+  m.patch('white',F,-.355,.355,1.745,2.305,.036,.08,10,6,false,paintB3('2f77b8'));
+  m.surface('white',(u,k)=>F(u,1.80+.040*sin(u*15)+k*.075,.042),samples(-.32,.32,m.L(16,8,4)),[0,1],false,true,paintB3('e9eef0'));
+  if(m.mid)lettering(m,F,'湘南ライナー',0,2.075,.60,.135,.046,'frost',false,m.near);
+ }else{
   // Mount Asama in brown over an orange field and a green foot.
   m.patch('white',F,-.355,.355,1.745,2.305,.036,.08,10,6,false,paintB3('a9cfe0'));
   const hill=u=>2.13+.13*Math.exp(-((u/.17)**2));
@@ -122,6 +126,14 @@ function asamaNose(m,s,rear){
   m.patch('satin',F,a*1.0-.135,a*1.0+.135,1.735,2.005,.016,.13,9,6);
   lens(m,F,a*1.0,1.87,.108,.03,rear?'marker':'warm');
   lens(m,F,a*1.0,1.47,.062,.03,rear?'tail':'unlit');
+ }
+ if(asamaPaint.jnr){
+  // Winged emblem of the national railway expresses.
+  m.part='front-mark';
+  for(const a of both){
+   m.surface('polish',(q,v)=>F(a*mix(.03,.36,q),mix(2.50,2.73,q)+v*mix(.17,.035,q),.030),samples(0,1,m.L(8,5,2)),[0,1],a<0);
+   m.surface('white',(q,v)=>F(a*mix(.0,.15,q),mix(2.44,2.62,q)+v*mix(.15,.02,q),.036),samples(0,1,m.L(6,4,2)),[0,1],a<0,true,paintB3('a32633'));
+  }
  }
  m.part='step-ledges';
  for(const a of both)m.patch('white',F,a*.93-.22,a*.93+.22,2.93,2.955,.04,.01,8,1,false,asamaPaint.white);
@@ -188,7 +200,8 @@ function asama(m,role){
   const Z=[.995,1.121,1.363,1.79,1.976,2.821,3.072,3.22,H-crown(1)];
   m.surface('white',(x,z)=>F(x,z),[x0,x1],Z,rev,true,asamaPaint.white);
   m.part='livery';
-  m.patch('white',F,x0,x1,1.80,2.90,.012,0,1,2,rev,asamaPaint.green);
+  m.patch('white',F,x0,lead&&asamaPaint.jnr?x1-1.0:x1,asamaPaint.jnr?1.88:1.80,2.90,.012,0,1,2,rev,asamaPaint.green);
+  if(asamaPaint.jnr)m.patch('white',F,x0,x1,1.06,1.16,.012,0,1,1,rev,asamaPaint.green);
   m.patch('white',F,x0,x1,1.55,1.80,.012,0,1,1,rev,asamaPaint.grey);
   m.part='windows';
   const l=doors[0]+.62,r=doors[1]-.62,n=Math.round((r-l)/1.82);
@@ -198,12 +211,13 @@ function asama(m,role){
    m.patch('window',F,p,q,2.015,2.81,.023,.055,3,3,rev);
    if(m.mid)m.patch('rubber',F,(p+q)/2-.012,(p+q)/2+.012,2.015,2.81,.027,0,1,1,rev);
   }
-  if(m.near)fleetBlind(m,F,a,-7.88,2.94,3.21,.80,['長野','NAGANO','','paper']);
+  if(m.near)fleetBlind(m,F,a,-7.88,2.94,3.21,.80,asamaPaint.jnr?['小田原','ODAWARA','','paper']:['長野','NAGANO','','paper']);
   m.part='doors';
   for(const x of doors){
    m.patch('edge',F,x-.39,x+.39,1.10,3.03,.014,.04,2,4,rev);
    m.patch('white',F,x-.37,x+.37,1.12,3.01,.022,.035,2,4,rev,asamaPaint.white);
-   m.patch('white',F,x-.37,x+.37,1.80,2.90,.026,0,1,2,rev,asamaPaint.green);
+   if(!asamaPaint.jnr)m.patch('white',F,x-.37,x+.37,1.80,2.90,.026,0,1,2,rev,asamaPaint.green);
+   else m.patch('white',F,x-.37,x+.37,1.88,2.90,.026,0,1,2,rev,asamaPaint.green);
    m.patch('white',F,x-.37,x+.37,1.55,1.80,.026,0,1,1,rev,asamaPaint.grey);
    m.patch('seal',F,x-.21,x+.21,2.08,2.83,.032,.05,2,2,rev);
    m.patch('glaze',F,x-.18,x+.18,2.11,2.80,.038,.03,2,2,rev);
@@ -212,7 +226,7 @@ function asama(m,role){
    const c=x1-.52;
    m.patch('edge',F,c-.33,c+.33,1.14,3.08,.012,.03,2,4,rev);
    m.patch('white',F,c-.31,c+.31,1.16,3.06,.02,.025,2,4,rev,asamaPaint.white);
-   m.patch('white',F,c-.31,c+.31,1.80,2.90,.024,0,1,2,rev,asamaPaint.green);
+   if(!asamaPaint.jnr)m.patch('white',F,c-.31,c+.31,1.80,2.90,.024,0,1,2,rev,asamaPaint.green);
    m.patch('white',F,c-.31,c+.31,1.55,1.80,.024,0,1,1,rev,asamaPaint.grey);
    m.patch('seal',F,c-.2,c+.2,2.12,2.76,.03,.05,2,2,rev);m.patch('glass',F,c-.175,c+.175,2.145,2.735,.036,.04,2,2,rev);
    m.rod('polish',F(c-.4,1.5,.05),F(c-.4,2.4,.05),.014,6);m.rod('polish',F(c+.4,1.5,.05),F(c+.4,2.4,.05),.014,6);
@@ -228,9 +242,9 @@ function asama(m,role){
  }
 }
 // EF63 bank engines, blue with a cream cab face. Bo-Bo-Bo, 18 m over couplers.
-function ef63(m,back){
+function ef63(m,back,o={}){
  const s=stock.F63,W=s.half,H=3.36,blue=paintB3('2c5379'),cream=paintB3('ecdcae'),grey=paintB3('b3b8bb');
- const L=8.35,tone=z=>z>=1.27&&z<2.25?cream:blue;
+ const L=o.L||8.35,name=o.name||'EF63 '+(back?'19':'18'),dx=L-8.35,tone=z=>z>=1.27&&z<2.25?cream:blue;
  for(const e of both){
   // Mirror by rotating the end about Z so that the winding is retained.
   const F=(u,z,d=0)=>{const q=abs(u)/W,rake=map(z,2.32,3.3);
@@ -277,7 +291,7 @@ function ef63(m,back){
    for(const z of [3.14,3.19,3.24])m.patch('edge',F,-.27,.27,z,z+.02,.05,0,4,1);
    m.patch('steel',F,-.075,.075,1.98,2.20,.05,.02,3,3);
    m.patch('gunmetal',F,-.055,.055,2.0,2.10,.06,.02,3,3);
-   lettering(m,F,'EF63 '+(back?'19':'18'),.80,2.07,.60,.125,.012,'panel');
+   lettering(m,F,name,.80,2.07,.60,.125,.012,'panel');
   }
   // Deep grey guard with the coupler and brake hoses.
   m.part='pilot';
@@ -323,14 +337,14 @@ function ef63(m,back){
    if(m.mid)for(let k=0;k<13;k++)m.surface('white',(p,v)=>F(p,1.985+k*.078+.052*v,.018+.022*(1-v)),[x-.67,x+.67],[0,1],rev,true,blue.map(c=>c*1.05));
    m.patch('white',F,x-.70,x+.70,2.455,2.495,.044,0,1,1,rev,blue);
   }
-  if(m.mid)lettering(m,(u,z,d)=>F(-a*u,z,d),'EF63 '+(back?'19':'18'),0,1.62,.62,.13,.012,'frost',false);
+  if(m.mid)lettering(m,(u,z,d)=>F(-a*u,z,d),name,0,1.62,.62,.13,.012,'frost',false);
  }
  m.part='roof';
  m.surface('gunmetal',(x,u)=>[x,W*u,H+.05-.1*u*u],[-L+1.1,L-1.1],samples(-1,1,m.L(16,10,6)));
  for(const x of [-2.1,2.1]){m.panel('steel',2,x,0,H+.17,3.7,1.75,.10,.22);if(m.mid)for(let k=0;k<9;k++)m.box('gunmetal',x-1.6+k*.4,0,H+.285,.05,1.6,.02)}
  const rs={...s,roof:H+.05,later:false};
- for(const x of [-5.9,5.9])raiseCollector(m,rs,x,false,false);
- for(const x of [-5.6,0,5.6])truck(m,{...s,later:false},x,true);
+ for(const x of [-5.9-dx,5.9+dx])raiseCollector(m,rs,x,false,false);
+ for(const x of [-5.6-dx,0,5.6+dx])truck(m,{...s,later:false},x,true);
  for(const a of both)for(const x of [-2.8,2.8])m.panel('gunmetal',1,x,a*1.1,.7,1.5,.55,.5,.04);
 }
 // Driving end of the leading engine on an up train. The body has no openings
@@ -367,4 +381,7 @@ function ef63Desk(m){
 }
 // The coach door is a single inward-folding leaf, so the sliding instances
 // used by the commuter stock only carry the thin step plate below the door.
+// 183 series in the colours of the national railways, the same body and nose.
+const jnrExpress={jnr:true,green:paintB3('a5303a'),grey:paintB3('ead4ab'),white:paintB3('ead4ab')};
+function express183(m,role){const own=asamaPaint;asamaPaint=jnrExpress;try{asama(m,role)}finally{asamaPaint=own}}
 function asamaLeaf(m){m.part='step';m.box('steel',0,.02,1.075,.3,.05,.018)}

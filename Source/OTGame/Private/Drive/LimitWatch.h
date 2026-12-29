@@ -21,7 +21,8 @@ struct LimitSource {
         // Digital cab signals on the Yamanote, Keihin-Tohoku and Yokohama lines, and
         // those of the Tozai line between Nakano and Nishi-Funabashi.
         using R=expansion::Route;
-        if(expansion::yamanote(line->route) || line->route==R::KeihinTohoku || line->route==R::KeihinRefresh || line->route==R::YokohamaLine)return true;
+        if(expansion::yamanote(line->route) || expansion::keihin(line->route) || line->route==R::YokohamaLine)return true;
+        if(expansion::chiyoda(line->route) || expansion::toyoko(line->route) || expansion::meguro(line->route))return true; // both halves of the through line
         if(line->route==R::TozaiThrough)return m>=9400. && m<40200.;
         if(line->route==R::ToyoThrough)return m>=9400.;
         if(!expansion::sotokyu(line->route))return false;
@@ -50,6 +51,8 @@ class LimitCall {
 public:
     using List=std::vector<std::string>;
     static bool spoken(int kmh){return kmh==0 || (kmh>=5 && kmh<=130 && kmh%5==0);}
+    // Reduced 70, caution 45, restricted 25: called by the name of the aspect.
+    static bool aspect(int kmh){return kmh==70 || kmh==45 || kmh==25;}
     void reset(){*this=LimitCall{};}
     // preview: a lower limit ahead that the display already shows, or -1.
     List step(uint64_t session,const sim::Snapshot& s,const LimitSource& now,int preview,char voice) {
@@ -64,8 +67,8 @@ public:
             const bool told=now.kmh==ahead && !order;
             last=now.kmh;ordered=order;ahead=-1;
             if(!told && spoken(now.kmh)) {
-                if(order)say("LimitOrder");
-                number(now.kmh);
+                if(order && aspect(now.kmh))say(("Signal_"+std::to_string(now.kmh)).c_str());
+                else number(now.kmh);
             }
         } else if(preview>0 && preview<now.kmh && preview!=ahead && spoken(preview)) {
             ahead=preview;

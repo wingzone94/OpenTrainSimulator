@@ -89,7 +89,25 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series205_1000,"205_1000","205系1000番台 南武支線",2,32000.,0.70,20.,4,"J205",1},
     {data::TrainSeries::SeriesE127_0,"e127_0","E127系0番台 南武支線",2,33100.,0.72,20.,3,"B127",1},
     {data::TrainSeries::SeriesE131_200,"e131_200","E131系200番台",3,33700.,0.82,20.,4,"N131",2},
-    {data::TrainSeries::Series211_Nagano,"211_nagano","211系 長野色",6,33600.,0.63,20.,3,"N211",18}
+    {data::TrainSeries::Series211_Nagano,"211_nagano","211系 長野色",6,33600.,0.63,20.,3,"N211",18},
+    // Asked for on 29 December 2026. The E257-2500 runs coupled ahead of a nine-car set.
+    {data::TrainSeries::Series183,"183","183系 湘南ライナー",10,40200.,0.58,20.,2,"L183",292},
+    {data::TrainSeries::Series251,"251","251系 スーパービュー踊り子",10,41000.,0.60,20.,1,"V251",292},
+    {data::TrainSeries::SeriesE257_2500,"e257_2500","E257系2500番台 湘南",5,35600.,0.66,20.,2,"E257U",10},
+    {data::TrainSeries::Odakyu4000,"odakyu4000","小田急4000形",10,30500.,0.84,20.,4,"O400",82},
+    {data::TrainSeries::Metro16000,"metro16000","東京メトロ16000系",10,30200.,0.86,20.,4,"C160",162},
+    {data::TrainSeries::SeriesE233_2000,"e233_2000","E233系2000番台",10,31700.,0.86,20.,4,"J233",146},
+    {data::TrainSeries::SeriesE231_Joban,"e231_joban","E231系0番台 常磐線快速",10,28500.,0.70,20.,4,"J231",18},
+    {data::TrainSeries::Odakyu60000,"odakyu60000","小田急60000形 MSE",10,39000.,0.56,20.,1,"M600",146},
+    {data::TrainSeries::Tokyu5050_Renewal,"tokyu5050_renewal","東急5050系 リニューアル車",8,31400.,0.9,20.,4,"T505",0x52},
+    {data::TrainSeries::Tokyu5050,"tokyu5050","東急5050系",8,31400.,0.9,20.,4,"T50A",0x52},
+    {data::TrainSeries::Metro10000,"metro10000","東京メトロ10000系",10,29500.,0.9,20.,4,"M100",146},
+    {data::TrainSeries::Metro17000,"metro17000","東京メトロ17000系",10,30500.,0.92,20.,4,"M17T",146},
+    {data::TrainSeries::Metro17000_8,"metro17000_8","東京メトロ17000系 8両",8,30500.,0.92,20.,4,"M170",0x24},
+    {data::TrainSeries::Seibu6000,"seibu6000","西武6000系",10,31500.,0.86,20.,4,"S600",146},
+    {data::TrainSeries::Seibu40000,"seibu40000","西武40000系",10,32000.,0.9,20.,4,"S400",146},
+    {data::TrainSeries::Tobu9000,"tobu9000","東武9000型",10,33000.,0.86,20.,4,"T900",146},
+    {data::TrainSeries::Tobu50070,"tobu50070","東武50070型",10,31000.,0.9,20.,4,"T507",146}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {
@@ -109,9 +127,10 @@ constexpr int Uno227=stock(data::TrainSeries::Series227_500_L);
 // or the desk would come through the windscreen.
 constexpr double cabBack(int model){
     return model==stock(data::TrainSeries::Series383) || model==stock(data::TrainSeries::SeriesHOT7000) ||
-           model==stock(data::TrainSeries::SeriesE353)?.5:0.;
+           model==stock(data::TrainSeries::SeriesE353) || model==stock(data::TrainSeries::Series251) ||
+           model==stock(data::TrainSeries::Odakyu60000)?.5:0.;
 }
-constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series189)?.76:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
+constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series189) || model==stock(data::TrainSeries::Series183)?.76:model==stock(data::TrainSeries::Series251)?.30:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
 // Its centre pane is narrow, so the desk and the driver sit nearer the middle.
 constexpr double cabSide(int model){return model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
 constexpr bool fixedBoard(int model){
@@ -119,14 +138,15 @@ constexpr bool fixedBoard(int model){
     for(const auto t:{T::Series115_Shinano,T::Series115_Nagano,T::Series115_Shonan,T::Series189,T::Series113_Okayama,T::Series115_Okayama,T::Series211_5000,
                       T::Series113_Shonan,T::Series185,T::SeriesE257_2000,T::Series211_3000,T::Series215,T::Series113_Kansai,
                       T::Series373,T::Series383,T::SeriesHC85,T::SeriesHOT7000,T::Series285,T::SeriesKiHa11_300,
-                      T::SeriesE257_0,T::SeriesE353,T::Series211_Nagano})if(model==stock(t))return true;
+                      T::SeriesE257_0,T::SeriesE353,T::Series211_Nagano,
+                      T::Series183,T::Series251,T::SeriesE257_2500,T::Odakyu60000})if(model==stock(t))return true;
     return false;
 }
 // White, blue or cream ends have leading doors without the saloon colours.
 constexpr bool endLeaf(data::TrainSeries s){
     using T=data::TrainSeries;
     return s==T::SeriesE257_2000 || s==T::Series383 || s==T::SeriesHC85 || s==T::SeriesHOT7000 || s==T::Series285 ||
-           s==T::SeriesE257_0 || s==T::SeriesE353;
+           s==T::SeriesE257_0 || s==T::SeriesE353 || s==T::Series251 || s==T::SeriesE257_2500;
 }
 constexpr Train specFor(int model,bool previousUno){
     Train item=Drivers[model];
@@ -167,6 +187,8 @@ inline bool addRollingStock(data::ScenarioBundle& bundle,bool previousUno=false)
         formation.id="f_"+code;formation.units.push_back({unit.id,false});
         bundle.formations.push_back(formation);
     }
+    // Fourteen cars of the Shonan: the five-car set at the Tokyo end.
+    for(auto& f:bundle.formations)if(f.id=="f_e257_2500")f.units.push_back({"u_e257_2000",false});
     return true;
 }
 } // namespace ot::game::expansion

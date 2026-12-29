@@ -10,7 +10,7 @@ struct Group { const char* name; int first,count; };
 inline constexpr Item Items[RowCount]={
     {Resume,"運転に戻る","止めたところから、そのまま続けます。",false},
     {Automatic,"自動運転","加速と制動を任せます。レバーを動かすと手動に戻ります。",true},
-    {Rate,"走行速度","最大12倍。停車駅の手前で自動的に等速へ戻ります。",true},
+    {Rate,"走行速度","最大12倍。選んだ速さは、変えるまで続きます。",true},
     {Timetable,"運転時刻表","この列車の停車駅と時刻を見ます。",false},
     {Map,"広域路線図","今の位置を確かめます。別の駅へ移ることもできます。",false},
     {HudPlace,"運転情報の配置","速度と制限の表示を、画面のどこに出すかを選びます。",true},

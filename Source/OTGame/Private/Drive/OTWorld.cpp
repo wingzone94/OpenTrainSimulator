@@ -1005,6 +1005,11 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
             LeadStopTick==UINT64_MAX?-1.:double(S.tick-LeadStopTick)/60.);
     const double LeadM=Fleet.Lead.coupled && View<2?2.*ot::game::expansion::BankerPitch:0.;
     const double DriverM=JourneyM+(View==0?LeadM:0.);
+    // Leaving Nihongi the train backs into the siding, then passes the station.
+    Line.refugePhase=0;
+    if(!bGallery && !Link && Line.Branch.refugeStop()>0. && S.phase!=ot::sim::RunPhase::Stopped &&
+       S.callIndex<Sim.service().calls.size() && Sim.service().calls[S.callIndex].switchbackM>0.)
+        Line.refugePhase=S.displayPathM==S.pathM && S.pathM!=Line.Branch.refugeStop()?2:1;
     const auto CabPose=Line.cab(DriverM,Consist.empty()?20.:Consist[0].lengthM);
     const FVector FrontCm=Cm(CabPose.p-Origin)+FVector(0,0,100.*Line.cabHeight(DriverM));
     const bool ShowOther=bGallery && Traffic.Inspect>=0;

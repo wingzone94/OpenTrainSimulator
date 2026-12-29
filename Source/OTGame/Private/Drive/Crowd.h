@@ -28,6 +28,9 @@ inline Crew crewOf(const Departure& d) {
     case R::Gotemba:return d.cars==2?Crew::OneMan:Crew::Conductor;
     case R::Negishi:return d.serviceId=="svc_b3_ng_hachioji_e233"?Crew::OneMan:Crew::Conductor; // Yokohama line set, March 2026
     case R::Uno:case R::UnoUp:return d.serviceId.find("_227")!=std::string::npos?Crew::OneMan:Crew::Conductor;
+    case R::ToyokoDown:case R::ToyokoUp:return Crew::OneMan; // since March 2023
+    case R::MeguroDown:case R::MeguroUp:return Crew::OneMan; // since August 2000
+    case R::ChiyodaJoban:case R::JobanChiyoda:return Crew::Partly; // alone between Ayase and Toride
     default:break;
     }
     // Conductors work the Sotetsu and Tobu sections, not Tokyu and Fukutoshin.
@@ -35,18 +38,25 @@ inline Crew crewOf(const Departure& d) {
     return Crew::Conductor;
 }
 // Limited expresses count seats. Nobody is meant to stand in them.
-inline bool seatsOnly(const Departure& d){return std::string_view(d.kind())=="特急" && !sotetsu::active(d.serviceId);}
+inline bool seatsOnly(const Departure& d){const std::string_view k=d.kind();return (k=="特急" || k.find("ライナー")!=k.npos) && !sotetsu::active(d.serviceId) && d.serviceId.rfind("svc_b3_q",0)!=0; /* no extra fare on the Toyoko Line */}
 // Percent of the nominal capacity on the busiest section, in steps of five.
 inline int crowdOf(const Departure& d) {
     struct Level { int day,rush; };
     static constexpr Level lines[]={
-        {60,120},{55,115},{50,100},{50,100},{40,85},{55,105},{40,80},{60,115},{60,115},{60,120}, // Yokosuka .. Sotetsu and JR
+        {60,120},{50,100},{50,100},{40,85},{55,105},{40,80},{60,115},{60,115},{60,120},{60,125},{60,120}, // Yokosuka .. Sotetsu and JR
         {60,120},{25,55},{35,80},{35,75},{55,75},{35,75},{35,80},{40,85},                        // Takasaki .. Uno
-        {65,125},{45,85},{50,100},{55,105},{40,85},{40,85},{35,75},                              // Tokaido .. Sanyo
-        {50,100},{25,110},{40,85},{50,95},{15,35},{65,125},
-        {65,135},{65,130},{55,125},{65,145},{45,75},{35,75},{40,95},{45,95},{60,145},{60,150},{25,70}};                                     // Sagami .. Fujisawa
+        {65,125},{45,85},{50,100},{55,105},                              // Tokaido .. Sanyo
+        {50,100},{25,110},{40,85},{50,95},{15,35},
+        {65,135},{65,130},{55,125},{65,145},{45,75},{35,75},{40,95},{45,95},{60,145},{60,150},{25,70},
+        {60,135},{50,115},{40,95},{60,135},{60,130},{45,80}};                                     // Sagami .. Fujisawa
     static_assert(int(std::size(lines))==DepartureBoard::Groups,"one level for each line");
-    const auto level=lines[int(DepartureBoard::routeOf(d))];
+    auto level=lines[int(DepartureBoard::routeOf(d))];
+    // One entry on the board from Ogaki to Shimonoseki, quieter past Himeji.
+    if(const auto* run=expansion::working(d.serviceId)){
+        using R=expansion::Route;
+        if(run->route==R::SanyoHimeji || run->route==R::SanyoOkayama)level={40,85};
+        else if(run->route==R::SanyoHiroshima)level={35,75};
+    }
     float value;
     if(seatsOnly(d))value=float(level.day)+8.f;
     else {

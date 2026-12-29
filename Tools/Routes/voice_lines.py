@@ -38,6 +38,25 @@ transfer={'枇杷島（城北線）':'トーカイドーセン','小田井':'メ
           '上越妙高':'ホクリクシンカンセン','直江津':'ニホンカイヒスイライン、ホクホクセン',
           '海老名':'オダキューセン、サガミセン','四街道':'','鎌倉':'エノシマデンテツ',
           '品川':'ケイキューセン','御殿場':'','宇野':'','越前花堂':'クズリューセン'}
+# Interchanges looked over again on 29 December 2026: the main ones of today.
+KT='ケイヒントーホクセン';CL='チューオー、ソーブセン、カクエキテーシャ'
+transfer.update({
+ '東京':'シンカンセン、ヤマノテセン、'+KT+'、チューオーセン、ちかてつ、マルノウチセン','新橋':'ヤマノテセン、'+KT+'、ちかてつ、ギンザセン、アサクサセン、ユリカモメ',
+ '品川':'シンカンセン、ヤマノテセン、'+KT+'、ケイキューセン','川崎':KT+'、ナンブセン、ケイキューセン','横浜':KT+'、ヨコハマセン、トーキュー、トーヨコセン、ソーテツセン、ケイキューセン',
+ '戸塚':'ちかてつ、ブルーライン','大船（東海道線）':'ヨコスカセン、ネギシセン、ショーナンモノレール','藤沢':'オダキューセン、エノシマデンテツ','茅ケ崎':'サガミセン',
+ '三島':'シンカンセン、イズハコネテツドーセン','沼津':'トーカイドーセン','沼津（東海道線）':'ゴテンバセン','吉原':'ガクナンデンシャセン','金谷':'オーイガワテツドーセン',
+ '掛川':'シンカンセン、テンリューハマナコテツドーセン','浜松':'シンカンセン、エンシューテツドーセン','新所原':'テンリューハマナコテツドーセン','豊橋':'シンカンセン、イイダセン、メーテツセン',
+ '蒲郡':'メーテツセン','刈谷':'メーテツセン','大府':'タケトヨセン','金山':'チューオーセン、メーテツセン、ちかてつセン','名古屋':'シンカンセン、チューオーセン、カンサイセン、メーテツセン、キンテツセン、ちかてつセン',
+ '枇杷島':'ジョーホクセン','岐阜':'タカヤマセン、メーテツセン','大垣':'タルミテツドーセン、ヨーローテツドーセン','米原':'シンカンセン、ホクリクセン、オーミテツドーセン',
+ '彦根':'オーミテツドーセン','近江八幡':'オーミテツドーセン','石山':'ケーハンセン','膳所':'ケーハンセン','山科':'コセーセン、ちかてつセン、ケーハンセン',
+ '京都':'シンカンセン、ナラセン、サガノセン、コセーセン、キンテツセン、ちかてつセン','新大阪':'シンカンセン、オーサカヒガシセン、ちかてつ、ミドースジセン',
+ '大阪':'オーサカカンジョーセン、ジェーアールタカラヅカセン、ちかてつセン、ハンキューセン、ハンシンセン','三ノ宮':'ちかてつセン、ハンキューセン、ハンシンセン、ポートライナー',
+ '住吉':'ロッコーライナー','元町':'ハンシンセン','神戸':'ちかてつ、カイガンセン','兵庫':'ワダミサキセン','新長田':'ちかてつセン','垂水':'サンヨーデンテツセン','明石':'サンヨーデンテツセン',
+ '姫路':'シンカンセン、バンタンセン、キシンセン、サンヨーデンテツセン','上郡':'チズキューコーセン','東岡山':'アコーセン','岡山':'シンカンセン、セトオーハシセン、ツヤマセン、モモタローセン、ハクビセン',
+ '倉敷':'ハクビセン、ミズシマリンカイテツドーセン','新倉敷':'シンカンセン','海田市':'クレセン','広島':'シンカンセン、ゲイビセン、クレセン、カベセン','横川（広島）':'カベセン',
+ '岩国':'ガントクセン、ニシキガワセーリューセン','徳山':'シンカンセン、ガントクセン','新山口':'シンカンセン、ヤマグチセン、ウベセン','小野田':'オノダセン','厚狭':'シンカンセン、ミネセン',
+ '新下関':'シンカンセン','幡生':'サンインセン','下関':'サンインセン、カゴシマセン',
+ '錦糸町':CL+'、ちかてつ、ハンゾーモンセン','市川':CL,'船橋':CL+'、トーブ、アーバンパークライン','津田沼':CL,'稲毛':CL,'千葉':CL+'、ソトボーセン、ウチボーセン、チバトシモノレール'})
 def readrows(path):
     with path.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f))
 def writecsv(file,head,rows):
@@ -47,6 +66,7 @@ def writecsv(file,head,rows):
 def katakana(s):
     return ''.join(chr(ord(c)+96) if 'ぁ'<=c<='ゖ' else c for c in s)
 
+OLDER=[]
 def lexicon():
     lex={}
     for row in readrows(root/'docs/Revision2/station_readings.csv'):
@@ -68,12 +88,12 @@ def lexicon():
         o='おこそとのほもよろごぞどぼぽょ';u='うくすつぬふむゆるぐずぶゅ';out=''
         for i,c in enumerate(k):
             p=k[i-1] if i else ''
-            out+='ー' if (c=='う' and p and p in o+u or c=='お' and p and p in o) and k[i-1:i+2] not in ('のうら','のうえ','とおん') else c
+            out+='ー' if (c=='う' and p and p in o+u or c=='お' and p and p in o and out[-1:]!='ー') and k[i-1:i+2] not in ('のうら','のうえ','とおん') else c
         return katakana(out)
-    west={'横川':'横川（広島）','戸田':'戸田（山口）','島田':'島田（山口）'}
+    west={'横川':'横川（広島）','戸田':'戸田（山口）','島田':'島田（山口）','大船':'大船（東海道線）','沼津':'沼津（東海道線）'}
     seen=set()
     for ja,k,r in tokaido.stations():
-        lex['tm_'+r]=(west[ja] if r in ('yokogawa','heta','shimata') else ja,long(k))
+        lex['tm_'+r]=(west[ja] if r in ('yokogawa','heta','shimata','ofuna','numazu') else ja,long(k))
     for key,_,_,_,_,t in sagami.LINES:
         for ja,k,_ in sagami.rows(t):lex[key+'_'+tokaido.roman(k)]=(ja,long(k))
     # Shared spellings that sound or change differently on these lines.
@@ -87,10 +107,13 @@ def lexicon():
     import city_tables,city_talk,city
     old={n for n,_ in lex.values()}
     for ja in old:transfer.setdefault(ja,'')
-    for key in city.CHAINS:
+    chains=OLDER or OLDER.extend(city.CHAINS) or OLDER
+    import city_more # takes the place of the older list while it draws
+    for key in chains+city_more.CHAINS:
         for ja,k,_,_ in city_tables.stations(key):
             place='西条（篠ノ井線）' if ja=='西条' else city_talk.names(key,ja,transfer)
             lex[key+'_'+city.latin(k)]=(place,long(k))
+    lex['ng_yokohama']=lex['kt_yokohama'] # goes on as the Keihin-Tohoku line
     lex['mo_osakiend']=lex['mo_osaki'] # the far end of a full turn
     names={}
     tables=[(art/f).read_text() for f in ('branch_names.tsv','shinetsu_names.tsv','sotokyu_names.tsv')]

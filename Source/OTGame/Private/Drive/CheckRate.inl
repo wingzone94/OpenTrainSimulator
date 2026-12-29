@@ -3,8 +3,8 @@
 if(D.TestMode==TEXT("rate")){
     const int Frame=D.TestTicks;
     D.ScriptKey=EKeys::Invalid;
-    // Twelve times normal speed towards a stop. The train must return to
-    // normal speed by itself and never stand still on the way.
+    // Twelve times normal speed up to and past a stop. The chosen speed must
+    // hold, and nothing may pause the train on the way.
     if(FParse::Param(FCommandLine::Get(),TEXT("OTRateApproach"))){
         static uint64 LastTick=0;
         static int Fastest=1,Stalls=0,Back=0;
@@ -21,13 +21,14 @@ if(D.TestMode==TEXT("rate")){
         if(Frame>4 && uint64(Live.tick)<=LastTick)++Stalls;
         LastTick=uint64(Live.tick);
         Fastest=FMath::Max(Fastest,D.Rate.factor);
-        if(!Back && Fastest==12 && D.Rate.factor==1){
+        if(Fastest==12 && D.Rate.factor!=12)++Stalls;
+        if(!Back && Fastest==12 && Live.callIndex>=1){
             Back=Frame;
-            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"rate_back\",\"frame\":%d,\"m\":%.1f,\"kmh\":%.1f}"),Frame,Live.pathM,Live.speedMps*3.6));
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"rate_stop\",\"frame\":%d,\"m\":%.1f,\"kmh\":%.1f}"),Frame,Live.pathM,Live.speedMps*3.6));
             RequestShot(TEXT("08_back.png"));
         }
-        if((Back && Frame>Back+60) || Frame>900){
-            const bool Good=Back>0 && Stalls==0 && !D.PauseOpen && Live.speedMps>0.;
+        if((Back && Frame>Back+60) || Frame>2400){
+            const bool Good=Back>0 && Stalls==0 && !D.PauseOpen;
             D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"rate_approach\",\"fastest\":%d,\"stalls\":%d,\"m\":%.1f,\"kmh\":%.1f,\"valid\":%d}"),
                 Fastest,Stalls,Live.pathM,Live.speedMps*3.6,int(Good)));
             D.FinishTestAndExit(Good?TEXT("rate_report.json"):TEXT("rate_failed_report.json"));

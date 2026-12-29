@@ -96,7 +96,24 @@ inline constexpr Voice voices[]={
     {Vehicle::Series205_1000,0,1.000f,1.100f,0.984f,1.048f,0.973f,1.022f,0.970f},
     {Vehicle::SeriesE127_0,1,0.944f,1.020f,0.940f,1.000f,1.050f,0.986f,1.040f},
     {Vehicle::SeriesE131_200,2,1.042f,0.940f,1.017f,0.952f,1.006f,0.950f,1.000f},
-    {Vehicle::Series211_Nagano,0,0.986f,1.080f,0.973f,1.036f,0.962f,1.013f,0.960f}
+    {Vehicle::Series211_Nagano,0,0.986f,1.080f,0.973f,1.036f,0.962f,1.013f,0.960f},
+    {Vehicle::Series183,0,0.986f,1.040f,0.973f,1.012f,0.962f,1.004f,0.970f},
+    {Vehicle::Series251,0,1.014f,0.980f,1.006f,0.988f,1.006f,0.986f,1.010f},
+    {Vehicle::SeriesE257_2500,2,0.958f,1.020f,0.962f,1.000f,0.951f,1.013f,1.040f},
+    {Vehicle::Odakyu4000,2,1.028f,0.940f,1.017f,0.964f,0.995f,1.022f,0.990f},
+    {Vehicle::Metro16000,2,0.944f,1.080f,0.940f,1.036f,1.039f,0.959f,0.960f},
+    {Vehicle::SeriesE233_2000,2,1.070f,0.960f,1.028f,0.976f,1.017f,0.977f,1.020f},
+    {Vehicle::SeriesE231_Joban,2,1.000f,1.060f,0.995f,1.048f,0.984f,1.013f,0.980f},
+    {Vehicle::Odakyu60000,1,1.042f,0.920f,1.039f,0.940f,1.028f,0.950f,1.000f},
+    {Vehicle::Tokyu5050_Renewal,1,1.12f,1.271f,.985f,1.076f,1.032f,.98f,1.04f},
+    {Vehicle::Tokyu5050,1,1.120f,1.271f,0.985f,1.076f,1.020f,0.985f,1.030f},
+    {Vehicle::Metro10000,2,0.944f,1.080f,0.950f,1.030f,1.030f,0.965f,0.970f},
+    {Vehicle::Metro17000,2,0.950f,1.060f,0.945f,1.020f,1.030f,0.960f,0.965f},
+    {Vehicle::Metro17000_8,2,0.950f,1.060f,0.945f,1.020f,1.030f,0.960f,0.965f},
+    {Vehicle::Seibu6000,2,1.020f,1.050f,1.000f,1.040f,0.985f,1.010f,0.985f},
+    {Vehicle::Seibu40000,2,1.030f,0.960f,1.015f,0.970f,1.000f,1.000f,0.990f},
+    {Vehicle::Tobu9000,2,1.050f,1.070f,1.020f,1.030f,0.980f,1.015f,1.010f},
+    {Vehicle::Tobu50070,2,1.040f,0.950f,1.020f,0.965f,1.010f,0.980f,1.000f}
 };
 static_assert(sizeof(voices)/sizeof(*voices)==int(Vehicle::Count),"Voice row for each series");
 inline const Voice& voice(Vehicle v){

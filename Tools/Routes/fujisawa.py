@@ -5,7 +5,9 @@ Nothing is surveyed twice: Shinjuku to Yokohama-Hazawa is the JR through line
 turned round, the last part from Higashi-Totsuka is the Tokaido main line, and
 only the freight line between them is new (freight_hazawa.json). The train
 passes beside Hazawa yokohama-kokudai station without calling there.
-Usage: fujisawa.py [--check]
+Usage: fujisawa.py --check | --land | --all
+--land rewrites the strips alone. --all also rewrites the shared tables, which
+drops the landmarks and decks of lines generated later: run their tools again.
 """
 import json,math,re,sys
 from pathlib import Path
@@ -134,7 +136,10 @@ def move(k,m):
     if k=='ta' and C0<m<C1:return m-C0+Q
 def append(name,rows):
     old=read(name);mark='    // Shinjuku to Fujisawa. See Tools/Routes/fujisawa.py.'
-    files[name]=old.split(mark)[0].rstrip().removesuffix('};').rstrip()+'\n'+mark+'\n'+'\n'.join(rows)+'\n};\n'
+    # Lines added after this one keep their rows behind it.
+    before,_,rest=old.partition(mark);later=re.search(r'^    // (?!\d).*$',rest,re.M)
+    tail=rest[later.start():] if later else '};\n'
+    files[name]=before.rstrip().removesuffix('};').rstrip()+'\n'+mark+'\n'+'\n'.join(rows)+'\n'+tail
 def shift(name,pattern,fmt):
     got=[]
     for k,m,rest in re.findall(pattern,read(name),re.M):
@@ -154,6 +159,7 @@ for key,u,v in re.findall(r'\{"(ek|ta)",(\d+),(\d+)\}',b):
 files['ParallelDecks.inl']=a+mark+'\n'+lines(['{%d,%sf}'%(m,round(y,1)) for m,y in extra],8)+'\n};\ninline constexpr DeckRun DeckRuns[]={'+b.rsplit('};',1)[0]+''.join('    {"fj",%d,%d},\n'%r for r in runs)+'};\n'
 bad=[n for n,t in files.items() if not (D/n).exists() or (D/n).read_text()!=t]
 if '--check' in sys.argv:assert not bad,bad
-else:
+elif '--land' in sys.argv:(D/'FujisawaLand.inl').write_text(files['FujisawaLand.inl'])
+elif '--all' in sys.argv:
     for n_ in bad:(D/n_).write_text(files[n_])
 print('PASS',L,'m,',table[-1][3]/60,'min, bores',bores,'steepest %.1f'%steep,'levels',round(z[P//25],1),round(z[Q//25],1),len(grades),'grades',len(roads),'roads',len(marks_),'marks',len(runs),'decks',len(kept),'knots');print(table,limits)

@@ -53,7 +53,7 @@ int main(int argc,char**) {
             REQUIRE(game::hapi::front(t,0,rapid)>game::hapi::front(t,1,rapid));
             styles.insert(t.style);
         }
-        REQUIRE(styles.size()==5);
+        REQUIRE(styles.size()==6);
         if(argc>1)continue;
         REQUIRE(session->setAutomatic(true));
         for(int step=0;step<110000 && run.currentSnapshot().phase!=sim::RunPhase::Completed;++step){

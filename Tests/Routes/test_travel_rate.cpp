@@ -88,17 +88,15 @@ int main(){
     live->advance(0.,pause);
     rate.change(live->state(),1);
     REQUIRE(rate.factor==4);
-    for(int f=0;f<15000 && rate.factor==4;++f)rate.advance(*live,1./30.,{},false);
+    // The speed holds through the first stop and beyond it.
+    for(int f=0;f<30000 && s.callIndex<1;++f){rate.advance(*live,1./30.,{},false);REQUIRE(rate.factor==4);}
     const auto& route=live->state().resolvedPath();
-    const double toNanjo=route.cumulativeM[service.calls.at(1).vertex]-s.pathM;
-    std::cout<<"normal at "<<s.pathM<<" m, to next stop "<<toNanjo<<" m, "<<s.speedMps*3.6<<" km/h"<<std::endl;
-    REQUIRE(s.pathM>16600. && toNanjo>500. && toNanjo<1600.);
-    REQUIRE(rate.factor==1 && rate.notice==game::TravelRate::Notice::Approach);
-    // The run goes on without a question, and stays at normal speed.
+    std::cout<<"still x"<<rate.factor<<" at the stop, "<<s.pathM<<" m"<<std::endl;
+    REQUIRE(s.callIndex==1 && rate.factor==4);
     const auto before=s.tick;
     REQUIRE(rate.advance(*live,1./30.,{},false)>0 && s.tick>before);
     rate.change(live->state(),1);
-    REQUIRE(rate.factor==1);
+    REQUIRE(rate.factor==8);
     auto over=create();
     sim::Command power;power.throttle=1.;
     const auto& pos=over->state().currentSnapshot();

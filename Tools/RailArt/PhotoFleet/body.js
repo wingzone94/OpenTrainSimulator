@@ -111,8 +111,8 @@ function bands(m,s,a,left,right){
  if(s.design==='egg'){
   const end=Math.min(right,7.126);
   paint('meguro',left,end,3.142,3.224);
- }else if(s.design==='three'&&s.renewed){
-  paint('renew',left,Math.min(right,7.716),3.123,3.229);
+ }else if(s.renewed){
+  paint(s.hue||'renew',left,Math.min(right,7.716),3.123,3.229);
  }else if(s.design==='three'||s.design==='five'){
   const tri=s.design==='three',end=tri?right:Math.min(right,7.79);
   paint(s.top,left,end,tri?3.17:3.124,tri?3.232:3.249);
@@ -195,7 +195,7 @@ function frameBody(m,s,lead){
      let b=3.107,t=3.29;
      if(s.design==='egg'){b=3.142;t=3.224}
      if(s.design==='three'){b=s.renewed?3.123:3.17;t=s.renewed?3.229:3.232}
-     if(s.design==='five'){b=3.124;t=3.249}
+     if(s.design==='five'){b=s.renewed?3.123:3.124;t=s.renewed?3.229:3.249}
      panel(door[j]-.671,lead&&j===3&&s.design==='egg'?7.122:door[j]+.671,b,t,s.design==='three'?(s.renewed?'renew':'tky'):s.top,.006);
     }
     if(!j||j===door.length)continue;

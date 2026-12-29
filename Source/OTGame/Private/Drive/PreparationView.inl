@@ -12,7 +12,7 @@
         Label(FString::Printf(TEXT("%d  /  %d"),Prep.completed(),Stage::Steps),X+668.f,Y+154,Muted,1.2f);
         for(int i=0;i<Stage::Steps;++i)
             Rect(X+182*i,Y+195,171,5,(Prep.mask&(1<<i))?Teal:Muted*.24f);
-        const TCHAR* Hints[]={TEXT("F7 で倍速にできます。停車駅の手前で、自動で等速に戻ります。"),
+        const TCHAR* Hints[]={TEXT("F7 で早送りできます。選んだ速さは、変えるまで続きます。"),
             TEXT("H で、キーボードとコントローラーの操作を確かめられます。"),
             TEXT("停車中は K で、発車の少し前まで進められます。"),
             TEXT("D で自動運転に切り替わります。力行や制動で手動に戻ります。"),
