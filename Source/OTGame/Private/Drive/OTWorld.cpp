@@ -1064,6 +1064,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const auto& GeoPath=Line.geography(Sim.resolvedPath());
     const ot::traffic::PassingPlan Plan(GeoPath,Sim.service().id,Line.down);
     const bool PrivateLine=Line.Branch.at(HeadM) || Sim.service().id.rfind("svc_so_",0)==0 || Sim.service().id.rfind("svc_hp_",0)==0;
+    BranchSeenIndex=INDEX_NONE;
     RegionalSeen=0;
     ot::traffic::Encounter RegionalAudio;
     auto AudibleTrain=[&RegionalAudio](double DistanceM,double SpeedKmh,float TrainLength,int Tone){

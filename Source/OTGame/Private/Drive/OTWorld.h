@@ -67,6 +67,7 @@ public:
     // Free photo lens relative to the front of the train (BoardCamera 40).
     FVector LensEye=FVector::ZeroVector,LensAim=FVector::ZeroVector;
     float MeetCameraM=-1.f;
+    int32 BranchSeenIndex=INDEX_NONE;
     int32 RegionalSeen=0;
     int32 EbinaLocalType=-1,EbinaCars=0;
     double EbinaFrontM=0.;

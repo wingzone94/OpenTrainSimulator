@@ -65,7 +65,7 @@
         }
         if(Hit.train){
             const auto& Entry=*Hit.train;
-            RegionalSeen|=1<<Entry.model;
+            BranchSeenIndex=int32(Hit.train-B3::Traffic);
             int InstanceCounts[B3::Passing::Pieces]={};
             auto SetPiece=[&](int Piece,const FTransform& WorldPose){
                 auto* Component=BranchParts[Piece];

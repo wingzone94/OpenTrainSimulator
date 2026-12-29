@@ -81,7 +81,7 @@ if(D.TestMode==TEXT("extension")){
     auto RemainingMeet=[&](B3Check::Meeting& HitCheck)->double{
         const double Here=LineCheck.location(SnapCheck.pathM);
         HitCheck=B3Check::encounter(LineCheck.Branch,PathCheck,ServiceCheck,Here,SnapCheck.tick);
-        if(!HitCheck.train || (D.PassIndex & (1<<int(HitCheck.train-B3Check::Traffic))))return 1.e9;
+        if(!HitCheck.train || D.ProbePasses.Contains(int32(HitCheck.train-B3Check::Traffic)))return 1.e9;
         return HitCheck.front-Here;
     };
     const bool FocusPending=D.ProbeStops.IsValidIndex(D.CheckIndex-InitialViews);
@@ -95,14 +95,20 @@ if(D.TestMode==TEXT("extension")){
     if(ReachedCheck() && !FocusPending){
         const bool Ended=SnapCheck.phase==ot::sim::RunPhase::Completed;
         int ExpectedPasses=0;
-        for(const auto& Opposing:B3Check::Traffic)
-            if(Opposing.route==LineCheck.Branch.kind())ExpectedPasses|=1<<int(&Opposing-B3Check::Traffic);
+        // Matches meetingTime: an intermediate origin skips earlier encounters.
+        const double OriginM=PathCheck.cumulativeM[ServiceCheck.calls.front().vertex];
+        bool AllPassesSeen=true;
+        for(const auto& Opposing:B3Check::Traffic){
+            if(Opposing.route!=LineCheck.Branch.kind() || Opposing.at(LineCheck.Branch)<OriginM)continue;
+            ++ExpectedPasses;
+            if(!D.ProbePasses.Contains(int32(&Opposing-B3Check::Traffic)))AllPassesSeen=false;
+        }
         const bool ValidEnd=!D.World.Fleet.Missing && !D.World.Audio.Missing &&
             (Ended?(SimCheck.stopRecords().size()+1==ServiceCheck.calls.size() &&
-                FMath::Abs(SnapCheck.displayPathM-PathCheck.totalLengthM)<.01 && D.PassIndex==ExpectedPasses):
+                FMath::Abs(SnapCheck.displayPathM-PathCheck.totalLengthM)<.01 && AllPassesSeen && D.ProbePasses.Num()==ExpectedPasses):
                 (UntilM>=0 && SnapCheck.pathM>=UntilM));
         D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"extension\",\"id\":\"%s\",\"slot\":%d,\"meets\":%d,\"expected\":%d,\"stops\":%d,\"calls\":%d,\"m\":%.2f,\"end\":%d,\"valid\":%d}"),
-            UTF8_TO_TCHAR(ServiceCheck.id.c_str()),SlotCheck,D.PassIndex,ExpectedPasses,int(SimCheck.stopRecords().size()),
+            UTF8_TO_TCHAR(ServiceCheck.id.c_str()),SlotCheck,D.ProbePasses.Num(),ExpectedPasses,int(SimCheck.stopRecords().size()),
             int(ServiceCheck.calls.size()),SnapCheck.displayPathM,int(Ended),int(ValidEnd)));
         D.FinishTestAndExit(ValidEnd?TEXT("extension_report.json"):TEXT("extension_end_failed_report.json"));return;
     }
@@ -164,7 +170,7 @@ if(D.TestMode==TEXT("extension")){
     const double GapM=RemainingMeet(HitCheck);
     DrawCheck(0,GapM<=16.?float(GapM):-1.f);
     if(GapM>16.)return;
-    const bool Seen=(D.World.RegionalSeen & (1<<HitCheck.train->model))!=0;
+    const bool Seen=D.World.BranchSeenIndex==int32(HitCheck.train-B3Check::Traffic);
     if(++D.SettleFrames<(WithMeetPhotos?10:2) || (!Seen && D.SettleFrames<60))return;
     const bool ValidMeet=Seen && GapM>=14. && !D.World.Fleet.Missing;
     const int PassId=int(HitCheck.train-B3Check::Traffic);
@@ -173,5 +179,5 @@ if(D.TestMode==TEXT("extension")){
         SnapCheck.pathM,GapM,int(Seen),int(ValidMeet)));
     if(!ValidMeet){D.FinishTestAndExit(TEXT("extension_meet_failed_report.json"));return;}
     if(WithMeetPhotos)RequestShot(*FString::Printf(TEXT("Cross_%02d_%s.png"),PassId,UTF8_TO_TCHAR(HitCheck.train->mesh())));
-    D.PassIndex|=1<<PassId;D.SettleFrames=0;return;
+    D.ProbePasses.Add(PassId);D.SettleFrames=0;return;
 }
