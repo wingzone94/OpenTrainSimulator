@@ -363,6 +363,13 @@ inline const Corridor* serviceInfo(std::string_view id) {
 // Business districts beside the Tokaido, Sanyo and Yamatoji lines: offices and
 // tall blocks whatever the map calls the plot next to the fence.
 inline bool downtown(Route r,double m){
+    if(shonanTrialRoute(r)){
+        const bool western=r==Route::ShonanTakasakiOdawara || r==Route::ShonanOdawaraTakasaki;
+        const bool north=r==Route::ShonanOdawaraTakasaki || r==Route::ShonanZushiUtsunomiya;
+        const double km=((north?get(r)->length()-m:m)-(western?74700.:82500.))*.001;
+        return (km> -1.4 && km<1.8) || (km>4.9 && km<7.1) || (km>20. && km<38.) ||
+               (km>44. && km<46.5) || (km>58. && km<62.);
+    }
     if(through(r))if(const auto* part=segment(r,m))return downtown(part->source,part->local(m));
     if(r==Route::YamatojiLine)return m>34800. && m<39300.;
     if(city(r)){

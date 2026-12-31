@@ -120,7 +120,9 @@
             for(int Inner=1;Inner<=2;++Inner)
                 if(BranchLine.hasSiding(M,Inner) || BranchLine.hasSiding(A,Inner) || BranchLine.hasSiding(B,Inner))
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
-            for(bool OnRight:{false,true})for(int Beside=0;Beside<ot::rail::BranchTrack::Lanes;++Beside)
+            const bool NakanoDive=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
+                && BranchLine.local(M)>=9450. && BranchLine.local(M)<9750.;
+            if(!NakanoDive)for(bool OnRight:{false,true})for(int Beside=0;Beside<ot::rail::BranchTrack::Lanes;++Beside)
                 if(BranchLine.lane(M,OnRight,Beside)>0. && !Line.regionalCovered(M) &&
                    !(BranchLine.jobanRapid() && BranchLine.jobanM(M)<7975. && BranchLine.jobanM(M)>7000.))
                     RunRail([&](double m){return BranchLine.neighbour(m,OnRight,Beside);});
@@ -224,13 +226,12 @@
             }
             // Nakano departure. The street level rises around the cab.
             // Visual approximation in route metres, shared by both destinations.
-            if((BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
-                && BranchLine.local(M)>=9450. && BranchLine.local(M)<9750.){
+            if(NakanoDive){
                 const auto Street=[&](double At){return (BranchLine.local(At)-9450.)*.024;};
                 const float H=float(Street(M)),PanelX=OffsetX(M);
                 for(float Side:{-1.f,1.f}){
                     const auto Outside=[&](double At){
-                        return Side*std::max(4.45,Side*(BranchLine.edge(At,Side>0.f)-2.)+1.75)+2.;
+                        return Side<0.f?-2.68:BranchLine.opposite(At)+2.8;
                     };
                     const float WallY=float(Outside(M));
                     Place(TC_Viaduct,PanelX,WallY,H*.5f-.28f,0,12.68f,.55f,H+.72f);
@@ -238,11 +239,20 @@
                     Place(TC_Render,PanelX,WallY,H+1.07f,0,12.68f,.39f,.13f);
                     for(float Dx:{-4.68f,-1.56f,1.56f,4.68f})
                         Place(TC_Render,PanelX+Dx,WallY,H+.5f,0,.09f,.32f,1.12f);
-                    const auto Parallel=[&](double At){return Outside(At)+Side*3.;};
-                    Place(TC_Gravel,PanelX,float(Parallel(M)),H*.5f-.34f,0,12.68f,5.55f,H+.4f);
-                    for(double Start:{A,M})
-                        Chord(TC_WayTrack,Start,Start+6.25,Parallel(Start),Parallel(Start+6.25),6.25,.055,float(Street(Start)),false,false,1.,.15);
-                    Chord(TC_WayWire,A,B,Parallel(A),Parallel(B),12.5,.03,float(Street(A)),false,false,1.,.3);
+                    if(Side>0.f)continue;
+                    // Preserve the two JR roads from the previous strip. They stay above
+                    // the cutting instead of ending against the underground floor.
+                    for(int Road=0;Road<2;++Road){
+                        const auto Parallel=[&](double At){
+                            const double From=At-BranchLine.local(At)+9450.;
+                            const double Y0=BranchLine.neighbour(From,false,Road);
+                            return Y0+(-5.65-4.12*Road-Y0)*BranchLine.ramp(At-From,148.);
+                        };
+                        Place(TC_Gravel,PanelX,float(Parallel(M)),H*.5f-.34f,0,12.84f,4.28f,H+.4f);
+                        for(double Start:{A,M})
+                            Chord(TC_WayTrack,Start,Start+6.25,Parallel(Start),Parallel(Start+6.25),6.25,.055,float(Street(Start)),false,false,1.,.15);
+                        Chord(TC_WayWire,A,B,Parallel(A),Parallel(B),12.5,.03,float(Street(A)),false,false,1.,.3);
+                    }
                 }
             }
             const bool TozaiTruss=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
@@ -367,7 +377,7 @@
                     if(B-A<.001)continue;
                     const double M=(A+B)*.5;
                     const float X=OffsetX(M),Length=float(B-A)+.62f;
-                    const float L=float(std::min(BranchLine.edge(A,false),BranchLine.edge(B,false)))-1.13f;
+                    const float L=TozaiBox && BranchLine.local(M)<10000.?-3.13f:float(std::min(BranchLine.edge(A,false),BranchLine.edge(B,false)))-1.13f;
                     const float Lift=float(BranchLine.upperRail(M));
                     const float R=Lift>0.f?(Lift<8.5f?2.f:3.13f):float(std::max(BranchLine.edge(A,true),BranchLine.edge(B,true)))+1.13f;
                     if(Lift>0.f){
@@ -408,7 +418,7 @@
                     // or daylight shows between the two walls.
                     if(B<TunnelPiece.end-.01){
                         const double C=std::min(TunnelPiece.end,B+12.5);
-                        const float NextL=float(std::min(BranchLine.edge(B,false),BranchLine.edge(C,false)))-1.13f;
+                        const float NextL=TozaiBox && BranchLine.local(B)<10000.?-3.13f:float(std::min(BranchLine.edge(B,false),BranchLine.edge(C,false)))-1.13f;
                         const float NextR=float(std::max(BranchLine.edge(B,true),BranchLine.edge(C,true)))+1.13f;
                         for(const auto& Step:{std::make_pair(L,NextL),std::make_pair(R,NextR)}){
                             if(Step.first==R && (Lift>0.f || BranchLine.upperRail(C)>0.))continue;
@@ -432,6 +442,7 @@
                     if(Line.regionalCovered(PortalM+Out))continue;
                     if(HazawaLine && PortalM>HazawaM && PortalM<HazawaM+160.)continue;
                     const auto Reach=[&](double At,float Side){
+                        if(TozaiBox && !FaceIndex && Side<0.f)return -3.13f;
                         return Side<0.f?float(BranchLine.edge(At,false))-1.75f:float(BranchLine.edge(At,true))+1.75f;
                     };
                     for(int n=0;n<7 && !(TozaiBox && !FaceIndex);++n){

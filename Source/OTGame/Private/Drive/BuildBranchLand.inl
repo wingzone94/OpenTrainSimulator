@@ -131,7 +131,8 @@
             // The middle of a city has hardly any soil to show: yards, lanes and
             // car parks run up to the railway fence. Usui paints this channel brick.
             const bool Paved=!Negishi && Downtown && !(PassM(M)>128500. && PassM(M)<144500.);
-            if(!Negishi)LayLand(Centre,.005f,78.f,4.27f,Paved?TC_Pave:TC_Ground);
+            const bool NakanoPaving=(CorridorId==BranchKind::TozaiThrough || CorridorId==BranchKind::ToyoThrough) && Along>=9150. && Along<9750.;
+            if(!Negishi)LayLand(Centre,.005f,78.f,4.27f,(Paved || NakanoPaving)?TC_Pave:TC_Ground);
             if(!Negishi)for(int Side:{-1,1}) {
                 // Land ends at the water of Lake Biwa and of the Asahi canal.
                 const float End=Side>0 && Shore>0.f?Shore:Side<0 && Quay?0.f:1000.f;
