@@ -44,18 +44,22 @@ def join(parts):
 # Timings and rolling stock assignments are simulation trials. A named train's pattern
 # is independent of its physical line, including the two Hon-da portions.
 services=[]
-def pair(group,parts,model,title='普通',*,only='',skip='',extra=()):
+def pair(group,parts,model,title='普通',*,only='',skip='',timed_pass='',extra=()):
     forward=join(parts)
     for down in (True,False):
         line,stops=forward if down else reverse(forward)
         models=[(model,title),*extra]
         names={name for i,name in stops}
         assert set((only or skip).split())<=names,(title,set((only or skip).split())-names)
-        services.append((group,line,stops,models,only.split(),skip.split()))
+        assert set(timed_pass.split())<=names and not (timed_pass and only)
+        services.append((group,line,stops,models,only.split(),skip.split(),timed_pass.split()))
 
 rapid='越中島 潮見 葛西臨海公園 市川塩浜 二俣新町 新習志野 幕張豊砂'
-pair(0,['ke','sb'],'E233_5000','外房快速',skip=rapid)
-pair(0,['ke',portion('sb',end='大網'),'tg'],'E233_5000','東金快速',skip=rapid)
+# The former weekend rapid's calls only. The two trials keep their own
+# stock and times rather than simulating the split at Honda.
+# https://www.jreast.co.jp/press/2023/chiba/20231215_c01.pdf#page=8
+pair(0,['ke','sb'],'E233_5000','外房快速（旧土休日参考・架空）',skip=rapid,timed_pass='永田 本納 新茂原 八積')
+pair(0,['ke',portion('sb',end='大網'),'tg'],'E233_5000','東金快速（旧土休日参考・架空）',skip=rapid)
 pair(0,['ke'],'209_500',extra=[('E233_1000','代走'),('103_Tsurumi','旧型試走'),('201','旧型試走')])
 pair(1,['mu'],'E231_0',extra=[('205_Yokohama','旧型試走')])
 pair(1,[portion('ke',end='市川塩浜'),'kw',reverse(portion('mu'))],'205_Yokohama','むさしのドリーム',
@@ -126,7 +130,7 @@ transfers={
 '直江津':'信越本線 妙高はねうまライン 日本海ひすいライン','越後湯沢':'上越線 上越新幹線','六日町':'上越線 ほくほく線',
 '十日町':'飯山線','犀潟':'信越本線 ほくほく線','松本':'篠ノ井線 上高地線','南小谷':'大糸線・松本方面 大糸線・糸魚川方面'}
 codes={}
-for group,line,stops,models,only,skip in services:
+for group,line,stops,models,only,skip,timed_pass in services:
     key=next(keys)
     tag='Pilot'+key.upper()
     route='Route::'+tag
@@ -175,6 +179,10 @@ for group,line,stops,models,only,skip in services:
             arr=elapsed+(round((m-prev)/16)+42 if m else 0)
             dep=arr+(25 if 0<m<d[-1] else 0)
             prev,elapsed=m,dep
+            # Preserve the published trial times at subsequent stops, with
+            # the recovered minutes left as running allowance.
+            if name in timed_pass:
+                arr=dep=-1
         emit('Stops','{"%s","%s",%d,%d,%d},'%(code,name,m,arr,dep))
     emit('Stops','};')
     for j,(model,title) in enumerate(models):

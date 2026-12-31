@@ -171,9 +171,24 @@ int main(int argc,char** argv){
                     terrain.tunnels([&](const rail::RegionBore& span){if(span.start<span.end && span.end<path.totalLengthM)++covered;});
                     CHECK(covered==3);
                 }
-                if(w->route==ex::Route::PilotZ0 || w->route==ex::Route::PilotZ2){
-                    CHECK(d.origin=="東京" && d.end==(w->route==ex::Route::PilotZ0?"勝浦":"成東"));
-                    for(const auto& name:{"蘇我","誉田","大網"})CHECK(std::find(d.calls.begin(),d.calls.end(),name)!=d.calls.end());
+                if(w->route>=ex::Route::PilotZ0 && w->route<=ex::Route::PilotZ3){
+                    const int index=int(w->route)-int(ex::Route::PilotZ0);
+                    const bool katsuura=index<2;
+                    CHECK(d.slot==323+index && w->minute==390 && t.formationId=="f_e233_5000" && d.cars==10);
+                    CHECK(std::string_view(d.kind())==(katsuura?"試走・外房快速（旧土休日参考・架空）":"試走・東金快速（旧土休日参考・架空）"));
+                    std::vector<std::string> expected{"東京","八丁堀","新木場","舞浜","新浦安","南船橋","海浜幕張",
+                        "検見川浜","稲毛海岸","千葉みなと","蘇我","鎌取","誉田","土気","大網"};
+                    if(katsuura)expected.insert(expected.end(),{"茂原","上総一ノ宮","東浪見","太東","長者町","三門","大原","浪花","御宿","勝浦"});
+                    else expected.insert(expected.end(),{"福俵","東金","求名","成東"});
+                    if(index%2)std::reverse(expected.begin(),expected.end());
+                    CHECK(d.calls==expected && d.origin==expected.front() && d.end==expected.back());
+                    constexpr int duration[]={8665,8666,5904,5904};
+                    CHECK(t.calls.back().arrS-t.calls.front().depS==duration[index]);
+                    if(katsuura)for(const auto* name:{"永田","本納","新茂原","八積"}){
+                        const auto* pass=std::find_if(c->stops,c->stops+c->count,
+                            [&](const auto& stop){return std::string_view(stop.name)==name;});
+                        CHECK(pass!=c->stops+c->count && pass->arrive==-1 && pass->depart==-1);
+                    }
                 }
                 if(drive){
                     bool saved=false;
