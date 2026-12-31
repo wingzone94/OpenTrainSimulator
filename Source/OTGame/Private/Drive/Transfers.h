@@ -27,7 +27,7 @@ struct TransferPage {
 // Keep the lower edge, height and header fixed when the second page has
 // fewer rows. Use 60 Hz simulation time, never wall time or render frames.
 inline constexpr TransferPage transferPage(int count,uint64_t elapsedTicks) {
-    const int total=count>4?(count+4)/5:1;
+    const int total=count<=4?1:count<=10?2:(count+4)/5;
     const int rows=(count+total-1)/total;
     const int page=int((elapsedTicks/240)%total);
     const int limit=(page+1)*rows;

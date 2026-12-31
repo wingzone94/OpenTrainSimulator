@@ -89,6 +89,16 @@ int main(){
         slices=slices && a.first==0 && a.limit<=5 && a.capacity==b.capacity && b.limit==count &&
             ((count<=4 && a.limit==count && b.first==0) || (count>4 && b.first==a.limit && b.total==2));
     }
+    for(int n=11;n<=int(Interchange{}.lines.size());++n){
+        int cursor=0;
+        const int pages=transferPage(n,0).total;
+        for(int page=0;page<pages;++page){
+            const auto item=transferPage(n,240*page);
+            slices=slices && item.first==cursor && item.limit>cursor && item.limit-cursor<=5;
+            cursor=item.limit;
+        }
+        slices=slices && cursor==n && transferPage(n,240*pages).first==0;
+    }
     check(slices,"each transfer appears on one and only one page");
     TransferClock clock;
     check(clock.elapsed(1,0,3,100)==0 && clock.elapsed(1,0,3,340)==240 &&
