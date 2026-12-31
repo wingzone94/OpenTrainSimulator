@@ -219,6 +219,17 @@
                 }
             }
             if(IsBore)continue;
+            if((CorridorId==BranchKind::TozaiThrough || CorridorId==BranchKind::ToyoThrough) && Along>=9450. && Along<9750.){
+                const float StreetZ=float((Along-9450.)*.024);
+                for(float Side:{-1.f,1.f}){
+                    const float Y=2.f+Side*32.f,Facing=Side>0.f?180.f:0.f;
+                    Place(TC_Pave,X,Y,StreetZ-4.24f,0,25.45f,39.f,8.f);
+                    const int Row=int((Along-9450.)/25.)+(Side>0.f?3:0);
+                    Place(Row%3?TC_Apart:TC_Office,X,Y+Side*(Row%4),StreetZ-.3f,Facing,.83f,.85f,.52f+.13f*(Row%5));
+                    if(Row%3==0)Place(TC_TownFlat11,X,Y+Side*36.f,StreetZ-1.f,Facing,.95f,1.f,.84f);
+                }
+                continue;
+            }
 #include "BuildTsurumi.inl"
             if(AtGradePoint && GradePoint->above()){
                 // Orient the bridge in the measured crossing direction. It

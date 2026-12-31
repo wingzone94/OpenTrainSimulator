@@ -222,6 +222,29 @@
                     for(float Edge:{-2.7f,2.7f})Place(TC_PaleGreen,X,float(Y)+Edge,.86f,0,12.54f,.12f,.28f);
                 }
             }
+            // Nakano departure. The street level rises around the cab.
+            // Visual approximation in route metres, shared by both destinations.
+            if((BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
+                && BranchLine.local(M)>=9450. && BranchLine.local(M)<9750.){
+                const auto Street=[&](double At){return (BranchLine.local(At)-9450.)*.024;};
+                const float H=float(Street(M)),PanelX=OffsetX(M);
+                for(float Side:{-1.f,1.f}){
+                    const auto Outside=[&](double At){
+                        return Side*std::max(4.45,Side*(BranchLine.edge(At,Side>0.f)-2.)+1.75)+2.;
+                    };
+                    const float WallY=float(Outside(M));
+                    Place(TC_Viaduct,PanelX,WallY,H*.5f-.28f,0,12.68f,.55f,H+.72f);
+                    Place(TC_PaleBlue,PanelX,WallY,H+.48f,0,12.66f,.26f,1.06f);
+                    Place(TC_Render,PanelX,WallY,H+1.07f,0,12.68f,.39f,.13f);
+                    for(float Dx:{-4.68f,-1.56f,1.56f,4.68f})
+                        Place(TC_Render,PanelX+Dx,WallY,H+.5f,0,.09f,.32f,1.12f);
+                    const auto Parallel=[&](double At){return Outside(At)+Side*3.;};
+                    Place(TC_Gravel,PanelX,float(Parallel(M)),H*.5f-.34f,0,12.68f,5.55f,H+.4f);
+                    for(double Start:{A,M})
+                        Chord(TC_WayTrack,Start,Start+6.25,Parallel(Start),Parallel(Start+6.25),6.25,.055,float(Street(Start)),false,false,1.,.15);
+                    Chord(TC_WayWire,A,B,Parallel(A),Parallel(B),12.5,.03,float(Street(A)),false,false,1.,.3);
+                }
+            }
             const bool TozaiTruss=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
                 && ((A>=27525. && A<28200.) || (A>=31525. && A<31750.));
             if(TozaiTruss && Segment%2==0)Chord(TC_TamaTruss,A,A+25.,0.,0.,25.,.12);
@@ -411,7 +434,7 @@
                     const auto Reach=[&](double At,float Side){
                         return Side<0.f?float(BranchLine.edge(At,false))-1.75f:float(BranchLine.edge(At,true))+1.75f;
                     };
-                    for(int n=0;n<7;++n){
+                    for(int n=0;n<7 && !(TozaiBox && !FaceIndex);++n){
                         const double At=PortalM+Out*(5.+10.*n);
                         if(!Within(At) || !BranchLine.at(At) || Line.regionalCovered(At))continue;
                         const float High=6.9f-.93f*n;
