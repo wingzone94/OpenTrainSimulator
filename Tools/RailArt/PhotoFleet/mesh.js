@@ -118,6 +118,13 @@ class Mesh {
  }
  box(mat,x,y,z,l,w,h){
   if(Math.min(l,w,h)<=0)return;
+  // Castings and equipment cases have eased edges. Cut the XZ outline
+  // only, leaving mounting planes, attachment centres and distant LODs intact.
+  if(this.near && ['suspension','underframe','floor-equipment','truck','axlebox','air-conditioning'].includes(this.part)
+    && ['hub','steel','cast','bogie','gunmetal','edge','under','satin','roof','tin'].includes(mat)
+    && Math.min(l,w,h)>=.035 && Math.max(l,w,h)<2.6){
+   return this.panel(mat,1,x,y,z,l,h,Math.min(.009,.11*l,.11*h),w,0,1);
+  }
   this.block(mat,ortho(2,x,y,z),l,w,0,h);
  }
  panel(mat,axis,x,y,z,w,h,r,t,b=0,n=this.round){
