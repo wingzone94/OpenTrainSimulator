@@ -197,6 +197,9 @@ for group,line,stops,models,only,skip,timed_pass in services:
         op=dict(ka='jr_central',kb='jr_west',kc='jr_west',ng='jr_central',ta='jr_central',tb='jr_west',ha='jr_west',hb='hapi',hc='ir',hd='ainokaze',he='hisui',hh='hokuhoku',ob='jr_west').get(section,'jr_east')
         power='none' if section in ('kb','ta','tb','ob') else 'mixed' if section in ('ha','hb','hc','hd','he') else 'DC1500'
         single=section in ('kb','ta','tb','oa','ob','hh','tg')
+        if section=='sb':
+            single=any({a,b}==set(edge) for edge in [('上総一ノ宮','東浪見'),('長者町','三門'),
+                       ('三門','大原'),('大原','浪花'),('浪花','御宿')])
         emit('Legs','{%s,%d,%d,"%s",%s,%s,"%s"},'%(route,d[i],d[j],zone,str(single).lower(),str(power!='none').lower(),section))
         records.append([key,a,b,d[i],d[j],section,op,power])
     # Group a through train by the line it starts on. The HUD resolves the
