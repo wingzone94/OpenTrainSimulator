@@ -32069,7 +32069,7 @@
     ],
     "RSO_B3MSE_Rear": [
       {
-        "count": 50278,
+        "count": 52466,
         "parts": [
           "roof",
           "saloon-shell",
@@ -32089,6 +32089,7 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "air-conditioning",
           "truck",
           "wheels",
@@ -32105,16 +32106,17 @@
           "coach-door": 428,
           "side-destination": 3866,
           "mse-crew-door": 948,
-          "evacuation-cab": 5708,
+          "evacuation-cab": 7436,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 528,
-          "windscreen": 2504,
+          "windscreen": 2784,
           "mse-screen-trim": 240,
           "cab-placard": 1034,
           "mse-wipers": 520,
           "lamps": 4368,
           "pilot": 624,
           "coupler": 1298,
+          "mse-coupler-frame": 180,
           "air-conditioning": 4792,
           "truck": 120,
           "wheels": 6432,
@@ -32122,8 +32124,8 @@
           "suspension": 9040,
           "floor-equipment": 1080
         },
-        "exported": 50718,
-        "vertices": 37442,
+        "exported": 52906,
+        "vertices": 38750,
         "glass": 0,
         "bounds_cm": [
           [
@@ -32132,14 +32134,14 @@
             -1.7000000476837158
           ],
           [
-            990.6500244140625,
+            993.8499755859375,
             152.6999969482422,
             414.79998779296875
           ]
         ]
       },
       {
-        "count": 18232,
+        "count": 19508,
         "parts": [
           "roof",
           "saloon-shell",
@@ -32158,6 +32160,7 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "air-conditioning",
           "truck",
           "wheels",
@@ -32173,16 +32176,17 @@
           "mse-side-mark": 180,
           "coach-door": 324,
           "mse-crew-door": 708,
-          "evacuation-cab": 3012,
+          "evacuation-cab": 3828,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 224,
-          "windscreen": 1328,
+          "windscreen": 1608,
           "mse-screen-trim": 240,
           "cab-placard": 346,
           "mse-wipers": 124,
           "lamps": 1864,
           "pilot": 368,
           "coupler": 510,
+          "mse-coupler-frame": 180,
           "air-conditioning": 648,
           "truck": 96,
           "wheels": 2016,
@@ -32190,8 +32194,8 @@
           "suspension": 2848,
           "floor-equipment": 1080
         },
-        "exported": 18592,
-        "vertices": 12232,
+        "exported": 19868,
+        "vertices": 13066,
         "glass": 0,
         "bounds_cm": [
           [
@@ -32200,14 +32204,14 @@
             -0.5792999863624573
           ],
           [
-            990.6500244140625,
+            993.8499755859375,
             152.6999969482422,
             410.79998779296875
           ]
         ]
       },
       {
-        "count": 6234,
+        "count": 7006,
         "parts": [
           "roof",
           "saloon-shell",
@@ -32223,6 +32227,7 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "air-conditioning",
           "truck",
           "wheels",
@@ -32237,14 +32242,15 @@
           "mse-sill": 12,
           "coach-door": 236,
           "mse-crew-door": 352,
-          "evacuation-cab": 2352,
+          "evacuation-cab": 2744,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 64,
-          "windscreen": 850,
+          "windscreen": 1130,
           "cab-placard": 128,
           "lamps": 520,
           "pilot": 224,
           "coupler": 152,
+          "mse-coupler-frame": 100,
           "air-conditioning": 168,
           "truck": 80,
           "wheels": 224,
@@ -32252,8 +32258,8 @@
           "suspension": 160,
           "floor-equipment": 240
         },
-        "exported": 6570,
-        "vertices": 4396,
+        "exported": 7342,
+        "vertices": 4943,
         "glass": 0,
         "bounds_cm": [
           [
@@ -32262,7 +32268,7 @@
             0.0
           ],
           [
-            988.0,
+            991.2000122070312,
             148.89999389648438,
             404.8500061035156
           ]
@@ -144531,7 +144537,7 @@
     ],
     "RSO_B3M600_End": [
       {
-        "count": 53182,
+        "count": 63192,
         "parts": [
           "roof",
           "saloon-shell",
@@ -144551,8 +144557,11 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "windshield-seal",
           "cab-lining",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -144569,18 +144578,21 @@
           "coach-door": 428,
           "side-destination": 3866,
           "mse-crew-door": 948,
-          "evacuation-cab": 5692,
+          "evacuation-cab": 7376,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 528,
-          "windscreen": 3054,
+          "windscreen": 3248,
           "mse-screen-trim": 240,
           "cab-placard": 998,
           "mse-wipers": 520,
           "lamps": 4368,
           "pilot": 624,
           "coupler": 1298,
+          "mse-coupler-frame": 180,
           "windshield-seal": 2358,
-          "cab-lining": 48,
+          "cab-lining": 720,
+          "mse-interior": 1616,
+          "mse-seating": 5664,
           "air-conditioning": 4792,
           "truck": 120,
           "wheels": 6432,
@@ -144588,8 +144600,8 @@
           "suspension": 9040,
           "floor-equipment": 1080
         },
-        "exported": 53622,
-        "vertices": 39585,
+        "exported": 63632,
+        "vertices": 46042,
         "glass": 672,
         "bounds_cm": [
           [
@@ -144598,14 +144610,14 @@
             -1.7000000476837158
           ],
           [
-            990.6500244140625,
+            993.8499755859375,
             152.6999969482422,
             414.79998779296875
           ]
         ]
       },
       {
-        "count": 19546,
+        "count": 25000,
         "parts": [
           "roof",
           "saloon-shell",
@@ -144624,8 +144636,11 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "windshield-seal",
           "cab-lining",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -144641,18 +144656,21 @@
           "mse-side-mark": 200,
           "coach-door": 324,
           "mse-crew-door": 708,
-          "evacuation-cab": 3062,
+          "evacuation-cab": 3862,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 224,
-          "windscreen": 1612,
+          "windscreen": 1904,
           "mse-screen-trim": 240,
           "cab-placard": 322,
           "mse-wipers": 124,
           "lamps": 1864,
           "pilot": 368,
           "coupler": 510,
+          "mse-coupler-frame": 180,
           "windshield-seal": 936,
-          "cab-lining": 48,
+          "cab-lining": 450,
+          "mse-interior": 612,
+          "mse-seating": 3168,
           "air-conditioning": 648,
           "truck": 96,
           "wheels": 2016,
@@ -144660,8 +144678,8 @@
           "suspension": 2848,
           "floor-equipment": 1080
         },
-        "exported": 19906,
-        "vertices": 13281,
+        "exported": 25360,
+        "vertices": 16938,
         "glass": 270,
         "bounds_cm": [
           [
@@ -144670,14 +144688,14 @@
             -0.5792999863624573
           ],
           [
-            990.6500244140625,
+            993.8499755859375,
             152.6999969482422,
             410.79998779296875
           ]
         ]
       },
       {
-        "count": 6760,
+        "count": 7486,
         "parts": [
           "roof",
           "saloon-shell",
@@ -144693,6 +144711,7 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "windshield-seal",
           "air-conditioning",
           "truck",
@@ -144708,14 +144727,15 @@
           "mse-sill": 12,
           "coach-door": 236,
           "mse-crew-door": 352,
-          "evacuation-cab": 2402,
+          "evacuation-cab": 2786,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 64,
-          "windscreen": 1074,
+          "windscreen": 1316,
           "cab-placard": 128,
           "lamps": 520,
           "pilot": 224,
           "coupler": 152,
+          "mse-coupler-frame": 100,
           "windshield-seal": 252,
           "air-conditioning": 168,
           "truck": 80,
@@ -144724,8 +144744,8 @@
           "suspension": 160,
           "floor-equipment": 240
         },
-        "exported": 7096,
-        "vertices": 4900,
+        "exported": 7822,
+        "vertices": 5440,
         "glass": 108,
         "bounds_cm": [
           [
@@ -144734,7 +144754,7 @@
             0.0
           ],
           [
-            988.0,
+            991.2000122070312,
             148.89999389648438,
             404.8500061035156
           ]
@@ -144941,7 +144961,7 @@
     ],
     "RSO_B3M600_Rear": [
       {
-        "count": 53182,
+        "count": 63192,
         "parts": [
           "roof",
           "saloon-shell",
@@ -144961,8 +144981,11 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "windshield-seal",
           "cab-lining",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -144979,18 +145002,21 @@
           "coach-door": 428,
           "side-destination": 3866,
           "mse-crew-door": 948,
-          "evacuation-cab": 5692,
+          "evacuation-cab": 7376,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 528,
-          "windscreen": 3054,
+          "windscreen": 3248,
           "mse-screen-trim": 240,
           "cab-placard": 998,
           "mse-wipers": 520,
           "lamps": 4368,
           "pilot": 624,
           "coupler": 1298,
+          "mse-coupler-frame": 180,
           "windshield-seal": 2358,
-          "cab-lining": 48,
+          "cab-lining": 720,
+          "mse-interior": 1616,
+          "mse-seating": 5664,
           "air-conditioning": 4792,
           "truck": 120,
           "wheels": 6432,
@@ -144998,8 +145024,8 @@
           "suspension": 9040,
           "floor-equipment": 1080
         },
-        "exported": 53622,
-        "vertices": 39585,
+        "exported": 63632,
+        "vertices": 46042,
         "glass": 672,
         "bounds_cm": [
           [
@@ -145008,14 +145034,14 @@
             -1.7000000476837158
           ],
           [
-            990.6500244140625,
+            993.8499755859375,
             152.6999969482422,
             414.79998779296875
           ]
         ]
       },
       {
-        "count": 19526,
+        "count": 24980,
         "parts": [
           "roof",
           "saloon-shell",
@@ -145034,8 +145060,11 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "windshield-seal",
           "cab-lining",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -145051,18 +145080,21 @@
           "mse-side-mark": 180,
           "coach-door": 324,
           "mse-crew-door": 708,
-          "evacuation-cab": 3062,
+          "evacuation-cab": 3862,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 224,
-          "windscreen": 1612,
+          "windscreen": 1904,
           "mse-screen-trim": 240,
           "cab-placard": 322,
           "mse-wipers": 124,
           "lamps": 1864,
           "pilot": 368,
           "coupler": 510,
+          "mse-coupler-frame": 180,
           "windshield-seal": 936,
-          "cab-lining": 48,
+          "cab-lining": 450,
+          "mse-interior": 612,
+          "mse-seating": 3168,
           "air-conditioning": 648,
           "truck": 96,
           "wheels": 2016,
@@ -145070,8 +145102,8 @@
           "suspension": 2848,
           "floor-equipment": 1080
         },
-        "exported": 19886,
-        "vertices": 13259,
+        "exported": 25340,
+        "vertices": 16916,
         "glass": 270,
         "bounds_cm": [
           [
@@ -145080,14 +145112,14 @@
             -0.5792999863624573
           ],
           [
-            990.6500244140625,
+            993.8499755859375,
             152.6999969482422,
             410.79998779296875
           ]
         ]
       },
       {
-        "count": 6760,
+        "count": 7486,
         "parts": [
           "roof",
           "saloon-shell",
@@ -145103,6 +145135,7 @@
           "lamps",
           "pilot",
           "coupler",
+          "mse-coupler-frame",
           "windshield-seal",
           "air-conditioning",
           "truck",
@@ -145118,14 +145151,15 @@
           "mse-sill": 12,
           "coach-door": 236,
           "mse-crew-door": 352,
-          "evacuation-cab": 2402,
+          "evacuation-cab": 2786,
           "mse-nose-stripe": 92,
           "mse-quarter-light": 64,
-          "windscreen": 1074,
+          "windscreen": 1316,
           "cab-placard": 128,
           "lamps": 520,
           "pilot": 224,
           "coupler": 152,
+          "mse-coupler-frame": 100,
           "windshield-seal": 252,
           "air-conditioning": 168,
           "truck": 80,
@@ -145134,8 +145168,8 @@
           "suspension": 160,
           "floor-equipment": 240
         },
-        "exported": 7096,
-        "vertices": 4900,
+        "exported": 7822,
+        "vertices": 5440,
         "glass": 108,
         "bounds_cm": [
           [
@@ -145144,7 +145178,7 @@
             0.0
           ],
           [
-            988.0,
+            991.2000122070312,
             148.89999389648438,
             404.8500061035156
           ]
@@ -145277,7 +145311,7 @@
     ],
     "RSO_B3M600_Mid": [
       {
-        "count": 31152,
+        "count": 39896,
         "parts": [
           "roof",
           "saloon-shell",
@@ -145286,6 +145320,8 @@
           "mse-side-mark",
           "coach-door",
           "side-destination",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -145301,6 +145337,8 @@
           "mse-side-mark": 256,
           "coach-door": 460,
           "side-destination": 3866,
+          "mse-interior": 1664,
+          "mse-seating": 7080,
           "air-conditioning": 4792,
           "truck": 120,
           "wheels": 6432,
@@ -145308,8 +145346,8 @@
           "suspension": 9040,
           "floor-equipment": 1080
         },
-        "exported": 31064,
-        "vertices": 23300,
+        "exported": 39808,
+        "vertices": 28990,
         "glass": 0,
         "bounds_cm": [
           [
@@ -145325,7 +145363,7 @@
         ]
       },
       {
-        "count": 9922,
+        "count": 14518,
         "parts": [
           "roof",
           "saloon-shell",
@@ -145333,6 +145371,8 @@
           "mse-sill",
           "mse-side-mark",
           "coach-door",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -145347,6 +145387,8 @@
           "mse-sill": 16,
           "mse-side-mark": 244,
           "coach-door": 356,
+          "mse-interior": 636,
+          "mse-seating": 3960,
           "air-conditioning": 648,
           "truck": 96,
           "wheels": 2016,
@@ -145354,8 +145396,8 @@
           "suspension": 2848,
           "floor-equipment": 1080
         },
-        "exported": 9882,
-        "vertices": 6522,
+        "exported": 14478,
+        "vertices": 9596,
         "glass": 0,
         "bounds_cm": [
           [
@@ -145547,7 +145589,7 @@
     ],
     "RSO_B3M600_Pan": [
       {
-        "count": 35856,
+        "count": 44600,
         "parts": [
           "roof",
           "saloon-shell",
@@ -145556,6 +145598,8 @@
           "mse-side-mark",
           "coach-door",
           "side-destination",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "collector",
           "roof-power",
@@ -145573,6 +145617,8 @@
           "mse-side-mark": 256,
           "coach-door": 460,
           "side-destination": 3866,
+          "mse-interior": 1664,
+          "mse-seating": 7080,
           "air-conditioning": 4792,
           "collector": 3456,
           "roof-power": 1248,
@@ -145582,8 +145628,8 @@
           "suspension": 9040,
           "floor-equipment": 1080
         },
-        "exported": 35768,
-        "vertices": 25980,
+        "exported": 44512,
+        "vertices": 31670,
         "glass": 0,
         "bounds_cm": [
           [
@@ -145599,7 +145645,7 @@
         ]
       },
       {
-        "count": 11910,
+        "count": 16506,
         "parts": [
           "roof",
           "saloon-shell",
@@ -145607,6 +145653,8 @@
           "mse-sill",
           "mse-side-mark",
           "coach-door",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "collector",
           "roof-power",
@@ -145623,6 +145671,8 @@
           "mse-sill": 16,
           "mse-side-mark": 244,
           "coach-door": 356,
+          "mse-interior": 636,
+          "mse-seating": 3960,
           "air-conditioning": 648,
           "collector": 1592,
           "roof-power": 396,
@@ -145632,8 +145682,8 @@
           "suspension": 2848,
           "floor-equipment": 1080
         },
-        "exported": 11870,
-        "vertices": 7735,
+        "exported": 16466,
+        "vertices": 10809,
         "glass": 0,
         "bounds_cm": [
           [
@@ -146121,7 +146171,7 @@
     ],
     "RSO_B3M600_Idle": [
       {
-        "count": 48486,
+        "count": 56238,
         "parts": [
           "roof",
           "saloon-shell",
@@ -146139,6 +146189,8 @@
           "mse-bellows",
           "pilot",
           "coupler",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -146163,6 +146215,8 @@
           "mse-bellows": 552,
           "pilot": 304,
           "coupler": 1298,
+          "mse-interior": 1616,
+          "mse-seating": 6136,
           "air-conditioning": 4792,
           "truck": 120,
           "wheels": 6432,
@@ -146170,8 +146224,8 @@
           "suspension": 9040,
           "floor-equipment": 1080
         },
-        "exported": 48398,
-        "vertices": 35371,
+        "exported": 56150,
+        "vertices": 40421,
         "glass": 0,
         "bounds_cm": [
           [
@@ -146187,7 +146241,7 @@
         ]
       },
       {
-        "count": 17672,
+        "count": 21716,
         "parts": [
           "roof",
           "saloon-shell",
@@ -146203,6 +146257,8 @@
           "mse-bellows",
           "pilot",
           "coupler",
+          "mse-interior",
+          "mse-seating",
           "air-conditioning",
           "truck",
           "wheels",
@@ -146225,6 +146281,8 @@
           "mse-bellows": 280,
           "pilot": 176,
           "coupler": 510,
+          "mse-interior": 612,
+          "mse-seating": 3432,
           "air-conditioning": 648,
           "truck": 96,
           "wheels": 2016,
@@ -146232,8 +146290,8 @@
           "suspension": 2848,
           "floor-equipment": 1080
         },
-        "exported": 17632,
-        "vertices": 11312,
+        "exported": 21676,
+        "vertices": 14018,
         "glass": 0,
         "bounds_cm": [
           [
