@@ -23,3 +23,7 @@
     {Route::ShinjukuTama,Route::TamaDown,21500,0,10600,"小田急多摩線"},
     {Route::TamaShinjuku,Route::TamaUp,0,0,10600,"小田急多摩線"},
     {Route::TamaShinjuku,Route::OdakyuUp,10600,61000,82500,"小田急小田原線"},
+    {Route::ShinjukuFujisawa,Route::OdakyuDown,0,0,32300,"小田急小田原線"},
+    {Route::ShinjukuFujisawa,Route::EnoshimaDown,32300,0,23100,"小田急江ノ島線"},
+    {Route::FujisawaShinjuku,Route::EnoshimaUp,0,0,23100,"小田急江ノ島線"},
+    {Route::FujisawaShinjuku,Route::OdakyuUp,23100,50200,82500,"小田急小田原線"},

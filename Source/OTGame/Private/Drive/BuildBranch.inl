@@ -17,9 +17,20 @@
         const bool Wired=!ot::game::expansion::johoku(BranchLine.kind());
         const auto Within=[&](double M){return M>=TileStartM && M<TileStartM+500.;};
         const auto OffsetX=[&](double M){return float(M-TileStartM);};
-        const double LastRail=Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
+        // Depth is measured from the buffer-side cab towards the throat in either chart.
+        const auto FujiKind=BranchLine.kind();
+        const bool FujiLeaves=Line.fuji.outbound || FujiKind==BranchKind::EnoshimaUp ||
+            FujiKind==BranchKind::EnoshimaSea || FujiKind==BranchKind::FujisawaShinjuku;
+        const bool FujiTerminal=Line.fuji.active || FujiLeaves || FujiKind==BranchKind::EnoshimaDown ||
+            FujiKind==BranchKind::EnoshimaBack || FujiKind==BranchKind::ShinjukuFujisawa;
+        const double FujiMark=Line.fuji.active?Line.fuji.stopM:BranchLine.mark(FujiLeaves?0:BranchLine.info->count-1);
+        const double FujiLength=Line.fuji.active?Line.fuji.lengthM:
+            (Sim.currentSnapshot().totalLengthM>0.?double(Sim.currentSnapshot().totalLengthM):20.*BranchLine.cars());
+        const double FujiEnd=FujiMark-(FujiLeaves?FujiLength:0.),FujiDir=FujiLeaves?-1.:1.;
+        const auto FujiDepth=[&](double m){return (FujiEnd-m)*FujiDir;};
+        const double LastRail=FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
-        const double FirstRail=UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
+        const double FirstRail=FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
             // The airport buffers terminate both running roads underground.
         } else {
@@ -70,11 +81,17 @@
                 for(int j=-4;j<=4;++j)Place(TC_Render,X+j*2.15f,Y,2.63f,0,j%3?.15f:1.18f,2.98f,1.08f);
             }
         }
+        if(FujiTerminal && Wired){
+            for(double Depth=6.;Depth<FujiLength+190.;Depth+=50.){
+                const double MastM=FujiEnd-FujiDir*Depth;
+                if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),0.f,0,0,1.f,26.f/10.652f,1.f);
+            }
+        }
         // Generate entry and exit turnout tracks from the very same offsets
         // used by vehicle poses. No long parallel road on a single line.
         for(int Segment=0;Segment<40;++Segment){
             const double A=std::max(TileStartM+12.5*Segment,FirstRail),B=std::min(TileStartM+12.5*(Segment+1),LastRail);
-            if(B<=A)break;
+            if(B<=A)continue;
             const double M=.5*(A+B);
             const auto RunRail=[&](auto Lateral){
                 const double V=Lateral(A),C=Lateral(M),W=Lateral(B);
@@ -90,6 +107,28 @@
                 else if(M>RefugeAt-ot::rail::BranchTrack::RefugeEnd)RunRail([&](double m){return BranchLine.refuge(m);});
             }
             if(!Beyond)RunRail([](double){return 0.;});
+            // Fujisawa: two islands flank the working road. Approximate the two
+            // throat movements by a left-hand merge and a right-hand crossover.
+            if(FujiTerminal && FujiDepth(M)<FujiLength+190.){
+                const auto Throat=[&](double m){return FujiDepth(m)-FujiLength;};
+                const auto Ease=[](double u){u=std::clamp(u,0.,1.);return u*u*(3.-2.*u);};
+                const auto RightRoad=[&](double m){
+                    return 9.68+(BranchLine.opposite(m)-9.68)*Ease((Throat(m)-25.)/145.);
+                };
+                RunRail(RightRoad);
+                const auto Spur=[&](double Begin,double End,auto SideAt){
+                    const double U=FujiEnd-FujiDir*(FujiLength+Begin),V=FujiEnd-FujiDir*(FujiLength+End);
+                    const double P=std::max(A,std::min(U,V)),Q=std::min(B,std::max(U,V));
+                    if(Q-P<.001)return;
+                    const double MidM=.5*(P+Q),Y0=SideAt(P),Y1=SideAt(Q),MidY=SideAt(MidM);
+                    Chord(TC_WayTrack,P,MidM,Y0,MidY,6.25,.058);
+                    Chord(TC_WayTrack,MidM,Q,MidY,Y1,6.25,.058);
+                    if(Wired)Chord(TC_WayWire,P,Q,Y0,Y1,12.5,.025);
+                };
+                Spur(-FujiLength-8.5,150.,[&](double m){return -9.68*(1.-Ease((Throat(m)-25.)/125.));});
+                Spur(55.,146.,[&](double m){return RightRoad(m)*Ease((Throat(m)-55.)/91.);});
+                continue;
+            }
             // Kozu: the Gotemba train departs on track 3 between the two Tokaido pairs.
             const bool KozuStation=Gotemba && M>=-500. && M<800.;
             if(KozuStation){
@@ -513,6 +552,7 @@
             if(!BranchLine.at(At))continue;
             for(int Approach=0;Approach<2;++Approach){
                 if(!i && Approach)continue;
+                if(FujiTerminal && std::abs(At-FujiMark)<.5 && bool(Approach)==FujiLeaves)continue;
                 const double M=At+(Approach?-390.:36.);
                 if(!Within(M) || M>LastRail || M<FirstRail || Line.Gates.airportBore(M))continue;
                 const bool Under=Line.regionalCovered(M);

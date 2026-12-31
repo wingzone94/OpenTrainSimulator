@@ -6,6 +6,7 @@ if(D.TestMode==TEXT("extension")){
     FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),SlotCheck);
     FParse::Value(FCommandLine::Get(),TEXT("OTLastM="),UntilM);
     if(D.TestTicks==1){
+        D.FujiPhotos=D.FujiSettle=0;
         FString Marks;
         if(FParse::Value(FCommandLine::Get(),TEXT("OTFocusList="),Marks,false)){
             TArray<FString> Tokens;
@@ -119,7 +120,15 @@ if(D.TestMode==TEXT("extension")){
     B3Check::Meeting HitCheck;
     // -OTDoorsOpen: take the photo at the first stop once the leaves are open.
     const bool DoorShot=FocusPending && FParse::Param(FCommandLine::Get(),TEXT("OTDoorsOpen"));
-    for(int Iter=0;Iter<3800 && !(DoorShot && SnapCheck.pathM>50. && SnapCheck.speedMps<=0. && Iter>=12) && !ReachedCheck() && SnapCheck.pathM<StartM+394. &&
+    // Capture both ends during a real stop, including any skipped dwell.
+    const bool InspectFuji=WithPhotos && FParse::Param(FCommandLine::Get(),TEXT("OTFujiTurn"));
+    auto FujiPending=[&](){
+        if(!InspectFuji || SnapCheck.phase!=ot::sim::RunPhase::Stopped ||
+            !LineCheck.fuji.active || FMath::Abs(SnapCheck.pathM-LineCheck.fuji.stopM)>3.)return false;
+        const auto Turn=ot::rail::FujisawaTurn::read(SimCheck);
+        return (D.FujiPhotos & (Turn.outbound?2:1))==0;
+    };
+    for(int Iter=0;Iter<3800 && !FujiPending() && !(DoorShot && SnapCheck.pathM>50. && SnapCheck.speedMps<=0. && Iter>=12) && !ReachedCheck() && SnapCheck.pathM<StartM+394. &&
            (!FocusPending || DoorShot || SnapCheck.pathM<FocusM) && RemainingMeet(HitCheck)>16.;++Iter){
         if(Iter && Iter%64==0 && FPlatformTime::Seconds()-ClockStart>.013)break;
         if(D.Run->advance(ot::sim::kFixedDt,{})!=1 || SnapCheck.phase==ot::sim::RunPhase::Failed){
@@ -128,6 +137,18 @@ if(D.TestMode==TEXT("extension")){
     }
     D.Timing.observe(StartM,StartTick,SnapCheck.pathM,SnapCheck.tick);
     D.MaxPathRecorded=FMath::Max(D.MaxPathRecorded,SnapCheck.pathM);
+    if(FujiPending()){
+        DrawCheck(0);
+        if(++D.FujiSettle<10)return;
+        const auto& T=LineCheck.fuji;
+        const auto Pose=LineCheck.cab(SnapCheck.pathM);
+        D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"fuji_cab\",\"outbound\":%d,\"m\":%.3f,\"x\":%.3f,\"y\":%.3f,\"yaw\":%.2f,\"right\":%d,\"tick\":%llu}"),
+            int(T.outbound),SnapCheck.pathM,Pose.p.x,Pose.p.y,Pose.axis.degrees(),int(LineCheck.rightAtStop(SnapCheck.pathM)),
+            static_cast<unsigned long long>(SnapCheck.tick)));
+        RequestShot(T.outbound?TEXT("FujisawaDeparture.png"):TEXT("FujisawaArrival.png"));
+        D.FujiPhotos|=T.outbound?2:1;
+        D.FujiSettle=0;return;
+    }
     if(DoorShot?SnapCheck.pathM>50. && D.World.Fleet.DoorOpen>.99f:FocusPending && (SnapCheck.pathM>=FocusM || ReachedCheck())){
         int ViewCheck=0;
         FParse::Value(FCommandLine::Get(),TEXT("OTView="),ViewCheck);

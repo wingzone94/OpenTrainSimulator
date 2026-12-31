@@ -807,6 +807,8 @@ struct FOTDrive {
     int TaskFrame=0;
     uint64 TaskBaseTick=0;
     TSet<int32> ProbePasses; // individual indices in expansion::Traffic
+    int32 FujiPhotos=0;
+    int32 FujiSettle=0;
     TArray<int32> ProbeStops; // ordered photo points for a single test session
     uint64 NextPageTick=0;
     bool AutoViolation=false;

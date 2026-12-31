@@ -9,3 +9,5 @@
     {Route::SeaShinjuku,"x7","小田急江ノ島線","odakyu",SeaShinjukuStops,44,SeaShinjukuLimits,21},
     {Route::ShinjukuTama,"x8","小田急多摩線","odakyu",ShinjukuTamaStops,30,ShinjukuTamaLimits,11},
     {Route::TamaShinjuku,"x9","小田急多摩線","odakyu",TamaShinjukuStops,30,TamaShinjukuLimits,11},
+    {Route::ShinjukuFujisawa,"xf","小田急江ノ島線","odakyu",ShinjukuFujisawaStops,41,ShinjukuFujisawaLimits,18},
+    {Route::FujisawaShinjuku,"xu","小田急江ノ島線","odakyu",FujisawaShinjukuStops,41,FujisawaShinjukuLimits,18},

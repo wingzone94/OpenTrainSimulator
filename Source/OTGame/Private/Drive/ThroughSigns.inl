@@ -9,3 +9,5 @@
     case Route::SeaShinjuku:return oncoming?"Enoshima":"LocalUp";
     case Route::ShinjukuTama:return oncoming?"LocalUp":"Karakida";
     case Route::TamaShinjuku:return oncoming?"Karakida":"LocalUp";
+    case Route::ShinjukuFujisawa:return oncoming?"RapidUp":"RapidFujisawa";
+    case Route::FujisawaShinjuku:return oncoming?"RapidFujisawa":"RapidUp";

@@ -407,6 +407,14 @@ inline Meeting encounter(const rail::BranchTrack& line,const data::ResolvedPath&
         if(!e.loop() && (hit.front<line.inherited ||
            hit.front+e.length()>path.totalLengthM ||
            (e.route==Route::Airport && hit.front+e.length()>30850.+line.inherited)))continue;
+        // The generated opposing road does not run through the Fujisawa
+        // buffer stops. A complete approaching set must fit on its own leg.
+        if(e.route==Route::ShinjukuSea || e.route==Route::SeaShinjuku || fujisawaRapid(e.route)){
+            const double terminal=e.route==Route::FujisawaShinjuku?0.:
+                e.route==Route::SeaShinjuku?4500.:55400.;
+            if(m<terminal ? (hit.front+e.length()>terminal-400. || head>=terminal)
+                          : (hit.front<terminal+200. || head<terminal))continue;
+        }
         return hit;
     }
     return {};

@@ -117,7 +117,7 @@ struct DepartureBoard {
         {"中央・総武線（各駅停車）","三鷹 → 千葉",1u<<JrEast,0xffd400},
         {"東西線","三鷹 → 西船橋 → 津田沼・東葉勝田台",1u<<JrEast|1u<<MetroCo,0x009bbf},
         {"南武線（浜川崎支線）","尻手 → 浜川崎",1u<<JrEast,0xffd400},
-        {"小田急小田原線","新宿 ⇔ 小田原・片瀬江ノ島・唐木田",1u<<OdakyuCo,0x1f7fcd},
+        {"小田急小田原線","新宿 ⇔ 小田原・藤沢・片瀬江ノ島・唐木田",1u<<OdakyuCo,0x1f7fcd},
         {"小田急江ノ島線","新宿 ⇔ 藤沢 ⇔ 片瀬江ノ島",1u<<OdakyuCo,0x1f7fcd},
         {"小田急多摩線","新宿 ⇔ 唐木田",1u<<OdakyuCo,0x1f7fcd},
         {"千代田線・常磐線各駅停車","取手 ⇔ 代々木上原（架空直通あり）",1u<<OdakyuCo|1u<<MetroCo|1u<<JrEast,0x00a650},
@@ -300,7 +300,7 @@ struct DepartureBoard {
     static const char* odakyuConnection(const Departure& d){
         using R=expansion::Route;
         if(const auto* w=expansion::atSlot(d.slot)){
-            if(w->route==R::ShinjukuSea || w->route==R::SeaShinjuku)return "江ノ島線直通";
+            if(expansion::fujisawaRapid(w->route) || w->route==R::ShinjukuSea || w->route==R::SeaShinjuku)return "江ノ島線直通";
             if(w->route==R::ShinjukuTama || w->route==R::TamaShinjuku)return "多摩線直通";
         }
         return nullptr;

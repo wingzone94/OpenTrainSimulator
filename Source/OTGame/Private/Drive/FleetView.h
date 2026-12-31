@@ -80,6 +80,7 @@ private:
     int YardStock=-1;
     // Two EF63 on the downhill end between Yokokawa and Karuizawa.
     bool Bankers=false;
+    bool FujiCabChanged=false;
     // The same pair at the head of an up train.
     struct FLeadUnit {UInstancedStaticMeshComponent* Batch;int32 Index;float Centre;};
     TArray<FLeadUnit> LeadUnits;

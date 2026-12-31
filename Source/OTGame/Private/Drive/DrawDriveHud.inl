@@ -421,6 +421,10 @@
         Center(D.PadNow.connected?(D.PadNow.nintendo?TEXT("＋   メニューを開く"):TEXT("OPTIONS   メニューを開く")):
             TEXT("Enter   メニューを開く（列車を選び直す・タイトルへ戻る）"),X+300,Y+Tall-16,Teal,1.14f);
     }
+    const auto& FujiTurn=D.World.DisplayAlignment().fuji;
+    const bool FujiStop=FujiTurn.active && S.phase==RunPhase::Stopped &&
+        FMath::Abs(S.pathM-FujiTurn.stopM)<3.;
+    if(FujiStop)Prompt=FujiTurn.outbound?TEXT("藤沢　反対側の運転台に交代済み"):TEXT("藤沢　進行方向を変更します");
     const bool CanSkip=ot::game::WaitSkip::offered(*D.Run) && !D.Link.active();
     if (S.phase==RunPhase::Stopped && (D.Run->automatic() || CanSkip)) {
         const double DepartS=ot::game::waitForDeparture(Sim);
@@ -428,7 +432,7 @@
         if(CanSkip)Prompt+=TEXT("     K / 十字キー右   発車までスキップ");
     }
     if (!Prompt.IsEmpty() && !Covered) {
-        const float PromptHalf=CanSkip?300.f:190.f;
+        const float PromptHalf=FujiStop?440.f:CanSkip?300.f:190.f;
         Box(Width*.5f-PromptHalf,110,PromptHalf*2,45,18,Pane); Center(Prompt,Width*.5f,132,Gold,1.36f);
         // The last half minute runs down below the text.
         if (S.phase==RunPhase::Stopped && (D.Run->automatic() || CanSkip)) {

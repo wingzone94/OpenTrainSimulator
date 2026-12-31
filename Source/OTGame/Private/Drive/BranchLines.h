@@ -24,7 +24,11 @@ enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
     MeguroDown, MeguroUp,
 #include "ThroughEnums.inl"
     ShonanTakasakiOdawara, ShonanOdawaraTakasaki, ShonanUtsunomiyaZushi, ShonanZushiUtsunomiya,
+    ShinjukuFujisawa, FujisawaShinjuku,
 };
+inline constexpr bool fujisawaRapid(Route r){
+    return r==Route::ShinjukuFujisawa || r==Route::FujisawaShinjuku;
+}
 inline constexpr bool shonanTrialRoute(Route r){
     return r>=Route::ShonanTakasakiOdawara && r<=Route::ShonanZushiUtsunomiya;
 }
@@ -37,7 +41,7 @@ struct ThroughSegment {
 inline constexpr ThroughSegment ThroughSegments[]={
 #include "ThroughSegments.inl"
 };
-inline constexpr bool through(Route r){return r>=Route::TokyoOtsuki && r<=Route::TamaShinjuku;}
+inline constexpr bool through(Route r){return (r>=Route::TokyoOtsuki && r<=Route::TamaShinjuku) || fujisawaRapid(r);}
 inline constexpr const ThroughSegment* segment(Route r,double m){
     const ThroughSegment* found=nullptr;
     for(const auto& s:ThroughSegments)if(s.route==r && (!found || m>=s.offset))found=&s;
@@ -66,10 +70,14 @@ inline constexpr bool sotokyuJr(Route r){return r==Route::EbinaKawagoe || r==Rou
 #include "FujisawaShapes.inl"
 #include "CityShapes.inl"
 // Tokyo's suburban railways, the Chuo and Shinonoi lines, and Maibara to Ogaki.
-inline constexpr bool city(Route r){return r>=Route::KeihinTohoku && r<=Route::TamaShinjuku;}
-inline constexpr int cityIndex(Route r){return int(r)-int(Route::KeihinTohoku);}
+inline constexpr bool city(Route r){return (r>=Route::KeihinTohoku && r<=Route::TamaShinjuku) || fujisawaRapid(r);}
+inline constexpr int cityIndex(Route r){
+    // Preserve the four Shonan route numbers outside CityParts.
+    const int gap=int(Route::ShinjukuFujisawa)-int(Route::TamaShinjuku)-1;
+    return int(r)-int(Route::KeihinTohoku)-(fujisawaRapid(r)?gap:0);
+}
 inline constexpr const CityPart& cityPart(Route r){return CityParts[cityIndex(r)];}
-static_assert(cityIndex(Route::TamaShinjuku)+1==int(std::size(CityParts)),"city corridors in order");
+static_assert(cityIndex(Route::FujisawaShinjuku)+1==int(std::size(CityParts)),"city corridors in order");
 inline constexpr bool citySingle(Route r,double m){
     if(city(r))for(const auto& s:CitySingles)if(s.part==cityIndex(r) && m>=s.from && m<=s.to)return true;
     return false;

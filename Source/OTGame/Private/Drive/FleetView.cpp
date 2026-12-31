@@ -1,4 +1,5 @@
 #include "FleetView.h"
+#include <algorithm>
 #include "Headboard.h"
 #include "BranchServices.h"
 #include "Tokyu.h"
@@ -517,7 +518,20 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         for(auto* Part:{Needle,DemandPointer,PowerHandle,BrakeHandle})Part->SetVisibility(true);
         return;
     }
-    const auto Cars=renderConsist(Sim.resolvedFormation().cars);
+    auto Cars=renderConsist(Sim.resolvedFormation().cars);
+    if(FujiCabChanged){
+        // Maintain physical car order in the world as head and tail trade roles.
+        std::reverse(Cars.begin(),Cars.end());
+        float NextNose=0.f;
+        for(auto& Coach:Cars){
+            Coach.layout.reverse=!Coach.layout.reverse;
+            const float Length=Coach.nose-Coach.tail;
+            Coach.nose=NextNose;
+            Coach.centre=NextNose-.5f*Length;
+            Coach.tail=NextNose-Length;
+            NextNose=Coach.tail;
+        }
+    }
     if(LeadShown==1)for(int K=0;K<2;++K){
         auto* Engine=Batch(K?TEXT("RSO_B3F63_Rear"):TEXT("RSO_B3F63_End"));
         LeadUnits.Add({Engine,Engine->AddInstance(FTransform::Identity),
@@ -639,7 +653,8 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const bool NeedBank=BranchInfo && ot::game::expansion::banked(BranchInfo->route,S.pathM);
     const int NextLead=Gallery>=0 || !Lead.here?0:Lead.coupled && View==0?2:1;
     const bool Use233=NextStock==0 && (Gallery>=0 || View==1);
-    if ((Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastPreviewTrain!=PreviewTrain || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LeadShown!=NextLead || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
+    const bool OtherEnd=Gallery<0 && Line.fuji.active && Line.fuji.outbound;
+    if (OtherEnd!=FujiCabChanged || (Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastPreviewTrain!=PreviewTrain || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LeadShown!=NextLead || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         Exterior233=Use233;
         if(Use233)Series=2;
@@ -648,6 +663,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         LastReviewRow=ReviewRow;
         Commuter=NextStock;
         Bankers=NeedBank;
+        FujiCabChanged=OtherEnd;
         LeadShown=NextLead;
         LeadingOnly=Only;
         Assemble(Sim,Gallery);

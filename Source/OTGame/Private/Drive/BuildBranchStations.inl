@@ -2,8 +2,18 @@
         // Never infer a train stop from the presence of a physical platform.
         for(int StationNo=0;StationNo<BranchLine.info->count;++StationNo) {
             const double Marker=BranchLine.mark(StationNo);
-            if(!Within(Marker) || Line.Gates.airportBore(Marker))continue;
-            const auto Layout=BranchLine.station(StationNo);
+            if(!Within(Marker) || Line.Gates.airportBore(Marker) ||
+               (FujiTerminal && (Marker>LastRail || Marker<FirstRail)))continue;
+            const bool FujiHere=FujiTerminal && std::abs(Marker-FujiMark)<.5;
+            const bool MirrorFuji=FujiHere && FujiLeaves;
+            const float BayDir=MirrorFuji?-1.f:1.f;
+            auto Layout=BranchLine.station(StationNo);
+            if(FujiHere){
+                Layout.roads=3;Layout.platforms=2;
+                Layout.tracks[0]=0.;Layout.tracks[1]=-9.68;Layout.tracks[2]=9.68;
+                Layout.slabs[0]=-4.84*BayDir;Layout.slabs[1]=4.84*BayDir;
+                Layout.right=Line.rightAtStop(FujiMark);
+            }
             const int SheetSlot=BranchLine.board(StationNo);
             const int BoardChannel=SheetSlot>=0 && SheetSlot<32?TC_LocalName:TC_StationName;
             const int BoardId=SheetSlot<0?-1-SheetSlot:SheetSlot%32;
@@ -28,7 +38,7 @@
                 else ++Fleet.Missing;
             }
             if(Panel && SheetSlot!=ot::rail::BranchTrack::NoStationPanel)Panel->SetScalarParameterValue(TEXT("StationIndex"),float(BoardId));
-            const int Sections=BranchLine.cars()+1;
+            const int Sections=FujiHere?int(std::ceil(FujiLength/20.))+1:BranchLine.cars()+1;
             const float StopX=float(Marker-TileStartM);
             const float Central=float(Layout.outer()+Layout.left())*.5f;
             const float Width=float(Layout.outer()-Layout.left());
@@ -43,11 +53,11 @@
             const bool Big=!Old && !Seaside && (StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
                 (Negishi && StationNo>=7) || (Airport && StationNo==2));
             const bool Halt=!Big && Layout.roads==1;
-            const int StartRoof=Big?1:Halt?2:(StationNo%2)+1;
+            const int StartRoof=FujiHere?0:Big?1:Halt?2:(StationNo%2)+1;
             const int FinishRoof=Big?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
-            const bool Terminus=Uno && StationNo==(UnoUp?0:BranchLine.info->count-1);
+            const bool Terminus=FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
             // Buffers and concourse lie ahead of an arrival, behind a departure.
-            const float EndFace=UnoUp?-1.f:1.f,EndX=UnoUp?StopX-20.f*BranchLine.cars():StopX;
+            const float EndFace=UnoUp?-1.f:BayDir,EndX=FujiHere?OffsetX(FujiEnd):UnoUp?StopX-20.f*BranchLine.cars():StopX;
             const double Hall=BranchLine.crossHall();
             const bool Crossed=Hall>0. && std::abs(Hall-Marker)<30.;
             const int StairsAt=Crossed?2:std::min(Sections-2,(Sections/2)+(StationNo%3)-1);
@@ -70,10 +80,11 @@
                 // the ten-car Negishi stopping position.
                 const int Extra=OfunaMain && Isle>0?5:0;
                 for(int j=BranchLine.toOfuna()?0:-Extra;j<Sections+(BranchLine.toOfuna()?Extra:0);++j){
-                    const float X=StopX-float(j*20);
-                    const double A=Marker-10.-j*20.;
+                    const double BayM=(FujiHere?FujiEnd:Marker)-BayDir*20.*j;
+                    const float X=OffsetX(BayM);
+                    const double A=BayM-10.;
                     const bool Roof=!MMUnderground && !Line.regionalCovered(A+10.) && j>=StartRoof-(BranchLine.toOfuna()?0:Extra) && j<FinishRoof+(BranchLine.toOfuna()?Extra:0) && (j!=StairsAt || Halt || Terminus);
-                    Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,0,true);
+                    Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,0,true,MirrorFuji);
                     if(BranchLine.upperRail(Marker)>0. && Isle==0){
                         const float Level=float(BranchLine.upperRail(Marker));
                         Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,Level,true);
@@ -98,8 +109,8 @@
                     }
                     if(Roof) {
                         if(Old)OldRoof(A,A+20.,Y,Outside);
-                        else Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,0,true);
-                        if(j%4==2 && j!=StairsAt)Place(TC_Bench,X-4.34f,Y+.36f,0,Isle?180.f:0.f);
+                        else Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,0,true,MirrorFuji);
+                        if(j%4==2 && j!=StairsAt)Place(TC_Bench,X-BayDir*4.34f,Y+BayDir*.36f,0,(bool(Isle)!=MirrorFuji)?180.f:0.f);
                     }
                     const auto Pattern=BranchLine.pattern(StationNo);
                     const bool ShutDown=Pattern==ot::rail::BranchTrack::FencedTwinDown;
@@ -129,15 +140,29 @@
                         const float Towards=float(Layout.tracks[Road])-Y;
                         if(FMath::Abs(Towards)<=4.86f)Faces+=Towards>0.f?1:-1;
                     }
-                    Nameplate(X+Boards::along(j,Roof),Y,Boards::spot(Faces,Roof));
+                    Nameplate(X+BayDir*Boards::along(j,Roof),Y,Boards::spot(Faces,Roof));
                 }
             }
             const float F=Layout.right?1.f:-1.f;
-            if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
+            if(FujiHere){
+                Place(TC_Target,EndX+BayDir*1.64f,F*1.912f,0,MirrorFuji?180.f:0.f);
+                for(float Face:{-1.f,1.f}){
+                    const float BoardX=EndX-BayDir*13.f;
+                    Place(TC_Board,BoardX,Face*5.95f,0,Face>0?180.f:0.f);
+                    Sign(BoardX,Face*BayDir<0?TEXT("1   |   2"):TEXT("3   |   4"),Face);
+                }
+            }else if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
             if(Terminus){
-                for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,EndX+EndFace*8.5f,float(Layout.tracks[r]),0,UnoUp?0.f:180.f);
+                for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,EndX+EndFace*8.5f,float(Layout.tracks[r]),0,EndFace<0.f?0.f:180.f);
                 Place(TC_Viaduct,EndX+EndFace*17.f,Central,.54f,0,14.f,Width,.92f);
-                Place(TC_Shed,EndX+EndFace*29.f,Central,0,UnoUp?-90.f:90.f,1.27f,1.57f,.9f);
+                if(FujiHere){
+                    Place(TC_Render,EndX+EndFace*29.f,0,5.f,0,11.f,32.f,10.4f);
+                    Place(TC_Glass,EndX+EndFace*23.41f,0,3.33f,0,.18f,27.f,3.72f);
+                    Place(TC_PaleBlue,EndX+EndFace*23.28f,0,5.47f,0,.15f,29.f,.42f);
+                    Place(TC_Viaduct,EndX+EndFace*16.8f,0,6.2f,0,15.f,26.f,.46f);
+                    for(float Y:{-11.f,-4.84f,4.84f,11.f})
+                        Place(TC_Render,EndX+EndFace*11.f,Y,3.5f,0,.46f,.46f,5.1f);
+                }else Place(TC_Shed,EndX+EndFace*29.f,Central,0,UnoUp?-90.f:90.f,1.27f,1.57f,.9f);
             } else if(MMUnderground || Line.regionalCovered(Marker-StairsAt*20.-4.5)) {
                 // The station already sits under a covered cutting.
             } else if(Seaside) {

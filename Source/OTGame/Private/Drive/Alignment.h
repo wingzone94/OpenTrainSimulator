@@ -7,6 +7,7 @@
 #include "PlatformSites.h"
 #include "SobuLocal.h"
 #include "BranchTerrain.h"
+#include "FujisawaTurn.h"
 #include "NegishiTown.h"
 #include "FukuiSites.h"
 #include <algorithm>
@@ -207,6 +208,17 @@ public:
     PlatformSites Gates;
     LocalRoads Locals;
     BranchTerrain Branch;
+    FujisawaTurn fuji;
+    template<class Run>
+    bool updateFujisawa(const Run& run){
+        if(Branch.kind()!=BranchRoute::ShinjukuSea && Branch.kind()!=BranchRoute::SeaShinjuku)return false;
+        const auto next=FujisawaTurn::read(run);
+        const bool geometry=next.active!=fuji.active || next.stopM!=fuji.stopM || next.lengthM!=fuji.lengthM;
+        const bool changed=geometry || next.outbound!=fuji.outbound;
+        fuji=next;
+        if(geometry)buildBranchTable(run.resolvedPath().totalLengthM);
+        return changed;
+    }
     // Cell and structure ownership is in the original increasing route axis.
     // Only the driver's frame and longitudinal car positions run in reverse.
     bool down=false;
@@ -283,6 +295,7 @@ public:
     }
     bool rightAtStop(double m)const {
         const double x=location(m);
+        if(fuji.outbound && std::abs(x-fuji.stopM)<50.)return !Branch.right(fuji.stopM);
         if(sotetsuRoute())return stationThroat(x).plan.right;
         if(const auto site=Gates.here(x);site.kind)return site.kind==GateSite::FencedTwin?!down:site.right();
         if(Branch.at(x))return Branch.right(x);
@@ -303,7 +316,11 @@ public:
         const double k=sagamiEnd-ebinaM(m);
         return 8.2*ramp(std::clamp(std::min(k-1900.,3800.-k)/300.,0.,1.));
     }
-    double height(double m) const {return (north?sim::ofuna::height(chainage(m)):0.)+Metro.height(m)+viaduct(m)+Branch.level(m);}
+    double height(double m) const {
+        const double z=(north?sim::ofuna::height(chainage(m)):0.)+Metro.height(m)+viaduct(m)+Branch.level(m);
+        if(!fuji.active)return z;
+        return z+(Branch.level(fuji.centreM())-z)*fuji.stationWeight(m);
+    }
     double pitch(double m) const {return Branch.at(m)?std::atan(height(m+.5)-height(m-.5))/Rad:
         (sotetsuRoute() || hapiRoute)?std::atan(viaduct(m+.5)-viaduct(m-.5))/Rad:Metro.cut(m)?std::atan(Metro.height(m+.5)-Metro.height(m-.5))/Rad:
         north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
@@ -324,7 +341,7 @@ public:
     }
     bool enclosed(double m) const {return regionalCovered(m) || (coastal(m) && bore(chainage(m))) || Metro.below(m) || Gates.airportBore(m);}
     void reset(const data::ResolvedPath& servicePath,bool gallery=false,bool local=false) {
-        table.clear();hapiRoute=false;north=false;offset=0.;Metro={};Gates={};Locals={};Branch={};scenery={};
+        fuji={};table.clear();hapiRoute=false;north=false;offset=0.;Metro={};Gates={};Locals={};Branch={};scenery={};
         ebinaDirection=0;sagamiLocal=local;
         down=!gallery && sim::ofuna::towardKurihama(servicePath);
         if(down) {
@@ -349,12 +366,7 @@ public:
         if(Branch.active() && !Branch.info->offset()){
             // Keep the integrated arc length equal to the distance used by
             // the simulator. The z14 raster retains the original N02 trace.
-            XY pos{first,0.};
-            table.reserve(size_t((path.totalLengthM+1000.)/step)+1);
-            for(double m=first;m<=path.totalLengthM+500.;m+=step){
-                if(m>first)pos=pos+axis(Branch.heading(m-step*.5))*step;
-                table.push_back({pos,axis(Branch.heading(m))});
-            }
+            buildBranchTable(path.totalLengthM);
             return;
         }
         if(path.vertexNodeIds.front()=="so_ebina" || path.vertexNodeIds.front()=="so_yokohama")
@@ -417,7 +429,24 @@ public:
             previous=degrees;
         }
     }
-    Pose at(double m) const {
+private:
+    XY turnCentre;
+    void buildBranchTable(double totalM){
+        table.clear();
+        table.reserve(size_t((totalM+1000.)/step)+1);
+        XY pos{first,0.};
+        const double straight=fuji.active?Branch.heading(fuji.centreM()):0.;
+        const auto bearing=[&](double m){
+            const double h=Branch.heading(m);
+            return fuji.active?h+(straight-h)*fuji.stationWeight(m):h;
+        };
+        for(double m=first;m<=totalM+500.;m+=step){
+            if(m>first)pos=pos+axis(bearing(m-step*.5))*step;
+            table.push_back({pos,axis(bearing(m))});
+        }
+        if(fuji.active)turnCentre=basePose(fuji.centreM()).p;
+    }
+    Pose basePose(double m) const {
         if(!active())return {{m,0.},{1.,0.}};
         m=chainage(m);
         const double q=(m-first)/step;
@@ -431,6 +460,17 @@ public:
         const double f=q-i;
         return {a.p+(b.p-a.p)*f,(a.axis+(b.axis-a.axis)*f).unit()};
     }
+public:
+    Pose at(double m) const {
+        auto pose=basePose(m);
+        // Rotate the entire active chart, including the rear bogies and
+        // tile origins. A distance threshold would fold a car in two.
+        if(fuji.outbound){
+            pose.p=turnCentre*2.-pose.p;
+            pose.axis=pose.axis*(-1.);
+        }
+        return pose;
+    }
     XY point(double m,double y=0) const {return at(m).lateral(y);}
     int refugePhase=0; // our own train at Nihongi, see BranchTrack::ownRoad
     // The two truck centres follow the rails, even on a transition curve.
@@ -441,6 +481,7 @@ public:
             const XY a=point(r,southTrack(r)-y),b=point(f,southTrack(f)-y);
             return {(a+b)*.5,(b-a).unit()};
         }
+        if(fuji.outbound)m+=fuji.cabCorrectionM;
         const auto own=[&](double at){return y==0. && refugePhase?Branch.ownRoad(at,refugePhase):y;};
         const XY a=point(m-halfBase,own(m-halfBase)),b=point(m+halfBase,own(m+halfBase));
         return {(a+b)*.5,(b-a).unit()};

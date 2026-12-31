@@ -879,6 +879,7 @@ void FOTWorld::UpdateOfflineAudio(const ot::sim::Simulation& Sim,uint64 Generati
         OfflineTick=S.tick;
         Fleet.DoorOpen=0.f;
     }
+    Line.updateFujisawa(Sim);
     const float Dt=FMath::Min(float(S.tick-OfflineTick)/60.f,.25f);
     OfflineTick=S.tick;
     Fleet.DoorOpen=FOTFleet::DoorPosition(S.phase,FOTFleet::DoorsMayOpen(Sim,Line),Fleet.DoorOpen,Dt);
@@ -977,6 +978,12 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     }
     if (Changed || CurrentCell==-999999)
         Line.reset(Sim.resolvedPath(),bGallery || Traffic.Inspect>=0,Sim.service().serviceClass=="so_trial_3");
+    // The odometer and station index stay continuous. The track, terminal
+    // and platform are now viewed from the cab at the other end of the set.
+    if(!bGallery && !Link && Traffic.Inspect<0 && Line.updateFujisawa(Sim)){
+        for(auto& Tile:TilePool)Tile.AssignedCell=-999999;
+        LayoutDirty=true;
+    }
     LinkScene=Link!=nullptr;
     const double JourneyM = Link?Link->location():bGallery?0.:S.pathM;
     const double HeadM = Line.location(JourneyM);

@@ -212,10 +212,10 @@ inline constexpr Working Workings[]={
     {Route::OdakyuUp,stock(data::TrainSeries::Odakyu60000),"新宿",930,"svc_b3_ou_romance_mse","romance"},
     {Route::EnoshimaDown,stock(data::TrainSeries::Odakyu4000),"藤沢",570,"svc_b3_oe_local_4000"},
     {Route::EnoshimaDown,stock(data::TrainSeries::Odakyu4000),"藤沢",640,"svc_b3_oe_express_4000","express"},
-    {Route::EnoshimaDown,stock(data::TrainSeries::Odakyu4000),"藤沢",610,"svc_b3_oe_rapid_4000","rapid"},
+    {Route::ShinjukuFujisawa,stock(data::TrainSeries::Odakyu4000),"藤沢",610,"svc_b3_xf_rapid_4000","rapid"},
     {Route::EnoshimaUp,stock(data::TrainSeries::Odakyu4000),"相模大野",480,"svc_b3_ow_local_4000"},
     {Route::EnoshimaUp,stock(data::TrainSeries::Odakyu4000),"相模大野",520,"svc_b3_ow_express_4000","express"},
-    {Route::EnoshimaUp,stock(data::TrainSeries::Odakyu4000),"相模大野",450,"svc_b3_ow_rapid_4000","rapid"},
+    {Route::FujisawaShinjuku,stock(data::TrainSeries::Odakyu4000),"新宿",450,"svc_b3_xu_rapid_4000","rapid"},
     {Route::EnoshimaSea,stock(data::TrainSeries::Odakyu4000),"片瀬江ノ島",600,"svc_b3_of_sea_4000"},
     {Route::EnoshimaBack,stock(data::TrainSeries::Odakyu4000),"藤沢",630,"svc_b3_oz_fujisawa_4000"},
     {Route::TamaDown,stock(data::TrainSeries::Odakyu4000),"唐木田",560,"svc_b3_ot_karakida_4000"},
@@ -365,6 +365,7 @@ inline const char* cityClass(const Working& w){
     if(p=="special")return "中央特快";
     if(p=="liner")return w.route==Route::ShonanShinjuku?"ホームライナー小田原":w.route==Route::ShonanShinjukuUp?"おはようライナー新宿":"湘南ライナー";
     if(toyoko(w.route) || meguro(w.route))return p=="tokkyu"?"特急":p=="express"?"急行":"各駅停車";
+    if(fujisawaRapid(w.route))return "快速急行";
     if(p=="od_trial")return "急行";
     if(through(w.route))return p=="rapid"?"快速":"各駅停車";
     if(odakyu(w.route))return p=="express"?"急行":p=="rapid"?"快速急行":"各駅停車";

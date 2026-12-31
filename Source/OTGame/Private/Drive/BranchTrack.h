@@ -60,7 +60,7 @@ struct BranchTrack{
             case BranchRoute::JohokuLine:return 617+i;
             case BranchRoute::FreightFujisawa:return game::expansion::Board_fj[i];
             default:if(info && game::expansion::city(kind())){
-                    if(game::expansion::through(kind()))return game::expansion::ThroughBoards[int(kind())-int(BranchRoute::TokyoOtsuki)][i];
+                    if(game::expansion::through(kind()))return game::expansion::ThroughBoards[game::expansion::cityIndex(kind())-game::expansion::cityIndex(BranchRoute::TokyoOtsuki)][i];
                     const auto& part=game::expansion::cityPart(kind());
                     const int station=part.turned?info->count-1-i:i;
                     if(std::string_view(part.chain)=="kt" && station>=game::expansion::LateStation)
@@ -95,6 +95,7 @@ struct BranchTrack{
             case BranchRoute::NambuBranch:return 3;
             case BranchRoute::Myoko:return 6;
             case BranchRoute::TorideOdawara:case BranchRoute::OdawaraToride:case BranchRoute::TorideTama:case BranchRoute::TamaToride:
+            case BranchRoute::ShinjukuFujisawa:case BranchRoute::FujisawaShinjuku:
             case BranchRoute::ShinjukuSea:case BranchRoute::SeaShinjuku:case BranchRoute::ShinjukuTama:case BranchRoute::TamaShinjuku:
             case BranchRoute::OdakyuDown:case BranchRoute::OdakyuUp:case BranchRoute::EnoshimaDown:case BranchRoute::EnoshimaUp:
             case BranchRoute::EnoshimaSea:case BranchRoute::EnoshimaBack:case BranchRoute::TamaDown:case BranchRoute::TamaUp:

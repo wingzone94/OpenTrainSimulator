@@ -9,3 +9,5 @@
     case R::SeaShinjuku:return OdakyuEno;
     case R::ShinjukuTama:return OdakyuTama;
     case R::TamaShinjuku:return OdakyuTama;
+    case R::ShinjukuFujisawa:return OdakyuEno;
+    case R::FujisawaShinjuku:return OdakyuEno;
