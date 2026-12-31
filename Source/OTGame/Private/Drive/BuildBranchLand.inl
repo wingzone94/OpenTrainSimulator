@@ -80,7 +80,7 @@
             const bool Gorge=InGorge(M);
             const bool Pass=PassM(M)>131800. && PassM(M)<141950.;
             const bool JRKosugi=BranchLine.jrKosugi(NearStop);
-            const bool ReverseJR=ot::game::expansion::freight(CorridorId);
+            const bool ReverseJR=BranchLine.jrKosugiDown();
             const double StationK=ReverseJR?Distance-280.:-Distance;
             const bool StationDeck=JRKosugi && StationK>=-355. && StationK<110.;
             const bool Elevated=!IsBore && (StationDeck || TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
@@ -94,8 +94,14 @@
             const bool LocalField=Uno || Abiko || Airport || Gotemba;
             const float RoadWidth=float(BranchLine.opposite(M));
             const bool Kozu=Gotemba && M>=-500. && M<800.;
-            const float LeftSide=FujiYard?FujiDeckCentre(FujiDepth(M))-14.f:Kozu?-22.f-float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,false));
-            const float RightSide=FujiYard?FujiDeckCentre(FujiDepth(M))+14.f:Kozu?23.f+float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,true));
+            float LeftSide=FujiYard?FujiDeckCentre(FujiDepth(M))-14.f:Kozu?-22.f-float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,false));
+            float RightSide=FujiYard?FujiDeckCentre(FujiDepth(M))+14.f:Kozu?23.f+float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,true));
+            const bool TsurumiGoods=CorridorId==BranchKind::TsurumiMain && M>=5325. && M<7250.;
+            if(TsurumiGoods){
+                const float Goods=float(ot::rail::industrial::tsurumiFreight(M));
+                LeftSide=FMath::Min(LeftSide,Goods-2.f);
+                RightSide=FMath::Max(RightSide,Goods+2.f);
+            }
             const float Centre=(LeftSide+RightSide)*.5f;
             const float Span=RightSide-LeftSide+2.12f;
             // Shallow streams and streets are not cut as deep as a viaduct.
@@ -286,6 +292,19 @@
             }
             if(IsBore)continue;
             if(Line.ebinaThrough() && Along<1000.)continue;
+            if(BranchLine.sagamiOrigin() && Along<780.){
+                if(Strip%3==0)Place(TC_TownOffice6,X,-30.f,Low,0,.93f,.9f,.84f);
+                if(Along>475. && Strip%3==1)Place(TC_Apart,X,34.f,Low,180.f,.88f,.86f,.85f);
+                continue;
+            }
+            if(CorridorId==BranchKind::NambuBranch && Along>3925.){
+                if(Strip%3==0)Place(TC_TownWorks,X,110.f,Low,180.f,1.f,1.f,1.f);
+                continue;
+            }
+            if(CorridorId==BranchKind::TsurumiMain && Along>=5075. && Along<5450.){
+                if(Strip%3==0)Place(TC_TownWorks,X,48.f,Low,180.f,1.f,1.f,1.f);
+                continue;
+            }
             if(JRKosugi && StationK>=-600. && StationK<900.){
                 // The same west-side Tokaido deck on both views, clear of
                 // the interlocking. Use the actual opposite road on exit.
@@ -341,7 +360,8 @@
                 }
             }
             const bool OpenGrade=!GradePoint && !NearPlatform && !AtStation && !Elevated && Land.crossing(Along) && !ot::rail::ground::newUsui(BranchLine,M);
-            if(OpenGrade) {
+            const bool NambuThroat=CorridorId==BranchKind::NambuBranch && Along>=3375.;
+            if(OpenGrade && !TsurumiGoods && !NambuThroat) {
                 if(Negishi || Downtown || (Airport && Along<7700.)){
                     Place(TC_WayFlyover,X,RoadWidth*.5f,0,3.7f,1.f,1.05f,1.f);
                 } else {

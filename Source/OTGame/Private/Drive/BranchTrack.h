@@ -1,5 +1,6 @@
 #pragma once
 #include "JobanLocal.h"
+#include "Industrial.h"
 #include "BranchLines.h"
 #include "ShonanScene.h"
 #include "StationNames.h"
@@ -127,13 +128,37 @@ struct BranchTrack{
                // One island on the four-track line: the other pair runs past it.
                QuadIsland,
                // The same fenced twin seen from the down line, Musashi-Kosugi.
-               FencedTwinDown,SeparatedDecks};
+               FencedTwinDown,SeparatedDecks,
+               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass};
     Shape pattern(int i)const{
+        if(jrKosugi(i))return jrKosugiDown()?FencedTwinDown:FencedTwin;
+        // Yutenji gained a shared centre bypass in 2017. Leave the
+        // historical Sakuragicho alignment (qs_yutenji) at two tracks.
+        if(info && (kind()==BranchRoute::ToyokoDown || kind()==BranchRoute::ToyokoUp ||
+                    kind()==BranchRoute::EbinaOgawa || kind()==BranchRoute::ShonanOgawa)){
+            const std::string_view id=info->stops[i].id;
+            if(id=="tq_yutenji" || id=="sk_yutenji")return OpposedWithBypass;
+        }
         if(game::expansion::pilot(kind())){
             const auto name=std::string_view(info->stops[i].name);
-            if(name=="新小平")return Opposed;
-            if(name=="西浦和" && (kind()==BranchRoute::PilotZA || kind()==BranchRoute::PilotZB))return Island;
-            if(info->single(info->stops[i].m))return SingleLeft;
+            // generate.py emits each corridor followed by its reverse.
+            // A junction's platforms belong to the site, not the outgoing leg.
+            const bool back=(int(kind())-int(BranchRoute::PilotZ0))%2!=0;
+            if(name=="東所沢" || name=="新浦安")return FourRoads;
+            if(name=="新小平" || name=="まつだい" || name=="虫川大杉" ||
+               name=="根知" || name=="東金")return Opposed;
+            if(name=="西浦和" || name=="十日町" || name=="求名")return Island;
+            if(name=="加茂")return TwoIslands;
+            if(name=="犀潟" || name=="高山" || name=="南小谷")return back?IslandSide:SideIsland;
+            if(name=="亀山" || name=="六日町")return back?PilotTwoIslandsSide:PilotSideTwoIslands;
+            if(name=="岐阜")return ThreeIslands;
+            if(name=="大網")return PilotSideIslandSide;
+            const double m=info->stops[i].m;
+            const bool single=info->single(m);
+            if(i>0 && i+1<info->count && single!=info->single(m-1.))return Opposed;
+            // A single, unpaired slab stays on the same physical side on
+            // the return run. Its absolute side still needs a site survey.
+            if(single)return back?SingleRight:SingleLeft;
             return i==0 || i==info->count-1?Island:Opposed;
         }
         if(game::expansion::shonanTrialRoute(kind())){
@@ -173,10 +198,6 @@ struct BranchTrack{
         namespace ex=game::expansion;
         static_assert(std::size(ex::Shape_eo)==std::size(ex::EbinaOgawaStops)+1 && std::size(ex::Shape_yo)==std::size(ex::ShonanOgawaStops)+1 &&
                       std::size(ex::Shape_ek)==std::size(ex::EbinaKawagoeStops)+1 && std::size(ex::Shape_yk)==std::size(ex::ShonanKawagoeStops)+1,"Through line stop order changed");
-        // JR Musashi-Kosugi: one station for the Yokosuka Line, the through trains
-        // to Sotetsu and the freight line, laid out as PlatformSites.h has it.
-        if(info && (ex::sotokyuJr(kind()) || ex::freight(kind())) && std::string_view(info->stops[i].id)=="sk_musashikosugi")
-            return ex::freight(kind())?FencedTwinDown:FencedTwin;
         if(info && ex::sotokyu(kind())){
             const char* row=kind()==BranchRoute::EbinaOgawa?ex::Shape_eo:kind()==BranchRoute::ShonanOgawa?ex::Shape_yo:
                             kind()==BranchRoute::EbinaKawagoe?ex::Shape_ek:ex::Shape_yk;
@@ -345,6 +366,22 @@ struct BranchTrack{
     }
     sagami::Plan station(int i)const{
         auto p=platform(pattern(i),i);
+        if(kind()==BranchRoute::NambuBranch && i==3){
+            // The shared freight pair has a 4.32 m centre spacing.
+            p.tracks[1]=industrial::returnRoad(mark(i));
+            p.slabs[1]=p.tracks[1]+4.84;
+            p.edges[1]=p.tracks[1]+1.97;
+        }
+        if(kind()==BranchRoute::NambuBranch && i==2){
+            // Facing Hama-Kawasaki: north bypass, passenger platform 2,
+            // freight up without a platform and the shared down platform 1.
+            p.roads=4;p.platforms=2;p.other=1;p.faces=2;p.right=true;
+            p.tracks[1]=industrial::freightDown(2000.);
+            p.tracks[2]=industrial::freightUp(2000.);
+            p.tracks[3]=industrial::bypass(2000.);
+            p.slabs[0]=4.84;p.slabs[1]=p.tracks[1]+4.84;
+            p.edges[0]=1.97;p.edges[1]=p.tracks[1]+1.97;
+        }
         if(outsideLoops(i)){
             // Express trains use the central pair. Only local roads have a platform face.
             const bool fast=info->stops[i].arrive<0;
@@ -379,6 +416,9 @@ struct BranchTrack{
         switch(shape){
         case SingleRight:case SingleLeft:
             p.right=shape==SingleRight;p.other=0;p.roads=1;p.slabs[0]=p.right?4.84:-4.84;break;
+        case OpposedWithBypass:
+            p.roads=3;p.other=2;p.tracks[1]=4.;p.tracks[2]=8.;
+            p.platforms=2;p.slabs[0]=-4.84;p.slabs[1]=12.84;break;
         case Opposed:
             p.tracks[1]=4.;p.platforms=2;p.slabs[0]=-4.84;p.slabs[1]=8.84;break;
         case Island:
@@ -387,6 +427,17 @@ struct BranchTrack{
             p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=23.36;p.tracks[4]=27.36;p.tracks[5]=37.04;
             p.roads=6;p.other=5;p.slabs[0]=4.84;p.slabs[1]=18.52;p.slabs[2]=32.2;
             p.platforms=3;p.right=true;break;
+        case PilotSideTwoIslands:case PilotSideIslandSide:
+            // Outside platform, island, then a second island or outer face.
+            p.tracks[1]=4.;p.tracks[2]=13.68;p.tracks[3]=17.68;
+            p.slabs[0]=-4.84;p.slabs[1]=8.84;p.slabs[2]=22.52;
+            p.platforms=3;p.roads=shape==PilotSideIslandSide?4:5;p.other=p.roads-1;
+            if(p.roads==5)p.tracks[4]=27.36;
+            break;
+        case PilotTwoIslandsSide:
+            p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=23.36;p.tracks[4]=27.36;
+            p.slabs[0]=4.84;p.slabs[1]=18.52;p.slabs[2]=32.2;
+            p.platforms=3;p.roads=5;p.other=4;p.right=true;break;
         case FourRoads:
             p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=23.36;
             p.roads=4;p.other=3;p.slabs[0]=4.84;p.slabs[1]=18.52;p.platforms=2;p.right=true;break;
@@ -429,9 +480,19 @@ struct BranchTrack{
         const std::string_view id=info->stops[i].id;
         return (id=="sk_nakameguro" || id=="tq_nakameguro") && pattern(i)==FourRoads;
     }
+    bool sagamiOrigin()const{
+        return kind()==BranchRoute::SagamiLine || kind()==BranchRoute::SagamiHachioji;
+    }
     bool jrKosugi(int i)const{
-        return info && i>=0 && i<info->count && (game::expansion::sotokyuJr(kind()) || game::expansion::freight(kind())) &&
-            std::string_view(info->stops[i].id)=="sk_musashikosugi";
+        if(!info || i<0 || i>=info->count)return false;
+        // The Tokyu station shares the sk_ identifier on Ogawa services.
+        const std::string_view id=info->stops[i].id;
+        if(game::expansion::shonanTrialRoute(kind()))return id=="ssl_musashikosugi";
+        return id=="sk_musashikosugi" && (game::expansion::sotokyuJr(kind()) || game::expansion::freight(kind()));
+    }
+    bool jrKosugiDown()const{
+        return game::expansion::freight(kind()) ||
+               (game::expansion::shonanTrialRoute(kind()) && !shonan_scene::reverse(kind()));
     }
     double extension(double m,int i)const{
         const double d=m-mark(i);
@@ -440,8 +501,11 @@ struct BranchTrack{
         // Blend to the common running roads at the nearest-station
         // boundary, even where 173 m of throat will not fit.
         const int neighbour=d>0.?i+1:i-1;
-        const double available=neighbour<0 || neighbour>=info->count?173.:
-            std::clamp(std::abs(mark(neighbour)-mark(i))*.5-10.*platformCars-26.,1.,173.);
+        // The widest pilot station has a 37 m outer road. Keep its approach
+        // gradual while still clearing the neighbouring station's throat.
+        const double throat=game::expansion::pilot(kind())?265.:173.;
+        const double available=neighbour<0 || neighbour>=info->count?throat:
+            std::clamp(std::abs(mark(neighbour)-mark(i))*.5-10.*platformCars-26.,1.,throat);
         const double t=std::clamp(1.-past/available,0.,1.);
         return t*t*(3.-2.*t);
     }
@@ -547,6 +611,7 @@ struct BranchTrack{
     // Ramps end at exactly zero on the open single line. AI encounters
     // can use the loop only between the two platform clearances.
     double opposite(double m)const{
+        if(kind()==BranchRoute::NambuBranch)return industrial::returnRoad(local(m));
         if(!info)return 4.;
         const int k=nearest(m);
         const double f=extension(m,k),common=base(m);
@@ -561,6 +626,10 @@ struct BranchTrack{
         if(inner<1 || inner>=p.other)return opposite(m);
         const double f=extension(m,k);
         const double q=quad(m),open=base(m)*(1.-q)+4.*inner*q;
+        // Show the same up-line connection at Yutenji from either cab.
+        // Timetabled movements on the shared bypass are not simulated.
+        if(inner==1 && kind()!=BranchRoute::ToyokoDown && pattern(k)==OpposedWithBypass)
+            return p.tracks[1]*f;
         // Split the eastbound refuge off the eastbound main, not the
         // opposing road. Also applies to the outer-main island stations.
         if(inner==1 && (outsideLoops(k) || ((kind()==BranchRoute::TozaiThrough ||
@@ -582,6 +651,11 @@ struct BranchTrack{
         const double f=extension(m,k);
         const double ordinary=rightSide?base(m)+2.:-2.;
         double out=ordinary+((rightSide?p.outer():p.left())-ordinary)*f;
+        if(kind()==BranchRoute::NambuBranch){
+            if(rightSide && m>=675. && m<2412.5)out=std::max(out,industrial::freightDown(m)+2.);
+            if(!rightSide && m>=1550. && m<=2300.)out=std::min(out,industrial::bypass(m)-2.);
+            if(!rightSide && m>=3375.)out=std::min(out,industrial::terminalRoad(m)-2.);
+        }
         if(rightSide && nearRefuge(m))out=std::max({out,bypass(m)+2.,m<refugeStop()-Diamond?refuge(m)+2.:0.});
         if(negishiEnd() && rightSide!=toOfuna() && ofunaM(m)>=2950. && ofunaM(m)<=4000.)
             out=rightSide?std::max(out,39.):std::min(out,-35.);

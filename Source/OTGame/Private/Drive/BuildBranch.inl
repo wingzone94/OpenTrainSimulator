@@ -26,7 +26,10 @@
             const double u=std::clamp((depth-FujiLength-45.)/125.,0.,1.);
             return float(FujiCentre*(1.-u*u*(3.-2.*u)));
         };
-        const double LastRail=FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
+        // Industrial.inl owns the goods tracks that continue past these buffers.
+        const double LastRail=BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::HamaStop+ot::rail::industrial::BufferGap:
+            BranchLine.kind()==BranchKind::TsurumiMain?ot::rail::industrial::OgimachiStop+ot::rail::industrial::BufferGap:
+            FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
         const double FirstRail=Line.ebinaThrough()?-206.:FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
@@ -337,7 +340,9 @@
                 Chord(TC_WayWire,A,B,YA,YB,12.5,.025,ZA,false,false,1.f,DZ);
             }else if(!KozuStation && !Beyond && (Far>0. || BranchLine.opposite(A)>0. || BranchLine.opposite(B)>0.))
                 RunRail([&](double m){return BranchLine.opposite(m);});
-            for(int Inner=1;Inner<=2;++Inner)
+            // Five and six road pilot stations have up to four inner tracks.
+            const int InnerLimit=ot::game::expansion::pilot(BranchLine.kind())?4:2;
+            for(int Inner=1;Inner<=InnerLimit;++Inner)
                 if(BranchLine.hasSiding(M,Inner) || BranchLine.hasSiding(A,Inner) || BranchLine.hasSiding(B,Inner))
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
             const bool NakanoDive=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
@@ -517,8 +522,16 @@
                 }
             }
             if(Wired && !KozuStation && !Across && !TozaiSpan && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
-                const double LeftSide=BranchLine.edge(A,false)-1.32;
-                const double RightSide=BranchLine.edge(A,true)+1.32;
+                double LeftSide=BranchLine.edge(A,false)-1.32;
+                double RightSide=BranchLine.edge(A,true)+1.32;
+                if(BranchLine.kind()==BranchKind::TsurumiMain && A>=5325.){
+                    const double Goods=ot::rail::industrial::tsurumiFreight(A);
+                    LeftSide=std::min(LeftSide,Goods-3.32);
+                    RightSide=std::max(RightSide,Goods+3.32);
+                }
+                // A single portal spans the Sagami throat and the parallel
+                // Tokaido roads until the northern curve clears the sidings.
+                if(BranchLine.sagamiOrigin() && A>=-125. && A<350.)RightSide=42.+15.*ot::rail::industrial::ease((A-225.)/100.);
                 if(RightSide-LeftSide<7.12)Place(TC_WayMast,OffsetX(A),0.f,0.f,(Segment%8==1)?180.f:0.f);
                 else {
                     const float Stretch=float((RightSide-LeftSide)/10.652);
@@ -772,6 +785,7 @@
                 Slot.Heads.Add(FTileSlot::FHead{Slot.Instances[TC_Signal].Last(),M,false,int(i),bool(Approach)});
             }
         }
+#include "Industrial.inl"
 #include "BuildBranchStations.inl"
 #include "BuildBranchLand.inl"
         if(Line.ebinaThrough() && TileStartM>=-500. && TileStartM<1000.){

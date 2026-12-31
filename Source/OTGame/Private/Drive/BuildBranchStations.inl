@@ -39,7 +39,7 @@
             }
             if(Panel && SheetSlot!=ot::rail::BranchTrack::NoStationPanel)Panel->SetScalarParameterValue(TEXT("StationIndex"),float(BoardId));
             if(BranchLine.jrKosugi(StationNo)){
-                DrawKosugi(Marker,ot::game::expansion::freight(BranchLine.kind()),-1);
+                DrawKosugi(Marker,BranchLine.jrKosugiDown(),-1);
                 Place(TC_Target,OffsetX(Marker)+1.64f,Layout.right?1.912f:-1.912f);
                 continue;
             }
@@ -55,8 +55,10 @@
             // One narrow platform on the canal, its back edge a railing over water.
             const bool Seaside=StopId=="tu_umishibaura";
             const bool ShinYokoSO=StopId=="sk_shinyokohama";
-            const bool HiyoshiSO=StopId=="sk_hiyoshi" || StopId=="tq_hiyoshi" || StopId=="mg_hiyoshi";
-            const bool NakaSO=BranchLine.hibiyaPlatforms(StationNo);
+            const bool HiyoshiSO=StopId=="sk_hiyoshi" || StopId=="tq_hiyoshi" || StopId=="mg_hiyoshi" || StopId=="qs_hiyoshi";
+            // The Sakuragicho alignment shares the station structure, but
+            // predates the modern seven-car trains in BuildHibiya.
+            const bool NakaSO=BranchLine.hibiyaPlatforms(StationNo) || StopId=="qs_nakameguro";
             const bool IzuminoSO=StopId=="sk_izumino";
             const bool MMUnderground=ShinYokoSO || BranchLine.mmStation(StationNo) || StopId=="tq_shibuya";
 #include "BuildHibiya.inl"
@@ -91,7 +93,10 @@
                 // the ten-car Negishi stopping position.
                 const int Extra=OfunaMain && Isle>0?5:0;
                 for(int j=BranchLine.toOfuna()?0:-Extra;j<Sections+(BranchLine.toOfuna()?Extra:0);++j){
-                    const double BayM=(FujiHere?FujiEnd:Marker)-BayDir*20.*j;
+                    // The Oda crossing separates the two short platforms.
+                    // The down platform at Kawasaki-Shimmachi is also offset.
+                    const double ShiftNB=Isle==1?(StopId=="nb_odasakae"?ot::rail::industrial::OdaStagger:StopId=="nb_kawasakishimmachi"?-35.:0.):0.;
+                    const double BayM=(FujiHere?FujiEnd:Marker)-BayDir*20.*j+ShiftNB;
                     const float X=OffsetX(BayM);
                     const double A=BayM-10.;
                     const bool Roof=!MMUnderground && !Line.regionalCovered(A+10.) && j>=StartRoof-(BranchLine.toOfuna()?0:Extra) && j<FinishRoof+(BranchLine.toOfuna()?Extra:0) && (TozaiElevated || j!=StairsAt || Halt || Terminus);
@@ -186,7 +191,17 @@
                 Place(TC_Board,BoardX,F*5.95f,0,F>0?180.f:0.f);
                 Sign(BoardX,FujiRoad==0?TEXT("1   |   2"):TEXT("3   |   4"),F);
             }else if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
-            if(HiyoshiSO){
+            if(BranchLine.sagamiOrigin() && StationNo==0){
+                // Industrial.inl supplies a single concourse spanning all
+                // three islands. A generic station office lands on track 5.
+            }else if(StopId=="tr_hamakawasaki" || StopId=="tr_musashishiraishi" || StopId=="tr_ogimachi"){
+                // Hama-Kawasaki has the shared exterior in Industrial.inl.
+                // Musashi-Shiraishi uses a level crossing, Ogimachi a stub.
+                if(StopId=="tr_ogimachi")Place(TC_Render,StopX+17.f,3.6f,1.98f,0,10.6f,9.14f,3.96f);
+            }else if(BranchLine.kind()==BranchKind::NambuBranch && StationNo>0){
+                // No generic overhead station building at the short stops.
+                if(StopId=="nb_kawasakishimmachi")Place(TC_Shed,StopX-78.f,float(Layout.outer())+6.f);
+            }else if(HiyoshiSO){
                 const float HallX=StopX-94.f;
                 Place(TC_Viaduct,HallX,Central,8.34f,0,73.f,Width+9.f,.76f);
                 Place(TC_Render,HallX,Central,11.84f,0,71.f,Width+8.f,6.28f);

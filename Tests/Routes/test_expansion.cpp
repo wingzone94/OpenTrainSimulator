@@ -233,6 +233,41 @@ int main(int argc,char** argv){
             const bool ofuna=track.negishiEnd() && track.ofunaM(at)==0.;
             if(ofuna)REQUIRE(p.platforms==5 && p.roads==10 && p.faces==10);
             const std::string_view stopId=c->stops[station].id;
+            if(stopId=="sm_harataima" || stopId=="hc_harataima")
+                REQUIRE(p.right && p.platforms==1 && p.roads==2);
+            if(stopId=="tr_musashishiraishi")
+                REQUIRE(!p.right && p.platforms==2 && p.roads==2);
+            if(stopId=="tr_showa" || stopId=="tr_ogimachi")
+                REQUIRE(p.right && p.platforms==1 && p.roads==1);
+            if(stopId=="sk_izumichuo" || stopId=="sk_kitasando")
+                REQUIRE(p.right && p.platforms==1 && p.roads==2);
+            if(stopId=="tq_yutenji" || stopId=="sk_yutenji")
+                REQUIRE(!p.right && p.roads==3 && p.platforms==2 && p.other==2 && p.faces==2);
+            if(stopId=="qs_yutenji")REQUIRE(p.roads==2);
+            if(stopId=="ssl_musashikosugi"){
+                REQUIRE(track.jrKosugi(station) && p.platforms==2 && p.roads==2);
+                REQUIRE(p.right==rail::shonan_scene::reverse(w.route));
+            }
+            if(stopId=="qs_nakameguro"){
+                for(int side:{-1,1})for(int x=-220;x<=210;x+=5){
+                    float lateral=0.f;
+                    REQUIRE(!rail::besideDeck(c->key,track.local(at+x),side,lateral));
+                }
+            }
+            if(track.sagamiOrigin() && station==0){
+                REQUIRE(p.roads==2 && p.platforms==1 && p.right);
+                for(int j=0;j<2;++j)for(int side=0;side<2;++side)
+                    REQUIRE(std::abs(std::abs(rail::industrial::ChigasakiTracks[j*2+side]-rail::industrial::ChigasakiPlatforms[j])-4.84)<.001);
+            }
+            if(w.route==ex::Route::NambuBranch){
+                if(station==2)REQUIRE(p.right && p.roads==4 && p.platforms==2 && p.faces==2);
+                if(station==4)REQUIRE(!p.right && p.roads==1 && p.platforms==1 && c->single(4000.));
+                if(station==0)for(int x=675;x<=4100;++x){
+                    REQUIRE(std::abs(rail::industrial::way(x,1)-rail::industrial::way(x,0)-4.32)<.001);
+                    REQUIRE(std::abs(track.opposite(x+1.)-track.opposite(x))<.16);
+                    if(x>2420 && x<3375)REQUIRE(rail::industrial::way(x,0)==0.);
+                }
+            }
             if(stopId=="sk_nakameguro" || stopId=="tq_nakameguro"){
                 REQUIRE(track.hibiyaPlatforms(station) && p.roads==4 && p.platforms==2 && p.other==3);
                 for(int side:{-1,1})for(int x=-220;x<=210;x+=5){
