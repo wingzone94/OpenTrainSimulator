@@ -157,7 +157,7 @@
                         const float Back=Y+(Y<0.f?-2.97f:2.97f);
                         for(float H:{1.52f,1.86f,2.2f})Place(TC_Viaduct,X,Back,H,0,20.1f,.05f,.05f);
                         for(int n=0;n<10;++n)Place(TC_Viaduct,X-9.f+2.f*n,Back,1.66f,0,.055f,.055f,1.14f);
-                    }else if((Outside || ShutEdge) && !Terminus){
+                    }else if((Outside || ShutEdge) && !Terminus && StopId!="nb_shitte"){
                         // Keep the screen on the unused back, including the
                         // second deck at Minami-sunamachi.
                         const bool Negative=Pattern==ot::rail::BranchTrack::SeparatedDecks?Upper:(Y<0.f || ShutDown);
@@ -194,11 +194,12 @@
             if(BranchLine.sagamiOrigin() && StationNo==0){
                 // Industrial.inl supplies a single concourse spanning all
                 // three islands. A generic station office lands on track 5.
-            }else if(StopId=="tr_hamakawasaki" || StopId=="tr_musashishiraishi" || StopId=="tr_ogimachi"){
+            }else if(StopId=="tr_hamakawasaki" || StopId=="tr_musashishiraishi" || StopId=="tr_ogimachi" ||
+                     StopId=="tr_anzen" || StopId=="tr_asano" || StopId=="tu_asano"){
                 // Hama-Kawasaki has the shared exterior in Industrial.inl.
                 // Musashi-Shiraishi uses a level crossing, Ogimachi a stub.
                 if(StopId=="tr_ogimachi")Place(TC_Render,StopX+17.f,3.6f,1.98f,0,10.6f,9.14f,3.96f);
-            }else if(BranchLine.kind()==BranchKind::NambuBranch && StationNo>0){
+            }else if(BranchLine.kind()==BranchKind::NambuBranch){
                 // No generic overhead station building at the short stops.
                 if(StopId=="nb_kawasakishimmachi")Place(TC_Shed,StopX-78.f,float(Layout.outer())+6.f);
             }else if(HiyoshiSO){

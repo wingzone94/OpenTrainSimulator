@@ -12,6 +12,7 @@
 #include "Announcement.h"
 #include "BranchMeets.h"
 #include "RegionalLots.h"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -190,6 +191,10 @@ int main(int argc,char** argv){
         alignment.reset(path);
         REQUIRE(alignment.Branch.profile && alignment.Branch.info==c);
         REQUIRE(alignment.Branch.profile->size==c->length()/25+1);
+        if(w.route==ex::Route::ToyokoDown || w.route==ex::Route::ToyokoUp){
+            alignment.Branch.info=ex::tozaiTrack(alignment.Branch.info,train.id);
+            REQUIRE(alignment.Branch.info->stops==ex::stopsFor(w,*c));
+        }
         if(w.route==ex::Route::KeihinNorth){
             REQUIRE(!alignment.regionalCovered(58420.));
             REQUIRE(alignment.regionalCovered(58460.));
@@ -261,8 +266,37 @@ int main(int argc,char** argv){
                 REQUIRE(p.right && p.platforms==1 && p.roads==1);
             if(stopId=="sk_izumichuo" || stopId=="sk_kitasando")
                 REQUIRE(p.right && p.platforms==1 && p.roads==2);
-            if(stopId=="tq_yutenji" || stopId=="sk_yutenji")
+            if(stopId=="tq_yutenji" || stopId=="sk_yutenji"){
                 REQUIRE(!p.right && p.roads==3 && p.platforms==2 && p.other==2 && p.faces==2);
+                for(bool rear:{false,true}){
+                    const double inner=at+(rear?-237.5:37.5),end=at+(rear?-325.:125.);
+                    REQUIRE(std::abs(track.yutenjiCrossover(inner,station)-track.siding(inner))<.001);
+                    const double down=w.route==ex::Route::ToyokoDown?0.:track.opposite(end);
+                    REQUIRE(std::abs(track.yutenjiCrossover(end,station)-down)<.001);
+                }
+            }
+            if(stopId=="qs_motosumiyoshi")REQUIRE(!track.motosumiyoshi(station) && p.roads==4);
+            if(stopId=="tq_motosumiyoshi" || stopId=="sk_motosumiyoshi" || stopId=="mg_motosumiyoshi"){
+                const bool meguro=ex::meguro(w.route);
+                const bool fast=!meguro && ex::stopsFor(w,*c)[station].arrive<0;
+                REQUIRE(track.motosumiyoshi(station) && track.toyokoBypass(station)==fast);
+                REQUIRE(p.roads==6 && p.platforms==2 && p.faces==4 && p.right!=meguro);
+                double roads[6];std::copy_n(p.tracks,6,roads);std::sort(roads,roads+6);
+                REQUIRE(std::abs(roads[fast?0:meguro?2:1])<.001);
+                for(int j=1;j<6;++j){
+                    const double gap=j==2 || j==4?9.68:4.;
+                    REQUIRE(std::abs(roads[j]-roads[j-1]-gap)<.001);
+                }
+                for(bool far:{false,true}){
+                    for(double dx=-20.*track.cars();dx<=0.;dx+=6.25)
+                        REQUIRE(std::abs(track.motosumiyoshiSpur(at+dx,station,far)-p.tracks[4+int(far)])<.001);
+                    for(double dx:{-20.*track.cars()-200.,200.}){
+                        const double m=at+dx;
+                        const double main=meguro?track.neighbour(m,far,0):far?track.opposite(m):0.;
+                        REQUIRE(std::abs(track.motosumiyoshiSpur(m,station,far)-main)<.001);
+                    }
+                }
+            }
             if(stopId=="qs_yutenji")REQUIRE(p.roads==2);
             if(stopId=="ssl_musashikosugi"){
                 REQUIRE(track.jrKosugi(station) && p.platforms==2 && p.roads==2);
@@ -280,8 +314,53 @@ int main(int argc,char** argv){
                     REQUIRE(std::abs(std::abs(rail::industrial::ChigasakiTracks[j*2+side]-rail::industrial::ChigasakiPlatforms[j])-4.84)<.001);
             }
             if(w.route==ex::Route::NambuBranch){
+                namespace nb=rail::industrial;
+                if(station==0){
+                    REQUIRE(!p.right && p.platforms==1 && nb::ShitteBuffer< -20.*track.cars());
+                    REQUIRE(std::abs(p.slabs[0]-nb::ShitteIsland)<.001);
+                    for(int x=-75;x<=0;++x){
+                        REQUIRE(std::abs(nb::shitteMain(x,0)-nb::ShitteIsland+4.84)<.001);
+                        REQUIRE(std::abs(nb::shitteMain(x,1)-nb::ShitteSide-4.84)<.001);
+                        REQUIRE(nb::shitteMain(x,0)-nb::shitteMain(x,1)>4.);
+                        REQUIRE(nb::shitteGoods(x,0)>4. && nb::shitteGoods(x,1)-nb::shitteGoods(x,0)>4.);
+                    }
+                    REQUIRE(nb::shitteMain(475.,0)< -60.);
+                    REQUIRE(nb::shitteGoods(187.5,1)==nb::shitteGoods(187.5,0));
+                    REQUIRE(nb::shitteGoods(312.5,0)==0.);
+                    REQUIRE(nb::underpass(nb::TokaidoUnder) && nb::underpass(nb::KeikyuUnder));
+                    REQUIRE(!nb::underpass(nb::TokaidoUnder+25.) && !nb::underpass(nb::KeikyuUnder-25.));
+                    REQUIRE(nb::AnzenWalk<3600.-70. && nb::AnzenWalk>3485.);
+                    REQUIRE(nb::asanoSplit(2712.5)==0.);
+                    for(int x=2930;x<=3010;++x){
+                        REQUIRE(std::abs(nb::asanoMainUp(x)-9.68)<.001);
+                        REQUIRE(nb::asanoSplit(x)-4.84-nb::anzenFreight(x,nb::asanoMainUp(x),0)>4.84);
+                    }
+                    for(int r=1;r<=2;++r)
+                        REQUIRE(nb::anzenFreight(3600.,9.68,r)-nb::anzenFreight(3600.,9.68,r-1)>4.);
+                    REQUIRE(nb::okawaBranch(4200.,4.)>nb::anzenFreight(4200.,4.,0)+10.);
+                }
                 if(station==2)REQUIRE(p.right && p.roads==4 && p.platforms==2 && p.faces==2);
+                if(station==3)REQUIRE(nb::OdaCrossing>at+14. && nb::OdaCrossing<at+nb::OdaStagger-74.);
                 if(station==4)REQUIRE(!p.right && p.roads==1 && p.platforms==1 && c->single(4000.));
+                if(station==4){
+                    REQUIRE(nb::yard(nb::YardStart,0)==0.);
+                    REQUIRE(std::abs(nb::yard(nb::YardEnd,0)-nb::HamaSpacing-nb::hamakawasakiSiding(nb::YardEnd+nb::HamaDelta))<.001);
+                    REQUIRE(nb::tsurumiFreight(nb::TsurumiHama)< -4.);
+                    REQUIRE(nb::hamakawasakiSiding(nb::TsurumiHama)<nb::tsurumiFreight(nb::TsurumiHama)-4.);
+                    for(int r=1;r<=4;++r){
+                        REQUIRE(nb::yard(nb::fanStart(r),r)==nb::yard(nb::fanStart(r),r-1));
+                        REQUIRE(nb::yard(nb::fanEnd(r),r)==nb::yard(nb::fanEnd(r),r-1));
+                        REQUIRE(nb::yard(4350.,r-1)-nb::yard(4350.,r)>4.);
+                    }
+                    for(double x=nb::YardStart;x<=nb::YardEnd;x+=6.25){
+                        for(int r=1;r<=4;++r)REQUIRE(nb::yard(x,r)<=nb::yard(x,r-1));
+                        if(x<=4350.)REQUIRE(nb::yard(x,4)>nb::way(x,1)+3.4);
+                        if(x<=nb::HamaStop+nb::BufferGap && x>=4030.)REQUIRE(nb::yard(x,0)< -12.);
+                        if(x<nb::YardEnd)REQUIRE(std::abs(nb::yard(x+6.25,0)-nb::yard(x,0))<1.75);
+                    }
+                    REQUIRE(nb::tsurumiFreight(6400.)< -4. && nb::tsurumiFreight(6575.)==0.);
+                    REQUIRE(nb::tsurumiFreight(nb::OgimachiStop)>10.);
+                }
                 if(station==0)for(int x=675;x<=4100;++x){
                     REQUIRE(std::abs(rail::industrial::way(x,1)-rail::industrial::way(x,0)-4.32)<.001);
                     REQUIRE(std::abs(track.opposite(x+1.)-track.opposite(x))<.16);
@@ -335,7 +414,7 @@ int main(int argc,char** argv){
                 REQUIRE(p.platforms==own.platforms+1 && p.roads==own.roads+2);
                 REQUIRE(p.faces==own.faces+2 && p.ownFaces==own.faces);
             }
-            const bool beside=ex::laned(w.route) || ofuna || yamanotePair;
+            const bool beside=ex::laned(w.route) || ofuna || yamanotePair || track.motosumiyoshi(station);
             if(p.platforms<1 || p.platforms>(beside?6:2) || p.faces<p.platforms || p.faces>(beside?12:4) || p.ownFaces>4)std::cerr<<c->key<<" "<<c->stops[station].id<<" layout "<<p.platforms<<" platforms "<<p.faces<<" faces "<<p.ownFaces<<" own"<<std::endl;
             REQUIRE(p.platforms>=1 && p.platforms<=(beside?6:2) && p.faces>=p.platforms && p.faces<=(beside?12:4) && p.ownFaces<=4);
             REQUIRE(p.roads>=1 && p.roads<=(beside?12:4) && p.other<p.roads);
@@ -346,7 +425,7 @@ int main(int argc,char** argv){
             if(track.outsideLoops(station)){
                 REQUIRE(p.roads==4 && p.platforms==2 && p.faces==2);
                 REQUIRE(near==(c->stops[station].arrive<0?0:1));
-            }else REQUIRE(near==1);
+            }else REQUIRE(near==(track.toyokoBypass(station)?0:1));
             for(int a=0;a<p.platforms;++a)for(int j=0;j<p.roads;++j)
                 REQUIRE(std::abs(p.tracks[j]-p.slabs[a])>4.839);
             for(int j=1;j<p.other;++j)REQUIRE(track.hasSiding(at,j) && std::abs(track.siding(at,j)-p.tracks[j])<.001);

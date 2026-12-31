@@ -83,7 +83,8 @@
             const bool ReverseJR=BranchLine.jrKosugiDown();
             const double StationK=ReverseJR?Distance-280.:-Distance;
             const bool StationDeck=JRKosugi && StationK>=-355. && StationK<110.;
-            const bool Elevated=!IsBore && (StationDeck || TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
+            const bool ShitteDeck=CorridorId==BranchKind::NambuBranch && Along>=-500. && Along<500.;
+            const bool Elevated=!IsBore && (ShitteDeck || StationDeck || TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
                 (Negishi && ot::rail::town::within(ot::rail::town::Raised,Along)) ||
                 (Uno && ((UnoM>545. && UnoM<4870.) || (UnoM>14100. && UnoM<16100.))));
             const bool Johoku=ot::game::expansion::johoku(BranchLine.kind());
@@ -96,16 +97,32 @@
             const bool Kozu=Gotemba && M>=-500. && M<800.;
             float LeftSide=FujiYard?FujiDeckCentre(FujiDepth(M))-14.f:Kozu?-22.f-float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,false));
             float RightSide=FujiYard?FujiDeckCentre(FujiDepth(M))+14.f:Kozu?23.f+float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,true));
-            const bool TsurumiGoods=CorridorId==BranchKind::TsurumiMain && M>=5325. && M<7250.;
+            if(ShitteDeck){
+                namespace nb=ot::rail::industrial;
+                if(M<150.)LeftSide=FMath::Min(LeftSide,M<0.?-22.5f:float(nb::shitteMain(M,1))-2.2f);
+                RightSide=FMath::Max(RightSide,float(nb::shitteGoods(M,1))+2.2f);
+            }
+            const bool TsurumiGoods=CorridorId==BranchKind::TsurumiMain && M>=5000. && M<7250.;
             if(TsurumiGoods){
-                const float Goods=float(ot::rail::industrial::tsurumiFreight(M));
+                const float Goods=float(ot::rail::industrial::hamakawasakiSiding(M));
                 LeftSide=FMath::Min(LeftSide,Goods-2.f);
                 RightSide=FMath::Max(RightSide,Goods+2.f);
+            }
+            const bool AnzenTracks=CorridorId==BranchKind::TsurumiMain && M>=2662.5 && M<5000.;
+            if(TsurumiPort && M>=2700. && M<3300.){
+                const float ArmTR=float(ot::rail::industrial::asanoSplit(M));
+                if(CorridorId==BranchKind::TsurumiMain)RightSide=FMath::Max(RightSide,ArmTR+12.6f);
+                else LeftSide=FMath::Min(LeftSide,-ArmTR-3.f);
+            }
+            if(AnzenTracks){
+                const float YardEdgeTR=float(ot::rail::industrial::anzenFreight(M,BranchLine.opposite(M),2));
+                RightSide=FMath::Max(RightSide,YardEdgeTR+((M>3400. && M<3775.)?11.5f:2.35f));
             }
             const float Centre=(LeftSide+RightSide)*.5f;
             const float Span=RightSide-LeftSide+2.12f;
             // Shallow streams and streets are not cut as deep as a viaduct.
             const auto DropAt=[&](double At){
+                if(CorridorId==BranchKind::NambuBranch && At>=-500. && At<500.)return 7.6;
                 const double Chainage=FromTakao+(CorridorId==BranchKind::OtsukiTokyo?M-At:At-M);
                 if(FromTakao>=0. && Chainage>=28600. && Chainage<28875.)return 36.;
                 if(TsurumiPort && At>=-100. && At<850.)return 8.2;
@@ -262,7 +279,8 @@
                 }else if(TozaiEast && ot::rail::tozai::arch(Along)){
                     // No intermediate piers under the single span.
                 }else if(Gorge){if(Strip%4==1)Place(TC_Viaduct,X,Centre,-14.3f,0,2.6f,Span*.74f,26.f);}
-                else if((Strip%2==0 || !Water) && !(Street && !Negishi)){
+                else if((Strip%2==0 || !Water) && !(Street && !Negishi) &&
+                        !(CorridorId==BranchKind::NambuBranch && ot::rail::industrial::underpass(M))){
                     // The pier mesh fits a drop of 7.6 m; the Johoku deck stands higher.
                     const float PierStretch=(Johoku || TozaiEast)?FMath::Max(.2f,-Low/7.6f):1.f;
                     Place(TC_TokyoPier,X,Centre,-.163f,0,1.f,FMath::Max(.62f,Span/12.f),.87f*PierStretch);
@@ -292,6 +310,15 @@
             }
             if(IsBore)continue;
             if(Line.ebinaThrough() && Along<1000.)continue;
+            if(ShitteDeck || (CorridorId==BranchKind::NambuBranch &&
+               (std::abs(Along-ot::rail::industrial::TokaidoUnder)<50. || std::abs(Along-ot::rail::industrial::KeikyuUnder)<50.))){
+                if(ShitteDeck && Strip%3==0)Place(TC_TownOffice6,X,36.f,Low,180.f,.82f,.87f,.8f);
+                continue;
+            }
+            if(TsurumiPort && Along>=2700. && Along<3300.){
+                if(Strip%3==1)Place(TC_TownWorks,X,CorridorId==BranchKind::TsurumiMain?-45.f:50.f,Low,0,.89f,.93f,.86f);
+                continue;
+            }
             if(BranchLine.sagamiOrigin() && Along<780.){
                 if(Strip%3==0)Place(TC_TownOffice6,X,-30.f,Low,0,.93f,.9f,.84f);
                 if(Along>475. && Strip%3==1)Place(TC_Apart,X,34.f,Low,180.f,.88f,.86f,.85f);
@@ -301,8 +328,12 @@
                 if(Strip%3==0)Place(TC_TownWorks,X,110.f,Low,180.f,1.f,1.f,1.f);
                 continue;
             }
-            if(CorridorId==BranchKind::TsurumiMain && Along>=5075. && Along<5450.){
+            if(CorridorId==BranchKind::TsurumiMain && Along>=5000. && Along<5800.){
                 if(Strip%3==0)Place(TC_TownWorks,X,48.f,Low,180.f,1.f,1.f,1.f);
+                continue;
+            }
+            if(AnzenTracks && Along>=3375. && Along<4500.){
+                if(Strip%3==0)Place(TC_TownWorks,X,-41.f,Low,0,.85f,.88f,.84f);
                 continue;
             }
             if(JRKosugi && StationK>=-600. && StationK<900.){
@@ -361,7 +392,7 @@
             }
             const bool OpenGrade=!GradePoint && !NearPlatform && !AtStation && !Elevated && Land.crossing(Along) && !ot::rail::ground::newUsui(BranchLine,M);
             const bool NambuThroat=CorridorId==BranchKind::NambuBranch && Along>=3375.;
-            if(OpenGrade && !TsurumiGoods && !NambuThroat) {
+            if(OpenGrade && !AnzenTracks && !TsurumiGoods && !NambuThroat) {
                 if(Negishi || Downtown || (Airport && Along<7700.)){
                     Place(TC_WayFlyover,X,RoadWidth*.5f,0,3.7f,1.f,1.05f,1.f);
                 } else {
