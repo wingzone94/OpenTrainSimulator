@@ -231,15 +231,32 @@ public:
     bool sotetsuRoute()const {return ebinaDirection!=0;}
     bool fromEbina()const {return ebinaDirection>0;}
     double ebinaM(double m)const {return fromEbina()?m:24600.-m;}
+    bool ebinaThrough()const {
+        return Branch.kind()==BranchRoute::EbinaOgawa || Branch.kind()==BranchRoute::EbinaKawagoe;
+    }
+    bool ebinaOut()const{return fromEbina() || ebinaThrough();}
+    // Reference point: the outbound 10-car stopping mark. The reverse
+    // chart terminates at the other end of the same platform.
+    double ebinaSceneM(double m)const{return ebinaOut()?m:24400.-m;}
+    double ebinaSide(double m,double y)const{return ebinaOut()?y:opposite(m)-y;}
     // Yard chainage is measured outwards from Ebina in both travel directions.
     // Keep the metalwork outside the whole fan, including the widely spaced
     // platform roads. Yaw is derived from this same function for parked cars.
     static double yardOffset(double e,int road) {
-        return -9.5-4.34*road-std::max(0.,e-80.)*.082;
+        // Four Odakyu station roads around two islands, then two
+        // through tracks. The sidings stay west of the whole fan.
+        const double f=std::clamp((e+40.)/215.,0.,1.);
+        const double u=f*f*(3.-2.*f);
+        const double bend=std::max(0.,e-315.);
+        const double inner=-10.-.026*std::max(0.,e)-.00125*bend*bend;
+        if(road==0)return inner;
+        if(road==1)return inner-9.68*(1.-u);
+        if(road==2)return inner-14.02+9.68*u;
+        if(road==3)return inner-23.70+19.36*u;
+        return inner-29.-4.45*(road-4)+17.*u;
     }
     double yardTrack(double m,int road)const {
-        const double y=yardOffset(ebinaM(m),road);
-        return fromEbina()?y:opposite(m)-y;
+        return ebinaSide(m,yardOffset(ebinaSceneM(m),road));
     }
     sagami::Approach stationThroat(double m)const{return sagami::at(m,fromEbina(),sagamiLocal);}
     sagami::Plan stationPlan(int i)const{return sagami::layout(i,fromEbina(),sagamiLocal);}

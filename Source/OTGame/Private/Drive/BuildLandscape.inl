@@ -73,7 +73,7 @@
     if(Slot.Channels.IsValidIndex(TC_Pave))Slot.Channels[TC_Pave]->SetMaterial(0,Materials[MatPave]);
     const auto& Path=Line.geography(Sim.resolvedPath());
     const bool InFukui=!bGallery && ot::game::hapi::active(Sim.service().id);
-    const bool EbinaEnd=!bGallery && Line.sotetsuRoute() && Line.ebinaM(TileStartM+250.)<850.;
+    const bool EbinaEnd=!bGallery && Line.sotetsuRoute() && Line.ebinaSceneM(TileStartM+250.)<850.;
     const FString TileAsset=ResolveTileAssetId(Cell,Sim,Bundle);
     const bool Underground=TileAsset.Contains(TEXT("tokyo")) || TileAsset.Contains(TEXT("airport"));
     const bool Urban=TileAsset.Contains(TEXT("urban")) || TileAsset.Contains(TEXT("chiba")) ||
@@ -139,6 +139,7 @@
         Place(TC_StationName,X,Y,Z,Yaw);
         Place(Mount,X,Y,Z,Yaw);
     };
+#include "KosugiStation.inl"
     if (Line.coastal(TileStartM)) {
 #include "BuildPeninsula.inl"
     } else if(Line.Gates.airportBore(TileStartM)) {
@@ -201,7 +202,7 @@
         }
         if(Deep<3.4f){
             Place(TC_Viaduct,X,Mid,Top-1.f-Deep*.5f,0,12.56f,W-.6f,Deep);
-        }else if(n%2==0){
+        }else if(n%2==0 && (K<40. || K>61.)){
             Place(TC_Viaduct,X,Mid,Top-1.45f,0,1.5f,W-.9f,1.1f);
             for(float C:{L+1.7f,R-1.7f})Place(TC_Viaduct,X,C,Top-1.f-Deep*.5f,0,1.3f,1.3f,Deep);
         }
@@ -551,11 +552,16 @@
         // The platforms themselves stay put when the player changes direction.
         const float Stop=float(Gate.mark-TileStartM);
         const bool Twin=Gate.kind==ot::rail::GateSite::FencedTwin;
-        const float Mid=Twin?4.84f:float(Gate.spacing()*.5);
-        constexpr float DownSide=15.18f;
+        const float Mid=float(Gate.spacing()*.5);
         const bool Totsuka=Isle.Name && Isle.Site.mark==Line.Gates.totsuka.mark;
         const int Board=Isle.Name?ot::game::stationIndex(Isle.Name):22;
-        if(Isle.Name && !Totsuka && !Twin)Place(TC_Bridge,Stop-150.f,8.f,0,0,1.f,1.35f,1.f);
+        if(Twin){
+            DrawKosugi(Gate.mark,false,Board);
+            Place(TC_Target,Stop+1.64f,-1.93f);
+            Place(TC_Target,Stop-246.64f,float(Gate.spacing())+1.93f,0.f,180.f);
+            continue;
+        }
+        if(Isle.Name && !Totsuka)Place(TC_Bridge,Stop-150.f,8.f,0,0,1.f,1.35f,1.f);
         for(int j=0;j<16;++j) {
             const float X=Stop+10.f-20.f*j;
             const double A=TileStartM+X-10.;
@@ -565,21 +571,11 @@
                 Chord(TC_Shelter,A,A+20.,Mid,Mid,20.,.05,0,true);
                 if(j%3==2)Place(TC_Bench,X+4.38f,Mid-.42f);
             }
-            if(Twin){
-                Chord(TC_Platform,A,A+20.,DownSide,DownSide,20.,.052,0,true);
-                if(j>=1 && j<15)Chord(TC_Shelter,A,A+20.,DownSide,DownSide,20.,.05,0,true);
-                for(float Back:{Mid+2.97f,DownSide+2.97f}){
-                    Place(TC_Viaduct,X,Back,1.86f,0,20.19f,.084f,1.21f);
-                    Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
-                }
-                if(ot::game::nameboard::hasBoard(j,16))
-                    StationPlate(X,DownSide,Board,j>=1 && j<15?TC_SubBracket:TC_SubStanding);
-            }
             if(ot::game::nameboard::hasBoard(j,16))
                 StationPlate(X,Mid,Board,j>=1 && j<15 && !Hall?TC_SubBracket:TC_SubStanding);
         }
         Place(TC_Target,Stop+1.64f,-1.93f);
-        Place(TC_Target,Stop-246.64f,Twin?float(Gate.spacing())+1.93f:2.f*Mid+1.93f,0.f,180.f);
+        Place(TC_Target,Stop-246.64f,2.f*Mid+1.93f,0.f,180.f);
     }
     if (!bGallery) for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
         const double Rel=Path.cumulativeM[v]-TileStartM;

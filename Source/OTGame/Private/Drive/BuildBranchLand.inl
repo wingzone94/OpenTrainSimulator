@@ -79,7 +79,11 @@
             const double UnoM=ot::game::expansion::fromOkayama(BranchLine.kind(),M);
             const bool Gorge=InGorge(M);
             const bool Pass=PassM(M)>131800. && PassM(M)<141950.;
-            const bool Elevated=!IsBore && (TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
+            const bool JRKosugi=BranchLine.jrKosugi(NearStop);
+            const bool ReverseJR=ot::game::expansion::freight(CorridorId);
+            const double StationK=ReverseJR?Distance-280.:-Distance;
+            const bool StationDeck=JRKosugi && StationK>=-355. && StationK<110.;
+            const bool Elevated=!IsBore && (StationDeck || TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
                 (Negishi && ot::rail::town::within(ot::rail::town::Raised,Along)) ||
                 (Uno && ((UnoM>545. && UnoM<4870.) || (UnoM>14100. && UnoM<16100.))));
             const bool Johoku=ot::game::expansion::johoku(BranchLine.kind());
@@ -102,7 +106,7 @@
                 return Negishi || Line.regionalCovered(At)?0.:InGorge(At)?27.:ot::rail::ground::drop(BranchLine,At);
             };
             const float Dug=float(DropAt(M));
-            const float Low=!Elevated?-.24f:Negishi || Dug<=0.f?-7.6f:-Dug;
+            const float Low=StationDeck?-7.6f:!Elevated?-.24f:Negishi || Dug<=0.f?-7.6f:-Dug;
             const auto LowAt=[&](double At){const double Deep=DropAt(At);return Deep>0.?-float(Deep):-.24f;};
             const float LowBefore=Negishi?Low:LowAt(M-25.),LowAfter=Negishi?Low:LowAt(M+25.);
             const bool Banked=LowBefore>Low+.5f || LowAfter>Low+.5f;
@@ -281,6 +285,21 @@
                 }
             }
             if(IsBore)continue;
+            if(Line.ebinaThrough() && Along<1000.)continue;
+            if(JRKosugi && StationK>=-600. && StationK<900.){
+                // The same west-side Tokaido deck on both views, clear of
+                // the interlocking. Use the actual opposite road on exit.
+                const auto DeckK=[&](double P){return ReverseJR?Line.opposite(P)+14.:-14.;};
+                const auto HeightK=[&](double P){
+                    return ot::traffic::City::deckZ(StationK+(P-M)*(ReverseJR?-1.:1.));};
+                Chord(TC_TokyoDeck,A,B,DeckK(A),DeckK(B),25.,.18,float(HeightK(A)),false,false,1.f,HeightK(B)-HeightK(A));
+                if(Strip%2==0)Place(TC_TokyoPier,X,float(DeckK(M)),float(HeightK(M)));
+                if(StationDeck){
+                    const float Frontage=ReverseJR?-27.f:36.f;
+                    if(Strip%3==1)Place(TC_TownOffice6,X,Frontage,Low,ReverseJR?0.f:180.f,1.f,1.f,1.24f);
+                }
+                continue;
+            }
             if((CorridorId==BranchKind::TozaiThrough || CorridorId==BranchKind::ToyoThrough) && Along>=9450. && Along<9750.){
                 const float StreetZ=float((Along-9450.)*.024);
                 for(float Side:{-1.f,1.f}){

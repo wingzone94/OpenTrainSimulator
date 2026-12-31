@@ -28,7 +28,7 @@
         };
         const double LastRail=FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
-        const double FirstRail=FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
+        const double FirstRail=Line.ebinaThrough()?-206.:FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
             // The airport buffers terminate both running roads underground.
         } else {
@@ -774,4 +774,7 @@
         }
 #include "BuildBranchStations.inl"
 #include "BuildBranchLand.inl"
+        if(Line.ebinaThrough() && TileStartM>=-500. && TileStartM<1000.){
+#include "EbinaLandscape.inl"
+        }
         }

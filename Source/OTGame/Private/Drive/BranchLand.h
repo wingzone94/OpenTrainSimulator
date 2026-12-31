@@ -46,6 +46,13 @@ struct DeckKnot { int m; float y; };
 struct DeckRun { const char* key; int from,to; };
 #include "ParallelDecks.inl"
 inline bool besideDeck(std::string_view key,double m,int side,float& y){
+    // Nakameguro: the 525 m parallel geometry is the Hibiya
+    // approach, represented by the inside roads. Never put an isolated
+    // Shinkansen viaduct alongside these two islands.
+    if(((key=="qd" || key=="qa") && m>=1950. && m<=2475.) ||
+       (key=="qu" && m>=25800. && m<=26325.) ||
+       (key=="eo" && m>=40925. && m<=41450.) ||
+       (key=="yo" && m>=38125. && m<=38650.))return false;
     if(key=="sd") { // the same decks from the other direction
         if(!besideDeck("st",game::expansion::AsamaLength-m,-side,y))return false;
         y=-y;

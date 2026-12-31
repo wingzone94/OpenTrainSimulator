@@ -424,14 +424,24 @@ struct BranchTrack{
         }
         return p;
     }
+    bool hibiyaPlatforms(int i)const{
+        if(!info || i<0 || i>=info->count)return false;
+        const std::string_view id=info->stops[i].id;
+        return (id=="sk_nakameguro" || id=="tq_nakameguro") && pattern(i)==FourRoads;
+    }
+    bool jrKosugi(int i)const{
+        return info && i>=0 && i<info->count && (game::expansion::sotokyuJr(kind()) || game::expansion::freight(kind())) &&
+            std::string_view(info->stops[i].id)=="sk_musashikosugi";
+    }
     double extension(double m,int i)const{
         const double d=m-mark(i);
-        const double past=std::max(d-26.,-d-20.*cars()-26.);
+        const int platformCars=jrKosugi(i)?15:cars();
+        const double past=std::max(d-26.,-d-20.*platformCars-26.);
         // Blend to the common running roads at the nearest-station
         // boundary, even where 173 m of throat will not fit.
         const int neighbour=d>0.?i+1:i-1;
         const double available=neighbour<0 || neighbour>=info->count?173.:
-            std::clamp(std::abs(mark(neighbour)-mark(i))*.5-10.*cars()-26.,1.,173.);
+            std::clamp(std::abs(mark(neighbour)-mark(i))*.5-10.*platformCars-26.,1.,173.);
         const double t=std::clamp(1.-past/available,0.,1.);
         return t*t*(3.-2.*t);
     }

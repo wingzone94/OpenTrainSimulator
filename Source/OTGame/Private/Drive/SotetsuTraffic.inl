@@ -2,6 +2,8 @@
     namespace so=ot::game::sotetsu;
     const auto& ServiceSO=Sim.service();
     const bool OnSO=!bGallery && so::active(ServiceSO.id);
+    const bool EbinaThrough=!bGallery && Line.ebinaThrough();
+    const bool EbinaArea=OnSO || EbinaThrough;
     const TCHAR* RolesSO[]={TEXT("End"),TEXT("Mid"),TEXT("Pan"),TEXT("Rear"),TEXT("Inland"),TEXT("City")};
     const TCHAR* YardNames[]={TEXT("RSO_EbinaBlue_Cab"),TEXT("RSO_EbinaBlue_Mid"),
                                TEXT("RSO_EbinaRed_Cab"),TEXT("RSO_EbinaRed_Mid")};
@@ -9,7 +11,7 @@
     // playable frame. Resolve with the player consist (also on a preview),
     // independently of the nine passing trains which stream while driving.
     const bool PreviewYard=bGallery && (so::localSlot(Fleet.PreviewSlot) || so::through(Fleet.PreviewSlot));
-    if((OnSO || PreviewYard) && !SoYard[0]){
+    if((EbinaArea || PreviewYard) && !SoYard[0]){
         for(int n=0;n<4;++n){
             auto* YardMesh=FOTFleet::Load(YardNames[n]);
             if(!YardMesh){++Fleet.Missing;UE_LOG(LogTemp,Error,TEXT("Missing yard stock %s"),YardNames[n]);continue;}
@@ -65,25 +67,25 @@
     if(SoYard[0]){
         // The yard shares the route's horizontal datum, not the active train's
         // moving body frame. Only the four roots change at a tile boundary.
-        const bool ShowYard=OnSO && Line.ebinaM(HeadM)<615.;
+        const bool ShowYard=EbinaArea && Line.ebinaSceneM(HeadM)<720.;
         if(ShowYard){
-            const auto YardOrigin=Line.point(Line.ebinaM(0.));
-            const int NewDirection=Line.fromEbina()?1:-1;
+            const auto YardOrigin=Line.point(Line.ebinaSceneM(0.));
+            const int NewDirection=Line.ebinaOut()?1:-1;
             if(NewDirection!=YardDirection || Changed){
                 YardDirection=NewDirection;
                 for(auto* Part:SoYard)if(Part)Part->ClearInstances();
                 for(int Set=0;Set<2;++Set){
                     const int Cars=Set?7:10;
                     auto OnSpur=[&](double FromEbina){
-                        const double At=Line.ebinaM(FromEbina);
-                        return Line.point(At,Line.yardTrack(At,Set?3:1));
+                        const double At=Line.ebinaSceneM(FromEbina);
+                        return Line.point(At,Line.yardTrack(At,Set?6:4));
                     };
                     for(int Car=0;Car<Cars;++Car){
-                        const double Mid=(Set?85.:-99.)+20.*Car;
+                        const double Mid=(Set?85.:10.)+20.*Car;
                         const auto A=OnSpur(Mid-6.9),B=OnSpur(Mid+6.9);
                         auto* Part=SoYard[Set*2+int(Car>0 && Car<Cars-1)];
                         if(Part)Part->AddInstance(FTransform(FRotator(0,float((B-A).degrees())+(Car?0.f:180.f),0),
-                            Cm((A+B)*.5-YardOrigin)));
+                            Cm((A+B)*.5-YardOrigin)+FVector(0,0,float(Line.height(Line.ebinaSceneM(Mid))*100.))));
                     }
                 }
             }
@@ -98,7 +100,7 @@
     // including in the run-out behind the starter. Position is a function of
     // the simulation tick, so stopping the clock also stops this train.
     namespace od=ot::game::ebina;
-    const int LocalType=OnSO && Line.fromEbina()?od::stock(ServiceSO.id):-1;
+    const int LocalType=EbinaThrough?1:OnSO && Line.fromEbina()?od::stock(ServiceSO.id):-1;
     const double LocalM=od::front(double(S.tick));
     const bool LocalVisible=LocalType>=0 && od::visible(LocalM,HeadM);
     EbinaLocalType=LocalVisible?LocalType:-1;
@@ -135,7 +137,7 @@
             const double Centre=LocalM+od::CarLength*(car+.5);
             const auto A=RunningWay(Centre-6.9),B=RunningWay(Centre+6.9);
             const FTransform P(FRotator(0,float((B-A).degrees())+(car==9?0.f:180.f),0),
-                Cm((A+B)*.5-Origin)+FVector(0,0,FOTFleet::RailZ));
+                Cm((A+B)*.5-Origin)+FVector(0,0,FOTFleet::RailZ+float(Line.height(Centre)*100.)));
             if(EbinaParts[r]->UpdateInstanceTransform(SlotsLocal[r]++,P,false,false,true))++EbinaCars;
         }
         AudibleTrain(LocalM-HeadM,od::Kmh,200.f,LocalType==2?1:2);

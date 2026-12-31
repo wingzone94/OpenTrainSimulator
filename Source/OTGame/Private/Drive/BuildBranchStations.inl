@@ -38,6 +38,11 @@
                 else ++Fleet.Missing;
             }
             if(Panel && SheetSlot!=ot::rail::BranchTrack::NoStationPanel)Panel->SetScalarParameterValue(TEXT("StationIndex"),float(BoardId));
+            if(BranchLine.jrKosugi(StationNo)){
+                DrawKosugi(Marker,ot::game::expansion::freight(BranchLine.kind()),-1);
+                Place(TC_Target,OffsetX(Marker)+1.64f,Layout.right?1.912f:-1.912f);
+                continue;
+            }
             const int Sections=FujiHere?int(std::ceil(FujiLength/20.))+1:BranchLine.cars()+1;
             const float StopX=float(Marker-TileStartM);
             const float Central=float(Layout.outer()+Layout.left())*.5f;
@@ -49,14 +54,18 @@
             const bool Old=StopId=="se_yokokawa" || StopId=="se_karuizawa";
             // One narrow platform on the canal, its back edge a railing over water.
             const bool Seaside=StopId=="tu_umishibaura";
-            const bool MMUnderground=BranchLine.mmStation(StationNo) || StopId=="tq_shibuya";
+            const bool ShinYokoSO=StopId=="sk_shinyokohama";
+            const bool HiyoshiSO=StopId=="sk_hiyoshi" || StopId=="tq_hiyoshi" || StopId=="mg_hiyoshi";
+            const bool NakaSO=BranchLine.hibiyaPlatforms(StationNo);
+            const bool IzuminoSO=StopId=="sk_izumino";
+            const bool MMUnderground=ShinYokoSO || BranchLine.mmStation(StationNo) || StopId=="tq_shibuya";
 #include "BuildHibiya.inl"
             const bool OfunaMain=BranchLine.negishiEnd() && BranchLine.ofunaM(Marker)==0.;
             const bool Big=!Old && !Seaside && (StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
                 (Negishi && StationNo>=7) || (Airport && StationNo==2));
             const bool Halt=!Big && Layout.roads==1;
-            const int StartRoof=(FujiHere || TozaiElevated)?0:Big?1:Halt?2:(StationNo%2)+1;
-            const int FinishRoof=(Big || TozaiElevated)?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
+            const int StartRoof=(FujiHere || TozaiElevated || NakaSO || HiyoshiSO || IzuminoSO)?0:Big?1:Halt?2:(StationNo%2)+1;
+            const int FinishRoof=(Big || TozaiElevated || HiyoshiSO || NakaSO || IzuminoSO)?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
             const bool Terminus=FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
             // Buffers and concourse lie ahead of an arrival, behind a departure.
             const float EndFace=UnoUp?-1.f:BayDir,EndX=FujiHere?OffsetX(FujiEnd):UnoUp?StopX-20.f*BranchLine.cars():StopX;
@@ -102,6 +111,28 @@
                             Place(TC_Timber,X,Y+Side*1.5f,4.57f,0,19.76f,.19f,.095f);
                             for(float Delta:{-5.f,5.f})
                                 Place(TC_PaleBlue,X+Delta,Y+Side*.32f,2.52f,0,.59f,.06f,.14f);
+                        }
+                    }
+                    if(ShinYokoSO || HiyoshiSO || NakaSO || IzuminoSO){
+                        // Distinguish the underground shared station, the
+                        // over-track concourse and the elevated river stop.
+                        if(ShinYokoSO){
+                            Place(TC_Render,X,Y,6.48f,0,20.08f,6.22f,.32f);
+                            for(float Dy:{-2.12f,2.12f})
+                                Place(TC_LED,X,Y+Dy,6.26f,0,18.9f,.16f,.08f);
+                            Place(TC_Glass,X,Y,2.38f,0,3.45f,.24f,2.27f);
+                            Place(Isle?TC_PaleBlue:TC_Tobu,X,Y,3.56f,0,3.55f,.29f,.19f);
+                        }else if(HiyoshiSO){
+                            Place(TC_Render,X,Y,6.85f,0,20.08f,6.85f,.39f);
+                            for(float Dy:{-2.51f,2.51f})
+                                Place(TC_Trim,X,Y+Dy,6.45f,0,20.08f,.25f,.48f);
+                            if(j%2==0)Place(TC_Viaduct,X+4.3f,Y,3.95f,0,.74f,.74f,5.46f);
+                        }else if(NakaSO){
+                            Place(TC_Trim,X,Y,5.93f,0,20.07f,.2f,.28f);
+                            for(float Dy:{-2.33f,2.33f})
+                                Place(TC_Render,X,Y+Dy,5.72f,0,20.06f,.19f,.29f);
+                        }else{
+                            Place(TC_PaleBlue,X,Y,5.95f,0,20.06f,.34f,.24f);
                         }
                     }
                     if(MMUnderground){
@@ -155,7 +186,26 @@
                 Place(TC_Board,BoardX,F*5.95f,0,F>0?180.f:0.f);
                 Sign(BoardX,FujiRoad==0?TEXT("1   |   2"):TEXT("3   |   4"),F);
             }else if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
-            if(Terminus){
+            if(HiyoshiSO){
+                const float HallX=StopX-94.f;
+                Place(TC_Viaduct,HallX,Central,8.34f,0,73.f,Width+9.f,.76f);
+                Place(TC_Render,HallX,Central,11.84f,0,71.f,Width+8.f,6.28f);
+                for(float Face:{-1.f,1.f}){
+                    Place(TC_Glass,HallX+Face*35.58f,Central,11.9f,0,.22f,Width+7.f,2.95f);
+                    for(int n=-3;n<=3;++n)
+                        Place(TC_Viaduct,HallX+Face*35.77f,Central+4.f*n,11.89f,0,.21f,.25f,3.13f);
+                }
+                for(int n=0;n<Layout.platforms;++n)for(int q=-2;q<=2;++q)
+                    Place(TC_Viaduct,HallX+q*14.f,float(Layout.slabs[n]),4.6f,0,.88f,.91f,6.91f);
+            }else if(NakaSO){
+                // The ticket gates are below the tracks, not on an overpass.
+                for(float Edge:{float(Layout.left())-.62f,float(Layout.outer())+.62f}){
+                    for(int j=0;j<Sections;++j){
+                        Place(TC_Viaduct,StopX-j*20.f,Edge,1.01f,0,20.06f,.24f,2.41f);
+                        Place(TC_Glass,StopX-j*20.f,Edge,2.95f,0,20.06f,.14f,1.49f);
+                    }
+                }
+            }else if(Terminus){
                 for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,EndX+EndFace*8.5f,float(Layout.tracks[r]),0,EndFace<0.f?0.f:180.f);
                 Place(TC_Viaduct,EndX+EndFace*17.f,FujiHere?float(FujiCentre):Central,.54f,0,14.f,FujiHere?26.f:Width,.92f);
                 if(FujiHere){

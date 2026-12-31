@@ -1,8 +1,9 @@
             // Seven-car Hibiya trains on the inner roads at Nakameguro.
             // Local rigid coordinates prevent body panels bending away from doors.
-            if(StopId=="tq_nakameguro" && Layout.other==3){
+            if(BranchLine.hibiyaPlatforms(StationNo) && Layout.other==3){
                 for(int Road=1;Road<=2;++Road){
-                    const bool Tobu=(Road==1)==(BranchLine.kind()==BranchKind::ToyokoUp);
+                    const bool TowardShibuya=BranchLine.kind()==BranchKind::ToyokoUp || StopId=="sk_nakameguro";
+                    const bool Tobu=(Road==1)==TowardShibuya;
                     const float Y=float(Layout.tracks[Road]);
                     const int Band=Tobu?TC_Tobu:TC_Trim;
                     for(int Car=0;Car<7;++Car){
