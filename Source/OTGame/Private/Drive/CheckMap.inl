@@ -13,7 +13,14 @@
             case 8:Screen(TEXT("00_title"));break;
             case 9:D.ScriptKey=EKeys::Enter;break;
             case 13:Screen(TEXT("01_route"));break;
-            case 14:D.Home.routesPage();D.Home.pick(ot::game::ChibaSlot);D.ScriptKey=EKeys::Enter;break;
+            case 14:{
+                int MapSlot=ot::game::ChibaSlot;
+                FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),MapSlot);
+                if(MapSlot<0 || MapSlot>ot::game::expansion::LastTrial){
+                    D.FinishTestAndExit(TEXT("area_invalid_slot_report.json"));return;
+                }
+                D.Home.routesPage();D.Home.pick(MapSlot);D.ScriptKey=EKeys::Enter;break;
+            }
             case 18:D.ScriptKey=EKeys::Enter;break;
             case 19:case 20:case 21:D.ScriptKey=EKeys::Up;break;
             case 23:Screen(TEXT("02_pause"));break;
