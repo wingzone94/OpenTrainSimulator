@@ -56,7 +56,7 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series383,"383","383系 しなの",6,37000.,0.72,20.,2,"C383",10},
     {data::TrainSeries::SeriesHC85,"hc85","HC85系 ひだ",4,45000.,0.6,20.,1,"C85",0},
     {data::TrainSeries::SeriesHOT7000,"hot7000","HOT7000系 スーパーはくと",5,42000.,0.58,20.,1,"H7000",0},
-    {data::TrainSeries::Series285,"285","285系 サンライズエクスプレス",7,48000.,0.62,20.,2,"W285",36},
+    {data::TrainSeries::Series285,"285","285系 サンライズエクスプレス",7,48000.,0.62,20.,2,"W285",20},
     // One car with a cab at both ends, the only diesel railcar driven alone.
     {data::TrainSeries::SeriesKiHa11_300,"kiha11_300","キハ11形300番台 城北線",1,31000.,0.52,18.,2,"D11",0},
     // Collectors on cars 3 and 9, and on 3, 7 and 9, of the real sets. The

@@ -58,10 +58,11 @@ def setup():
                 nt.links.new(im.outputs[0],norm.inputs[1])
                 nt.links.new(norm.outputs[0],p.inputs['Normal'])
 def save(filename):
-    path=ROOT/(filename+'.blend')
+    folder=Path(os.environ.get('OT_SCENE_DIR',ROOT))
+    path=folder/(filename+'.blend')
     for im in bpy.data.images:
         if im.source=='FILE' and im.filepath:
-            im.filepath='//Textures/'+Path(im.filepath).name
+            im.filepath='//'+os.path.relpath(ROOT/'Textures'/Path(im.filepath).name,folder)
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True,relative_remap=False)
 
 def rounded(w,h,r,steps=4):

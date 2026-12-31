@@ -15,6 +15,7 @@ import bpy
 import numpy as np
 from mesh import setup, save, ROOT, OUT
 from relative_media import localize
+from regional_index import merge_partial, write_index
 
 SRC = Path(__file__).resolve().parent / 'PhotoFleet'
 
@@ -179,7 +180,9 @@ def generate():
         archive = ROOT/'Regional.json'
         # A partial export can contain the original R521 / Meet* set. It
         # must not remove other material / mesh records from the shared index.
-        merge = bool(os.environ.get('OT_EXPORT_ONLY')) and archive.exists()
+        merge = bool(os.environ.get('OT_EXPORT_ONLY'))
+        if merge and not archive.is_file():
+            raise FileNotFoundError('Partial export requires the shared Regional.json')
         previous = json.loads(archive.read_text()) if merge else {}
         if merge and previous['palette'] != manifest['palette']:
             raise ValueError('A new palette requires a full export')
@@ -213,7 +216,4 @@ def generate():
         bpy.context.view_layer.update()
         save(name)
         save_evidence(ROOT,name,entries)
-        if merge:
-            previous['meshes'].update(manifest['meshes'])
-            manifest['meshes'] = previous['meshes']
-        archive.write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+'\n')
+        write_index(archive, merge_partial(previous, manifest) if merge else manifest)

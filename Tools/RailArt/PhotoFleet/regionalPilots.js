@@ -13,10 +13,16 @@ function localMoulding(m,F,s){
  const d=.069;
  m.part='gangway-surround';
  m.patch('shade',F,-w-.012,w+.012,b-.024,t+.017,d,.085,8,7);
- m.patch(s.face||(s.id==='E127'||s.like==='E127')?'satin':mat,F,-w,w,b,t,d+.012,.075,9,7,false,old?s.doorTint||s.tone:null);
+ const splitDoor=(width,bottom,top,offset,radius)=>{
+  m.patch('white',F,-width,width,bottom,1.85,offset,[radius,0],9,3,false,faceTone(s,1.5));
+  m.patch('white',F,-width,width,1.85,top,offset,[0,radius],9,4,false,faceTone(s,2.3));
+ };
+ if(s.id==='Y115')splitDoor(w,b,t,d+.012,.075);
+ else m.patch(s.face||(s.id==='E127'||s.like==='E127')?'satin':mat,F,-w,w,b,t,d+.012,.075,9,7,false,old?s.doorTint||s.tone:null);
  const inset=old?.046:boso?.044:.035;
  const l=w-inset;
- m.patch(flat||s.face||(s.id==='E127'||s.like==='E127')?'satin':old?'white':boso?'panel':peach?'bright':'edge',F,-l,l,b+.033,t-.039,d+.018,.057,9,7,false,s.doorTint||s.tone);
+ if(s.id==='Y115')splitDoor(l,b+.033,t-.039,d+.018,.057);
+ else m.patch(flat||s.face||(s.id==='E127'||s.like==='E127')?'satin':old?'white':boso?'panel':peach?'bright':'edge',F,-l,l,b+.033,t-.039,d+.018,.057,9,7,false,s.doorTint||s.tone);
  const [L,,B,H]=s.frontWindows[1];
  const lb=old&&!s.splitSash?-.35:L-.045;
  m.patch('seal',F,lb-.027,-lb+.027,B-.062,H+.087,.096,.071,7,5);
@@ -28,7 +34,7 @@ function localMoulding(m,F,s){
  }
  if(old && !s.back){
   // The Yokosuka and Shonan cars carry a bare metal bellows frame.
-  cabRim(m,F,.475,1.136,3.159,.068,s.kintaro?[
+  cabRim(m,F,.475,1.136,3.159,.068,(s.kintaro||s.id==='Y115')?[
    ['steel',0,.073,.018,.108],['satin',.018,.108,.040,.130],
    ['satin',.040,.130,.052,.130],['seal',.052,.130,.060,.100]
   ]:[

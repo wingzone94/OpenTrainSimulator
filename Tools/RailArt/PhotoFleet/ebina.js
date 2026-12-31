@@ -55,7 +55,7 @@ function ebinaVehicle(m,express,cap){
  if(!cap)m.box('steel',b,0,2.146,.11,2.74,2.342);
  for(const x of [-3.,1.35]){
   m.panel('satin',2,x,0,H+.079,3.7,1.7,.14,.214);
-  if(m.mid)for(let k=0;k<10;k++)m.box('grill',x-1.234+.271*k,0,H+.204,.11,1.495,.024);
+  if(m.mid)for(let k=0;k<10;k++)m.box('grill',x-1.234+.271*k,0,H+.196,.11,1.495,.024);
  }
  if(!cap)return;
  m.part='cab-face';
@@ -80,11 +80,24 @@ function ebinaVehicle(m,express,cap){
   const G=(u,z,d=0)=>{
    const x=X(z);
    const w=W-.115*map(z,2.6,4.);
-   return [x-.655*(u/W)**4+d,u*w/W,z-.116*(u/W)**4*map(z,3.,4.)];
+   return [x-Math.min(.655,.52*(x-b))*(u/W)**4+d,u*w/W,z-.116*(u/W)**4*map(z,3.,4.)];
   };
   const U=V.map(q=>W*sin(q));
   m.surface('tky',(u,z)=>G(u,z),U,Z);
-  for(const k of both)m.surface('tky',(f,z)=>{const q=G(k*W,z);return [mix(b,q[0],f),mix(k*W,q[1],f),mix(Math.min(z,H),q[2],f)]},[0,.67,1],Z,k<0);
+  // The cap narrows above the front windows. Join its last ring to
+  // the matching roof samples. Keep the two flanks facing outwards.
+  const seam=[0,.67,1];
+  m.part='yard-flanks';
+  for(const k of both)m.surface('tky',(f,z)=>{
+   const q=G(k*W,z);
+   return [mix(b,q[0],f),mix(k*W,q[1],f),mix(z-(4.014-H+.187)*map(z,3.,4.014),q[2],f)];
+  },seam,Z,k>0);
+  m.part='yard-cap';
+  m.surface('tky',(f,v)=>{
+   const u=W*sin(v),q=G(u,Z[Z.length-1]);
+   return [mix(b,q[0],f),mix(u,q[1],f),mix(H-.187+.191*cos(v),q[2],f)];
+  },seam,V);
+  m.part='cab-face';
   m.patch('panel',G,-1.418,1.418,1.735,3.045,.021,.141,22,5);
   m.patch('sea',G,-1.376,1.376,1.787,3.001,.039,.134,22,5);
   m.patch('panel',G,-1.306,1.306,3.269,3.894,.037,.107,16,4);

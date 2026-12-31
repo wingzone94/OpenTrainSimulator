@@ -76,10 +76,9 @@ for(const role of ['End','Rear','Mid','Pan','Leaf','Desk','Board','Return','Expr
 for(const id of ['T3020','T3000','T5080'])for(const role of ['Hiyoshi','ExpressHiyoshi','Meguro','ExpressMeguro'])assets['RSO_'+id+'_'+role]=m=>throughBody(m,id,role);
 for(const role of ['Motomachi','Shibuya'])assets['RSO_T50504000_'+role]=m=>throughBody(m,'T50504000',role);
 assets.RSO_T50504000_Ogawa=m=>throughBody(m,'T50504000','Ogawa');
-for(const name of ['Blue','Red'])for(const role of ['Mid','Cab'])
- assets['RSO_Ebina'+name+'_'+role]=m=>ebinaVehicle(m,name==='Red',role==='Cab');
+for(const role of ['Mid','Cab'])assets['RSO_EbinaRed_'+role]=m=>ebinaVehicle(m,true,role==='Cab');
 // The blue trains in the yard are the 4000 class met on the line, lamps out.
-for(const [role,part] of [['Cab','End'],['Mid','Mid']])assets['RSO_EbinaBlue_'+role]=m=>{odawaraVehicle(m,'Odakyu',part);idleLamps(m)};
+for(const [role,part] of [['Cab','End'],['Mid','Mid']])assets['RSO_EbinaBlue_'+role]=m=>{odawaraVehicle(m,'Odakyu',part,true);idleLamps(m)};
 for(const id in odawaraFamilies)for(const role of ['End','Mid','Pan','Rear'])
  assets['RSO_Oda'+id+'_'+role]=m=>odawaraVehicle(m,id,role);
 for(const id in localShapes)for(const role of localRoles(id))

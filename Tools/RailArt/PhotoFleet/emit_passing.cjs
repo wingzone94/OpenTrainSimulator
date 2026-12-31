@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const src=JSON.parse(fs.readFileSync(path.join(__dirname,'order.json'),'utf8')).map(f=>fs.readFileSync(path.join(__dirname,f+'.js'),'utf8')).join('\n');
 const {localShapes,localRoles}=new Function(src+'\nreturn {localShapes,localRoles};')();
-const rows=[['E231s','K231','Board'],['115','Y113',''],['215','E215',''],['E2310','S231','Board'],['209500','S2095','Board'],
+const rows=[['E231s','K231','Board'],['115','Y115',''],['215','E215',''],['E2310','S231','Board'],['209500','S2095','Board'],
  ['209900','P2099','Board'],['E231900','S2319','Return'],['Metro05','P05',''],['Metro07','P07',''],['Metro15000','P15',''],
  ['Metro5000','P50',''],['2092000','P2092','Board'],['E257500','P257',''],['E1310','A131','Chiba'],['N700S'],['N700A'],
  ['E2337000','S233','Kawagoe'],['E1311000','B131','Board'],['Keikyu1000','PKQ',''],['285','W285',''],['373','C373',''],

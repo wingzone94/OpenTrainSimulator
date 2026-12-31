@@ -19,7 +19,7 @@ function odawaraForm(id){
     u*(1-(ch?.031:.017)*map(z,2.67,H)),z-crown(k)*map(z,3.18,H)];
  };
 }
-function odawaraVehicle(m,id,role){
+function odawaraVehicle(m,id,role,parked=false){
  const lead=role==='End'||role==='Rear',back=role==='Rear',s=odawaraFamilies[id];
  const jr=id==='Joban',ch=id==='Chiyoda',od=id==='Odakyu';
  const W=s.half,H=s.roof,j=s.join,main=jr?[.014,.245,.104]:ch?[.018,.36,.259]:[.012,.174,.475];
@@ -49,14 +49,14 @@ function odawaraVehicle(m,id,role){
     line(x-.303,x+.303,1.382,1.449,secondary,.032);
    }
   }
-  if(lead&&m.near)number(m,F,back?s.tail:s.head,5.842,1.248,.411,.115,.019,'shade',sign>0);
+  if(lead&&m.near&&!parked)number(m,F,back?s.tail:s.head,5.842,1.248,.411,.115,.019,'shade',sign>0);
  }
- if(lead)odawaraCab(m,id,back,true);
+ if(lead)odawaraCab(m,id,back,true,parked);
 }
 // The cab end alone, shared with the sets driven by the player.
 // `signed` is the neighbour in passing. The sets driven by the player follow
 // photographs of 29 December 2026: lamps low in the band, pale skirts.
-function odawaraCab(m,id,back,signed=false){
+function odawaraCab(m,id,back,signed=false,parked=false){
  const own=!signed;
  const s=odawaraFamilies[id],jr=id==='Joban',ch=id==='Chiyoda',od=id==='Odakyu',W=s.half,H=s.roof,j=s.join;
  const main=own?paintB3(jr?'22998c':ch?'10a277':'2a86d3'):jr?[.014,.245,.104]:ch?[.018,.36,.259]:[.012,.174,.475],secondary=ch?[.485,.74,.051]:jr?[.03,.394,.202]:[.069,.405,.852];
@@ -133,6 +133,11 @@ function odawaraCab(m,id,back,signed=false){
  coupling(m,9.985,.685,false,back);
  if(m.mid){
   m.part='destination';
+  if(parked){
+   // Cab is instanced at both ends. Leave the unassigned unit and run blank.
+   display(m,nose,.342,3.314,1.149,.199,'','','',.106);
+   return;
+  }
   if(signed)display(m,nose,.342,3.314,1.149,.199,'海老名','EBINA','各停',.106);
   lettering(m,nose,jr?'27K':ch?'51S':'15E',(left+right)/2,3.316,.337,.109,.115,'matrix');
   if(own&&od)lettering(m,nose,'ODAKYU',.80,1.880,.42,.070,.095,'snow',false,m.near);

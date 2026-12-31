@@ -77,6 +77,14 @@ const yokosuka113={cars:11,plain:true,scheme:[],kintaro:true,lowTyphon:true};
 localShapes.Y113={...localShapes.U115,...yokosuka113,kin:'U115',name:'113系 横須賀色',paint:'eedfb8',number:'',pan:292,idle:true,
  datum:{half:1.45,doors:[-6.75,-.62,5.51],midDoors:[-6.75,0,6.75],cab:0},doorTint:'eedfb8',skirtTint:'3a3d42',blind:['1d3f86','frost'],
  faceRows:[[0,'19376a'],[1.85,'eedfb8'],[3.085,'19376a']],zones:[[0,1.85,'19376a'],[3.03,9,'19376a']]};
+// Six-car Toyoda passing set. The straight cream/blue boundary on the
+// 115 does not dip below the gangway as it does on the 113.
+localShapes.Y115={...localShapes.U115,kin:'U115',name:'115系 横須賀色',cars:6,passing:true,
+ plain:true,number:'M40',blind:['1d3f86','frost'],pan:18,paint:'eedfb8',doorTint:'eedfb8',skirtTint:'3a3d42',
+ datum:{half:1.45,doors:[-6.75,-.62,5.51],midDoors:[-6.75,0,6.75],cab:0},
+ faceRows:[[0,'19376a'],[1.85,'eedfb8'],[3.085,'19376a']],zones:[[0,1.85,'19376a'],[3.03,9,'19376a']],
+ flare:0,lean:0,glassTint:'25313b',railGuard:true,
+ hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}};
 localShapes.Y217={...localShapes.N233,kin:'N233',front:'e217',name:'E217系',cars:11,pan:292,layout:'semi',idle:true,
  datum:{half:1.475,doors:[-7.27,-2.87,1.53,5.93],midDoors:[-7.2,-2.4,2.4,7.2],cab:0},capTint:'d9dad8',
  scheme:[[1.477,1.591,'1f62cf'],[1.591,1.790,'f4e3c6'],[1.790,1.849,'1f62cf'],[3.105,3.165,'f4e3c6'],[3.166,3.262,'1f62cf']]};
@@ -280,7 +288,7 @@ localShapes.H7000={...expressBase,front:'x7000',name:'HOT7000系 スーパーは
  profile:{knots:[.98,9.74,1.05,9.83,1.20,9.90,1.42,9.92,1.68,9.87,1.95,9.76,2.25,9.57,2.6,9.27,2.9,8.98,3.1,8.77,3.27,8.57,3.39,8.36,3.45,8.14],curve:.24,rad:.40,cap:.15},
  frontWindows:[[-1.10,1.10,2.15,3.00]],zones:[[0,1.80,'eceef0','nose'],[1.80,9,'2450b4','nose'],[1.90,2.84,'2c2d30','panes'],[1.60,1.71,'2450b4'],[1.88,2.86,'e5608b','chizu']],leafZones:[[1.60,1.71,'2450b4']],
  ac:[],midAc:[],smoothRoof:true,skirt:{mat:'gunmetal',x:9.70,b:.25,t:.98,hole:.50,cut:.50},capTint:'c5c8ca'};
-localShapes.W285={...expressBase,front:'x285',name:'285系 サンライズエクスプレス',cars:7,pan:36,windows:6,decks:true,split:.24,sash:[2.74,3.40],solo:{lead:[5.60,-1.80,4],mid:[6.00,-6.00,6],post:.36,mull:false,low:{lead:[5.60,-1.80,4],mid:[3.60,-4.80,4],z:[1.32,1.98],post:.42}},gate:.480,leafHalf:.470,leafPane:.170,leafSill:1.985,paint:'eedfbc',flare:0,lean:0,base:.98,join:8.70,crew:7.95,roof:3.88,
+localShapes.W285={...expressBase,front:'x285',name:'285系 サンライズエクスプレス',cars:7,pan:20,windows:6,decks:true,split:.24,sash:[2.74,3.40],solo:{lead:[5.60,-1.80,4],mid:[6.00,-6.00,6],post:.36,mull:false,low:{lead:[5.60,-1.80,4],mid:[3.60,-4.80,4],z:[1.32,1.98],post:.42}},gate:.480,leafHalf:.470,leafPane:.170,leafSill:1.985,paint:'eedfbc',flare:0,lean:0,base:.98,join:8.70,crew:7.95,roof:3.88,
  profile:{knots:[.98,9.74,1.05,9.80,1.30,9.85,1.70,9.86,2.05,9.81,2.35,9.71,2.7,9.53,3.0,9.34,3.3,9.12,3.52,8.98,3.70,8.88,3.82,8.79,3.88,8.72],curve:.21,rad:.36,cap:.17},
  frontWindows:[[-1.03,1.03,2.44,3.16]],zones:[[2.46,3.72,'a81f3c','tail'],[2.40,2.46,'b98a3a','tail']],leafZones:[[2.46,9,'a81f3c'],[2.40,2.46,'b98a3a']],noseFrom:6.75,
  ac:[[5.4,1.7],[-6.9,1.7]],skirt:{mat:'redglass',x:9.72,b:.24,t:.98,hole:.50,cut:.52},capTint:'eedfbc'};
