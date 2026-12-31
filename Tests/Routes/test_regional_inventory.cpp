@@ -9,6 +9,8 @@
 #include "GroundLevel.h"
 #include "BranchTerrain.h"
 #include "Alignment.h"
+#include "KanagawaTraffic.h"
+#include "RiverSpan.h"
 #include <iomanip>
 #include <fstream>
 #include <iostream>
@@ -22,6 +24,10 @@ int main(int argc,char** argv){
     const bool trials=drive || layout || (argc>1 && std::string(argv[1])=="trials");
     namespace ex=game::expansion;
     if(trials){
+        for(int x=-350;x<=125;++x){
+            CHECK(std::abs(rail::road2(x)-rail::kurihamaYard(x,1)-4.4)<1.e-6);
+            if(x<=50)CHECK(std::abs(rail::kurihamaYard(x,1)-rail::kurihamaYard(x,2)-4.4)<1.e-6);
+        }
         // Pilot legs describe the open line. Verify the station layout
         // independently in both directions, including through services.
         static_assert(std::size(ex::Pilots)%2==0,"Unpaired pilot path");
@@ -233,18 +239,108 @@ int main(int argc,char** argv){
                         face=int(hall->platform(at-line.Metro.tokyo) && side);
                     }else if(line.coastal(at)){
                         type="peninsula";
-                        const bool outside=id=="zushi" || id=="higashi_zushi" || id=="kita_kamakura";
-                        platforms=id=="ofuna"?3:outside?2:1;
+                        // BuildPeninsula.inl uses the fixed Kurihama origin even for
+                        // Zushi starts. Inspect distinct rendered axes at the cab
+                        // mark, including yard roads, not Alignment::opposite().
+                        const double x=line.chainage(at);
+                        std::set<double> axes{0.,rail::road2(x)};
+                        // Yard() restricted to the station cross sections. Fail on
+                        // a new site or a mark moved into an unmodelled turnout.
+                        if(id=="kurihama"){
+                            CHECK(x>=-305. && x<=50.);
+                            for(int lane=1;lane<=2;++lane)axes.insert(rail::kurihamaYard(x,lane));
+                        }else if(id=="yokosuka"){
+                            CHECK(x>=5225. && x<5525.);
+                            axes.insert(-4.3);
+                        }else if(id=="zushi"){
+                            CHECK(x>=11700. && x<=12175.);
+                            axes.insert(13.72);
+                        }else if(id=="ofuna"){
+                            CHECK(x>=19175. && x<=19558.);
+                            for(int lane=1;lane<=3;++lane)axes.insert(-4.35*lane);
+                            // The Ofuna terminator does not draw the parallel pair.
+                            if(traffic::KanagawaTraffic(line.geography(path),line.down).ofuna>=0.)
+                                for(double road:{10.5,14.5})axes.insert(road+rail::ofunaParallelShift(x));
+                        }else{
+                            CHECK((id=="kinugasa" && x>=2662.5 && x<=3037.5) ||
+                                  (id=="taura" && x>=6680. && x<=7110.) ||
+                                  (id=="higashi_zushi" && x>=9700. && x<=10020.) ||
+                                  (id=="kamakura" && x>=15200. && x<=15570.) ||
+                                  (id=="kita_kamakura" && x>=16910. && x<=17230.));
+                        }
+                        roads=int(axes.size());
+                        for(double a:axes)for(double b:axes)if(b>a && (gap<0. || b-a<gap))gap=b-a;
+                        // PlatformPart() emits one slab per centre across the
+                        // station, including Taura's short platform behind the cab.
+                        std::set<double> slabs{rail::platformRightOfTravel(id)?4.86:-4.86};
+                        if(id=="zushi" || id=="higashi_zushi" || id=="kita_kamakura")slabs.insert(8.86);
+                        if(id=="ofuna"){slabs.insert(17.22);slabs.insert(-17.91);}
+                        platforms=int(slabs.size());
                         // Compare the travel-relative cab with the fixed northbound slabs.
                         const double axis=line.down?line.southTrack(at):0.;
                         const double dir=(side!=line.down)?1.:-1.;
-                        auto nearFace=[&](double centre){return std::abs(centre-axis-dir*4.86)<.25;};
-                        face=int(nearFace(rail::platformRightOfTravel(id)?4.86:-4.86)
-                            || (outside && nearFace(8.86)) || (id=="ofuna" && (nearFace(17.22)||nearFace(-17.91))));
+                        face=0;
+                        for(double centre:slabs)if(std::abs(centre-axis-dir*4.86)<.25)++face;
                     }else{
                         type="surface";
-                        platforms=id=="shinagawa"?4:(id=="nishi_oi" || line.down)?2:1;
+                        // BuildLandscape.inl owns the platform by the increasing
+                        // path marker, even when the down cab stops 245 m earlier.
+                        const auto& geo=line.geography(path);
+                        const size_t v=line.down?geo.vertexNodeIds.size()-1-i:i;
+                        CHECK(geo.vertexNodeIds[v]==id);
+                        const double mark=geo.cumulativeM[v],tile=500.*std::floor(mark/500.);
+                        const traffic::City city(geo);
+                        const bool main=city.active(),facing=main && id=="nishi_oi";
+                        const bool shinagawa=main && id=="shinagawa";
+                        platforms=shinagawa?4:(facing || line.down)?2:1;
                         face=int(!side);
+                        // Reproduce OTWorld::ResolveTileAssetId / IsTileTube at
+                        // the owning cell so a tunnel never gains a parallel pair.
+                        const auto tileAsset=[&]()->std::string_view{
+                            const double sample=tile+1.;
+                            for(size_t k=0;k<geo.edgeIds.size();++k){
+                                if(sample<geo.cumulativeM[k] || sample>=geo.cumulativeM[k+1])continue;
+                                const auto* leg=game::rapidLeg(geo.edgeIds[k]);
+                                const std::string_view key=leg?std::string_view(leg->source):std::string_view(geo.edgeIds[k]);
+                                const double x=sample-geo.cumulativeM[k]+(leg?leg->offset:0);
+                                for(const auto& e:pack.edges)if(e.id==key)
+                                    for(const auto& tid:e.tileIds)for(const auto& cell:pack.tiles)if(cell.id==tid){
+                                        if(x>=cell.startM && x<cell.endM && !cell.assetId.empty())return cell.assetId;
+                                        break;
+                                    }
+                            }
+                            return {};
+                        };
+                        const auto asset=tileAsset();
+                        const auto has=[&](std::string_view key){return asset.find(key)!=std::string_view::npos;};
+                        const bool station=asset.size()>=8 && asset.substr(asset.size()-8)=="_station";
+                        const bool tunnel=!line.Metro.corridor(tile) && has("tunnel") && !station &&
+                            (has("_tunnel_tunnel") || (!has("urban_tunnel") && !has("airport_")));
+                        // Count TC_Track / TC_WayTrack across the station mark.
+                        // Separate deck meshes and transverse crossings are excluded.
+                        using Span=rail::RiverSpan;
+                        const double y=tile-city.yokohama,k=tile-city.kosugi;
+                        const double section=25.*std::floor(mark/25.);
+                        const bool local=line.Locals.intersects(tile+250.);
+                        const bool parallel=traffic::parallel(traffic::area(geo,tile+250.)) ||
+                            (main && y>=0. && k<2200.) || traffic::KanagawaTraffic(geo,line.down).usesTrack(tile) || local;
+                        const bool beforeJoin=main && k>=-460. && k<Span::joined && section-city.kosugi<Span::join;
+                        roads=2;
+                        if(!tunnel && parallel && !beforeJoin)roads+=2;
+                        if(main && !tunnel){ // BuildTokyo.inl
+                            const double x=section-city.yokohama;
+                            if(x>=0. && x<2350.)roads+=2;
+                            if(x>=3000. && x<4400.)roads+=4;
+                        }
+                        if(shinagawa)roads+=5; // BuildShinagawa.inl
+                        const double mid=12.5*std::floor(mark/12.5)+6.25;
+                        for(double offset:{7.2,11.2})if(offset*line.Gates.freight(mid)>=.4)++roads;
+                        if(local)for(int s=0;s<line.Locals.count;++s){
+                            const auto& site=line.Locals.stations[s];
+                            const double a=6.25*std::floor(mark/6.25);
+                            if(site.middle() && a<=site.centre+356. && a+6.25>=site.centre-356.)++roads;
+                            if(mark>=site.centre-110. && mark<site.centre+110.)platforms+=site.middle()?2:1;
+                        }
                     }
                     double maxStep=0.,maxJump=0.;
                     int n=0;

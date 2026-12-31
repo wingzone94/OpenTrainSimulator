@@ -28,8 +28,7 @@
         // A single ground sheet beneath the chords, plus local embankments.
         Place(TC_Ground,250,1,-.755f,0,763.f,824.f,1.f);
         auto Yard=[&](double M,int Lane) {
-            if (M<=125 && Lane==1)return mix(M,-54,125,-14.12,-6.);
-            if (M<=50 && Lane==2)return mix(M,-129,50,-18.52,-11.);
+            if (M<=125)return kurihamaYard(M,Lane);
             if (M>=5225 && M<=5650 && Lane==1)return mix(M,5525,5650,-4.3,0);
             if (M>=10900 && M<=11575 && Lane<=3)
                 return mix(M,11250.+85.*(3-Lane),11575.-65.*(Lane-1),-4.3*Lane,0.);
@@ -82,6 +81,10 @@
                 const auto U=Yard(A,Lane),V=Yard(B,Lane);
                 if ((U && V) || (A==18162.5 && Lane==1))Span(TC_WayTrack,A,B,U,V,6.25,.047,-.009f);
             }
+        }
+        for(int Lane=1;Lane<=2;++Lane){
+            const double EndM=Lane==1?125.:50.;
+            if(Own(EndM))Put(TC_WayStop,EndM,kurihamaYard(EndM,Lane),0.f,180.f);
         }
         if (Own(YokosukaBuffer)) {
             Put(TC_WayStop,YokosukaBuffer,road2(YokosukaBuffer));

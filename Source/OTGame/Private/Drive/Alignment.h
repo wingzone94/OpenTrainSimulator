@@ -166,6 +166,13 @@ inline double road2(double m) {
     if(m<19906.)return mix(m,19558,19906,12.36,4.);
     return 4.;
 }
+// The two Kurihama sidings used to start their bends 75 m apart.
+// They are parallel dead ends, not a turnout at the departure board.
+inline double kurihamaYard(double m,int lane){
+    if(lane<1 || lane>2 || m>(lane==1?125.:50.))return 0.;
+    return road2(m)-4.4*lane;
+}
+
 inline bool rightPlatform(double m) {
     return (m>=2537.5 && m<=3162.5) || (m>=5200. && m<=5530.) || (m>=6775. && m<=7040.) ||
         (m>=15200 && m<=15570) || (m>=19175 && m<=19558);
