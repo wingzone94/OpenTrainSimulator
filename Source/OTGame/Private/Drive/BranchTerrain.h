@@ -63,6 +63,9 @@ inline TrackProfile cityProfile(BranchRoute route){
     return {"",Turned[size_t(i)].data(),size};
 }
 #include "BranchTunnels.inl"
+inline constexpr TunnelSpan PilotBores[]={
+#include "PilotBores.inl"
+};
 #include "ShonanTerrain.inl"
 struct BranchTerrain:BranchTrack {
     const TrackProfile* profile=nullptr;
@@ -154,6 +157,11 @@ struct BranchTerrain:BranchTrack {
         if(!info)return;
         if(game::expansion::shonanTrialRoute(kind())){
             for(const auto& bore:shonan_scene::landscape(kind()).tunnels)visit(bore);
+            return;
+        }
+        if(game::expansion::pilot(kind())){
+            for(const auto& box:PilotBores)if(box.route==kind())
+                visit(RegionBore{double(box.start),double(box.end),box.name});
             return;
         }
         for(const auto& section:BranchTunnels)if(section.route==kind()){

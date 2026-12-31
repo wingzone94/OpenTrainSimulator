@@ -4,7 +4,8 @@ Convert to game metres and smoothed orientation. No photographs or map textures 
 from geometry import load, chain, sections, dist
 from pathlib import Path
 from bisect import bisect_right
-import itertools,math,sys,json
+import itertools,math,sys
+from relief import profile
 from collections import defaultdict
 
 load(Path(sys.argv[1]))
@@ -101,7 +102,7 @@ def marks(points):
         angle=math.degrees(math.atan2((b[0]-a[0])*math.cos(math.radians(a[1])),b[1]-a[1]))
         if angles:angle+=360*round((angles[-1]-angle)/360)
         angles.append(angle)
-    return [round(x/25)*25 for x in d],[round(a*1000) for a in angles]
+    return [round(x/25)*25 for x in d],[round(a*1000) for a in angles],[sample(25*i) for i in range(len(angles))]
 
 records=[]
 transfers={
@@ -127,13 +128,39 @@ for group,line,stops,models,only,skip in services:
     key=next(keys)
     tag='Pilot'+key.upper()
     route='Route::'+tag
-    d,angles=marks(line)
+    d,angles,coords=marks(line)
+    pos={name:d[idx] for idx,name in stops}
+    bores=[]
+    trenches=[]
+    def marker(a,b,offset):
+        return pos[a]+(1 if pos[a]<pos[b] else -1)*offset
+    def bore(a,b,left,right,name):
+        if a in pos and b in pos:
+            x,y=sorted([marker(a,b,left),marker(a,b,right)])
+            bores.append((x,y,name))
+    # The 2015 JR East release provides the two Musashino lengths. Locations estimated.
+    bore('東京','潮見',-400,3950,'京葉地下区間')
+    bore('西国分寺','新小平',611,3175,'小平トンネル')
+    bore('国立','新小平',1050,4450,'国立支線・小平トンネル')
+    bore('新小平','新秋津',250,4630,'東村山トンネル')
+    bore('西浦和','与野',1200,3975,'大宮支線地下区間')
+    bore('敦賀','南今庄',2050,15920,'北陸トンネル')
+    bore('能生','筒石',950,12100,'頸城トンネル')
+    bore('魚沼丘陵','しんざ',500,9650,'赤倉トンネル')
+    bore('十日町','まつだい',1900,12400,'十日町・まつだい間')
+    bore('まつだい','ほくほく大島',550,8750,'まつだい・ほくほく大島間')
+    for a,b,x,y in [('国立','新小平',0,5100),('西浦和','与野',700,4700)]:
+        if a in pos and b in pos:trenches.append(sorted([marker(a,b,x),marker(a,b,y)]))
+    for x,y,name in sorted(bores):
+        assert -400<=x<y<=d[-1]+400
+        emit('Bores','{BranchRoute::%s,%d,%d,"%s"},'%(tag,x,y,name))
+    terrain=profile(Path(sys.argv[2]),coords,angles,bores,trenches)
     assert all(d[j]>d[i] for (i,_),(j,_) in zip(stops,stops[1:]))
     emit('Enums',tag+',')
     emit('Groups','case R::'+tag+':return TrialGroup'+str(group)+';')
     emit('Geography','inline constexpr SectionMark '+tag+'Points[]={')
     for k in range(0,len(angles),12):
-        emit('Geography',''.join('{%d,0,0,0},'%a for a in angles[k:k+12]))
+        emit('Geography',''.join('{%d,%d,%d,%d},'%a for a in terrain[k:k+12]))
     emit('Geography','};')
     emit('Profiles','{"%s",%sPoints,%d},'%(key,tag,len(angles)))
     emit('Stops','inline constexpr Stop '+tag+'Stops[]={')
@@ -161,7 +188,7 @@ for group,line,stops,models,only,skip in services:
         op=dict(ka='jr_central',kb='jr_west',kc='jr_west',ng='jr_central',ta='jr_central',tb='jr_west',ha='jr_west',hb='hapi',hc='ir',hd='ainokaze',he='hisui',hh='hokuhoku',ob='jr_west').get(section,'jr_east')
         power='none' if section in ('kb','ta','tb','ob') else 'mixed' if section in ('ha','hb','hc','hd','he') else 'DC1500'
         single=section in ('kb','ta','tb','oa','ob','hh','tg')
-        emit('Legs','{%s,%d,%d,"%s",%s},'%(route,d[i],d[j],zone,str(single).lower()))
+        emit('Legs','{%s,%d,%d,"%s",%s,%s,"%s"},'%(route,d[i],d[j],zone,str(single).lower(),str(power!='none').lower(),section))
         records.append([key,a,b,d[i],d[j],section,op,power])
 for name,values in transfers.items():
     for other in values.split():

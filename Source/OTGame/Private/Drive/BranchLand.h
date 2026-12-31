@@ -65,7 +65,49 @@ inline bool throughTruss(std::string_view key,double m){
     return (key=="sn" || key=="my" || key=="st") && ((at>205700. && at<205925.) || (at>255612. && at<255688.));
 }
 #include "ShonanLand.inl"
+// Trial strips use the source leg on both headings. Distances here are
+// visual approximations. Keep water, tracks and ground on a common chain.
 inline const Surrounding& cover(std::string_view key){
+    if(key.size()==2 && (key[0]=='z' || key[0]=='q')){
+        using namespace game::expansion;
+        struct PilotCover {
+            std::array<std::string,std::size(Pilots)> codes;
+            std::array<Surrounding,std::size(Pilots)> land;
+            PilotCover(){
+                for(size_t i=0;i<std::size(Pilots);++i){
+                    const auto& c=Pilots[i];
+                    auto& row=codes[i];
+                    for(int along=0;along<c.length();along+=25){
+                        const auto& leg=pilotLeg(c.route,along);
+                        const auto zone=std::string_view(leg.zone);
+                        const auto piece=std::string_view(leg.section);
+                        const int from=i%2?c.length()-along-25:along;
+                        const int pattern=(from/275)%7;
+                        char left='r',right='r',base='.';
+                        if(zone=="se_hills"){left=pattern==0?'f':'g';right=pattern==4?'r':'g';}
+                        if(zone=="se_rural"){left=pattern<3?'f':'r';right=pattern==2?'g':'f';}
+                        if(zone=="se_urban"){left=pattern<4?'c':'r';right=pattern<3?'r':'c';}
+                        if(piece=="ke" || piece=="kw" || piece=="ks"){
+                            base='v';
+                            if(i<6 || i==8 || i==9){
+                                if(from<4250)base='.';
+                                if((from>=8525 && from<9525) || (from>=11475 && from<11850) ||
+                                   (from>=20300 && from<20900))base='w';
+                            }
+                            if(pattern<3)right='i';
+                        }
+                        if((i==10 || i==11) && from>=37200 && from<39100)base='v';
+                        if((i==10 || i==11) && from>=35550 && from<36350)base='w';
+                        if(i%2)std::swap(left,right);
+                        row+=left;row+='.';row+=right;row+='.';row+=base;
+                    }
+                    land[i]={c.key,row.c_str(),int(row.size()/5)};
+                }
+            }
+        };
+        static const PilotCover trial;
+        for(const auto& district:trial.land)if(key==district.key)return district;
+    }
     if(key=="sa" || key=="sb" || key=="sc" || key=="se"){
         if(const auto* c=game::expansion::pathInfo(std::string("p_b3_").append(key)))
             if(game::expansion::shonanTrialRoute(c->route))return shonan_scene::fields(c->route);

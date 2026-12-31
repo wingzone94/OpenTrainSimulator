@@ -130,6 +130,9 @@ struct BranchTrack{
                FencedTwinDown,SeparatedDecks};
     Shape pattern(int i)const{
         if(game::expansion::pilot(kind())){
+            const auto name=std::string_view(info->stops[i].name);
+            if(name=="新小平")return Opposed;
+            if(name=="西浦和" && (kind()==BranchRoute::PilotZA || kind()==BranchRoute::PilotZB))return Island;
             if(info->single(info->stops[i].m))return SingleLeft;
             return i==0 || i==info->count-1?Island:Opposed;
         }
@@ -486,6 +489,15 @@ struct BranchTrack{
         return ramp(x,300.)*ramp(5500.-x,250.);
     }
     double base(double m)const{
+        if(game::expansion::pilot(kind())){
+            const double distance=std::max(0.,local(m));
+            if(info->single(distance))return 0.;
+            double space=1.;
+            const auto& leg=game::expansion::pilotLeg(kind(),distance);
+            if(leg.start>0 && info->single(leg.start-1.))space=ramp(distance-leg.start,220.);
+            if(leg.end<info->length() && info->single(leg.end))space=std::min(space,ramp(leg.end-distance,220.));
+            return 4.*space;
+        }
         const double x=local(m);
         switch(kind()){
             case BranchRoute::Negishi:case BranchRoute::AsamaUp:return 4.;

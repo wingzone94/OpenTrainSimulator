@@ -73,6 +73,25 @@ int main(int argc,char** argv){
                     (void)terrain.station(i);
                     (void)terrain.board(i);
                 }
+                for(int m=0;m<c->length();m+=25){
+                    CHECK(std::abs(terrain.heading(m+25)-terrain.heading(m))<=5.501);
+                    CHECK(std::abs(terrain.level(m+25)-terrain.level(m))<=.626);
+                    const auto& leg=ex::pilotLeg(w->route,m);
+                    CHECK(leg.route==w->route && leg.start<=m && m<leg.end);
+                    CHECK(leg.wired || w->model==ex::stock(data::TrainSeries::SeriesHC85));
+                }
+                if(w->route==ex::Route::PilotZA){
+                    CHECK(d.origin=="八王子" && d.end=="大宮" && d.calls.size()==11);
+                    CHECK(!terrain.station(5).right && terrain.station(10).right);
+                    CHECK(terrain.base(23000.)==4.);
+                    int covered=0;
+                    terrain.tunnels([&](const rail::RegionBore& span){if(span.start<span.end && span.end<path.totalLengthM)++covered;});
+                    CHECK(covered==3);
+                }
+                if(w->route==ex::Route::PilotZ0 || w->route==ex::Route::PilotZ2){
+                    CHECK(d.origin=="東京" && d.end==(w->route==ex::Route::PilotZ0?"勝浦":"成東"));
+                    for(const auto& name:{"蘇我","誉田","大網"})CHECK(std::find(d.calls.begin(),d.calls.end(),name)!=d.calls.end());
+                }
                 if(drive){
                     bool saved=false;
                     while(state.phase!=sim::RunPhase::Completed){

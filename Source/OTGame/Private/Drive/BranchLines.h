@@ -28,7 +28,7 @@ enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
 #include "PilotEnums.inl"
 };
 inline constexpr bool pilot(Route route){return route>=Route::PilotZ0;}
-struct PilotLeg {Route route;int start,end;const char* zone;bool single;};
+struct PilotLeg {Route route;int start,end;const char* zone;bool single,wired;const char* section;};
 inline constexpr PilotLeg PilotLegs[]={
 #include "PilotLegs.inl"
 };

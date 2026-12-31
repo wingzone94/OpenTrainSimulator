@@ -6,7 +6,7 @@
         const bool Airport=BranchLine.kind()==BranchKind::Airport;
         const bool Uno=ot::game::expansion::uno(BranchLine.kind()),UnoUp=BranchLine.kind()==BranchKind::UnoUp;
         const bool Abiko=BranchLine.kind()==BranchKind::Abiko;
-        const bool Wired=!ot::game::expansion::johoku(BranchLine.kind());
+        const bool HasSupply=!ot::game::expansion::johoku(BranchLine.kind());
         const auto Within=[&](double M){return M>=TileStartM && M<TileStartM+500.;};
         const auto OffsetX=[&](double M){return float(M-TileStartM);};
         // Depth is measured from the buffer-side cab towards the throat in either chart.
@@ -79,7 +79,7 @@
                 for(int j=-4;j<=4;++j)Place(TC_Render,X+j*2.15f,Y,2.63f,0,j%3?.15f:1.18f,2.98f,1.08f);
             }
         }
-        if(FujiTerminal && Wired){
+        if(FujiTerminal && HasSupply){
             for(double Depth=6.;Depth<FujiLength+190.;Depth+=50.){
                 const double MastM=FujiEnd-FujiDir*Depth;
                 if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),FujiDeckCentre(Depth)-52.f/10.652f,0,0,1.f,26.f/10.652f,1.f);
@@ -260,6 +260,8 @@
             const double A=std::max(TileStartM+12.5*Segment,FirstRail),B=std::min(TileStartM+12.5*(Segment+1),LastRail);
             if(B<=A)continue;
             const double M=.5*(A+B);
+            const bool Wired=HasSupply && (!ot::game::expansion::pilot(BranchLine.kind()) ||
+                ot::game::expansion::pilotLeg(BranchLine.kind(),std::max(0.,BranchLine.local(M))).wired);
             const auto RunRail=[&](auto Lateral){
                 const double V=Lateral(A),C=Lateral(M),W=Lateral(B);
                 Chord(TC_WayTrack,A,M,V,C,6.25,.058);

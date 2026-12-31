@@ -28,6 +28,26 @@
             const bool TsurumiPort=CorridorId==BranchKind::TsurumiMain || CorridorId==BranchKind::TsurumiSea;
             const bool TsurumiEntry=TsurumiPort && Along>=-100. && Along<850.;
             const bool TsurumiRiver=TsurumiPort && Along>=1050. && Along<1275.;
+            // Musashino-go cab reference, 16:47 and 44:03. Cut walls are outside
+            // the track envelope. Both directions share the same physical locations.
+            if((CorridorId==BranchKind::PilotZA || CorridorId==BranchKind::PilotZB) && !IsBore && !NearPlatform){
+                const double ReferenceM=CorridorId==BranchKind::PilotZA?Along:BranchLine.info->length()-Along;
+                const bool KunitachiCut=ReferenceM>=13525. && ReferenceM<14025.;
+                const bool OmiyaCut=ReferenceM>=42125. && ReferenceM<42825.;
+                if(KunitachiCut || OmiyaCut){
+                    const float Depth=KunitachiCut?float(ReferenceM-13525.)/500.f:float(42825.-ReferenceM)/700.f;
+                    const float CutHeight=1.f+5.2f*FMath::Clamp(Depth,0.f,1.f);
+                    for(bool IsRight:{false,true}){
+                        const float WallY=float(BranchLine.edge(M,IsRight))+(IsRight?2.45f:-2.45f);
+                        Place(TC_Viaduct,X,WallY,CutHeight*.5f-.4f,0,25.25f,.55f,CutHeight+.8f);
+                        if(KunitachiCut){
+                            Place(TC_PaleGreen,X,WallY,CutHeight+.57f,0,25.25f,.14f,1.14f);
+                            for(int Upright=-2;Upright<=2;++Upright)
+                                Place(TC_Viaduct,X+Upright*5.f,WallY,CutHeight+.61f,0,.11f,.19f,1.22f);
+                        }
+                    }
+                }
+            }
             const bool TozaiEast=ot::rail::tozai::line(BranchLine.info->key) &&
                                  ot::rail::tozai::viaduct(Along);
             const bool TozaiBridge=TozaiEast && ot::rail::tozai::bridge(Along);
