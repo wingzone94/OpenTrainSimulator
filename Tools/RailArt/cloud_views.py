@@ -50,6 +50,11 @@ def draw_pair(name,before,after):
 with (out/'measurements.csv').open('w') as f:
     w=csv.writer(f,lineterminator='\n')
     w.writerow(['candidate','comparison','before_L0','after_L0']+['pixels_%02d'%(i+1) for i in range(12)])
+    if sys.argv[5:]==['--exported']:
+        from extra_views import comparisons
+        with tempfile.TemporaryDirectory() as cache:
+            w.writerows(comparisons(Path(cache),draw_pair))
+        sys.exit(0)
     subset=names[part::count]
     for first in range(0,len(subset),15):
         batch=subset[first:first+15]

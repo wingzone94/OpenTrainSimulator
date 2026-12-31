@@ -1,0 +1,63 @@
+"""Produce an offline, filterable Japanese review index. Do not embed upstream photos."""
+from pathlib import Path
+import json,csv,sys,shutil
+dest=Path(sys.argv[1])
+base=Path('Reports/RegionalExpansion')
+data=json.loads(Path('docs/VEHICLE_MODEL_PROGRESS.json').read_text())
+def read_csv(name):
+    return list(csv.reader((base/name).open()))
+rows=[]
+for k,v in data['vehicles'].items():
+    r=v['mac_rc4']
+    frames=[]
+    for m in dict.fromkeys(v['bodies']+r['desks']):
+        fn='views/'+m+'.jpg'
+        if (dest/fn).exists():frames.append(fn)
+    frames+=[n for n in r['images'] if (dest/n).exists() and n not in frames]
+    rows.append([v['name'],k,r['formation'] or '未確定',r['cars'],v['latest'],v['next'],frames])
+routes=read_csv('ROUTE_COVERAGE.csv')
+east=read_csv('TOZAI_EAST.csv')
+films=sorted(p.name for p in dest.glob('*.mp4'))
+payload=json.dumps([rows,routes[1:],east[1:],films],ensure_ascii=False).replace('<','\\u003c')
+template='''<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenTrain Simulator　RC4 検査記録</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#182c40;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+header{background:#12273b;color:white;padding:35px max(5vw,18px) 25px;border-bottom:5px solid #07b3a5}header p{margin:0;color:#80dbd1;letter-spacing:.14em}h1{font-size:clamp(24px,4.6vw,44px);margin:3px 0 12px}
+main{max-width:1450px;padding:16px 4vw 70px;margin:auto}
+nav{display:flex;gap:6px;flex-wrap:wrap}button, input{padding:10px 15px;border:1px solid #adbcc5;font:inherit;border-radius:7px;background:white;cursor:pointer}
+button.on{color:white;background:#06675e;border-color:#06675e}input{flex:1;min-width:175px;cursor:text}
+#count{margin:12px 0}#pane{overflow:auto;background:white;border-radius:9px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #dfe6e9;vertical-align:top;white-space:nowrap}
+td:last-child,td.wrap{min-width:220px;white-space:normal}th{color:#42627a;background:#e7edef}a{color:#00665f;margin-right:10px}
+small{color:#556674}video{display:block;width:100%;background:#0b1a27}section{margin:24px 0}article{padding:18px}
+</style><header><p>OPEN TRAIN SIMULATOR　/　RC4</p><h1>広域試走の検査記録</h1>
+155経路　 ·　401列車　 ·　車両250枠　 ·　車両の最終合格 0件</header>
+<main><nav><button>運行一覧</button><button>車両と比較画像</button><button>東西線</button><button>車窓動画</button><input placeholder="駅名・車両形式・列車IDで絞り込み" type="search" aria-label="絞り込み"></nav>
+<p id="about"></p><div id="count"></div><div id="pane"></div>
+<section><a href="Reports/IMPLEMENTATION_STATUS.md">実装状況</a><a href="Reports/TEST_RESULTS.md">試験</a><a href="Reports/PERFORMANCE_REPORT.md">容量・性能</a><a href="Reports/REMAINING_TASKS.md">残作業</a><a href="Reports/REQUESTED_FLEET.csv">指定形式</a></section>
+<small>国土交通省 国土数値情報（鉄道データ N02-25）と国土地理院 地理院タイル（標高）を加工。線形・勾配・ダイヤ・車両はゲーム用の推定を含みます。</small></main>
+<script>
+const [fleet,services,east,films]=PAYLOAD;
+let mode=0;
+const $=s=>document.querySelector(s),buttons=[...document.querySelectorAll('button')];
+const add=(parent,tag,value='')=>{const n=document.createElement(tag);n.textContent=value;parent.append(n);return n};
+const headers=[['番号','路線','始発 → 終着','種別','編成','停車駅','要確認'],['形式','運用ID','編成資料','両','下限点','比較','次の確認'],['番号','列車','種別','駅名','距離 m','開扉','停止差 m','線路間隔 m'],[]];
+function paint(){
+buttons.forEach((b,i)=>b.className=i===mode?'on':'');
+const desc=['従来の323列車と、番号323から始まる新規試走78列車。実機の全区間合格は未認定です。','比較は同じカメラと照明を使ったCPUの形状確認です。12視点は左が比較元、右がRC4。M40は113系、京葉5000番台は1000番台の代用モデルとの比較です。3列画像は第2回・第3回・RC4の順です。点数は確認済みの下限です。','東陽町から西船橋までのCPU自動運転記録です。停車位置や開扉側の実景との一致は別途確認が必要です。','左窓・前面・右窓を同じシミュレーション時刻で並べています。時間倍率はCSVを参照してください。未収録の区間は確認待ちです。'];
+$('#about').textContent=desc[mode];const area=$('#pane');area.replaceChildren();
+const query=$('input').value.normalize('NFKC').toLowerCase();
+const filtered=[services,fleet,east,films][mode].filter(r=>String(r).normalize('NFKC').toLowerCase().includes(query));
+$('#count').textContent=filtered.length+' 件';
+if(mode===3){for(const f of filtered){const a=add(area,'article');add(a,'h3',f);const v=add(a,'video');v.controls=true;v.preload='none';v.src=f;const link=add(a,'a','時刻と距離');link.href=f.slice(0,-4)+'.csv'}return}
+const table=add(area,'table'),h=add(table,'tr');headers[mode].forEach(t=>add(h,'th',t));
+for(const row of filtered){
+const values=mode===0?[row[0],row[3],row[4]+' → '+row[5],row[8],row[6],row[9],row[14]]:mode===1?[...row.slice(0,5),row[6],row[5]]:row;
+const tr=add(table,'tr');
+for(const v of values){const td=add(tr,'td');if(Array.isArray(v)){td.className='wrap';if(!v.length)td.textContent='未収録';for(const f of v){const a=add(td,'a',f.split('/').pop().replace(/^RSO_B3/,'').split('.')[0]);a.href=f;a.target='_blank';a.rel='noopener'}}else td.textContent=v}
+}}
+buttons.forEach((b,i)=>b.onclick=()=>{mode=i;$('input').value='';paint()});$('input').oninput=paint;paint();
+</script></html>'''
+(dest/'index.html').write_text(template.replace('PAYLOAD',payload))
+shutil.copytree(base,dest/'Reports',dirs_exist_ok=True)
