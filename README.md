@@ -1,31 +1,78 @@
-# OpenTrain Simulator ｜ 基本設計 0.1
+# OpenTrain Simulator
 
-2026年12月17日・Codex設計セッション ｜ **設計レビュー待ち・G1未通過**
+日本の鉄道を舞台に、ダイヤに沿って列車を運転するシミュレーターです。運転台で停車位置を合わせたり、自動運転に切り替えて車窓や沿線の配線を眺めたりできます。
 
-新規ローカルリポジトリ。初期コミットは基本設計と技術検証のみ。旧版の実装・素材・履歴を取り込んでいない。リモートへの送信・公開なし。
+**[RC3 をダウンロード](https://github.com/wingzone94/OpenTrainSimulator/releases/tag/v0.9.0-rc.3)**　·　[最初の運転](#最初の運転)　·　[操作方法](#操作方法)　·　[開発資料](#開発資料)
 
-## 実行状況チェック
+![片瀬江ノ島駅を発車する前の小田急3000形。藤沢方の先頭車は3468](docs/images/odakyu-3268f.png)
 
-確認日時　2026-12-17 21:02 JST
+*小田急江ノ島線で出発を待つ3000形3268編成。掲載画像はすべてRC3のIntel Mac実機画面です。*
 
-- [x] Codex 【Astra High】基本設計プロンプトの成果物を確認済み。設計7文書、データ契約の検証例、実機ログをコミット `1462e813931a965deb974c53e731509a81f7a888` に収録。
-- [ ] Antigravity 【Neon Medium／High】実装プロンプトは未確認。対応する完了ログ、コミット、動画を特定できていない。未実行とは断定しない。
+## Mac版の入手と起動
 
-上記の呼称は依頼上の担当名。実際のモデル名・推論設定を独立に証明するものではない。設計確認のチェックは実装完了や動作保証を意味しない。今回の動画はなし。
+**RC3 更新版7（0.9.7）** は Intel Mac 向けのプレリリースです。macOS 26.7.5、Intel Iris Plus、Metal で動作を確認しました。アプリはアドホック署名で、Appleの公証は受けていません。
 
-## レビューの順序
+1. [リリースページ](https://github.com/wingzone94/OpenTrainSimulator/releases/tag/v0.9.0-rc.3)の **Assets** から次の3ファイルを「ダウンロード」フォルダに保存します。名前は変更しないでください。
+2. 8 GB以上の空き容量を確保し、リリースページの「展開方法」にあるコマンドをターミナルで実行します。チェックサムの照合、共通データの取り込み、署名の検証を順番に行います。
+3. 検証完了後、Finderで選択された **OpenTrain Simulator.app** を開きます。初回は画面が出るまで45秒以上かかる場合があります。
 
-1. [設計判断と保留事項](docs/DECISIONS.md) でIntel Macの再試験方針、容量緩和案、着手範囲を確認する。
-2. [基本構成と収録範囲](docs/ARCHITECTURE.md) と [データ契約](docs/DATA_SCHEMA.md) で依存関係、路線、編成、架空イベント、HUDを確認する。
-3. [OS・BVE互換表](docs/COMPATIBILITY.md) と [素材・性能予算](docs/ASSET_BUDGET.md) で実測と計画を区別する。
-4. [試験計画](docs/TEST_PLAN.md) を受入基準とし、承認後は [Neonへの引継ぎ](docs/NEON_TASKS.md) のN01〜07を対象とする。
+| ファイル | 用途 |
+| --- | --- |
+| [OpenTrainSimulator-RC3-Mac-x86_64.tar.zst](https://github.com/wingzone94/OpenTrainSimulator/releases/download/v0.9.0-rc.3/OpenTrainSimulator-RC3-Mac-x86_64.tar.zst) | 共通データを含む0.9.6本体（約1.86 GB）。同じファイルをお持ちなら再利用できます。 |
+| [OpenTrainSimulator-RC3-Mac-x86_64-097.tar.zst](https://github.com/wingzone94/OpenTrainSimulator/releases/download/v0.9.0-rc.3/OpenTrainSimulator-RC3-Mac-x86_64-097.tar.zst) | 0.9.7の更新分（約69 MB）。単独では起動できません。 |
+| [SHA256SUMS-097.txt](https://github.com/wingzone94/OpenTrainSimulator/releases/download/v0.9.0-rc.3/SHA256SUMS-097.txt) | 上記2ファイルのSHA-256照合用。 |
 
-## 確認できた範囲
+> 展開にはZstandard対応の `tar` が必要です。検証に失敗したら起動を中止し、ファイル名と保存先を確認してください。GitHubの「Source code」は開発用です。
 
-| 証跡 | 結果 |
-|---|---|
-| [実機ログ抜粋](evidence/mac-probe.txt) | Intel MacでUE 5.7.4のMetal SM5初期化とテンプレート読込まで。応答低下の報告後に終了要求。再起動後はUEを再実行していない。表示、fps、正常終了、Windows、Cook容量は未確認 |
-| [設計チェック記録](evidence/design-check.txt) | [試験用JSON](examples/slice.json) の駅順、両数、タイミング、HUDおよび不正例16件、文書の構成・予算合計を確認。ゲーム本体のテストは未実施 |
-| [素材台帳](docs/asset_ledger.csv) | 空のひな型。収録素材の許諾を示すものではない |
+## 最初の運転
 
-試験例の再確認にはリポジトリ直下で `python3 examples/check_slice.py` を実行する。標準ライブラリのみを使用し、UE・GPU・ネットワークは不要。
+藤沢のスイッチバックを体験するなら、片瀬江ノ島から出発すると3駅で到着します。
+
+1. タイトルの **「運転する」** から **「小田急江ノ島線」** を開きます。
+2. **片瀬江ノ島 8時36分発・各駅停車 新宿行き** を選び、Enter で運転を始めます。ゲーム用に設定した架空の直通列車です。
+
+6両編成の先頭は3468です。鵠沼海岸、本鵠沼を経て藤沢に到着すると、正面に車止めが見えます。停車中に反対側の運転台へ移り、3268を先頭に新宿方面へ発車します。運転台から見たドアの開く側も右から左へ変わります。
+
+| 藤沢到着時 · 3468側 | 折り返し後 · 3268側 |
+| --- | --- |
+| ![藤沢駅の車止めと進行方向変更の案内](docs/images/fujisawa-arrival.png) | ![反対側の運転台から見た分岐と新宿方面の線路](docs/images/fujisawa-departure.png) |
+
+### ほかのダイヤを試す
+
+| 路線 | 列車 | 見どころ |
+| --- | --- | --- |
+| 小田急江ノ島線・小田原線 | 新宿 ⇄ 藤沢の快速急行 | 4000形10両で相模大野を経由。各駅停車との停車駅やホームの違いを楽しめます。 |
+| 湘南新宿ライン | 高崎 ⇄ 小田原の特別快速、宇都宮 ⇄ 逗子の普通 | 恵比寿〜渋谷では山手線と並走します。小田原発高崎行きにはE233系3000番台を使用します。 |
+| 相鉄・JR直通線 | 相鉄線内特急、埼京線内快速を含む直通列車 | 列車選択画面の「相鉄特急」「埼京線快速」の表示が目印です。 |
+
+## 操作方法
+
+運転中の主なキーボード操作です。車窓を見たいときは **D** で自動運転に切り替え、**V** で視点を変えられます。
+
+| キー | 操作 |
+| --- | --- |
+| ↑ / ↓ | マスコンを一段ずつ操作 |
+| W / S | 力行 / ブレーキ |
+| D | 手動運転と自動運転の切り替え |
+| V / C | 視点の切り替え / 車外・客室から運転台に戻る |
+| Space | 押している間、警笛を鳴らす |
+| F1 / M | 運転時刻表 / 広域路線図 |
+| Esc | ポーズメニューを開く |
+
+## 収録範囲と制約
+
+- RC3の路線データは107経路、323列車です。上下や運転区間の違いを別経路として数えています。実在の路線をもとにした独自の運転設定を含みます。
+- 駅の配線、勾配、建物、車両の細部には推定があります。全区間の連続走行と現地映像の照合は完了していません。実際の運行案内には利用できません。
+- 一部の列車IDが旧版から変わりました。以前のセーブデータからの再開は未確認です。更新後はダイヤを選び直してください。
+
+## 開発資料
+
+RC3は **Unreal Engine 4.27.2 / C++** で開発しています。`main` にはプロジェクト案内と初期設計資料を置いています。配布版と同じコードを確認するには、次のリンクからRC3のソースを開いてください。
+
+- [RC3 配布版のソース一式](https://github.com/wingzone94/OpenTrainSimulator/tree/6ddc98fbf0469705dd56e0dabe7b67a6b05a8318) · [開発ブランチ](https://github.com/wingzone94/OpenTrainSimulator/tree/ue427/rc3-scenery-20261231)
+- [小田急3000形のモデル構成と書き出し手順](https://github.com/wingzone94/OpenTrainSimulator/blob/6ddc98fbf0469705dd56e0dabe7b67a6b05a8318/Tools/Odakyu3000/README.md)
+- 初期設計資料　[基本構成](docs/ARCHITECTURE.md) · [データ仕様](docs/DATA_SCHEMA.md) · [試験計画](docs/TEST_PLAN.md) · [設計判断](docs/DECISIONS.md)
+
+## 素材と利用範囲
+
+個人での試用を想定した非公式のシミュレーターです。素材には外部公開の審査が完了していないものがあります。再利用・再配布を検討する場合は、[RC3の素材台帳](https://github.com/wingzone94/OpenTrainSimulator/blob/6ddc98fbf0469705dd56e0dabe7b67a6b05a8318/docs/asset_ledger.csv)、ゲーム内クレジット、各素材の利用条件をご確認ください。
