@@ -200,6 +200,17 @@ int main(int argc,char** argv){
                 const auto& path=sim.resolvedPath();
                 rail::Alignment line;
                 line.reset(path,false,t.serviceClass=="so_trial_3");
+                line.Branch.info=ex::tozaiTrack(line.Branch.info,t.id);
+                if(line.Surface.count){
+                    const auto& geo=line.geography(path);
+                    for(size_t k=0;k<geo.edgeIds.size();++k){
+                        const auto& edge=geo.edgeIds[k];
+                        if(edge!="e_12" && edge!="e_14")continue;
+                        const auto* pass=line.Surface.at(geo.cumulativeM[k]+(edge=="e_12"?3780.:4330.));
+                        CHECK(pass && pass->inheritedName && pass->islands()==2);
+                        CHECK(pass->kind==(edge=="e_12"?rail::SurfaceStation::Ichikawa:rail::SurfaceStation::Inage));
+                    }
+                }
                 const auto& labels=sim.nodeNames();
                 size_t call=0;
                 for(size_t i=0;i<path.vertexNodeIds.size();++i){
@@ -224,6 +235,10 @@ int main(int argc,char** argv){
                         int k=line.Branch.nearest(at);
                         if(k>=0 && std::abs(line.Branch.mark(k)-at)<1.){
                             type="branch";inspect(line.Branch.station(k));
+                            if(line.Branch.chuoAdjacent(k)){
+                                CHECK(!stops && face==0 && roads==4);
+                                type="chuo-parallel";
+                            }
                         }else type="inherited";
                     }else if(line.sotetsuRoute()){
                         type="sotetsu";inspect(line.stationThroat(at).plan);
@@ -294,6 +309,20 @@ int main(int argc,char** argv){
                         const bool shinagawa=main && id=="shinagawa";
                         platforms=shinagawa?4:(facing || line.down)?2:1;
                         face=int(!side);
+                        const auto* surface=line.Surface.at(mark);
+                        CHECK((surface!=nullptr)==(rail::SurfaceStation::match(id)!=rail::SurfaceStation::None));
+                        if(surface){
+                            CHECK(surface->mark==mark && surface->platform(at));
+                            platforms=surface->islands();
+                            const double axis=line.down?line.southTrack(at):0.;
+                            const double dir=(side!=line.down)?1.:-1.;
+                            face=0;
+                            for(int j=0;j<platforms;++j)
+                                if(std::abs(surface->slab(j)-axis-dir*4.84)<.01)++face;
+                            CHECK(face==1 && side==!(line.down && id=="tsudanuma"));
+                            const int expected=id=="chiba"?5:id=="yokohama"?4:id=="tsudanuma"?3:id=="shin_kawasaki"?1:2;
+                            CHECK(platforms==expected);
+                        }
                         // Reproduce OTWorld::ResolveTileAssetId / IsTileTube at
                         // the owning cell so a tunnel never gains a parallel pair.
                         const auto tileAsset=[&]()->std::string_view{
@@ -323,16 +352,40 @@ int main(int argc,char** argv){
                         const double section=25.*std::floor(mark/25.);
                         const bool local=line.Locals.intersects(tile+250.);
                         const bool parallel=traffic::parallel(traffic::area(geo,tile+250.)) ||
-                            (main && y>=0. && k<2200.) || traffic::KanagawaTraffic(geo,line.down).usesTrack(tile) || local;
+                            (main && y>=0. && k<2200.) || traffic::KanagawaTraffic(geo,line.down).usesTrack(tile) ||
+                            local || line.Surface.at(tile+250.,250.);
                         const bool beforeJoin=main && k>=-460. && k<Span::joined && section-city.kosugi<Span::join;
                         roads=2;
                         if(!tunnel && parallel && !beforeJoin)roads+=2;
                         if(main && !tunnel){ // BuildTokyo.inl
                             const double x=section-city.yokohama;
-                            if(x>=0. && x<2350.)roads+=2;
+                            if(x>=-600. && x<2350.)roads+=2;
                             if(x>=3000. && x<4400.)roads+=4;
                         }
                         if(shinagawa)roads+=5; // BuildShinagawa.inl
+                        if(surface){
+                            CHECK(!tunnel && parallel && !beforeJoin);
+                            roads+=surface->extra();
+                            std::set<double> axes{0.,line.opposite(mark),surface->track(mark,10.5),surface->track(mark,14.5)};
+                            for(int j=0;j<surface->extra();++j)axes.insert(surface->siding(mark,j));
+                            CHECK(int(axes.size())==4+surface->extra());
+                            if(main && id=="yokohama")for(double a:{18.,22.6})axes.insert(surface->track(mark,a));
+                            if(main && id=="shin_kawasaki")for(double a:{19.,23.,27.,31.})axes.insert(surface->track(mark,a));
+                            if(id=="totsuka")for(double a:{-7.2,-11.2})axes.insert(a*line.Gates.freight(mark));
+                            CHECK(int(axes.size())==roads+(id=="totsuka"?2:0));
+                            for(double a:axes)for(double b:axes)if(b>a && (gap<0. || b-a<gap))gap=b-a;
+                            CHECK(gap>=3.49);
+                            for(int j=0;j<platforms;++j){
+                                const double centre=surface->slab(j);
+                                int serving=0;
+                                for(const auto a:axes){
+                                    const double delta=std::abs(a-centre);
+                                    CHECK(delta>4.83);
+                                    if(delta<4.85)++serving;
+                                }
+                                CHECK(serving==2);
+                            }
+                        }
                         const double mid=12.5*std::floor(mark/12.5)+6.25;
                         for(double offset:{7.2,11.2})if(offset*line.Gates.freight(mid)>=.4)++roads;
                         if(local)for(int s=0;s<line.Locals.count;++s){
