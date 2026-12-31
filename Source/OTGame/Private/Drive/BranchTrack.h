@@ -134,11 +134,7 @@ struct BranchTrack{
         if(jrKosugi(i))return jrKosugiDown()?FencedTwinDown:FencedTwin;
         // Yutenji gained a shared centre bypass in 2017. Leave the
         // historical Sakuragicho alignment (qs_yutenji) at two tracks.
-        if(info && (kind()==BranchRoute::ToyokoDown || kind()==BranchRoute::ToyokoUp ||
-                    kind()==BranchRoute::EbinaOgawa || kind()==BranchRoute::ShonanOgawa)){
-            const std::string_view id=info->stops[i].id;
-            if(id=="tq_yutenji" || id=="sk_yutenji")return OpposedWithBypass;
-        }
+        if(yutenji(i))return OpposedWithBypass;
         if(game::expansion::pilot(kind())){
             const auto name=std::string_view(info->stops[i].name);
             // generate.py emits each corridor followed by its reverse.
@@ -381,6 +377,25 @@ struct BranchTrack{
         }
         return own+(target-own)*open;
     }
+    // The Tokyu station has two shared islands between the outer
+    // non-platform roads. The Sakuragicho-era station predates this layout.
+    bool currentToyoko()const{
+        return kind()==BranchRoute::ToyokoDown || kind()==BranchRoute::ToyokoUp ||
+               kind()==BranchRoute::EbinaOgawa || kind()==BranchRoute::ShonanOgawa;
+    }
+    bool yutenji(int i)const{
+        if(!currentToyoko() || i<0 || i>=info->count)return false;
+        const std::string_view id=info->stops[i].id;
+        return id=="tq_yutenji" || id=="sk_yutenji";
+    }
+    bool motosumiyoshi(int i)const{
+        if((!currentToyoko() && !game::expansion::meguro(kind())) || i<0 || i>=info->count)return false;
+        const std::string_view id=info->stops[i].id;
+        return id=="tq_motosumiyoshi" || id=="sk_motosumiyoshi" || id=="mg_motosumiyoshi";
+    }
+    bool toyokoBypass(int i)const{
+        return motosumiyoshi(i) && !game::expansion::meguro(kind()) && info->stops[i].arrive<0;
+    }
     bool outsideLoops(int i)const{
         if(!info || i<0 || i>=info->count || (kind()!=BranchRoute::TozaiThrough && kind()!=BranchRoute::ToyoThrough))return false;
         const std::string_view id=info->stops[i].id;
@@ -388,6 +403,31 @@ struct BranchTrack{
     }
     sagami::Plan station(int i)const{
         auto p=platform(pattern(i),i);
+        if(motosumiyoshi(i)){
+            // Slots 0..3 are the four through roads. Slots 4 and 5 split
+            // from the Toyoko pair, never from the central Meguro pair.
+            const bool meguro=game::expansion::meguro(kind());
+            const bool fast=toyokoBypass(i);
+            p.ownFaces=p.faces;
+            if(meguro){
+                // The neighbouring Toyoko roads are drawn by the usual
+                // lane loop. Record their faces here exactly once.
+                p.tracks[2]=-9.68;p.tracks[3]=13.68;
+                p.edges[p.faces++]=p.tracks[2]+1.97;
+                p.edges[p.faces++]=p.tracks[3]-1.97;
+            }else if(fast){
+                // The cab and opposing train are on the two outside roads.
+                for(int j=1;j<=2;++j)p.tracks[j]+=4.;
+                p.tracks[3]+=8.;
+                for(int j=0;j<p.platforms;++j)p.slabs[j]+=4.;
+                for(int j=0;j<p.faces;++j)p.edges[j]+=4.;
+            }
+            const double offset=fast?4.:-4.;
+            p.tracks[4]=p.tracks[meguro?2:0]+offset;
+            p.tracks[5]=p.tracks[3]-offset;
+            p.roads=6;
+            return p;
+        }
         if(kind()==BranchRoute::NambuBranch && i==3){
             // The shared freight pair has a 4.32 m centre spacing.
             p.tracks[1]=industrial::returnRoad(mark(i));
@@ -650,7 +690,7 @@ struct BranchTrack{
         const double q=quad(m),open=base(m)*(1.-q)+4.*inner*q;
         // Show the same up-line connection at Yutenji from either cab.
         // Timetabled movements on the shared bypass are not simulated.
-        if(inner==1 && kind()!=BranchRoute::ToyokoDown && pattern(k)==OpposedWithBypass)
+        if(inner==1 && kind()!=BranchRoute::ToyokoDown && yutenji(k))
             return p.tracks[1]*f;
         // Split the eastbound refuge off the eastbound main, not the
         // opposing road. Also applies to the outer-main island stations.
@@ -658,6 +698,22 @@ struct BranchTrack{
            kind()==BranchRoute::ToyoThrough) && local(mark(k))>=36200. &&
            local(mark(k))<=40200. && p.other==3)))return p.tracks[inner]*f;
         return open*(1.-f)+p.tracks[inner]*f;
+    }
+    double motosumiyoshiSpur(double m,int i,bool far)const{
+        const double road=game::expansion::meguro(kind())?neighbour(m,far,0):far?opposite(m):0.;
+        const double offset=toyokoBypass(i)?4.:-4.;
+        return road+(far?-offset:offset)*extension(m,i);
+    }
+    // Both ends of the shared centre track have a crossover to the
+    // down main. Locations are approximate, aligned to the 12.5 m strips.
+    double yutenjiDistance(double m,int i)const{
+        const double d=m-mark(i);
+        return std::max(d,-20.*cars()-d);
+    }
+    double yutenjiCrossover(double m,int i)const{
+        const double centre=siding(m,1);
+        const double down=kind()==BranchRoute::ToyokoDown?0.:opposite(m);
+        return centre+(down-centre)*ramp(yutenjiDistance(m,i)-37.5,87.5);
     }
     bool hasSiding(double m,int inner=1)const{
         const int k=nearest(m);
@@ -673,6 +729,10 @@ struct BranchTrack{
         const double f=extension(m,k);
         const double ordinary=rightSide?base(m)+2.:-2.;
         double out=ordinary+((rightSide?p.outer():p.left())-ordinary)*f;
+        if(f>0. && game::expansion::meguro(kind()) && motosumiyoshi(k)){
+            const double extra=motosumiyoshiSpur(m,k,rightSide);
+            out=rightSide?std::max(out,extra+2.):std::min(out,extra-2.);
+        }
         if(kind()==BranchRoute::NambuBranch){
             if(rightSide && m>=675. && m<2412.5)out=std::max(out,industrial::freightDown(m)+2.);
             if(!rightSide && m>=1550. && m<=2300.)out=std::min(out,industrial::bypass(m)-2.);

@@ -457,12 +457,26 @@ inline const Working* working(std::string_view id){
 // Rails, passing stock and the meet camera must share the same origin.
 // Keep immutable copies: BranchTerrain is copied when generating scenery.
 inline const Corridor* tozaiTrack(const Corridor* path,std::string_view service){
-    if(!path || (path->route!=Route::TozaiThrough && path->route!=Route::ToyoThrough))return path;
+    if(!path || (path->route!=Route::TozaiThrough && path->route!=Route::ToyoThrough &&
+                 path->route!=Route::ToyokoDown && path->route!=Route::ToyokoUp))return path;
     const auto* w=working(service);
     if(!w || w->route!=path->route)return path;
     const auto* base=get(path->route);
     const auto* calls=stopsFor(*w,*base);
     if(calls==base->stops)return base;
+    // Toyoko express services use the outer bypass at Motosumiyoshi.
+    // Keep the local table and pre-2004 Sakuragicho paths untouched.
+    if(path->route==Route::ToyokoDown || path->route==Route::ToyokoUp){
+        const auto withStops=[](Route route,const Stop* stops){
+            auto c=*get(route);c.stops=stops;return c;
+        };
+        static const Corridor variants[]={
+            withStops(Route::ToyokoDown,ToyokoDownExpressStops),withStops(Route::ToyokoDown,ToyokoDownTokkyuStops),
+            withStops(Route::ToyokoUp,ToyokoUpExpressStops),withStops(Route::ToyokoUp,ToyokoUpTokkyuStops)
+        };
+        for(const auto& variant:variants)if(variant.stops==calls)return &variant;
+        return base;
+    }
     static const Corridor tz=[]{
         auto c=*get(Route::TozaiThrough);c.stops=TozaiThroughRapidStops;return c;
     }();

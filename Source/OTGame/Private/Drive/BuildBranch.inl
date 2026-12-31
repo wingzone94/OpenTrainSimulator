@@ -31,7 +31,8 @@
             BranchLine.kind()==BranchKind::TsurumiMain?ot::rail::industrial::OgimachiStop+ot::rail::industrial::BufferGap:
             FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
-        const double FirstRail=Line.ebinaThrough()?-206.:FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
+        const double FirstRail=BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::ShitteBuffer:
+            Line.ebinaThrough()?-206.:FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
             // The airport buffers terminate both running roads underground.
         } else {
@@ -326,6 +327,16 @@
             }
 #include "BuildGotemba.inl"
             const int LoopStop=BranchLine.nearest(M);
+            if(BranchLine.motosumiyoshi(LoopStop) &&
+               (BranchLine.extension(A,LoopStop)>0. || BranchLine.extension(B,LoopStop)>0.)){
+                for(bool FarRoad:{false,true})
+                    RunRail([&](double m){return BranchLine.motosumiyoshiSpur(m,LoopStop,FarRoad);});
+            }
+            if(BranchLine.yutenji(LoopStop)){
+                const double EndDistance=BranchLine.yutenjiDistance(M,LoopStop);
+                if(EndDistance>=37.5 && EndDistance<125.)
+                    RunRail([&](double m){return BranchLine.yutenjiCrossover(m,LoopStop);});
+            }
             if(BranchLine.outsideLoops(LoopStop) && BranchLine.info->stops[LoopStop].arrive<0 &&
                 (BranchLine.extension(A,LoopStop)>0. || BranchLine.extension(B,LoopStop)>0.)){
                 RunRail([&](double m){return -4.*BranchLine.extension(m,LoopStop);});
@@ -524,10 +535,31 @@
             if(Wired && !KozuStation && !Across && !TozaiSpan && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
                 double LeftSide=BranchLine.edge(A,false)-1.32;
                 double RightSide=BranchLine.edge(A,true)+1.32;
-                if(BranchLine.kind()==BranchKind::TsurumiMain && A>=5325.){
-                    const double Goods=ot::rail::industrial::tsurumiFreight(A);
+                if(BranchLine.kind()==BranchKind::NambuBranch && A<312.5){
+                    namespace nb=ot::rail::industrial;
+                    if(A<=225.)LeftSide=std::min(LeftSide,A<0.?-23.:nb::shitteMain(A,1)-3.5);
+                    RightSide=std::max(RightSide,nb::shitteGoods(A,1)+3.32);
+                }
+                if(BranchLine.kind()==BranchKind::TsurumiMain && A>=2662.5 && A<5000.){
+                    const double FringeTR=ot::rail::industrial::anzenFreight(A,BranchLine.opposite(A),2);
+                    RightSide=std::max(RightSide,FringeTR+((A>3400. && A<3775.)?12.5:3.35));
+                    if(A>=4000. && A<4150.)
+                        RightSide=std::max(RightSide,ot::rail::industrial::okawaBranch(A,BranchLine.opposite(A))+3.35);
+                    if(A>3487.5 && A<3537.5)LeftSide=-17.;
+                }
+                if(BranchLine.kind()==BranchKind::TsurumiMain && A>=5000.){
+                    const double Goods=ot::rail::industrial::hamakawasakiSiding(A);
                     LeftSide=std::min(LeftSide,Goods-3.32);
                     RightSide=std::max(RightSide,Goods+3.32);
+                    if(A>=5650. && A<5775.){
+                        const double LinkTR=ot::rail::industrial::yard(A-ot::rail::industrial::HamaDelta,4)-ot::rail::industrial::HamaSpacing;
+                        LeftSide=std::min(LeftSide,LinkTR-3.35);
+                    }
+                }
+                if(A>=2700. && A<3050.){
+                    const double ArmTR=ot::rail::industrial::asanoSplit(A);
+                    if(BranchLine.kind()==BranchKind::TsurumiMain)RightSide=std::max(RightSide,ArmTR+13.4);
+                    if(BranchLine.kind()==BranchKind::TsurumiSea)LeftSide=std::min(LeftSide,-ArmTR-3.45);
                 }
                 // A single portal spans the Sagami throat and the parallel
                 // Tokaido roads until the northern curve clears the sidings.

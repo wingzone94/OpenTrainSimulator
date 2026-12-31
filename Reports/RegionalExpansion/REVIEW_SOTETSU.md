@@ -28,7 +28,7 @@
 |[相鉄海老名](https://cdn.sotetsu.co.jp/media/2026/train/stations/ebina_02.pdf)・[小田急海老名](https://www.odakyu.jp/station/ebina/homeview/)|本線と海老名発直通9本で左の小田急4線、2面、留置線、駅舎を配置。直通は小田急10両の接近を指定|並走距離・線路間隔は近似。ホームからの見え方、合流部、停車中の車両出現時刻、俯瞰時の端部を撮影。横浜発では接近演出なし|
 |[かしわ台](https://cdn.sotetsu.co.jp/media/2022/train/stations/kashiwadai_02.pdf)・[瀬谷](https://www.sotetsu.co.jp/media/2019/trans/train/station/pdf/seya_01.pdf)・[二俣川](https://cdn.sotetsu.co.jp/media/2022/train/stations/futamatagawa_01.pdf)・[西谷](https://www.sotetsu.co.jp/train/stations/nishiya/)|現行データは各2面4線。かしわ台、瀬谷、西谷では横浜行きと直通でホーム側が異なる|番線の差を一括修正せず列車別の待避・発着番線と突合する|
 |[いずみ野](https://www.sotetsu.co.jp/media/2019/trans/train/station/pdf/izumino_01.pdf)・[羽沢横浜国大](https://cdn.sotetsu.co.jp/media/2026/train/stations/hazawayokohamakokudai/hazawayokohamakokudai.pdf)|いずみ野2面4線、羽沢横浜国大2面2線。JR・東急分岐の描画あり|立体交差、屋根、羽沢貨物線との位置関係|
-|[新横浜](https://www.tokyu.co.jp/special/chokutsusen/assets/pdf/station-map2025.pdf)・[日吉](https://www.tokyu.co.jp/railway/station_map/pdf/ty13-hiyoshi_0.pdf)|新横浜2面3線、日吉2面4線。専用の天井・駅ビルを配置|外観、ホームドア、柱と架線の干渉、駅前後の合流。未再現の[元住吉の外側通過線](https://www.tokyu.co.jp/area/motosumiyoshi/article/arti-01K8W9Q5CS12XKTTGPDEEJMP7G/)と[祐天寺の中央通過線](https://www.tokyu.co.jp/railway/station_map/pdf/ty04-yutenji_0.pdf)の渡り・追越運用|
+|[新横浜](https://www.tokyu.co.jp/special/chokutsusen/assets/pdf/station-map2025.pdf)・[日吉](https://www.tokyu.co.jp/railway/station_map/pdf/ty13-hiyoshi_0.pdf)|新横浜2面3線、日吉2面4線。専用の天井・駅ビルを配置|外観、ホームドア、柱と架線の干渉、駅前後の合流。[元住吉の外側通過線](https://www.tokyu.co.jp/area/motosumiyoshi/article/arti-01K8W9Q5CS12XKTTGPDEEJMP7G/)と[祐天寺の中央通過線](https://www.tokyu.co.jp/railway/station_map/pdf/ty04-yutenji_0.pdf)の渡り・追越運用|
 |中目黒の車両|現在線と相鉄直通の内側にメトロ・東武各7両を配置するコードあり|静止した簡易モデル。営業運転、発着順、旧線の時代別車両、ホーム端の車体干渉、別の浮遊物の有無|
 |[直通先の路線名](https://www.tokyu.co.jp/special/chokutsusen/)・[明治神宮前〈原宿〉](https://www.tokyometro.jp/station/meiji-jingumae/index.html)|運転画面は新横浜→日吉→渋谷→和光市で順に東急新横浜線、東急東横線、東京メトロ副都心線、東武東上線に切替。駅名は指定の全角記号で「明治神宮前＜原宿＞」。副都心線・千代田線・直通データと駅名板の原稿を確認|停車距離誤差による切替遅延、Cook済み駅名板、音声。系統選択時の名称は継続使用|
 
@@ -36,4 +36,4 @@
 
 `Tests/Routes/test_expansion.cpp` と駅別一覧の再出力で形状、開扉、反対線間隔、余分な並走高架の除外を確認し、結果は [テスト記録](TEST_RESULTS.md) と照合する。RC4の新規パッケージで各駅進入・停車・発車後を前方・左右から録画し、列車ID・方向・距離・天候・映像時刻で対応付ける。この独立点検の範囲はソース、登録データ、公開資料であり、全線実景照合・UE描画・GPU計測は未実施。
 
-[東急の改良記録](https://www.tokyu.co.jp/history/chapter08_2_1/)を参照し、現在の祐天寺は28本（停車6・通過22）に2面3線を適用。旧線4本は2面2線。中央線の接続は上り側だけを近似。
+[東急の改良記録](https://www.tokyu.co.jp/history/chapter08_2_1/)を参照し、現在の祐天寺は28本（停車6・通過22）に2面3線を適用。旧線4本は2面2線。[元住吉と祐天寺の追加工事](REVIEW_MOTOSUMIYOSHI.md)で下り側の接続も近似。
