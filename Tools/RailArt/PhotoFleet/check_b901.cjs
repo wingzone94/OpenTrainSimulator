@@ -8,7 +8,7 @@ const src = require('./order.json').map(
 const {localShapes, buildMesh, paintB3} = new Function(
   src + '\nreturn {localShapes, buildMesh, paintB3};'
 )();
-assert.equal(localShapes.S231.guard.bar, .48);
+assert.equal(localShapes.S231.guard.bar, .373);
 assert.equal(localShapes.S2319.guard.bar, .565);
 assert.deepEqual(localShapes.S2319.doors, localShapes.S231.doors);
 for (const id of ['S231', 'S2319', 'S2095', 'K2095', 'J231']) {

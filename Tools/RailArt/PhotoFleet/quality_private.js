@@ -1,0 +1,115 @@
+// Hand-fitted profiles from the side views in docs/QUALITY_PRIVATE.md.
+// Local +X points toward the cab. Leave door/collector and collision datums alone.
+function qualityPrivate(s){
+ const id=s.id||Object.keys(stock).find(key=>stock[key]===s);
+ // Stations for visible short aerials, measured independently of HVAC covers.
+ // The leads share a roof recipe with their reversed ends; midAc stays separate.
+ const roof=(center,length,stations)=>{
+  s.ac=[[center,length]];
+  if(stations)s.beacons=stations.map(x=>({x,h:.21,r:.049}));
+ };
+ // The shared guestStock is shallow-copied. Replace nested objects on this car.
+ const board=(bay,w)=>{
+  s.sideSign={...s.sideSign,midBay:s.sideSign.midBay??s.sideSign.bay,bay,w};
+ };
+ switch(id){
+  case 'T3000R': // 3112: two aerials ahead of the cover
+   s.beacons=[{x:7.31,h:.22},{x:3.98,h:.22}];
+   break;
+  case 'T3000': // Original mask, 3102 reference
+   roof(.13,4.33,[7.49,4.03]);
+   break;
+  case 'T3020':
+   s.beacons=[{x:7.88,h:.18},{x:3.18,h:.18}];
+   break;
+  case 'T5080':
+   roof(-.21,4.84,[8.75]);
+   break;
+  case 'T50504000':
+   roof(-.34,4.79,[7.10,3.98]);
+   break;
+  case 'T50A':
+   roof(-.39,5.14,[7.31,4.24]);
+   break;
+  case 'T505': // Use only the roof silhouette from the pre-renewal photograph.
+   roof(-.35,5.02,[7.20,4.11]);
+   break;
+  case 'S8000':
+   roof(-.15,3.92,[5.49]);
+   break;
+  case 'S9000': // 9504: long segmented cover with separate short rear section
+   s.ac=[[-7.24,2.47],[1.31,10.96]];
+   break;
+  case 'S10000':
+   roof(-.54,3.36,[3.09]);
+   break;
+  case 'S11000':
+   roof(-.73,4.10,[8.94,5.90]);
+   break;
+  case 'S12000':
+   s.beacons=[{x:7.82,h:.24},{x:4.17,h:.18},{x:2.88,h:.24},{x:-4.68,h:.17}];
+   break;
+  case 'S20000':
+   roof(-.41,4.85,[6.55,3.51]);
+   break;
+  case 'O400': // 4057: uninterrupted glazing in each passenger bay
+   roof(-1.02,3.83,[8.43,6.42,3.68]);
+   Object.assign(s,{windows:1,paneWidth:1.88,windowCorner:.15});
+   board(2,.54);
+   break;
+  case 'C160':
+   roof(-.37,4.86);
+   Object.assign(s,{windows:1,paneWidth:1.84,paneLights:2,windowCorner:.13});
+   board(1,.48);
+   break;
+  case 'P05':
+   roof(-.49,5.18,[7.90,4.11]);
+   Object.assign(s,{paneWidth:1.82,paneLights:2});
+   s.sideSign={bay:1,midBay:2,w:.49,b:3.095,t:3.256};
+   break;
+  case 'P07':
+   roof(-.04,5.17,[7.46,4.51]);
+   board(1,.49);
+   break;
+  case 'P15':
+   roof(-.48,5.26,[8.42,4.56]);
+   board(2,.47);
+   break;
+  case 'M100':
+   roof(-.42,5.21,[7.98,5.94,4.02]);
+   Object.assign(s,{paneLights:2,paneWidth:1.85});
+   board(1,.51);
+   break;
+  case 'M17T': // ten-car 17103
+   roof(-.44,5.18,[6.98,3.99]);
+   Object.assign(s,{paneLights:2,paneWidth:1.86});
+   board(1,.64);
+   break;
+  case 'M170': // eight-car 17182
+   roof(-.39,5.17,[7.04,4.04]);
+   Object.assign(s,{paneLights:2,paneWidth:1.84});
+   board(1,.68);
+   break;
+  case 'S600':
+   roof(-.36,4.31);
+   s.paneLights=2;
+   board(2,.58);
+   break;
+  case 'S400':
+   roof(-.31,4.81,[7.86,5.90,4.02]);
+   Object.assign(s,{paneLights:2,paneWidth:1.84,windowCorner:.12});
+   break;
+  case 'T900': // 9108: split the long casing at the two visible central seams.
+   s.ac=[[-3.54,6.32],[3.01,6.39]];
+   Object.assign(s,{windows:2,split:.105,paneWidth:undefined,windowCorner:.05});
+   board(2,.52);
+   break;
+  case 'T507':
+   roof(-.38,5.22);
+   board(2,.57);
+   break;
+  case 'PKQ': // One roof unit on 1065, no change to the engine's coupling pitch.
+   roof(-.65,3.59);
+   break;
+ }
+}

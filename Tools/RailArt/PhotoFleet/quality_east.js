@@ -1,0 +1,41 @@
+// Visual estimates only. See docs/QUALITY_EAST.md for the observed cars.
+// Keep the inherited shape and pantograph records independent of this pass.
+function qualityEast(s){
+ const glass={
+  A131:'1b303a',N131:'162e3a',B131:'152b39',M131:'172c3a',B127:'222e32',E127:'263531',
+  Y217:'202f3c',B101:'343e42',B103:'303633',T113:'2b3736',Y113:'25313b',U113:'282e31',
+  S115:'2b3432',N115:'263441',K115:'273235',U115:'2c3234',C201:'18262d',M205:'253337',
+  Y205:'17242b',B205:'1d2b34',J205:'233036',T211:'232e33',N211:'24333b',G211:'263034',
+  S231:'192d39',S2319:'233039',J231:'1a2f39',M231:'25372f',T231:'172a38',K231:'192831',
+  C233:'162832',N233:'192d38',J233:'1e323b',K233:'142832',Y233:'1b2c39',S233:'182c37',
+  M235:'162b32',Y235:'162735',P209:'1c2e38',P2099:'192733',S2095:'242e34',K2095:'1a3039',
+  E215:'27323e',C311:'203338',G313:'233638',C313:'293638',G315:'1e303c',W207:'28343e',
+  W221:'19303a',W223:'243441',U223:'202f33',W225:'2f3539',U227:'233036',W321:'232d38',KSR1:'202d36'
+ };
+ if(glass[s.id])s.glassTint=glass[s.id];
+ // Skirt profiles in metres. No changes to coupling point or running envelope.
+ const guards={
+  S231:{bar:.373,post:.895,slant:.50},
+  J231:{bar:.391,post:.91,slant:.49},
+  T231:{bar:.385,post:.90,slant:.48},
+  M231:{bar:.493,post:.475,slant:.095},
+  K231:{bar:.428,post:.705,slant:.32},
+  K2095:{bar:.375,post:.92,slant:.44,tone:'b6babd'},
+  S2095:{bar:.360,post:.94,slant:.45,tone:'bcbfc1'},
+  B205:{bar:.43,post:1.16,tone:'d4d9dc'},
+  J205:{bar:.425,post:1.17,tone:'d7dada'},
+  W321:{tone:'878786',bar:.427,post:.82,slant:.11,lipTone:'9b9c99'},
+  W225:{bar:.432,post:.545,tone:'a3a4a4'},
+  W207:{bar:.58,post:.685,slant:.165},
+  W221:{bar:.475,post:.93,tone:'85878a'},
+  C311:{bar:.405,post:.89,slant:.13,tone:'95989b'},
+  G211:{bar:.414,post:.96,tone:'717b88'},
+  T211:{bar:.425,post:.97,tone:'a7afb4'},
+  N211:{bar:.445,post:1.025,tone:'8b919a'}
+ };
+ if(guards[s.id])s.guard={...s.guard,...guards[s.id]};
+ if(s.id==='U227'||s.id==='KSR1'||s.id==='E215'){
+  s.hiDetail={...s.hiDetail,glass:{sunVisor:false}};
+ }
+ if(s.id==='E215')s.skirt={...s.skirt,hole:.458,cut:.467};
+}

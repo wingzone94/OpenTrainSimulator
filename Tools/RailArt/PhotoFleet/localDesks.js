@@ -28,6 +28,12 @@ function branchDesk(m,id){
    m.rod('rubber',F(u,z,.001),F(u,z,.008),r+.015,n);
    m.rod('satin',F(u,z,.009),F(u,z,.014),r+.008,n);
   }
+  // Recess the face inside the analog bezel. Preserve the pointer plane
+  // and the full arc of the outermost scale ticks.
+  if(gauges&&m.near){
+   m.rod('edge',F(u,z,.014),F(u,z,.022),r+.008,n,r+.004,false);
+   m.rod('seal',F(u,z,.022),F(u,z,.0225),r+.004,n,r+.0005,false);
+  }
   m.rod(base,F(u,z,.015),F(u,z,.021),r,n);
   if(!m.mid)return;
   const count=active?28:16;
@@ -47,6 +53,14 @@ function branchDesk(m,id){
  const screen=(a,b,c,d,main=false)=>{
   m.part='screen';
   m.patch('tar',F,a-.018,b+.018,c-.016,d+.016,.005,.014,3,2);
+  if(m.near){
+   // Return the monitor gasket into the display rather than leaving
+   // two separated planes when seen obliquely.
+   for(const sign of both){
+    const x=sign<0?a:b;
+    m.surface('rubber',(v,t)=>F(x+sign*.006*(1-t),v,.005+t*.006),[c+.008,d-.008],[0,1],sign<0,false);
+   }
+  }
   m.patch('panel',F,a,b,c,d,.011,.007,3,2);
   if(!m.mid)return;
   if(!main){

@@ -1,4 +1,10 @@
 // Single source for Blender, the gallery and release geometry checks.
+// Apply the photographed variants once, before cataloguing any assets.
+for(const spec of new Set([...Object.values(localShapes),...Object.values(stock)])){
+ qualityEast(spec);
+ qualityPrivate(spec);
+ qualityExpress(spec);
+}
 const typesSO=['T3020','T50504000','T3000','T3000R','T5080','S11000','S8000','S9000','S10000'];
 const roleSO=['End','Mid','Pan','Rear','Inland','City'];
 function serviceSign(m,s,city){

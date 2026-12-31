@@ -21,3 +21,35 @@
 3. 作業ごとに別ディレクトリに保存。退行した候補は採用せず以前の最良版からやり直す。元アセットを既定に保つ。試作と本番を分離し、技術・目視の両方で改善した場合だけ最高値を更新する。
 4. [容量基準](ASSET_BUDGET.md)の広域推奨12 GB、上限16 GB、車両・運転台・客室目安1.5〜2.0 GBを確認。Intel Mac／MetalとWindowsで同じダイヤ、走行位置、天候、画質でLODの破綻、GPU/CPU時間、VRAM、ロード、入力・扉・灯火を比較。1 mをUEの100 cmで検証。未測定FPSの保証はしない。
 5. 未検証があれば満点不可。形式ごとに100点かつ実機検証完了の場合だけ COMPLETED。架空の留置車は実車一致を認定しない。低得点を他車の平均で相殺しない。
+
+## 第2回の再検査
+
+空の作業用ディレクトリを R とする。以下はリポジトリ直下で実行する。中間ファイルはソースを変えるたび新しい場所に出力する。
+
+```bash
+R=$(mktemp -d)
+T=Tools/RailArt
+mkdir -p "$R"/{base,first,final,comparison,Textures}
+git archive ab4efae "$T/PhotoFleet" | tar -x -C "$R/base"
+git archive 4c0c4ae "$T/PhotoFleet" | tar -x -C "$R/first"
+for s in base first final; do
+  src="$R/$s/$T/PhotoFleet"
+  if [ "$s" = final ]; then src="$T/PhotoFleet"; fi
+  xargs -n 16 node "$T/quality_stream.cjs" "$src" "$R/$s" < "$T/quality_modules.txt"
+done
+g++ -O3 -shared -fPIC "$T/audit_raster.cpp" -o "$R/draw.so"
+export OPENBLAS_NUM_THREADS=1
+xargs -n 16 python "$T/quality_compare.py" "$R" "$R/draw.so" < "$T/quality_modules.txt"
+cp Art/Textures/Regional_*.png "$R/Textures/"
+xargs -n 12 blender -b -t 1 --python-exit-code 1 -P "$T/quality_fbx.py" -- "$R/FBX" < "$T/quality_modules.txt"
+```
+
+別系統の車体は quality_bake.py と quality_od.py の旧版を R の親の bake、新版を R/bakenew に置く。3268Fは保存済みの作業用blendに quality_export.py を実行してから obj_to_otm.py で変換する。原本を出力先にしない。
+
+```bash
+python "$T/quality_import.py" "$R" > "$R/others"
+xargs python "$T/quality_compare.py" "$R" "$R/draw.so" < "$R/others"
+python "$T/quality_round2.py" "$R"
+```
+
+quality_round2.py は第2回の記録を保持し、比較画像の索引を再構築する。次の改修では新しい回として記録する。車窓は旧版と候補の独立したコピー直下から同じ quality_street.py を Blender -b -P で実行。住宅地の固定カメラに加え、実機で曲線・駅進入・高架・トンネル出口の走行中に近景のちらつき、反射、遮蔽、遠景の切替を確認する。

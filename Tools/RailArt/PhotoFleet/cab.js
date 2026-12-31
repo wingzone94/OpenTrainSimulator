@@ -13,6 +13,9 @@ function cab521(m){
   const z=2.094;
   m.rod('steel',F(y,z,.004),F(y,z,.01),r+.01,32);
   m.rod('rubber',F(y,z,.01),F(y,z,.013),r+.005,32);
+  if(m.near){
+   m.rod('edge',F(y,z,.013),F(y,z,.015),r+.005,40,r+.001,false);
+  }
   m.rod('ivory',F(y,z,.013),F(y,z,.014),r,40);
   if(!m.mid)continue;
   for(let j=0;j<=32;j++){

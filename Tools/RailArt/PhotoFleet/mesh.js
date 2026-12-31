@@ -125,6 +125,13 @@ class Mesh {
     && Math.min(l,w,h)>=.035 && Math.max(l,w,h)<2.6){
    return this.panel(mat,1,x,y,z,l,h,Math.min(.009,.11*l,.11*h),w,0,1);
   }
+  if(this.near && ['interior','saloon','inside-trim','saloon-shell','tokai-box','tokai-bench','cab-interior','cab-lining','assistant-desk','switches','ats-unit','seat'].includes(this.part)
+    && ['seat','navseat','desk','cast','liner','ivory','steel','gunmetal','satin','rubber','edge'].includes(mat)
+    && Math.min(l,w,h)>=.028 && Math.max(l,w,h)<1.95){
+   const soft=mat==='seat'||mat==='navseat';
+   const r=Math.min(soft?.026:.005,.19*l,.19*h);
+   return this.panel(mat,1,x,y,z,l,h,r,w,0,soft?2:1);
+  }
   this.block(mat,ortho(2,x,y,z),l,w,0,h);
  }
  panel(mat,axis,x,y,z,w,h,r,t,b=0,n=this.round){

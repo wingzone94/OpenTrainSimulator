@@ -66,7 +66,7 @@ function kihaFace(m,rear){
  for(const [l,r,lo,hi] of kihaScreens){
   m.part='windscreen';
   const zt=hi-.002;
-  m.patch('cabclear',F,l-.004,r+.004,lo-.004,zt,-.018,0,m.L(12,7,4),m.L(9,5,3),false,([,,z])=>[map(z,lo,hi),1,0]);
+  m.patch('cabclear',F,l-.004,r+.004,lo-.004,zt,-.018,0,m.L(12,7,4),m.L(9,5,3),false,glassColor('283234','cabclear'));
   m.part='screen-panel';
   m.patch('panel',F,l-.012,r+.012,1.795,lo+.004,.004,[.085,0],m.L(10,5,3),2);
   if(m.mid){
@@ -88,7 +88,7 @@ function kihaFace(m,rear){
  m.patch('white',D,-.33,.33,1.10,1.885,.012,[.03,0],4,2,false,kihaWhite);
  for(const [l,r,b,t] of [[-.33,-.232,1.885,2.83],[.232,.33,1.885,2.83],[-.33,.33,2.83,3.0]])m.patch('white',D,l,r,b,t,.012,0,2,1,false,kihaWhite);
  m.part='windscreen';
- m.patch('cabclear',D,-.236,.236,1.88,2.835,-.008,0,3,3,false,([,,z])=>[map(z,1.88,2.83),1,0]);
+ m.patch('cabclear',D,-.236,.236,1.88,2.835,-.008,0,3,3,false,glassColor('343a38','cabclear'));
  m.part='gangway-door';
  if(m.mid){
   paneReturn(m,D,-.232,.232,1.885,2.83,.045,[['',-.02,.013,.06],['rubber',-.014,.018],['seal',.012,.016],['seal',.012,-.008]],false,true);

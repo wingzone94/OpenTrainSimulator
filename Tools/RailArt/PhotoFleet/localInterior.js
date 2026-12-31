@@ -181,7 +181,10 @@ function localInterior(m,s,lead){
    }else{
     m.box('factory',o,a*(W-.191),1.301,l-.069,.446,.313);
     m.panel(colour,2,o,a*(W-.224),1.528,l-.033,.551,.061,.178,0,2);
-    m.box(colour,o,a*(W-.01),1.795,l-.061,.142,.526);
+    // Preserve the original pitch, aisle and shoulder envelope. Soft edges
+    // on the upholstered back distinguish it from the steel pedestal.
+    if(m.near)m.panel(colour,1,o,a*(W-.01),1.795,l-.061,.526,.042,.142,.014,2);
+    else m.box(colour,o,a*(W-.01),1.795,l-.061,.142,.526);
     if(m.near){
      const n=Math.round(l/.478);
      for(let k=0;k<n;k++){

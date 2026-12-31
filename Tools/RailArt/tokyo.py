@@ -69,7 +69,36 @@ def bullet(m, code, role):
                 m.rod(a,b,.014,'ink',6)
                 m.rod(nose.upper(8.29,-.296,.075),nose.upper(8.29,-.09,.075),.011,'ink',6)
             m.part='faired front lights'
-            if supreme:
+            if not m.lod:
+                # Nippon Sharyo's J-series picture shows two bright apertures
+                # inside one dark surround. The G-series has a longer taper.
+                # Form a fairing that rises out of the sloping skin; a flat
+                # patch almost vanishes in the driver's line of sight.
+                from math import sin, cos, tau
+                cx=12.77 if supreme else 12.66
+                cy=1.066 if supreme else .986
+                cz=1.843 if supreme else 1.793
+                def rim(x,y,z,ry,rz):
+                    return [(x-.25*sg*ry*cos(a),sg*y+ry*cos(a),
+                             z+rz*sin(a)+.17*sg*ry*cos(a))
+                            for a in (tau*i/20 for i in range(20))]
+                width=.184 if supreme else .172
+                height=.094 if supreme else .074
+                m.shell([rim(cx-.38,cy+.078,cz-.096,width*.64,.045),
+                         rim(cx-.12,cy+.025,cz-.022,width*1.08,height*1.04),
+                         rim(cx,cy,cz,width,height)],'white',smooth=True)
+                m.shell([rim(cx+.002,cy,cz,width,height),
+                         rim(cx+.013,cy,cz,width-.012,height-.009)],'frame')
+                for delta in ((-.079,.079) if supreme else (0.,)):
+                    y=cy+delta
+                    z=cz+.17*delta
+                    x=cx-.25*delta+.015
+                    r=.061 if supreme else .113
+                    m.shell([rim(x,y,z,r,.051),rim(x+.012,y,z,r-.009,.044)],'alloy')
+                    m.shell([rim(x+.013,y,z,r-.012,.041),
+                             rim(x+.019,y,z,r-.022,.033)],
+                            'red' if role=='Rear' else 'lamp')
+            elif supreme:
                 patch(sg,[(12.24,.741,.822),(12.40,.696,.891),(12.62,.683,.923),
                           (12.81,.694,.914),(12.973,.736,.867),(13.043,.799,.84)],'frame',pad)
                 for c in (.755,.864):
@@ -155,7 +184,10 @@ def bullet(m, code, role):
             for x in ([-12.175,4.696] if cab else [-11.,11.]):
                 for j in (-1,1):
                     m.box(x+j*.405,sg*1.707,2.365,.021,.009,1.819,'roof')
-                m.box(x,sg*1.693,1.441,.845,.075,.037,'alloy')
+                if not m.lod:
+                    m.panel('y',(x,sg*1.693,1.441),.845,.037,.009,.075,'alloy',.002,steps=2)
+                else:
+                    m.box(x,sg*1.693,1.441,.845,.075,.037,'alloy')
                 m.box(x-.514,sg*1.686,3.08,.038,.02,.123,'red')
         if cab:
             m.part='undercarriage fairings and roof seals'

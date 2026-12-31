@@ -204,8 +204,12 @@ def window(m,x,y,z,w,h,sg=-1,roof=False,shade=False,mat='glass'):
         for sign in [-1,1]:
             m.box(x+sign*(w/2+.022),y+.041*sg,z,.064,.104,h+.044,'frame')
         m.box(x,y+.042*sg,z+h/2,w+.067,.107,.057,'frame')
+        # Head shadow and recessed sliding sash. Adjacent glass catches
+        # different amounts of sky without an extra transparent draw.
+        skin(m,'y',sg,(x,y+sg*.029,z+h*.445),w-.065,h*.10,mat,ao=.51)
+        m.box(x,y+.062*sg,z-h*.24,w,.047,.035,'alloy')
         if shade:
-            skin(m,'y',sg,(x,y+sg*.026,z+.222*h),w-.063,h*.551,'fabric')
+            skin(m,'y',sg,(x,y+sg*.032,z+.222*h),w-.063,h*.551,'fabric')
         if roof:
             m.box(x,y+.251*sg,z+h/2+.119,w+.461,.571,.069,'roof')
             for sign in [-1,1]:m.rod((x+w*.41*sign,y,z+h/2-.14),(x+w*.41*sign,y+.459*sg,z+h/2+.102),.022,'frame',4)
@@ -261,6 +265,12 @@ def house(m,kind=0):
         if not m.lod:
             for j in range(9):m.box(x-2.624+j*.656,-4.209,4.19,.041,.049,.939,'alloy')
     if m.lod:return
+    m.part='eave shadows'
+    for sign in (-1,1):
+        for cx,cy,top,span in [(0,3.5*sign,3.27,8),(x,.412+3.196*sign,h,6.248)]:
+            # Fade the contact band down the wall below the overhang.
+            skin(m,'y',sign,(cx,cy+sign*.006,top-.17),span,.34,material,
+                 ao=[.99,.99,.49,.49] if sign<0 else [.49,.49,.99,.99])
     m.part='gutters and television antenna'
     for j in [-1,1]:
         m.tube([(x+3.404*j,-3.222,h-.115),(x+3.078*j,-2.861,h-.545),
@@ -324,8 +334,21 @@ def city(m,kind=0):
                 if not kind and pattern<4:
                     m.box(x,s*7.59,z-1.081,.819,.50,.605,'render')
                     skin(m,'y',s,(x,s*7.848,z-1.081),.474,.474,'grille',.231,n=3)
-                if pattern in (2,6,8):
-                    skin(m,'y',s,(x,s*7.244,z+.41),2.248,1.23,'lamp' if pattern==2 else 'sage')
+                # Keep blinds within each pane. Office mullions use twice
+                # the bay frequency of the apartments.
+                top=z+(1.16 if kind else .86)
+                if pattern in (0,2,3,6,8):
+                    drop=.39+.155*pattern
+                    blind='fabric' if pattern==2 else 'sage' if pattern==6 else 'ivory'
+                    skin(m,'y',s,(x,s*7.244,top-drop/2),2.248,drop,blind,ao=.78)
+                    skin(m,'y',s,(x,s*7.248,top-drop),2.248,.053,'frame')
+                if not kind:
+                    skin(m,'y',s,(x,s*7.251,z-.25),.067,2.25,'alloy')
+                    # A shaded soffit and a bright outer edge give the
+                    # balcony depth from a moving train below the slab.
+                    skin(m,'z',-1,(x,s*7.91,z-1.56),2.88,1.47,'concrete',ao=.54)
+                elif pattern in (1,5,9):
+                    skin(m,'y',s,(x,s*7.241,z),2.248,2.31,'darkglass',ao=.86)
     m.part='plant'
     for k in range(6):
         x=k*2.537-6.041
@@ -352,7 +375,13 @@ def crown(m,r,x,y,z,a,b,h,mat,n=8,layers=5):
         for j in range(n):
             u=j*2*pi/n+.36*sin(phase+row)
             R=cos(t)*r.uniform(.78,1.175)
-            ringpts.append((x+R*a*cos(u),y+R*b*sin(u),z+h*(sin(t)+r.uniform(-.105,.109))))
+            # Offset foliage tips in clusters. Keep the original vertex
+            # budget and random sequence, including the LOD switch points.
+            tip=0.
+            if m.lod==0 and m.name in ('LandOak','LandElm'):
+                tip=sin(3*u+phase+.6*row)*cos(2*u-.73*row)
+                R*=.95+.21*tip
+            ringpts.append((x+R*a*cos(u),y+R*b*sin(u),z+h*(sin(t)+r.uniform(-.105,.109)+.14*tip)))
         points.append(ringpts)
     for j in range(n):
         k=(j+1)%n
