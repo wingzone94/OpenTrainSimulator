@@ -282,6 +282,14 @@ def build_nose():
         skin('FrSkirtTaper',B,U,skirt,s<0)
         skin('FrSkirtReturn',[(9.39,s*.682,.247),(9.742,s*.682,.247)],[(9.39,s*.682,.974),(9.742,s*.682,.974)],iron,s<0)
         skin('FrSkirtUnder',[(x,s*.682,z) for x,y,z in B[1:]],B[1:],seam,s<0)
+        # 3468, post-renewal: eased lower corners inside the coupler aperture.
+        # Radius estimated from the 2023/24 3268F photographs, not a drawing.
+        r=.040
+        corner=[(s*.682,.522)]
+        for j in range(7):
+            angle=j*pi/12
+            corner.append((s*(.682-r+r*cos(angle)),.522+r-r*sin(angle)))
+        plate('FrPilotFillet',9.742,.300,corner,skirt)
         rect('FrPanelSeam',9.744,.004,s*.506,.384,.005,.274,seam)
         rect('FrPanelSeam',9.744,.004,s*.556,.384,.003,.274,lip)
         rect('FrPanelSeam',9.745,.005,s*1.154,.446,.004,.136,lip)

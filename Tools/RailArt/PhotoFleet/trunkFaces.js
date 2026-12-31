@@ -604,7 +604,7 @@ const trunkFronts={
   m.part='front-livery';
   if(s.canary)beltAll(m,s,F,1.462,1.782,s.canary===true?'f6cf1f':s.canary,.012);
   if(s.lime)beltAll(m,s,F,1.700,1.782,s.lime,.016);
-  else{
+  else if(!s.canary){
    beltAll(m,s,F,1.632,1.782,'ee7f2a',.012);
    beltAll(m,s,F,1.425,1.622,'1f9a5c',.012);
   }
@@ -614,7 +614,14 @@ const trunkFronts={
   m.patch('obsidian',F,-1.240,1.240,1.172,1.365,.030,.04,28,3);
   for(const a of both){
    // The commuter version has all its lamps in the slot under the band.
-   if(s.id==='S231'||s.id==='J231'||s.id==='S2319'||s.id==='S2095'||s.id==='K2095'){
+   // B901: rounded warm headlight within the dark recess. Keep the
+   // separate outer tail light and switch both with the existing end role.
+   if(s.id==='S2319'){
+    rectangularLight(m,F,a*1.06,1.268,.152,.107,.042,s.back?'tail':'obsidian');
+    lens(m,F,a*.80,1.268,.084,.050,s.back?'obsidian':'warm',.82);
+    continue;
+   }
+   if(s.id==='S231'||s.id==='J231'||s.id==='S2095'||s.id==='K2095'){
     rectangularLight(m,F,a*1.06,1.268,.152,.107,.042,s.back?'tail':'redglass');
     rectangularLight(m,F,a*.885,1.268,.17,.13,.042,s.back?'marker':'beam');
     continue;
