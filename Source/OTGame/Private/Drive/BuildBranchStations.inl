@@ -183,7 +183,7 @@
                         for(int Post=1;Post<=8;++Post)
                             Place(TC_Viaduct,FrontX,Central+(Post/9.f-.5f)*W,9.92f,0,.22f,.14f,1.47f);
                         Place(TC_Viaduct,X,Central+Face*(W*.5f-.88f),4.15f,0,1.06f,1.28f,8.33f);
-                        if(Big)Place(TC_Office,X+Face*3.58f,Central+Face*(W*.5f+8.73f),0,Face<0?180.f:0.f,1.05f,.81f,.665f);
+                        if(Big && !(OdSide*Face>0. && std::abs(OdDepth(Marker))<360.))Place(TC_Office,X+Face*3.58f,Central+Face*(W*.5f+8.73f),0,Face<0?180.f:0.f,1.05f,.81f,.665f);
                     }
                     for(int Isle=0;Isle<Layout.platforms;++Isle){
                         const float SideY=float(Layout.slabs[Isle]);

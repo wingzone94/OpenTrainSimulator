@@ -198,7 +198,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                 auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
                 auto* Source=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_PBR_Master.M_OT_PBR_Master"));
                 if(Cube && Source){
-                    auto Finish=[&](const TCHAR* Key,FLinearColor Tint,float Glow=0.f){
+                    auto Finish=[&](const TCHAR* Key,FLinearColor Tint,float Glow=0.f,bool Steel=false){
                         if(auto** Found=Groups.Find(Key))return *Found;
                         auto* Part=NewObject<UInstancedStaticMeshComponent>(Scene);
                         Part->SetupAttachment(Root);
@@ -207,6 +207,23 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                         Part->SetCanEverAffectNavigation(false);
                         Part->SetCastShadow(Cast);
                         auto* Mid=UMaterialInstanceDynamic::Create(Source,Part);
+                        // PBR master defaults to ballast on all three samplers.
+                        // Match OTWorld's stainless and painted body materials.
+                        const TCHAR* Surface=Steel?TEXT("StainlessBody"):TEXT("PaintedBody");
+                        auto Bind=[&](const TCHAR* Parameter,const TCHAR* Suffix){
+                            const FString Name=FString::Printf(TEXT("T_OT_%s_%s"),Surface,Suffix);
+                            const FString Path=FString::Printf(TEXT("/Game/OT/Textures/%s.%s"),*Name,*Name);
+                            if(auto* Map=LoadObject<UTexture2D>(nullptr,*Path))Mid->SetTextureParameterValue(Parameter,Map);
+                            else ++Missing;
+                        };
+                        Bind(TEXT("BaseColorTex"),TEXT("BC"));
+                        Bind(TEXT("NormalTex"),TEXT("N"));
+                        Bind(TEXT("ORMTex"),TEXT("ORM"));
+                        Mid->SetScalarParameterValue(TEXT("UVScaleU"),Steel?2.f:1.f);
+                        Mid->SetScalarParameterValue(TEXT("UVScaleV"),1.f);
+                        Mid->SetScalarParameterValue(TEXT("RoughnessScale"),Steel?.71f:Glow>0.f?.5f:.85f);
+                        Mid->SetScalarParameterValue(TEXT("MetallicScale"),Steel?.44f:0.f);
+                        Mid->SetScalarParameterValue(TEXT("Wetness"),0.f);
                         Mid->SetVectorParameterValue(TEXT("Tint"),Tint);
                         Mid->SetVectorParameterValue(TEXT("EmissiveColor"),Tint);
                         Mid->SetScalarParameterValue(TEXT("EmissiveStrength"),Glow);
@@ -215,8 +232,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                         Groups.Add(Key,Part);
                         return Part;
                     };
-                    auto* Silver=Finish(TEXT("O300_Silver"),FLinearColor(.55f,.59f,.62f));
-                    auto* Blue=Finish(TEXT("O300_Blue"),FLinearColor(.006f,.094f,.46f));
+                    auto* Silver=Finish(TEXT("O300_Silver"),FLinearColor(.87f,.89f,.91f),0.f,true);
+                    auto* Blue=Finish(TEXT("O300_Blue"),FLinearColor(.012f,.30f,.73f));
                     auto* Seal=Finish(TEXT("O300_Seal"),FLinearColor(.009f,.015f,.021f));
                     auto* Lamp=First?Finish(TEXT("O300_White"),FLinearColor(1.f,.89f,.69f),3.f):
                                      Finish(TEXT("O300_Red"),FLinearColor(1.f,.01f,.003f),2.f);

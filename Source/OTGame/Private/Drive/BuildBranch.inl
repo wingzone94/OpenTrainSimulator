@@ -90,7 +90,7 @@
         if(FujiTerminal && Wired){
             for(double Depth=6.;Depth<FujiLength+190.;Depth+=50.){
                 const double MastM=FujiEnd-FujiDir*Depth;
-                if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),FujiDeckCentre(Depth),0,0,1.f,26.f/10.652f,1.f);
+                if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),FujiDeckCentre(Depth)-52.f/10.652f,0,0,1.f,26.f/10.652f,1.f);
             }
         }
         // Reciprocal view from the JR lines. The terminal lies south of JR.
@@ -104,21 +104,87 @@
             const std::string_view PrevF=j?BranchLine.info->stops[j-1].id:"";
             OdSide=PrevF.find("tsujido")!=std::string_view::npos || PrevF.find("chigasaki")!=std::string_view::npos?1.:-1.;
             OdBayM=AtF-BranchLine.cars()*10.+OdSide*100.;
-            OdAxis=BranchLine.edge(AtF,OdSide>0.)+OdSide*15.;
+            // Allow space for the JR footbridge support and the access passage.
+            OdAxis=BranchLine.edge(AtF,OdSide>0.)+OdSide*21.5;
             break;
         }
         const auto OdDepth=[&](double m){return (OdBayM-m)*OdSide;};
+        const auto OdBend=[](double d){const double x=std::max(0.,d-325.);return .0016*x*x;};
         if(OdSide!=0.){
+            // Positive transverse offsets point away from JR in either direction.
+            const auto OdY=[&](double y){return float(OdAxis+OdSide*y);};
+            const auto OdX=[&](double depth){return OffsetX(OdBayM-OdSide*depth);};
+            const auto OdLabel=[&](double depth,double across,float z,float size,const TCHAR* label){
+                const double pos=OdBayM-OdSide*depth;
+                if(!Within(pos))return;
+                // Reuse the tile's text pool. Do not change its station panel atlas.
+                Sign(OffsetX(pos),label,float(OdSide));
+                auto* odText=Slot.Signs[SignsUsed-1];
+                const auto odFrame=Line.at(pos);
+                const auto odPoint=odFrame.lateral(OdY(across))-TileOrigin;
+                odText->SetWorldSize(size);
+                odText->SetRelativeLocationAndRotation(
+                    FVector(odPoint.x,odPoint.y,Line.height(pos)+z)*100.f,
+                    FRotator(0,float(odFrame.axis.degrees()-90.*OdSide),0));
+            };
+            // An open transverse concourse leads to a two-storey station building.
+            // Keep all pillars on the concourse side of the three buffer stops.
+            if(Within(OdBayM)){
+                Place(TC_Viaduct,OdX(-6.),OdY(0.),.49f,0,11.5f,26.f,1.1f);
+                Place(TC_Viaduct,OdX(-6.),OdY(0.),6.47f,0,13.2f,27.f,.46f);
+                for(double y:{-12.,-4.84,4.84,12.})
+                    Place(TC_Render,OdX(-2.2),OdY(y),3.6f,0,.44f,.44f,5.32f);
+                Place(TC_Render,OdX(-19.),OdY(8.),5.66f,0,15.f,44.f,11.65f);
+                Place(TC_Viaduct,OdX(-19.),OdY(8.),11.56f,0,16.4f,45.4f,.48f);
+                Place(TC_Glass,OdX(-11.36),OdY(8.),8.67f,0,.24f,41.f,2.85f);
+                Place(TC_PaleBlue,OdX(-11.29),OdY(8.),6.12f,0,.27f,43.f,.58f);
+                for(int n=-3;n<=3;++n){
+                    const float y=OdY(8.+n*5.75);
+                    Place(TC_Glass,OdX(-11.37),y,2.97f,0,.21f,5.32f,3.86f);
+                    Place(TC_Trim,OdX(-11.2),y,2.98f,0,.18f,.13f,3.86f);
+                    Place(TC_Render,OdX(-11.19),y,8.67f,0,.17f,.24f,2.91f);
+                }
+                // Glazed street entrance faces the passing train.
+                Place(TC_Glass,OdX(-19.),OdY(-14.13),8.67f,0,14.f,.21f,2.85f);
+                Place(TC_PaleBlue,OdX(-19.),OdY(-14.16),6.12f,0,15.f,.21f,.58f);
+                Place(TC_Render,OdX(-19.),OdY(-14.21),5.06f,0,14.8f,.25f,1.49f);
+                Place(TC_Viaduct,OdX(-19.),OdY(-15.5),4.02f,0,15.2f,3.5f,.24f);
+                for(int n=-2;n<=2;++n){
+                    const float x=OdX(-19.+2.72*n);
+                    Place(TC_Glass,x,OdY(-14.12),1.87f,0,2.51f,.18f,3.88f);
+                    Place(TC_Trim,x,OdY(-14.26),1.87f,0,.09f,.12f,3.88f);
+                    Place(TC_PaleBlue,x,OdY(-14.33),1.25f,0,2.48f,.06f,.14f);
+                }
+            }
+            OdLabel(-19.,-14.42,5.06f,76.f,TEXT("ODAKYU   FUJISAWA"));
+            for(int bay=0;bay<5;++bay){
+                const double d=18.+37.5*bay;
+                if(!Within(OdBayM-OdSide*d))continue;
+                for(int face:{-1,1}){
+                    const double y=face*4.84;
+                    const float x=OdX(d);
+                    Place(TC_Bench,OdX(d+6.),OdY(y),0,OdSide>0.?0.f:180.f);
+                    Place(TC_Render,x,OdY(y),3.41f,0,5.4f,.19f,.97f);
+                    Place(TC_PaleBlue,x,OdY(y-.11),3.03f,0,5.41f,.06f,.19f);
+                    for(float off:{-1.8f,1.8f})
+                        Place(TC_Trim,x+off,OdY(y),4.24f,0,.07f,.1f,.74f);
+                    if(face<0 || bay%2==0)
+                        OdLabel(d,y-.18,3.49f,39.f,face<0?TEXT("1  FUJISAWA  2"):TEXT("3  FUJISAWA  4"));
+                }
+            }
             for(int k=0;k<40;++k){
-                const double A=TileStartM+12.5*k,B=A+12.5,M=.5*(A+B);
-                const double DistF=OdDepth(M);
-                if(DistF<0. || DistF>520.)continue;
+                const double startM=TileStartM+12.5*k;
+                const double A=OdSide>0.?startM:std::max(startM,OdBayM);
+                const double B=OdSide>0.?std::min(startM+12.5,OdBayM):startM+12.5;
+                if(B-A<.001)continue;
+                const double M=.5*(A+B),DistF=OdDepth(M);
+                if(DistF>520.)continue;
                 const auto RoadF=[&](double m,int r){
                     const double d=OdDepth(m);
                     const double u=std::clamp((d-235.)/120.,0.,1.);
                     const double f=u*u*(3.-2.*u);
                     return OdAxis+OdSide*(9.68*r*(1.-f)+(r>0?4.:0.)*f+
-                        .0016*std::pow(std::max(0.,d-325.),2.));
+                        OdBend(d));
                 };
                 for(int r=-1;r<=1;++r){
                     if(r<0 && DistF>355.)continue;
@@ -131,8 +197,11 @@
                     Chord(TC_Platform,A,B,OdAxis+t,OdAxis+t,20.,.14,0,true);
                     if(DistF<185.)Chord(TC_Shelter,A,B,OdAxis+t,OdAxis+t,20.,.14,0,true);
                 }
-                Place(TC_Gravel,OffsetX(M),float(RoadF(M,0)),-.14f,0,13.f,24.f,.22f);
-                if(k%4==1)Place(TC_Gantry,OffsetX(M),float(RoadF(M,0)),0,0,1.f,26.f/10.652f,1.f);
+                const double bedStart=RoadF(A,0),bedEnd=RoadF(B,0);
+                Chord(TC_Gravel,A,B,bedStart,bedEnd,1.,.5,-.145f,true);
+                auto& odBed=Slot.Instances[TC_Gravel].Last();
+                odBed.SetScale3D(FVector(odBed.GetScale3D().X,24.4f,.22f));
+                if(k%4==1)Place(TC_Gantry,OffsetX(M),float(RoadF(M,0))-52.f/10.652f,0,0,1.f,26.f/10.652f,1.f);
             }
             if(Within(OdBayM))for(double t:{-9.68,0.,9.68})
                 Place(TC_WayStop,OffsetX(OdBayM),float(OdAxis+t),0,OdSide>0.?180.f:0.f);
@@ -141,7 +210,7 @@
         if(FujiTerminal){
             const auto JrSide=[&](double m){
                 const double d=std::max(0.,FujiDepth(m)-FujiLength-82.);
-                return FujiCentre-FujiDir*(18.68+.00135*d*d);
+                return FujiCentre-FujiDir*(18.68+.00085*d*d);
             };
             for(int n=0;n<40;++n){
                 const double A=TileStartM+12.5*n,B=A+12.5,M=.5*(A+B);
@@ -153,11 +222,27 @@
                     Chord(TC_WayWire,A,B,U,V,12.5,.025);
                 }
                 const double Y=JrSide(M)-FujiDir*9.2;
-                Place(TC_Gravel,OffsetX(M),float(Y),-.14f,0,13.f,24.f,.22f);
-                if(n%4==1)Place(TC_Gantry,OffsetX(M),float(Y),0,0,1.f,23.f/10.652f,1.f);
+                Chord(TC_Gravel,A,B,JrSide(A)-FujiDir*9.2,JrSide(B)-FujiDir*9.2,1.,.52,-.14f,true);
+                auto& jrBed=Slot.Instances[TC_Gravel].Last();
+                jrBed.SetScale3D(FVector(jrBed.GetScale3D().X,24.f,.22f));
+                if(n%4==1)Place(TC_Gantry,OffsetX(M),float(Y)-46.f/10.652f,0,0,1.f,23.f/10.652f,1.f);
                 if(FujiDepth(M)>-90. && FujiDepth(M)<FujiLength+35.){
                     Chord(TC_Platform,A,B,Y,Y,20.,.14,0,true);
                     Chord(TC_Shelter,A,B,Y,Y,20.,.14,0,true);
+                    if(n%3==1){
+                        const float x=OffsetX(M),y=float(Y);
+                        Place(TC_Bench,x+4.f,y,0,FujiLeaves?180.f:0.f);
+                        Place(TC_Render,x,y,3.35f,0,5.4f,.21f,1.05f);
+                        Place(TC_PaleGreen,x,y+float(FujiDir)*.12f,3.1f,0,5.42f,.055f,.22f);
+                        for(float off:{-1.76f,1.76f})Place(TC_Trim,x+off,y,4.23f,0,.08f,.1f,.8f);
+                        Sign(x,TEXT("JR   FUJISAWA"),float(-FujiDir));
+                        auto* jrText=Slot.Signs[SignsUsed-1];
+                        const auto frameJR=Line.at(M);
+                        const auto signJR=frameJR.lateral(Y+FujiDir*.15)-TileOrigin;
+                        jrText->SetWorldSize(38.f);
+                        jrText->SetRelativeLocationAndRotation(FVector(signJR.x,signJR.y,Line.height(M)+3.57)*100.f,
+                            FRotator(0,float(frameJR.axis.degrees()+90.*FujiDir),0));
+                    }
                 }
             }
         }

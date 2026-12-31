@@ -146,12 +146,19 @@
             }
             // Keep the generic roadside fences and houses clear of the three roads.
             if(FujiYard){
-                Floor(TC_Pave,0.f,-.55f,72.f,1.f,1.f);
+                Floor(TC_Pave,float(-FujiDir*32.),-.61f,156.f,1.f,1.5f);
                 if(FujiDepth(M)>0.)Floor(TC_Gravel,FujiDeckCentre(FujiDepth(M)),-.136f,25.f,.2f,.24f);
                 for(float Side:{-1.f,1.f}){
-                    Floor(TC_Viaduct,FujiDeckCentre(FujiDepth(M))+Side*14.f,.68f,.24f,1.5f,.26f);
+                    const bool jrEdge=Side*FujiDir<0.;
+                    Floor(TC_Viaduct,FujiDeckCentre(FujiDepth(M))+Side*14.f,jrEdge?.09f:.68f,.24f,jrEdge?.33f:1.5f,.26f);
                     const int Block=int(std::abs(FujiDepth(M))/25.)+(Side*FujiDir>0.?1:0);
-                    const float H=9.f+3.f*(Block%5),Y=Side*(Side*FujiDir<0.?float(54.+.00135*std::pow(std::max(0.,FujiDepth(M)-FujiLength-82.),2.)):34.f);
+                    const float H=8.f+3.1f*((Block*7)%5),Y=Side*(jrEdge?float(65.+.00085*std::pow(std::max(0.,FujiDepth(M)-FujiLength-82.),2.)):44.f);
+                    const float facingF=Side<0?0.f:180.f;
+                    if(Block%3!=1){
+                        Place(Block%3==2?TC_TownFlat8B:TC_TownOffice6,X,Y,-.12f,facingF,.78f,.8f,.67f+.09f*(Block%5));
+                        if(Block%2==0)Place(TC_TownFlat15,X,Y+Side*32.f,-.3f,facingF,.83f,.89f,.6f+.08f*(Block%6));
+                        continue;
+                    }
                     Place(TC_Render,X,Y,H*.5f-.12f,0,20.f,14.f,H);
                     for(float Z=2.4f;Z<H;Z+=3.f)Place(TC_Glass,X,Y-Side*7.f,Z,0,18.f,.13f,1.38f);
                 }
@@ -313,7 +320,42 @@
                     9.28f+(NearPlatform?1.89f:0.f),GradePoint->expressway?21.f:10.9f);
             }
             for(int Side:{-1,1}){
-                if(Side*OdSide>0. && OdDepth(M)>-12.5 && OdDepth(M)<545.)continue;
+                if(Side*OdSide>0. && OdDepth(M)>-87.5 && OdDepth(M)<562.5){
+                    const double odD=OdDepth(M);
+                    const float odBase=float(OdAxis),odShift=float(OdBend(odD));
+                    const float odFront=odBase+Side*odShift;
+                    // Continuous pavement below ballast. Carry the apron from
+                    // the JR margin through the forecourt and around the bend.
+                    const float odReach=FMath::Abs(odFront)+47.f;
+                    Floor(TC_Pave,Side*odReach*.5f,-.68f,odReach,1.15f,2.1f);
+                    if(odD>0. && odD<355.){
+                        Floor(TC_Viaduct,odBase-Side*14.f,.36f,.26f,.95f,.3f);
+                        Floor(TC_Trim,odBase-Side*14.f,.92f,.19f,.11f,.28f);
+                    }
+                    // Beyond the throat a second row screens the empty wedge
+                    // on the inside of the diverging alignment. Keep it behind
+                    // the surveyed JR track envelope and clear of the gantries.
+                    const float odEdge=Side>0?RightSide:LeftSide;
+                    const int odBlock=int(std::abs(odD+100.)/25.);
+                    if(odD>235. && odD<530. && (odFront-odEdge)*Side>39.){
+                        const float odY=odEdge+Side*15.f;
+                        const float odH=7.6f+3.25f*((odBlock*3)%5);
+                        Place(TC_Render,X,odY,odH*.5f-.12f,0,20.f,12.f,odH);
+                        Place(TC_Viaduct,X,odY,odH,0,21.f,13.f,.44f);
+                        for(float z=2.55f;z<odH-1.f;z+=3.25f)
+                            Place(TC_Glass,X,odY-Side*6.07f,z,0,17.8f,.17f,1.66f);
+                        Place(TC_PaleBlue,X,odY-Side*6.09f,4.01f,0,19.9f,.18f,.36f);
+                    }
+                    // Low commercial frontage and a staggered skyline beyond
+                    // the platforms. Leave increasing clearance on the curve.
+                    const float odYaw=Side>0?180.f:0.f;
+                    const float odOuter=odFront+Side*(odD>325. || odD<0.?49.f:33.f);
+                    if(odBlock%4!=1)
+                        Place(odBlock%3?TC_Apart:TC_Office,X,odOuter,-.17f,odYaw,.74f,.69f,.53f+.12f*(odBlock%5));
+                    if(odBlock%2==0)
+                        Place(TC_TownFlat11,X,odOuter+Side*35.f,-.37f,odYaw,1.f,.91f,.74f+.12f*(odBlock%4));
+                    continue;
+                }
                 const float Edge=Side<0?LeftSide:RightSide;
                 float Push=YardPush(M,Side)+SitePush(M,Side);
                 if(BranchLine.jobanRapid()){
