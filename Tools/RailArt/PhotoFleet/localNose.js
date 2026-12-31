@@ -70,7 +70,7 @@ function localSign(m,s,board){
   // One lit unit with the class beside the destination, set in the arch.
   display(m,F,0,3.315,1.44,.206,ja,en,own?own[0]:board==='Atami'||board==='Tokyo'?'普通':'各停',.050,'snow');
   if(m.near&&!reverse&&board!=='Tokyo'){
-   const run=s.id==='K233'?'2625M':T==='N233'?board==='Urawa'?'560A':'450B':'2131K';
+   const run=s.id==='KE5'?'501Y':s.id==='K233'?'2625M':T==='N233'?board==='Urawa'?'560A':'450B':'2131K';
    m.patch('screen',F,-1.115,-.815,2.052,2.142,.058,.012,4,2);
    lettering(m,F,run,-.965,2.097,.25,.058,.064,'matrix');
   }

@@ -562,6 +562,10 @@ int main(int argc,char** argv){
     for(auto s:{data::TrainSeries::Series103_Tsurumi,data::TrainSeries::Series205_1100,data::TrainSeries::Series101_Nambu,data::TrainSeries::Series205_1000,data::TrainSeries::SeriesE257_2500}){
         REQUIRE(!seenModels.count(ex::stock(s)));seenModels.insert(ex::stock(s));
     }
+    // A trial-only class is covered by the new full-drive test.
+    const int keiyo=ex::stock(data::TrainSeries::SeriesE233_5000);
+    REQUIRE(keiyo>=0 && std::any_of(std::begin(ex::Trials),std::end(ex::Trials),[&](const auto& w){return w.model==keiyo;}));
+    seenModels.insert(keiyo);
     for(int i=0;i<ex::StockCount;++i)if(!seenModels.count(i))std::cerr<<"unused "<<ex::Drivers[i].name<<std::endl;
     REQUIRE(seenModels.size()==ex::StockCount+2+std::size(ex::Visitors)+std::size(ex::Freights));
     std::cout<<"PASS "<<opponents<<" scheduled encounters ("<<goods<<" goods trains) and 12 appearances"<<std::endl;

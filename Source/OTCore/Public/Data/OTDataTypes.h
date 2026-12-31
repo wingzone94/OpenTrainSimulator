@@ -128,7 +128,7 @@ enum class TrainSeries : uint8_t {
     // Shonan, Odakyu, Chiyoda and Joban lines.
     Series183, Series251, SeriesE257_2500, Odakyu4000, Metro16000, SeriesE233_2000, SeriesE231_Joban, Odakyu60000,
     Tokyu5050_Renewal,
-    Tokyu5050, Metro10000, Metro17000, Metro17000_8, Seibu6000, Seibu40000, Tobu9000, Tobu50070, Odakyu3000,
+    Tokyu5050, Metro10000, Metro17000, Metro17000_8, Seibu6000, Seibu40000, Tobu9000, Tobu50070, Odakyu3000, SeriesE233_5000,
     Count
 };
 

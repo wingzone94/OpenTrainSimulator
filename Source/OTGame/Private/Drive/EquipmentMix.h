@@ -114,7 +114,8 @@ inline constexpr Voice voices[]={
     {Vehicle::Seibu40000,2,1.030f,0.960f,1.015f,0.970f,1.000f,1.000f,0.990f},
     {Vehicle::Tobu9000,2,1.050f,1.070f,1.020f,1.030f,0.980f,1.015f,1.010f},
     {Vehicle::Tobu50070,2,1.040f,0.950f,1.020f,0.965f,1.010f,0.980f,1.000f},
-    {Vehicle::Odakyu3000,2,1.000f,0.975f,1.020f,0.985f,1.010f,1.000f,0.995f}
+    {Vehicle::Odakyu3000,2,1.000f,0.975f,1.020f,0.985f,1.010f,1.000f,0.995f},
+    {Vehicle::SeriesE233_5000,2,.957f,.885f,.98f,1.124f,.923f,1.f,.973f}
 };
 static_assert(sizeof(voices)/sizeof(*voices)==int(Vehicle::Count),"Voice row for each series");
 inline const Voice& voice(Vehicle v){

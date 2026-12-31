@@ -54,9 +54,9 @@ def pair(group,parts,model,title='普通',*,only='',skip='',extra=()):
         services.append((group,line,stops,models,only.split(),skip.split()))
 
 rapid='越中島 潮見 葛西臨海公園 市川塩浜 二俣新町 新習志野 幕張豊砂'
-pair(0,['ke','sb'],'E233_1000','外房快速',skip=rapid)
-pair(0,['ke',portion('sb',end='大網'),'tg'],'E233_1000','東金快速',skip=rapid)
-pair(0,['ke'],'209_500',extra=[('103_Tsurumi','旧型試走'),('201','旧型試走')])
+pair(0,['ke','sb'],'E233_5000','外房快速',skip=rapid)
+pair(0,['ke',portion('sb',end='大網'),'tg'],'E233_5000','東金快速',skip=rapid)
+pair(0,['ke'],'209_500',extra=[('E233_1000','代走'),('103_Tsurumi','旧型試走'),('201','旧型試走')])
 pair(1,['mu'],'E231_0',extra=[('205_Yokohama','旧型試走')])
 pair(1,[portion('ke',end='市川塩浜'),'kw',reverse(portion('mu'))],'205_Yokohama','むさしのドリーム',
      skip='八丁堀 越中島 潮見 越谷レイクタウン 吉川美南')

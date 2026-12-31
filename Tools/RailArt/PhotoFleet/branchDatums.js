@@ -1,6 +1,8 @@
 // Metres from the car pivot, nose toward +X. Read by emit_branch.py.
 // Provisional geometry. Adjust the side meshes and game data together.
-const branchDatums={"L183":{"half":1.474,"doors":[-8.96,6.24],"midDoors":[-8.96,8.96],"cab":0},
+const branchDatums={"T505":{"half":1.41,"doors":[-7.51,-2.71,2.09,6.89],"midDoors":[-7.2,-2.4,2.4,7.2],"cab":2},
+"T50A":{"half":1.41,"doors":[-7.51,-2.71,2.09,6.89],"midDoors":[-7.2,-2.4,2.4,7.2],"cab":2},
+"L183":{"half":1.474,"doors":[-8.96,6.24],"midDoors":[-8.96,8.96],"cab":0},
 "V251":{"half":1.475,"doors":[-8.45],"midDoors":[-8.75],"cab":2,"leaf":1.02},
 "E257U":{"half":1.473,"doors":[-8.7,6.95],"midDoors":[-8.8],"cab":2,"leaf":0.94},
 "J231":{"half":1.475,"doors":[-7.41,-2.47,2.47,6.92],"midDoors":[-7.41,-2.47,2.47,7.41],"cab":2},
@@ -19,6 +21,7 @@ const branchDatums={"L183":{"half":1.474,"doors":[-8.96,6.24],"midDoors":[-8.96,
 "G211":{"half":1.475,"doors":[-6.5,0,6.48],"midDoors":[-6.8,0,6.8],"cab":0},
 "G315":{"half":1.489,"doors":[-6.8,0,6.83],"midDoors":[-6.8,0,6.8],"cab":2},
 "N233":{"half":1.475,"doors":[-7.41,-2.47,2.47,6.08],"midDoors":[-7.41,-2.47,2.47,7.41],"cab":2},
+"KE5":{"half":1.475,"doors":[-7.41,-2.47,2.47,6.08],"midDoors":[-7.41,-2.47,2.47,7.41],"cab":2},
 "Y233":{"half":1.475,"doors":[-7.41,-2.47,2.47,6.08],"midDoors":[-7.41,-2.47,2.47,7.41],"cab":2},
 "Y205":{"half":1.4,"doors":[-7.68,-2.97,1.74,6.45],"midDoors":[-7.305,-2.435,2.435,7.305],"cab":0},
 "U115":{"half":1.45,"doors":[-6.5,-0.25,6],"midDoors":[-6.75,0,6.75],"cab":0},

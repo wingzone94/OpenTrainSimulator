@@ -184,6 +184,7 @@ constexpr int driverSound(data::TrainSeries s){
     case data::TrainSeries::Series313_3000:return soundIndex("G313");
     case data::TrainSeries::Series211_5000:return soundIndex("G211");
     case data::TrainSeries::Series315_3000:return soundIndex("G315");
+    case data::TrainSeries::SeriesE233_5000: // shared E233 sound until recordings are verified
     case data::TrainSeries::SeriesE233_1000:return soundIndex("N233");
     case data::TrainSeries::SeriesE233_6000:return soundIndex("Y233");
     case data::TrainSeries::Series205_Yokohama:return soundIndex("Y205");

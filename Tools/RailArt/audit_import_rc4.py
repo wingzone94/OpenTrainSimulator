@@ -3,6 +3,23 @@ import argparse
 import json
 from pathlib import Path
 import re
+import struct
+import zlib
+import hashlib
+
+def uniform_white(key,rec):
+    # UE omits an all-white RawMesh wedge stream. Only accept a single
+    # full-white FBX 7.4 color entry from this exact file, never a missing AO layer.
+    raw=(Path('Art/Export')/(key+'.fbx')).read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==rec['sha256'],key
+    field=b'\x06Colorsd'
+    if raw.count(field)!=1:return False
+    start=raw.index(field)+len(field)
+    n,encoding,size=struct.unpack_from('<III',raw,start)
+    if n!=4 or encoding not in (0,1):return False
+    buf=raw[start+12:start+12+size]
+    return struct.unpack('<4d',zlib.decompress(buf) if encoding else buf)==(1.,1.,1.,1.)
+
 
 def audit(checked,console):
     fbx=json.loads(checked.read_text())
@@ -34,7 +51,13 @@ def audit(checked,console):
         assert final[key]==0 and not rec['normal_errors'] and not rec['duplicate_triangles'],key
         assert all(a<b for a,b in zip(rec['uv_min'],rec['uv_max'])),key
         count,colors,materials=triangles[key]
-        assert count>0 and colors==3*count and rec['colors']==3*rec['triangles'],key
+        assert count>0 and rec['colors']==3*rec['triangles'],key
+        rec['ue_colors']=colors
+        if colors==0:
+            assert uniform_white(key,rec),key
+            rec['ue_white_default']=True
+        else:
+            assert colors==3*count,key
         rec.update(ue_triangles=count,ue_materials=materials,basis_initial=initial[key],basis_latest=final[key])
         if key.endswith('_L0'):
             mm=size[key[:-3]]

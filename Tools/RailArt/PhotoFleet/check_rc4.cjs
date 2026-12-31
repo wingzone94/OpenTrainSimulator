@@ -3,7 +3,7 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const code = require('./order.json').map(n => fs.readFileSync(path.join(__dirname,n+'.js'),'utf8')).join('\n');
 const {buildMesh, localShapes, assets} = new Function(code+'\nreturn {buildMesh,localShapes,assets}')();
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
-const keys = Object.keys(assets).filter(k=>/^RSO_(?:Ebina(?:Blue|Red)|B3(?:P05|P07|P15|P20|T231|W285|Y115))_/.test(k));
+const keys = Object.keys(assets).filter(k=>/^RSO_(?:Ebina(?:Blue|Red)|B3(?:P05|P07|P15|P20|T231|W285|Y115|KE5))_/.test(k));
 let total = 0;
 for (const name of keys) {
   const counts=[];

@@ -39,7 +39,7 @@ constexpr int motorVoice(data::TrainSeries s){
     case T::SeriesE217:return motorVoice("E217");
     case T::SeriesE235_1000:return motorVoice("E235");
     case T::SeriesE233_7000:return motorVoice("E2337");
-    case T::SeriesE233_1000:case T::SeriesE233_6000:return motorVoice("E233");
+    case T::SeriesE233_5000:case T::SeriesE233_1000:case T::SeriesE233_6000:return motorVoice("E233");
     case T::Sotetsu12000:return motorVoice("S12000");
     case T::Sotetsu20000:return motorVoice("S20000");
     case T::Series521:return motorVoice("R521");

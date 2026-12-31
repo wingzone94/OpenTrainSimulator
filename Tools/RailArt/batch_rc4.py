@@ -26,10 +26,11 @@ def groups():
                  if n.startswith(prefixes)}
         regional -= names
         yield label, ['regional'], sorted(names)
+    yield 'keiyo', ['regional'], ['RSO_B3KE5_'+n for n in ('End','Rear','Mid','Pan','Leaf','Desk','Katsuura','Naruto','Tokyo')]
     yield 'red', ['regional'], ['RSO_EbinaRed_Cab']
     yield 'm40', ['regional'], ['RSO_B3Y115_'+name for name in ('End','Rear','Mid','Pan','Leaf')]
     yield 'green', ['113','E217','E235','shonan','tokaidogreen'], sorted(n for n in other if n.startswith('R'))
-    yield 'tokyo', ['tokyo'], sorted(n for n in other if n.startswith('Opp'))
+    yield 'tokyo', ['tokyo','canary'], sorted(n for n in other if n.startswith('Opp'))
     assert len(other)==22
     remain=sorted(regional)
     for i in range(0,len(remain),24):
@@ -44,7 +45,7 @@ def execute(out, label, parts, names):
     # A name can also select a companion, e.g. SDeckDoor.
     expected={p.stem[:-3] for p in Path('Art/Export').glob('*_L0.fbx')
               if p.name.startswith(tuple(names))}
-    if label=='m40': expected.update(names)
+    if label in ('m40','keiyo'): expected.update(names)
     assert set(names)<=expected
     (dest/'names.txt').write_text(''.join(n+'\n' for n in sorted(expected)))
     env=dict(os.environ,OT_EXPORT_WORKERS='1',OT_SCENE_DIR=str(dest.resolve()),

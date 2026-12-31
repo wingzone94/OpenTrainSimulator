@@ -537,6 +537,10 @@ Object.assign(localShapes,{
 // The ten car sets of the 17000 class. Numbers and length differ, the pantographs are placed as on the 10000 class.
 localShapes.M17T={...localShapes.M170,cars:10,pan:146,signs:guestSigns()};
 
+// KeYo 501 fixed formation. The split 6+4 sets require separate intermediate cabs.
+localShapes.KE5={...localShapes.N233,kin:'N233',like:'N233',name:'E233系5000番台',pan:148,
+ signs:{Katsuura:['快速','勝浦','KATSUURA'],Naruto:['快速','成東','NARUTO'],Tokyo:['快速','東京','TOKYO']},
+ own:{scheme:[[1.47,1.80,'c72845'],[3.09,3.24,'c72845']],leafBelt:[[1.47,1.80,'c72845']]}};
 for(const [name,item] of Object.entries(localShapes)){
  const id=item.like||name; // a repainted sister takes the same fittings
  if(id==='U223')Object.assign(item,{lean:0,flare:.075,flareZ:1.50,roof:3.64,base:1.01,crew:8.50,crewHalf:.25,sash:[1.90,2.93],ac:[[-3.4,3.5],[3.4,3.5]],midAc:[[-3.4,3.5],[3.4,3.5]],acStyle:'wau705',pantograph:{x:-6.7,style:'cross'},

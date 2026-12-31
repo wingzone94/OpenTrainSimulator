@@ -319,6 +319,14 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             }
             // The existing K231/K233 boards read Tokyo or Atami. Mount a
             // route-specific LED plate directly on the cab at either end.
+            else if(ex::pilot(RunRoute)){
+                // Do not show a destination from the donor service.
+                if(Type.series==ot::data::TrainSeries::SeriesE233_5000){
+                    const TCHAR* Destination=RunRoute==ex::Route::PilotZ0?TEXT("Katsuura"):
+                        RunRoute==ex::Route::PilotZ2?TEXT("Naruto"):TEXT("Tokyo");
+                    Attach(Batch(Code+Destination),T);
+                }
+            }
             else if(ex::shonanTrialRoute(RunRoute)){
                 if(Type.series==ot::data::TrainSeries::SeriesE231_1000_Ten)
                     ClassPanel(978.8f,0.f,331.4f,6.f,0.f,80.f,22.f);
