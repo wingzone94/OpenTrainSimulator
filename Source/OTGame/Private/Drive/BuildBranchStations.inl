@@ -10,8 +10,8 @@
             auto Layout=BranchLine.station(StationNo);
             if(FujiHere){
                 Layout.roads=3;Layout.platforms=2;
-                Layout.tracks[0]=0.;Layout.tracks[1]=-9.68;Layout.tracks[2]=9.68;
-                Layout.slabs[0]=-4.84*BayDir;Layout.slabs[1]=4.84*BayDir;
+                for(int r=0;r<3;++r)Layout.tracks[r]=FujiCentre+(r-1)*9.68*BayDir;
+                Layout.slabs[0]=FujiCentre-4.84*BayDir;Layout.slabs[1]=FujiCentre+4.84*BayDir;
                 Layout.right=Line.rightAtStop(FujiMark);
             }
             const int SheetSlot=BranchLine.board(StationNo);
@@ -146,22 +146,20 @@
             const float F=Layout.right?1.f:-1.f;
             if(FujiHere){
                 Place(TC_Target,EndX+BayDir*1.64f,F*1.912f,0,MirrorFuji?180.f:0.f);
-                for(float Face:{-1.f,1.f}){
-                    const float BoardX=EndX-BayDir*13.f;
-                    Place(TC_Board,BoardX,Face*5.95f,0,Face>0?180.f:0.f);
-                    Sign(BoardX,Face*BayDir<0?TEXT("1   |   2"):TEXT("3   |   4"),Face);
-                }
+                const float BoardX=EndX-BayDir*13.f;
+                Place(TC_Board,BoardX,F*5.95f,0,F>0?180.f:0.f);
+                Sign(BoardX,FujiRoad==0?TEXT("1   |   2"):TEXT("3   |   4"),F);
             }else if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
             if(Terminus){
                 for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,EndX+EndFace*8.5f,float(Layout.tracks[r]),0,EndFace<0.f?0.f:180.f);
-                Place(TC_Viaduct,EndX+EndFace*17.f,Central,.54f,0,14.f,Width,.92f);
+                Place(TC_Viaduct,EndX+EndFace*17.f,FujiHere?float(FujiCentre):Central,.54f,0,14.f,FujiHere?26.f:Width,.92f);
                 if(FujiHere){
-                    Place(TC_Render,EndX+EndFace*29.f,0,5.f,0,11.f,32.f,10.4f);
-                    Place(TC_Glass,EndX+EndFace*23.41f,0,3.33f,0,.18f,27.f,3.72f);
-                    Place(TC_PaleBlue,EndX+EndFace*23.28f,0,5.47f,0,.15f,29.f,.42f);
-                    Place(TC_Viaduct,EndX+EndFace*16.8f,0,6.2f,0,15.f,26.f,.46f);
+                    Place(TC_Render,EndX+EndFace*29.f,float(FujiCentre),5.f,0,11.f,32.f,10.4f);
+                    Place(TC_Glass,EndX+EndFace*23.41f,float(FujiCentre),3.33f,0,.18f,27.f,3.72f);
+                    Place(TC_PaleBlue,EndX+EndFace*23.28f,float(FujiCentre),5.47f,0,.15f,29.f,.42f);
+                    Place(TC_Viaduct,EndX+EndFace*16.8f,float(FujiCentre),6.2f,0,15.f,26.f,.46f);
                     for(float Y:{-11.f,-4.84f,4.84f,11.f})
-                        Place(TC_Render,EndX+EndFace*11.f,Y,3.5f,0,.46f,.46f,5.1f);
+                        Place(TC_Render,EndX+EndFace*11.f,Y+float(FujiCentre),3.5f,0,.46f,.46f,5.1f);
                 }else Place(TC_Shed,EndX+EndFace*29.f,Central,0,UnoUp?-90.f:90.f,1.27f,1.57f,.9f);
             } else if(MMUnderground || Line.regionalCovered(Marker-StairsAt*20.-4.5)) {
                 // The station already sits under a covered cutting.

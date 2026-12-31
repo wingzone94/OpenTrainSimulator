@@ -26,7 +26,9 @@
         const double FujiMark=Line.fuji.active?Line.fuji.stopM:BranchLine.mark(FujiLeaves?0:BranchLine.info->count-1);
         const double FujiLength=Line.fuji.active?Line.fuji.lengthM:
             (Sim.currentSnapshot().totalLengthM>0.?double(Sim.currentSnapshot().totalLengthM):20.*BranchLine.cars());
+        const int FujiRoad=FujiLength>150.?0:(FujiKind==BranchKind::EnoshimaSea || FujiKind==BranchKind::EnoshimaBack?2:1);
         const double FujiEnd=FujiMark-(FujiLeaves?FujiLength:0.),FujiDir=FujiLeaves?-1.:1.;
+        const double FujiCentre=FujiDir*9.68*(1-FujiRoad);
         const auto FujiDepth=[&](double m){return (FujiEnd-m)*FujiDir;};
         const double LastRail=FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
@@ -84,7 +86,75 @@
         if(FujiTerminal && Wired){
             for(double Depth=6.;Depth<FujiLength+190.;Depth+=50.){
                 const double MastM=FujiEnd-FujiDir*Depth;
-                if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),0.f,0,0,1.f,26.f/10.652f,1.f);
+                if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),float(FujiCentre),0,0,1.f,26.f/10.652f,1.f);
+            }
+        }
+        // Reciprocal view from the JR lines. The terminal lies south of JR.
+        double OdBayM=0.,OdSide=0.,OdAxis=0.;
+        if(!FujiTerminal)for(int j=0;j<BranchLine.info->count;++j){
+            const std::string_view KeyF=BranchLine.info->stops[j].id;
+            if(KeyF!="tm_fujisawa" && KeyF!="ssl_fujisawa" && KeyF!="ln_fujisawa" &&
+               KeyF!="lt_fujisawa" && KeyF!="lb_fujisawa")continue;
+            const double AtF=BranchLine.mark(j);
+            if(std::abs(AtF-TileStartM-250.)>1100.)break;
+            const std::string_view PrevF=j?BranchLine.info->stops[j-1].id:"";
+            OdSide=PrevF.find("tsujido")!=std::string_view::npos || PrevF.find("chigasaki")!=std::string_view::npos?1.:-1.;
+            OdBayM=AtF-BranchLine.cars()*10.+OdSide*100.;
+            OdAxis=BranchLine.edge(AtF,OdSide>0.)+OdSide*15.;
+            break;
+        }
+        const auto OdDepth=[&](double m){return (OdBayM-m)*OdSide;};
+        if(OdSide!=0.){
+            for(int k=0;k<40;++k){
+                const double A=TileStartM+12.5*k,B=A+12.5,M=.5*(A+B);
+                const double DistF=OdDepth(M);
+                if(DistF<0. || DistF>520.)continue;
+                const auto RoadF=[&](double m,int r){
+                    const double d=OdDepth(m);
+                    const double u=std::clamp((d-235.)/120.,0.,1.);
+                    const double f=u*u*(3.-2.*u);
+                    return OdAxis+OdSide*(9.68*r*(1.-f)+(r>0?4.:0.)*f+
+                        .0016*std::pow(std::max(0.,d-325.),2.));
+                };
+                for(int r=-1;r<=1;++r){
+                    if(r<0 && DistF>355.)continue;
+                    const double Y0=RoadF(A,r),Y1=RoadF(B,r);
+                    Chord(TC_WayTrack,A,M,Y0,RoadF(M,r),6.25,.058);
+                    Chord(TC_WayTrack,M,B,RoadF(M,r),Y1,6.25,.058);
+                    Chord(TC_WayWire,A,B,Y0,Y1,12.5,.025);
+                }
+                if(DistF<210.)for(double t:{-4.84,4.84}){
+                    Chord(TC_Platform,A,B,OdAxis+t,OdAxis+t,20.,.14,0,true);
+                    if(DistF<185.)Chord(TC_Shelter,A,B,OdAxis+t,OdAxis+t,20.,.14,0,true);
+                }
+                Place(TC_Gravel,OffsetX(M),float(RoadF(M,0)),-.14f,0,13.f,24.f,.22f);
+                if(k%4==1)Place(TC_Gantry,OffsetX(M),float(RoadF(M,0)),0,0,1.f,26.f/10.652f,1.f);
+            }
+            if(Within(OdBayM))for(double t:{-9.68,0.,9.68})
+                Place(TC_WayStop,OffsetX(OdBayM),float(OdAxis+t),0,OdSide>0.?180.f:0.f);
+        }
+        // JR tracks continue past Odakyu buffers and fan out west of the platforms.
+        if(FujiTerminal){
+            const auto JrSide=[&](double m){
+                const double d=std::max(0.,FujiDepth(m)-FujiLength-82.);
+                return FujiCentre-FujiDir*(18.68+.00135*d*d);
+            };
+            for(int n=0;n<40;++n){
+                const double A=TileStartM+12.5*n,B=A+12.5,M=.5*(A+B);
+                if(FujiDepth(M)<-160. || FujiDepth(M)>FujiLength+310.)continue;
+                for(double Road:{0.,4.2,14.2,18.4}){
+                    const double U=JrSide(A)-FujiDir*Road,V=JrSide(B)-FujiDir*Road;
+                    Chord(TC_WayTrack,A,M,U,(U+V)*.5,6.25,.058);
+                    Chord(TC_WayTrack,M,B,(U+V)*.5,V,6.25,.058);
+                    Chord(TC_WayWire,A,B,U,V,12.5,.025);
+                }
+                const double Y=JrSide(M)-FujiDir*9.2;
+                Place(TC_Gravel,OffsetX(M),float(Y),-.14f,0,13.f,24.f,.22f);
+                if(n%4==1)Place(TC_Gantry,OffsetX(M),float(Y),0,0,1.f,23.f/10.652f,1.f);
+                if(FujiDepth(M)>-90. && FujiDepth(M)<FujiLength+35.){
+                    Chord(TC_Platform,A,B,Y,Y,20.,.14,0,true);
+                    Chord(TC_Shelter,A,B,Y,Y,20.,.14,0,true);
+                }
             }
         }
         // Generate entry and exit turnout tracks from the very same offsets
@@ -113,7 +183,7 @@
                 const auto Throat=[&](double m){return FujiDepth(m)-FujiLength;};
                 const auto Ease=[](double u){u=std::clamp(u,0.,1.);return u*u*(3.-2.*u);};
                 const auto RightRoad=[&](double m){
-                    return 9.68+(BranchLine.opposite(m)-9.68)*Ease((Throat(m)-25.)/145.);
+                    const double y=FujiDir*(FujiRoad==2?-9.68:9.68);return y+(BranchLine.opposite(m)-y)*Ease((Throat(m)-25.)/145.);
                 };
                 RunRail(RightRoad);
                 const auto Spur=[&](double Begin,double End,auto SideAt){
@@ -125,7 +195,8 @@
                     Chord(TC_WayTrack,MidM,Q,MidY,Y1,6.25,.058);
                     if(Wired)Chord(TC_WayWire,P,Q,Y0,Y1,12.5,.025);
                 };
-                Spur(-FujiLength-8.5,150.,[&](double m){return -9.68*(1.-Ease((Throat(m)-25.)/125.));});
+                Spur(-FujiLength-8.5,150.,[&](double m){const double f=1.-Ease((Throat(m)-25.)/125.);
+                    return FujiRoad==1?-FujiDir*9.68*f:RightRoad(m)+FujiDir*(FujiRoad==2?-9.68:9.68)*f;});
                 Spur(55.,146.,[&](double m){return RightRoad(m)*Ease((Throat(m)-55.)/91.);});
                 continue;
             }

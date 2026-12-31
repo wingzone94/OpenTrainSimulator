@@ -295,7 +295,13 @@ public:
     }
     bool rightAtStop(double m)const {
         const double x=location(m);
-        if(fuji.outbound && std::abs(x-fuji.stopM)<50.)return !Branch.right(fuji.stopM);
+        // Face 1 for ten cars, 3 for northern locals, 4 for sea shuttles.
+        if(Branch.kind()==BranchRoute::EnoshimaSea && std::abs(x)<50.)return true;
+        if(Branch.kind()==BranchRoute::EnoshimaBack && std::abs(Branch.fujisawaDistance(x))<50.)return false;
+        if(fuji.active && std::abs(x-fuji.stopM)<50.)return !fuji.outbound;
+        if(!fuji.active && std::abs(Branch.fujisawaDistance(x))<50.)
+            return Branch.kind()==BranchRoute::EnoshimaDown || Branch.kind()==BranchRoute::EnoshimaBack ||
+                   Branch.kind()==BranchRoute::ShinjukuFujisawa;
         if(sotetsuRoute())return stationThroat(x).plan.right;
         if(const auto site=Gates.here(x);site.kind)return site.kind==GateSite::FencedTwin?!down:site.right();
         if(Branch.at(x))return Branch.right(x);

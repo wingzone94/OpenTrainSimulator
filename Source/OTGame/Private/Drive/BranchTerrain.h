@@ -103,14 +103,47 @@ struct BranchTerrain:BranchTrack {
         const double x=profile->samples[i].*field,y=profile->samples[i+1].*field;
         return x+(y-x)*t;
     }
-    double heading(double m)const{return .001*(interp(m,&SectionMark::angle)-(profile?profile->samples[0].angle:0));}
+    // Approximate visual profile. Positive distance points away from the platform.
+    double fujisawaDistance(double m)const{
+        switch(kind()){
+        case BranchRoute::ShinjukuSea:return std::abs(m-55400.);
+        case BranchRoute::SeaShinjuku:return std::abs(m-4500.);
+        case BranchRoute::EnoshimaSea:case BranchRoute::EnoshimaUp:case BranchRoute::FujisawaShinjuku:return m-mark(0);
+        case BranchRoute::EnoshimaBack:case BranchRoute::EnoshimaDown:case BranchRoute::ShinjukuFujisawa:return mark(info->count-1)-m;
+        default:return 1.e8;
+        }
+    }
+    static double fujiEase(double x){
+        x=std::clamp(x,0.,1.);return x*x*(3.-2.*x);
+    }
+    double heading(double m)const{
+        const double h=.001*(interp(m,&SectionMark::angle)-(profile?profile->samples[0].angle:0));
+        const double d=fujisawaDistance(m);
+        if(d>=1350.)return h;
+        const bool sea=kind()==BranchRoute::EnoshimaSea || kind()==BranchRoute::EnoshimaBack ||
+            (kind()==BranchRoute::ShinjukuSea && m>55400.) || (kind()==BranchRoute::SeaShinjuku && m<4500.);
+        const bool leaving=kind()==BranchRoute::EnoshimaSea || kind()==BranchRoute::EnoshimaUp ||
+            kind()==BranchRoute::FujisawaShinjuku || (kind()==BranchRoute::ShinjukuSea && m>55400.) ||
+            (kind()==BranchRoute::SeaShinjuku && m>4500.);
+        const double ref=m+(leaving?-d:d);
+        const double platform=.001*(interp(ref,&SectionMark::angle)-(profile?profile->samples[0].angle:0));
+        const double bend=(sea?-46.:32.)*fujiEase((d-(leaving?105.:305.))/310.);
+        return h+(platform+bend-h)*(1.-fujiEase((d-740.)/610.));
+    }
     double relief(double m,double y)const{
         return .1*interp(m,y<0.?&SectionMark::left:&SectionMark::right);
     }
     double level(double m)const{
         if(!at(m))return 0.;
         if(kind()==BranchRoute::Airport)m=std::min(m,97800.);
-        return .001*(interp(m,&SectionMark::level)-(profile?profile->samples[0].level:0));
+        const double z=.001*(interp(m,&SectionMark::level)-(profile?profile->samples[0].level:0));
+        const double d=fujisawaDistance(m);
+        if(d>=1450.)return z;
+        const double ref=kind()==BranchRoute::ShinjukuSea?55400.:kind()==BranchRoute::SeaShinjuku?4500.:
+            (kind()==BranchRoute::EnoshimaSea || kind()==BranchRoute::EnoshimaUp || kind()==BranchRoute::FujisawaShinjuku)?mark(0):mark(info->count-1);
+        const double deck=.001*(interp(ref,&SectionMark::level)-(profile?profile->samples[0].level:0));
+        const double rise=7.2*(1.-fujiEase((d-(m>ref?115.:315.))/480.));
+        return z+(deck+rise-z)*(1.-fujiEase((d-830.)/620.));
     }
     template<class Fn> void tunnels(Fn visit)const {
         if(!info)return;

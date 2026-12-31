@@ -253,6 +253,7 @@ constexpr int driverSound(data::TrainSeries s){
     case data::TrainSeries::Series251:return soundIndex("E185");
     case data::TrainSeries::SeriesE257_2500:return soundIndex("E257T");
     case data::TrainSeries::Odakyu4000:return soundIndex("OdaOdakyu");
+    case data::TrainSeries::Odakyu3000:return soundIndex("OdaOdakyu");
     case data::TrainSeries::Metro16000:return soundIndex("OdaChiyoda");
     case data::TrainSeries::SeriesE233_2000:return soundIndex("OdaJoban");
     case data::TrainSeries::SeriesE231_Joban:return soundIndex("E2310");

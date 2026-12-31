@@ -25,6 +25,14 @@ int main(){
     CHECK(data::validateScenarioBundle(*pack).ok);
     game::DepartureBoard menu;
     CHECK(menu.read(*pack,false));
+    for(int slot:{221,224,227,228,303,304}){
+        const auto& item=menu.services.at(menu.rowFor(slot));
+        CHECK(item.cars==6 && item.series==int(data::TrainSeries::Odakyu3000));
+    }
+    for(int slot:{222,223,225,226,307,308}){
+        const auto& item=menu.services.at(menu.rowFor(slot));
+        CHECK(item.cars==10 && item.series==int(data::TrainSeries::Odakyu4000));
+    }
     int airports=0;
     for(int row:menu.trains(game::DepartureBoard::East))if(menu.services[row].node=="narita_airport")++airports;
     CHECK(airports==2);

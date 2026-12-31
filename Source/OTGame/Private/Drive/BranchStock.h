@@ -107,7 +107,8 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Seibu6000,"seibu6000","西武6000系",10,31500.,0.86,20.,4,"S600",146},
     {data::TrainSeries::Seibu40000,"seibu40000","西武40000系",10,32000.,0.9,20.,4,"S400",146},
     {data::TrainSeries::Tobu9000,"tobu9000","東武9000型",10,33000.,0.86,20.,4,"T900",146},
-    {data::TrainSeries::Tobu50070,"tobu50070","東武50070型",10,31000.,0.9,20.,4,"T507",146}
+    {data::TrainSeries::Tobu50070,"tobu50070","東武50070型",10,31000.,0.9,20.,4,"T507",146},
+    {data::TrainSeries::Odakyu3000,"odakyu3000","小田急3000形",6,30700.,0.84,20.,4,"O400",18}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {

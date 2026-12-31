@@ -192,9 +192,62 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?TEXT("Idle"):P.collector?TEXT("Pan"):TEXT("Mid");
         Attach(Batch(Code+Role),T);
         if(First || Last){
+            if(Type.series==ot::data::TrainSeries::Odakyu3000){
+                // Non-gangway face on the shared O400 shell. Keep the real
+                // windshield open between sill and header for the cab camera.
+                auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+                auto* Source=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_PBR_Master.M_OT_PBR_Master"));
+                if(Cube && Source){
+                    auto Finish=[&](const TCHAR* Key,FLinearColor Tint,float Glow=0.f){
+                        if(auto** Found=Groups.Find(Key))return *Found;
+                        auto* Part=NewObject<UInstancedStaticMeshComponent>(Scene);
+                        Part->SetupAttachment(Root);
+                        Part->SetStaticMesh(Cube);
+                        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                        Part->SetCanEverAffectNavigation(false);
+                        Part->SetCastShadow(Cast);
+                        auto* Mid=UMaterialInstanceDynamic::Create(Source,Part);
+                        Mid->SetVectorParameterValue(TEXT("Tint"),Tint);
+                        Mid->SetVectorParameterValue(TEXT("EmissiveColor"),Tint);
+                        Mid->SetScalarParameterValue(TEXT("EmissiveStrength"),Glow);
+                        Part->SetMaterial(0,Mid);
+                        Part->RegisterComponent();
+                        Groups.Add(Key,Part);
+                        return Part;
+                    };
+                    auto* Silver=Finish(TEXT("O300_Silver"),FLinearColor(.55f,.59f,.62f));
+                    auto* Blue=Finish(TEXT("O300_Blue"),FLinearColor(.006f,.094f,.46f));
+                    auto* Seal=Finish(TEXT("O300_Seal"),FLinearColor(.009f,.015f,.021f));
+                    auto* Lamp=First?Finish(TEXT("O300_White"),FLinearColor(1.f,.89f,.69f),3.f):
+                                     Finish(TEXT("O300_Red"),FLinearColor(1.f,.01f,.003f),2.f);
+                    auto Box=[&](UInstancedStaticMeshComponent* Part,float X,float Y,float Z,float Depth,float Width,float Height,float Angle=0.f){
+                        Attach(Part,FTransform(FRotator(0.f,Angle,0.f),FVector(X,Y,Z),FVector(Depth,Width,Height)*.01f)*T);
+                    };
+                    // Broad smooth apron covers both low lamp clusters. The
+                    // blue belt runs uninterrupted under the dark window seal.
+                    Box(Silver,980,0,149,20,228,90);
+                    Box(Blue,991,0,178,2,228,17);
+                    Box(Seal,986,0,200,12,256,14);
+                    Box(Seal,976,0,330,12,256,34);
+                    for(int Side:{-1,1}){
+                        // Chamfer each cheek back into the rounded shell.
+                        Box(Silver,979,Side*120,149,16,24,90,Side*28.f);
+                        Box(Blue,986.8f,Side*124.4f,178,2,24,17,Side*28.f);
+                        Box(Seal,975,Side*124,260,12,8,106);
+                        Box(Silver,983,Side*101,330,3,41,20);
+                        Box(Seal,985,Side*101,330,2,38,17);
+                        Box(Lamp,987,Side*(First?109:91),330,2,First?17:10,First?12:8);
+                    }
+                    // O400's sign spans Y=-94..26 cm. Recenter it between
+                    // the upper lamps and clear the new black header.
+                    const char* RoleName=ex::citySign(RunRoute,RunNote,Type.series);
+                    if(!*RoleName)RoleName="Local";
+                    Attach(Batch(Code+UTF8_TO_TCHAR(RoleName)),FTransform(FVector(12,34,0))*T);
+                }else ++Missing;
+            }
             // The existing K231/K233 boards read Tokyo or Atami. Mount a
             // route-specific LED plate directly on the cab at either end.
-            if(ex::shonanTrialRoute(RunRoute)){
+            else if(ex::shonanTrialRoute(RunRoute)){
                 if(Type.series==ot::data::TrainSeries::SeriesE231_1000_Ten)
                     ClassPanel(978.8f,0.f,331.4f,6.f,0.f,80.f,22.f);
                 else if(Type.series==ot::data::TrainSeries::SeriesE233_3000_Ten)

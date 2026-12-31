@@ -12,7 +12,7 @@
         const double HallAt=BranchLine.crossHall();
         for(int Strip=0;Strip<20;++Strip) {
             const double A=TileStartM+Strip*25.,B=A+25.,M=A+12.5;
-            const bool FujiYard=FujiTerminal && FujiDepth(M)>-60. && FujiDepth(M)<FujiLength+225.;
+            const bool FujiYard=FujiTerminal && FujiDepth(M)>-165. && FujiDepth(M)<FujiLength+330.;
             const double Along=BranchLine.local(M);
             const float X=OffsetX(M);
             const int NearStop=BranchLine.nearest(M);
@@ -69,8 +69,8 @@
             const bool LocalField=Uno || Abiko || Airport || Gotemba;
             const float RoadWidth=float(BranchLine.opposite(M));
             const bool Kozu=Gotemba && M>=-500. && M<800.;
-            const float LeftSide=FujiYard?-14.f:Kozu?-22.f-float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,false));
-            const float RightSide=FujiYard?14.f:Kozu?23.f+float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,true));
+            const float LeftSide=FujiYard?float(FujiCentre-14.):Kozu?-22.f-float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,false));
+            const float RightSide=FujiYard?float(FujiCentre+14.):Kozu?23.f+float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,true));
             const float Centre=(LeftSide+RightSide)*.5f;
             const float Span=RightSide-LeftSide+2.12f;
             // Shallow streams and streets are not cut as deep as a viaduct.
@@ -147,11 +147,11 @@
             // Keep the generic roadside fences and houses clear of the three roads.
             if(FujiYard){
                 Floor(TC_Pave,0.f,-.55f,72.f,1.f,1.f);
-                if(FujiDepth(M)>0.)Floor(TC_Gravel,0.f,-.136f,25.f,.2f,.24f);
+                if(FujiDepth(M)>0.)Floor(TC_Gravel,float(FujiCentre),-.136f,25.f,.2f,.24f);
                 for(float Side:{-1.f,1.f}){
-                    Floor(TC_Viaduct,Side*14.f,.68f,.24f,1.5f,.26f);
+                    Floor(TC_Viaduct,float(FujiCentre)+Side*14.f,.68f,.24f,1.5f,.26f);
                     const int Block=int(std::abs(FujiDepth(M))/25.)+(Side*FujiDir>0.?1:0);
-                    const float H=9.f+3.f*(Block%5),Y=Side*34.f;
+                    const float H=9.f+3.f*(Block%5),Y=Side*(Side*FujiDir<0.?float(54.+.00135*std::pow(std::max(0.,FujiDepth(M)-FujiLength-82.),2.)):34.f);
                     Place(TC_Render,X,Y,H*.5f-.12f,0,20.f,14.f,H);
                     for(float Z=2.4f;Z<H;Z+=3.f)Place(TC_Glass,X,Y-Side*7.f,Z,0,18.f,.13f,1.38f);
                 }
@@ -313,6 +313,7 @@
                     9.28f+(NearPlatform?1.89f:0.f),GradePoint->expressway?21.f:10.9f);
             }
             for(int Side:{-1,1}){
+                if(Side*OdSide>0. && OdDepth(M)>-12.5 && OdDepth(M)<545.)continue;
                 const float Edge=Side<0?LeftSide:RightSide;
                 float Push=YardPush(M,Side)+SitePush(M,Side);
                 if(BranchLine.jobanRapid()){

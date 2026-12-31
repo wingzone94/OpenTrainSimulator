@@ -111,6 +111,7 @@ constexpr int motorVoice(data::TrainSeries s){
     case T::Series251:return motorVoice("R211");
     case T::SeriesE257_2500:return motorVoice("E233");
     case T::Odakyu4000:return motorVoice("E233");
+    case T::Odakyu3000:return motorVoice("E233");
     case T::Metro16000:return motorVoice("E233");
     case T::SeriesE233_2000:return motorVoice("E233");
     case T::SeriesE231_Joban:return motorVoice("E233");
