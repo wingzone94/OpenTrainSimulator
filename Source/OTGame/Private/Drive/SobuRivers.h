@@ -22,7 +22,8 @@ struct SobuRiver {
     bool open(double m)const{return centre!=0. && m>from()-8. && m<to()+8.;}
 };
 struct SobuRivers {
-    static constexpr double AraNaka=1612.5,Edo=3400.;
+    // Leave the compressed Ichikawa approach clear before its 320 m island.
+    static constexpr double AraNaka=1612.5,Edo=3000.;
     SobuRiver list[2];
     template<class Location> void find(const data::ResolvedPath& path,Location at){
         if(path.cumulativeM.size()!=path.edgeIds.size()+1)return;

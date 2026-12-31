@@ -34,15 +34,16 @@ inline TrafficPose carPose(const rail::Alignment& line,double head,const Encount
         if(fast && train.lateral!=0.f)return City::deckY(train.chain+u-head)+14.+double(train.track());
         if(train.direction==1 && train.lateral==0.f) {
             if(line.down)return 0.;
-            if(train.family==Sotetsu || line.Metro.cut(u) || line.Gates.nearShin(u) || line.Gates.kosugi.platform(u))return line.opposite(u);
+            if(train.family==Sotetsu || line.Metro.cut(u) || line.Gates.nearShin(u) || line.Gates.kosugi.platform(u) || line.Surface.at(u))return line.opposite(u);
         }
         if(type==Sotetsu && train.track()==4.f && line.Gates.kosugi.kind)return line.opposite(u);
         const double shift=train.track()>=10.5f && train.track()<=14.5f && line.coastal(u)?
             rail::ofunaParallelShift(line.chainage(u)):0.;
-        return double(train.track())+shift+line.Locals.shift(u,train.track())+(train.track()>=10.5f?line.Gates.widening(u):0.);
+        return line.Surface.track(u,train.track())+shift+line.Locals.shift(u,train.track())+(train.track()>=10.5f?line.Gates.widening(u):0.);
     };
     auto elevation=[&](double u) {
-        return line.height(u)+(train.nagano?11.38:fast && train.lateral!=0.f?City::deckZ(train.chain+u-head):double(train.height));
+        const double bridge=train.track()==4.f && !(train.direction==1 && line.down)?line.Surface.flyover(u):0.;
+        return line.height(u)+bridge+(train.nagano?11.38:fast && train.lateral!=0.f?City::deckZ(train.chain+u-head):double(train.height));
     };
     const double axleHalf=fast?8.75:type==Keikyu?6.:6.9;
     const double a=m-axleHalf,b=m+axleHalf;

@@ -29,7 +29,7 @@
             using Twin=ot::rail::SobuRiver;
             // Chainage runs backwards on the trains from Chiba, but both
             // rivers keep their order as seen from Kinshicho.
-            const double Way=Line.down?-1.:1.;
+            const double Way=1.;
             const auto Within=[&](double M){return M>=TileStartM && M<TileStartM+500.;};
             const auto Water=[&](double From,double To){
                 const double M=Mid+Way*(From+To)*.5;

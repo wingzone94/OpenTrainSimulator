@@ -81,7 +81,7 @@ struct PlatformSites {
     }
     // The hill between Higashi-Totsuka and Hodogaya, and the freight line west
     // of the station. It dives first, on its own way to Yokohama-Hazawa.
-    static constexpr double HillFrom=620.,HillTo=820.,FreightFrom=-900.,FreightPortal=520.;
+    static constexpr double HillFrom=620.,HillTo=820.,FreightFrom=-2480.,FreightPortal=520.;
     bool hill(double m)const {
         return totsuka.kind && m>=totsuka.mark+HillFrom && m<totsuka.mark+HillTo;
     }

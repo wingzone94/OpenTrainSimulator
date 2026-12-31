@@ -48,13 +48,14 @@ int main(int argc,char** argv) {
               !line.Metro.below(42000),"portal chainage");
         rail::SobuRivers rivers;
         rivers.find(path,[&](double m){return line.location(m);});
-        check(rivers.list[0].centre==44612.5 && !rivers.list[0].truss && rivers.list[1].centre==46400. && rivers.list[1].truss,"Ara and Edo");
-        for(double m=46400.-160.;m<=46400.+160.;m+=5.)
+        check(rivers.list[0].centre==44612.5 && !rivers.list[0].truss && rivers.list[1].centre==46000. && rivers.list[1].truss,"Ara and Edo");
+        check(rivers.list[1].to()<path.cumulativeM[23]-600.,"clear Ichikawa throat");
+        for(double m=46000.-160.;m<=46000.+160.;m+=5.)
             check(line.opposite(m)==4. && line.Gates.widening(m)==0. && line.Locals.shift(m,14.5)==0.,"plain tracks on the Edo trusses");
         check(rivers.near(44500.,45000.)==&rivers.list[0] && rivers.list[0].from()>43000.+1393. &&
               rivers.list[0].to()<45010.-210. && rail::SobuRiver::AraTo<rail::SobuRiver::Levee &&
               rail::SobuRiver::Levee<rail::SobuRiver::NakaFrom,"Ara, levee and Naka before the platform");
-        check(!rivers.near(45000.,45500.) && rivers.near(46000.,46500.)==&rivers.list[1] && rivers.list[1].crossing(46400.) &&
+        check(!rivers.near(45000.,45500.) && rivers.near(46000.,46500.)==&rivers.list[1] && rivers.list[1].crossing(46000.) &&
               !rivers.list[1].crossing(46500.) && !line.Metro.corridor(44500.),"river tiles");
         double maxRate=0,turned=0;
         for(double m=20000.;m<60000.;m+=.5) {

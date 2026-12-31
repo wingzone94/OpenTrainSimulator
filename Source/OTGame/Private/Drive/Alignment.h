@@ -5,6 +5,7 @@
 #include "Sim/OfunaProfile.h"
 #include "Metropolitan.h"
 #include "PlatformSites.h"
+#include "SurfaceStations.h"
 #include "SobuLocal.h"
 #include "BranchTerrain.h"
 #include "FujisawaTurn.h"
@@ -214,6 +215,7 @@ public:
     Metropolitan Metro;
     PlatformSites Gates;
     LocalRoads Locals;
+    SurfaceStations Surface;
     BranchTerrain Branch;
     FujisawaTurn fuji;
     template<class Run>
@@ -308,7 +310,7 @@ public:
             const auto section=stationThroat(m);
             return section.y(section.plan.other);
         }
-        return Metro.opposite(m)+Gates.widening(m);
+        return Metro.opposite(m)+Gates.widening(m)+(Surface.track(m,4.)-4.);
     }
     double southTrack(double m)const {
         if(m>=20000.)return opposite(m);
@@ -329,6 +331,7 @@ public:
         if(sotetsuRoute())return stationThroat(x).plan.right;
         if(const auto site=Gates.here(x);site.kind)return site.kind==GateSite::FencedTwin?!down:site.right();
         if(Branch.at(x))return Branch.right(x);
+        if(const auto* station=Surface.at(x);station && station->platform(x))return station->right(down);
         const auto* h=Metro.hall(x);
         if(h && h->platform(x-Metro.tokyo))return true;
         if(hapiRoute)return hokuriku::at(x).plan.right;
@@ -354,8 +357,12 @@ public:
     double pitch(double m) const {return Branch.at(m)?std::atan(height(m+.5)-height(m-.5))/Rad:
         (sotetsuRoute() || hapiRoute)?std::atan(viaduct(m+.5)-viaduct(m-.5))/Rad:Metro.cut(m)?std::atan(Metro.height(m+.5)-Metro.height(m-.5))/Rad:
         north?std::atan(sim::ofuna::slope(chainage(m)))/Rad:0.;}
-    double carHeight(double m,double halfBase=6.9) const {return .5*(height(location(m-halfBase))+height(location(m+halfBase)));}
-    double carPitch(double m,double halfBase=6.9) const {return std::atan2(height(location(m+halfBase))-height(location(m-halfBase)),2*halfBase)/Rad;}
+    double wheelHeight(double m) const {
+        const double x=location(m);
+        return height(x)+(down?Surface.flyover(x):0.);
+    }
+    double carHeight(double m,double halfBase=6.9) const {return .5*(wheelHeight(m-halfBase)+wheelHeight(m+halfBase));}
+    double carPitch(double m,double halfBase=6.9) const {return std::atan2(wheelHeight(m+halfBase)-wheelHeight(m-halfBase),2*halfBase)/Rad;}
     double cabHeight(double m) const {
         return carHeight(m-10.)+10.*std::sin(carPitch(m-10.)*Rad);
     }
@@ -371,7 +378,7 @@ public:
     }
     bool enclosed(double m) const {return regionalCovered(m) || (coastal(m) && bore(chainage(m))) || Metro.below(m) || Gates.airportBore(m);}
     void reset(const data::ResolvedPath& servicePath,bool gallery=false,bool local=false) {
-        fuji={};table.clear();hapiRoute=false;north=false;offset=0.;Metro={};Gates={};Locals={};Branch={};scenery={};
+        fuji={};table.clear();hapiRoute=false;north=false;offset=0.;Metro={};Gates={};Locals={};Surface={};Branch={};scenery={};
         ebinaDirection=0;sagamiLocal=local;
         down=!gallery && sim::ofuna::towardKurihama(servicePath);
         if(down) {
@@ -427,6 +434,8 @@ public:
         Metro.reset(path);
         Gates.reset(path);
         Locals.reset(path);
+        // An inherited branch draws its own junction, including its approach.
+        Surface.reset(path,Branch.active()?Branch.inherited-500.:path.totalLengthM+1.);
         XY p{};
         double previous=0;
         north=offset>0. || (sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&

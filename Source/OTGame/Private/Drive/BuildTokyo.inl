@@ -5,20 +5,23 @@
             const float X=n*25.f;
             const double M=TileStartM+X;
             const double Y=M-City.yokohama,K=M-City.kosugi;
-            if (Y>=0 && Y<2350.) {
+            if (Y>=-600. && Y<2350.) {
                 for (float Side:{18.f,22.6f}) {
-                    Chord(TC_Track,M,M+25.,Side,Side,25.,.081);
+                    Chord(TC_Track,M,M+25.,Line.Surface.track(M,Side),Line.Surface.track(M+25.,Side),25.,.081);
                     auto& Section=Slot.Instances[TC_Track].Last();
                     const auto Scale=Section.GetScale3D();
                     Section.SetScale3D(FVector(Scale.X,1.31f,1.f));
                 }
                 if (!(n%2)) {
-                    Place(TC_Line,X,18.f,0,0,1,1.15f);
-                    Place(TC_Gantry,X+5,18.f,0,0,1,1.15f);
+                    for(double YK:{18.,22.6})for(int j=0;j<4;++j){
+                        const double A=M+12.5*j;
+                        Chord(TC_WayWire,A,A+12.5,Line.Surface.track(A,YK),Line.Surface.track(A+12.5,YK),12.5,.028);
+                    }
+                    if(!Line.Surface.at(M+5.))Place(TC_Gantry,X+5,18.f,0,0,1,1.15f);
                 }
             }
             if (Y>=3000 && Y<4400) {
-                for (float Side:{19.f,23.f,27.f,31.f})Chord(TC_Track,M,M+25.,Side,Side,25.,.088);
+                for (float Side:{19.f,23.f,27.f,31.f})Chord(TC_Track,M,M+25.,Line.Surface.track(M,Side),Line.Surface.track(M+25.,Side),25.,.088);
                 if (n%4==0) Place(TC_Shed,X,43.f,0,180.f,1.05f,1.12f,1.24f);
             }
             if (K>=-600 && K<(Line.longKosugi?7060.:2250.)) {

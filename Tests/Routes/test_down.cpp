@@ -100,7 +100,29 @@ int main(int argc,char** argv) {
                 require(line.enclosed(m) && line.Metro.hall(m) && line.Metro.hall(m)->station==k,"tunnel hall");
                 require(closeEnough(line.carHeight(p-10),-23.) && line.rightAtStop(p),"underground island");
             }
-            if(down) {
+            if(const auto* site=line.Surface.at(m);site && site->platform(m)){
+                const auto id=path.vertexNodeIds[j];
+                const bool right=!(down && id=="tsudanuma");
+                require(line.rightAtStop(p)==right,"surface opening "+id);
+                const double expected=down && (!right || id=="totsuka")?18.52:4.84;
+                require(closeEnough(site->activeSlab(down),expected),"shared platform "+id);
+                for(int car=0;car<11;++car){
+                    const double centre=m+(down?1.:-1.)*(10.+20.*car);
+                    const double gap=(expected-(down?line.southTrack(centre):0.))*(down?-1.:1.);
+                    require(closeEnough(gap,right?4.84:-4.84),"island clearance "+id);
+                }
+                if(id=="totsuka"){
+                    require(closeEnough(line.opposite(m),23.36),"Totsuka outside roads");
+                    for(double x=site->from();x<=site->to();x+=1.){
+                        const double z=site->flyover(x);
+                        const double near=std::min(std::abs(line.opposite(x)-site->track(x,10.5)),
+                                                   std::abs(line.opposite(x)-site->track(x,14.5)));
+                        require(near>=3.6 || z>7.6,"Totsuka wire clearance");
+                        require(std::abs(z-site->flyover(x+1.))<.041,"Totsuka ramp");
+                        require(closeEnough(line.wheelHeight(line.location(x)),line.height(x)+(down?z:0.)),"Totsuka running level");
+                    }
+                }
+            }else if(down) {
                 const double platform[]={-4.86,4.86,4.86,4.86,8.86,8.86,4.86,8.86,17.22};
                 // Higashi-Totsuka and Hodogaya are islands between the two roads.
                 const bool open=path.vertexNodeIds[j]=="higashi_totsuka" || path.vertexNodeIds[j]=="hodogaya";

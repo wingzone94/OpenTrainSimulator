@@ -150,7 +150,8 @@
 #include "BuildBranch.inl"
     } else {
     const bool Cutting=Line.Metro.corridor(TileStartM);
-    const bool Spread=Line.Gates.nearShin(TileStartM+250.);
+    const auto* SurfaceCell=Line.Surface.at(TileStartM+250.,250.);
+    const bool Spread=Line.Gates.nearShin(TileStartM+250.) || SurfaceCell;
     using Span=ot::rail::RiverSpan;
     const auto Area=ot::traffic::area(Path,TileStartM+250.);
     const ot::traffic::City City(Path);
@@ -164,7 +165,8 @@
         (UrbanM>=29500. && UrbanM<34000.) || (UrbanM>=42000. && UrbanM<43900.) ||
         (UrbanM>=49100. && UrbanM<50900.) || (UrbanM>=59300. && UrbanM<=60500.));
     ot::rail::SobuRivers Sobu;
-    if(!bGallery && !Tunnel && !Cutting)Sobu.find(Path,[&](double M){return Line.location(M);});
+    // Path is already in the increasing geographic frame in both directions.
+    if(!bGallery && !Tunnel && !Cutting)Sobu.find(Path,[](double M){return M;});
     const auto* Stream=Sobu.near(TileStartM,TileStartM+500.);
     const auto OnTruss=[&](double M){return Stream && Stream->truss && Stream->crossing(M);};
 #include "BuildRiver.inl"
@@ -236,7 +238,7 @@
             auto Lane=[&](double M){
                 if(East)return double(Y)+Span::siding(M-City.kosugi);
                 if((Cutting || Spread || SOTracks || InFukui) && Y==4.f)return Line.opposite(M);
-                return double(Y)+(Y>5.f?Line.Gates.widening(M)+Line.Locals.shift(M,Y):0.);
+                return Line.Surface.track(M,Y)+(Y>5.f?Line.Gates.widening(M)+Line.Locals.shift(M,Y):0.);
             };
             if(East || SOTracks || InFukui || LocalTracks || RiverCell || Stream || Cutting || Spread || (Line.at(A).axis-Line.at(B).axis).length()>.0025) {
                 for(int k=0;k<4;++k) {
@@ -245,7 +247,24 @@
                     if(Qend<=P)continue;
                     if(RiverCell && Y<5 && Span::crossing(P-City.kosugi))continue;
                     if(OnTruss(P))continue;
-                    Chord(TC_WayTrack,P,Qend,Lane(P),Lane(Qend),6.25,.06);
+                    const double ZA=Y==4.f?Line.Surface.flyover(P):0.;
+                    const double ZB=Y==4.f?Line.Surface.flyover(Qend):0.;
+                    Chord(TC_WayTrack,P,Qend,Lane(P),Lane(Qend),6.25,.06,float(ZA),false,false,1.f,ZB-ZA);
+                    if(ZA>0. || ZB>0.){
+                        // Separate girder for the outer Yokosuka road. The
+                        // Tokaido pair runs through the clear span below.
+                        Chord(TC_Viaduct,P,Qend,Lane(P),Lane(Qend),1.,.06,float(ZA-.67),true,false,.93f,ZB-ZA);
+                        auto& Girder=Slot.Instances[TC_Viaduct].Last();
+                        auto Dimensions=Girder.GetScale3D();
+                        Dimensions.Y=4.35f;
+                        Girder.SetScale3D(Dimensions);
+                        if(k==1){
+                            const double M=.5*(P+Qend),Z=.5*(ZA+ZB),AtY=Lane(M);
+                            if(Z>1.16 && std::abs(AtY-Line.Surface.track(M,10.5))>3.85 &&
+                                         std::abs(AtY-Line.Surface.track(M,14.5))>3.85)
+                                Place(TC_Viaduct,float(M-TileStartM),float(AtY),float((Z-1.2)*.5),0,1.2f,1.64f,float(Z-1.04));
+                        }
+                    }
                 }
             } else Chord(TC_Track,A,B,Y,Y,25.,.036);
         }
@@ -319,7 +338,7 @@
     }
     const bool JR=City.active() && Yoko>=0 && Kosugi<2200.;
     const bool Commuter=ot::traffic::KanagawaTraffic(Path,Line.down).usesTrack(TileStartM);
-    const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR || Commuter || LocalTracks);
+    const bool Parallel=!bGallery && !Tunnel && (ot::traffic::parallel(Area) || JR || Commuter || LocalTracks || SurfaceCell);
 #include "BuildTokyo.inl"
     if (Parallel) {
         Tracks(10.5f);Tracks(14.5f);
@@ -328,14 +347,26 @@
             const bool East=Main && Kosugi>=-460 && Kosugi<Span::joined;
             if(East && EndM-City.kosugi<Span::join)continue;
             auto Extra=[&](double M){return East?Span::siding(M-City.kosugi):Line.Gates.widening(M);};
-            const float WireScale=1.f+float(Line.Locals.shift(EndM+37.,14.5))/10.652f;
-            if(!Line.Gates.hill(EndM+37.) && !OnTruss(EndM+37.))Place(TC_Gantry,n*50.f+37.f,10.5f+float(Extra(EndM+37.))+3.326f*(WireScale-1.f),0,0,1.f,WireScale,1.f);
+            auto ParallelY=[&](double M,double Y){return Line.Surface.track(M,Y)+Extra(M)+Line.Locals.shift(M,Y);};
+            const float InnerY=float(ParallelY(EndM+37.,10.5));
+            const float WireScale=1.f+(float(ParallelY(EndM+37.,14.5))-InnerY-4.f)/10.652f;
+            if(!Line.Surface.at(EndM+37.) && !Line.Gates.hill(EndM+37.) && !OnTruss(EndM+37.))Place(TC_Gantry,n*50.f+37.f,InnerY+3.326f*(WireScale-1.f),0,0,1.f,WireScale,1.f);
             if(East || Spread || LocalTracks || (Line.at(EndM).axis-Line.at(EndM+50.).axis).length()>.0025) {
                 for(int k=0;k<4;++k)for(double Y:{10.5,14.5}) {
                     const double Begin=EndM+k*12.5;
-                    Chord(TC_WayWire,Begin,Begin+12.5,Y+Extra(Begin)+Line.Locals.shift(Begin,Y),Y+Extra(Begin+12.5)+Line.Locals.shift(Begin+12.5,Y),12.5,.028);
+                    Chord(TC_WayWire,Begin,Begin+12.5,ParallelY(Begin,Y),ParallelY(Begin+12.5,Y),12.5,.028);
                 }
             } else Place(TC_Line,n*50.f,10.5f);
+        }
+    }
+    // Each tile owns only its own lengths of a relief or turnback road.
+    if(SurfaceCell)for(int Spur=0;Spur<SurfaceCell->extra();++Spur){
+        for(int n=0;n<80;++n){
+            const double A=TileStartM+6.25*n,B=A+6.25;
+            if(SurfaceCell->turnout(A,Spur)<=0. && SurfaceCell->turnout(B,Spur)<=0.)continue;
+            const double U=SurfaceCell->siding(A,Spur),V=SurfaceCell->siding(B,Spur);
+            Chord(TC_WayTrack,A,B,U,V,6.25,.036);
+            Chord(TC_WayWire,A,B,U,V,12.5,.02);
         }
     }
     if(LocalTracks){
@@ -359,11 +390,27 @@
                 const double B=SOTracks?std::min(24606.,StartWire+12.5):StartWire+12.5;
                 if(B<=A)continue;
                 Chord(TC_WayWire,A,B,0,0,12.5,.025);
-                Chord(TC_WayWire,A,B,Line.opposite(A),Line.opposite(B),12.5,.025);
+                const double LiftA=Line.Surface.flyover(A),LiftB=Line.Surface.flyover(B);
+                Chord(TC_WayWire,A,B,Line.opposite(A),Line.opposite(B),12.5,.025,float(LiftA),false,false,1.f,LiftB-LiftA);
             }
             if(!Tunnel && !OnBridge && !CoveredWire){
                 const float Separation=float(Line.opposite(TileStartM+X+14));
                 float PostLeft=-3.326f,PostRight=Separation+3.326f;
+                if(const auto* Banks=Line.Surface.at(TileStartM+X+14.)){
+                    // A post between adjacent roads would foul the next train.
+                    const double AtPost=TileStartM+X+14.;
+                    const float Deck=float(Banks->flyover(AtPost));
+                    if(Deck>0.f){
+                        // The raised contact wire has its own mast. A low
+                        // crossbar here would cut through the deck.
+                        const float Out=Separation<12.f?-1.f:1.f;
+                        Place(TC_Viaduct,X+14,Separation+Out*2.f,Deck+3.2f,0,.17f,.17f,6.66f);
+                        Place(TC_Viaduct,X+14,Separation+Out*.85f,Deck+6.35f,0,.13f,2.44f,.13f);
+                        continue;
+                    }
+                    PostLeft=float(Banks->outer(AtPost,false))-3.326f;
+                    PostRight=float(Banks->outer(AtPost,true))+3.326f;
+                }
                 if(SOTracks){
                     const double GantryAt=TileStartM+X+14.;
                     if(GantryAt<-206. || GantryAt>24606.)continue;
@@ -408,9 +455,15 @@
                     Slot.Heads.Add(FTileSlot::FHead{Slot.Instances[TC_Signal].Last(),Location,false,int(c),h==1});
                 }
             }
-        } else if(!OnTruss(TileStartM+68.))Place(TC_Signal,68,-2.331f,0);
-        if (!Tunnel && !OnTruss(TileStartM+382.) && !Line.regionalCovered(TileStartM+382.) && !(InFukui && ot::rail::hokuriku::river(TileStartM+382.)))
-            Place(TC_Signal,382,2.371f+float(Regional?Line.opposite(TileStartM+382.):4.+Line.Gates.widening(TileStartM+382.)),0,180);
+        } else if(!OnTruss(TileStartM+68.)){
+            const double SignalM=TileStartM+68.;
+            const auto* Site=Line.Surface.at(SignalM);
+            // Keep the two Chiba approach signals linked to Slot.Heads.
+            if(!Site || Site->kind==ot::rail::SurfaceStation::Chiba)
+                Place(TC_Signal,68,Site?float(Site->outer(SignalM,false))-2.331f:-2.331f,0);
+        }
+        if (!Tunnel && !Line.Surface.at(TileStartM+382.) && !OnTruss(TileStartM+382.) && !Line.regionalCovered(TileStartM+382.) && !(InFukui && ot::rail::hokuriku::river(TileStartM+382.)))
+            Place(TC_Signal,382,2.371f+float(Regional || SurfaceCell?Line.opposite(TileStartM+382.):4.+Line.Gates.widening(TileStartM+382.)),0,180);
     }
     if (bGallery) {
         // Keep the full 54.4 m photographic orbit clear. A double track on a
@@ -462,11 +515,16 @@
             for (int j=0;j<20;++j) {
                 const float X=12.5f+j*25;
                 if(LocalTracks && Side>0)MarginSO=float(Line.Locals.shift(TileStartM+X,14.5));
+                if(SurfaceCell){
+                    const double M=TileStartM+X;
+                    const double Edge=SurfaceCell->outer(M,Side>0);
+                    MarginSO=float(Side>0?std::max(0.,Edge-Origin):std::min(0.,Edge-Origin));
+                }
                 if (Line.Gates.totsuka.kind) {
                     // BuildTotsuka.inl owns the station quarter and the hill.
                     const double At=TileStartM+X-Line.Gates.totsuka.mark;
                     if(At>330. && At<1060.)continue;
-                    if(Side<0)MarginSO=-11.2f*float(Line.Gates.freight(TileStartM+X));
+                    if(Side<0)MarginSO=FMath::Min(MarginSO,-11.2f*float(Line.Gates.freight(TileStartM+X)));
                     if(At>-330. && At<205.){
                         Place(TC_Fence,X-6.25f,Lateral(4.6f));Place(TC_Fence,X+6.25f,Lateral(4.6f));
                         if(j%2)Place(TC_Pole,j*25.f,Lateral(6.f),0,Turn);
@@ -577,6 +635,13 @@
         Place(TC_Target,Stop+1.64f,-1.93f);
         Place(TC_Target,Stop-246.64f,2.f*Mid+1.93f,0.f,180.f);
     }
+    if(!bGallery)for(int s=0;s<Line.Surface.count;++s){
+        const auto* SurfaceStop=&Line.Surface.sites[s];
+        const double Rel=SurfaceStop->mark-TileStartM;
+        if(!SurfaceStop->inheritedName || Rel<0. || Rel>=500.)continue;
+        const int StationIndex=ot::game::stationIndex(SurfaceStop->inheritedName);
+#include "BuildSurfaceStation.inl"
+    }
     if (!bGallery) for (size_t v=0;v<Path.vertexNodeIds.size() && v<Path.cumulativeM.size();++v) {
         const double Rel=Path.cumulativeM[v]-TileStartM;
         if (Rel<0. || Rel>=500.) continue;
@@ -595,6 +660,10 @@
         const bool Short=Id=="taura",Terminal=Id=="kurihama",Central=Id=="tokyo";
         const auto StationName=Sim.nodeNames().find(Id);
         const int StationIndex=StationName==Sim.nodeNames().end()?-1:ot::game::stationIndex(StationName->second);
+        if(const auto* SurfaceStop=Line.Surface.at(Path.cumulativeM[v]);SurfaceStop && SurfaceStop->mark==Path.cumulativeM[v]){
+#include "BuildSurfaceStation.inl"
+            continue;
+        }
         const float PlatformY=-4.836f;
         // Nishi-Oi has two side platforms facing the pair, both walled off at
         // the back. There is no footbridge; the passage runs underneath.
