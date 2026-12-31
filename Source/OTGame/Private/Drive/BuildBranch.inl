@@ -177,15 +177,11 @@
                 else if(M>RefugeAt-ot::rail::BranchTrack::RefugeEnd)RunRail([&](double m){return BranchLine.refuge(m);});
             }
             if(!Beyond)RunRail([](double){return 0.;});
-            // Fujisawa: two islands flank the working road. Approximate the two
-            // throat movements by a left-hand merge and a right-hand crossover.
+            // Fujisawa: sort adjacent roads in the current cab frame. Never
+            // send a negative offset through the player road to reach the mate.
             if(FujiTerminal && FujiDepth(M)<FujiLength+190.){
                 const auto Throat=[&](double m){return FujiDepth(m)-FujiLength;};
                 const auto Ease=[](double u){u=std::clamp(u,0.,1.);return u*u*(3.-2.*u);};
-                const auto RightRoad=[&](double m){
-                    const double y=FujiDir*(FujiRoad==2?-9.68:9.68);return y+(BranchLine.opposite(m)-y)*Ease((Throat(m)-25.)/145.);
-                };
-                RunRail(RightRoad);
                 const auto Spur=[&](double Begin,double End,auto SideAt){
                     const double U=FujiEnd-FujiDir*(FujiLength+Begin),V=FujiEnd-FujiDir*(FujiLength+End);
                     const double P=std::max(A,std::min(U,V)),Q=std::min(B,std::max(U,V));
@@ -195,9 +191,24 @@
                     Chord(TC_WayTrack,MidM,Q,MidY,Y1,6.25,.058);
                     if(Wired)Chord(TC_WayWire,P,Q,Y0,Y1,12.5,.025);
                 };
-                Spur(-FujiLength-8.5,150.,[&](double m){const double f=1.-Ease((Throat(m)-25.)/125.);
-                    return FujiRoad==1?-FujiDir*9.68*f:RightRoad(m)+FujiDir*(FujiRoad==2?-9.68:9.68)*f;});
-                Spur(55.,146.,[&](double m){return RightRoad(m)*Ease((Throat(m)-55.)/91.);});
+                const auto LeftRoad=[&](double m){return -9.68*(1.-Ease((Throat(m)-74.)/96.));};
+                const auto RightRoad=[&](double m){
+                    return 9.68+(BranchLine.opposite(m)-9.68)*Ease((Throat(m)-60.)/110.);
+                };
+                if(FujiCentre< -1.){
+                    Spur(-FujiLength-8.5,170.,LeftRoad);
+                    Spur(-FujiLength-8.5,82.,[&](double m){
+                        return LeftRoad(m)-9.68*(1.-Ease((Throat(m)-8.)/74.));
+                    });
+                    Spur(18.,220.,[&](double m){return BranchLine.opposite(m)*Ease((Throat(m)-18.)/102.);});
+                }else{
+                    RunRail(RightRoad);
+                    if(FujiCentre>1.)Spur(-FujiLength-8.5,82.,[&](double m){
+                        return RightRoad(m)+9.68*(1.-Ease((Throat(m)-8.)/74.));
+                    });
+                    else Spur(-FujiLength-8.5,170.,LeftRoad);
+                    Spur(55.,146.,[&](double m){return RightRoad(m)*Ease((Throat(m)-55.)/91.);});
+                }
                 continue;
             }
             // Kozu: the Gotemba train departs on track 3 between the two Tokaido pairs.
