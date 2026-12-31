@@ -590,6 +590,10 @@ inline bool appendPath(data::ScenarioBundle& bundle,const Corridor& c){
         e.id=std::string(c.key)+"_leg_"+std::to_string(i-1);
         e.fromNodeId=prev.id;e.toNodeId=stop.id;e.lengthM=stop.m-prev.m;
         e.geometryId="g_"+e.id;e.operatorIds={c.operatorId};
+        // Kasuga crosses the company border at Kameyama, not at the
+        // Yamatoji Line naming boundary at Kamo.
+        if(c.route==Route::PilotZM || c.route==Route::PilotZN)
+            e.operatorIds={std::string_view(pilotLeg(c.route,prev.m).section)=="ka"?"jr_central":"jr_west"};
         if(through(c.route))if(const auto* part=segment(c.route,prev.m))e.operatorIds={get(part->source)->operatorId};
         for(int x=0;x<e.lengthM;x+=500){
             const auto id="tile_"+e.id+"_"+std::to_string(x);

@@ -32,7 +32,7 @@ struct PilotLeg {Route route;int start,end;const char* zone;bool single,wired;co
 inline constexpr PilotLeg PilotLegs[]={
 #include "PilotLegs.inl"
 };
-inline const PilotLeg& pilotLeg(Route r,double m){
+inline constexpr const PilotLeg& pilotLeg(Route r,double m){
     int lo=0,hi=int(std::size(PilotLegs));
     while(lo+1<hi){
         const int mid=(lo+hi)/2;
@@ -331,6 +331,13 @@ inline constexpr double KyotoM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKa
 inline constexpr double OsakaM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKansaiStops)),"tm_osaka");
 static_assert(KyotoM>0. && OsakaM>KyotoM,"Kansai line names");
 inline constexpr const char* lineAt(Route r,double m){
+    if(r==Route::YamatojiLine)return "大和路線（関西本線）";
+    if(pilot(r)){
+        const std::string_view section=pilotLeg(r,m<0.?0.:m).section;
+        if(section=="kc")return "大和路線（関西本線）";
+        if(section=="ka" || section=="kb")return "関西本線";
+        return nullptr;
+    }
     if(r==Route::EbinaOgawa || r==Route::ShonanOgawa){
         // Both timetables use the same alignment from Futamata-gawa.
         const double at=m+(r==Route::ShonanOgawa?2800.:0.);

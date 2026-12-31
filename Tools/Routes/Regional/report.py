@@ -35,8 +35,8 @@ rows=[];summary=defaultdict(list)
 for r in sorted(alltrips,key=lambda x:int(x[0])):
     n,path,service,line,origin,end,formation,cars,kind,count,transfer=r
     trial=int(n)>=323
-    label=line.split('（')[0]
-    size,scene,todo=info[label] if trial else (5,'既存の景観と専用区間。現行RC4映像で要照合',next((v for k,v in checks.items() if k in line),'停車位置・ホーム・開扉・対向・架線・乗換・車窓'))
+    label='関西本線' if line=='大和路線（関西本線）' else line.split('（')[0]
+    size,scene,todo=info[label] if trial else (8 if label=='関西本線' else 5,'既存の景観と専用区間。現行RC4映像で要照合',next((v for k,v in checks.items() if k in line),'停車位置・ホーム・開扉・対向・架線・乗換・車窓'))
     rows.append(r+['部分実装' if trial else '実装済み（経路・運用）','架空試走' if trial else '既存運用・年代別確認要',scene,todo,size,'未配賦','実機検証待ち','未完了'])
     summary[line].append(r)
 write('ROUTE_COVERAGE.csv','番号 経路ID 列車ID 路線 始発 終着 編成ID 両数 種別 停車駅数 乗換案内駅数_始発除く 実装区分 運用区分 景観 未完の範囲 上限GB 専用容量 RC4実機 総合判定',rows)
@@ -48,7 +48,7 @@ with (base/'IMPLEMENTATION_STATUS.md').open('w') as f:
     f.write('新規7群で、全区間・上下の運行、分岐・停車、電源・ホーム・扉、実物との一致、車両、全景観の映像、両OSの性能・配布まで全条件を満たすのは **0/7（0%）**。暫定試走・代走を含む。各路線の実装済み区間、未確認事項、車両と容量は [列車別表](ROUTE_COVERAGE.csv) と [駅間表](REGIONAL_LEGS.csv) を参照。\n\n')
     f.write('|メニュー群|経路|列車|編成数|走行データ|RC4実機・動画全区間|\n|---|---:|---:|---:|---|---|\n')
     for line,items in summary.items():
-        f.write(f'|{line}|{len(set(r[1] for r in items))}|{len(items)}|{len(set(r[6] for r in items))}|'+('部分実装・試走' if int(items[0][0])>=323 else '既存経路あり')+'|未認定|\n')
+        f.write(f'|{line}|{len(set(r[1] for r in items))}|{len(items)}|{len(set(r[6] for r in items))}|'+('部分実装・試走' if all(int(r[0])>=323 for r in items) else '既存＋部分実装・試走' if any(int(r[0])>=323 for r in items) else '既存経路あり')+'|未認定|\n')
 progress=json.loads(Path('docs/VEHICLE_MODEL_PROGRESS.json').read_text())
 vehicles=progress['vehicles']
 assert len(vehicles)==250
@@ -66,7 +66,7 @@ requested=['313 315 キハ120 221 201 キハ75','キハ25 キハ75 キハ120 HC8
 import re
 coverage=[]
 for line,series in zip(info,requested):
-    runs=[r for r in alltrips if int(r[0])>=323 and r[3].startswith(line+'（')]
+    runs=[r for r in alltrips if int(r[0])>=323 and (r[3]==line or r[3].startswith(line+'（') or (line=='関西本線' and r[3]=='大和路線（関西本線）'))]
     for family in series.split():
         pattern='^f_'+family.lower().replace('-','_')+'(?:_|$)'
         forms=sorted(set(r[6] for r in runs if re.search(pattern,r[6])))

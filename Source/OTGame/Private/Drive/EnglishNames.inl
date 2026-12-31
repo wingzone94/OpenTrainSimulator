@@ -709,6 +709,8 @@ inline constexpr NamePair EnglishNames[]={
     {"JR難波","JR-Namba"},
     {"湖西線","Kosei Line"},
     {"大和路線","Yamatoji Line"},
+    {"大和路線（関西本線）","Yamatoji Line (Kansai Main Line)"},
+    {"関西本線","Kansai Main Line"},
     {"勝川","Kachigawa"},
     {"味美","Ajiyoshi"},
     {"小田井","Otai"},

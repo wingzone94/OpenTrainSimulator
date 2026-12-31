@@ -90,7 +90,40 @@ int main(int argc,char** argv){
                 const auto* w=ex::atSlot(d.slot);
                 const auto* c=ex::pathInfo(t.pathId);
                 CHECK(w && c && ex::pilot(w->route) && c==ex::serviceInfo(t.id) && c==ex::get(w->route));
-                CHECK(group>=game::DepartureBoard::TrialGroup0 && d.end==w->destination);
+                using Board=game::DepartureBoard;
+                CHECK(d.end==w->destination);
+                if(w->route>=ex::Route::PilotZE && w->route<=ex::Route::PilotZR){
+                    const auto r=w->route;
+                    const bool yamatoji=r==ex::Route::PilotZI || r==ex::Route::PilotZJ ||
+                        r==ex::Route::PilotZN || r>=ex::Route::PilotZO;
+                    CHECK(group==(yamatoji?Board::YamatojiJr:Board::TrialGroup2));
+                    const std::string_view title=yamatoji?"大和路線（関西本線）":"関西本線";
+                    CHECK(title==Board::info[group].name && title==d.corridor());
+                    CHECK(std::string_view(d.kind()).find("試走・")==0);
+                    CHECK(ex::lineAt(r,0.) && title==ex::lineAt(r,0.));
+                    if(r==ex::Route::PilotZM || r==ex::Route::PilotZN){
+                        const bool toNara=r==ex::Route::PilotZM;
+                        const char* const stops[]={"名古屋","桑名","四日市","亀山","柘植","伊賀上野","奈良"};
+                        CHECK(d.calls.size()==std::size(stops));
+                        for(size_t i=0;i<d.calls.size();++i)
+                            CHECK(d.calls[i]==stops[toNara?i:std::size(stops)-1-i]);
+                        CHECK(std::string_view(d.kind())=="試走・急行かすが代走" && t.formationId=="f_hc85");
+                        const double kamo=ex::stopAt(c->stops,c->count,"rc4_zg_1285");
+                        CHECK(kamo>0. && kamo<c->length());
+                        CHECK(title==ex::lineAt(r,kamo-.01));
+                        CHECK(std::string_view(ex::lineAt(r,kamo))==(toNara?"大和路線（関西本線）":"関西本線"));
+                    }
+                    for(int j=0;j+1<c->count;++j){
+                        const double at=c->stops[j].m;
+                        const std::string_view section=ex::pilotLeg(r,at).section;
+                        CHECK(section=="ka" || section=="kb" || section=="kc");
+                        CHECK(std::string_view(ex::lineAt(r,at))==(section=="kc"?"大和路線（関西本線）":"関西本線"));
+                        const auto id=std::string(c->key)+"_leg_"+std::to_string(j);
+                        const auto edge=std::find_if(pack.edges.begin(),pack.edges.end(),[&](const auto& e){return e.id==id;});
+                        CHECK(edge!=pack.edges.end() && edge->operatorIds.size()==1);
+                        CHECK(edge->operatorIds.front()==(section=="ka"?"jr_central":"jr_west"));
+                    }
+                }else CHECK(group>=Board::TrialGroup0);
                 CHECK(w->model>=0 && d.cars==ex::stockCars(w->model));
                 auto run=game::RunSession::start(dataPack,hash,d.serviceId,"regional");
                 CHECK(run && run->setAutomatic(true));

@@ -66,7 +66,9 @@ pair(2,['ka'],'313_3000',extra=[('315_3000','普通')])
 pair(2,['kb'],'HC85','山間部代走')
 pair(2,['kc'],'221',extra=[('201','旧型試走')])
 pair(2,['ka'],'315_3000','快速',only='名古屋 桑名 四日市 亀山')
-pair(2,['ka','kb',portion('kc',end='奈良')],'HC85','かすが代走',only='名古屋 桑名 四日市 亀山 柘植 伊賀上野 加茂 木津 奈良')
+# June 2005 passenger calls (see Reports/RegionalExpansion/REVIEW_KANSAI.md).
+# Keep Kamo and Kizu as pass-through vertices, including the line name change.
+pair(2,['ka','kb',portion('kc',end='奈良')],'HC85','急行かすが代走',only='名古屋 桑名 四日市 亀山 柘植 伊賀上野 奈良')
 pair(2,['kc'],'221','区間快速',skip='三郷 河内堅上 高井田 柏原 志紀 八尾 加美 平野 東部市場前')
 pair(2,[portion('kc',end='天王寺')],'221','大和路快速',skip='三郷 河内堅上 高井田 柏原 志紀 八尾 加美 平野 東部市場前')
 pair(3,['ta','tb'],'HC85','普通代走')
@@ -115,7 +117,7 @@ transfers={
 '立川':'中央線 青梅線 南武線','大宮':'高崎線 宇都宮線 埼京線 京浜東北線 新幹線',
 '名古屋':'東海道線 中央線 東海道新幹線','桑名':'近鉄名古屋線 養老線','四日市':'伊勢鉄道線','河原田':'伊勢鉄道線',
 '亀山':'紀勢本線 関西本線・名古屋方面 関西本線・加茂方面','柘植':'草津線','伊賀上野':'伊賀鉄道線',
-'加茂':'関西本線・亀山方面 大和路線','木津':'奈良線 学研都市線','奈良':'桜井線 奈良線','王寺':'和歌山線 近鉄生駒線',
+'加茂':'関西本線・亀山方面 大和路線（関西本線）','木津':'奈良線 学研都市線','奈良':'桜井線 奈良線','王寺':'和歌山線 近鉄生駒線',
 '久宝寺':'おおさか東線','天王寺':'大阪環状線 阪和線','新今宮':'大阪環状線 南海線','今宮':'大阪環状線',
 '岐阜':'東海道線','美濃太田':'太多線 長良川鉄道','猪谷':'高山本線・岐阜方面 高山本線・富山方面',
 '米原':'東海道線 東海道新幹線 近江鉄道線','近江塩津':'湖西線','敦賀':'小浜線 北陸新幹線 ハピラインふくい線',
@@ -157,7 +159,6 @@ for group,line,stops,models,only,skip in services:
     terrain=profile(Path(sys.argv[2]),coords,angles,bores,trenches)
     assert all(d[j]>d[i] for (i,_),(j,_) in zip(stops,stops[1:]))
     emit('Enums',tag+',')
-    emit('Groups','case R::'+tag+':return TrialGroup'+str(group)+';')
     emit('Geography','inline constexpr SectionMark '+tag+'Points[]={')
     for k in range(0,len(angles),12):
         emit('Geography',''.join('{%d,%d,%d,%d},'%a for a in terrain[k:k+12]))
@@ -176,10 +177,10 @@ for group,line,stops,models,only,skip in services:
             prev,elapsed=m,dep
         emit('Stops','{"%s","%s",%d,%d,%d},'%(code,name,m,arr,dep))
     emit('Stops','};')
-    emit('Corridors','{%s,"%s","%s（試走）","jr_%s",%sStops,%d,PilotLimits,1},'%(route,key,groups[group],ops[group],tag,len(stops)))
     for j,(model,title) in enumerate(models):
         emit('Services','{%s,stock(data::TrainSeries::Series%s),"%s",%d,"svc_b3_%s_%d","試走・%s"},'%(route,model,stops[-1][1],390+j*45,key,j,title))
     # Coarse landscape and infrastructure bands. Source line geography is independent of the service.
+    first_leg=len(records)
     for (i,a),(j,b) in zip(stops,stops[1:]):
         section=next((k for k,(_,ss) in links.items() if any({x,y}=={a,b} for (_,x),(_,y) in zip(ss,ss[1:]))),None)
         assert section,(a,b)
@@ -190,6 +191,17 @@ for group,line,stops,models,only,skip in services:
         single=section in ('kb','ta','tb','oa','ob','hh','tg')
         emit('Legs','{%s,%d,%d,"%s",%s,%s,"%s"},'%(route,d[i],d[j],zone,str(single).lower(),str(power!='none').lower(),section))
         records.append([key,a,b,d[i],d[j],section,op,power])
+    # Group a through train by the line it starts on. The HUD resolves the
+    # actual section at the current distance, even for a non-stop passage.
+    menu='TrialGroup'+str(group)
+    label,operator=groups[group]+'（試走）','jr_'+ops[group]
+    if group==2:
+        section,operator=records[first_leg][5:7]
+        assert section in ('ka','kb','kc')
+        label='大和路線（関西本線）' if section=='kc' else '関西本線'
+        if section=='kc':menu='YamatojiJr'
+    emit('Groups','case R::'+tag+':return '+menu+';')
+    emit('Corridors','{%s,"%s","%s","%s",%sStops,%d,PilotLimits,1},'%(route,key,label,operator,tag,len(stops)))
 for name,values in transfers.items():
     for other in values.split():
         emit('Transfers','{"%s","%s",0x76b7dc},'%(codes[name],other))
