@@ -1,8 +1,11 @@
-// Opposing services only. Orientation along the approach to Shinjuku:
+// MSE and M600 share the exterior. Orientation along the approach to Shinjuku:
 // 60251 leads with a connecting cab, 60551 has the curved escape door.
 // The RSE uses one uninterrupted compound-curved pane over both lamp boxes.
 // Profiles are interpolated photographic sections, not works drawings.
-const mseBlue=paintB3('5594c3'),mseRed=paintB3('dc4925');
+// Photo-based approximations. See Nihon Sharyo, oer60000.htm.
+// Keep all body colours in the existing regional vertex-tint palette.
+const mseBlue=paintB3('488fc0'),mseRed=paintB3('ed532a');
+const mseSill=paintB3('3776a1'),msePin=paintB3('e0ecf0');
 const rseSea=paintB3('6fc4d6'),rsePink=paintB3('b96083');
 const romanceRoles={MSE:['End','Rear','Mid','Pan'],RSE:['End','Rear','Mid','Pan','Upper']};
 function romanceFront(m,s){
@@ -10,7 +13,12 @@ function romanceFront(m,s){
  const flat=blue&&!back;
  const Zx=flat?
   [.314,9.49,.382,9.565,.555,9.617,.982,9.693,1.086,9.747,1.177,9.75,1.649,9.752,2.019,9.75,2.285,9.746,2.978,9.732,3.217,9.714,3.316,9.694,3.406,9.652,3.562,9.504,3.662,9.274,3.725,8.996,H,8.73]:
-  blue?[.261,9.314,.365,9.448,.478,9.514,.543,9.656,.678,9.79,.918,9.845,1.017,9.86,1.167,9.823,1.364,9.721,1.813,9.478,2.094,9.287,2.367,9.06,2.815,8.66,3.148,8.285,3.393,7.892,3.523,7.593,3.68,7.073,H,6.43]:
+  blue?[.261,9.432,.329,9.504,.432,9.536,.467,9.599,.501,9.688,
+        .586,9.753,.765,9.804,.961,9.847,1.072,9.86,1.175,9.841,
+        1.277,9.785,1.398,9.711,1.645,9.561,1.824,9.443,
+        2.046,9.282,2.301,9.077,2.574,8.846,2.832,8.597,
+        3.096,8.297,3.279,8.033,3.427,7.763,3.545,7.474,
+        3.642,7.125,3.714,6.691,H,6.205]:
   [.291,9.986,.372,9.981,.643,10.047,.704,10.143,.811,10.282,.935,10.357,1.139,10.384,1.34,10.357,1.488,10.317,1.858,10.204,2.012,10.115,2.12,10.013,2.643,9.515,3.251,8.868,3.519,8.49,3.691,8.16,3.797,7.878,3.865,7.558,H,6.98];
  // The two streamlined cabs retain their raked windshields. Use the
  // local profile normal to offset the glazing and the integral lamp panels.
@@ -20,8 +28,11 @@ function romanceFront(m,s){
   const rake=flat?0:map(z,1.238,2.1);
   const trim=map(z,H-.991,H);
   const lower=1-map(z,Zx[0],1.145);
-  const edge=flat?.052:blue?.183+.347*rake:.18+.381*rake;
-  const radius=flat?.232:blue?.379:.32;
+  // Raked glass rolls into the cheeks. Ease the change in curvature at
+  // both ends of the waist so the normal does not kink through the band.
+  const roll=rake*rake*(3-2*rake);
+  const edge=flat?.082:blue?.154+.439*roll:.18+.381*rake;
+  const radius=flat?.246:blue?.406:.32;
   const flare=1-(flat?.105:blue?.148:.073)*lower**2-.042*trim**2;
   const gradient=d?(contour(z-.005)-contour(z+.005))/.01:0;
   const dn=d/Math.sqrt(1+gradient**2);
@@ -51,7 +62,10 @@ function romanceFront(m,s){
    m.box('well',contour((b+t)/2)-.572,0,(b+t)/2,.164,1.253,t-b+.152);
   }else m.surface('white',(u,z)=>F(u,z),U,[b,...cuts,t],false,true,tint);
  };
- if(blue){face(body,floor,low);face(body,low,high,true);face(body,high,H)}
+ if(blue){
+  face(mseSill,floor,flat?.382:.467);
+  face(body,flat?.382:.467,low);face(body,low,high,true);face(body,high,H);
+ }
  else{face(rseSea,floor,split);face(null,split,H)}
  // Return surfaces meet the saloon at identical ordinate and roof radius.
  const shoulder=(a,v,z,d=0)=>{
@@ -67,9 +81,11 @@ function romanceFront(m,s){
   trim(blue?body:rseSea,floor,split);
   trim(body,split,H);
   if(blue){
-   const edge=v=>1.875-(flat?.448:.599)*(1-(1-v)**2);
-   for(const [tint,dv] of [[null,-.027],[mseRed,0]]){
-    const h=dv?.026:.063;
+   // The vermilion line leaves the straight body with zero slope and
+   // tapers to a point below the triangular quarter light.
+   const edge=v=>1.875-(flat?.405:.524)*v*v*(2-v);
+   for(const [tint,dv] of [[msePin,-.027],[mseRed,0]]){
+    const h=dv?.027:.071;
     m.ribbon('white',Q,samples(0,1,10),v=>[v,edge(v)+dv*(1-v)],v=>[v,edge(v)+(dv+h)*(1-v)],.023,a>0,tint);
    }
   }else{
@@ -81,7 +97,7 @@ function romanceFront(m,s){
   m.surface('white',(v,z)=>{const p=Q(0,z);return [p[0]+v,p[1]-a*.026,p[2]]},[-.102,.151],Z.filter(z=>z>=.955),a>0,true,body);
   const lowEdge=v=>flat?2.042:blue?2.046+.122*v:2.125+.031*v;
   if(!flat){
-   const end=v=>mix(3.213,blue?2.14:3.291,v);
+   const end=v=>blue?3.121-.877*v-.068*v*v:mix(3.213,3.291,v);
    for(const [mat,k,d] of [['seal',0,.014],['windscreen',.031,.026]]){
     const v0=.066+k,v1=blue?.942-k:.988;
     m.ribbon(mat,Q,samples(v0,v1,9),v=>[v,lowEdge(v)+k],v=>[v,end(v)-k],d,a>0);
@@ -105,10 +121,18 @@ function mseCab(m){
 }
 function mseMask(m,F,flat,own=null){
  m.part='windscreen';
- const w=flat?1.325:1.317,b=flat?2.01:2.039,t=flat?3.261:3.087;
+ const w=flat?1.325:1.338,b=flat?2.01:2.028,t=flat?3.261:3.126;
  m.patch('seal',F,-w,w,b,t,.024,[flat?.149:.235,.069],m.L(29,17,10),7);
  m.patch('windscreen',F,-w+.035,w-.035,b+.043,t-.034,.042,[flat?.122:.211,.045],m.L(29,17,10),6);
- m.patch('obsidian',F,-1.251,1.251,t-.222,t-.032,.055,.035,22,2);
+ m.patch('obsidian',F,-1.251,1.251,t-(flat?.222:.179),t-.032,.055,.035,22,2);
+ if(m.mid){
+  m.part='mse-screen-trim';
+  for(const a of both){
+   const u=a*(w-.018);
+   m.path('rubber2',samples(b+.24,t-.079,12).map(z=>F(u,z,.047)),.009,5);
+  }
+  m.part='windscreen';
+ }
  if(flat){
   m.patch('edge',F,-.466,.466,1.199,3.281,.067,.01,10,10,false,[.47,.49,.5]);
   m.patch('white',F,-.456,.456,1.211,3.268,.072,.01,10,10,false,mseBlue);
@@ -132,18 +156,29 @@ function mseMask(m,F,flat,own=null){
   m.patch('seal',F,doorU,z=>doorU(z)+.056,b+.021,t,.069,.006,2,6);
   m.patch('seal',F,-.031,.021,b+.021,t,.069,.006,2,6);
   lineOn(m,F,[...samples(3.084,1.441,10).map(z=>[doorU(z),z]),[-.735,1.357],[-.568,1.288],[-.355,1.251],[0,1.242],...samples(1.273,3.099,12).map(z=>[0,z])],.068,.008,'seam');
+  // Keep the off-centre low destination blind and wiper assemblies
+  // intact when throughGlass clips the opaque layers on the player car.
+  m.part='cab-placard';
   if(own)display(m,F,.841,2.181,.572,.178,own.name,own.roman,'',.077,'amber');
   else display(m,F,.841,2.181,.572,.178,'ふじさん','FUJISAN','',.077,'amber');
-  wiper(m,F,[.591,1.982],[.289,2.113],[.063,2.516],.097);
-  wiper(m,F,[-.201,3.035],[-.176,2.768],[-.304,2.242],.101);
+  m.part='mse-wipers';
+  wiper(m,F,[.591,1.982],[.289,2.113],[.063,2.516],.097,true,true);
+  wiper(m,F,[-.201,3.035],[-.176,2.768],[-.304,2.242],.101,true,true);
+  m.part='lamps';
   for(const a of both){
-   m.patch('gunmetal',F,a*.618-.069,a*.618+.069,.564,.934,.038,.046,4,4);
-   lens(m,F,a*.618,.832,.061,.058,own&&!own.back?'beam':'marker');
-   lens(m,F,a*.618,.674,.048,.062,own&&!own.back?'redglass':'tail');
+   const u=a*.635;
+   m.patch('gunmetal',F,u-.081,u+.081,.542,.957,.022,.025,4,5);
+   m.patch('obsidian',F,u-.066,u+.066,.559,.94,.038,.016,4,4);
+   lens(m,F,u,.837,.055,.058,own&&!own.back?'beam':'marker');
+   lens(m,F,u,.652,.046,.062,own&&!own.back?'redglass':'tail');
   }
  }
  m.part='pilot';
  for(const a of both){
+  if(!flat){
+   const ys=samples(.08,1.384,m.L(20,12,8));
+   m.path('seam',ys.map(u=>F(a*u,.465+.104*(u/1.384)**4,.015)),.008,4);
+  }
   m.path('edge',samples(flat?.476:.432,1.407,m.L(19,11,6)).map(u=>F(a*u,flat?.972:.961,.015)),.006,4);
  }
  coupling(m,flat?9.901:9.852,.814,false,!flat);
@@ -195,8 +230,8 @@ function romanceSide(m,s,a,x0,x1){
  const bod=(l,r,b,t)=>m.surface('white',(x,z)=>F(x,z),[l,r],[b,...[.987,1.095,1.278,1.536,1.732,H-.759,H-.571,H-.411].filter(z=>z>b&&z<t),t],rev,true,tint);
  const stripe=(l,r,d)=>{
   if(blue){
-   coat(l,r,1.847,1.875,d,null);
-   coat(l,r,1.875,1.938,d,mseRed);
+   coat(l,r,1.848,1.875,d,msePin);
+   coat(l,r,1.875,1.946,d,mseRed);
   }else{
    coat(l,r,.983,1.139,d,rseSea);
    coat(l,r,1.171,1.242,d,rsePink);
@@ -219,22 +254,28 @@ function romanceSide(m,s,a,x0,x1){
   m.patch('seal',F,l,r,b,t,.028,.051,2,3,rev);
   for(let i=0;i<steps;i++){
    const L=mix(l,r,i/steps),R=mix(l,r,(i+1)/steps);
-   const br=m.near?.046:.016;
+   const br=blue?.014:m.near?.046:.016;
    if(m.mid)for(const z of [b,t])
     m.patch('edge',F,L+.012,R-.012,z-.009,z+.009,.032,0,1,1,rev);
-   m.patch(i%3===2?'sea':'window',F,L+.032,R-.032,b+.03,t-.036,.039,br,1,3,rev);
+   const gap=blue?.019:.032;
+   m.patch(!blue&&i%3===2?'sea':'window',F,L+gap,R-gap,b+.03,t-.036,.039,br,1,3,rev);
+   if(blue&&m.mid){
+    m.patch('rubber',F,R-.018,R+.002,b+.005,t-.005,.044,0,1,1,rev);
+    m.patch('obsidian',F,L+.02,R-.02,t-.068,t-.027,.045,0,1,1,rev);
+   }
    if(m.mid){
     m.patch('glass',F,L+.047,R-.047,b+.068,b+(t-b)*.263,.043,.018,1,1,rev);
-    m.patch('edge',F,R-.023,R+.001,b+.012,t-.013,.041,0,1,2,rev);
+    if(!blue)m.patch('edge',F,R-.023,R+.001,b+.012,t-.013,.041,0,1,2,rev);
     if(m.near){
-     const drawn=(i*23+steps)%7===4;
-     m.patch(drawn?'liner':'clear',F,L+.051,R-.051,t-(drawn?.24:.097),t-.047,.048,.019,1,1,rev,drawn?null:.57);
+     const drawn=!blue&&(i*23+steps)%7===4;
+     if(!blue)m.patch(drawn?'liner':'clear',F,L+.051,R-.051,t-(drawn?.24:.097),t-.047,.048,.019,1,1,rev,drawn?null:.57);
     }
    }
   }
  };
  const w=blue?.45:.3785;
- const x=x0+1.355;
+ // Match the M600 door datum used by the simulation, including Mid/Pan.
+ const x=s.player?branchDatums.M600.doors[0]:x0+1.355;
  if(upper){
   // Central well between the bogies and a continuous upper saloon.
   bod(deck,-deck,.359,.986);
@@ -247,6 +288,18 @@ function romanceSide(m,s,a,x0,x1){
   const l=x+w+(blue?.435:.159),r=x1-(cab?(blue?1.077:.807):.569);
   const n=blue&&s.back?7:Math.round((r-l)/(blue?1.966:1.927));
   cabin(l,r,blue?1.994:2.263,blue?2.836:3.222,n,false);
+ }
+ if(blue){
+  m.part='mse-sill';
+  coat(x0,x1,1.009,1.072,.009,mseSill);
+  if(m.mid){
+   m.patch('edge',F,x0,x1,1.081,1.094,.011,0,1,1,rev);
+   // Reverse the lettering axis on the opposite side of the car.
+   const mark=(u,z,d)=>F(x-w-.395-a*u,z,d);
+   m.part='mse-side-mark';
+   number(m,mark,'60000',0,1.635,.426,.094,.019,'frost');
+   if(m.near)lettering(m,mark,'SUPER EXPRESS',0,1.747,.614,.054,.019,'frost');
+  }
  }
  m.part='coach-door';
  const ht=blue?3.089:3.132;
@@ -318,12 +371,12 @@ function rseCollector(m,s,x){
   for(const b of both)m.path('steel',[[p,b*.762,4.977],[p,b*.883,4.929],[p,b*.963,4.765]],.018,6);
  }
 }
-function romance(m,id,role,own=null){
+function romance(m,id,role,own=null,player=false){
  const blue=id==='MSE',back=role==='Rear',cab=back||role==='End',upper=role==='Upper',pan=role==='Pan';
  const W=blue?1.425:1.45,H=blue?3.747:upper?4.08:3.904;
  const pitch=blue?(back?20.22:20):cab?20.90:upper?20.25:20;
  const x0=-.5*pitch+.25,x1=cab?(blue?(back?5.793:8.501):6.238):-x0;
- const s={blue,back,cab,upper,roof:H,half:W,join:x1,design:'limited'};
+ const s={blue,back,cab,upper,player,roof:H,half:W,join:x1,design:'limited'};
  const U=samples(-pi/2,pi/2,m.L(25,17,9)).map(sin);
  m.part='roof';
  m.surface('white',(x,u)=>[x,romanceWidth(s,H)*u,H-crown(u)],[x0,x1],U,false,true,blue?mseBlue:null);
@@ -365,6 +418,6 @@ function romance(m,id,role,own=null){
 function mseOwn(m,role){
  if(role==='Desk'){branchDesk(m,'G315');return}
  if(role==='Leaf')return asamaLeaf(m);
- if(role==='Mid'||role==='Pan')return romance(m,'MSE',role);
- romance(m,'MSE','Rear',{back:role==='Rear',name:'はこね',roman:'HAKONE'});
+ if(role==='Mid'||role==='Pan')return romance(m,'MSE',role,null,true);
+ romance(m,'MSE','Rear',{back:role==='Rear',name:'はこね',roman:'HAKONE'},true);
 }
