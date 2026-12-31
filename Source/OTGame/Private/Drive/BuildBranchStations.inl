@@ -54,6 +54,7 @@
                 BranchLine.kind()==BranchKind::ToyoThrough) && Marker>=29100. && Marker<=38300.;
             const bool Old=StopId=="se_yokokawa" || StopId=="se_karuizawa";
             // One narrow platform on the canal, its back edge a railing over water.
+            const bool TokyoTerminal=TokyoJC.active && StopId=="cc_tokyo";
             const bool Seaside=StopId=="tu_umishibaura";
             const bool ShinYokoSO=StopId=="sk_shinyokohama";
             const bool HiyoshiSO=StopId=="sk_hiyoshi" || StopId=="tq_hiyoshi" || StopId=="mg_hiyoshi" || StopId=="qs_hiyoshi";
@@ -67,9 +68,9 @@
             const bool Big=!Old && !Seaside && (StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
                 (Negishi && StationNo>=7) || (Airport && StationNo==2));
             const bool Halt=!Big && Layout.roads==1;
-            const int StartRoof=(FujiHere || TozaiElevated || NakaSO || HiyoshiSO || IzuminoSO)?0:Big?1:Halt?2:(StationNo%2)+1;
+            const int StartRoof=(TokyoTerminal || FujiHere || TozaiElevated || NakaSO || HiyoshiSO || IzuminoSO)?0:Big?1:Halt?2:(StationNo%2)+1;
             const int FinishRoof=(Big || TozaiElevated || HiyoshiSO || NakaSO || IzuminoSO)?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
-            const bool Terminus=FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
+            const bool Terminus=TokyoTerminal || FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
             // Buffers and concourse lie ahead of an arrival, behind a departure.
             const float EndFace=UnoUp?-1.f:BayDir,EndX=FujiHere?OffsetX(FujiEnd):UnoUp?StopX-20.f*BranchLine.cars():StopX;
             const double Hall=BranchLine.crossHall();
@@ -101,6 +102,13 @@
                     const float X=OffsetX(BayM);
                     const double A=BayM-10.;
                     const bool Roof=!MMUnderground && !Line.regionalCovered(A+10.) && j>=StartRoof-(BranchLine.toOfuna()?0:Extra) && j<FinishRoof+(BranchLine.toOfuna()?Extra:0) && (TozaiElevated || j!=StairsAt || Halt || Terminus);
+                    if(TokyoTerminal && Isle>0){
+                        const float LowerJC=-float(TokyoJC.lift(Marker));
+                        Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,LowerJC,true);
+                        Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,LowerJC,true);
+                        if(j%4==2)Place(TC_Bench,X-4.34f,Y+.36f,LowerJC);
+                        continue;
+                    }
                     Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,0,true,MirrorFuji);
                     if(BranchLine.upperRail(Marker)>0. && Isle==0){
                         const float Level=float(BranchLine.upperRail(Marker));
@@ -192,7 +200,12 @@
                 Place(TC_Board,BoardX,F*5.95f,0,F>0?180.f:0.f);
                 Sign(BoardX,FujiRoad==0?TEXT("1   |   2"):TEXT("3   |   4"),F);
             }else if(!LocalOnlyJB && BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
-            if(BranchLine.sagamiOrigin() && StationNo==0){
+            if(TokyoTerminal){
+                const float StopJC=OffsetX(TokyoJC.bufferM()),FaceJC=TokyoJC.inbound?1.f:-1.f;
+                for(float RailJC:{0.f,9.68f})Place(TC_WayStop,StopJC,RailJC,0,TokyoJC.inbound?180.f:0.f);
+                Place(TC_Viaduct,StopJC+FaceJC*3.f,4.84f,.76f,0,1.f,15.4f,1.8f);
+                Place(TC_Glass,StopJC+FaceJC*3.f,4.84f,2.48f,0,.15f,15.4f,1.69f);
+            }else if(BranchLine.sagamiOrigin() && StationNo==0){
                 // Industrial.inl supplies a single concourse spanning all
                 // three islands. A generic station office lands on track 5.
             }else if(StopId=="tr_hamakawasaki" || StopId=="tr_musashishiraishi" || StopId=="tr_ogimachi" ||

@@ -146,6 +146,11 @@ struct BranchTerrain:BranchTrack {
         if(kind()==BranchRoute::Airport)m=std::min(m,97800.);
         const double z=.001*(interp(m,&SectionMark::level)-(profile?profile->samples[0].level:0));
         const double d=fujisawaDistance(m);
+        const auto terminal=chuoTokyo();
+        if(terminal.separate(m)){
+            const double datum=.001*(interp(terminal.marker,&SectionMark::level)-(profile?profile->samples[0].level:0));
+            return z+(datum+ChuoTokyo::Rise-z)*terminal.fraction(m);
+        }
         if(d>=1450.)return z;
         const double ref=kind()==BranchRoute::ShinjukuSea?55400.:kind()==BranchRoute::SeaShinjuku?4500.:
             (kind()==BranchRoute::EnoshimaSea || kind()==BranchRoute::EnoshimaUp || kind()==BranchRoute::FujisawaShinjuku)?mark(0):mark(info->count-1);

@@ -27,11 +27,12 @@
             return float(FujiCentre*(1.-u*u*(3.-2.*u)));
         };
         // Industrial.inl owns the goods tracks that continue past these buffers.
-        const double LastRail=BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::HamaStop+ot::rail::industrial::BufferGap:
+        const auto TokyoJC=BranchLine.chuoTokyo();
+        const double LastRail=TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::HamaStop+ot::rail::industrial::BufferGap:
             BranchLine.kind()==BranchKind::TsurumiMain?ot::rail::industrial::OgimachiStop+ot::rail::industrial::BufferGap:
             FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
-        const double FirstRail=BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::ShitteBuffer:
+        const double FirstRail=TokyoJC.active && !TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::ShitteBuffer:
             Line.ebinaThrough()?-206.:FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
             // The airport buffers terminate both running roads underground.
@@ -258,6 +259,7 @@
                 }
             }
         }
+#include "BuildChuoTokyo.inl"
         // Generate entry and exit turnout tracks from the very same offsets
         // used by vehicle poses. No long parallel road on a single line.
         for(int Segment=0;Segment<40;++Segment){
@@ -358,7 +360,7 @@
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
             const bool NakanoDive=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
                 && BranchLine.local(M)>=9450. && BranchLine.local(M)<9750.;
-            if(!NakanoDive)for(bool OnRight:{false,true})for(int Beside=0;Beside<ot::rail::BranchTrack::Lanes;++Beside)
+            if(!NakanoDive && !TokyoJC.separate(M))for(bool OnRight:{false,true})for(int Beside=0;Beside<ot::rail::BranchTrack::Lanes;++Beside)
                 if(BranchLine.lane(M,OnRight,Beside)>0. && !Line.regionalCovered(M) &&
                    !(BranchLine.jobanRapid() && BranchLine.jobanM(M)<7975. && BranchLine.jobanM(M)>7000.))
                     RunRail([&](double m){return BranchLine.neighbour(m,OnRight,Beside);});
@@ -532,7 +534,7 @@
                     Place(TC_WayMast,OffsetX(A),9.68f+Gap);
                 }
             }
-            if(Wired && !KozuStation && !Across && !TozaiSpan && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
+            if(Wired && !TokyoJC.separate(M) && !KozuStation && !Across && !TozaiSpan && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
                 double LeftSide=BranchLine.edge(A,false)-1.32;
                 double RightSide=BranchLine.edge(A,true)+1.32;
                 if(BranchLine.kind()==BranchKind::NambuBranch && A<312.5){

@@ -84,7 +84,7 @@
             const double StationK=ReverseJR?Distance-280.:-Distance;
             const bool StationDeck=JRKosugi && StationK>=-355. && StationK<110.;
             const bool ShitteDeck=CorridorId==BranchKind::NambuBranch && Along>=-500. && Along<500.;
-            const bool Elevated=!IsBore && (ShitteDeck || StationDeck || TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
+            const bool Elevated=!IsBore && (TokyoJC.raised(M) || ShitteDeck || StationDeck || TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
                 (Negishi && ot::rail::town::within(ot::rail::town::Raised,Along)) ||
                 (Uno && ((UnoM>545. && UnoM<4870.) || (UnoM>14100. && UnoM<16100.))));
             const bool Johoku=ot::game::expansion::johoku(BranchLine.kind());
@@ -151,12 +151,13 @@
             const auto LayLand=[&](float Lateral,float Skin,float Wide,float Extra,int32 Cover=TC_Ground){
                 const auto U=Line.point(A,Lateral),V=Line.point(B,Lateral);
                 const auto Axis=V-U;const auto Heading3=Axis.unit();
-                const double Rise=Line.height(B)-Line.height(A),Run=Axis.length();
+                const double Rise=Line.height(B)-Line.height(A)+TokyoJC.lift(A)-TokyoJC.lift(B),Run=Axis.length();
                 const float Head=LowBefore<Low-.5f?.02f:.5f*Extra,Tail=LowAfter<Low-.5f?.02f:.5f*Extra;
                 const auto P=(U+V)*.5+Heading3*(.5*(Tail-Head))-TileOrigin;
                 const float Pitch=float(std::atan2(Rise,Run)/ot::rail::Rad);
+                const float CorrectionJC=float(TokyoJC.lift(M)-.5*(TokyoJC.lift(A)+TokyoJC.lift(B)));
                 Slot.Instances[Cover].Emplace(FRotator(Pitch,float(Axis.degrees()),0),
-                    FVector(float(P.x),float(P.y),Low-Skin-5.f+float(.5*(Line.height(A)+Line.height(B))+.5*(Tail-Head)*Rise/Run))*100.f,
+                    FVector(float(P.x),float(P.y),Low+CorrectionJC-Skin-5.f+float(.5*(Line.height(A)+Line.height(B))+.5*(Tail-Head)*Rise/Run))*100.f,
                     FVector(float(std::hypot(Run,Rise))+Head+Tail,Wide,10.f));
                 for(int End:{0,1}){
                     const float High=End?LowAfter:LowBefore;
@@ -244,7 +245,7 @@
                     if(Strip%3)Place(TC_LeafBush,X,6.18f,-.2f,0,.79f,.91f,.66f);
                 }
             }
-            if(Elevated) {
+            if(Elevated && !TokyoJC.separate(M)) {
                 Floor(TC_Viaduct,Centre,-.72f,Span,1.28f,1.37f);
                 if(!Water)Floor(TC_Gravel,Centre,-.105f,Span-.62f,.1f,.3f);
                 for(float Face:{-1.f,1.f}){

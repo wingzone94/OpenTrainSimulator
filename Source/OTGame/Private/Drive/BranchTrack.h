@@ -1,5 +1,6 @@
 #pragma once
 #include "JobanLocal.h"
+#include "ChuoTokyo.h"
 #include "ChuoLocalSites.h"
 #include "Industrial.h"
 #include "BranchLines.h"
@@ -23,6 +24,7 @@ struct BranchTrack{
     bool active()const{return info!=nullptr;}
     bool at(double m)const{return info && (!inherited || m>=inherited-500.);}
     BranchRoute kind()const{return info?info->route:BranchRoute::None;}
+    ChuoTokyo chuoTokyo()const{return ChuoTokyo(kind(),info?info->length():0.);}
     double local(double m)const{return m-inherited;}
     double mark(int i)const{return inherited+info->stops[i].m;}
     static constexpr int NoStationPanel=-10000;
@@ -279,11 +281,14 @@ struct BranchTrack{
             for(int r=0;r<own.roads;++r)track=r?std::max(track,sign*own.tracks[r]):sign*own.tracks[r];
             for(int h=0;h<own.platforms;++h)edge=std::max(edge,sign*own.slabs[h]);
             // No second set of platforms alongside an early all-stops run.
-            const char form=info && game::chuo::localOnly(info->stops[i].id) && !chuoAdjacent(i)?'.':
+            const auto terminal=chuoTokyo();
+            const bool tokyoLower=terminal.active && terminal.marker==mark(i) && bool(s)!=terminal.inbound;
+            const char form=tokyoLower?'f':info && game::chuo::localOnly(info->stops[i].id) && !chuoAdjacent(i)?'.':
                 info && ex::shonanTrialRoute(kind())?
                 (lane(mark(i),s!=0,1)>.99?'i':'.'):info && ex::laned(kind())?ex::CityLaneStops[ex::laneIndex(kind())][s][i]:'.';
             const bool shut=edge>track; // our outer platform; its back serves the next track
             double at=shut?edge+4.84:track+4.;
+            if(tokyoLower)at+=3.; // separate deck edges and catenary
             const auto put=[&](int k,double y){b.lane[s][k]=sign*y;};
             const auto deck=[&](double y){b.slab[s][b.slabs[s]++]=sign*y;};
             int k=0;
@@ -333,6 +338,10 @@ struct BranchTrack{
     }
     // How far a lane has parted from our own track, 0 none, 1 in place.
     double lane(double m,bool rightSide,int k)const{
+        // Through charts clip lane ranges at the journey boundary. Tokyo's
+        // Yamanote and Keihin-Tohoku roads continue past the Chuo buffers.
+        const auto terminal=chuoTokyo();
+        if(terminal.separate(m))return rightSide!=terminal.inbound && k<4?1.:0.;
         if(jobanRapid() && jobanM(m)>=7250. && jobanM(m)<7730.)return 0.;
         if(jobanRapid() && jobanM(m)>=7730. && jobanM(m)<8150.)
             return rightSide==(kind()==BranchRoute::JobanUp) && k<2?1.:0.;
@@ -370,6 +379,11 @@ struct BranchTrack{
         const int i=nearest(m);
         const double f=negishiEnd() && ofunaM(mark(i))==0.?ramp(380.-ofunaM(m),250.):extension(m,i),common=rightSide?base(m)+4.+4.*k:-4.-4.*k;
         const double here=f>0.?beside(i,platform(pattern(i),i)).lane[rightSide?1:0][k]:common;
+        const auto terminal=chuoTokyo();
+        if(terminal.separate(m)){
+            const double gap=4.*(1+k)+3.*terminal.fraction(m)+5.68*((k+1)/2)*f;
+            return own+(rightSide?gap:-gap);
+        }
         const double target=common+(here-common)*f;
         if(k>0 && open<1. && (game::expansion::keihin(kind()) || kind()==BranchRoute::YamanoteOuter ||
                              kind()==BranchRoute::YamanoteInner || kind()==BranchRoute::YamanoteRefresh)){

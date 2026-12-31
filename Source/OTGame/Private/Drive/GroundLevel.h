@@ -48,6 +48,8 @@ inline bool street(const Surrounding& land,double along) {
 // Covered sections are level; the caller knows them.
 inline double drop(const BranchTrack& branch,double m) {
     if(!branch.at(m))return 0.;
+    const auto terminal=branch.chuoTokyo();
+    if(terminal.raised(m))return Viaduct+terminal.lift(m);
     const auto& land=cover(branch.info->key);
     const auto raised=[&](double x){
         const double u=game::expansion::fromOkayama(branch.kind(),x);
