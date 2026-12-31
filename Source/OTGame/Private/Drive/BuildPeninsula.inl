@@ -315,10 +315,13 @@
                     Rng.FRandRange(1.17f,1.573f),1.148f,H);
                 if(ActiveQuality.Foliage) {
                     const float BaseY=Side*Rng.FRandRange(45.f,62.f);
+                    const float StandBias=ot::scenery::review::detail(int(M/100.),Side,371);
                     for(int k=-2;k<=2;++k) {
                         const float Scale=Rng.FRandRange(1.56f,2.74f);
-                        Put((k+j)%2?TC_LeafElm:TC_LeafOak,M+19.*k,BaseY+Rng.FRandRange(-6.f,6.f),-.57f,
-                            Rng.FRandRange(0.f,360.f),Scale*1.432f,Scale*1.538f,Scale*.831f);
+                        // Vary each distant stand as a group, then break up its skyline.
+                        const float CrownMix=ot::scenery::review::detail(int(M/25.),Side,382+k);
+                        Put(CrownMix<.24f+.50f*StandBias?TC_LeafElm:TC_LeafOak,M+19.*k,BaseY+Rng.FRandRange(-6.f,6.f),-.57f,
+                            Rng.FRandRange(0.f,360.f),Scale*1.432f,Scale*1.538f,Scale*(.745f+.086f*StandBias));
                     }
                 }
                 if (ActiveQuality.Preset!=EOTQualityPreset::Low || (j%2==0 && !nearBore(M,24.)))

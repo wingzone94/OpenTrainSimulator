@@ -47,6 +47,8 @@ if(D.TestMode==TEXT("extension")){
         D.LastThrottle=static_cast<float>(D.Run->controls().throttle);
         D.LastBrake=static_cast<float>(D.Run->controls().brake);
         D.World.MeetCameraM=GapCheck;D.World.Cab.yaw=0.f;
+        if(CameraIndex==0 && FParse::Param(FCommandLine::Get(),TEXT("OTClearCab")))
+            D.World.Cab.mode=ot::game::CabMode::Clear;
         ot::present::UpdateContext(SnapCheck.pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
         D.World.Update(Camera,SimCheck,D.Run->pack().get(),D.Generation,D.View,-1,D.Angle,D.Radius,D.LastThrottle,D.LastBrake);
     };

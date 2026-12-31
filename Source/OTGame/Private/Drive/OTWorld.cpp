@@ -19,6 +19,7 @@
 #include "PlatformSigns.h"
 #include "BranchLand.h"
 #include "VisualReviewPolicy.h"
+#include "SummerSky.h"
 #include "FictionalBackdropPolicy.h"
 #include "CrossingLevel.h"
 #include "RegionalLots.h"
@@ -224,10 +225,10 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
     Meshes[MeshCalib1m] = LoadMeshOrCube(TEXT("/Game/OT/Meshes/SM_OT_Calibration1m.SM_OT_Calibration1m"), Cube);
 
     // Create PBR Material Instances sharing 1 single compiled PBR parent shader
-    Materials[MatGround]       = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(0.56f, 0.30f, 0.30f), 89.f, 114.f, 1.0f, 0.0f);
+    Materials[MatGround]       = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(.53f, .34f, .29f), 89.f, 114.f, 1.0f, 0.0f);
     // Branch lines lay their ground in 25 m strips. The coarse repeat of the
     // 500 m plains blurred into one flat dark green there.
-    Materials[MatLand]         = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(1.20f, 0.63f, 0.56f), 5.f, 21.f, 1.0f, 0.0f);
+    Materials[MatLand]         = CreatePbrMat(Scene, TEXT("TerrainGrass"),   FLinearColor(.89f, .58f, .48f), 5.f, 16.f, 1.0f, 0.0f);
     // Yards, lanes and car parks between town buildings.
     Materials[MatPave]         = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor(0.40f, 0.395f, 0.385f), 5.f, 9.f, 1.0f, 0.0f);
     // Loose stone from parapet to parapet on ballasted viaducts.
@@ -284,6 +285,20 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
         SkyTextures[ClearSky]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkyClear.T_OT_SkyClear"));
         SkyTextures[OvercastSky]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkyOvercast.T_OT_SkyOvercast"));
         SkyTextures[SunsetSky]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_SkySunset.T_OT_SkySunset"));
+        if(!FParse::Param(FCommandLine::Get(),TEXT("OTClassicSky")) && !GUsingNullRHI){
+            constexpr int32 SkyW=1536,SkyH=768;
+            if(auto* Summer=UTexture2D::CreateTransient(SkyW,SkyH,PF_B8G8R8A8)){
+                Summer->NeverStream=true;Summer->SRGB=true;Summer->Filter=TF_Bilinear;
+                Summer->AddressX=TA_Wrap;Summer->AddressY=TA_Clamp;
+                auto& SkyBulk=Summer->PlatformData->Mips[0].BulkData;
+                auto* SkyPixels=reinterpret_cast<FColor*>(SkyBulk.Lock(LOCK_READ_WRITE));
+                for(int32 Row=0;Row<SkyH;++Row)for(int32 Col=0;Col<SkyW;++Col){
+                    const auto SkyRGB=ot::summer::pixel((Col+.5f)/SkyW,(Row+.5f)/SkyH);
+                    SkyPixels[Row*SkyW+Col]=FColor(SkyRGB.r,SkyRGB.g,SkyRGB.b,255);
+                }
+                SkyBulk.Unlock();Summer->UpdateResource();SkyTextures[ClearSky]=Summer;
+            }
+        }
         SkyDomeComp->RegisterComponent();
     }
     for(int i=0;i<2;++i)if(auto* Shape=FOTFleet::Load(i?TEXT("LandPeakCap"):TEXT("LandPeakFoot"))){
@@ -327,13 +342,21 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
         TEXT("TownFlat3"),TEXT("TownFlat5"),TEXT("TownFlat5B"),TEXT("TownFlat8"),TEXT("TownFlat8B"),TEXT("TownFlat11"),TEXT("TownFlat15"),TEXT("TownFlat28"),TEXT("TownOffice3"),TEXT("TownOffice6"),TEXT("TownOffice10"),TEXT("TownOffice22"),TEXT("TownSchool"),TEXT("TownWorks"),TEXT("TownHomeW"),TEXT("TownHomeC"),TEXT("TownHomeF"),TEXT("TownWall"),TEXT("TownBlueGantry"),TEXT("TownGirder"),TEXT("TownHighway"),
         TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
         TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine"),
-        TEXT("RSO_B3F63_End"),TEXT("RSO_B3F63_Rear"),nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
+        TEXT("RSO_B3F63_End"),TEXT("RSO_B3F63_Rear"),nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,
+        TEXT("OTVineTrellisGreen"),TEXT("OTRuralHouseSimple"),TEXT("OTGreeneryCluster")};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
+    // Diagnostic only. A pre-RC3 content set cannot prove the new meshes are present.
+    const bool PriorContentProbe=FParse::Param(FCommandLine::Get(),TEXT("OTPriorContentProbe"));
+    if(PriorContentProbe)UE_LOG(LogTemp,Warning,TEXT("Old content diagnostic: new scenery meshes excluded"));
     UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m],Cube,Cube,Cube};
     for (int c=TC_Track;c<kNumTileChannels;++c) {
         const TCHAR* Name=LandscapeNames[c-TC_Track];
+        if(PriorContentProbe && c>=TC_VineRow){
+            Assets[c]=Assets[c==TC_Grove?TC_LeafOak:c==TC_VillageHouse?TC_TownHomeW:TC_LeafBush];
+            continue;
+        }
         if(!Name){Assets[c]=Cube;continue;}
-        Assets[c]=FOTFleet::Load(c==TC_ParkEnd || c==TC_ParkRear?FString(Name):FString(TEXT("Land"))+Name);
+        Assets[c]=FOTFleet::Load(c==TC_ParkEnd || c==TC_ParkRear || c>=TC_VineRow?FString(Name):FString(TEXT("Land"))+Name);
         if (!Assets[c]) {++Fleet.Missing;UE_LOG(LogTemp,Error,TEXT("Missing scenery %s"),LandscapeNames[c-TC_Track]);}
     }
     auto* LocalSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/OT/Textures/T_OT_EastPanels.T_OT_EastPanels"));
@@ -569,7 +592,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         }
         auto Tint=Time==EOTTimeOfDay::Night?FLinearColor(.012f,.02f,.046f):
             Time==EOTTimeOfDay::Morning?FLinearColor(.78f,.843f,1.029f):
-            Time==EOTTimeOfDay::Evening?FLinearColor(1.01f,.623f,.487f):FLinearColor(.80f,.90f,1.06f);
+            Time==EOTTimeOfDay::Evening?FLinearColor(1.01f,.623f,.487f):FLinearColor(.72f,.80f,.94f);
         Tint*=Climate.tint;
         SkyMaterial->SetVectorParameterValue(TEXT("Tint"),Tint);
         // Lowland rivers are a dull green, far darker than the sky above.
@@ -667,7 +690,7 @@ void FOTWorld::ApplyQuality(const FOTGraphicsSettings& Request) {
     SetCVarInt(TEXT("r.AllowOcclusionQueries"),1);
     for (auto& Slot:TilePool) for (int i=TC_Track;i<Slot.Channels.Num();++i) {
         const bool Blades=i==TC_WayGrass || i==TC_LeafGrass || i==TC_LeafSedge;
-        const float Base=i>=TC_SubBracket && i<=TC_LocalName?134.f:
+        const float Base=i==TC_VineRow?180.f:i==TC_Grove?290.f:i==TC_VillageHouse?362.f:i>=TC_SubBracket && i<=TC_LocalName?134.f:
             i>=TC_SubTube && i<=TC_SubEnd?648.f:i==TC_Shrub || i==TC_Fence || i==TC_Bench || Blades?144.f:
             i==TC_LeafVine?136.f:i==TC_LeafBush || i==TC_LeafBank?197.f:
             i>=TC_TownFlat3 && i<=TC_TownHighway?(i>=TC_TownHomeW && i<=TC_TownHomeF?362.f:i==TC_TownWall?410.f:i==TC_TownBlueGantry?490.f:620.f):
@@ -1207,7 +1230,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
                 Eye.X-=Back;Aim.X-=Back;
             }
         }
-        if (bClear) {Eye=FVector(24,-79.5f+Inward,264.f+Raised+Rz);Aim=Eye+FVector(8000,0,-425);}
+        if (bClear) {Eye=FVector(24,-79.5f+Inward,264.f+Raised+Rz);Aim=Eye+FVector(8000,0,-355);Fov=74.f;}
         if (bZoom) {Fov=52.f;Aim=Eye+FVector(8000,0,-392);}
         if (Group==6) { Eye.X+=1000.f; Aim.X+=1000.f; }
     } else if (View==1) {
@@ -1399,7 +1422,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     Grade.bOverride_ColorContrast=true;
     Grade.ColorContrast=FVector4(1.f,1.f,1.f,FMath::Lerp(1.075f,1.015f,Depth));
     Grade.bOverride_ColorSaturation=true;
-    Grade.ColorSaturation=FVector4(1.f,1.f,1.f,ot::weather::get(ActiveWeather).open?.88f:.80f);
+    Grade.ColorSaturation=FVector4(1.f,1.f,1.f,ot::weather::get(ActiveWeather).open?.97f:.80f);
     // Cinematic split tone: teal shade, amber light, neutral paint between.
     // All of this is baked in the tonemapper's lookup, so it costs no GPU time.
     const bool Dark=ActiveTime==EOTTimeOfDay::Night;
@@ -1410,7 +1433,15 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     Grade.bOverride_FilmSlope=true;Grade.FilmSlope=.91f;
     Grade.bOverride_FilmToe=true;Grade.FilmToe=.60f;
     Grade.bOverride_FilmShoulder=true;Grade.FilmShoulder=.29f;
-    Grade.bOverride_GrainIntensity=true;Grade.GrainIntensity=.09f;
+    Grade.bOverride_GrainIntensity=true;Grade.GrainIntensity=bGallery?.09f:.022f;
+    // Radius in world units keeps the scale of contact shade independent of FOV.
+    const bool LocalShade=!bGallery && ActiveQuality.Preset!=EOTQualityPreset::Low;
+    Grade.bOverride_AmbientOcclusionIntensity=LocalShade;
+    Grade.bOverride_AmbientOcclusionRadius=LocalShade;
+    Grade.bOverride_AmbientOcclusionRadiusInWS=LocalShade;
+    Grade.AmbientOcclusionRadiusInWS=true;
+    Grade.AmbientOcclusionRadius=115.f;
+    Grade.AmbientOcclusionIntensity=FMath::Lerp(Dark?.50f:.78f,.40f,Depth);
     Grade.bOverride_BloomThreshold=true;Grade.BloomThreshold=.85f;
     Grade.bOverride_VignetteIntensity=true;
     Grade.VignetteIntensity=bDriver?.28f:.40f;

@@ -1,5 +1,6 @@
         // Work in 25 m sections. Adjacent tile instances use the same graded
         // endpoints as the rails. Land use is taken separately on each side.
+        const bool UseNewRows=!FParse::Param(FCommandLine::Get(),TEXT("OTPriorContentProbe"));
         const auto& Land=ot::rail::cover(BranchLine.info->key);
         if(Slot.Channels.IsValidIndex(TC_Ground))Slot.Channels[TC_Ground]->SetMaterial(0,Materials[MatLand]);
         // Metres from Ueno on either service across Usui Pass, else negative.
@@ -324,16 +325,41 @@
                     }
                     if(!Elevated && !OpenGrade && !AtStation && !AtGradePoint &&
                        FromTakao<68300. && Close!='w' && Strip%7!=0){
+                        const int VineyardPlot=FMath::Max(0,int(FromTakao/25.));
+                        const auto LeafNoise=[&](int n){return ot::scenery::review::detail(VineyardPlot,Side,n);};
+                        const bool FullGarden=ActiveQuality.Foliage && !NearPlatform && !Banked &&
+                            !Paved && !Quay && Shore==0.f && !Water;
+                        if(FullGarden){
+                            for(int j=0;j<3;++j){
+                                const float Tuft=.72f+.47f*LeafNoise(43+j);
+                                Place(j==1?TC_LeafSedge:TC_LeafGrass,X-8.f+8.f*j+.5f*(LeafNoise(55+j)-.5f),
+                                    Y(4.8f+2.6f*LeafNoise(50+j)),Low+.022f,Facing+16.f*(LeafNoise(70+j)-.5f),
+                                    .53f+.08f*LeafNoise(65+j),1.f,Tuft);
+                            }
+                            if(Strip%3!=0 && LeafNoise(89)>(ActiveQuality.Foliage==1?.75f:.39f))
+                                Place(UseNewRows?TC_Grove:TC_LeafElm,X,Y(36.f+4.f*LeafNoise(90)),Low-.13f,Facing+32.f*LeafNoise(91),.78f,.78f,.84f);
+                        }
                         for(int Trellis=0;Trellis<4;++Trellis){
                             const float VineY=Y(11.f+5.f*Trellis);
+                            // Use the full vines on the near row only. Keep the cheaper distant canopy.
+                            if(UseNewRows && FullGarden && Trellis==0 && (ActiveQuality.Foliage>1 || Strip%2==0)){
+                                for(int j=0;j<4;++j)
+                                    Place(TC_VineRow,X+6.25f*j-9.375f,VineY,Low-.14f,Facing+(j%2?180.f:0.f),
+                                          .965f,.94f+.05f*LeafNoise(10+j),.92f+.08f*LeafNoise(16+j));
+                                continue;
+                            }
                             Floor(TC_Inox,VineY,1.74f,.074f,.07f,.08f);
                             for(int Vine=0;Vine<4;++Vine){
                                 const float VineX=X+6.25f*Vine-9.375f;
                                 Place(TC_Viaduct,VineX,VineY,.78f,0,.092f,.092f,2.04f);
-                                Place(TC_LeafBush,VineX,VineY,1.49f,Facing,1.21f,.81f,.37f);
+                                Place(TC_LeafBush,VineX,VineY,1.49f,Facing,1.21f,.81f,
+                                    FullGarden?.32f+.12f*LeafNoise(100+4*Trellis+Vine):.37f);
                             }
                         }
-                        if(Strip%3==0)Place(TC_TownHomeW,X,Y(47.f),Low,Facing);
+                        if(Strip%3==0){
+                            if(UseNewRows && FullGarden && LeafNoise(27)>.42f)Place(TC_VillageHouse,X,Y(47.f),Low-.18f,Facing);
+                            else Place(TC_TownHomeW,X,Y(47.f),Low,Facing);
+                        }
                         continue;
                     }
                 }
@@ -357,8 +383,21 @@
                     if(Strip%2==0)Place(TC_Hill,X,Y(TakaoRidge?72.f:119.f),Low-3.f,Facing,1.17f,.88f,TakaoRidge?2.9f:1.8f);
 
                     if(TakaoRidge && !Elevated && !OpenGrade){
-                        for(float TreeX:{-8.f,1.f,9.f})
-                            Place(TC_LeafOak,X+TreeX,Y(10.f+3.f*std::sin(X+TreeX)),Low,Facing,1.f,1.f,1.28f);
+                        const int GrovePlot=FMath::Max(0,int(FromTakao/25.));
+                        const auto RidgeNoise=[&](int n){return ot::scenery::review::detail(GrovePlot,Side,n);};
+                        for(int j=0;j<3;++j){
+                            const float Offset=-8.f+8.25f*j+1.4f*(RidgeNoise(j)-.5f);
+                            const float Radius=.84f+.16f*RidgeNoise(10+j);
+                            Place(RidgeNoise(20+j)>.71f?TC_LeafElm:TC_LeafOak,X+Offset,
+                                Y(9.4f+3.5f*RidgeNoise(30+j)),Low,Facing+360.f*RidgeNoise(40+j),
+                                Radius,Radius,.97f+.48f*RidgeNoise(50+j));
+                        }
+                        if(ActiveQuality.Foliage && !NearPlatform && !Paved && !Water && !Quay &&
+                           !Banked && !AtGradePoint && Close!='w'){
+                            Place(TC_LeafBush,X-4.f,Y(7.2f),Low-.07f,Facing,.83f,.84f,.67f+.37f*RidgeNoise(60));
+                            if(RidgeNoise(61)>(ActiveQuality.Foliage==1?.77f:.38f))Place(UseNewRows?TC_Grove:TC_LeafElm,X+3.f,Y(18.f+5.f*RidgeNoise(62)),
+                                Low-.13f,Facing+46.f*RidgeNoise(63),.91f,.91f,1.04f);
+                        }
                         Close='g';
                     }
                 }

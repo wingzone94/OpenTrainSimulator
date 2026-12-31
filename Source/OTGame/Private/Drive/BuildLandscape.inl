@@ -35,6 +35,27 @@
             Ch==TC_Shrub || Ch==TC_LeafOak || Ch==TC_LeafElm || Ch==TC_LeafBush || Ch==TC_LeafGrass || Ch==TC_LeafSedge ||
             Ch==TC_TamaBlock || Ch==TC_TamaRow || Ch==TC_TamaTower))
             Z-=float(ot::rail::RiverSpan::drop(M-Town.kosugi));
+        // Vary existing tree silhouettes on tile construction only. Use route
+        // metres, not the rolling origin, instance order or shared random stream.
+        if(!bGallery && (Ch==TC_LeafOak || Ch==TC_LeafElm || Ch==TC_Oak || Ch==TC_Elm) &&
+           FMath::Abs(Y)>=12.f) {
+            uint32 TreeBits=uint32(int32(M*4.))*0x9e3779b1u;
+            TreeBits^=uint32(int32(Y*4.f))*0x85ebca77u;
+            TreeBits^=uint32(Ch)*0xc2b2ae3du;
+            TreeBits^=TreeBits>>16;
+            TreeBits*=0x7feb352du;
+            TreeBits^=TreeBits>>15;
+            TreeBits*=0x846ca68bu;
+            TreeBits^=TreeBits>>16;
+            // Ease in away from the centreline. Do not expand either horizontal
+            // scale or lift the buried trunk base. Keep the planting point fixed.
+            const float GroveWeight=FMath::Clamp((FMath::Abs(Y)-12.f)/36.f,0.f,1.f);
+            Yaw+=(float(TreeBits&255u)-127.5f)*(.18f+1.22f*GroveWeight);
+            const float CrownTrim=(.045f+.095f*GroveWeight)/255.f;
+            Sx*=1.f-CrownTrim*float((TreeBits>>8)&255u);
+            Sy*=1.f-CrownTrim*float((TreeBits>>16)&255u);
+            Sz*=1.f+GroveWeight*(.085f/255.f)*float(TreeBits>>24);
+        }
         const bool Rigid=Ch==TC_WayVerge || Ch==TC_WayLawn || Ch==TC_WayBank || Ch==TC_LeafBank || Ch==TC_Fence;
         const float Pitch=Rigid && !Street?float(Line.pitch(M)*std::cos(Yaw*ot::rail::Rad)):0.f;
         Slot.Instances[Ch].Emplace(FRotator(Pitch,float(Frame.axis.degrees())+Yaw,0),

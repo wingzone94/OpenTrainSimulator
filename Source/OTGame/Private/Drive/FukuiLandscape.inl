@@ -47,10 +47,12 @@
                 }
                 // Station spread and leads are built with the running tracks.
                 const float LotHP=SetbackHP+Rng.FRandRange(-.5f,7.f);
+                bool RearHouseHP=false;
                 if(ForestHP && !YardHP && !DeckHP){
                     if(ActiveQuality.Foliage)for(int h=0;h<3;++h){
                         const float SizeHP=Rng.FRandRange(.85f,1.6f);
-                        Place((j+h)%3?TC_LeafOak:TC_LeafElm,X-7.f+6.3f*h,OffsetHP(14.5f+9.3f*h),-.37f,
+                        const bool ElmHP=((ParcelHP.seed()>>(h*4))&7u)<(h==0?2u:4u);
+                        Place(ElmHP?TC_LeafElm:TC_LeafOak,X-7.f+6.3f*h,OffsetHP(14.5f+9.3f*h),-.37f,
                             FacingHP+53.f*h,SizeHP,SizeHP,SizeHP);
                     }
                     if(j%4==1)Place(TC_Hill,X,OffsetHP(99.24f),-1.9f,TurnHP,1.17f,.884f,1.79f);
@@ -65,7 +67,12 @@
                 } else if((StreetHP && j%4!=3) || (!StreetHP && !FieldHP && !ForestHP && ParcelHP.seed()%29==1)) {
                     Place(TC_HomeA+Rng.RandRange(0,2),X+3,OffsetHP(LotHP),0,FacingHP,
                         Rng.FRandRange(.91f,1.13f),1.12f,Rng.FRandRange(.82f,1.03f));
-                    if(StreetHP && j%2==0)Place(TC_HomeB,X-6,OffsetHP(LotHP+15),0,FacingHP+90.f);
+                    if(StreetHP && j%2==0){
+                        RearHouseHP=true;
+                        const uint32 RoofHP=ParcelHP.seed();
+                        Place(TC_HomeA+int32((RoofHP>>8)%3u),X-6,OffsetHP(LotHP+15),0,FacingHP+90.f,
+                              1.f,1.f,.91f+.16f*float((RoofHP>>16)&255u)/255.f);
+                    }
                 }
                 if(!StreetHP && !YardHP && !ParcelHP.waterSide() && !ForestHP) {
                     // Separate strips, irrigation margins and low banks leave
@@ -80,7 +87,9 @@
                     Place(TC_Pole,X,OffsetHP(StreetHP?13.75f:9.8f),0,TurnHP);
                 if(ActiveQuality.Foliage && (j%4==0 || (HillsHP && j%3==1))) {
                     const float H=Rng.FRandRange(.78f,1.5f);
-                    Place(j%2?TC_LeafElm:TC_LeafOak,X-6,OffsetHP(LotHP+13.f),-.28f,FacingHP,H,H,H);
+                    // The old 13 m row shared the rear house footprint at 15 m.
+                    Place((ParcelHP.seed()&1u)?TC_LeafElm:TC_LeafOak,X-6,
+                          OffsetHP(LotHP+(RearHouseHP?29.f:13.f)),-.28f,FacingHP,H,H,H);
                 }
             }
             CentreHP=SideHP>0?4.f:0.f;

@@ -136,7 +136,12 @@
                         const float Size=Downtown?.42f+.26f*Vary(n+71+Side):(High?.7f:.62f)+.62f*Vary(n+71+Side);
                         float Tz=Bore && FMath::Abs(Ty)<14.f?FMath::Max(10.3f,G(Ty)):G(Ty);
                         if(Cut>0.f && FMath::Abs(Ty)<16.f)Tz=FMath::Max(Tz,Cut);
-                        Place(n%4==3?TC_LeafBush:n%3?TC_LeafOak:TC_LeafElm,Tx,Mid+Ty,Tz-.15f,360.f*Vary(n+91),Size,Size,Size);
+                        // Keep footprint checks and low shrubs. Use slimmer street trees
+                        // by the offices and a mixed canopy on the wooded slopes.
+                        const float MixNG=ot::scenery::review::detail(Plot,Side,401+n);
+                        const bool ElmNG=MixNG<(Downtown?.83f:Wood?.31f:.56f);
+                        const int32 KindNG=n%4==3?TC_LeafBush:ElmNG?TC_LeafElm:TC_LeafOak;
+                        Place(KindNG,Tx,Mid+Ty,Tz-.15f,360.f*Vary(n+91),Size,Size,Size);
                     }
                     if(Bore)continue;
                     // Ivy and grass over the rim and the foot of a cutting.

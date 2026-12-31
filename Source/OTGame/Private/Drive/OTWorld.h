@@ -167,6 +167,7 @@ private:
         TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         // Parked engines, then plain cubes in more colours than the first five.
         TC_ParkEnd,TC_ParkRear,TC_Timber,TC_Render,TC_RedRoof,TC_Sheet,TC_PaleGreen,TC_PaleBlue,TC_Glass,TC_Inox,TC_Trim,TC_Tobu,TC_Rubber,TC_LED,
+        TC_VineRow,TC_VillageHouse,TC_Grove,
         kNumTileChannels
     };
 

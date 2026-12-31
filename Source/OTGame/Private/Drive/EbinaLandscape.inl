@@ -55,18 +55,23 @@
                 const float Turn=OutSO*side>0?0.f:180.f;
                 auto LatSO=[&](float d){return EbinaRail(side>0?4.f+d:-d);};
                 if(side<0 && E<350.f)continue;
+                const float RoofSO=ot::scenery::review::detail(int(E/25.f),side,351);
                 if(E<115.f) {
-                    Place(i%3==2?TC_Apart:TC_HomeB,X,LatSO(E<12.f?27.f:29.f),0,Turn,
+                    Place(i%3==2?TC_Apart:TC_HomeA+int32(RoofSO*3.f),X,LatSO(E<12.f?27.f:29.f),0,Turn,
                           1.02f,1.07f,i%3==2?.77f:1.15f);
                 } else if(E>240.f) {
                     const float Rise=(E<515.f?1.f:E<730.f?.64f:.35f);
                     Place(TC_WayBank,X,LatSO(4.8f),-.09f,Turn,1.015f,1.11f,Rise);
-                    Place(TC_HomeA+Rng.RandRange(0,2),X-3,LatSO(16.4f),5.54f*Rise-.13f,Turn,1.f,.86f,1.02f);
+                    Place(TC_HomeA+Rng.RandRange(0,2),X-3,LatSO(16.4f),5.54f*Rise-.13f,Turn,1.f,.86f,.93f+.16f*RoofSO);
                     if(i%2==0)Place(TC_Shed,X,LatSO(34.f),0,Turn);
                 }
                 if(ActiveQuality.Foliage) {
                     Place(TC_LeafSedge,X,LatSO(4.77f),-.12f,Turn,1.5f,1.07f,.69f);
-                    if(i%3==0 && E>250.f)Place(TC_LeafOak,X+4,LatSO(21.f),.55f,Turn);
+                    if(i%3==0 && E>250.f){
+                        const float CrownSO=ot::scenery::review::detail(int(E/25.f),side,352);
+                        Place(CrownSO<.43f?TC_LeafElm:TC_LeafOak,X+4,LatSO(21.f),.55f,Turn,
+                              .91f,.91f,1.f+.08f*CrownSO);
+                    }
                 }
                 if(E>=64.f && E<222.f && side>0){
                     Place(TC_Fence,X-6.25f,LatSO(5.28f));

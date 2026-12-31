@@ -49,7 +49,9 @@
                     Place(TC_LeafBush,X-5,Y(2.92f),-.23f,TurnSO,1.38f,1.f,.79f);
                     if(Lot.woods() || Local.FRand()<.34f){
                         const float Size=Local.FRandRange(.73f,1.33f);
-                        Place(J%3?TC_LeafOak:TC_LeafElm,X+6,Y(12.91f),-.21f,TurnSO,Size,Size,Size);
+                        // Favour broad crowns in woods and narrower ones by houses.
+                        const bool ElmSO=(Lot.seed()&7u)<(Lot.woods()?2u:5u);
+                        Place(ElmSO?TC_LeafElm:TC_LeafOak,X+6,Y(12.91f),-.21f,TurnSO,Size,Size,Size);
                     }
                 }
                 const float Front=Depot?48.f:ParallelJR?36.f:Lot.waterSide()?47.f:Local.FRandRange(19.65f,24.45f);
@@ -73,7 +75,10 @@
                     if(J%2==0)Place(Lot.far=='i'?TC_Shed:TC_Office,X-6,Y(Front+35.f),0,
                                     TurnSO+4.f,1.34f,1.28f,Local.FRandRange(.82f,CentreSO?2.28f:1.39f));
                 }else if(Lot.far=='r' && J%2==0){
-                    Place(J%4==0?TC_Apart:TC_HomeB,X+6,Y(Front+31.f),0,TurnSO+90.f,1.01f,1.184f,.843f);
+                    const uint32 RearSO=Lot.seed();
+                    const int32 StyleSO=J%4==0?TC_Apart:TC_HomeA+int32((RearSO>>8)%3u);
+                    Place(StyleSO,X+6,Y(Front+31.f),0,TurnSO+90.f,1.01f,1.184f,
+                          .79f+.16f*float((RearSO>>16)&255u)/255.f);
                 }
                 if(J%5==0 && (ValleySO || Lot.far=='g' || (K>11000. && K<16000.)))
                     Place(TC_Hill,X+36.f,Y(Local.FRandRange(112.f,157.f)),-1.17f,TurnSO,1.42f,1.16f,
