@@ -45,7 +45,7 @@ BORES=[('湘南台','ゆめが丘',-.2,.6,'湘南台駅付近のトンネル'),(
 # Platform layouts. Simplified and partly inferred; F is two islands with four
 # roads, I one island, O two side platforms, T two islands with three roads.
 # The Kawagoe line is single beyond Nisshin, the Tojo line near Ogawamachi.
-FORM=dict(kashiwadai='F',sagamino='O',mitsukyo='O',kibogaoka='O',tsurugamine='O',hazawa='O',shinyokohama='T',toritsudaigaku='O',yutenji='O',daikanyama='O',kitasando='O',yanasegawa='O',izumichuo='O',yayoidai='O',ryokuentoshi='O',minamimakigahara='O',nishioi='O',jujo='O',nisshin='O',nishiomiya='O',sashiogi='O',minamifuruya='O',tsukinowa='O',kasumigaseki='O')
+FORM=dict(kashiwadai='F',sagamino='O',mitsukyo='O',kibogaoka='O',tsurugamine='O',hazawa='O',shinyokohama='T',toritsudaigaku='O',yutenji='O',daikanyama='O',kitasando='I',yanasegawa='O',izumichuo='I',yayoidai='O',ryokuentoshi='O',minamimakigahara='O',nishioi='O',jujo='O',nisshin='O',nishiomiya='O',sashiogi='O',minamifuruya='O',tsukinowa='O',kasumigaseki='O')
 for k in 'seya futamatagawa nishiya hiyoshi motosumiyoshi musashikosugi shimmaruko tamagawa denenchofu jiyugaoka nakameguro shibuya kotakemukaihara wakoshi asaka asakadai shiki kamifukuoka kawagoe kawagoeshi sakado shinrinkoen ogawamachi izumino osaki ebisu shinjuku akabane todakoen musashiurawa minamiyono omiya'.split():FORM[k]='F'
 def despike(p):
     q=[]

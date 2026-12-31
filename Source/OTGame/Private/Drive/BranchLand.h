@@ -50,6 +50,7 @@ inline bool besideDeck(std::string_view key,double m,int side,float& y){
     // approach, represented by the inside roads. Never put an isolated
     // Shinkansen viaduct alongside these two islands.
     if(((key=="qd" || key=="qa") && m>=1950. && m<=2475.) ||
+       (key=="qb" && m>=23800. && m<=24325.) ||
        (key=="qu" && m>=25800. && m<=26325.) ||
        (key=="eo" && m>=40925. && m<=41450.) ||
        (key=="yo" && m>=38125. && m<=38650.))return false;
