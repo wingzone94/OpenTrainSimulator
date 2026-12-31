@@ -118,6 +118,15 @@ constexpr int stock(data::TrainSeries series) {
     for(int i=0;i<StockCount;++i)if(Drivers[i].series==series)return i;
     return -1;
 }
+// M600 is indexed from the leading car. The inner cab faces +X on
+// the mesh. Cars 6 and 7 meet at the six/four boundary from Odawara.
+struct M600Body {bool joint,reverse,collector;};
+constexpr M600Body m600Body(int index,bool towardOdawara){
+    const int number=towardOdawara?index+1:10-index;
+    const bool joint=number==6 || number==7;
+    const bool reverse=joint?(towardOdawara?number==6:number==7):index==9;
+    return {joint,reverse,(Drivers[stock(data::TrainSeries::Odakyu60000)].pantographs&(1u<<(number-1)))!=0};
+}
 constexpr int Uno113=stock(data::TrainSeries::Series113_Okayama);
 constexpr int Uno115=stock(data::TrainSeries::Series115_Okayama);
 constexpr int Uno223=stock(data::TrainSeries::Series223_0);

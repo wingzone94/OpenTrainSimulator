@@ -236,7 +236,7 @@ private:
     UStaticMesh* Meshes[kNumMeshes] = {};
     UMaterialInstanceDynamic* Materials[kNumMats] = {};
 
-    UInstancedStaticMeshComponent* BranchParts[10]={};
+    UInstancedStaticMeshComponent* BranchParts[11]={};
     TSharedPtr<FStreamableHandle> BranchLoad;
     int LoadedBranch=0,BranchStyle=-1;
     UInstancedStaticMeshComponent* RoadParts[ot::road::VehicleCount]={};

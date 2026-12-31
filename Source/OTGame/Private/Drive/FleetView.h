@@ -45,6 +45,7 @@ public:
     float ReviewRadius=100.f;
     float DoorOpen=0;
     int CutCar=-1;
+    bool PriorContentProbe=false;
     int Missing=0;
     int HeadboardPage=-1;
     float Roll=0.f, Bounce=0.f;

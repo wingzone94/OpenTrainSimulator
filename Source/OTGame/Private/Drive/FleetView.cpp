@@ -141,6 +141,13 @@ const TCHAR* FOTFleet::BoardRole(int Model) const {
 }
 void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool First,bool Last) {
     using ot::game::CarKind;
+    namespace ex=ot::game::expansion;
+    if(!PriorContentProbe && P.branch==ex::stock(ot::data::TrainSeries::Odakyu60000) &&
+       !First && !Last && (RunRoute==ex::Route::OdakyuDown || RunRoute==ex::Route::OdakyuUp)){
+        const auto Body=ex::m600Body(I,RunRoute==ex::Route::OdakyuDown);
+        if(Body.joint){P.kind=CarKind::Front;P.reverse=Body.reverse;}
+        P.collector=Body.collector;
+    }
     const auto& G=P.geometry();
     const float Dir=P.reverse?-1.f:1.f;
     // Unit cars 4 and 5 of the Tokaido 113, 211, E231 and E233 are Green cars.

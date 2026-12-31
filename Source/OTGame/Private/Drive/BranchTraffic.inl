@@ -3,19 +3,22 @@
 // before reaching the first loop, never by a blocking load during a crossing.
 {
     namespace B3=ot::game::expansion;
+    static_assert(UE_ARRAY_COUNT(BranchParts)==int(B3::Passing::Pieces),"passing component count");
+    const bool PriorB3=Fleet.PriorContentProbe;
     const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
     auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
-        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(),"Green4","Green5","GreenDoor"};
+        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(),"Green4","Green5","GreenDoor","Idle"};
+        static_assert(UE_ARRAY_COUNT(Parts)==int(B3::Passing::Pieces),"passing mesh names");
         const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh(PartIndex);
-        const bool PairB3=PartIndex>=int(B3::Passing::Green4);
+        const bool PairB3=PartIndex>=int(B3::Passing::Green4) && PartIndex<=int(B3::Passing::GreenDoor);
         const FString AssetName=PairB3?FString::Printf(TEXT("R113_%s%s"),UTF8_TO_TCHAR(Entry.mesh()),UTF8_TO_TCHAR(Parts[PartIndex])):FString::Printf(TEXT("%s%s_%s"),UTF8_TO_TCHAR(Entry.maker()),UTF8_TO_TCHAR(MeshB3),UTF8_TO_TCHAR(Parts[PartIndex]));
         return FSoftObjectPath(FString::Printf(TEXT("/Game/OT/Fleet/SM_OT_%s.SM_OT_%s"),*AssetName,*AssetName));
     };
-    auto NeedsB3=[](const B3::Passing& Entry,int Piece) {
+    auto NeedsB3=[PriorB3](const B3::Passing& Entry,int Piece) {
         if(Piece==5)return Entry.model<B3::StockCount || B3::visitor(Entry.model);
         if(Piece==6)return Entry.board()[0]!='\0';
         if(Piece==int(B3::Passing::GreenDoor))return ot::game::tokaidoGreen(Entry.model);
-        for(int K=0;K<Entry.cars();++K)if(int(Entry.part(K))==Piece)return true;
+        for(int K=0;K<Entry.cars();++K)if(int(Entry.part(K,PriorB3))==Piece)return true;
         return false;
     };
     if(LoadedBranch!=ActiveRoute){
@@ -104,9 +107,10 @@
                 const FTransform TrackFrame(FRotator(float(Line.carPitch(Along)+std::atan2(Line.Branch.upperRail(Along+6.9)-Line.Branch.upperRail(Along-6.9),13.8)/ot::rail::Rad),float((B-A).degrees()),0),Pos);
                 const bool IsRear=K+1==Entry.cars();
                 const bool FlipPower=(Entry.model==B3::RSE && K==5) || (Entry.model==B3::MSE && K==4);
-                const FTransform Facing(FRotator(0,IsRear || FlipPower?0.f:180.f,0),FVector::ZeroVector);
+                const bool FlipJoint=!PriorB3 && Entry.m600() && Entry.opposingM600(K).joint && Entry.opposingM600(K).reverse;
+                const FTransform Facing(FRotator(0,IsRear || FlipPower || FlipJoint?0.f:180.f,0),FVector::ZeroVector);
                 const auto BodyPose=Facing*TrackFrame;
-                SetPiece(int(Entry.part(K)),BodyPose);
+                SetPiece(int(Entry.part(K,PriorB3)),BodyPose);
                 if((K==0 || IsRear) && Entry.board()[0])SetPiece(6,BodyPose);
                 if(Entry.greens(K)){
                     const auto& Datum=ot::game::TokaidoGreen;
@@ -125,6 +129,7 @@
                         if(Guest->half>0.)Datum.halfWidth=float(Guest->half);
                     }
                     for(int D=0;D<Datum.portals;++D)for(int Side:{-1,1})for(int Half:{-1,1}){
+                        if(Entry.m600() && Half<0)continue; // one full-width leaf per side
                         const float X=ot::game::leafCenter(Datum,D,Half,0);
                         const FTransform Leaf(FRotator(0,Side>0?180.f:0.f,0),FVector(X*100.f,100.f*Side*Datum.halfWidth,0));
                         SetPiece(5,Leaf*BodyPose);

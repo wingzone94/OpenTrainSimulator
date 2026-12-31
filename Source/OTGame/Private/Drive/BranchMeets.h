@@ -59,11 +59,18 @@ struct Passing {
     }
     // Tokyo-bound E231 and E233: car 10 leads, so car 5 comes before car 4.
     bool greens(int i)const{return tokaidoGreen(model) && (i==5 || i==6);}
-    enum Piece{Front,Middle,Power,Tail,DoubleDeck,Green4=7,Green5=8,GreenDoor=9,Pieces};
-    Piece part(int i)const{
+    enum Piece{Front,Middle,Power,Tail,DoubleDeck,Green4=7,Green5=8,GreenDoor=9,Idle=10,Pieces};
+    bool m600()const{return model==stock(data::TrainSeries::Odakyu60000);}
+    // Opposing traffic runs towards Odawara on the player's up route.
+    M600Body opposingM600(int i)const{return m600Body(i,route==Route::OdakyuUp);}
+    Piece part(int i,bool priorContent=false)const{
         if(!i)return Front;
         if(i+1==cars())return Tail;
         if(const auto* g=goods(model))return g->wagonM<20.?Middle:i%7==4?DoubleDeck:i%3==0?Power:Middle;
+        if(m600() && !priorContent){
+            const auto body=opposingM600(i);
+            return body.joint?Idle:body.collector?Power:Middle;
+        }
         if(greens(i))return i==6?Green4:Green5;
         if(tokaidoGreen(model))return (Drivers[model].pantographs&(1<<i))!=0?Power:Middle;
         if(const auto* v=visitor(model))return (v->pantographs&(1u<<(cars()-1-i)))!=0?Power:Middle;

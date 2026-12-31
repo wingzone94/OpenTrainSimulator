@@ -420,6 +420,7 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
         }
     }
 
+    Fleet.PriorContentProbe=PriorContentProbe;
     Fleet.Init(Scene);
     Platforms.Init(Scene,Landscape);
     Fleet.Missing+=Platforms.Missing;

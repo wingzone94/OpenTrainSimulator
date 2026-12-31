@@ -122,6 +122,13 @@ def build(root, label, lod, keys, collection, record):
 
 
 def generate():
+    # Use the editable Blender pass only for this exact exterior batch.
+    requested=set(os.environ.get("OT_EXPORT_ONLY","").split(","))
+    bodies={"RSO_B3"+series+"_"+role for series in ("M600","MSE")
+            for role in ("End","Rear","Mid","Pan")}
+    if requested == bodies | {"RSO_B3M600_Idle"}:
+        import regional_mse
+        return regional_mse.generate()
     setup()
     with tempfile.TemporaryDirectory(prefix='Regional-', dir=ROOT) as tmp:
         root = Path(tmp)

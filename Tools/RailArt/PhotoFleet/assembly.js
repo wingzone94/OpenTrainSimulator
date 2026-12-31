@@ -81,6 +81,7 @@ for(const id in localShapes)for(const role of localRoles(id))
 for(const id in romanceRoles)for(const role of romanceRoles[id])
  assets['RSO_B3'+id+'_'+role]=m=>romance(m,id,role);
 for(const role of ['End','Rear','Mid','Pan','Desk','Leaf'])assets['RSO_B3L189_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):asama(m,role);
+assets.RSO_B3M600_Idle=m=>mseOwn(m,'Idle');
 for(const role of ['End','Rear','Mid','Pan','Desk','Leaf']){
  assets['RSO_B3L183_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):express183(m,role);
  assets['RSO_B3M600_'+role]=m=>mseOwn(m,role);

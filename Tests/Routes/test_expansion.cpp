@@ -371,6 +371,20 @@ int main(int argc,char** argv){
             REQUIRE(center>line.info->offset() && center<path.totalLengthM);
             REQUIRE((meet.cars()>=2 || meet.route==ex::Route::JohokuLine) && meet.cars()<=(ex::goods(meet.model)?21:11));
             REQUIRE(meet.part(0)==ex::Passing::Front && (meet.cars()==1 || meet.part(meet.cars()-1)==ex::Passing::Tail));
+            if(meet.m600()){
+                REQUIRE(meet.cars()==10 && meet.length()==200.);
+                const int inner=meet.route==ex::Route::OdakyuUp?5:3;
+                int raised=0;
+                for(int k=0;k<10;++k){
+                    const auto body=meet.opposingM600(k);
+                    const bool cabPair=k==inner || k==inner+1;
+                    REQUIRE(body.joint==cabPair && (meet.part(k)==ex::Passing::Idle)==cabPair);
+                    REQUIRE(meet.part(k,true)!=ex::Passing::Idle);
+                    if(cabPair)REQUIRE(body.reverse==(k==inner) && !body.collector);
+                    if(meet.part(k)==ex::Passing::Power)++raised;
+                }
+                REQUIRE(raised==3);
+            }
             if(const auto* v=ex::visitor(meet.model)){
                 REQUIRE(ex::visiting(w.route) && !meet.loop() && meet.cars()==v->cars && meet.length()==20.*v->cars);
                 int pans=0;for(int i=0;i<meet.cars();++i)pans+=meet.part(i)==ex::Passing::Power;
