@@ -149,7 +149,7 @@ int main(int argc,char** argv){
                     const bool kasai=place=="葛西臨海公園";
                     const bool bypass=kasai && c->stops[i].arrive<0;
                     const bool outer=(kasai && !bypass) || place=="蘇我";
-                    CHECK(plan.other>=1 && plan.other<=5);
+                    CHECK(plan.other>=0 && plan.other<=5 && (plan.other==0)==(plan.roads==1));
                     CHECK((plan.other<plan.roads-1)==outer);
                     if(outer){
                         for(int j=plan.other+1;j<plan.roads;++j){
