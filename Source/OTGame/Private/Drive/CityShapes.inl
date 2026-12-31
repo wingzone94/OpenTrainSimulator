@@ -18,9 +18,9 @@ inline constexpr CityPart CityParts[]={
     {"om",18500,12,854,18700,false,"IILLILLILIOLI"}, // oo
     {"cl",0,0,879,60200,false,"IIIIIIIIIIOIIIIIOFOOIIIIIIIIIIIIIITIIII"}, // cl
     {"tz",0,0,918,46300,false,"IIIIIIIIOOLOOOIIIOIODOOOOOFOFIII"}, // tz
-    {"nb",0,0,950,4100,false,"LLOOI"}, // nb
+    {"nb",0,0,950,4100,false,"LLOOL"}, // nb
     {"ty",0,0,955,56400,false,"IIIIIIIIOOLOOOIIIOIODOOOOOFOFIOIOFOOI"}, // ty
-    {"hc",0,0,992,42100,false,"IILILILIRILIROILIIOIOF"}, // hc
+    {"hc",0,0,992,42100,false,"IILILILIRILIRIILIIOIOF"}, // hc
     {"kt",0,0,640,81200,true,"IIIIOIIOOOTIFIIITIIIIFFFFFFFFFFFFFIITIIIIFIIIII"}, // ku
     {"ts",410000,97,353,35900,true,"FSSSFOF"}, // og
     {"od",0,0,1025,82500,false,"FOOIFIIIFFFFFFFFFFFOOOFOSOFFOFOFOFOFOOFOFOOOOSF"}, // od //+
@@ -62,7 +62,8 @@ inline constexpr CitySingle CitySingles[]={
     {12,73800,80800}, // 奈良井-贄川
     {13,17200,18500}, // 東青梅-奥多摩
     {14,0,18700}, // 東青梅-奥多摩
-    {17,0,1100}, // 尻手-八丁畷
+    {17,0,1450}, // 尻手から貨物線接続部まで
+    {17,3700,4100}, // 浜川崎の旅客線
     {19,0,33300}, // 茅ケ崎-橋本
 };
 // Railways side by side with ours. See Tools/Routes/city_beside.py.

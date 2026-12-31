@@ -274,7 +274,9 @@ def main(folder,out=None):
         if key=='ku' and not any(L-v<=58460<L-u for u,v in sv['tunnels'] if v-u>=75):
             bore.append('    {BranchRoute::KeihinNorth,58430,58494,"田端・上中里間のトンネル"},')
         where={r[0]:r[1] for r in rows[::-1]};where['普門寺']=FUMONJI
-        for u,v in SINGLE.get(ch,()):
+        if key=='nb':
+            single.extend([f'    {{{no},0,1450}}, // 尻手から貨物線接続部まで', f'    {{{no},3700,4100}}, // 浜川崎の旅客線'])
+        for u,v in (() if key=='nb' else SINGLE.get(ch,())):
             m,n,name=max(where[u],s),min(where[v],e),u+'-'+v
             if n>m:single.append(f'    {{{no},{m-s},{n-s}}}, // {name}')
     if out:
