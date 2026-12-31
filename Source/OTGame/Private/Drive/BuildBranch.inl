@@ -1,13 +1,5 @@
-        // The path is shared by locals and rapid trains. Keep a tile-local
-        // copy so route switching cannot change the shared corridor table.
-        auto BranchLine=Line.Branch;
-        auto RenderCorridor=*BranchLine.info;
-        if(BranchLine.kind()==ot::rail::BranchRoute::TozaiThrough || BranchLine.kind()==ot::rail::BranchRoute::ToyoThrough){
-            if(const auto* RenderWorking=ot::game::expansion::working(Sim.service().id)){
-                RenderCorridor.stops=ot::game::expansion::stopsFor(*RenderWorking,RenderCorridor);
-                BranchLine.info=&RenderCorridor;
-            }
-        }
+        // FOTWorld selects the service pattern once for both scenery and traffic.
+        const auto& BranchLine=Line.Branch;
         using BranchKind=ot::rail::BranchRoute;
         const bool Gotemba=BranchLine.kind()==BranchKind::Gotemba;
         const bool Negishi=BranchLine.kind()==BranchKind::Negishi;

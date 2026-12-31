@@ -45,8 +45,12 @@
         const float Brand=Y+(Routes?37.f:48.f); // the list needs the room
         Mark(X+1,Brand-2);
         BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Brand,Paper,1.1f);
-        BoldText(TEXT("RC3"),X+275,Brand,Sea,1.08f);
+        BoldText(TEXT("RC4"),X+275,Brand,Sea,1.08f);
         if (!Routes) {
+#if PLATFORM_MAC
+            Box(X+326,Brand-8,103,32,8,Lead);
+            Center(TEXT("更新を確認  U"),X+377.5f,Brand+8,Sea,1.04f);
+#endif
             BoldText(TEXT("OpenTrain Simulator"),X-3,Y+98,Paper,3.0f);
             using Entry=ot::game::DepartureBoard::Entry;
             int Trains=0;

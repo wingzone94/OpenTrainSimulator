@@ -72,6 +72,9 @@
 #endif
 #include "Drive/RunSession.h"
 #include "Drive/StationTravel.h"
+#if PLATFORM_MAC
+bool OTOpenUpdater();
+#endif
 #include "Drive/FilmTape.h"
 #include "Drive/AutoDrive.h"
 #include "Data/OTDataValidator.h"

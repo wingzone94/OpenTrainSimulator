@@ -28,9 +28,12 @@ namespace ex=ot::game::expansion;
 #define REQUIRE(x) do { if(!(x)){std::cerr<<"failure "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
 int main(int argc,char** argv){
     const bool shortRun=argc>1 && std::string(argv[1])=="short";
+    const bool eastOnly=argc>1 && std::string(argv[1])=="tozai";
     // "0/2" and "1/2" drive every second train; all static checks run in both.
-    const std::string part=argc>1 && !shortRun?argv[1]:"0/1";const int share=part[2]-'0',turn=part[0]-'0';
-    REQUIRE(part.size()==3 && share>0 && turn>=0 && turn<share);int left=0;
+    const std::string part=argc>1 && !shortRun && !eastOnly?argv[1]:"0/1";
+    REQUIRE(part.size()==3 && part[1]=='/');
+    const int share=part[2]-'0',turn=part[0]-'0';
+    REQUIRE(share>0 && turn>=0 && turn<share);int left=0;
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
     std::ostringstream raw;raw<<file.rdbuf();
     auto pack=std::make_shared<data::ScenarioBundle>();
@@ -144,6 +147,7 @@ int main(int argc,char** argv){
     std::cout<<"PASS "<<pairs<<" mirrored Sotetsu strips. Hokuriku raw cover: "<<forests
              <<" woods or parks, "<<meadows<<" fields or parks, "<<bridges<<" waterside samples\n";
     int passed=0,opponents=0,goods=0;
+    int tsudanuma=0,katsutadai=0,rapids=0;
     std::set<int> seenModels;
     static_assert(ex::MSE==ex::StockCount && ex::RSE>ex::StockCount,"Passing-only trains cannot be selected");
     const auto hash=data::sha256Hex(raw.str()+ex::Revision);
@@ -151,6 +155,8 @@ int main(int argc,char** argv){
         const auto& d=board.services[board.rowFor(slot)];
         const auto& w=*ex::atSlot(slot);
         REQUIRE(w.id==d.serviceId && &w==ex::working(d.serviceId));
+        const bool east=w.route==ex::Route::TozaiThrough || w.route==ex::Route::ToyoThrough;
+        if(eastOnly && !east)continue;
         auto run=game::RunSession::start(pack,hash,d.serviceId,"expansion");
         REQUIRE(run);
         const auto& sim=run->state();
@@ -506,12 +512,49 @@ int main(int argc,char** argv){
         REQUIRE(s.callIndex+1==train.calls.size());
         REQUIRE(s.carCount==ex::stockCars(w.model));
         REQUIRE(sim.stopRecords().size()==train.calls.size()-1);
+        if(east){
+            const bool rapid=std::string_view(w.pattern)=="rapid";
+            ++(w.route==ex::Route::TozaiThrough?tsudanuma:katsutadai);
+            rapids+=rapid;
+            auto& track=alignment.Branch;
+            track.info=ex::tozaiTrack(track.info,train.id);
+            REQUIRE(track.info->stops==ex::stopsFor(w,*c));
+            int stations=0,served=0;
+            for(int i=0;i<c->count;++i){
+                const auto& stop=track.info->stops[i];
+                const auto at=track.mark(i);
+                if(at<25200 || at>40200)continue;
+                ++stations;
+                const bool call=!rapid || at==25200 || at==32200 || at==40200;
+                const auto& records=sim.stopRecords();
+                const auto it=std::find_if(records.begin(),records.end(),[&](const auto& rec){return rec.nodeId==stop.id;});
+                REQUIRE((stop.arrive>=0)==call && (it!=records.end())==call);
+                if(call){
+                    ++served;
+                    REQUIRE(std::abs(it->errorM)<=sim::kStopToleranceM);
+                    REQUIRE(alignment.rightAtStop(at+it->errorM)==(at==26400 || at==36200 || at==40200));
+                }
+                if(track.outsideLoops(i)){
+                    for(double x=at-190.;x<=at-10.;x+=6.25)
+                        for(double axle:{x-6.9,x+6.9})REQUIRE(track.returnRoad(axle)==(rapid?4.:12.));
+                }
+                std::cout<<"EAST\t"<<slot<<"\t"<<d.serviceId<<"\t"<<(rapid?"快速":"各停")<<"\t"
+                         <<stop.name<<"\t"<<at<<"\t"<<(call?(alignment.rightAtStop(at)?"右":"左"):"通過")
+                         <<"\t"<<(call?std::to_string(it->errorM):"-")<<"\t"<<track.returnRoad(at)<<"\n";
+            }
+            REQUIRE(stations==10 && served==(rapid?3:10));
+        }
         const auto saved=run->save();
         auto resumed=game::RunSession::open(pack,hash,d.serviceId,saved,false);
         REQUIRE(resumed && resumed->state().currentSnapshot().tick==s.tick);
         REQUIRE(resumed->state().currentSnapshot().pathM==s.pathM);
         std::cout<<"completed "<<s.tick<<" ticks, "<<sim.stopRecords().size()<<" stops and restored save"<<std::endl;
         ++passed;
+    }
+    if(eastOnly){
+        REQUIRE(tsudanuma==4 && katsutadai==5 && rapids==4 && passed==9);
+        std::cout<<"PASS Tozai 9 full journeys, 90 station checks"<<std::endl;
+        return 0;
     }
     REQUIRE(shortRun || passed+left==ex::Count);
     // Two trains at most run on these branches, so four classes never pass another run.

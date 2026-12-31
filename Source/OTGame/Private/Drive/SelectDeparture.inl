@@ -123,6 +123,12 @@
         } else if(Cancel) {
             Menu.choice=0; // quitting is in the pause menu only
         } else {
+#if PLATFORM_MAC
+            if(Live && (Press(EKeys::U) || (Click && MX>=326 && MX<429 && MY>=40 && MY<72))){
+                D.Status=OTOpenUpdater()?TEXT("更新を別のウインドウで確認します"):TEXT("更新ツールを起動できません。Mac版の配布パッケージをご確認ください");
+                return;
+            }
+#endif
             Menu.nudge(int(Right())-int(Left()),int(Down())-int(Up()));
             if(Click){
                 const int Card=Menu.cardAt(MX,MY);

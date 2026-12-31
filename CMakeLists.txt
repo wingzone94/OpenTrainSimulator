@@ -252,6 +252,7 @@ add_executable(test_expansion Tests/Routes/test_expansion.cpp Source/OTGame/Priv
 target_include_directories(test_expansion PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(test_expansion PRIVATE OTCore)
 target_compile_definitions(test_expansion PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME TozaiJourneys COMMAND test_expansion tozai)
 add_test(NAME BranchJourneysA COMMAND test_expansion 0/2)
 add_test(NAME BranchJourneysB COMMAND test_expansion 1/2)
 add_executable(test_peaks Tests/Routes/test_peaks.cpp)

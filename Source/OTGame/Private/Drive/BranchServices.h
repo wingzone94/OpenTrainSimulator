@@ -449,6 +449,23 @@ inline const Working* working(std::string_view id){
     for(const auto& w:Workings)if(id==w.id)return &w;
     return nullptr;
 }
+// Rails, passing stock and the meet camera must share the same origin.
+// Keep immutable copies: BranchTerrain is copied when generating scenery.
+inline const Corridor* tozaiTrack(const Corridor* path,std::string_view service){
+    if(!path || (path->route!=Route::TozaiThrough && path->route!=Route::ToyoThrough))return path;
+    const auto* w=working(service);
+    if(!w || w->route!=path->route)return path;
+    const auto* base=get(path->route);
+    const auto* calls=stopsFor(*w,*base);
+    if(calls==base->stops)return base;
+    static const Corridor tz=[]{
+        auto c=*get(Route::TozaiThrough);c.stops=TozaiThroughRapidStops;return c;
+    }();
+    static const Corridor ty=[]{
+        auto c=*get(Route::ToyoThrough);c.stops=ToyoThroughRapidStops;return c;
+    }();
+    return calls==tz.stops?&tz:calls==ty.stops?&ty:base;
+}
 inline const Working* atSlot(int slot){
     return slot>=First && slot<=Last?&Workings[slot-First]:nullptr;
 }

@@ -976,8 +976,10 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
                 Tile.StationPanel->SetTextureParameterValue(TEXT("Sky"),Sheet);
         } else ++Fleet.Missing;
     }
-    if (Changed || CurrentCell==-999999)
+    if (Changed || CurrentCell==-999999){
         Line.reset(Sim.resolvedPath(),bGallery || Traffic.Inspect>=0,Sim.service().serviceClass=="so_trial_3");
+        Line.Branch.info=ot::game::expansion::tozaiTrack(Line.Branch.info,Sim.service().id);
+    }
     // The odometer and station index stay continuous. The track, terminal
     // and platform are now viewed from the cab at the other end of the set.
     if(!bGallery && !Link && Traffic.Inspect<0 && Line.updateFujisawa(Sim)){

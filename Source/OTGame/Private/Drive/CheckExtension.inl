@@ -43,11 +43,11 @@ if(D.TestMode==TEXT("extension")){
     const auto& SimCheck=D.Run->state();
     const auto& SnapCheck=SimCheck.currentSnapshot();
     const auto& ServiceCheck=SimCheck.service();
-    auto DrawCheck=[&](int CameraIndex,float GapCheck=-1.f){
+    auto DrawCheck=[&](int CameraIndex,float GapCheck=-1.f,float YawCheck=0.f){
         D.View=CameraIndex;D.HideHud=CameraIndex!=0 || !ShowInstruments || GapCheck>0.f;
         D.LastThrottle=static_cast<float>(D.Run->controls().throttle);
         D.LastBrake=static_cast<float>(D.Run->controls().brake);
-        D.World.MeetCameraM=GapCheck;D.World.Cab.yaw=0.f;
+        D.World.MeetCameraM=GapCheck;D.World.Cab.yaw=YawCheck;
         if(CameraIndex==0 && FParse::Param(FCommandLine::Get(),TEXT("OTClearCab")))
             D.World.Cab.mode=ot::game::CabMode::Clear;
         ot::present::UpdateContext(SnapCheck.pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
@@ -55,6 +55,15 @@ if(D.TestMode==TEXT("extension")){
     };
     // Fixed lenses at the starting point for visual regression. These
     // explicit photo frames are never interleaved with scored driving.
+    // Optional stationary camera timings only. Exclude the accelerated work,
+    // the first ten frames after a camera change and the subsequent screenshot.
+    const bool StillStats=WithPhotos && FParse::Param(FCommandLine::Get(),TEXT("OTStillStats"));
+    const int PhotoFrames=StillStats?50:10;
+    auto RecordStill=[&](int Key,int Direction){
+        if(!StillStats || D.SettleFrames%PhotoFrames<10)return;
+        D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"still_frame\",\"key\":%d,\"yaw\":%d,\"m\":%.2f,\"ms\":%.4f,\"gpu_ms\":%.4f,\"draws\":%d,\"primitives\":%d,\"rss_mib\":%.2f}"),
+            Key,Direction,SnapCheck.pathM,D.FrameMs,D.LastGpuMs,D.LastDrawCalls,D.LastPrimitives,D.CurrentPhysicalBytes/1048576.));
+    };
     const bool Study=WithPhotos && FParse::Param(FCommandLine::Get(),TEXT("OTVehicleStudy"));
     const bool Profiles=Study && FParse::Param(FCommandLine::Get(),TEXT("OTCabProfiles"));
     // Extra sides are opt-in. Keep the existing study order for paired captures.
@@ -163,9 +172,22 @@ if(D.TestMode==TEXT("extension")){
                 D.World.BoardCamera=40;ViewCheck=1;
             }
         }
-        DrawCheck(FMath::Clamp(ViewCheck,0,4));
+        // Photograph all three headings without advancing the simulation.
+        const bool WindowsCheck=WithPhotos && ViewCheck==0 && !DoorShot &&
+            FParse::Param(FCommandLine::Get(),TEXT("OTWindowViews"));
+        const int HeadingCheck=WindowsCheck?D.SettleFrames/PhotoFrames:0;
+        const float YawCheck=HeadingCheck==1?-82.f:HeadingCheck==2?82.f:0.f;
+        DrawCheck(FMath::Clamp(ViewCheck,0,4),-1.f,YawCheck);
         D.World.BoardCamera=-1;
-        if(++D.SettleFrames<(WithPhotos?10:2))return;
+        RecordStill(FocusM,int(YawCheck));
+        if(++D.SettleFrames%(WithPhotos?PhotoFrames:2)!=0)return;
+        if(WindowsCheck){
+            const TCHAR* SuffixCheck=HeadingCheck==0?TEXT("Front"):HeadingCheck==1?TEXT("Left"):TEXT("Right");
+            RequestShot(*FString::Printf(TEXT("Focus_%05d_%s.png"),FocusM,SuffixCheck));
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"window\",\"slot\":%d,\"key\":%d,\"m\":%.3f,\"yaw\":%.0f,\"tick\":%llu}"),
+                SlotCheck,FocusM,SnapCheck.pathM,YawCheck,static_cast<unsigned long long>(SnapCheck.tick)));
+            if(HeadingCheck<2)return;
+        }
         const auto FocusHud=ot::sim::buildHudDisplay(SnapCheck,ServiceCheck,PathCheck,SimCheck.nodeNames());
         const double LeftM=FocusHud.remainingM.value_or(-1.);
         const auto DistanceText=ot::settings::remaining(LeftM,D.DistanceUnit);
@@ -187,14 +209,15 @@ if(D.TestMode==TEXT("extension")){
             D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"bore\",\"key\":%d,\"name\":\"%s\",\"left\":%.5f,\"text\":\"%s\"}"),
                 FocusM,UTF8_TO_TCHAR(NavState.bore.name),NavState.bore.remaining,UTF8_TO_TCHAR(LeftText.c_str())));
         }
-        if(WithPhotos)RequestShot(*FString::Printf(TEXT("Focus_%05d.png"),FocusM));
+        if(WithPhotos && !WindowsCheck)RequestShot(*FString::Printf(TEXT("Focus_%05d.png"),FocusM));
         ++D.CheckIndex;D.SettleFrames=0;return;
     }
     const double GapM=RemainingMeet(HitCheck);
     DrawCheck(0,GapM<=16.?float(GapM):-1.f);
     if(GapM>16.)return;
     const bool Seen=D.World.BranchSeenIndex==int32(HitCheck.train-B3Check::Traffic);
-    if(++D.SettleFrames<(WithMeetPhotos?10:2) || (!Seen && D.SettleFrames<60))return;
+    if(WithMeetPhotos && Seen)RecordStill(-1-int(HitCheck.train-B3Check::Traffic),0);
+    if(++D.SettleFrames<(WithMeetPhotos?PhotoFrames:2) || (!Seen && D.SettleFrames<60))return;
     const bool ValidMeet=Seen && GapM>=14. && !D.World.Fleet.Missing;
     const int PassId=int(HitCheck.train-B3Check::Traffic);
     D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"encounter\",\"slot\":%d,\"index\":%d,\"stock\":\"%s\",\"cars\":%d,\"tick\":%llu,\"m\":%.2f,\"gap\":%.2f,\"seen\":%d,\"valid\":%d}"),
