@@ -12,8 +12,8 @@ j: two through roads and three Sobu local roads sharing two islands.
 WEST=[(-1,0,2,0,9900)]
 WESTAT={(-1,n):'i' for n in '三鷹 吉祥寺 西荻窪 荻窪 阿佐ケ谷 高円寺 中野'.split()}
 KT=[(1,0,4,0,21300),          # Utsunomiya and Takasaki lines, freight lines
-    (-1,0,4,24250,26900),     # Utsunomiya and Joban lines
-    (-1,0,2,26900,53600),     # Ueno-Tokyo line, then the Tokaido line
+    (-1,0,2,24250,53600),     # Ueno-Tokyo pair stays continuous through Ueno
+    (-1,2,2,24250,27200),     # Additional Joban pair clears the full platform
     (1,0,2,35500,37500),      # Yamanote line
     (-1,2,2,48900,52000),     # Tokaido freight line
     (1,0,2,52400,59500),(1,2,2,54000,59500), # Tokaido and Yokosuka lines
@@ -23,19 +23,25 @@ KTAT={(1,'大宮'):'f',(1,'さいたま新都心'):'i',(1,'浦和'):'f',(1,'赤�
       (1,'高輪ゲートウェイ'):'i',(1,'品川'):'i',(-1,'品川'):'i',(-1,'川崎'):'i',(1,'横浜'):'f',(1,'大船'):'f'}
 def shared(rows,a,b):
     """The same railways seen from the inner pair between a and b: the outer
-    pair of the four comes first on both sides."""
+    pair of the four comes first on both sides. Keep the whole 11-car
+    platform and the 220 m taper clear of the boundary. These are estimates,
+    not surveyed switch positions."""
+    a,b=a-520,b+520
     out=[]
     for side,k,n,u,v in rows:
         if v<=a or u>=b:out.append((side,k,n,u,v));continue
         if u<a:out.append((side,k,n,u,a-300))
         out.append((side,k+1,n,max(u,a),min(v,b)))
-        if v>b:out.append((side,k,n,b+300,v))
+        # Overlap the old and new lane numbers for the two 220 m tapers.
+        if v>b:out.append((side,k,n,b-440,v))
     return out+[(s,0,1,a,b) for s in (-1,1)]
 YAMA=[(-1,0,2,0,1750),(1,0,2,2450,18000),(1,2,2,8000,11300),(-1,0,2,32600,34500)]
 YAMAAT={(-1,'大崎'):'i',(1,'恵比寿'):'i',(1,'渋谷'):'i',(1,'新宿'):'f',(1,'池袋'):'i',(-1,'品川'):'i',(-1,'高輪ゲートウェイ'):'i'}
+# The same eastern platforms are also visible from the Yamanote roads.
+YAMAAT.update({(-1,n):KTAT[-1,n] for n in ('日暮里','上野','東京','新橋')})
 off=4600 # Tabata on the Keihin-Tohoku chain less Tabata on the Yamanote's
 LOOP=[(s,k,n,u-off,v-off) for s,k,n,u,v in KT if 23000<u<30000]
-LOOP=[(s,k,n,u,min(v,30300)) for s,k,n,u,v in LOOP]
+LOOP=[(s,k,n,u,min(v,32600)) for s,k,n,u,v in LOOP]
 CC=[(1,0,4,0,1580),(1,0,2,3000,6750),(-1,0,2,7250,24400)]
 CCAT={(1,'神田'):'f',(1,'水道橋'):'o',(1,'飯田橋'):'i',(1,'市ケ谷'):'i',(1,'四ツ谷'):'i',(-1,'代々木'):'o',
       **{(-1,n):'i' for n in '信濃町 千駄ケ谷 新宿 大久保 東中野 中野 高円寺 阿佐ケ谷 荻窪 西荻窪 吉祥寺 三鷹'.split()}}
@@ -43,8 +49,8 @@ RAPID='錦糸町 新小岩 市川 船橋 津田沼 稲毛 千葉'.split()
 CL=[(-1,0,2,0,16850),(1,0,2,17100,21100),(1,0,2,13100,14900),(-1,0,2,25000,60200),(1,0,4,41000,42050),(1,0,2,50700,52000)]
 CLAT={**WESTAT,(-1,'新宿'):'i',(1,'新宿'):'i',(1,'四ツ谷'):'i',(1,'西船橋'):'f',**{(-1,n):'i' for n in RAPID}}
 TZEND=[(-1,0,2,39500,46300),(-1,2,3,39500,40650)]
-ROWS={'kt':KT,'kr':shared(KT,23200,34900),'mo':YAMA+shared(LOOP,18600,30300)+[(-1,0,2,30600,32600),(-1,2,2,30600,32600)],
-      'mr':YAMA+LOOP+[(-1,0,2,30300,32600),(-1,2,2,30300,32600)],
+ROWS={'kt':KT,'kr':shared(KT,23200,34900),'mo':YAMA+shared(LOOP,18600,30300)+[(-1,2,2,30900,32600)],
+      'mr':YAMA+LOOP+[(-1,2,2,30900,32600)],
       'yh':[(-1,0,4,0,900)],'cc':CC,'cl':CL,'tz':WEST+TZEND,'ty':WEST+[(-1,0,5,39500,40650)]}
 AT={'kt':KTAT,'mo':YAMAAT,'cc':CCAT,'cl':CLAT,'tz':{**WESTAT,(-1,'西船橋'):'j',(-1,'船橋'):'i',(-1,'津田沼'):'i'},
     'ty':{**WESTAT,(-1,'西船橋'):'j'}}

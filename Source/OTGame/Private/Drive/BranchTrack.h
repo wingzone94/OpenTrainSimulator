@@ -289,6 +289,13 @@ struct BranchTrack{
                 }
                 continue;
             }
+            // On the inner pair, lane 0 is the far face of this same
+            // island. Additional Ueno / Tokaido tracks begin beyond it.
+            if((kind()==BranchRoute::KeihinRefresh || kind()==BranchRoute::YamanoteOuter ||
+                kind()==BranchRoute::YamanoteInner) && ex::cityPart(kind()).shapes[i]=='Q'){
+                put(k++,at);
+                at+=4.;
+            }
             if(form=='j'){
                 // Nishi-Funabashi. JR 2 and 3 share the middle road.
                 // Both rapid bypasses lie between JR local and Metro.
@@ -357,7 +364,22 @@ struct BranchTrack{
         const int i=nearest(m);
         const double f=negishiEnd() && ofunaM(mark(i))==0.?ramp(380.-ofunaM(m),250.):extension(m,i),common=rightSide?base(m)+4.+4.*k:-4.-4.*k;
         const double here=f>0.?beside(i,platform(pattern(i),i)).lane[rightSide?1:0][k]:common;
-        return own+(common+(here-common)*f-own)*open;
+        const double target=common+(here-common)*f;
+        if(k>0 && open<1. && (game::expansion::keihin(kind()) || kind()==BranchRoute::YamanoteOuter ||
+                             kind()==BranchRoute::YamanoteInner || kind()==BranchRoute::YamanoteRefresh)){
+            // The Joban fan at Ueno and the ends of shared running at
+            // Tamachi must not sweep through intact lanes towards the cab.
+            const auto& part=game::expansion::cityPart(kind());
+            const double along=part.turned?part.length-local(m):local(m);
+            const double chainM=along+(game::expansion::keihin(kind())?0.:4600.);
+            if(chainM>=24250. && chainM<=35720.){
+                for(int inner=k-1;inner>=0;--inner)if(lane(m,rightSide,inner)>=1.){
+                    const double anchor=neighbour(m,rightSide,inner);
+                    return anchor+(target-anchor)*open;
+                }
+            }
+        }
+        return own+(target-own)*open;
     }
     bool outsideLoops(int i)const{
         if(!info || i<0 || i>=info->count || (kind()!=BranchRoute::TozaiThrough && kind()!=BranchRoute::ToyoThrough))return false;

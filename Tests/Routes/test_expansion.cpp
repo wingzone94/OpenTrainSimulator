@@ -233,6 +233,26 @@ int main(int argc,char** argv){
             const bool ofuna=track.negishiEnd() && track.ofunaM(at)==0.;
             if(ofuna)REQUIRE(p.platforms==5 && p.roads==10 && p.faces==10);
             const std::string_view stopId=c->stops[station].id;
+            if(stopId=="kt_tabata" || stopId=="mo_tabata" || stopId=="kt_tamachi" ||
+               stopId=="mo_tamachi" || stopId=="kt_ueno" || stopId=="mo_ueno"){
+                const bool outer=w.route==ex::Route::KeihinTohoku || w.route==ex::Route::KeihinNorth ||
+                                 w.route==ex::Route::YamanoteRefresh;
+                const bool ueno=stopId=="kt_ueno" || stopId=="mo_ueno";
+                const bool tamachi=stopId=="kt_tamachi" || stopId=="mo_tamachi";
+                REQUIRE(p.right==outer && p.platforms==(ueno?4:2));
+                REQUIRE(p.roads==(ueno?8:tamachi?6:4) && p.faces==2*p.platforms);
+                // Both sides of the shared islands must have a running
+                // road for the full train, including the end stations.
+                for(int dx=-220;dx<=10;dx+=5){
+                    if(outer){
+                        REQUIRE(std::abs(track.siding(at+dx,1)-9.68)<.001);
+                        REQUIRE(std::abs(track.siding(at+dx,2)-13.68)<.001);
+                    }else{
+                        REQUIRE(std::abs(track.neighbour(at+dx,false,0)+9.68)<.001);
+                        REQUIRE(std::abs(track.neighbour(at+dx,true,0)-13.68)<.001);
+                    }
+                }
+            }
             if(stopId=="sm_harataima" || stopId=="hc_harataima")
                 REQUIRE(p.right && p.platforms==1 && p.roads==2);
             if(stopId=="tr_musashishiraishi")
