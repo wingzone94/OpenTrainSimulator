@@ -1,0 +1,34 @@
+name: RC4 regional checks
+on:
+  push:
+    branches: [feature/regional-network-expansion]
+  pull_request:
+    paths: ['Source/**', 'Tests/Routes/**', 'CMakeLists.txt', '.github/workflows/rc4.yml']
+permissions:
+  contents: read
+concurrency:
+  group: rc4-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cpp:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Data
+            Source
+            Tests
+            Tools
+            docs
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel 2 --target test_kosugi_revision test_fujisawa test_regional_inventory test_tozai_east test_expansion test_fleet test_traffic test_tokyo test_chiba test_through test_sotetsu test_departure_board
+      - run: ctest --test-dir build -C Release --output-on-failure -R "^(RC4_.*|Kosugi_ClockDeckAndTransfers|TozaiEast|TozaiJourneys|M6_FleetAndHud|M6_OpposingTraffic|Tokyo_Local|P03_KurihamaChiba|ThroughServices|SotetsuThrough|M6_DepartureBoard)$"
+      - run: node Tools/RailArt/PhotoFleet/check_rc4.cjs
+      - run: node Tools/RailArt/PhotoFleet/check_b901.cjs

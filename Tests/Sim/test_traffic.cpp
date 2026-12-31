@@ -122,7 +122,7 @@ int main() {
             }
         }
     }
-    check(seen.size()==14 && seen.count(Sobu235) && !seen.count(1) && valid,"14 through-service prototypes reachable, no 115 beside the Yokosuka line");
+    check(seen.size()==15 && seen.count(Sobu235) && seen.count(Keihin233) && seen.count(5) && !seen.count(1) && valid,"15 through-service families reachable; separate Shinagawa family");
     auto a=at(p,22100,0);
     check(a.visible() && a.direction==2,"east corridor opposite track");
     auto b=at(p,22100,60);

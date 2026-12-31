@@ -11,10 +11,11 @@ struct Change {
     uint32_t rgb;
 };
 struct Interchange {
-    std::array<Change,10> lines{};
+    std::array<Change,16> lines{};
     int count=0;
     constexpr void add(const char* name,uint32_t rgb) {
-        lines[count++]={name,rgb};
+        for(int i=0;i<count;++i)if(std::string_view(lines[i].name)==name)return;
+        if(count<int(lines.size()))lines[count++]={name,rgb};
     }
 };
 inline constexpr bool connectsSoon(bool bundled,bool running,double remaining) {
@@ -26,7 +27,7 @@ struct TransferPage {
 // Keep the lower edge, height and header fixed when the second page has
 // fewer rows. Use 60 Hz simulation time, never wall time or render frames.
 inline constexpr TransferPage transferPage(int count,uint64_t elapsedTicks) {
-    const int total=count>4?2:1;
+    const int total=count>4?(count+4)/5:1;
     const int rows=(count+total-1)/total;
     const int page=int((elapsedTicks/240)%total);
     const int limit=(page+1)*rows;
@@ -43,7 +44,9 @@ struct TransferClock {
     }
 };
 // Input is a *scheduled call* ID, never a RouteGuide proximity point.
-inline constexpr Interchange connections(std::string_view call,std::string_view end) {
+struct TransferRecord {const char* station;const char* name;uint32_t rgb;};
+#include "TransferTable.inl"
+inline constexpr Interchange connections(std::string_view call,std::string_view end,std::string_view service={}) {
     Interchange r;
     if (call=="kurihama") r.add("京急久里浜線",0xef5971);
     if (call=="zushi") {
@@ -141,6 +144,25 @@ inline constexpr Interchange connections(std::string_view call,std::string_view 
         else r.add("内房線",0x59bfff);
     } else if (call=="kisarazu") r.add("久留里線",0x83cf96);
     else if (call=="ohara") r.add("いすみ鉄道  いすみ線",0xffda55);
+    if(call=="sk_hazawa") {
+        if(service.find("_ek_")!=std::string_view::npos || service.find("_yk_")!=std::string_view::npos)
+            r.add("相鉄新横浜線",0x6cb4ff);
+        else if(service.find("_eo_")!=std::string_view::npos || service.find("_yo_")!=std::string_view::npos)
+            r.add("JR線直通",0x41bf8d);
+    }
+    if(!r.count)for(const auto& item:regionalTransfers)if(call==item.station)r.add(item.name,item.rgb);
+    if((call=="musashi_kosugi" || call=="sk_musashikosugi") && (service.find("_ek_")!=std::string_view::npos || service.find("_yk_")!=std::string_view::npos)) {
+        r={};
+        r.add("横須賀線",0x6aaaff);r.add("南武線",0xffcd4d);r.add("湘南新宿ライン",0xff7857);
+        r.add("東急東横線",0xff5270);r.add("東急目黒線",0x59c6ff);
+    }
+    if(call=="sk_musashikosugi" && (service.find("_eo_")!=std::string_view::npos || service.find("_yo_")!=std::string_view::npos)) {
+        r={};r.add("南武線",0xffcd4d);r.add("横須賀線",0x6aaaff);r.add("湘南新宿ライン",0xff7857);
+        r.add("東急目黒線",0x59c6ff);r.add("相鉄線直通（JR方面）",0x6cb4ff);
+    }
+    if(call=="sk_nishioi" && (service.find("_ek_")!=std::string_view::npos || service.find("_yk_")!=std::string_view::npos)) {
+        r={};r.add("横須賀線",0x6aaaff);r.add("湘南新宿ライン",0xff7857);
+    }
     return r;
 }
 } // namespace ot::game
