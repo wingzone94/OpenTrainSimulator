@@ -27,6 +27,9 @@
             const bool Old=StopId=="se_yokokawa" || StopId=="se_karuizawa";
             // One narrow platform on the canal, its back edge a railing over water.
             const bool Seaside=StopId=="tu_umishibaura";
+            const bool MMUnderground=BranchLine.mmStation(StationNo) || StopId=="tq_shibuya";
+#include "BuildHibiya.inl"
+            const bool OfunaMain=BranchLine.negishiEnd() && BranchLine.ofunaM(Marker)==0.;
             const bool Big=!Old && !Seaside && (StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
                 (Negishi && StationNo>=7) || (Airport && StationNo==2));
             const bool Halt=!Big && Layout.roads==1;
@@ -53,11 +56,36 @@
                     Upper|=Gap>0.f && Gap<4.86f;
                 }
                 const bool Outside=Lower!=Upper;
-                for(int j=0;j<Sections;++j){
+                // The 15-car Tokaido and Yokosuka platforms continue beyond
+                // the ten-car Negishi stopping position.
+                const int Extra=OfunaMain && Isle>0?5:0;
+                for(int j=BranchLine.toOfuna()?0:-Extra;j<Sections+(BranchLine.toOfuna()?Extra:0);++j){
                     const float X=StopX-float(j*20);
                     const double A=Marker-10.-j*20.;
-                    const bool Roof=j>=StartRoof && j<FinishRoof && (j!=StairsAt || Halt || Terminus);
+                    const bool Roof=!MMUnderground && !Line.regionalCovered(A+10.) && j>=StartRoof-(BranchLine.toOfuna()?0:Extra) && j<FinishRoof+(BranchLine.toOfuna()?Extra:0) && (j!=StairsAt || Halt || Terminus);
                     Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,0,true);
+                    if(BranchLine.upperRail(Marker)>0. && Isle==0){
+                        const float Level=float(BranchLine.upperRail(Marker));
+                        Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,Level,true);
+                        for(float Delta:{-5.f,5.f})
+                            Place(TC_Viaduct,X+Delta,Y,Level+4.2f,0,.55f,.55f,6.2f);
+                    }
+                    if((BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
+                        && Line.regionalCovered(A+10.)){
+                        for(float Delta:{-5.f,5.f})
+                            Place(TC_Viaduct,X+Delta,Y,4.32f,0,.58f,.62f,6.84f);
+                        Place(TC_Render,X,Y,4.74f,0,20.1f,3.33f,.16f);
+                        for(float Side:{-1.f,1.f}){
+                            Place(TC_Timber,X,Y+Side*1.5f,4.57f,0,19.76f,.19f,.095f);
+                            for(float Delta:{-5.f,5.f})
+                                Place(TC_PaleBlue,X+Delta,Y+Side*.32f,2.52f,0,.59f,.06f,.14f);
+                        }
+                    }
+                    if(MMUnderground){
+                        // Columns run to the tunnel vault. No free-standing canopy.
+                        for(float Delta:{-5.f,5.f})Place(TC_Viaduct,X+Delta,Y,4.3f,0,.6f,.6f,6.9f);
+                        for(float Side:{-1.f,1.f})Place(TC_Render,X,Y+Side*1.75f,7.14f,0,19.9f,.32f,.24f);
+                    }
                     if(Roof) {
                         if(Old)OldRoof(A,A+20.,Y,Outside);
                         else Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,0,true);
@@ -75,7 +103,7 @@
                         Place(TC_Viaduct,X,Back,1.86f,0,20.19f,.084f,1.21f);
                         Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
                     }
-                    if(!Boards::hasBoard(j,Sections,StairBay?StairsAt:-1))continue;
+                    if(j<0 || j>=Sections || !Boards::hasBoard(j,Sections,StairBay?StairsAt:-1))continue;
                     int Faces=0;
                     for(int Road=0;Road<Layout.roads;++Road){
                         const float Towards=float(Layout.tracks[Road])-Y;
@@ -90,7 +118,7 @@
                 for(int r=0;r<Layout.roads;++r)Place(TC_WayStop,EndX+EndFace*8.5f,float(Layout.tracks[r]),0,UnoUp?0.f:180.f);
                 Place(TC_Viaduct,EndX+EndFace*17.f,Central,.54f,0,14.f,Width,.92f);
                 Place(TC_Shed,EndX+EndFace*29.f,Central,0,UnoUp?-90.f:90.f,1.27f,1.57f,.9f);
-            } else if(Line.regionalCovered(Marker-StairsAt*20.-4.5)) {
+            } else if(MMUnderground || Line.regionalCovered(Marker-StairsAt*20.-4.5)) {
                 // The station already sits under a covered cutting.
             } else if(Seaside) {
                 Place(TC_HomeB,StopX+13.f,8.6f,-.04f,0.f,.62f,.7f,.6f);

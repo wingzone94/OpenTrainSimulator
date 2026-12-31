@@ -77,7 +77,7 @@ struct Passing {
         return (Drivers[model].pantographs&(1<<(cars()-1-i)))!=0?Power:Middle;
     }
     double at(const rail::BranchTrack& line)const{
-        return loop()?line.mark(station)-10.*line.cars():line.info->offset()+trackM;
+        return loop()?line.mark(station)-10.*line.cars():line.inherited+trackM;
     }
 };
 // These are encounter points, not a claim that this rolling stock shares
@@ -347,7 +347,8 @@ inline constexpr Passing Traffic[]={
     {Route::ChuoWest,-1,Tanks200,14000},{Route::ChuoWest,-1,Boxes64,33500},{Route::ChuoWest,-1,Tanks200,59000},
     {Route::ChuoKiso,-1,Boxes64,15000},{Route::ChuoKiso,-1,Tanks200,43500},{Route::ChuoKiso,-1,Boxes64,70000},
     {Route::Airport,-1,Boxes210,10300},{Route::Airport,-1,Boxes210,20000},
-    {Route::OgakiUp,-1,Boxes510,13500},{Route::OgakiUp,-1,Boxes210,31000}
+    {Route::OgakiUp,-1,Boxes510,13500},{Route::OgakiUp,-1,Boxes210,31000},
+#include "ThroughMeets.inl"
 };
 struct Meeting {
     const Passing* train=nullptr;
@@ -396,9 +397,9 @@ inline Meeting encounter(const rail::BranchTrack& line,const data::ResolvedPath&
         if(e.loop() && std::abs(m-head)>1470.)continue;
         const auto hit=position(line,e,tick/60.-meetingTime(path,service,m));
         if(!hit.train || hit.front>head+905. || hit.front+e.length()<head-318.)continue;
-        if(!e.loop() && (hit.front<line.info->offset() ||
+        if(!e.loop() && (hit.front<line.inherited ||
            hit.front+e.length()>path.totalLengthM ||
-           (e.route==Route::Airport && hit.front+e.length()>30850.+line.info->offset())))continue;
+           (e.route==Route::Airport && hit.front+e.length()>30850.+line.inherited)))continue;
         return hit;
     }
     return {};

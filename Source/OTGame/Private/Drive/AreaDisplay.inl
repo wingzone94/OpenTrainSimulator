@@ -42,14 +42,22 @@
         };
         auto Upright=[&](ar::Point Point,int Number,float Cx,float Cy,float Z=1.10f,bool Below=false) {
             const FString Name=UTF8_TO_TCHAR(Point.name);
-            const float Lead=Z*13.4f;
-            const float Inset=Z>=1.35f?25.f:Number>=0?19.5f:17.f;
+            const bool Gateway=Name==TEXT("高輪ゲートウェイ");
+            if(Gateway)Z=FMath::Min(Z,.84f);
+            const float Lead=Z*(Gateway?13.05f:13.4f);
+            const float Inset=Gateway?16.f:Z>=1.35f?25.f:Number>=0?19.5f:17.f;
             const float Begin=Below?Cy+Inset:Cy-Inset-(Name.Len()-1)*Lead;
             if(Number==Pick || Number==Here)
                 Box(X+Cx-13,Y+Begin-Lead*.54f,26,Name.Len()*Lead+.5f,5,Number==Pick?
                     FLinearColor(.126f,.088f,.024f):FLinearColor(.012f,.096f,.105f));
-            for(int i=0;i<Name.Len();++i)
-                Center(Name.Mid(i,1),X+Cx,Y+Begin+i*Lead,InkAt(Number),Z);
+            for(int i=0;i<Name.Len();++i){
+                const float Baseline=Y+Begin+i*Lead;
+                if(Gateway && Name[i]==TEXT('ー'))
+                    Rect(X+Cx-.8f,Baseline-4.5f,1.6f,9.f,InkAt(Number));
+                else if(Gateway && Name[i]==TEXT('ェ'))
+                    Center(Name.Mid(i,1),X+Cx+1.1f,Baseline-1.15f,InkAt(Number),Z);
+                else Center(Name.Mid(i,1),X+Cx,Baseline,InkAt(Number),Z);
+            }
         };
         auto PlaceName=[&](ar::Point P,float Cx,float Cy,float Z=1.10f,bool Below=false) {
             const int N=Network.call(P);

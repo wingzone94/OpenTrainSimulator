@@ -74,7 +74,11 @@ void FOTWorld::UpdatePeak(const FVector& FrontCm,double HeadM,bool Hidden) {
     // 1400 m away the haze still tints the slopes as it does the far hills,
     // and every scenery cell stands in front of them.
     constexpr double Drawn=1400.;
-    const auto Peak=Hidden || !ot::weather::get(ActiveWeather).open?ot::rail::PeakView{}:ot::rail::peakView(Line.Branch,HeadM);
+    // The ridge blocks the summit in the Sakawa valley. Keep the geographic
+    // bearing and apparent height from PeakTable outside the cuttings.
+    const bool GtValley=Line.Branch.kind()==ot::rail::BranchRoute::Gotemba &&
+        (Line.regionalCovered(HeadM) || (HeadM>12450. && HeadM<29000.));
+    const auto Peak=Hidden || GtValley || !ot::weather::get(ActiveWeather).open?ot::rail::PeakView{}:ot::rail::peakView(Line.Branch,HeadM);
     for(auto* Part:PeakParts)if(Part){
         if(!Peak){Part->SetVisibility(false);continue;}
         const double K=Drawn/Peak.metres,A=FMath::DegreesToRadians(Peak.turn);
@@ -233,6 +237,11 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
     Materials[MatSheet]        = CreatePbrMat(Scene, TEXT("Concrete"),       FLinearColor(0.10f, 0.32f, 0.78f), 6.f, 1.0f, 1.0f, 0.0f);
     Materials[MatPaleGreen]    = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(0.30f, 0.56f, 0.42f), 2.f, 1.0f, 1.0f, 0.0f);
     Materials[MatPaleBlue]     = CreatePbrMat(Scene, TEXT("PaintedBody"),    FLinearColor(0.34f, 0.60f, 0.76f), 2.f, 1.0f, 1.0f, 0.0f);
+    Materials[MatInox]=CreatePbrMat(Scene,TEXT("StainlessBody"),FLinearColor(.82f,.84f,.85f),2.f,1.f,.71f,.44f);
+    Materials[MatTrim]=CreatePbrMat(Scene,TEXT("StainlessBody"),FLinearColor(.28f,.34f,.38f),2.f,1.f,.76f,.45f);
+    Materials[MatTobu]=CreatePbrMat(Scene,TEXT("PaintedBody"),FLinearColor(.82f,.032f,.023f),1.f,1.f,.78f,.06f);
+    Materials[MatRubber]=CreatePbrMat(Scene,TEXT("PaintedBody"),FLinearColor(.022f,.027f,.039f),1.f,1.f,.95f,0.f);
+    Materials[MatLED]=CreatePbrMat(Scene,TEXT("PaintedBody"),FLinearColor::White,1.f,1.f,.5f,0.f,FLinearColor(1.f,.96f,.8f),3.f);
     Materials[MatPane]         = CreatePbrMat(Scene, TEXT("StainlessBody"),  FLinearColor(0.10f, 0.15f, 0.20f), 4.f, 1.0f, 0.4f, 0.35f);
     Materials[MatBallast]      = CreatePbrMat(Scene, TEXT("Ballast"),        FLinearColor(0.95f, 0.93f, 0.90f), 1.0f, 1.0f, 1.0f, 0.0f);
     Materials[MatRail]         = CreatePbrMat(Scene, TEXT("SteelRail"),      FLinearColor::White,                1.0f, 1.0f, 1.0f, 1.0f);
@@ -316,7 +325,7 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
         TEXT("TownFlat3"),TEXT("TownFlat5"),TEXT("TownFlat5B"),TEXT("TownFlat8"),TEXT("TownFlat8B"),TEXT("TownFlat11"),TEXT("TownFlat15"),TEXT("TownFlat28"),TEXT("TownOffice3"),TEXT("TownOffice6"),TEXT("TownOffice10"),TEXT("TownOffice22"),TEXT("TownSchool"),TEXT("TownWorks"),TEXT("TownHomeW"),TEXT("TownHomeC"),TEXT("TownHomeF"),TEXT("TownWall"),TEXT("TownBlueGantry"),TEXT("TownGirder"),TEXT("TownHighway"),
         TEXT("LeafOak"),TEXT("LeafElm"),TEXT("LeafBush"),TEXT("LeafGrass"),
         TEXT("LeafSedge"),TEXT("LeafBank"),TEXT("LeafVine"),
-        TEXT("RSO_B3F63_End"),TEXT("RSO_B3F63_Rear"),nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
+        TEXT("RSO_B3F63_End"),TEXT("RSO_B3F63_Rear"),nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
     static_assert(UE_ARRAY_COUNT(LandscapeNames)==kNumTileChannels-TC_Track,"landscape channel count");
     UStaticMesh* Assets[kNumTileChannels]={Cube,Meshes[MeshCalib1m],Cube,Cube,Cube};
     for (int c=TC_Track;c<kNumTileChannels;++c) {
@@ -379,7 +388,7 @@ void FOTWorld::Init(UWorld* World,bool SoundOnly) {
                 Slot.StationPanel=Comp->CreateDynamicMaterialInstance(0);
                 if(!Slot.StationPanel)++Fleet.Missing;
             }
-            else if(c>=TC_Timber && c<=TC_Glass)Comp->SetMaterial(0,Materials[MatTimber+c-TC_Timber]);
+            else if(c>=TC_Timber && c<=TC_LED)Comp->SetMaterial(0,Materials[MatTimber+c-TC_Timber]);
             else if (Landscape && c<TC_LeafOak) Comp->SetMaterial(0,Landscape);
             Comp->RegisterComponent();
             Slot.Channels.Add(Comp);
@@ -860,7 +869,7 @@ void FOTWorld::UpdateAudio(const ot::sim::Simulation& Sim,uint64 Generation,floa
     CrewInfo.serviceId=Sim.service().id;CrewInfo.cars=int(Consist.size());
     const bool Solo=ot::game::crewOf(CrewInfo)==ot::game::Crew::OneMan;
     Audio.NextStop(Generation,Call,ot::audio::service(Sim.service().id),LineAudio,LastCall,SinceStop,LegLength,AnnouncementMode,S.phase==ot::sim::RunPhase::Running,
-        !Quiet && !bGallery && !S.detachBlackout && S.phase==ot::sim::RunPhase::Running,
+        !Quiet && !bGallery && !TitleCamera && !S.detachBlackout && S.phase!=ot::sim::RunPhase::Paused,
         Solo,ShortTurn,ShortTurn && Call+2==Calls.size(),int(ot::game::Disruption::variation(S.runId+Calls.back().nodeId)%3));
     ot::audio::Mechanical EquipmentState;
     if(!Consist.empty())EquipmentState.stock=Consist.front().series;
@@ -906,11 +915,20 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         const bool SoSheet=ot::game::sotetsu::active(Sim.service().id);
         // Only the Asuwa crossing uses red-brown paint. Clear the override
         // on every route change so the Tama bridge retains its own finish.
-        auto* TrussCoat=HpSheet?CreatePbrMat(Scene,TEXT("PaintedBody"),
+        const auto* BranchSheet=ot::game::expansion::pathInfo(Sim.resolvedPath().id);
+        const bool Arakawa=BranchSheet && (BranchSheet->route==ot::rail::BranchRoute::TozaiThrough ||
+            BranchSheet->route==ot::rail::BranchRoute::ToyoThrough);
+        // The timber cubes are only used on Usui. Rebind on every service change.
+        auto* TubeLight=Arakawa?CreatePbrMat(Scene,TEXT("PaintedBody"),FLinearColor::White,
+            1.f,1.f,.4f,0.f,FLinearColor(.83f,.94f,1.f),2.2f):nullptr;
+        for(auto& Tile:TilePool)if(Tile.Channels.IsValidIndex(TC_Timber) && Tile.Channels[TC_Timber])
+            Tile.Channels[TC_Timber]->SetMaterial(0,TubeLight?TubeLight:Materials[MatTimber]);
+        auto* TrussCoat=Arakawa?CreatePbrMat(Scene,TEXT("PaintedBody"),
+            FLinearColor::FromSRGBColor({162,191,210}),1.f,1.f,1.21f,.27f):HpSheet?CreatePbrMat(Scene,TEXT("PaintedBody"),
             FLinearColor::FromSRGBColor({151,66,45}),1.f,1.f,1.21f,.27f):nullptr;
         for(auto& Tile:TilePool)if(Tile.Channels.IsValidIndex(TC_TamaTruss) && Tile.Channels[TC_TamaTruss])
             Tile.Channels[TC_TamaTruss]->SetMaterial(0,TrussCoat);
-        const auto* BranchSheet=ot::game::expansion::pathInfo(Sim.resolvedPath().id);
+
         const bool Western=BranchSheet && (BranchSheet->route==ot::rail::BranchRoute::Gotemba || ot::game::expansion::uno(BranchSheet->route));
         const TCHAR* SheetName=HpSheet?TEXT("HapiPanels"):SoSheet?TEXT("SotetsuPanels"):
             Western?TEXT("WestPanels"):TEXT("PlatformPanels");
@@ -1020,7 +1038,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     // entire local emitter before it reaches the roof, in either direction.
     IsTunnel=Tunnel || Line.enclosed(Line.location(DriverM+14.)) ||
         Line.enclosed(Line.location(DriverM+28.)) || Line.enclosed(Line.location(DriverM-4.));
-    if(FogComp)FogComp->SetVisibility(!(Tunnel && ot::weather::get(ActiveWeather).snow));
+    const bool Tozai=Line.Branch.at(HeadM) && (Line.Branch.kind()==ot::rail::BranchRoute::TozaiThrough ||
+        Line.Branch.kind()==ot::rail::BranchRoute::ToyoThrough) && HeadM<27000.;
+    if(FogComp)FogComp->SetVisibility(!(Tunnel && (Tozai || ot::weather::get(ActiveWeather).snow)));
     float Depth=Tunnel?1.f:0.f;
     if (Line.coastal(HeadM)) {
         const double M=Line.chainage(HeadM);
@@ -1034,6 +1054,10 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         if(Line.regionalCovered(HeadM))Depth=float(Line.coverDepth(HeadM));
     }
     float Station=float(FMath::Max(Metro.light(HeadM),Line.Gates.light(HeadM)));
+    if(Tozai && Tunnel)for(int k=0;k<Line.Branch.info->count;++k){
+        const double Delta=HeadM-Line.Branch.mark(k);
+        Station=FMath::Max(Station,float(ot::rail::Metropolitan::smooth(std::min(Delta+255.,65.-Delta)/50.)));
+    }
     if(Line.sotetsuRoute()){
         const double Relative=HeadM-Line.yamatoM();
         Station=float(ot::rail::Metropolitan::smooth(std::min(Relative+249.,99.-Relative)/53.));
@@ -1084,7 +1108,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const auto& CityPlan=Plan.city;
     Traffic.Update(Meet,Line,Origin,HeadM,Tunnel);
     auto CityTrains=PrivateLine || bGallery || Line.down || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
-        ot::traffic::cityTraffic(CityPlan,HeadM);
+        ot::traffic::cityTraffic(CityPlan,HeadM,Line.longKosugi?KosugiTime.advance(HeadM-CityPlan.kosugi,S.tick,Changed):-1.);
     const auto NgRoute=Line.Branch.kind();
     const double NgM=ot::game::expansion::fromUeno(NgRoute,Line.Branch.local(HeadM))-217200.;
     if(Generation!=NaganoSession || NgM<1050. || S.tick<NaganoStart){

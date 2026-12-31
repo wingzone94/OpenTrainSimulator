@@ -78,6 +78,7 @@ void FOTRailAudio::Init(AActor* Scene) {
         C->SetupAttachment(Scene->GetRootComponent());
         C->bAutoActivate=false;C->bAutoDestroy=false;
         C->bAllowSpatialization=false;
+        C->bIsUISound=true; // 2D cab mix. Simulation pause and mute are applied in Tick.
         C->SetVolumeMultiplier(.001f);
         C->RegisterComponent();
         return C;
@@ -183,7 +184,7 @@ void FOTRailAudio::NextStop(uint64 Generation,size_t Call,const ot::audio::Servi
         auto& Cue=SpeechQueue[Stage];
         const bool Near=Stage==1;
         const double Trigger=Near?(CutHere?std::max(6.,Length-std::min(840.,Length*.65)):ot::audio::approachAt(Length)):12.;
-        const double Latest=Near?Length-(CutHere?2.:92.):70.;
+        const double Latest=Near?Length-(CutHere?2.:45.):std::clamp(ot::audio::approachAt(Length)-120.,70.,230.);
         const auto* Entry=Near && !CutHere && Length<285.?nullptr:Row;
         if(Cue.Schedule.select(Generation*4+uint64(Shortened)*2+uint64(CutHere),Call,Entry,Near && CutHere && Distance<Latest?std::min(Distance,Trigger-.01):Distance,Mode,Trigger,Latest)){
             if(!Near){StopSpeech();C->SetSound(nullptr);}

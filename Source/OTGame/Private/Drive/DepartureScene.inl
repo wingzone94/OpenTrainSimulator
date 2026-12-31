@@ -45,7 +45,7 @@
         const float Brand=Y+(Routes?37.f:48.f); // the list needs the room
         Mark(X+1,Brand-2);
         BoldText(TEXT("OPENTRAIN    /    SIMULATOR"),X+38,Brand,Paper,1.1f);
-        BoldText(TEXT("RC2"),X+275,Brand,Sea,1.08f);
+        BoldText(TEXT("RC3"),X+275,Brand,Sea,1.08f);
         if (!Routes) {
             BoldText(TEXT("OpenTrain Simulator"),X-3,Y+98,Paper,3.0f);
             using Entry=ot::game::DepartureBoard::Entry;
@@ -229,24 +229,38 @@
                 Box(X,Y+Board.listTop,Board.width-7.f,470,12,Lead);
                 const auto Colour=Tinted(BoardType::info[RouteLine].rgb);
                 const FLinearColor Gone(.13f,.19f,.25f);
-                int Here=0;
-                for(int i=0;i<N;++i)if(Halts[i].call==Board.from)Here=i;
-                for(int i=0;i+1<N;++i){
-                    const auto A=BoardType::haltAt(i,N),B=BoardType::haltAt(i+1,N);
-                    Line(X+A.x,Y+A.y,X+B.x,Y+B.y,i<Here?Gone:Colour,6.f);
+                const int Here=Board.mapIndex(Halts),First=BoardType::mapFirst(Here,N),Count=BoardType::mapColumns(N);
+                const float Mid=X+306.f;
+                const FString RouteTitle=U(Halts.front().name)+FString(TEXT("  →  "))+U(Halts.back().name);
+                Center(RouteTitle,Mid,Y+221,Paper,FMath::Min(1.42f,41.f/FMath::Max(1,RouteTitle.Len())));
+                if(Trip.departure>0 && !Trip.times.empty())
+                    Center(Clock(Trip.times.front())+TEXT("発      ")+Clock(Trip.times.back())+TEXT("着"),Mid,Y+253,Secondary,1.12f);
+                Center(FString::Printf(TEXT("%d / %d"),Here+1,N),Mid,Y+286,Sea,1.05f);
+                auto Overview=[&](int I){return X+52.f+509.f*I/FMath::Max(1,N-1);};
+                Line(Overview(0),Y+530,Overview(N-1),Y+530,Gone,4);
+                Line(Overview(First),Y+530,Overview(First+Count-1),Y+530,Colour,5);
+                for(int i=0;i<N;++i)if(Halts[i].call>=0)
+                    Box(Overview(i)-2,Y+528,4,4,2,Secondary);
+                Box(Overview(Here)-6,Y+524,12,12,6,Sea);
+                Center(TEXT("← →  停車駅を選択      ↑ ↓  6駅ずつ移動"),Mid,Y+590,Secondary,1.f);
+                for(int i=First;i<First+Count;++i){
+                    const auto A=BoardType::haltAt(i-First,N);
+                    const float Half=BoardType::mapPitch(N)*.5f;
+                    if(i>0)Line(X+A.x-Half,Y+A.y,X+A.x,Y+A.y,i<=Here?Gone:Colour,6.f);
+                    if(i+1<N)Line(X+A.x,Y+A.y,X+A.x+Half,Y+A.y,i<Here?Gone:Colour,6.f);
                 }
                 const float Pitch=FMath::Min(BoardType::mapPitch(N),110.f)-5.f;
-                for(int i=0;i<N;++i){
-                    const auto P=BoardType::haltAt(i,N);
+                for(int i=First;i<First+Count;++i){
+                    const auto P=BoardType::haltAt(i-First,N);
                     const bool Now=i==Here,Stops=Halts[i].call>=0,End=Halts[i].call>Board.lastStart();
                     const float Size=Now?19.f:Stops?12.f:6.f;
                     Box(X+P.x-Size*.5f,Y+P.y-Size*.5f,Size,Size,Size*.5f,Now?Sea:!Stops?Gone:i<Here?Secondary:Paper);
                     if(Now)Box(X+P.x-4.f,Y+P.y-4.f,8,8,4,Midnight);
                     const FString Name=U(Halts[i].name);
                     const float Pt=FMath::Min(1.12f,Pitch/(Name.Len()*11.2f));
-                    Center(Name,X+P.x,Y+P.y+19.f,Now?Sea:Stops?Paper:FLinearColor(.25f,.34f,.42f),Pt);
+                    Center(Name,X+P.x,Y+P.y+22.f,Now?Sea:Stops?Paper:FLinearColor(.25f,.34f,.42f),Pt);
                     if(Stops && Trip.departure>0 && BoardType::mapRow(N)>50.f)
-                        Center(Clock(Trip.times[Halts[i].call])+(End?TEXT("着"):TEXT("")),X+P.x,Y+P.y+33.f,Secondary,.88f);
+                        Center(Clock(Trip.times[Halts[i].call])+(End?TEXT("着"):TEXT("")),X+P.x,Y+P.y+43.f,Secondary,.88f);
                 }
             }
 
@@ -293,7 +307,7 @@
             FString Facts=FString::Printf(TEXT("%d両    %d駅に停車    約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60);
             if(Work){
                 const auto* Road=ot::game::expansion::get(Work->route);
-                Facts+=FString::Printf(TEXT("    %.1f km"),double(Road->length()+Road->offset())*.001);
+                Facts+=FString::Printf(TEXT("    %.1f km"),double(Road->length()+(Road->offset()?64810:0))*.001);
             }
             // Crew and load stand beside the stock, for every train.
             CrewMark(ot::game::crewOf(Trip),CardX+CardW-88,CardY+37,false);

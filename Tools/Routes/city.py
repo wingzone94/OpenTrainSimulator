@@ -83,7 +83,7 @@ STEEP=dict(cc=.0252,cw=.0252,om=.0252,yh=.0222,tz=.0352,ty=.0352,hc=.0222)
 BORENAME={}
 NAMED={('高尾','相模湖'):'小仏トンネル',('笹子','甲斐大和'):'笹子トンネル',('甲斐大和','勝沼ぶどう郷'):'新大日影トンネル',('岡谷','みどり湖'):'塩嶺トンネル',
        ('冠着','姨捨'):'冠着トンネル',('明科','西条'):'第三白坂トンネル',('藪原','奈良井'):'鳥居トンネル'}
-UNDER=[(10250,27350)] # Tozai line, Ochiai to beyond Minami-Sunamachi
+UNDER=[(10250,26950)] # Tozai line, Ochiai to beyond Minami-Sunamachi
 TOYO=[(40900,45600),(47200,49300),(55300,56400)] # Toyo Rapid, ends estimated from the stations
 SPECIAL={'たかなわげーとうぇい':'takanawagateway'}
 ALIEN=dict(ゃ='ya')
@@ -240,6 +240,11 @@ def main(folder,out=None):
                 after=lim(hi);bands=[x for x in bands if not lo<=x[0]<=hi]+[(lo,45),(hi,after)];bands.sort()
         shapes=''.join(r[3] for r in take)
         if key=='kr':shapes=''.join('Q' if S('西日暮里 日暮里 鶯谷 上野 御徒町 秋葉原 神田 東京 有楽町 新橋 浜松町 田町 田端')&{r[0]} else q for r,q in zip(take,shapes))
+        if key in ('tz','ty'):
+            sides=dict.fromkeys('高田馬場 早稲田 竹橋 門前仲町 西葛西'.split(),'O')
+            sides['茅場町']='I'
+            sides['神楽坂']='L'  # eastbound platform on B2
+            shapes=''.join(sides.get(row[0],form) for row,form in zip(take,shapes))
         if key=='mr':shapes=shapes.replace('Q','F')
         shapes=''.join('I' if r[0] in city_beside.OWN.get(ch,()) and q=='F' else q for r,q in zip(take,shapes))
         assert all(x[0]<y[0] for x,y in zip(bands,bands[1:])),bands
@@ -259,6 +264,8 @@ def main(folder,out=None):
             lo,hi=(e-v,e-u) if c[7] else (u-s,v-s)
             j=max([i for i,r in enumerate(rows) if r[1]<=u+60] or [0]);pair=(rows[j][0],rows[min(j+1,len(rows)-1)][0])
             name=BORENAME[ch] if ch in BORENAME else '東西線のトンネル' if ch in('tz','ty') and u<40000 else NAMED[pair] if pair in NAMED and v-u>1500 else '・'.join(pair)+'間のトンネル'
+            if enum=='ChuoEast' and pair==('甲斐大和','勝沼ぶどう郷') and v-u>1500:
+                name='新深沢第二トンネル' if lo<57400 else '新大日影第二トンネル'
             bore.append(f'    {{BranchRoute::{enum},{lo},{hi},"{name}"}},')
         # Northbound only: short underpass beyond Tabata. It falls below
         # the general 75 m threshold. Chainage estimated from the rail tile.

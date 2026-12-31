@@ -15,7 +15,12 @@ inline rail::XY locate(const rail::Alignment& line,const data::ResolvedPath& p,d
         key="so";
         if(line.fromEbina())metre=rail::sagamiEnd-metre;
     }else if(line.fukuiRoute())key="hp";
-    else if(line.Branch.at(metre)){key=line.Branch.info->key;metre=line.Branch.local(metre);}
+    else if(line.Branch.at(metre)){
+        key=line.Branch.info->key;metre=line.Branch.local(metre);
+        if(game::expansion::through(line.Branch.kind()))if(const auto* s=game::expansion::segment(line.Branch.kind(),metre)){
+            key=game::expansion::get(s->source)->key;metre=s->local(metre);
+        }
+    }
     else {
         if(p.edgeIds.empty() || p.cumulativeM.size()!=p.edgeIds.size()+1)return {};
         const auto it=std::upper_bound(p.cumulativeM.begin()+1,p.cumulativeM.end(),metre);
@@ -25,6 +30,7 @@ inline rail::XY locate(const rail::Alignment& line,const data::ResolvedPath& p,d
             key.remove_prefix(5);
             metre=p.cumulativeM[i+1]-metre;
         }else metre-=p.cumulativeM[i];
+        if(key=="e_09c" && p.cumulativeM[i+1]-p.cumulativeM[i]==6400. && metre>358.)metre=358.+(metre-358.)*1232./6042.;
         if(const auto* leg=game::rapidLeg(key)){key=leg->source;metre+=leg->offset;}
     }
     const auto follow=[&](const RasterKnot* begin,const RasterKnot* end)->rail::XY {

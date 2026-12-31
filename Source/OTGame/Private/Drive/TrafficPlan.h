@@ -270,10 +270,22 @@ struct City {
         const double t=std::clamp(std::min(x-900.,1450.-x)/200.,0.,1.);
         return -14.+16.*(t*t*(3.-2.*t));
     }
-    static double deckZ(double x) {return 1.5+std::clamp((x-600.)*.028,0.,8.4);}
+    static double deckZ(double x) {const double t=std::clamp((x-400.)/510.,0.,1.);
+        return 2.4+8.4*t*t*(3.-2.*t);}
 };
 struct CityTraffic {Encounter fast,local,crossing;};
-inline CityTraffic cityTraffic(const City& city,double head) {
+// Passes are scheduled against the simulation clock, including time spent braking or stopped.
+struct KosugiClock {
+    uint64_t epoch=0,last=0;
+    bool armed=false;
+    double advance(double k,uint64_t tick,bool reset){
+        if(reset || tick<last || k<0. || k>6400.)armed=false;
+        last=tick;
+        if(!armed && k>=0. && k<6400.){epoch=tick;armed=true;}
+        return armed?double(tick-epoch)/60.:-1.;
+    }
+};
+inline CityTraffic cityTraffic(const City& city,double head,double elapsed=-1.) {
     CityTraffic r;
     if (!city.active())return r;
     const double y=head-city.yokohama,k=head-city.kosugi;
@@ -293,7 +305,17 @@ inline CityTraffic cityTraffic(const City& city,double head) {
             r.crossing=cue(Tsurumi,float(2350.-y),15.f,side,9.f,90);
     }
     if (y>2730. && y<4140.)r.local=cue(Sotetsu,float((y-3300.)*.68-200.),-19.f,10.5f,0,180);
-    if (k> -50. && k<1540.) {
+    if(elapsed>=0. && k>=0. && k<6400.){
+        auto pass=[&](int id,double position,float speed,float side,float z){
+            const float d=float(position-k);
+            if(d>820.f || d+trainLength(id)<-250.f)return Encounter{};
+            return cue(id,d,speed,side,z,speed<0?180.f:0.f);
+        };
+        r.local=pass(Sotetsu,1100.-18.*elapsed,18.f,4.f,0.f);
+        if(elapsed>75.)r.local=pass(Sotetsu,6200.-18.*(elapsed-75.),18.f,4.f,0.f);
+        r.fast=pass(N700A,1290.-46.*elapsed,46.f,-11.7f,2.4f);
+        r.crossing=pass(N700S,-2500.+48.*elapsed,-48.f,-16.3f,2.4f);
+    }else if (k> -50. && k<1540.) {
         if (k<720.)r.local=cue(Sotetsu,float((324.-k)*2.45),18.f,4.f,0,0);
         // Place both leading couplers inside the cab's forward windscreen
         // at the existing 18,832 and 19,104 m camera marks on the curve.

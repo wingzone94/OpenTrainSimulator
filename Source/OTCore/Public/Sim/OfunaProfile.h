@@ -33,7 +33,7 @@ inline bool towardKurihama(const data::ResolvedPath& p) {
         p.cumulativeM.size()==28 && p.vertexNodeIds[0]=="chiba" && p.vertexNodeIds[9]=="tokyo" &&
         p.vertexNodeIds[19]=="ofuna" && p.vertexNodeIds.back()=="kurihama" &&
         p.edgeIds.front()=="down_e_14b" && p.edgeIds.back()=="down_e_01" &&
-        p.cumulativeM[9]==21500. && p.cumulativeM[19]==40500. && p.totalLengthM==60000.;
+        p.cumulativeM[9]==21500. && p.cumulativeM[19]==p.totalLengthM-19500. && (p.totalLengthM==60000. || p.totalLengthM==64810.);
 }
 
 inline double distanceIntegral(double d,double length) {
@@ -58,9 +58,10 @@ inline double slope(double m) {
 // Integrate each car over its own length. A train straddling the crest
 // sees opposing forces and a level platform cannot inherit a stale gradient.
 inline double acceleration(const data::ResolvedPath& path,const data::ResolvedFormation& consist,double head) {
-    if (head>=DownOrigin-Level && head<=DownOrigin-Begin+consist.totalLengthM &&
+    const double origin=path.totalLengthM-245.;
+    if (head>=origin-Level && head<=origin-Begin+consist.totalLengthM &&
         towardKurihama(path) && consist.totalMassKg>0.) {
-        double frontM=DownOrigin-head,force=0.;
+        double frontM=origin-head,force=0.;
         double front=height(frontM);
         for(const auto& car:consist.cars) {
             frontM+=car.lengthM;

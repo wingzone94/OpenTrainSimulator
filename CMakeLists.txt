@@ -306,3 +306,9 @@ add_executable(audit_timetable EXCLUDE_FROM_ALL Tests/Routes/audit_timetable.cpp
 target_include_directories(audit_timetable PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(audit_timetable PRIVATE OTCore)
 target_compile_definitions(audit_timetable PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+
+add_executable(test_through Tests/Routes/test_through.cpp Source/OTGame/Private/Drive/RunSession.cpp)
+target_include_directories(test_through PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_through PRIVATE OTCore)
+target_compile_definitions(test_through PRIVATE OT_REPO_ROOT="${CMAKE_SOURCE_DIR}")
+add_test(NAME ThroughServices COMMAND test_through)

@@ -17,9 +17,9 @@ inline constexpr CityPart CityParts[]={
     {"om",0,0,854,18500,false,"FTOIIFOIIIIII"}, // om
     {"om",18500,12,854,18700,false,"IILLILLILIOLI"}, // oo
     {"cl",0,0,879,60200,false,"IIIIIIIIIIOIIIIIOFOOIIIIIIIIIIIIIITIIII"}, // cl
-    {"tz",0,0,918,46300,false,"IIIIIIIIIIIOOIIIOIIOIIOOOOFOIIII"}, // tz
+    {"tz",0,0,918,46300,false,"IIIIIIIIOOLOOOIIIOIOIOOOOOFOIIII"}, // tz
     {"nb",0,0,950,4100,false,"LLOOI"}, // nb
-    {"ty",0,0,955,56400,false,"IIIIIIIIIIIOOIIIOIIOIIOOOOFOIIOIOFOOI"}, // ty
+    {"ty",0,0,955,56400,false,"IIIIIIIIOOLOOOIIIOIOIOOOOOFOIIOIOFOOI"}, // ty
     {"hc",0,0,992,42100,false,"IILILILIRILIROILIIOIOF"}, // hc
     {"kt",0,0,640,81200,true,"IIIIOIIOOOTIFIIITIIIIFFFFFFFFFFFFFIITIIIIFIIIII"}, // ku
     {"ts",410000,97,353,35900,true,"FSSSFOF"}, // og
@@ -46,6 +46,7 @@ inline constexpr CityPart CityParts[]={
     {"qs",0,0,1209,26300,true,"IIOOOOOFOOFFFFFFFOIOFOF"}, // qb //+
     {"mg",0,0,1232,11900,false,"IOFIOQOQQQQQQ"}, // qm //+
     {"mg",0,0,1232,11900,true,"QQQQQQOQOIFOI"}, // qn //+
+#include "ThroughParts.inl"
 };
 // Boards of the stations joined to the Keihin-Tohoku chain later.
 inline constexpr int LateStation=36,LateBoard=1014;
@@ -222,6 +223,7 @@ inline constexpr CityLane CityLanes[]={
     {44,1,0,1,-5000,5520}, // qn //+
     {44,-1,0,1,7250,7900}, // qn //+
     {44,-1,0,1,-5000,5520}, // qn //+
+#include "ThroughLanes.inl"
 };
 // Platforms of those railways at our stations, left and right of the driver.
 inline constexpr const char* CityLaneStops[][2]={
@@ -274,6 +276,7 @@ inline constexpr const char* CityLaneStops[][2]={
     {"...............iiii...................","......................................"},
     {"..............iiii...................","....................................."},
     {".......","iii...."},
+#include "ThroughSides.inl"
 };
 struct CityQuad {int part,from,to;};
 inline constexpr CityQuad CityQuads[]={
@@ -286,4 +289,5 @@ inline constexpr CityQuad CityQuads[]={
     {40,14500,20220}, // qu //+
     {41,8080,13800}, // qa //+
     {42,12500,18220}, // qb //+
+#include "ThroughQuads.inl"
 };

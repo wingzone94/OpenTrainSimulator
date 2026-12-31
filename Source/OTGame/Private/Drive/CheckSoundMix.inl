@@ -164,7 +164,10 @@ if(D.TestMode==TEXT("soundmix")){
     if(AudioAt>=7.3 && MixSnap.pathM>=BeforeArrival && D.CheckIndex==0){
         D.CheckIndex=1;D.WarmupSec=AudioAt;
     }
-    if(D.CheckIndex==1 && AudioAt-D.WarmupSec>=9.5)D.CheckIndex=2;
+    // Give a long first departure clip time to finish before checking the mute tail.
+    // Keep the two-start assertion and the hard failure limit in FinishMix.
+    if(D.CheckIndex==1 && AudioAt-D.WarmupSec>=9.5 &&
+       (ModeMix==3 || AudioMix.VoiceStarts-D.PassIndex>=2 || AudioAt-D.WarmupSec>=24.))D.CheckIndex=2;
     // Leave a silent tail for checking the mute operation.
     D.World.Quiet=D.CheckIndex==2;
     D.LastThrottle=float(D.Run->controls().throttle);

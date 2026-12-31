@@ -1,4 +1,5 @@
 #pragma once
+#include "JobanLocal.h"
 #include "BranchLines.h"
 #include "SotetsuSites.h"
 #include <algorithm>
@@ -10,12 +11,16 @@ using BranchRoute=game::expansion::Route;
 #include "BranchBoardSlots.inl"
 struct BranchTrack{
     const game::expansion::Corridor* info=nullptr;
-    void reset(const data::ResolvedPath& p){info=game::expansion::pathInfo(p.id);}
+    int inherited=0;
+    void reset(const data::ResolvedPath& p){
+        info=game::expansion::pathInfo(p.id);
+        inherited=info && info->offset()?int(p.totalLengthM)-info->length():0;
+    }
     bool active()const{return info!=nullptr;}
-    bool at(double m)const{return info && (!info->offset() || m>=info->offset()-500.);}
+    bool at(double m)const{return info && (!inherited || m>=inherited-500.);}
     BranchRoute kind()const{return info?info->route:BranchRoute::None;}
-    double local(double m)const{return m-(info?info->offset():0);}
-    double mark(int i)const{return info->offset()+info->stops[i].m;}
+    double local(double m)const{return m-inherited;}
+    double mark(int i)const{return inherited+info->stops[i].m;}
     int board(int i)const {
         switch(kind()){
             case BranchRoute::Gotemba:return Board_gt[i];
@@ -37,6 +42,7 @@ struct BranchTrack{
             case BranchRoute::JohokuLine:return 617+i;
             case BranchRoute::FreightFujisawa:return game::expansion::Board_fj[i];
             default:if(info && game::expansion::city(kind())){
+                    if(game::expansion::through(kind()))return game::expansion::ThroughBoards[int(kind())-int(BranchRoute::TokyoOtsuki)][i];
                     const auto& part=game::expansion::cityPart(kind());
                     const int station=part.turned?info->count-1-i:i;
                     if(std::string_view(part.chain)=="kt" && station>=game::expansion::LateStation)
@@ -66,10 +72,12 @@ struct BranchTrack{
             case BranchRoute::YamanoteOuter:case BranchRoute::YamanoteInner:case BranchRoute::YamanoteRefresh:return 11;
             case BranchRoute::MeguroDown:case BranchRoute::MeguroUp:
             case BranchRoute::YokohamaLine:case BranchRoute::ChuoKiso:return 8;
-            case BranchRoute::ChuoRapid:case BranchRoute::ChuoExpress:case BranchRoute::OgakiUp:return 12;
+            case BranchRoute::TokyoOtsuki:case BranchRoute::OtsukiTokyo:case BranchRoute::ChuoRapid:case BranchRoute::ChuoExpress:case BranchRoute::OgakiUp:return 12;
             case BranchRoute::OkutamaLine:case BranchRoute::SagamiHachioji:return 4;
             case BranchRoute::NambuBranch:return 3;
             case BranchRoute::Myoko:return 6;
+            case BranchRoute::TorideOdawara:case BranchRoute::OdawaraToride:case BranchRoute::TorideTama:case BranchRoute::TamaToride:
+            case BranchRoute::ShinjukuSea:case BranchRoute::SeaShinjuku:case BranchRoute::ShinjukuTama:case BranchRoute::TamaShinjuku:
             case BranchRoute::OdakyuDown:case BranchRoute::OdakyuUp:case BranchRoute::EnoshimaDown:case BranchRoute::EnoshimaUp:
             case BranchRoute::EnoshimaSea:case BranchRoute::EnoshimaBack:case BranchRoute::TamaDown:case BranchRoute::TamaUp:
             case BranchRoute::ChiyodaJoban:case BranchRoute::JobanChiyoda:case BranchRoute::ToyokoDown:case BranchRoute::ToyokoUp:
@@ -103,7 +111,7 @@ struct BranchTrack{
     Shape pattern(int i)const{
         static constexpr Shape gt[]={
             Island,Island,Opposed,SingleLeft,IslandSide,SingleLeft,Island,Opposed,Island,Island,
-            IslandSide,SingleRight,Island,FencedTwin,Island,SingleRight,Island,SingleRight,Island};
+            SideIsland,SingleRight,Island,FencedTwin,Island,SingleRight,Island,SingleRight,Island};
         static constexpr Shape ng[]={
             Island,Island,Island,Island,Opposed,Island,Island,Opposed,Opposed,Opposed,TwoIslands,Island};
         static constexpr Shape un[]={
@@ -149,10 +157,12 @@ struct BranchTrack{
         }
         if(info && ex::city(kind())){
             const auto& part=ex::cityPart(kind());
+            const std::string_view id=info->stops[i].id;
+            if(id=="tq_shibuya" || id=="tq_nakameguro")return FourRoads;
             const char form=part.shapes[i];
             // The table names shapes along the chain; a turned run sees them mirrored.
             const bool turned=part.turned;
-            return form=='F'?FourRoads:form=='O' || form=='Q'?Opposed:form=='T'?TwoIslands:form=='S'?(turned?IslandSide:SideIsland):
+            return form=='Z'?IslandSide:form=='F'?FourRoads:form=='O' || form=='Q'?Opposed:form=='T'?TwoIslands:form=='S'?(turned?IslandSide:SideIsland):
                    form=='L'?(turned?SingleRight:SingleLeft):form=='R'?(turned?SingleLeft:SingleRight):Island;
         }
         if(info && ex::tokaido(kind())){
@@ -184,8 +194,17 @@ struct BranchTrack{
     }
     // Another railway beside ours. Lanes count outwards from our own pair; the
     // places at a station leave room for the platforms of that railway.
-    static constexpr int Lanes=6;
-    struct Beside {double lane[2][Lanes]={},slab[2][2]={};int slabs[2]={};};
+    // Signed distance from the north end of the Negishi platform at Ofuna.
+    bool negishiEnd()const{return kind()==BranchRoute::Negishi || game::expansion::keihin(kind());}
+    bool toOfuna()const{return kind()==BranchRoute::KeihinTohoku || kind()==BranchRoute::KeihinRefresh;}
+    double ofunaM(double m)const{return toOfuna()?81200.-local(m):local(m);}
+    bool mmStation(int i)const{
+        if(!info || i<0 || i>=info->count)return false;
+        return (kind()==BranchRoute::ToyokoUp && mark(i)<=5000.) ||
+               (kind()==BranchRoute::ToyokoDown && mark(i)>=23300.);
+    }
+    static constexpr int Lanes=8;
+    struct Beside {double lane[2][Lanes]={},slab[2][4]={};int slabs[2]={};};
     Beside beside(int i,const sagami::Plan& own)const{
         Beside b;
         namespace ex=game::expansion;
@@ -200,6 +219,12 @@ struct BranchTrack{
             const auto put=[&](int k,double y){b.lane[s][k]=sign*y;};
             const auto deck=[&](double y){b.slab[s][b.slabs[s]++]=sign*y;};
             int k=0;
+            if(negishiEnd() && ofunaM(mark(i))==0. && bool(s)==toOfuna()){
+                for(int pair=0;pair<4;++pair){
+                    put(k++,at);deck(at+4.84);put(k++,at+9.68);at+=13.68;
+                }
+                continue;
+            }
             if(form=='o'){
                 deck(shut?edge+6.2:track+4.84);
                 at=(shut?edge+6.2:track+4.84)+4.84;
@@ -212,8 +237,24 @@ struct BranchTrack{
         }
         return b;
     }
+    bool jobanRapid()const{return kind()==BranchRoute::JobanDown || kind()==BranchRoute::JobanUp;}
+    double jobanM(double m)const{return kind()==BranchRoute::JobanUp?39600.-local(m):local(m);}
+    // Centres on the rapid axis, approx. 100 m behind the 10-car down signal.
+    // Ayase, Kameari, Kanamachi, Kita-Matsudo, Mabashi, Shin-Matsudo,
+    // Kita-Kogane, Minami-Kashiwa and Kita-Kashiwa.
+
+    double localSpread(double x)const{
+        for(const auto& stationRef:game::joban::stations)if(std::abs(x-stationRef.centre)<330.)
+            return ramp(330.-std::abs(x-stationRef.centre),205.);
+        return 0.;
+    }
     // How far a lane has parted from our own track, 0 none, 1 in place.
     double lane(double m,bool rightSide,int k)const{
+        if(jobanRapid() && jobanM(m)>=7250. && jobanM(m)<7730.)return 0.;
+        if(jobanRapid() && jobanM(m)>=7730. && jobanM(m)<8150.)
+            return rightSide==(kind()==BranchRoute::JobanUp) && k<2?1.:0.;
+        if(negishiEnd() && rightSide==toOfuna() && ofunaM(m)<700.)
+            return ramp(700.-ofunaM(m),220.);
         if(!info || !game::expansion::laned(kind()))return 0.;
         const double x=local(m);
         double open=0.;
@@ -226,15 +267,36 @@ struct BranchTrack{
         const double open=lane(m,rightSide,k);
         const double own=rightSide?opposite(m):0.;
         if(open<=0.)return own;
+        if(jobanRapid() && jobanM(m)>=7250. && jobanM(m)<16500.){
+            // The Chiyoda pair rises from its own portal. No turnout on the rapid tracks.
+            const double x=jobanM(m);
+            const double offset=5.5+10.*ramp(7900.-x,490.)+k*(4.+5.68*localSpread(x));
+            return own+(rightSide?offset:-offset);
+        }
+        if(jobanRapid() && k==1 && jobanM(m)>18200. && localSpread(jobanM(m))>0.)
+            return own+(rightSide?1.:-1.)*(8.+5.68*localSpread(jobanM(m)));
         const int i=nearest(m);
-        const double f=extension(m,i),common=rightSide?base(m)+4.+4.*k:-4.-4.*k;
+        const double f=negishiEnd() && ofunaM(mark(i))==0.?ramp(380.-ofunaM(m),250.):extension(m,i),common=rightSide?base(m)+4.+4.*k:-4.-4.*k;
         const double here=f>0.?beside(i,platform(pattern(i),i)).lane[rightSide?1:0][k]:common;
         return own+(common+(here-common)*f-own)*open;
     }
+    bool outsideLoops(int i)const{
+        if(!info || i<0 || i>=info->count || (kind()!=BranchRoute::TozaiThrough && kind()!=BranchRoute::ToyoThrough))return false;
+        const std::string_view id=info->stops[i].id;
+        return id=="tz_kasai" || id=="ty_kasai" || id=="tz_barakinakayama" || id=="ty_barakinakayama";
+    }
     sagami::Plan station(int i)const{
         auto p=platform(pattern(i),i);
+        if(outsideLoops(i)){
+            // Express trains use the central pair. Only local roads have a platform face.
+            const bool fast=info->stops[i].arrive<0;
+            p.roads=4;p.other=fast?1:3;
+            p.tracks[1]=4.;p.tracks[2]=fast?-4.:8.;p.tracks[3]=fast?8.:12.;
+            p.slabs[0]=fast?-8.84:-4.84;p.slabs[1]=fast?12.84:16.84;
+            p.edges[0]=p.slabs[0]+2.87;p.edges[1]=p.slabs[1]-2.87;
+        }
         p.ownFaces=p.faces;
-        if(!info || !game::expansion::laned(kind()))return p;
+        if(!info || (!game::expansion::laned(kind()) && !(negishiEnd() && ofunaM(mark(i))==0.)))return p;
         const auto b=beside(i,p);
         for(int s=0;s<2;++s){
             for(int k=0;k<Lanes;++k)if(lane(mark(i),s,k)>.99 && p.roads<int(std::size(p.tracks)))p.tracks[p.roads++]=b.lane[s][k];
@@ -317,7 +379,7 @@ struct BranchTrack{
         if(!info || !game::expansion::city(kind()))return -1.;
         for(int i=0;i<info->count;++i){
             const std::string_view id=info->stops[i].id;
-            if(id.size()==18 && id.substr(3)=="nishifunabashi")return mark(i)-10.;
+            if(id.size()>3 && id.substr(3)=="nishifunabashi")return mark(i)-10.;
         }
         return -1.;
     }
@@ -391,6 +453,16 @@ struct BranchTrack{
         const double g=x+game::expansion::chain(kind()).metre;
         return 4.*std::max({ramp(221100.-g,220.),ramp(g-246300.,220.)*ramp(254500.-g,220.)});
     }
+    // Kagurazaka: westbound B1 above eastbound B2. The level separation
+    // and throat lengths are estimates. Shift only after clearing the roof.
+    double upperRail(double m)const{
+        if(kind()!=BranchRoute::TozaiThrough && kind()!=BranchRoute::ToyoThrough)return 0.;
+        return 8.6*ramp(750.-std::abs(local(m)-16100.),430.);
+    }
+    double returnRoad(double m)const{
+        if(upperRail(m)<=0.)return opposite(m);
+        return 4.*ramp(std::abs(local(m)-16100.)-145.,175.);
+    }
     // Ramps end at exactly zero on the open single line. AI encounters
     // can use the loop only between the two platform clearances.
     double opposite(double m)const{
@@ -408,6 +480,7 @@ struct BranchTrack{
         if(inner<1 || inner>=p.other)return opposite(m);
         const double f=extension(m,k);
         const double q=quad(m),open=base(m)*(1.-q)+4.*inner*q;
+        if(inner==1 && outsideLoops(k))return p.tracks[inner]*f;
         return open*(1.-f)+p.tracks[inner]*f;
     }
     bool hasSiding(double m,int inner=1)const{
@@ -425,7 +498,11 @@ struct BranchTrack{
         const double ordinary=rightSide?base(m)+2.:-2.;
         double out=ordinary+((rightSide?p.outer():p.left())-ordinary)*f;
         if(rightSide && nearRefuge(m))out=std::max({out,bypass(m)+2.,m<refugeStop()-Diamond?refuge(m)+2.:0.});
-        if(info && game::expansion::laned(kind()))for(int n=0;n<Lanes;++n){
+        if(negishiEnd() && rightSide!=toOfuna() && ofunaM(m)>=2950. && ofunaM(m)<=4000.)
+            out=rightSide?std::max(out,39.):std::min(out,-35.);
+        if(jobanRapid() && rightSide==(kind()==BranchRoute::JobanUp) && std::abs(jobanM(m)-9900.)<330.)
+            out=rightSide?std::max(out,31.):std::min(out,-27.);
+        if(info && (game::expansion::laned(kind()) || negishiEnd()))for(int n=0;n<Lanes;++n){
             if(lane(m,rightSide,n)<=0.)continue;
             const double y=neighbour(m,rightSide,n)+(rightSide?2.:-2.);
             out=rightSide?std::max(out,y):std::min(out,y);

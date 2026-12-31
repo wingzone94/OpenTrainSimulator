@@ -289,6 +289,7 @@ inline constexpr Working Workings[]={
     {Route::MeguroUp,Guest3000R,"目黒",550,"svc_b3_qn_express_3000r","express"},
     {Route::MeguroUp,Guest3020,"目黒",570,"svc_b3_qn_express_3020","express"},
     {Route::MeguroUp,Guest5080,"目黒",590,"svc_b3_qn_local_5080"},
+#include "ThroughServices.inl"
 };
 inline constexpr int Count=int(std::size(Workings));
 inline constexpr int Last=First+Count-1;
@@ -346,6 +347,7 @@ inline const char* cityClass(const Working& w){
     if(p=="special")return "中央特快";
     if(p=="liner")return w.route==Route::ShonanShinjuku?"ホームライナー小田原":w.route==Route::ShonanShinjukuUp?"おはようライナー新宿":"湘南ライナー";
     if(toyoko(w.route) || meguro(w.route))return p=="tokkyu"?"特急":p=="express"?"急行":"各駅停車";
+    if(through(w.route))return p=="rapid"?"快速":"各駅停車";
     if(odakyu(w.route))return p=="express"?"急行":p=="rapid"?"快速急行":"各駅停車";
     if(w.route==Route::JobanDown || w.route==Route::JobanUp)return "快速";
     if(p.substr(0,5)=="rapid")return "快速";
@@ -361,6 +363,7 @@ inline const char* citySign(Route r,std::string_view pattern,data::TrainSeries s
     using T=data::TrainSeries;
     const bool rapid=pattern.substr(0,5)=="rapid";
     switch(r){
+#include "ThroughSigns.inl"
     case Route::KeihinTohoku:case Route::KeihinRefresh:
         if(s==T::SeriesE233_1000)return oncoming?"Omiya":rapid?"OfunaRapid":"Return";
         if(s==T::Series209_500_Keihin)return oncoming?"Board":rapid?"Rapid":"Return";
@@ -437,6 +440,7 @@ inline constexpr int selection(int line,int run,int model){
     return -1;
 }
 inline const char* zone(Route r,double m){
+    if(through(r))if(const auto* part=segment(r,m))return zone(part->source,part->local(m));
     if(shinetsuLine(r)){
         const double g=fromUeno(r,m);
         if(g<30000 || (g>99000 && g<103500) || (g>179500 && g<184500) || (g>214000 && g<220500) || g>284500)return "se_urban";
@@ -531,6 +535,7 @@ inline bool appendPath(data::ScenarioBundle& bundle,const Corridor& c){
         e.id=std::string(c.key)+"_leg_"+std::to_string(i-1);
         e.fromNodeId=prev.id;e.toNodeId=stop.id;e.lengthM=stop.m-prev.m;
         e.geometryId="g_"+e.id;e.operatorIds={c.operatorId};
+        if(through(c.route))if(const auto* part=segment(c.route,prev.m))e.operatorIds={get(part->source)->operatorId};
         for(int x=0;x<e.lengthM;x+=500){
             const auto id="tile_"+e.id+"_"+std::to_string(x);
             bundle.tiles.push_back({id,double(x),std::min(double(x+500),e.lengthM),zone(c.route,prev.m+x)});

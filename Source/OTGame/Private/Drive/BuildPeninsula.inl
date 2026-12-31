@@ -361,7 +361,7 @@
             }
             if(HasBridge && Id!="ofuna")Put(TC_Bridge,Footbridge,-Side*1.953,0,Side>0?180.f:0.f);
             const double DownStart=Mark-245.;
-            const double DownSide=Line.rightAtStop(60000.-Mark)?-1.:1.;
+            const double DownSide=Line.rightAtStop(Path.totalLengthM-Mark)?-1.:1.;
             const double DownY=Line.southTrack(DownStart);
             if(Line.down)Put(TC_Target,DownStart-1.641,DownY+DownSide*1.944,0,180.f);
             else Put(TC_Target,Mark+1.641,Side*1.944);

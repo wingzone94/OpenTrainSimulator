@@ -195,6 +195,12 @@ class Alignment {
     int ebinaDirection=0;
     bool sagamiLocal=false;
     double offset=0.;
+public:
+    bool longKosugi=false;
+    double surveyM(double m)const{
+        if(!longKosugi || m<=30818.)return m;
+        return m>=36860.?m-4810.:30818.+(m-30818.)*1232./6042.;
+    }
     static XY axis(double deg) {return {std::cos(deg*Rad),std::sin(deg*Rad)};}
 public:
     Metropolitan Metro;
@@ -208,7 +214,7 @@ public:
     const data::ResolvedPath& geography(const data::ResolvedPath& p)const {
         return down?scenery:p;
     }
-    double location(double m)const {return down?sim::ofuna::DownOrigin-m:m;}
+    double location(double m)const {return down?scenery.totalLengthM-245.-m:m;}
     bool fukuiRoute()const {return hapiRoute;}
     bool sotetsuRoute()const {return ebinaDirection!=0;}
     bool fromEbina()const {return ebinaDirection>0;}
@@ -310,7 +316,7 @@ public:
     bool coastal(double m) const {return !Branch.at(m) && !hapiRoute && !sotetsuRoute() && active() && chainage(m)<(north?20000.:12500.);}
     double slopeRelief(double m,double lateral) const {
         if(Branch.at(m))return Branch.relief(m,lateral);
-        const double x=chainage(m);
+        const double x=surveyM(chainage(m));
         if (!north || x<0. || x>60000. || (!Metro.active() && x>20000.))return -1.;
         const double sample=x/125.;
         const int i=std::min(479,int(sample)),side=lateral<0.?0:1;
@@ -333,6 +339,9 @@ public:
                 scenery.cumulativeM.push_back(servicePath.totalLengthM-*p);
         }
         const auto& path=geography(servicePath);
+        longKosugi=false;
+        for(size_t i=0;i<path.edgeIds.size() && i+1<path.cumulativeM.size();++i)
+            if(path.edgeIds[i]=="e_09c" && path.cumulativeM[i+1]-path.cumulativeM[i]==6400.)longKosugi=true;
         if(gallery)return;
         // The Nambu branch has five stations, fewer than any older line.
         Branch.load(path);
@@ -381,13 +390,13 @@ public:
         north=offset>0. || (sim::ofuna::matches(path) && path.vertexNodeIds[6]=="kamakura" &&
             std::abs(path.cumulativeM[6]-15500.)<.01);
         const bool through=north && Metro.active();
-        const int count=Branch.active()?int((path.totalLengthM+1000.)/step):through?24200:north?8200:5200;
+        const int count=Branch.active()?int((path.totalLengthM+1000.)/step):through?(longKosugi?26200:24200):north?8200:5200;
         double anchor=0.;
         table.reserve(count+1);
         for(int i=0;i<=count;++i) {
             const double m=first+step*i;
             if(through && m>20000.) {
-                const double degrees=anchor+throughTurn(m)+(Branch.at(m)?Branch.heading(m):0.);
+                const double degrees=anchor+throughTurn(surveyM(m))+(Branch.at(m)?Branch.heading(m):0.);
                 p=p+axis(.5*(previous+degrees))*step;
                 table.push_back({p,axis(degrees)});
                 previous=degrees;

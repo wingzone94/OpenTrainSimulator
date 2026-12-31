@@ -29,6 +29,7 @@
             D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);
             Menu.leave();
             D.World.TitleCamera=false;
+            if(D.TestMode.IsEmpty())D.World.Quiet=D.HornMuted;
             D.View=0;D.World.Cab.mode=ot::game::CabMode::Normal;
             D.World.Cab.resetLook();
             D.LastThrottle=D.LastBrake=0.f;
@@ -172,6 +173,7 @@
                     D.Run->advance(0,Command);
                 }
                 D.World.TitleCamera=false;
+                if(D.TestMode.IsEmpty())D.World.Quiet=D.HornMuted;
                 Menu.leave();
                 D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,D.View,D.Gallery,D.Angle,D.Radius);
                 D.LastTime=FPlatformTime::Seconds();

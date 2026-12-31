@@ -1,4 +1,13 @@
-        const auto& BranchLine=Line.Branch;
+        // The path is shared by locals and rapid trains. Keep a tile-local
+        // copy so route switching cannot change the shared corridor table.
+        auto BranchLine=Line.Branch;
+        auto RenderCorridor=*BranchLine.info;
+        if(BranchLine.kind()==ot::rail::BranchRoute::TozaiThrough || BranchLine.kind()==ot::rail::BranchRoute::ToyoThrough){
+            if(const auto* RenderWorking=ot::game::expansion::working(Sim.service().id)){
+                RenderCorridor.stops=ot::game::expansion::stopsFor(*RenderWorking,RenderCorridor);
+                BranchLine.info=&RenderCorridor;
+            }
+        }
         using BranchKind=ot::rail::BranchRoute;
         const bool Gotemba=BranchLine.kind()==BranchKind::Gotemba;
         const bool Negishi=BranchLine.kind()==BranchKind::Negishi;
@@ -81,16 +90,151 @@
                 else if(M>RefugeAt-ot::rail::BranchTrack::RefugeEnd)RunRail([&](double m){return BranchLine.refuge(m);});
             }
             if(!Beyond)RunRail([](double){return 0.;});
+            // Kozu: the Gotemba train departs on track 3 between the two Tokaido pairs.
+            const bool KozuStation=Gotemba && M>=-500. && M<800.;
+            if(KozuStation){
+                for(double TrackY:{-4.,-13.68,9.68,13.68}){
+                    RunRail([&](double m){return TrackY+(TrackY<0.?-1.:1.)*60.*BranchLine.ramp(m-120.,680.);});
+                }
+                for(double DeckY:{-8.84,18.52})if(M>=-225. && M<100.){
+                    Chord(TC_Platform,A,B,DeckY,DeckY,20.,.14,0,true);
+                    if(M>=-175. && M<62.5)Chord(TC_Shelter,A,B,DeckY,DeckY,20.,.14,0,true);
+                }
+            }
+#include "BuildGotemba.inl"
+            const int LoopStop=BranchLine.nearest(M);
+            if(BranchLine.outsideLoops(LoopStop) && BranchLine.info->stops[LoopStop].arrive<0 &&
+                (BranchLine.extension(A,LoopStop)>0. || BranchLine.extension(B,LoopStop)>0.)){
+                RunRail([&](double m){return -4.*BranchLine.extension(m,LoopStop);});
+                RunRail([&](double m){return 4.+4.*BranchLine.extension(m,LoopStop);});
+            }
             const double Far=BranchLine.opposite(M);
-            if(!Beyond && (Far>0. || BranchLine.opposite(A)>0. || BranchLine.opposite(B)>0.))
+            if(BranchLine.upperRail(M)>0.){
+                const double YA=BranchLine.returnRoad(A),YB=BranchLine.returnRoad(B);
+                const float ZA=float(BranchLine.upperRail(A));
+                const double DZ=BranchLine.upperRail(B)-ZA;
+                Chord(TC_WayTrack,A,B,YA,YB,6.25,.058,ZA,false,false,1.f,DZ);
+                Chord(TC_WayWire,A,B,YA,YB,12.5,.025,ZA,false,false,1.f,DZ);
+            }else if(!KozuStation && !Beyond && (Far>0. || BranchLine.opposite(A)>0. || BranchLine.opposite(B)>0.))
                 RunRail([&](double m){return BranchLine.opposite(m);});
             for(int Inner=1;Inner<=2;++Inner)
                 if(BranchLine.hasSiding(M,Inner) || BranchLine.hasSiding(A,Inner) || BranchLine.hasSiding(B,Inner))
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
             for(bool OnRight:{false,true})for(int Beside=0;Beside<ot::rail::BranchTrack::Lanes;++Beside)
-                if(BranchLine.lane(M,OnRight,Beside)>0. && !Line.regionalCovered(M))
+                if(BranchLine.lane(M,OnRight,Beside)>0. && !Line.regionalCovered(M) &&
+                   !(BranchLine.jobanRapid() && BranchLine.jobanM(M)<7975. && BranchLine.jobanM(M)>7000.))
                     RunRail([&](double m){return BranchLine.neighbour(m,OnRight,Beside);});
-            if(Wired && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
+            // Hongodai: three freight loops and three stabling tracks south
+            // of the island. Approximate turnout positions, mirrored on return.
+            if(BranchLine.negishiEnd() && BranchLine.ofunaM(M)>2950. && BranchLine.ofunaM(M)<4000.){
+                const bool Southbound=BranchLine.toOfuna();
+                for(int Road=0;Road<6;++Road){
+                    const double EntryM=2950.+Road*37.5,ExitM=4000.-Road*37.5;
+                    if(BranchLine.ofunaM(M)<EntryM || BranchLine.ofunaM(M)>ExitM)continue;
+                    const auto YardAt=[&](double m){
+                        const double u=BranchLine.ofunaM(m);
+                        double gap=0.;
+                        for(int n=0;n<=Road;++n)
+                            gap+=4.3*BranchLine.ramp(u-2950.-37.5*n,85.)*(n>=3?1.:BranchLine.ramp(4000.-37.5*n-u,85.));
+                        return Southbound?-gap:BranchLine.opposite(m)+gap;
+                    };
+                    RunRail(YardAt);
+                    Place(TC_Gravel,OffsetX(M),float(YardAt(M)),-.2f,0,12.8f,4.35f,.24f);
+                    if(Road>=3 && std::abs(BranchLine.ofunaM(M)-ExitM)<7.)
+                        Place(TC_WayStop,OffsetX(M),float(YardAt(M)),0,Southbound?180.f:0.f);
+                }
+            }
+            const bool Rapid=BranchLine.jobanRapid();
+            const double J=Rapid?BranchLine.jobanM(M):0.;
+            const bool Across=J>=7975. && J<8550.;
+            if(Rapid){
+                const bool Reverse=BranchLine.kind()==BranchKind::JobanUp;
+                const float JobanSign=Reverse?-1.f:1.f;
+                const float X=OffsetX(M);
+                // Kita-Senju is below grade. Only expose the last part of the rise
+                // as the pair reaches the southern abutment of the Arakawa bridge.
+                if(J>=7750. && J<7975.){
+                    const auto Sunken=[&](double m){return -5.9*BranchLine.ramp(7975.-BranchLine.jobanM(m),310.);};
+                    for(int TrackNo=0;TrackNo<2;++TrackNo){
+                        const auto LowY=[&](double m){return BranchLine.neighbour(m,Reverse,TrackNo);};
+                        for(double From:{A,M}){
+                            const double To=From+6.25;
+                            Chord(TC_WayTrack,From,To,LowY(From),LowY(To),6.25,.08,Sunken(From),false,false,1.,Sunken(To)-Sunken(From));
+                        }
+                        Chord(TC_WayWire,A,B,LowY(A),LowY(B),12.5,.05,Sunken(A),false,false,1.,Sunken(B)-Sunken(A));
+                    }
+                    Place(TC_Viaduct,X,2.f-JobanSign*4.73f,float(Sunken(M))*.5f,0,12.85f,.28f,1.8f-float(Sunken(M)));
+                }
+                if(std::abs(J-9900.)<325.){
+                    const auto Third=[&](double m){return BranchLine.neighbour(m,Reverse,1)-JobanSign*9.68*BranchLine.localSpread(BranchLine.jobanM(m));};
+                    RunRail(Third);
+                    if(std::abs(J-9900.)<100.){
+                        const double Outer=Third(M)+JobanSign*4.84;
+                        Chord(TC_Platform,A,B,Outer,Outer,20.,.13,0,true);
+                        Chord(TC_Shelter,A,B,Outer,Outer,20.,.13,0,true);
+                        Place(TC_Glass,X,float(Outer),2.8f,0,12.55f,.2f,3.1f);
+                    }
+                }
+                // TX on a separate deck, then diverging to the crossing north of the river.
+                if(J>=7100. && J<9610.){
+                    const auto Tx=[&](double m){
+                        const double x=BranchLine.jobanM(m);
+                        return 2.+JobanSign*(11.+18.*BranchLine.ramp(7900.-x,600.)-94.*BranchLine.ramp(x-8660.,950.));
+                    };
+                    const auto Height=[&](double m){
+                        const double x=BranchLine.jobanM(m);
+                        return 8.6*(BranchLine.ramp(7975.-x,650.)+BranchLine.ramp(x-8550.,300.));
+                    };
+                    const double Rise=Height(B)-Height(A);
+                    Chord(TC_Viaduct,A,B,Tx(A),Tx(B),1.,.28,Height(A)-.8,true,false,1.,Rise);
+                    Slot.Instances[TC_Viaduct].Last().SetScale3D(FVector(std::hypot(B-A,Tx(B)-Tx(A))+.3,9.,1.2));
+                    for(double Side:{-2.,2.}){
+                        for(double From:{A,M}){
+                            const double To=From+6.25;
+                            Chord(TC_WayTrack,From,To,Tx(From)+Side,Tx(To)+Side,6.25,.08,Height(From),false,false,1.,Height(To)-Height(From));
+                        }
+                        Chord(TC_WayWire,A,B,Tx(A)+Side,Tx(B)+Side,12.5,.05,Height(A),false,false,1.,Rise);
+                    }
+                    if(!Across && Segment%2==0 && std::abs(Tx(M)-2.)>9. && (J<8550. || std::abs(Tx(M)-2.)>17.))
+                        Place(TC_Viaduct,X,float(Tx(M)),float(Height(M))*.5f-4.f,0,2.f,3.f,float(Height(M))+5.5f);
+                }
+                if(Across && Segment%2==0)for(double Shift:{0.,-9.5,11.})
+                    Chord(TC_TamaTruss,A,A+25.,Shift*JobanSign,Shift*JobanSign,25.,.12);
+                if(J>=8700. && J<9800.)for(float Side:{-1.f,1.f})
+                    Place(TC_Viaduct,X,2.f+Side*4.65f,.56f,0,12.8f,.24f,1.45f);
+                for(const auto& LocalStop:ot::game::joban::stations){
+                    const double CentreM=LocalStop.centre;
+                    if(std::abs(J-CentreM)>=100.)continue;
+                    const bool Side=(CentreM>17000.)!=Reverse;
+                    const double Y=.5*(BranchLine.neighbour(M,Side,0)+BranchLine.neighbour(M,Side,1));
+                    Chord(TC_Platform,A,B,Y,Y,20.,.13,0,true);
+                    if(std::abs(J-CentreM)<88.)Chord(TC_Shelter,A,B,Y,Y,20.,.13,0,true);
+                    if(Slot.StationPanel && Segment%4==1){
+                        const int SheetNo=ot::game::expansion::cityPart(BranchKind::ChiyodaJoban).board+LocalStop.index;
+                        const FString LocalSheet=FString::Printf(TEXT("T_OT_Tokaido%dPanels"),(SheetNo-256)/32);
+                        if(auto* LocalTexture=LoadObject<UTexture2D>(nullptr,*(TEXT("/Game/OT/Textures/")+LocalSheet+TEXT(".")+LocalSheet))){
+                            Slot.StationPanel->SetTextureParameterValue(TEXT("Sky"),LocalTexture);
+                            Slot.StationPanel->SetScalarParameterValue(TEXT("StationIndex"),float(SheetNo%32));
+                            Place(TC_StationName,X,float(Y)+(Side?-1.6f:1.6f),3.2f,ot::game::nameboard::AlongTrack);
+                        }
+                    }
+                    if(Segment%3==1)Place(TC_Bench,X,float(Y),0,Side?180.f:0.f);
+                    for(float Edge:{-2.7f,2.7f})Place(TC_PaleGreen,X,float(Y)+Edge,.86f,0,12.54f,.12f,.28f);
+                }
+            }
+            const bool TozaiTruss=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
+                && ((A>=27525. && A<28200.) || (A>=31525. && A<31750.));
+            if(TozaiTruss && Segment%2==0)Chord(TC_TamaTruss,A,A+25.,0.,0.,25.,.12);
+            if(KozuStation && Segment%4==1){
+                const float Gap=float(60.*BranchLine.ramp(A-120.,680.));
+                if(Gap<8.f)Place(TC_Gantry,OffsetX(A),-6.f,0,0,1.f,4.9f,1.f);
+                else {
+                    Place(TC_WayMast,OffsetX(A),0.f);
+                    Place(TC_WayMast,OffsetX(A),-13.68f-Gap);
+                    Place(TC_WayMast,OffsetX(A),9.68f+Gap);
+                }
+            }
+            if(Wired && !KozuStation && !Across && !TozaiTruss && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
                 const double LeftSide=BranchLine.edge(A,false)-1.32;
                 const double RightSide=BranchLine.edge(A,true)+1.32;
                 if(RightSide-LeftSide<7.12)Place(TC_WayMast,OffsetX(A),0.f,0.f,(Segment%8==1)?180.f:0.f);
@@ -187,7 +331,8 @@
             // Near stations the island or a flaring second track can be
             // wider than a two-road bore. Form a covered box around the
             // measured platform envelope instead of intersecting the rails.
-            bool Wide=false;
+            const bool TozaiBox=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough) && Mid<27000.;
+            bool Wide=TozaiBox;
             for(double CheckM=TunnelPiece.start;CheckM<TunnelPiece.end+10.;CheckM+=10.){
                 const double At=std::min(CheckM,TunnelPiece.end);
                 if(BranchLine.opposite(At)>4.18 || BranchLine.edge(At,false)<-3.){Wide=true;break;}
@@ -200,11 +345,41 @@
                     const double M=(A+B)*.5;
                     const float X=OffsetX(M),Length=float(B-A)+.62f;
                     const float L=float(std::min(BranchLine.edge(A,false),BranchLine.edge(B,false)))-1.13f;
-                    const float R=float(std::max(BranchLine.edge(A,true),BranchLine.edge(B,true)))+1.13f;
+                    const float Lift=float(BranchLine.upperRail(M));
+                    const float R=Lift>0.f?(Lift<8.5f?2.f:3.13f):float(std::max(BranchLine.edge(A,true),BranchLine.edge(B,true)))+1.13f;
+                    if(Lift>0.f){
+                        const float Y=float(BranchLine.returnRoad(M));
+                        const float Back=Lift<8.5f?2.22f:Y-(M>=15975. && M<16225.?8.35f:2.91f);
+                        const float Outer=Y+3.05f;
+                        for(float Face:{Back,Outer})if(Face==Outer || Lift>=8.5f)
+                            Place(TC_Viaduct,X,Face,Lift+3.6f,0,Length,.43f,8.15f);
+                        for(float Z:{Lift-.4f,Lift+7.52f})
+                            Place(TC_Viaduct,X,(Back+Outer)*.5f,Z,0,Length,Outer-Back+.42f,.5f);
+                        if(M>=15975. && M<16225.)
+                            Place(TC_Timber,X,Y-3.5f,Lift+4.51f,0,Length-.65f,.19f,.1f);
+                    }
                     Place(TC_Viaduct,X,(L+R)*.5f,8.04f,0,Length,R-L+1.73f,.77f);
                     for(float Face:{L,R}){
+                        if(Lift>0.f && Lift<8.5f && Face==R){
+                            Place(TC_Viaduct,X,Face,3.94f,0,Length,.24f,8.5f);
+                            continue;
+                        }
                         Place(TC_Viaduct,X,Face,3.94f,0,Length,.67f,8.5f);
                         Place(TC_Viaduct,X,Face,6.88f,0,Length,1.12f,.5f);
+                    }
+                    if(TozaiBox){
+                        if(j%2==0)Place(TC_Timber,X,L+.49f,2.52f,0,1.5f,.19f,.11f);
+                        if(j%2==1 && R>3.f)Place(TC_Timber,X,R-.49f,2.52f,0,1.5f,.19f,.11f);
+                        // Split entrance at Nakano. Keep the divider out of turnouts.
+                        const float Between=float(BranchLine.opposite(M));
+                        if(M<TunnelPiece.start+75. && Between>=3.98f && Between<4.6f)
+                            Place(TC_Viaduct,OffsetX(A)+.3f,Between*.5f,3.72f,0,.56f,.27f,7.9f);
+                        for(float Face:{L+.53f,R-.53f}){
+                            if(R<=3.f && Face>0.f)continue;
+                            for(float H:{1.25f,1.5f,2.85f})Place(TC_Viaduct,X,Face,H,0,Length,.14f,.09f);
+                            Place(TC_Viaduct,X,Face,3.75f,0,.21f,.42f,7.52f);
+                        }
+                        Place(TC_Viaduct,X,(L+R)*.5f,7.48f,0,.38f,R-L,.42f);
                     }
                     // Close the step to the next length where the box widens,
                     // or daylight shows between the two walls.
@@ -213,6 +388,7 @@
                         const float NextL=float(std::min(BranchLine.edge(B,false),BranchLine.edge(C,false)))-1.13f;
                         const float NextR=float(std::max(BranchLine.edge(B,true),BranchLine.edge(C,true)))+1.13f;
                         for(const auto& Step:{std::make_pair(L,NextL),std::make_pair(R,NextR)}){
+                            if(Step.first==R && (Lift>0.f || BranchLine.upperRail(C)>0.))continue;
                             const float Gap=FMath::Abs(Step.first-Step.second);
                             if(Gap>.3f)Place(TC_Viaduct,OffsetX(B),(Step.first+Step.second)*.5f,3.94f,0,.5f,Gap+.6f,8.5f);
                         }
@@ -250,6 +426,7 @@
                     for(float Side:{-1.f,1.f}){
                         const float Y=Reach(PortalM,Side);
                         Place(TC_Viaduct,X-float(Out)*.4f,Y+Side*7.2f,3.4f,0,.8f,15.4f,8.2f);
+                        if(TozaiBox)continue;
                         for(int n=0;n<3;++n){
                             // The ridge is 148 by 82 m: keep its foot off the track and behind the face.
                             Place(TC_Hill,X-float(Out)*(30.f+17.f*n),Y+Side*(33.f+8.f*n),-1.3f,Side>0?0.f:180.f,.36f,.70f,1.35f);
@@ -271,6 +448,12 @@
                 if(Line.regionalCovered(PortalM+(FaceIndex?1.:-1.)))continue; // the next bore carries on
                 const float X=OffsetX(PortalM);
                 Place(Portal,X,float(CentreY),0.f,FaceIndex?180.f:0.f);
+                if(Gotemba && !Paired && PortalM>=16973. && PortalM<=19514.){
+                    const float Back=FaceIndex?-1.f:1.f;
+                    Place(TC_WayBrick,X+Back*1.5f,7.8f,0,FaceIndex?180.f:0.f);
+                    Place(TC_Glass,X+Back*2.f,7.8f,3.1f,0,.4f,5.3f,6.7f);
+                    Place(TC_LeafBush,X-Back*1.4f,7.9f,0,0,1.f,1.2f,.8f);
+                }
                 for(float Side:{-1.f,1.f}){
                     const float BaseY=float(CentreY)+Side*(Paired?6.13f:4.1f);
                     Place(TC_WayWing,X,BaseY,0.f,FaceIndex?180.f:0.f,1.f,FaceIndex?-Side:Side,1.f);

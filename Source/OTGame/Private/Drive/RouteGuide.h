@@ -1,4 +1,5 @@
 #pragma once
+#include "JobanLocal.h"
 #include "Data/OTDataTypes.h"
 #include "Sobu.h"
 #include "Sim/OfunaProfile.h"
@@ -88,11 +89,20 @@ public:
                     // The southbound cab starts at the opposite stop board.
                     // Align adjacent station notices with the visible platforms.
                     const double board=reverse && p.adjacent && edge=="e_14" && sim::ofuna::towardKurihama(path)?
-                        path.totalLengthM-sim::ofuna::DownOrigin:0.;
+                        245.:0.;
                     points.push_back({reverse?path.cumulativeM[i+1]-local-board:path.cumulativeM[i]+local,p.name,p.line,p.adjacent?GuideKind::Parallel:GuideKind::Pass});
                 }
             }
             if(reverse)std::reverse(points.begin()+first,points.end());
+            const bool inbound=service.id=="svc_b3_jn_rapid_e231";
+            if(inbound || service.id=="svc_b3_jk_rapid_e231"){
+                for(const auto& station:joban::stations){
+                    const double mark=inbound?39600.-station.centre:station.centre;
+                    if(mark>path.cumulativeM[i] && mark<path.cumulativeM[i+1])
+                        points.push_back({mark,station.name,"常磐線",GuideKind::Pass});
+                }
+                std::sort(points.begin()+first,points.end(),[](const auto& a,const auto& b){return a.atM<b.atM;});
+            }
             auto name=names.find(path.vertexNodeIds[i+1]);
             if (name==names.end()) continue;
             const bool stop=std::any_of(service.calls.begin(),service.calls.end(),[&](const auto& c){return size_t(c.vertex)==i+1;});

@@ -68,16 +68,13 @@ case 64:MenuShot(TEXT("04_weather"));break;
 case 65:if(StartCall>0)D.ScriptKey=EKeys::Right;break;
 case 66:
     if(StartCall>0 && D.Home.from<StartCall){
-        // Follow the same alternating row direction as the station map.
         const auto StopsOnMap=D.Home.halts();
-        const int ColumnsOnMap=ot::game::DepartureBoard::mapColumns(int(StopsOnMap.size()));
-        int HereOnMap=0;
-        while(HereOnMap<int(StopsOnMap.size()) && StopsOnMap[HereOnMap].call!=D.Home.from)++HereOnMap;
+        const int HereOnMap=D.Home.mapIndex(StopsOnMap);
         if(HereOnMap==int(StopsOnMap.size()) || StartCall>D.Home.lastStart() || D.ChooserMoves>=StartCall ||
            D.Home.pane!=ot::game::DepartureBoard::Pane::Stations){
             D.FinishTestAndExit(TEXT("chooser_target_failed_report.json"));return;
         }
-        D.ScriptKey=(HereOnMap/ColumnsOnMap)%2?EKeys::Left:EKeys::Right;
+        D.ScriptKey=EKeys::Right;
         ++D.ChooserMoves;
     }
     break;

@@ -191,6 +191,6 @@ int main(int argc,char** argv){
         }
     }
     std::cout<<"counts "<<services<<" "<<regional<<" "<<priorTargets<<" "<<additions<<"\n";
-    require(services==23+34+2+13+20+32+19+161 && regional==34+2+11+20+32+19+161 && priorTargets==403 && additions==13+20+32+19+161,"service coverage");
+    require(services==23+34+2+13+20+32+19+161+10 && regional==34+2+11+20+32+19+161+10 && priorTargets==403 && additions==13+20+32+19+161+10,"service coverage");
     std::cout<<"PASS all "<<services<<" services and "<<targets<<" permitted destinations, single sheet\n";
 }

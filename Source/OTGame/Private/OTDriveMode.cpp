@@ -2,6 +2,7 @@
 #include "Misc/App.h"
 #include "Drive/FrameTrace.h"
 #include "Drive/RouteRestrictions.h"
+#include "Drive/KosugiDistance.h"
 #include "Drive/HdrOutput.h"
 #include "Slate/SceneViewport.h"
 #include "Widgets/SWindow.h"
@@ -492,7 +493,7 @@ struct FOTDrive {
             std::vector<ot::data::Diagnostic> Errors;
             if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
                 !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
-                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle) || !ot::game::sotetsu::append(Bundle) || !ot::game::hapi::append(Bundle) || !ot::game::tokyu::append(Bundle) || !ot::game::expansion::append(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok)return false;
+                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle) || !ot::game::sotetsu::append(Bundle) || !ot::game::hapi::append(Bundle) || !ot::game::tokyu::append(Bundle) || !ot::game::expansion::append(Bundle) || !ot::game::extendKosugi(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok)return false;
             // The menu shows the same working times as the run itself.
             for(auto& Trip:Bundle.services)if(!ot::game::applyRestrictions(Bundle,Trip))return false;
             if(!Home.read(Bundle,Branch))return false;
@@ -893,7 +894,7 @@ struct FOTDrive {
 
     // A saved tape carries the exact scenario digest. Resolve the previous
     // bundle only for a pre-revision tape or the original acceptance fixture.
-    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false,bool PreviousUno=false,bool YardOnly=false) {
+    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false,bool PreviousUno=false,bool YardOnly=false,bool ShortKosugi=false) {
         using namespace ot::data;
         if(PreviousUno && (!Tape || !ot::game::expansion::previousUnoAvailable(Next)))return false;
         TArray<uint8> File;
@@ -933,6 +934,11 @@ struct FOTDrive {
                 }
             }
         }
+        if(!Legacy && Next>0 && !PriorLimits && !ShortKosugi){
+            // Try a pre-extension digest only when opening an existing tape.
+            if(!ot::game::extendKosugi(*Pack))return false;
+            Json+="/kosugi-6400-v1";
+        }
         if (!validateScenarioBundle(*Pack).ok)return false;
         const size_t Slot = Next ? Next - 1 : 0;
         if (Slot >= Pack->services.size()) return false;
@@ -945,6 +951,8 @@ struct FOTDrive {
             ot::game::RunSession::open(Pack,sha256Hex(Json),Pack->services[Slot].id,Bytes(*Tape),Play) :
             ot::game::RunSession::start(Pack, sha256Hex(Json), Pack->services[Slot].id,
             TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
+        if(!Candidate && Tape && !Legacy && Next>0 && !PriorLimits && !ShortKosugi)
+            return Switch(Next,Legacy,Tape,Play,PriorLimits,PreviousUno,YardOnly,true);
         if (!Candidate) return false;
         if (YardOnly) {
             Yard=std::move(Candidate);Status.Empty();return true;
@@ -1971,6 +1979,12 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         D.LastBrake = 0.f;
         return;
     }
+#if PLATFORM_MAC
+    // A missed Cocoa activation notification may leave UE at its background gain.
+    // Never change the macOS output level or override the player's U switch.
+    if(Focused && D.TestMode.IsEmpty() && !D.World.Quiet && FApp::GetVolumeMultiplier()==0.f)
+        FApp::SetVolumeMultiplier(1.f);
+#endif
     D.HasFocus = true;
     D.PollPad(DeltaSeconds);
     D.World.Audio.Touch.Reset();

@@ -66,7 +66,7 @@ inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* n
         if(pass && key=="se_yokokawa")say("Couple");
         if(pass && key=="se_karuizawa" && !last)say("Uncouple");
         if(descent && key=="se_yokokawa")say("Release");
-        if(last){say("Lost");say("Thanks");}
+        if(terminal){say("Lost");say("Thanks");}
         return out;
     }
     // Seconds before the arrival announcement, at a modest average speed.

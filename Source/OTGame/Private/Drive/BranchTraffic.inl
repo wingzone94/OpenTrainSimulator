@@ -60,11 +60,30 @@
                     Part->SetCastShadow(false);
                     Part->RegisterComponent();
                 }
+                Part->EmptyOverrideMaterials();
                 Part->SetStaticMesh(MeshB3);Part->SetVisibility(true);
+                if(K!=6)for(int SlotIndex=0;SlotIndex<2 && SlotIndex<Part->GetNumMaterials();++SlotIndex){
+                    FLinearColor Day;
+                    auto* Surface=MeshB3->GetMaterial(SlotIndex);
+                    if(Surface && Surface->GetVectorParameterValue(FMaterialParameterInfo(TEXT("ProbeLight")),Day))
+                        Part->CreateDynamicMaterialInstance(SlotIndex);
+                }
             }
         }
         if(Hit.train){
             const auto& Entry=*Hit.train;
+            const float SkyFactor=1.f-.96f*float(Line.coverDepth(Hit.front));
+            for(int K=0;K<int(B3::Passing::Pieces);++K){
+                auto* Part=BranchParts[K];
+                if(!Part || !Part->IsVisible() || K==6)continue;
+                for(int Index=0;Index<2 && Index<Part->GetNumMaterials();++Index){
+                    auto* Mid=Cast<UMaterialInstanceDynamic>(Part->GetMaterial(Index));
+                    auto* Source=Part->GetStaticMesh()->GetMaterial(Index);
+                    FLinearColor Day;
+                    if(Mid && Source && Source->GetVectorParameterValue(FMaterialParameterInfo(TEXT("ProbeLight")),Day))
+                        Mid->SetVectorParameterValue(TEXT("ProbeLight"),(Index==1?ProbeLight*FLinearColor(.58f,.64f,.68f):Day)*SkyFactor);
+                }
+            }
             BranchSeenIndex=int32(Hit.train-B3::Traffic);
             int InstanceCounts[B3::Passing::Pieces]={};
             auto SetPiece=[&](int Piece,const FTransform& WorldPose){
@@ -79,10 +98,10 @@
                 const double PitchM=Entry.pitch(K);
                 const double Along=Cursor+.5*PitchM;
                 Cursor+=PitchM;
-                const auto A=Line.point(Along-6.9,Line.Branch.opposite(Along-6.9));
-                const auto B=Line.point(Along+6.9,Line.Branch.opposite(Along+6.9));
-                const auto Pos=Cm((A+B)*.5-Origin)+FVector(0,0,float(Line.carHeight(Along)*100.)+FOTFleet::RailZ);
-                const FTransform TrackFrame(FRotator(float(Line.carPitch(Along)),float((B-A).degrees()),0),Pos);
+                const auto A=Line.point(Along-6.9,Line.Branch.returnRoad(Along-6.9));
+                const auto B=Line.point(Along+6.9,Line.Branch.returnRoad(Along+6.9));
+                const auto Pos=Cm((A+B)*.5-Origin)+FVector(0,0,float((Line.carHeight(Along)+Line.Branch.upperRail(Along))*100.)+FOTFleet::RailZ);
+                const FTransform TrackFrame(FRotator(float(Line.carPitch(Along)+std::atan2(Line.Branch.upperRail(Along+6.9)-Line.Branch.upperRail(Along-6.9),13.8)/ot::rail::Rad),float((B-A).degrees()),0),Pos);
                 const bool IsRear=K+1==Entry.cars();
                 const bool FlipPower=(Entry.model==B3::RSE && K==5) || (Entry.model==B3::MSE && K==4);
                 const FTransform Facing(FRotator(0,IsRear || FlipPower?0.f:180.f,0),FVector::ZeroVector);

@@ -61,7 +61,7 @@ enum class Stroke { River, Other, Passed, Ahead, Beyond };
 // This predicate is only for the old Kurihama–Chiba vector backdrop.
 // Every offline map, including the new lines, uses raster::locate first.
 inline bool supported(const data::ResolvedPath& path) {
-    if(path.vertexNodeIds.empty() || path.totalLengthM<=0. || path.totalLengthM>60000.)return false;
+    if(path.vertexNodeIds.empty() || path.totalLengthM<=0. || path.totalLengthM>64810.)return false;
     const auto& first=path.vertexNodeIds.front();
     const auto& last=path.vertexNodeIds.back();
     return (first=="kurihama" && (last=="chiba" || last=="zushi" || last=="ofuna" || last=="tokyo")) ||
@@ -92,7 +92,7 @@ struct View {
     }
     // The down alignment subtracts 245 m for the opposite platform face.
     // A labelled stop on the map is the same place in both directions.
-    double reference(double m)const{return line.down?total-m:line.chainage(m);}
+    double reference(double m)const{return line.surveyM(line.down?total-m:line.chainage(m));}
     Point point(double m)const {
         if(rasterPath)return raster::locate(line,*rasterPath,m);
         if(line.sotetsuRoute())return geo::regionalPoint(geo::SagamiLine,24600.-line.ebinaM(m));

@@ -85,6 +85,19 @@ inline const Surrounding& cover(std::string_view key){
                 for(const auto& zone:CityCover)if(std::string_view(zone.key)==p.chain)from=zone.bands;
                 for(const auto& zone:CityMoreCover)if(std::string_view(zone.key)==p.chain)from=zone.bands;
                 auto& piece=out[size_t(game::expansion::cityIndex(c.route))];
+                if(game::expansion::through(c.route)){
+                    for(const auto& s:game::expansion::ThroughSegments)if(s.route==c.route){
+                        const auto& source=out[game::expansion::cityIndex(s.source)];
+                        const char* data=source.turned.empty()?source.zone.bands:source.turned.c_str();
+                        if(s.start<s.end)piece.turned.append(data+5*(s.start/25),5*((s.end-s.start)/25));
+                        else for(int n=s.start/25-1;n>=s.end/25;--n){
+                            const auto* x=data+5*n;
+                            piece.turned.append(x+2,2).append(x,2).append(x+4,1);
+                        }
+                    }
+                    piece.zone={c.key,nullptr,p.length/25};
+                    continue;
+                }
                 from+=5*(p.metre/25);
                 const int size=p.length/25;
                 if(p.turned)for(int n=size-1;n>=0;--n){

@@ -16,12 +16,33 @@ struct TrackProfile {const char* key;const SectionMark* samples;int size;};
 #include "JohokuGeography.inl"
 #include "FujisawaGeography.inl"
 #include "CityGeography.inl"
-static_assert(std::size(CityPaths)==std::size(game::expansion::CityParts),"one surveyed path for each city corridor");
+static_assert(int(std::size(CityPaths))==game::expansion::cityIndex(BranchRoute::TokyoOtsuki),"one surveyed path for each city corridor");
 // The survey of one city corridor. A run against its chain reads it backwards:
 // bends and heights stay as they are, the two sides change places.
 inline TrackProfile cityProfile(BranchRoute route){
     const int i=game::expansion::cityIndex(route);
     const auto& part=game::expansion::CityParts[i];
+    if(game::expansion::through(route)){
+        static const auto Joined=[]{
+            std::array<std::vector<SectionMark>,std::size(game::expansion::CityParts)> out;
+            for(const auto& s:game::expansion::ThroughSegments){
+                auto& dst=out[game::expansion::cityIndex(s.route)];
+                const auto src=cityProfile(s.source);
+                const int step=s.end>s.start?1:-1;
+                const auto origin=src.samples[s.start/25];
+                const int angle=dst.empty()?0:dst.back().angle,level=dst.empty()?0:dst.back().level;
+                for(int n=s.start/25+(dst.empty()?0:step);;n+=step){
+                    auto sample=src.samples[n];
+                    if(step<0)std::swap(sample.left,sample.right);
+                    sample.angle+=angle-origin.angle;sample.level+=level-origin.level;
+                    dst.push_back(sample);
+                    if(n==s.end/25)break;
+                }
+            }
+            return out;
+        }();
+        return {"",Joined[i].data(),int(Joined[i].size())};
+    }
     const SectionMark* first=CityPaths[i]+part.metre/25;
     const int size=part.length/25+1;
     if(!part.turned)return {"",first,size};
@@ -89,8 +110,12 @@ struct BranchTerrain:BranchTrack {
     template<class Fn> void tunnels(Fn visit)const {
         if(!info)return;
         for(const auto& section:BranchTunnels)if(section.route==kind()){
-            const double s=info->offset();
-            visit(RegionBore{s+section.start,s+section.end,section.name});
+            const double s=inherited;
+            // Modern terminal stop markers sit at the head of the train.
+            // Continue the box beyond the whole platform and the cab view.
+            const bool modern=kind()==BranchRoute::ToyokoDown || kind()==BranchRoute::ToyokoUp;
+            visit(RegionBore{s+section.start-(modern && section.start==0?400.:0.),
+                             s+section.end+(modern && section.end==28300?400.:0.),section.name});
         }
     }
 };

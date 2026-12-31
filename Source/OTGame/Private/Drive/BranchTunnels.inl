@@ -38,6 +38,7 @@ inline constexpr TunnelSpan BranchTunnels[]={
 #include "FujisawaTunnels.inl"
 #include "KoseiTunnels.inl"
 #include "CityTunnels.inl"
+#include "ThroughTunnels.inl"
 #include "ShinetsuTunnels.inl"
 #include "AsamaUpTunnels.inl"
 };

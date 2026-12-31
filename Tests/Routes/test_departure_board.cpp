@@ -92,7 +92,10 @@ int main() {
         const auto halts=board.halts();const int n=int(halts.size());
         bool own=n>1,fits=true;
         for(int i=0;i<n;++i){
-            const auto p=DepartureBoard::haltAt(i,n);
+            if(halts[i].call>=0)board.startAt(halts[i].call);
+            const int first=board.mapFirst(board.mapIndex(halts),n);
+            if(i<first || i>=first+board.mapColumns(n))continue;
+            const auto p=DepartureBoard::haltAt(i-first,n);
             fits=fits && p.x>=20 && p.x<=DepartureBoard::width-20 && p.y>DepartureBoard::listTop && p.y+35<650;
             const auto hit=board.hit(p.x,p.y);
             const bool may=halts[i].call>=0 && halts[i].call<=board.lastStart();
@@ -100,7 +103,8 @@ int main() {
         }
         check(own && fits,"stations of the map answer to their own place");
         std::set<int> visited{0};
-        for(int k=0;k<200;++k){const int was=board.from;const int row=[&]{for(int i=0;i<n;++i)if(halts[i].call==was)return i/DepartureBoard::mapColumns(n);return 0;}();board.mapMove(row%2?-1:1,0);visited.insert(board.from);}
+        board.startAt(0);
+        for(int k=0;k<200;++k){board.mapMove(1,0);visited.insert(board.from);}
         check(int(visited.size())==board.lastStart()+1,"the arrows run along the whole line");
         const int far=board.from;board.mapMove(0,-1);check(n<=7 || board.from<far,"and from row to row");
         board.startAt(0);

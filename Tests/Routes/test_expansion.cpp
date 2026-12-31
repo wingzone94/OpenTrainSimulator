@@ -184,7 +184,43 @@ int main(int argc,char** argv){
             const auto& track=alignment.Branch;
             const double at=track.mark(station);
             const auto p=track.station(station);
-            const bool beside=ex::laned(w.route); // other railways alongside
+            if((w.route==ex::Route::TozaiThrough || w.route==ex::Route::ToyoThrough) && at==16200.){
+                REQUIRE(!p.right && p.roads==1 && p.platforms==1 && p.slabs[0]<0.);
+                for(double m=15350.;m<=16850.;m+=5.){
+                    REQUIRE(track.upperRail(m)>=8.59 || track.returnRoad(m)>=3.99);
+                    REQUIRE(std::abs(track.upperRail(m+5.)-track.upperRail(m))<.16);
+                    if(m>=15980. && m<=16220.)REQUIRE(track.returnRoad(m)==0.);
+                }
+            }
+            if(station==0 && track.jobanRapid()){
+                const bool reverse=w.route==ex::Route::JobanUp;
+                game::RouteGuide localGuide;
+                std::map<std::string,std::string> localNames;
+                for(int n=0;n<c->count;++n)localNames.emplace(c->stops[n].id,c->stops[n].name);
+                localGuide.build(path,train,localNames);
+                REQUIRE(localGuide.points.size()==18);
+                REQUIRE(track.lane(reverse?32200.:7400.,reverse,0)==0.);
+                for(const auto& localStop:game::joban::stations){
+                    const double centre=localStop.centre;
+                    const auto* next=localGuide.next((reverse?39600.-centre:centre)-200.);
+                    REQUIRE(next && next->name==localStop.name && next->kind==game::GuideKind::Pass);
+                    const bool side=(centre>17000.)!=reverse;
+                    for(double x=centre-100.;x<=centre+100.;x+=5.){
+                        const double m=reverse?39600.-x:x;
+                        REQUIRE(track.lane(m,side,0)==1. && track.lane(m,side,1)==1.);
+                        REQUIRE(std::abs(std::abs(track.neighbour(m,side,1)-track.neighbour(m,side,0))-9.68)<.001);
+                    }
+                }
+            }
+            const bool ofuna=track.negishiEnd() && track.ofunaM(at)==0.;
+            if(ofuna)REQUIRE(p.platforms==5 && p.roads==10 && p.faces==10);
+            const std::string_view stopId=c->stops[station].id;
+            if(track.mmStation(station) || stopId=="tq_shibuya"){
+                for(int m=-160;m<=0;m+=10)REQUIRE(alignment.regionalCovered(at+m));
+            }
+            if(stopId=="tq_shintakashima")REQUIRE(p.platforms==2 && p.roads==2 && !p.right);
+            if(stopId=="tq_nakameguro" || stopId=="tq_shibuya")REQUIRE(p.platforms==2 && p.roads==4);
+            const bool beside=ex::laned(w.route) || ofuna; // other railways alongside
             if(p.platforms<1 || p.platforms>(beside?6:2) || p.faces<p.platforms || p.faces>(beside?12:4) || p.ownFaces>4)std::cerr<<c->key<<" "<<c->stops[station].id<<" layout "<<p.platforms<<" platforms "<<p.faces<<" faces "<<p.ownFaces<<" own"<<std::endl;
             REQUIRE(p.platforms>=1 && p.platforms<=(beside?6:2) && p.faces>=p.platforms && p.faces<=(beside?12:4) && p.ownFaces<=4);
             REQUIRE(p.roads>=1 && p.roads<=(beside?12:4) && p.other<p.roads);
@@ -192,7 +228,10 @@ int main(int argc,char** argv){
             REQUIRE(p.right==alignment.rightAtStop(at));
             int near=0;
             for(int f=0;f<p.faces;++f)if(p.serves(f))++near;
-            REQUIRE(near==1);
+            if(track.outsideLoops(station)){
+                REQUIRE(p.roads==4 && p.platforms==2 && p.faces==2);
+                REQUIRE(near==(c->stops[station].arrive<0?0:1));
+            }else REQUIRE(near==1);
             for(int a=0;a<p.platforms;++a)for(int j=0;j<p.roads;++j)
                 REQUIRE(std::abs(p.tracks[j]-p.slabs[a])>4.839);
             for(int j=1;j<p.other;++j)REQUIRE(track.hasSiding(at,j) && std::abs(track.siding(at,j)-p.tracks[j])<.001);

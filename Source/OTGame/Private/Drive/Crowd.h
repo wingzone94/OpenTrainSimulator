@@ -43,7 +43,7 @@ inline bool seatsOnly(const Departure& d){const std::string_view k=d.kind();retu
 inline int crowdOf(const Departure& d) {
     struct Level { int day,rush; };
     static constexpr Level lines[]={
-        {60,120},{50,100},{50,100},{40,85},{55,105},{40,80},{60,115},{60,115},{60,120},{60,125},{60,120}, // Yokosuka .. Sotetsu and JR
+        {60,120},{50,100},{50,100},{40,85},{40,80},{60,115},{60,115},{60,120},{60,125},{60,120}, // Yokosuka .. Sotetsu and JR
         {60,120},{25,55},{35,80},{35,75},{55,75},{35,75},{35,80},{40,85},                        // Takasaki .. Uno
         {65,125},{45,85},{50,100},{55,105},                              // Tokaido .. Sanyo
         {50,100},{25,110},{40,85},{50,95},{15,35},

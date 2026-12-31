@@ -41,6 +41,7 @@ public:
     int32 GateCamera=-1;
     FOTRailAudio Audio;
     bool ShortTurn=false;
+    ot::traffic::KosugiClock KosugiTime;
     uint64 NaganoStart=0,NaganoSession=0;
     FOTTraffic Traffic,FastLine,CityLine,CrossLine,CommuterLine;
     ot::traffic::Sightings Seen;
@@ -126,7 +127,7 @@ private:
         MatSignalAmber,
         MatSkyDome,
         MatLand,
-        MatPave,MatGravel,MatBrick,MatTimber,MatRender,MatRedRoof,MatSheet,MatPaleGreen,MatPaleBlue,MatPane,
+        MatPave,MatGravel,MatBrick,MatTimber,MatRender,MatRedRoof,MatSheet,MatPaleGreen,MatPaleBlue,MatPane,MatInox,MatTrim,MatTobu,MatRubber,MatLED,
         MatFalling, // rain and snow
         kNumMats
     };
@@ -165,7 +166,7 @@ private:
         TC_TownFlat3,TC_TownFlat5,TC_TownFlat5B,TC_TownFlat8,TC_TownFlat8B,TC_TownFlat11,TC_TownFlat15,TC_TownFlat28,TC_TownOffice3,TC_TownOffice6,TC_TownOffice10,TC_TownOffice22,TC_TownSchool,TC_TownWorks,TC_TownHomeW,TC_TownHomeC,TC_TownHomeF,TC_TownWall,TC_TownBlueGantry,TC_TownGirder,TC_TownHighway,
         TC_LeafOak,TC_LeafElm,TC_LeafBush,TC_LeafGrass,TC_LeafSedge,TC_LeafBank,TC_LeafVine,
         // Parked engines, then plain cubes in more colours than the first five.
-        TC_ParkEnd,TC_ParkRear,TC_Timber,TC_Render,TC_RedRoof,TC_Sheet,TC_PaleGreen,TC_PaleBlue,TC_Glass,
+        TC_ParkEnd,TC_ParkRear,TC_Timber,TC_Render,TC_RedRoof,TC_Sheet,TC_PaleGreen,TC_PaleBlue,TC_Glass,TC_Inox,TC_Trim,TC_Tobu,TC_Rubber,TC_LED,
         kNumTileChannels
     };
 

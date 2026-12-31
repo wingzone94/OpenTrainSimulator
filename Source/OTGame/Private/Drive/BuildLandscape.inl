@@ -137,7 +137,7 @@
     const double RiverM=City.kosugi+Span::center;
     const bool RiverCell=Main && RiverM>=TileStartM && RiverM<TileStartM+500.;
     const bool BankCell=Main && Span::near(Kosugi+250.);
-    const double UrbanM=Line.chainage(TileStartM);
+    const double UrbanM=Line.surveyM(Line.chainage(TileStartM));
     const bool Skyline=Main && ((UrbanM>=24500. && UrbanM<27100.) ||
         (UrbanM>=29500. && UrbanM<34000.) || (UrbanM>=42000. && UrbanM<43900.) ||
         (UrbanM>=49100. && UrbanM<50900.) || (UrbanM>=59300. && UrbanM<=60500.));
@@ -618,7 +618,8 @@
                 if(j>=2 && j<Length-1 && j!=Length/2)SouthIsland(TC_Shelter);
             }
         }
-        if (!Underground && !Central && !Facing) Place(TC_Bridge,End-10-20*(Length/2),2.1f);
+#include "BuildShinagawa.inl"
+        if (!Underground && !Central && !Facing && Id!="shinagawa") Place(TC_Bridge,End-10-20*(Length/2),2.1f);
         if(Facing && !Line.down)
             for(int j:{4,7,11,14})StationPlate(End-(j+.5f)*20.f,8.836f,StationIndex,TC_SubBracket);
         if(Line.down) {

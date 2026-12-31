@@ -110,7 +110,7 @@ int main(int argc,char** argv){
                 else if(job&&std::string_view(job->pattern)=="ogaki")REQUIRE(destination=="姫路"&&trip.end=="米原");
                 else if(job&&expansion::limited(job->pattern))REQUIRE(kind=="特急"&&(expansion::city(job->route)||destination!=trip.end));
                 else REQUIRE(destination==trip.end);
-                if(line==Menu::Airport)REQUIRE(kind=="快速"&&destination=="成田空港");
+                if(destination=="成田空港")REQUIRE(line==Menu::East && kind=="快速");
                 if(line==Menu::Abiko)REQUIRE(kind=="普通"&&destination=="成田");
                 std::string train;
                 if(const auto* job=expansion::atSlot(slot);job&&job->model>=0)train=expansion::Drivers[job->model].name;

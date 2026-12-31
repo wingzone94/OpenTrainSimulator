@@ -152,7 +152,7 @@
                 }
                 // Across the station throat: Yokosuka, Tokaido and freight pairs.
                 // Endpoints are evaluated in route metres, including tile seams.
-                if(Along>=-250. && Along<2525.){
+                if(Along>=700. && Along<2525.){
                     const auto Turn=[](double u){
                         const double t=std::max(0.,u-1200.);
                         return .00011*t*t;
@@ -186,7 +186,7 @@
                     }
                     if(Strip%2==0)for(int k:{0,2,4})Place(TC_Gantry,OffsetX(A),float(BranchY(A,k)-4.5),0,0,1.f,1.f,1.f);
                 }
-                if(!Bore && Along>=2525.)for(const auto& y:Town::Yards)if(Along>=y.from && Along<y.to)for(int n=0;n<int(y.value);++n){
+                if(!Bore && Along>=4000.)for(const auto& y:Town::Yards)if(Along>=y.from && Along<y.to)for(int n=0;n<int(y.value);++n){
                     const auto Lateral=[&](double At){return (y.side>0?BranchLine.opposite(At):0.)+y.side*4.1*(n+1);};
                     for(int h=0;h<2;++h){
                         const double U=A+12.5*h;

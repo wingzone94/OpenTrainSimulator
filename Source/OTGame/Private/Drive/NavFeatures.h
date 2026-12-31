@@ -119,11 +119,19 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
         if(at<0 || at>m || m-at>span || (info.mark && info.markAt>at))return;
         info.mark=&p;info.markAt=at;
     };
-    if(line.Branch.active()){
+    if(game::expansion::through(line.Branch.kind())){
+        for(const auto& s:game::expansion::ThroughSegments)if(s.route==line.Branch.kind()){
+            const auto* src=game::expansion::get(s.source);
+            const auto inside=[&](const auto& p){return std::string_view(src->key)==p.edge &&
+                p.m>=std::min(s.start,s.end) && p.m<std::max(s.start,s.end);};
+            for(const auto& p:RoadTable)if(inside(p))add(p,s.offset+std::abs(p.m-s.start));
+            for(const auto& p:LandmarkTable)if(inside(p))sight(p,s.offset+std::abs(p.m-s.start));
+        }
+    }else if(line.Branch.active()){
         for(const auto& p:RoadTable)if(std::string_view(line.Branch.info->key)==p.edge)
-            add(p,line.Branch.info->offset()+p.m);
+            add(p,line.Branch.inherited+p.m);
         for(const auto& p:LandmarkTable)if(std::string_view(line.Branch.info->key)==p.edge)
-            sight(p,line.Branch.info->offset()+p.m);
+            sight(p,line.Branch.inherited+p.m);
     }
     if(line.sotetsuRoute() || line.fukuiRoute()){
         const std::string_view route=line.sotetsuRoute()?"so":"hp";
@@ -142,11 +150,11 @@ inline Features context(const rail::Alignment& line,const data::ResolvedPath& pa
             const auto* leg=game::rapidLeg(id);
             if(leg)id=leg->source;
             for(const auto& p:RoadTable)if(id==p.edge){
-                const double local=p.m-(leg?leg->offset:0);
+                const double local=id=="e_09c" && end-start==6400. && p.m>358.?358.+(p.m-358.)*6042./1232.:p.m-(leg?leg->offset:0);
                 if(local>=0 && local<end-start)add(p,backwards?end-local:start+local);
             }
             for(const auto& p:LandmarkTable)if(id==p.edge){
-                const double local=p.m-(leg?leg->offset:0);
+                const double local=id=="e_09c" && end-start==6400. && p.m>358.?358.+(p.m-358.)*6042./1232.:p.m-(leg?leg->offset:0);
                 if(local>=0 && local<end-start)sight(p,backwards?end-local:start+local);
             }
         }

@@ -1,4 +1,5 @@
 #pragma once
+#include "JobanLocal.h"
 #include "AreaNetwork.h"
 #include "BranchLines.h"
 #include "Hapi.h"
@@ -67,6 +68,27 @@ struct Region {
         auto track=[&](float a,float b,float c,float d,bool active,float width){line(a,b+drop,c,d+drop,active,width);};
         auto point=[&](Point p,float a,float b,float z,bool below){label(p,a,b+drop,z,below);};
         auto caption=[&](const char* name,float a,float b){text(name,a,b+drop);};
+        if(corridor && (corridor->route==expansion::Route::JobanDown || corridor->route==expansion::Route::JobanUp)){
+            const bool up=corridor->route==expansion::Route::JobanUp;
+            int ordinal=0;
+            const auto drawOne=[&](Point p){
+                const float x=54.f+ordinal*64.f;
+                if(ordinal++)track(x-64.f,146,x,146,true,7.f);
+                point(p,x,146,1.14f,true);
+            };
+            for(int i=0;i<count;++i){
+                drawOne(stop(i));
+                for(int n=0;n<9;++n){
+                    const auto& station=joban::stations[up?8-n:n];
+                    if(i==(up?count-2-station.after:station.after))drawOne({station.name});
+                }
+            }
+            const float ayaseX=54.f+64.f*(up?13:5);
+            track(ayaseX,146,ayaseX+32,118,false,4.f);
+            point({"北綾瀬"},ayaseX+32,118,1.05f,false);
+            caption("常磐線各駅停車",up?366:704,76);
+            return;
+        }
         if(kind==Shinetsu || kind==Sotokyu || kind==Trunk){
             // One chain in up to three rows. Every row starts where the last ended.
             const int Row=kind==Trunk?25:24;

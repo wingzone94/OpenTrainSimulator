@@ -18,7 +18,36 @@
             const bool NearPlatform=Distance>=-35. && Distance<BranchLine.cars()*20.+35.;
             const bool AtStation=Distance>=-195. && Distance<BranchLine.cars()*20.+195.;
             const bool IsBore=Line.regionalCovered(M);
-            const bool Water=!IsBore && Land.wet(Along);
+            const auto CorridorId=BranchLine.kind();
+            const double FromTakao=CorridorId==BranchKind::ChuoEast?Along:
+                CorridorId==BranchKind::TokyoOtsuki?Along-53100.:
+                CorridorId==BranchKind::OtsukiTokyo?34700.-Along:-1.;
+            const bool KatsuraSpan=FromTakao>=28600. && FromTakao<28875.;
+            const bool TsurumiPort=CorridorId==BranchKind::TsurumiMain || CorridorId==BranchKind::TsurumiSea;
+            const bool TsurumiEntry=TsurumiPort && Along>=-100. && Along<850.;
+            const bool TsurumiRiver=TsurumiPort && Along>=1050. && Along<1275.;
+            const bool TozaiEast=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
+                && M>=26950. && M<39600.;
+            // Open ramp east of Minami-sunamachi. The upper panels step down
+            // towards the viaduct, leaving both tracks clear of the walls.
+            if(TozaiEast && M<27525. && !IsBore){
+                const float H=1.1f+5.2f*FMath::Clamp(float((27325.-M)/375.),0.f,1.f);
+                for(bool RHS:{false,true}){
+                    const float Face=float(BranchLine.edge(M,RHS))+(RHS?2.1f:-2.1f);
+                    Place(TC_Viaduct,X,Face,H*.5f-.4f,0,25.3f,.54f,H+.8f);
+                    Place(TC_PaleBlue,X,Face,H+.72f,0,25.2f,.18f,1.44f);
+                    for(int Post=-2;Post<=2;++Post)
+                        Place(TC_Viaduct,X+Post*5.f,Face,H+.72f,0,.14f,.26f,1.52f);
+                }
+            }
+            // Apartment blocks flank the approach, ending at the west bank.
+            if(TozaiEast && M<27525. && !IsBore){
+                if(M<27250. && Strip%3==0)
+                    Place(TC_TownFlat11,X,39.f,-8.f,183.f,1.62f,1.4f,1.f);
+                if(M>=27250. && Strip%3==1)
+                    Place(Strip%2?TC_TownFlat15:TC_TownFlat11,X,-31.f,-9.f,4.f,1.8f,1.1f,1.f);
+            }
+            const bool Water=!IsBore && (TsurumiRiver || KatsuraSpan || Land.wet(Along) || (TozaiEast && M>=27525. && M<28200.));
             const auto* GradePoint=ot::rail::nearestGrade(BranchLine.info->key,Along);
             const bool AtGradePoint=!IsBore && GradePoint && GradePoint->inStrip(Along);
             const bool SpanRoad=!IsBore && !Water && (GradePoint?
@@ -27,22 +56,28 @@
             const double UnoM=ot::game::expansion::fromOkayama(BranchLine.kind(),M);
             const bool Gorge=InGorge(M);
             const bool Pass=PassM(M)>131800. && PassM(M)<141950.;
-            const bool Elevated=!IsBore && (Gorge || SpanRoad || Water || Land.raised(Along) ||
+            const bool Elevated=!IsBore && (TsurumiEntry || TozaiEast || Gorge || SpanRoad || Water || Land.raised(Along) ||
                 (Negishi && ot::rail::town::within(ot::rail::town::Raised,Along)) ||
                 (Uno && ((UnoM>545. && UnoM<4870.) || (UnoM>14100. && UnoM<16100.))));
             const bool Johoku=ot::game::expansion::johoku(BranchLine.kind());
             const bool Wharf=(Negishi && M>10900. && M<15340.) || (Uno && UnoM>31200.);
-            const bool Downtown=(Negishi && M>17900.) || (Uno && UnoM<1410.) || (Airport && Along<1240.) ||
+            const bool Downtown=(TozaiEast && AtStation) || (Negishi && M>17900.) || (Uno && UnoM<1410.) || (Airport && Along<1240.) ||
                 ot::game::expansion::downtown(BranchLine.kind(),Along);
             const bool Mountain=Gotemba && M>13850. && M<33800.;
             const bool LocalField=Uno || Abiko || Airport || Gotemba;
             const float RoadWidth=float(BranchLine.opposite(M));
-            const float LeftSide=float(BranchLine.edge(M,false));
-            const float RightSide=float(BranchLine.edge(M,true));
+            const bool Kozu=Gotemba && M>=-500. && M<800.;
+            const float LeftSide=Kozu?-22.f-float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,false));
+            const float RightSide=Kozu?23.f+float(BranchLine.ramp(M-120.,680.)*60.):float(BranchLine.edge(M,true));
             const float Centre=(LeftSide+RightSide)*.5f;
             const float Span=RightSide-LeftSide+2.12f;
             // Shallow streams and streets are not cut as deep as a viaduct.
-            const auto DropAt=[&](double At){return Negishi || Line.regionalCovered(At)?0.:InGorge(At)?27.:ot::rail::ground::drop(BranchLine,At);};
+            const auto DropAt=[&](double At){
+                const double Chainage=FromTakao+(CorridorId==BranchKind::OtsukiTokyo?M-At:At-M);
+                if(FromTakao>=0. && Chainage>=28600. && Chainage<28875.)return 36.;
+                if(TsurumiPort && At>=-100. && At<850.)return 8.2;
+                return Negishi || Line.regionalCovered(At)?0.:InGorge(At)?27.:ot::rail::ground::drop(BranchLine,At);
+            };
             const float Dug=float(DropAt(M));
             const float Low=!Elevated?-.24f:Negishi || Dug<=0.f?-7.6f:-Dug;
             const auto LowAt=[&](double At){const double Deep=DropAt(At);return Deep>0.?-float(Deep):-.24f;};
@@ -106,6 +141,9 @@
                 Out(35.5f,158.5f,.245f,17.76f);
                 Out(150.5f,327.5f,.625f,38.f);
             }
+            // Extend the banks down to the riverbed across the entire valley.
+            if(FromTakao>=28400. && FromTakao<29075. && !KatsuraSpan)
+                Floor(TC_Ground,Centre,Low-24.f,660.f,45.f,1.2f);
             if(Shore>0.f){
                 // One level for the lake: the land beside the line, averaged so
                 // that a viaduct end leaves no step in the water.
@@ -119,6 +157,19 @@
                 Place(TC_Hill,X,-268.f,Low-1.8f,180.f,1.9f,1.7f,1.f);
                 Slot.Instances[TC_Hill].Last().SetScale3D(FVector(1.9f,1.7f,
                     float(268.*std::tan(Up*ot::rail::Rad)/14.*(.86+.2*std::sin(M*.0047)+.1*std::sin(M*.0131)))));
+            }
+            // Remnants of the former double track in the Sakawa valley.
+            // Stone caps span both beds. The outer strip carries no live rail.
+            if(Gotemba && M>16400. && M<24400. && !IsBore && !AtStation){
+                if(Water){
+                    Place(TC_Viaduct,X,2.7f,Low*.5f-.65f,0,2.45f,10.4f,-Low-1.1f);
+                    Place(TC_Render,X,2.7f,-1.27f,0,2.96f,10.83f,.46f);
+                    for(float Face:{-1.76f,1.76f})
+                        Place(TC_RedRoof,X,Face,-.71f,0,25.4f,.29f,1.14f);
+                }else if(!SpanRoad && !Elevated){
+                    Place(TC_Gravel,X,5.23f,-.23f,0,25.26f,4.2f,.16f);
+                    if(Strip%3)Place(TC_LeafBush,X,6.18f,-.2f,0,.79f,.91f,.66f);
+                }
             }
             if(Elevated) {
                 Floor(TC_Viaduct,Centre,-.72f,Span,1.28f,1.37f);
@@ -138,10 +189,18 @@
                         continue;
                     }
                     Floor(TC_Viaduct,EdgeY,.32f,.25f,.905f,.41f);
-                    if(NearPlatform)Floor(TC_Viaduct,EdgeY,1.82f,.16f,2.21f,.31f);
+                    if(NearPlatform && !TsurumiEntry)Floor(TC_Viaduct,EdgeY,1.82f,.16f,2.21f,.31f);
                 }
-                if(ot::rail::throughTruss(BranchLine.info->key,Along))Chord(TC_TamaTruss,A,B,Centre,Centre,25.,.112);
-                if(Gorge){if(Strip%4==1)Place(TC_Viaduct,X,Centre,-14.3f,0,2.6f,Span*.74f,26.f);}
+                if(TsurumiRiver || ot::rail::throughTruss(BranchLine.info->key,Along))Chord(TC_TamaTruss,A,B,Centre,Centre,25.,.112);
+                if(KatsuraSpan){
+                    for(float Rim:{-1.f,1.f}){
+                        Floor(TC_Trim,Centre+Rim*3.3f,-8.f,.55f,.65f,.18f);
+                        for(int Bay=0;Bay<4;++Bay)
+                            Place(TC_Trim,X-9.375f+Bay*6.25f,Centre+Rim*3.3f,-4.62f,0,.42f,.43f,6.7f);
+                    }
+                    if(std::abs(FromTakao-28662.5)<1. || std::abs(FromTakao-28812.5)<1.)
+                        Place(TC_Viaduct,X,Centre,-22.f,0,4.f,9.f,28.f);
+                }else if(Gorge){if(Strip%4==1)Place(TC_Viaduct,X,Centre,-14.3f,0,2.6f,Span*.74f,26.f);}
                 else if((Strip%2==0 || !Water) && !(Street && !Negishi)){
                     // The pier mesh fits a drop of 7.6 m; the Johoku deck stands higher.
                     const float PierStretch=Johoku?FMath::Max(.2f,-Low/7.6f):1.f;
@@ -156,6 +215,7 @@
                 }
             }
             if(IsBore)continue;
+#include "BuildTsurumi.inl"
             if(AtGradePoint && GradePoint->above()){
                 // Orient the bridge in the measured crossing direction. It
                 // crosses the driver's track at the same coordinate as the HUD.
@@ -225,15 +285,106 @@
             for(int Side:{-1,1}){
                 const float Edge=Side<0?LeftSide:RightSide;
                 float Push=YardPush(M,Side)+SitePush(M,Side);
+                if(BranchLine.jobanRapid()){
+                    const double AtRapid=BranchLine.jobanM(M);
+                    if(AtRapid>=7100. && AtRapid<9610.){
+                        const double TxOffset=11.+18.*BranchLine.ramp(7900.-AtRapid,600.)-94.*BranchLine.ramp(AtRapid-8660.,950.);
+                        const double TxY=2.+(BranchLine.kind()==BranchKind::JobanUp?-1.:1.)*TxOffset;
+                        Push+=float(std::max(0.,Side*(TxY-Edge)+7.));
+                    }
+                }
                 if(HazawaLine && M>HazawaM+55. && M<HazawaM+(HazawaJR?1120.:155.))
                     Push+=Side>0?29.f:10.f;
                 if(NaganoLine && Side>0 && std::abs(M-NaganoOrigin-2550.)<1030.)Push+=60.f;
+                if(Gotemba){
+                    if((Side>0 && M>=1050. && M<3300.) || (Side>0 && M>9525. && M<10150.))Push+=53.f;
+                    if(M>=59000.)Push+=Side<0?34.f+64.f*float(BranchLine.ramp(59700.-M,700.)):38.f;
+                    if(M>34900. && M<35900.)Push+=22.f;
+                    if((M>15400. && M<16100.) || (M>24100. && M<24800.) || (M>55100. && M<55800.))Push+=6.f;
+                }
                 const auto* Old=OldAt(M);
                 const auto Y=[&](float Back){return Edge+Side*(Back+Push);};
                 const float Facing=Side<0?180.f:0.f;
                 const float HouseAngle=Facing+Rng.FRandRange(-4.f,4.f);
                 // The old resort station: open grassland beyond its yard, a low town opposite.
                 char Close=Old && Old->Karuizawa?(Side==-Old->West?'p':'r'):Land.side(Along,Side);
+                if(TsurumiEntry && Side<0 && Along<425.){
+                    if(Strip%3!=1)Place(TC_TownFlat11,X,Y(91.f),Low,Facing,1.f,1.f,.47f+.11f*(Strip%4));
+                    Place(TC_TownHomeW,X,Y(71.f),Low,Facing,1.f,1.f,1.3f);
+                    if(Strip%3==1)Place(TC_TownFlat11,X,Y(134.f),Low,Facing,1.35f,1.3f,1.06f);
+                }
+                if(TsurumiEntry && (Side<0 || Along<525.))continue;
+                if(FromTakao>58975. && FromTakao<76500.){
+                    if(Strip%4==0){
+                        Place(TC_Hill,X,Y(296.f),Low-6.f,Facing,1.f,1.f,1.f);
+                        Slot.Instances[TC_Hill].Last().SetScale3D(FVector(2.65f,1.4f,3.4f+.7f*std::cos(M*.003)));
+                    }
+                    if(!Elevated && !OpenGrade && !AtStation && !AtGradePoint &&
+                       FromTakao<68300. && Close!='w' && Strip%7!=0){
+                        for(int Trellis=0;Trellis<4;++Trellis){
+                            const float VineY=Y(11.f+5.f*Trellis);
+                            Floor(TC_Inox,VineY,1.74f,.074f,.07f,.08f);
+                            for(int Vine=0;Vine<4;++Vine){
+                                const float VineX=X+6.25f*Vine-9.375f;
+                                Place(TC_Viaduct,VineX,VineY,.78f,0,.092f,.092f,2.04f);
+                                Place(TC_LeafBush,VineX,VineY,1.49f,Facing,1.21f,.81f,.37f);
+                            }
+                        }
+                        if(Strip%3==0)Place(TC_TownHomeW,X,Y(47.f),Low,Facing);
+                        continue;
+                    }
+                }
+                if(FromTakao>=28250. && FromTakao<29150. && !AtStation){
+                    const float BankRise=KatsuraSpan?0.f:Low;
+                    if(Strip%2==0){
+                        Place(TC_Hill,X,Y(90.f),BankRise-7.f,Facing,1.f,1.f,1.f);
+                        Slot.Instances[TC_Hill].Last().SetScale3D(FVector(1.3f,.84f,2.6f));
+                    }
+                    if(KatsuraSpan){
+                        Floor(TC_Ground,Side*142.f,-21.f,129.f,37.f,5.f);
+                        Floor(TC_Ground,Side*245.f,-16.f,93.f,37.f,6.f);
+                    }
+                    for(int Stand=0;Stand<6;++Stand)
+                        Place(TC_LeafOak,X-11.f+Stand*4.f,Y((KatsuraSpan?83.f:12.f)+4.f*(Stand%3)),
+                            BankRise-(KatsuraSpan?3.f:0.f),Facing,1.5f,1.4f,1.6f);
+                    continue;
+                }
+                if(FromTakao>1300. && FromTakao<62500. && !AtStation){
+                    const bool TakaoRidge=FromTakao<8400. || (FromTakao>36300. && FromTakao<53600.);
+                    if(Strip%2==0)Place(TC_Hill,X,Y(TakaoRidge?72.f:119.f),Low-3.f,Facing,1.17f,.88f,TakaoRidge?2.9f:1.8f);
+
+                    if(TakaoRidge && !Elevated && !OpenGrade){
+                        for(float TreeX:{-8.f,1.f,9.f})
+                            Place(TC_LeafOak,X+TreeX,Y(10.f+3.f*std::sin(X+TreeX)),Low,Facing,1.f,1.f,1.28f);
+                        Close='g';
+                    }
+                }
+                const bool Sakawa=Gotemba && M>=16300. && M<29200.;
+                const bool FujiFields=Gotemba && Side>0 && !AtStation &&
+                    ((M>=29300. && M<34200.) || (M>36500. && M<40200.) ||
+                     (M>41000. && M<44400.) || (M>46100. && M<49700.));
+                if(FujiFields && Close!='w' && !Water){
+                    if(Strip%5==1)Place(TC_LeafBush,X,Y(8.f),Low,Facing,1.f,1.f,.7f);
+                    for(int Row=0;Row<4;++Row)Place(TC_WayLawn,X,Y(15.f+Row*14.f),Low-.13f,Facing,1.f,.53f,1.f);
+                    if(Strip==4 || Strip==15)Place(TC_TownHomeW,X,Y(71.f),Low,Facing,.8f,.8f,.68f);
+                    continue;
+                }
+                if(Sakawa && !Water){
+                    if(!NearPlatform && Close!='w'){
+                        Close='g';
+                        const float Rock=FMath::Clamp(float(BranchLine.relief(M,Side))*.22f,1.2f,8.f);
+                        if(Rock>2.f){
+                            Place(TC_Viaduct,X,Y(5.f),Low+Rock*.5f-.2f,Facing,25.5f,.62f,Rock+.35f);
+                            for(float Shift:{-9.f,-3.f,3.f,9.f})
+                                Place(TC_LeafBush,X+Shift,Y(5.62f),Low+Rock-.45f,Facing,1.45f,1.16f,1.2f);
+                        }
+                        if(M>24700. && M<29000. && Side<0)Place(TC_LeafOak,X,Y(9.f),Low,Facing,1.19f,1.f,1.3f);
+                    }
+                    if(Strip%2==0){
+                        Place(TC_Hill,X,Y(62.f),Low-2.f,Facing,.91f,.76f,2.3f);
+                        Slot.Instances[TC_Hill].Last().SetScale3D(FVector(.93f,.79f,2.2f+.54f*std::sin(M*.006)));
+                    }
+                }
                 // Nihongi: the chemical works beside the station, no office blocks.
                 const bool WorksDistrict=BranchLine.refugeStop()>0. && std::abs(M-BranchLine.refugeStop())<1100.;
                 if(Close=='c' && WorksDistrict)Close='i';
@@ -294,7 +445,8 @@
                 }
                 float Beside=0.f,BesideEnd=0.f;
                 const bool NgDeck=NaganoLine && Side<0 && M-NaganoOrigin>=850. && M-NaganoOrigin<3675.;
-                if(NgDeck || (!Old && BranchLine.quad(M)<=0. && ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside))){
+                const bool RapidPair=BranchLine.jobanRapid() && BranchLine.jobanM(M)>=5600. && BranchLine.jobanM(M)<16500.;
+                if(NgDeck || (!RapidPair && !Old && BranchLine.quad(M)<=0. && ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside))){
                     if(NgDeck){
                         Beside=-36.f;
                         ot::rail::besideDeck(BranchLine.info->key,Along-12.5,Side,Beside);
@@ -407,7 +559,7 @@
                         if(Strip%3==0)Place(TC_Pole,X-11.2f,Y(8.05f),Low,Facing,.9f,.9f,.96f);
                     }
                 }
-                if(!Old && Room>100.f && Strip%2==0 && (Farther=='r' || Farther=='c' || Downtown)){
+                if(!Sakawa && !FujiFields && !Old && Room>100.f && Strip%2==0 && (Farther=='r' || Farther=='c' || Downtown)){
                     const float Floors=Rng.FRandRange(.86f,Downtown?2.11f:1.34f);
                     if(WorksDistrict)Place(TC_Shed,X,Y(59.f),Low,Facing,1.86f,1.32f,1.12f);
                     else if(Downtown)Place(TC_TamaBlock,X,Y(68.f),Low,Facing,1.19f,1.15f,Floors);
