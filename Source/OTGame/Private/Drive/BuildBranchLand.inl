@@ -144,6 +144,8 @@
                 Out(35.5f,158.5f,.245f,17.76f);
                 Out(150.5f,327.5f,.625f,38.f);
             }
+            if(OdSide!=0. && OdDepth(M)>-440. && OdDepth(M)<630.)
+                Floor(TC_Gravel,Centre,-.152f,Span,.19f,.42f);
             // Keep the generic roadside fences and houses clear of the three roads.
             if(FujiYard){
                 Floor(TC_Pave,float(-FujiDir*32.),-.61f,156.f,1.f,1.5f);

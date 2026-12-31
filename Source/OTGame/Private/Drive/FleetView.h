@@ -6,6 +6,7 @@
 
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
+class UTextRenderComponent;
 class UMaterialInstanceDynamic;
 
 // Scene owns all registered components. There is a single moving parent per train.
@@ -74,6 +75,12 @@ private:
         float Width=0.f, Height=0.f;
     };
     FClassPanel ClassPanels[2];
+    struct FFrontMark {
+        UTextRenderComponent* Text=nullptr;
+        int32 Anchor=-1;
+        FTransform Offset=FTransform::Identity;
+    };
+    FFrontMark FrontMarks[4];
     int64 PanelCall=-1;
     int32 PanelKind=-1;
     void UpdateClassPanels(const ot::sim::Simulation& Sim,bool Preview);

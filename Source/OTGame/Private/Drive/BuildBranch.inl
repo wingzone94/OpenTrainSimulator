@@ -144,6 +144,22 @@
                     Place(TC_Trim,OdX(-11.2),y,2.98f,0,.18f,.13f,3.86f);
                     Place(TC_Render,OdX(-11.19),y,8.67f,0,.17f,.24f,2.91f);
                 }
+                // The Tokyo approach sees the end elevation before the long facade.
+                Place(TC_PaleBlue,OdX(-26.62),OdY(8.),6.12f,0,.25f,43.8f,.56f);
+                Place(TC_Viaduct,OdX(-27.62),OdY(8.),4.1f,0,2.45f,43.6f,.24f);
+                for(int pane=0;pane<11;++pane){
+                    const float yy=OdY(-12.+pane*4.);
+                    Place(TC_Glass,OdX(-26.61),yy,8.69f,0,.18f,3.68f,2.81f);
+                    Place(TC_Trim,OdX(-26.72),yy,8.69f,0,.12f,.07f,2.83f);
+                    Place(TC_Glass,OdX(-26.61),yy,2.15f,0,.19f,3.64f,3.54f);
+                    Place(TC_Trim,OdX(-26.73),yy,2.15f,0,.1f,.09f,3.54f);
+                    Place(TC_PaleBlue,OdX(-26.79),yy,1.31f,0,.06f,3.65f,.15f);
+                    if(pane%2==0)Place(TC_Viaduct,OdX(-28.35),yy,2.f,0,.32f,.32f,4.f);
+                }
+                for(double y:{-6.,6.,18.}){
+                    Place(TC_Sheet,OdX(-19.),OdY(y),12.48f,0,5.5f,3.2f,1.5f);
+                    Place(TC_Trim,OdX(-21.8),OdY(y),12.51f,0,.18f,2.6f,.85f);
+                }
                 // Glazed street entrance faces the passing train.
                 Place(TC_Glass,OdX(-19.),OdY(-14.13),8.67f,0,14.f,.21f,2.85f);
                 Place(TC_PaleBlue,OdX(-19.),OdY(-14.16),6.12f,0,15.f,.21f,.58f);

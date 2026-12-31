@@ -9,6 +9,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
@@ -161,9 +162,10 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const int32 Index=Instance->AddInstance(Local);
         Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side,.5f*G.bogieCentres,WithinTaura,Inset});
     };
+    int32 TrainHeadAnchor=-1;
     auto ClassPanel=[&](float X,float Y,float Z,float PitchDeg,float YawDeg,float Width,float Height){
         auto& Panel=ClassPanels[First?0:1];
-        Panel.Anchor=Attachments.Num()-1;
+        Panel.Anchor=TrainHeadAnchor>=0?TrainHeadAnchor:Attachments.Num()-1;
         Panel.Offset=FTransform(FRotator(PitchDeg,YawDeg,0.f),FVector(X,Y,Z));
         Panel.Width=Width;Panel.Height=Height;
     };
@@ -192,7 +194,86 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?TEXT("Idle"):P.collector?TEXT("Pan"):TEXT("Mid");
         Attach(Batch(Code+Role),T);
         if(First || Last){
+            TrainHeadAnchor=Attachments.Num()-1;
+            // Independent K233 finish inside if(First || Last). Keep normal signs below.
+            if(Type.series==ot::data::TrainSeries::SeriesE233_3000 ||
+               Type.series==ot::data::TrainSeries::SeriesE233_3000_Ten){
+                auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+                auto* Source=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_PBR_Master.M_OT_PBR_Master"));
+                if(Cube && Source){
+                    auto Finish=[&](const TCHAR* Key,FLinearColor Tint,float Glow=0.f,bool Steel=false){
+                        if(auto** Found=Groups.Find(Key))return *Found;
+                        auto* Part=NewObject<UInstancedStaticMeshComponent>(Scene);
+                        Part->SetupAttachment(Root);
+                        Part->SetStaticMesh(Cube);
+                        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                        Part->SetCanEverAffectNavigation(false);
+                        Part->SetCastShadow(Cast);
+                        auto* Mid=UMaterialInstanceDynamic::Create(Source,Part);
+                        // PBR master defaults to ballast on all three samplers.
+                        // Match OTWorld's stainless and painted body materials.
+                        const TCHAR* Surface=Steel?TEXT("StainlessBody"):TEXT("PaintedBody");
+                        auto Bind=[&](const TCHAR* Parameter,const TCHAR* Suffix){
+                            const FString Name=FString::Printf(TEXT("T_OT_%s_%s"),Surface,Suffix);
+                            const FString Path=FString::Printf(TEXT("/Game/OT/Textures/%s.%s"),*Name,*Name);
+                            if(auto* Map=LoadObject<UTexture2D>(nullptr,*Path))Mid->SetTextureParameterValue(Parameter,Map);
+                            else ++Missing;
+                        };
+                        Bind(TEXT("BaseColorTex"),TEXT("BC"));
+                        Bind(TEXT("NormalTex"),TEXT("N"));
+                        Bind(TEXT("ORMTex"),TEXT("ORM"));
+                        Mid->SetScalarParameterValue(TEXT("UVScaleU"),Steel?2.f:1.f);
+                        Mid->SetScalarParameterValue(TEXT("UVScaleV"),1.f);
+                        Mid->SetScalarParameterValue(TEXT("RoughnessScale"),Steel?.71f:Glow>0.f?.5f:.85f);
+                        Mid->SetScalarParameterValue(TEXT("MetallicScale"),Steel?.44f:0.f);
+                        Mid->SetScalarParameterValue(TEXT("Wetness"),0.f);
+                        Mid->SetVectorParameterValue(TEXT("Tint"),Tint);
+                        Mid->SetVectorParameterValue(TEXT("EmissiveColor"),Tint);
+                        Mid->SetScalarParameterValue(TEXT("EmissiveStrength"),Glow);
+                        Part->SetMaterial(0,Mid);
+                        Part->RegisterComponent();
+                        Groups.Add(Key,Part);
+                        return Part;
+                    };
+                    auto* GreenK=Finish(TEXT("K233_Pine"),FLinearColor(.012f,.285f,.075f));
+                    auto* OrangeK=Finish(TEXT("K233_Orange"),FLinearColor(.98f,.205f,.012f));
+                    auto* RubberK=Finish(TEXT("K233_Rubber"),FLinearColor(.009f,.012f,.018f));
+                    auto* SteelK=Finish(TEXT("K233_Edge"),FLinearColor(.45f,.49f,.53f),0.f,true);
+                    auto PanelK=[&](UInstancedStaticMeshComponent* Part,float X,float Y,float Z,
+                                    float D,float W,float H,float Angle=0.f){
+                        Attach(Part,FTransform(FRotator(0.f,Angle,0.f),FVector(X,Y,Z),FVector(D,W,H)*.01f)*T);
+                    };
+                    PanelK(RubberK,745.f,0.f,250.f,4.f,250.f,155.f);
+                    // K233_End front swells by 6.6 cm at the centre. Follow its
+                    // arc in short chords, leaving the JR lettering above 186.6.
+                    for(int K=-3;K<=3;++K){
+                        const float Y=34.f*K;
+                        const float X=986.54f-.000451f*Y*Y;
+                        const float Angle=FMath::RadiansToDegrees(FMath::Atan(.000902f*Y));
+                        const float W=34.14f+.000015f*Y*Y;
+                        PanelK(GreenK,X,Y,157.15f,1.52f,W,25.1f,Angle);
+                        PanelK(OrangeK,X,Y,178.08f,1.49f,W,16.84f,Angle);
+                        // Brushed lower sill and narrow shadow above bumper.
+                        PanelK(SteelK,X+1.25f,Y,137.1f,3.f,W,14.9f,Angle);
+                        PanelK(RubberK,X+3.f,Y,128.75f,1.8f,W,1.8f,Angle);
+                    }
+                    // Leave the coupler at Z=80 and the sloping skirt cheeks
+                    // exposed. Close the daylight under the draw gear only.
+                    PanelK(RubberK,971.f,0.f,31.5f,9.f,92.f,24.f);
+                    PanelK(SteelK,975.f,0.f,20.f,3.f,78.f,2.f);
+                    for(float Sgn:{-1.f,1.f}){
+                        PanelK(RubberK,970.f,Sgn*50.f,55.f,7.f,32.f,27.f);
+                        // Retain original round white lenses and red rear lamps.
+                        // Trim only the perimeter, clear of the destination board.
+                        const float Angle=Sgn*5.f;
+                        PanelK(RubberK,968.f,Sgn*96.f,317.8f,3.f,43.f,2.6f,Angle);
+                        PanelK(RubberK,964.f,Sgn*96.f,343.f,3.f,43.f,2.6f,Angle);
+                        PanelK(RubberK,964.5f,Sgn*117.f,330.f,5.f,2.4f,24.f,Angle);
+                    }
+                }else ++Missing;
+            }
             if(Type.series==ot::data::TrainSeries::Odakyu3000){
+                const int32 CabAnchor=Attachments.Num()-1;
                 // Non-gangway face on the shared O400 shell. Keep the real
                 // windshield open between sill and header for the cab camera.
                 auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -232,34 +313,102 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                         Groups.Add(Key,Part);
                         return Part;
                     };
-                    auto* Silver=Finish(TEXT("O300_Silver"),FLinearColor(.87f,.89f,.91f),0.f,true);
-                    auto* Blue=Finish(TEXT("O300_Blue"),FLinearColor(.012f,.30f,.73f));
-                    auto* Seal=Finish(TEXT("O300_Seal"),FLinearColor(.009f,.015f,.021f));
-                    auto* Lamp=First?Finish(TEXT("O300_White"),FLinearColor(1.f,.89f,.69f),3.f):
+                    auto* Silver=Finish(TEXT("O300_Silver"),FLinearColor(.72f,.78f,.84f),0.f,true);
+                    auto* Blue=Finish(TEXT("O300_Blue"),FLinearColor(.008f,.22f,.77f));
+                    auto* Seal=Finish(TEXT("O300_Seal"),FLinearColor(.012f,.019f,.034f));
+                    auto* Trim=Finish(TEXT("O300_Trim"),FLinearColor(.035f,.049f,.067f));
+                    auto* Recess=Finish(TEXT("O300_Recess"),FLinearColor(.003f,.005f,.009f));
+                    auto* Head=First?Finish(TEXT("O300_White"),FLinearColor(1.f,.94f,.81f),3.f):Trim;
+                    auto* Tail=First?Finish(TEXT("O300_Lens"),FLinearColor(.18f,.10f,.11f)):
                                      Finish(TEXT("O300_Red"),FLinearColor(1.f,.01f,.003f),2.f);
                     auto Box=[&](UInstancedStaticMeshComponent* Part,float X,float Y,float Z,float Depth,float Width,float Height,float Angle=0.f){
                         Attach(Part,FTransform(FRotator(0.f,Angle,0.f),FVector(X,Y,Z),FVector(Depth,Width,Height)*.01f)*T);
                     };
-                    // Broad smooth apron covers both low lamp clusters. The
-                    // blue belt runs uninterrupted under the dark window seal.
-                    Box(Silver,980,0,149,20,228,90);
-                    Box(Blue,991,0,178,2,228,17);
-                    Box(Seal,986,0,200,12,256,14);
-                    Box(Seal,976,0,330,12,256,34);
+                    auto Rod=[&](UInstancedStaticMeshComponent* Part,FVector A,FVector B,float Gauge){
+                        const FVector Delta=B-A;
+                        Attach(Part,FTransform(Delta.Rotation(),(A+B)*.5f,FVector(Delta.Size(),Gauge,Gauge)*.01f)*T);
+                    };
+                    // 3268F: the five-centimetre stripe sits on a single dark
+                    // mask. Keep the lamp header separate from the open glazing.
+                    Box(Silver,978,0,126,26,242,46);
+                    Box(Silver,981,0,110,24,244,15);
+                    Box(Seal,982,0,183.5f,22,242,69);
+                    Box(Blue,993.5f,0,189,1,242,5);
+                    Box(Trim,993,0,217,1,242,2);
+                    Box(Seal,975,0,331,16,240,38);
+                    Box(Trim,983,0,313,2,240,2);
+                    Box(Seal,978,44,265,14,8,94);
+                    Box(Trim,986,44,265,2,2,94);
+                    // U-shaped lower apron, free of the coupling head and rail.
+                    Box(Silver,960,0,32,24,218,25);
+                    Box(Trim,967,0,46,12,136,3);
+                    Box(Silver,980,0,51,9,108,5);
                     for(int Side:{-1,1}){
-                        // Chamfer each cheek back into the rounded shell.
-                        Box(Silver,979,Side*120,149,16,24,90,Side*28.f);
-                        Box(Blue,986.8f,Side*124.4f,178,2,24,17,Side*28.f);
-                        Box(Seal,975,Side*124,260,12,8,106);
-                        Box(Silver,983,Side*101,330,3,41,20);
-                        Box(Seal,985,Side*101,330,2,38,17);
-                        Box(Lamp,987,Side*(First?109:91),330,2,First?17:10,First?12:8);
+                        // Follow the corner radius with progressively steeper
+                        // tangents, returning the silver lip to the sidewall.
+                        Box(Silver,976,Side*127,126,24,22,46,Side*17.f);
+                        Box(Silver,964,Side*136,126,19,20,46,Side*54.f);
+                        Box(Seal,982,Side*125,183.5f,18,14,69,Side*16.f);
+                        Box(Blue,992,Side*127,189,1,13,5,Side*16.f);
+                        Box(Silver,977,Side*133,183.5f,17,12,69,Side*35.f);
+                        Box(Silver,966,Side*139,183.5f,14,18,69,Side*66.f);
+                        Box(Seal,976,Side*124,265,14,10,94,Side*11.f);
+                        Box(Silver,969,Side*132,265,14,12,94,Side*37.f);
+                        Box(Silver,959,Side*138,265,14,16,94,Side*67.f);
+                        Box(Seal,972,Side*123,328,14,12,32,Side*21.f);
+                        Box(Silver,963,Side*131,326,14,12,28,Side*46.f);
+                        Box(Silver,960,Side*92,72,26,51,56);
+                        Box(Silver,954,Side*121,73,21,23,54,Side*26.f);
+                        Rod(Silver,FVector(960,Side*103,29),FVector(955,Side*124,52),18);
+                        // Twin recessed pods, inboard headlights and outer tails.
+                        Box(Trim,983.5f,Side*90,331,2,50,23);
+                        Box(Recess,985,Side*90,331,2,47,20);
+                        Box(Tail,986.5f,Side*104,331,1.5f,11,10);
+                        Box(Trim,986.5f,Side*78,331,2,14,9);
+                        Box(Head,988,Side*74,331,2,6,5);
+                        Box(Recess,988,Side*82,331,2,5,5);
                     }
+                    // Parked blades. The driver's two sweep below the eye line.
+                    for(float Y:{-86.f,0.f,86.f})Box(Trim,994,Y,199,2,21,1.4f);
+                    Rod(Recess,FVector(995,86,209),FVector(988,53,270),2.1f);
+                    Rod(Trim,FVector(996,91,209),FVector(989,58,270),1.2f);
+                    for(float Y:{-100.f,-49.f}){
+                        Rod(Recess,FVector(995,Y,202),FVector(989,Y+35,226),1.8f);
+                        Rod(Trim,FVector(989,Y+21,220),FVector(985,Y+80,237),1.3f);
+                    }
+                    // Inside the saloon bulkhead, behind the driving camera.
+                    Box(Trim,745,0,252,4,254,148);
+                    Box(Recess,749,-78,249,5,46,68);
+                    Box(Trim,754,-78,281,8,43,23);
+                    Box(Seal,749,43,257,3,68,89);
+                    const auto Label=[&](int ix,const TCHAR* value,float y,float z,float height,float wide){
+                        auto& mark=FrontMarks[(First?0:2)+ix];
+                        if(!mark.Text){
+                            mark.Text=NewObject<UTextRenderComponent>(Scene);
+                            mark.Text->SetupAttachment(Root);
+                            mark.Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                            mark.Text->SetHorizontalAlignment(EHTA_Center);
+                            mark.Text->SetVerticalAlignment(EVRTA_TextCenter);
+                            mark.Text->SetTextRenderColor(FColor(234,239,241));
+                            mark.Text->SetCastShadow(false);
+                            mark.Text->SetCullDistance(7500.f);
+                            mark.Text->RegisterComponent();
+                        }
+                        mark.Text->SetText(FText::FromString(value));
+                        mark.Text->SetWorldSize(height);
+                        mark.Text->SetXScale(wide);
+                        mark.Anchor=CabAnchor;
+                        mark.Offset=FTransform(FVector(993.9f,y,z));
+                        mark.Text->SetRelativeTransform(mark.Offset*T);
+                        mark.Text->SetVisibility(true);
+                    };
+                    Label(0,First!=FujiCabChanged?TEXT("3468"):TEXT("3268"),95.f,179.f,13.3f,1.36f);
+                    Label(1,TEXT("odakyu"),-85.f,172.f,12.2f,1.35f);
                     // O400's sign spans Y=-94..26 cm. Recenter it between
                     // the upper lamps and clear the new black header.
                     const char* RoleName=ex::citySign(RunRoute,RunNote,Type.series);
                     if(!*RoleName)RoleName="Local";
-                    Attach(Batch(Code+UTF8_TO_TCHAR(RoleName)),FTransform(FVector(12,34,0))*T);
+                    Attach(Batch(Code+UTF8_TO_TCHAR(RoleName)),FTransform(FVector(13,34,0))*T);
                 }else ++Missing;
             }
             // The existing K231/K233 boards read Tokyo or Atami. Mount a
@@ -441,6 +590,10 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
 #include "FleetClassPanels.inl"
 
 void FOTFleet::ClearStock() {
+    for(auto& mark:FrontMarks){
+        mark.Anchor=-1;
+        if(mark.Text)mark.Text->SetVisibility(false);
+    }
     PanelCall=-1;PanelKind=-1;
     for(auto& Panel:ClassPanels){
         Panel.Anchor=-1;
@@ -669,6 +822,13 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
         Affected.Add(A.Batch);
     }
     for (auto* B:Affected) B->MarkRenderStateDirty();
+    if(Repose)for(auto& mark:FrontMarks){
+        if(!mark.Text || !Attachments.IsValidIndex(mark.Anchor))continue;
+        const auto& anchor=Attachments[mark.Anchor];
+        FTransform cabFrame;
+        if(anchor.Batch->GetInstanceTransform(anchor.Index,cabFrame,false))
+            mark.Text->SetRelativeTransform(mark.Offset*cabFrame);
+    }
 }
 void FOTFleet::SetHeadboard(int Page,bool Force) {
     if (!Force && Page==HeadboardPage)return;
@@ -778,6 +938,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     }
 }
 void FOTFleet::Close() {
+    for(auto& mark:FrontMarks)mark=FFrontMark{};
     for(auto& Panel:ClassPanels)Panel=FClassPanel{};
     PanelCall=-1;PanelKind=-1;
     MetalMID=GlassMID=BranchGlassMID=BranchDeskMID=nullptr;BodySkins.Reset();LastWet=-1.f;
