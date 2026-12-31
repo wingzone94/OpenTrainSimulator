@@ -43,7 +43,8 @@
                 Place(TC_Target,OffsetX(Marker)+1.64f,Layout.right?1.912f:-1.912f);
                 continue;
             }
-            const int Sections=FujiHere?int(std::ceil(FujiLength/20.))+1:BranchLine.cars()+1;
+            const bool LocalOnlyJB=BranchLine.chuoAdjacent(StationNo);
+            const int Sections=LocalOnlyJB?11:FujiHere?int(std::ceil(FujiLength/20.))+1:BranchLine.cars()+1;
             const float StopX=float(Marker-TileStartM);
             const float Central=float(Layout.outer()+Layout.left())*.5f;
             const float Width=float(Layout.outer()-Layout.left());
@@ -190,7 +191,7 @@
                 const float BoardX=EndX-BayDir*13.f;
                 Place(TC_Board,BoardX,F*5.95f,0,F>0?180.f:0.f);
                 Sign(BoardX,FujiRoad==0?TEXT("1   |   2"):TEXT("3   |   4"),F);
-            }else if(BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
+            }else if(!LocalOnlyJB && BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
             if(BranchLine.sagamiOrigin() && StationNo==0){
                 // Industrial.inl supplies a single concourse spanning all
                 // three islands. A generic station office lands on track 5.

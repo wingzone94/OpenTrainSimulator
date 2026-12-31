@@ -191,7 +191,8 @@ int main(int argc,char** argv){
         alignment.reset(path);
         REQUIRE(alignment.Branch.profile && alignment.Branch.info==c);
         REQUIRE(alignment.Branch.profile->size==c->length()/25+1);
-        if(w.route==ex::Route::ToyokoDown || w.route==ex::Route::ToyokoUp){
+        if(w.route==ex::Route::ToyokoDown || w.route==ex::Route::ToyokoUp ||
+           w.route==ex::Route::ChuoRapid || w.route==ex::Route::ChuoExpress){
             alignment.Branch.info=ex::tozaiTrack(alignment.Branch.info,train.id);
             REQUIRE(alignment.Branch.info->stops==ex::stopsFor(w,*c));
         }
@@ -202,6 +203,40 @@ int main(int argc,char** argv){
         }
         if(w.route==ex::Route::KeihinTohoku || w.route==ex::Route::KeihinRefresh)
             REQUIRE(!alignment.regionalCovered(22740.));
+        if(w.route==ex::Route::ChuoRapid || w.route==ex::Route::ChuoExpress ||
+           w.route==ex::Route::TokyoOtsuki || w.route==ex::Route::OtsukiTokyo){
+            game::RouteGuide guide;
+            std::map<std::string,std::string> names;
+            for(int j=0;j<c->count;++j)names.emplace(c->stops[j].id,c->stops[j].name);
+            guide.build(path,train,names);
+            const bool local=w.route==ex::Route::ChuoRapid && !*w.pattern;
+            const auto& line=alignment.Branch;
+            int checked=0;
+            for(int j=0;j<c->count;++j){
+                const auto& st=c->stops[j];
+                const auto plan=line.station(j);
+                if(std::string_view(st.id)=="cc_yotsuya")REQUIRE(plan.ownFaces==2);
+                if(!game::chuo::localOnly(st.id))continue;
+                ++checked;
+                const auto* point=guide.next(st.m-1.);
+                REQUIRE(point && point->atM==st.m && point->name==st.name);
+                REQUIRE(point->kind==(local?game::GuideKind::Stop:game::GuideKind::Parallel));
+                REQUIRE(line.chuoAdjacent(j)==!local);
+                if(local){REQUIRE(plan.ownFaces==2);continue;}
+                REQUIRE(point->line=="中央・総武線各駅停車");
+                REQUIRE(plan.ownFaces==0 && plan.roads==4 && plan.faces==2);
+                REQUIRE(plan.platforms==((point->name=="水道橋" || point->name=="代々木")?2:1));
+                for(int k=0;k<plan.platforms;++k){
+                    for(int r=0;r<2;++r)REQUIRE(std::abs(plan.tracks[r]-plan.slabs[k])>8.);
+                    for(double m=st.m-210.;m<=st.m+10.;m+=5.){
+                        REQUIRE(std::abs(line.opposite(m)-4.)<.001);
+                        for(int r=2;r<4;++r)
+                            REQUIRE(std::abs(line.neighbour(m,plan.tracks[r]>0.,r-2)-plan.tracks[r])<.001);
+                    }
+                }
+            }
+            REQUIRE(checked==8);
+        }
         using Track=rail::BranchTrack;
         for(int station=0;station<c->count;++station){
             const auto& track=alignment.Branch;
@@ -425,7 +460,7 @@ int main(int argc,char** argv){
             if(track.outsideLoops(station)){
                 REQUIRE(p.roads==4 && p.platforms==2 && p.faces==2);
                 REQUIRE(near==(c->stops[station].arrive<0?0:1));
-            }else REQUIRE(near==(track.toyokoBypass(station)?0:1));
+            }else REQUIRE(near==((track.toyokoBypass(station) || track.chuoAdjacent(station))?0:1));
             for(int a=0;a<p.platforms;++a)for(int j=0;j<p.roads;++j)
                 REQUIRE(std::abs(p.tracks[j]-p.slabs[a])>4.839);
             for(int j=1;j<p.other;++j)REQUIRE(track.hasSiding(at,j) && std::abs(track.siding(at,j)-p.tracks[j])<.001);

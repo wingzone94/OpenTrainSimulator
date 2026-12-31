@@ -1,5 +1,6 @@
 #pragma once
 #include "JobanLocal.h"
+#include "ChuoLocalSites.h"
 #include "Industrial.h"
 #include "BranchLines.h"
 #include "ShonanScene.h"
@@ -129,8 +130,13 @@ struct BranchTrack{
                QuadIsland,
                // The same fenced twin seen from the down line, Musashi-Kosugi.
                FencedTwinDown,SeparatedDecks,
-               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass};
+               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass,BarePair};
+    bool chuoAdjacent(int i)const{
+        return info && i>=0 && i<info->count && game::chuo::localOnly(info->stops[i].id) &&
+            (kind()==BranchRoute::ChuoExpress || info->stops[i].arrive<0);
+    }
     Shape pattern(int i)const{
+        if(chuoAdjacent(i))return BarePair;
         if(jrKosugi(i))return jrKosugiDown()?FencedTwinDown:FencedTwin;
         // Yutenji gained a shared centre bypass in 2017. Leave the
         // historical Sakuragicho alignment (qs_yutenji) at two tracks.
@@ -272,7 +278,9 @@ struct BranchTrack{
             double track=0.,edge=-1e9;
             for(int r=0;r<own.roads;++r)track=r?std::max(track,sign*own.tracks[r]):sign*own.tracks[r];
             for(int h=0;h<own.platforms;++h)edge=std::max(edge,sign*own.slabs[h]);
-            const char form=info && ex::shonanTrialRoute(kind())?
+            // No second set of platforms alongside an early all-stops run.
+            const char form=info && game::chuo::localOnly(info->stops[i].id) && !chuoAdjacent(i)?'.':
+                info && ex::shonanTrialRoute(kind())?
                 (lane(mark(i),s!=0,1)>.99?'i':'.'):info && ex::laned(kind())?ex::CityLaneStops[ex::laneIndex(kind())][s][i]:'.';
             const bool shut=edge>track; // our outer platform; its back serves the next track
             double at=shut?edge+4.84:track+4.;
@@ -299,8 +307,10 @@ struct BranchTrack{
                 put(2,at);deck(at+4.84);put(3,at+9.68);
                 deck(at+14.52);put(4,at+19.36);at+=23.36;k=5;
             }else if(form=='o'){
-                deck(shut?edge+6.2:track+4.84);
-                at=(shut?edge+6.2:track+4.84)+4.84;
+                // The back of the local platform must clear the rapid road.
+                const double nearSlab=shut?edge+6.2:track+(chuoAdjacent(i)?8.84:4.84);
+                deck(nearSlab);
+                at=nearSlab+4.84;
                 put(0,at);put(1,at+4.);deck(at+8.84);
                 at+=13.68;k=2;
             }else for(int pair=0;pair<(form=='f'?2:form=='i'?1:0);++pair){
@@ -478,6 +488,8 @@ struct BranchTrack{
         switch(shape){
         case SingleRight:case SingleLeft:
             p.right=shape==SingleRight;p.other=0;p.roads=1;p.slabs[0]=p.right?4.84:-4.84;break;
+        case BarePair:
+            p.tracks[1]=4.;p.platforms=0;break;
         case OpposedWithBypass:
             p.roads=3;p.other=2;p.tracks[1]=4.;p.tracks[2]=8.;
             p.platforms=2;p.slabs[0]=-4.84;p.slabs[1]=12.84;break;

@@ -458,6 +458,7 @@ inline const Working* working(std::string_view id){
 // Keep immutable copies: BranchTerrain is copied when generating scenery.
 inline const Corridor* tozaiTrack(const Corridor* path,std::string_view service){
     if(!path || (path->route!=Route::TozaiThrough && path->route!=Route::ToyoThrough &&
+                 path->route!=Route::ChuoRapid && path->route!=Route::ChuoExpress &&
                  path->route!=Route::ToyokoDown && path->route!=Route::ToyokoUp))return path;
     const auto* w=working(service);
     if(!w || w->route!=path->route)return path;
@@ -466,11 +467,14 @@ inline const Corridor* tozaiTrack(const Corridor* path,std::string_view service)
     if(calls==base->stops)return base;
     // Toyoko express services use the outer bypass at Motosumiyoshi.
     // Keep the local table and pre-2004 Sakuragicho paths untouched.
-    if(path->route==Route::ToyokoDown || path->route==Route::ToyokoUp){
+    if(path->route==Route::ToyokoDown || path->route==Route::ToyokoUp ||
+       path->route==Route::ChuoRapid || path->route==Route::ChuoExpress){
         const auto withStops=[](Route route,const Stop* stops){
             auto c=*get(route);c.stops=stops;return c;
         };
         static const Corridor variants[]={
+            withStops(Route::ChuoRapid,ChuoRapidRapidStops),withStops(Route::ChuoRapid,ChuoRapidSpecialStops),
+            withStops(Route::ChuoExpress,ChuoExpressAzusaStops),withStops(Route::ChuoExpress,ChuoExpressSuperazusaStops),
             withStops(Route::ToyokoDown,ToyokoDownExpressStops),withStops(Route::ToyokoDown,ToyokoDownTokkyuStops),
             withStops(Route::ToyokoUp,ToyokoUpExpressStops),withStops(Route::ToyokoUp,ToyokoUpTokkyuStops)
         };

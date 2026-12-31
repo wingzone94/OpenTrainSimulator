@@ -1,5 +1,6 @@
 #pragma once
 #include "JobanLocal.h"
+#include "ChuoLocalSites.h"
 #include "Data/OTDataTypes.h"
 #include "Sobu.h"
 #include "Sim/OfunaProfile.h"
@@ -106,7 +107,9 @@ public:
             auto name=names.find(path.vertexNodeIds[i+1]);
             if (name==names.end()) continue;
             const bool stop=std::any_of(service.calls.begin(),service.calls.end(),[&](const auto& c){return size_t(c.vertex)==i+1;});
-            points.push_back({path.cumulativeM[i+1],name->second,"",stop?GuideKind::Stop:GuideKind::Pass});
+            if(!stop && chuo::localOnly(path.vertexNodeIds[i+1]))
+                points.push_back({path.cumulativeM[i+1],name->second,"中央・総武線各駅停車",GuideKind::Parallel});
+            else points.push_back({path.cumulativeM[i+1],name->second,"",stop?GuideKind::Stop:GuideKind::Pass});
         }
     }
     const GuidePoint* next(double m) const {

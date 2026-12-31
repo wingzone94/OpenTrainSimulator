@@ -42,7 +42,7 @@ YAMAAT.update({(-1,n):KTAT[-1,n] for n in ('日暮里','上野','東京','新橋
 off=4600 # Tabata on the Keihin-Tohoku chain less Tabata on the Yamanote's
 LOOP=[(s,k,n,u-off,v-off) for s,k,n,u,v in KT if 23000<u<30000]
 LOOP=[(s,k,n,u,min(v,32600)) for s,k,n,u,v in LOOP]
-CC=[(1,0,4,0,1580),(1,0,2,3000,6750),(-1,0,2,7250,24400)]
+CC=[(1,0,4,0,1580),(1,0,2,2900,7000),(-1,0,2,7250,24400)]
 CCAT={(1,'神田'):'f',(1,'水道橋'):'o',(1,'飯田橋'):'i',(1,'市ケ谷'):'i',(1,'四ツ谷'):'i',(-1,'代々木'):'o',
       **{(-1,n):'i' for n in '信濃町 千駄ケ谷 新宿 大久保 東中野 中野 高円寺 阿佐ケ谷 荻窪 西荻窪 吉祥寺 三鷹'.split()}}
 RAPID='錦糸町 新小岩 市川 船橋 津田沼 稲毛 千葉'.split()
