@@ -43,7 +43,20 @@ mkdir "$folder/FontLicenses"
 cp Data/Fonts/*-OFL.txt "$licenses/BIZUDGothic-OFL.txt" "$licenses/NotoSansCJK-OFL.txt" "$folder/FontLicenses/"
 cp Tools/MacUpdate/START.md "$folder/はじめに.md"
 mkdir -p "$contents/Resources/Credits"
-cp -R "$folder/FontLicenses" "$folder/素材クレジット.html" "$folder/はじめに.md" "$contents/Resources/Credits/"
+# macOS bsdtar decomposes kana marks. CodeResources matches path bytes,
+# so keep the Japanese names outside the seal and use ASCII inside it.
+cp -R "$folder/FontLicenses" "$contents/Resources/Credits/"
+cp "$folder/素材クレジット.html" "$contents/Resources/Credits/credits.html"
+cp "$folder/はじめに.md" "$contents/Resources/Credits/start.md"
+python3 - "$app" <<'PYTHON'
+from pathlib import Path
+import sys, unicodedata
+app = Path(sys.argv[1])
+for item in app.rglob('*'):
+    path = str(item.relative_to(app))
+    if unicodedata.normalize('NFD', path) != path:
+        raise SystemExit('Name will change in bsdtar: ' + path)
+PYTHON
 codesign --force --sign - --timestamp=none "$contents/Helpers/OTUpdate"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --deep --strict --verbose=2 "$app"

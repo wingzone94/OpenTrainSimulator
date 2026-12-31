@@ -10,7 +10,7 @@ GitHub API のアセット名・サイズ・SHA-256 とリポジトリ・タグ�
 
 1. `Config/DefaultGame.ini`、出発画面、App.swift の current、テスト用タグと Info.plist の OTReleaseTag を同じ版に合わせる。OTUpdate は macOS 12 以降。UE4.27.2 の Mac Shipping を新規にビルド・Cook・Stage する。
 2. 下記のコマンドで同梱用と試験用を作る。テストの最後は公開一覧を読むのでネット接続が必要。
-3. `OpenTrain Simulator Mac/OpenTrain Simulator.app/Contents/Helpers/OTUpdate` を作成してから、ヘルパーとアプリをこの順で署名する。展開時に UE4 の空の Binaries/Mac ディレクトリを残す。OTM 5点を忘れない。
+3. `OpenTrain Simulator Mac/OpenTrain Simulator.app/Contents/Helpers/OTUpdate` を作成してから、ヘルパーとアプリをこの順で署名する。展開時に UE4 の空の Binaries/Mac ディレクトリを残す。OTM 5点を忘れない。macOSのtar展開で濁点が分解されるため、署名対象内のクレジットと説明書は英数字名で保持する。
 4. 公開鍵に対応する秘密鍵をローカルで指定する。秘密鍵をソースや配布物に含めない。鍵の変更時は旧鍵で新しい公開鍵を含む移行版を署名する。署名には OpenSSL 3以降、配布ファイル作成には xz が必要。展開はmacOS標準のtarを使い、外部コマンドには依存しない。
 5. 署名済みの配布物を試験用ツールで展開し、起動を確認する。リリースには tar.xz、Mac-x86_64.sig、SHA256SUMS.txt の3ファイルを添付する。
 
