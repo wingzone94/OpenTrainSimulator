@@ -1,4 +1,5 @@
 #include "DepartureBoard.h"
+#include "Crowd.h"
 #include "Data/OTDataValidator.h"
 #include "RouteRestrictions.h"
 #include "KosugiDistance.h"
@@ -44,6 +45,7 @@ int main(int argc,char** argv){
             const auto row=std::find_if(board.services.begin(),board.services.end(),[&](const auto& x){return x.serviceId==t.id;});
             CHECK(row!=board.services.end() && slots.insert(row->slot).second);
             const auto& d=*row;
+            CHECK(game::crowdOf(d)>=5 && game::crowdOf(d)<=180);
             const auto group=game::DepartureBoard::routeOf(d);
             int changes=0;
             CHECK(t.calls.size()==d.calls.size() && t.calls.size()>=2);

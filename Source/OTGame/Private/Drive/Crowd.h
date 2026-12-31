@@ -50,7 +50,8 @@ inline int crowdOf(const Departure& d) {
         {65,125},{45,85},{50,100},{55,105},                              // Tokaido .. Sanyo
         {50,100},{25,110},{40,85},{50,95},{15,35},
         {65,135},{65,130},{55,125},{65,145},{45,75},{35,75},{40,95},{45,95},{60,145},{60,150},{25,70},
-        {60,135},{50,115},{40,95},{60,135},{60,130},{45,80},{65,125}};  // Odakyu .. Shonan-Shinjuku trial
+        {60,135},{50,115},{40,95},{60,135},{60,130},{45,80},{65,125},  // Odakyu .. Shonan-Shinjuku trial
+        {55,115},{55,115},{45,85},{30,55},{40,75},{30,55},{25,50}}; // trial estimates in menu order
     static_assert(int(std::size(lines))==DepartureBoard::Groups,"one level for each line");
     auto level=lines[int(DepartureBoard::routeOf(d))];
     // One entry on the board from Ogaki to Shimonoseki, quieter past Himeji.
