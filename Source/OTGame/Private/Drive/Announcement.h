@@ -14,10 +14,24 @@ struct ServiceTalk {const char* id;const char* chime;const char* hail;const char
     struct Later {int call;const char* train;} later[2];};
 #include "AnnouncementScript.inl"
 inline const StationTalk* station(const std::string& id) {
+    // Reuse existing station clips without changing the node IDs.
+    static constexpr StationTalk trialStops[]={
+        {"sk_todakoen","sk_todakoen",0,0},
+        {"ln_ebisu","sk_ebisu",1,0},{"ln_nishioi","nishi_oi",0,0},
+        {"ln_musashikosugi","musashi_kosugi",1,0},{"ln_oiso","tm_oiso",0,0},
+        {"ln_kamonomiya","tm_kamonomiya",0,0}};
+    for(const auto& row:trialStops)if(id==row.id)return &row;
     for(const auto& row:stations)if(id==row.id)return &row;
     return nullptr;
 }
 inline const ServiceTalk* service(const std::string& id) {
+    // Greeting and station names only. No incorrect liner or express introduction.
+    static constexpr ServiceTalk shonanTrials[]={
+        {"svc_b3_ln_ss_trial_e231","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
+        {"svc_b3_ln_ss_trial_e233","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
+        {"svc_b3_lu_ss_trial_e231","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
+        {"svc_b3_lu_ss_trial_e233","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}}};
+    for(const auto& row:shonanTrials)if(id==row.id)return &row;
     for(const auto& row:services)if(id==row.id)return &row;
     return nullptr;
 }
@@ -37,6 +51,8 @@ inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* n
     if(!who || !next)return out;
     const auto say=[&](const std::string& what){out.push_back(std::string("Say")+who+"_"+what);};
     const std::string key=next->key;
+    // The trial stop has no matching spoken clip. Never announce a different station.
+    if(key=="sk_todakoen"){say("Chime");return out;}
     // Two Shin'etsu workings stop to couple and uncouple the bankers.
     const bool pass=run && (std::string(run->id).find("_su_")!=std::string::npos ||
                             std::string(run->id).find("_st_")!=std::string::npos);
@@ -79,7 +95,8 @@ inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* n
         const char* train=run->train;
         bool changed=false;
         for(const auto& part:run->later)if(part.call && int(call)>=part.call){train=part.train;changed=int(call)==part.call;}
-        if(!call || call%4==0 || changed)say(train);
+        // Trials without a matching train description still announce each stop.
+        if(*train && (!call || call%4==0 || changed))say(train);
     }
     const bool johoku=run && std::string(run->id).find("_jh_")!=std::string::npos;
     if(!call && (solo || johoku)){

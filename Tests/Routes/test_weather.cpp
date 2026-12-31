@@ -1,5 +1,6 @@
 #include "DepartureBoard.h"
 #include "MenuPath.h"
+#include "Announcement.h"
 #include "Data/OTDataValidator.h"
 #include <algorithm>
 #include <fstream>
@@ -47,6 +48,23 @@ int main(int argc,char** argv){
     REQUIRE(ot::data::validateScenarioBundle(pack).ok);
     DepartureBoard board;
     REQUIRE(board.read(pack,false)&&board.read(slice,true)&&board.expanded());
+    REQUIRE(Menu::companyOf(Menu::ShonanCommuter)==Menu::JrEast);
+    const auto commuter=board.trains(Menu::ShonanCommuter);
+    REQUIRE(commuter.size()==4);
+    std::set<std::pair<std::string,int>> variants;
+    for(int row:commuter){
+        const auto& d=board.services[row];
+        const auto* w=expansion::atSlot(d.slot);
+        REQUIRE(w && expansion::shonanTrial(w->id) && d.cars==10 && d.stops==14);
+        REQUIRE(std::string(d.corridor())=="湘南新宿ライン" && std::string(d.kind())=="架空運転");
+        REQUIRE((d.origin=="新宿" && d.end=="小田原") || (d.origin=="小田原" && d.end=="新宿"));
+        REQUIRE(variants.emplace(d.origin,w->model).second);
+        const auto* voice=ot::audio::service(w->id);
+        REQUIRE(voice && !*voice->train);
+        for(const auto& call:pack.services[d.slot-1].calls)REQUIRE(ot::audio::station(call.nodeId));
+    }
+    REQUIRE(!board.trains(Menu::ShonanLiner).empty());
+    for(int row:board.trains(Menu::ShonanLiner))REQUIRE(!expansion::shonanTrial(board.services[row].serviceId));
     board.home(false);board.routesPage();
     REQUIRE(board.forecast==EOTWeather::Clear);
     const char* labels[]={"晴れ","曇り","霧","強風","雷雨","雨","大雨","台風","雪","吹雪"};
@@ -90,8 +108,13 @@ int main(int argc,char** argv){
                 REQUIRE(board.hit(-1,200).zone==Menu::Zone::None && board.hit(Menu::width,200).zone==Menu::Zone::None);
                 if(line==Menu::Sagami)REQUIRE(kind==sotetsu::Types[sotetsu::kindOf(slot)]);
                 if(line==Menu::Fukui)REQUIRE(kind==(slot==hapi::Rapid?"快速":"普通")&&destination==(slot==hapi::Rapid?"福井":"大聖寺"));
-                if(line==Menu::SotokyuTokyu)REQUIRE(kind=="各駅停車"&&destination=="小川町");
-                if(line==Menu::SaikyoSotetsu)REQUIRE(kind=="各駅停車"&&(destination=="川越"||destination=="藤沢"));
+                if(line==Menu::SotokyuTokyu || line==Menu::SaikyoSotetsu){
+                    const auto* job=expansion::atSlot(slot);
+                    REQUIRE(job);
+                    REQUIRE(kind==(expansion::sotetsuLimited(job->pattern)?"特急":"各駅停車"));
+                    if(line==Menu::SotokyuTokyu)REQUIRE(destination=="小川町");
+                    else REQUIRE(destination=="川越"||destination=="藤沢");
+                }
                 if(line>=Menu::Takasaki&&line<=Menu::Shinetsu){
                     const char* end[]={"高崎","軽井沢","長野","直江津","直江津"};
                     const bool asama=expansion::atSlot(slot)->model==ot::game::expansion::stock(ot::data::TrainSeries::Series189);

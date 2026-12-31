@@ -18,7 +18,7 @@ inline const char* passengerClass(int slot,const std::string& id,std::string_vie
     if(const auto* run=expansion::working(id)){
         if(run->route==expansion::Route::Negishi)return "各駅停車";
         if(run->route==expansion::Route::Airport)return "快速";
-        if(expansion::sotokyu(run->route))return "各駅停車"; // an express only on the Tokyu side
+        if(expansion::sotokyu(run->route))return expansion::sotetsuLimited(run->pattern)?"特急":"各駅停車";
         if(expansion::freight(run->route))return "各駅停車";
         if(expansion::city(run->route))return expansion::cityClass(*run);
         if(expansion::tokaido(run->route) || expansion::kosei(run->route))return expansion::tokaidoClass(*run);
@@ -44,6 +44,7 @@ struct Departure {
         return run?run->destination:end.c_str();
     }
     const char* corridor() const {
+        if(expansion::shonanTrial(serviceId))return "湘南新宿ライン";
         if(node=="narita_airport")return "横須賀線・総武快速線・成田線";
         if (const auto* c=expansion::serviceInfo(serviceId))return c->name;
         if (hapi::active(serviceId))return "ハピラインふくい";
@@ -73,7 +74,7 @@ struct DepartureBoard {
         TokaidoEast, TokaidoShizuoka, TokaidoNagoya, TokaidoSanyo, SagamiJr, TsurumiLine,
         KoseiJr, YamatojiJr, Johoku,
         Keihin, Yamanote, YokohamaJr, ChuoRapidJr, ChuoMain, ShinonoiJr, ChuoWestJr, OmeJr, ChuoSobu, TozaiToyo, NambuJr,
-        OdakyuMain, OdakyuEno, OdakyuTama, ChiyodaLocal, JobanRapid, ShonanLiner, Groups };
+        OdakyuMain, OdakyuEno, OdakyuTama, ChiyodaLocal, JobanRapid, ShonanLiner, ShonanCommuter, Groups };
     // Rows of companies[]. A line worked by several is listed under each of them.
     enum Company { AllLines, JrEast, JrCentral, JrWest, OdakyuCo, MetroCo, SotetsuCo, TokyuCo, ShinanoCo, EchigoCo, FukuiCo, JohokuCo, Areas };
     struct LineInfo { const char* name; const char* span; unsigned companies; unsigned rgb; };
@@ -116,12 +117,13 @@ struct DepartureBoard {
         {"中央・総武線（各駅停車）","三鷹 → 千葉",1u<<JrEast,0xffd400},
         {"東西線","三鷹 → 西船橋 → 津田沼・東葉勝田台",1u<<JrEast|1u<<MetroCo,0x009bbf},
         {"南武線（浜川崎支線）","尻手 → 浜川崎",1u<<JrEast,0xffd400},
-        {"小田急小田原線","新宿 ⇔ 小田原",1u<<OdakyuCo,0x1f7fcd},
+        {"小田急小田原線","新宿 ⇔ 小田原・片瀬江ノ島・唐木田",1u<<OdakyuCo,0x1f7fcd},
         {"小田急江ノ島線","新宿 ⇔ 藤沢 ⇔ 片瀬江ノ島",1u<<OdakyuCo,0x1f7fcd},
         {"小田急多摩線","新宿 ⇔ 唐木田",1u<<OdakyuCo,0x1f7fcd},
         {"千代田線・常磐線各駅停車","取手 ⇔ 代々木上原（架空直通あり）",1u<<OdakyuCo|1u<<MetroCo|1u<<JrEast,0x00a650},
         {"常磐線快速","上野 ⇔ 取手",1u<<JrEast,0x00b48d},
-        {"特急湘南・湘南ライナー","新宿・東京 ⇔ 小田原",1u<<JrEast,0xf28c1e}};
+        {"特急湘南・湘南ライナー","新宿・東京 ⇔ 小田原",1u<<JrEast,0xf28c1e},
+        {"湘南新宿ライン","新宿 ⇔ 小田原（架空運転）",1u<<JrEast,0xe35730}};
     struct CompanyInfo { const char* name; const char* note; unsigned rgb; };
     inline static constexpr CompanyInfo companies[]={
         {"すべての会社","路線をまとめて見る",0x8fa3b5},{"JR東日本","首都圏・中央本線・信越",0x1f9d49},{"JR東海","静岡・名古屋・御殿場線",0xf77f00},
@@ -235,6 +237,7 @@ struct DepartureBoard {
     static RouteGroup routeOf(const Departure& d){
         if(const auto* run=expansion::atSlot(d.slot)){
             using R=expansion::Route;
+            if(expansion::shonanTrial(run->id))return ShonanCommuter;
             if(expansion::sotokyu(run->route))return expansion::sotokyuJr(run->route)?SaikyoSotetsu:SotokyuTokyu;
             switch(run->route){
                 case R::Uno:case R::UnoUp:return Uno;
@@ -291,7 +294,24 @@ struct DepartureBoard {
             std::string_view(d.corridor())=="外房線")return BosoSoto;
         return East;
     }
-    RouteGroup line()const{return routeOf(current());}
+    // One canonical row per slot for saves, exports and route audits.
+    // The main line also shows shortcuts to the two branches in the menu.
+    bool odakyuShortcut=false;
+    static const char* odakyuConnection(const Departure& d){
+        using R=expansion::Route;
+        if(const auto* w=expansion::atSlot(d.slot)){
+            if(w->route==R::ShinjukuSea || w->route==R::SeaShinjuku)return "江ノ島線直通";
+            if(w->route==R::ShinjukuTama || w->route==R::TamaShinjuku)return "多摩線直通";
+        }
+        return nullptr;
+    }
+    RouteGroup line()const{return odakyuShortcut && odakyuConnection(current())?OdakyuMain:routeOf(current());}
+    std::vector<int> menuTrains(RouteGroup g)const{
+        auto rows=trains(g);
+        if(g==OdakyuMain)for(size_t i=0;i<services.size();++i)
+            if(odakyuConnection(services[i]))rows.push_back(int(i));
+        return rows;
+    }
     // Rows into services: one direction after the other, then by time.
     std::vector<int> trains(RouteGroup g)const{
         std::vector<int> rows;
@@ -320,14 +340,15 @@ struct DepartureBoard {
         return it==list.end()?0:int(it-list.begin());
     }
     int lineRow()const{return place(lines(),line());}
-    int trainRow()const{return place(trains(line()),selection);}
+    int trainRow()const{return place(menuTrains(line()),selection);}
     static int scroll(int at,int total,int shown){return std::clamp(at-shown/2,0,std::max(0,total-shown));}
     int firstLine()const{return scroll(lineRow(),int(lines().size()),lineRows);}
-    int firstTrain()const{return scroll(trainRow(),int(trains(line()).size()),trainRows);}
+    int firstTrain()const{return scroll(trainRow(),int(menuTrains(line()).size()),trainRows);}
 
-    void choose(int row){
+    void choose(int row,RouteGroup context=Groups){
         if(row<0 || row>=int(services.size()) || services[row].slot<0)return;
         if(row!=selection)from=0;
+        odakyuShortcut=context==OdakyuMain && odakyuConnection(services[row]);
         selection=row;remembered[line()]=services[row].slot;
     }
     void pick(int slot){choose(rowFor(slot));if(area && !(info[line()].companies>>area&1u))area=companyOf(line());pane=Pane::Trains;}
@@ -335,11 +356,11 @@ struct DepartureBoard {
     static int companyOf(RouteGroup g){if(g==TozaiToyo)return MetroCo;for(int i=1;i<Areas;++i)if(info[g].companies>>i&1u)return i;return 0;}
     void chooseLine(RouteGroup g){
         if(g==line())return;
-        const auto rows=trains(g);
+        const auto rows=menuTrains(g);
         if(rows.empty())return;
         int row=rows.front();
         for(int i:rows)if(services[i].slot==remembered[g])row=i;
-        choose(row);
+        choose(row,g);
     }
     void chooseArea(int next){
         area=(next%Areas+Areas)%Areas;pane=std::min(pane,Pane::Lines);
@@ -409,8 +430,8 @@ struct DepartureBoard {
             if(n)chooseLine(list[((lineRow()+delta)%n+n)%n]);
         }else if(pane==Pane::Stations)startAt(from+delta);
         else{
-            const auto list=trains(line());const int n=int(list.size());
-            if(n)choose(list[((trainRow()+delta)%n+n)%n]);
+            const auto list=menuTrains(line());const int n=int(list.size());
+            if(n)choose(list[((trainRow()+delta)%n+n)%n],line());
         }
     }
     Hit hit(float x,float y)const{
@@ -438,7 +459,7 @@ struct DepartureBoard {
         }
         if(y<listTop+trainRows*trainHeight){
             const int i=firstTrain()+int((y-listTop)/trainHeight);
-            return i<int(trains(line()).size())?Hit{Zone::Train,i}:Hit{};
+            return i<int(menuTrains(line()).size())?Hit{Zone::Train,i}:Hit{};
         }
         return {};
     }
@@ -468,7 +489,7 @@ struct DepartureBoard {
         else if(h.zone==Zone::Crumb)pane=Pane(h.index);
         // A chosen line at once shows its trains.
         else if(h.zone==Zone::Line){chooseLine(lines()[h.index]);pane=Pane::Trains;}
-        else if(h.zone==Zone::Train){pane=Pane::Trains;choose(trains(line())[h.index]);}
+        else if(h.zone==Zone::Train){pane=Pane::Trains;choose(menuTrains(line())[h.index],line());}
         else if(h.zone==Zone::Earlier || h.zone==Zone::Later){pane=Pane::Stations;startAt(from+(h.zone==Zone::Later?1:-1));}
         else if(h.zone==Zone::Station){pane=Pane::Stations;startAt(h.index);}
         else if(h.zone==Zone::Weather)takeWeather(h.index);

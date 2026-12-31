@@ -153,6 +153,12 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const int32 Index=Instance->AddInstance(Local);
         Attachments.Add(FAttachment{Instance,Index,I,Local,Centre,Travel,Side,.5f*G.bogieCentres,WithinTaura,Inset});
     };
+    auto ClassPanel=[&](float X,float Y,float Z,float PitchDeg,float YawDeg,float Width,float Height){
+        auto& Panel=ClassPanels[First?0:1];
+        Panel.Anchor=Attachments.Num()-1;
+        Panel.Offset=FTransform(FRotator(PitchDeg,YawDeg,0.f),FVector(X,Y,Z));
+        Panel.Width=Width;Panel.Height=Height;
+    };
     const auto FitCab=[&](){
         const auto Face=FVector((Centre+Dir*Pitch*.5f)*100.f,0,0);
         Attach(Batch(FString(TEXT("Cab"))+Family(P.series)),FTransform(Yaw,Face));
@@ -184,6 +190,10 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                 Attach(Batch(Code+(SouthUrawa?TEXT("Urawa"):TEXT("Omiya"))),T);
             else if(!ot::game::expansion::fixedBoard(P.branch))
                 Attach(Batch(Code+BoardRole(P.branch)),T);
+            // This body has a separate destination window and a blank class window.
+            if(Type.series==ot::data::TrainSeries::Odakyu4000 &&
+               RunRoute>=ot::game::expansion::Route::ShinjukuSea && RunRoute<=ot::game::expansion::Route::TamaShinjuku)
+                ClassPanel(981.5f,42.f,331.4f,4.f,4.f,32.f,18.f);
             // Formation indicators differ even on the two E233 variants.
             const auto DeskId=Code+TEXT("Desk");
             const auto Face=FVector((Centre+Dir*(Pitch*.5f-float(ot::game::expansion::cabBack(P.branch))))*100.f,Dir*float(ot::game::expansion::cabSide(P.branch)*100.),float(ot::game::expansion::cabRise(P.branch)*100.));
@@ -256,6 +266,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const auto& Datum=ot::game::BranchGeometry[Kin][First || Last?0:1];
         Attach(Batch(Green+(First?TEXT("End"):Last?TEXT("Rear"):P.collector?TEXT("Pan"):TEXT("Mid"))),T);
         if(First || Last)Attach(Batch(Green+(FarSO?(FCString::Strcmp(FarSO,TEXT("Fujisawa"))==0?FarSO:TEXT("Kawagoe")):WestSO?TEXT("Inland"):TEXT("City"))),T);
+        if((First || Last) && ot::game::expansion::sotokyuJr(RunRoute))
+            ClassPanel(971.7f,51.f,330.9f,12.f,3.f,41.5f,18.9f);
         auto* LeafSO=Batch(Green+TEXT("Leaf"));
         for(int K=0;K<Datum.portals;++K)for(int Side:{-1,1})for(int Half:{-1,1}){
             const float X=Centre+Dir*ot::game::leafCenter(Datum,K,Half,0);
@@ -275,7 +287,11 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         if(EndCar){
             const FString SignsSO=IsTokyu && TokyuIndex==3?FString(TEXT("RSO_T3000_")):Navy;
             Attach(Batch(SignsSO+(FarSO?FarSO:WestSO?TEXT("Inland"):TEXT("City"))),T);
-            if(!IsTokyu)Attach(Batch(Navy+FString::FromInt(ClassSO)),T);
+            if(ot::game::expansion::sotokyu(RunRoute)){
+                if(IsTokyu)ClassPanel(982.1f,44.f,323.1f,9.f,2.f,66.f,21.f);
+                else if(Commuter==1)ClassPanel(974.f,41.f,332.5f,10.f,4.f,41.6f,23.f);
+                else ClassPanel(944.f,40.f,332.6f,34.f,2.f,41.6f,26.8f);
+            }else if(!IsTokyu)Attach(Batch(Navy+FString::FromInt(ClassSO)),T);
             const FVector Face((Centre+Dir*Pitch*.5f)*100.f,0,0);
             Attach(Batch(TEXT("CabE235")),FTransform(Yaw,Face));
             if(IsTokyu)Attach(Batch(TEXT("RSO_CabHood")),FTransform(Yaw,Face));
@@ -336,7 +352,14 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         }
     }
 }
+#include "FleetClassPanels.inl"
+
 void FOTFleet::ClearStock() {
+    PanelCall=-1;PanelKind=-1;
+    for(auto& Panel:ClassPanels){
+        Panel.Anchor=-1;
+        if(Panel.Plate)Panel.Plate->SetVisibility(false,true);
+    }
     for (auto& Pair:Groups) Pair.Value->ClearInstances();
     DualAxis=false;
     for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle,DemandPointer,RightController}) Part->SetVisibility(false);
@@ -409,7 +432,6 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     RunNote=!Bound?"":Bound->route==expansion::Route::TsurumiSea?"sea":Bound->pattern;
     const bool AwaySO=Bound && expansion::sotokyu(Bound->route);
     FarSO=!AwaySO?nullptr:expansion::sotokyuJr(Bound->route)?TEXT("Kawagoe"):TEXT("Ogawa");
-    if(AwaySO)ClassSO=expansion::sotokyuJr(Bound->route)?3:1;
     if(Bound && expansion::toyoko(Bound->route)){FarSO=Bound->route==expansion::Route::ToyokoDown?TEXT("Motomachi"):TEXT("Shibuya");ClassSO=0;}
     if(Bound && expansion::meguro(Bound->route)){
         const bool Fast=*Bound->pattern!=0,South=Bound->route==expansion::Route::MeguroDown;
@@ -635,6 +657,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
                 Cut<0 && !Open && Fraction>0.f?CutCar:Cut,Rebuild);
         if(LeadShown==1)PoseLead(Line,CabPose,S.pathM);
     }
+    if(ClassPanels[0].Anchor>=0 || ClassPanels[1].Anchor>=0)UpdateClassPanels(Sim,Gallery>=0);
     const float Running=Gallery<0?FMath::Clamp(float(S.speedMps)*.055f,0.f,1.f):0.f;
     const float M=float(FMath::Fmod(S.pathM,1000.0));
     Roll=Running*(.077f*FMath::Sin(M*.4775221f)+.043f*FMath::Sin(M*.7100f));
@@ -654,6 +677,8 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     }
 }
 void FOTFleet::Close() {
+    for(auto& Panel:ClassPanels)Panel=FClassPanel{};
+    PanelCall=-1;PanelKind=-1;
     MetalMID=GlassMID=BranchGlassMID=BranchDeskMID=nullptr;BodySkins.Reset();LastWet=-1.f;
     LeadUnits.Empty();LeadShown=0;Lead={};
     Groups.Empty(); Attachments.Empty(); Scene=nullptr;Root=nullptr;

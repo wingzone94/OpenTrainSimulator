@@ -161,7 +161,18 @@ int main(int argc,char** argv){
         REQUIRE(c && c==ex::serviceInfo(d.serviceId));
         REQUIRE(path.totalLengthM==c->length()+c->offset());
         REQUIRE(d.stops==(w.route==ex::Route::Airport?36:w.route==ex::Route::Shinetsu?17:w.route==ex::Route::AsamaUp?7:ex::sotokyu(w.route) || *w.pattern?int(train.calls.size()):c->count));
-        if(ex::sotokyu(w.route))REQUIRE(d.stops>=30 && d.stops<c->count);
+        if(ex::sotokyu(w.route)){
+            int expected=0;
+            for(int j=0;j<c->count;++j)if(ex::stopsFor(w,*c)[j].arrive>=0)++expected;
+            REQUIRE(d.stops==expected && d.stops<c->count);
+            if(!*w.pattern)REQUIRE(d.stops>=30);
+            if(*w.pattern){
+                auto served=[&](const char* name){for(const auto& a:train.calls)if(a.nodeId==name)return true;return false;};
+                REQUIRE(served("sk_nishiya") && served("sk_hazawa"));
+                REQUIRE(served("sk_tsurugamine")!=ex::sotetsuLimited(w.pattern));
+                if(ex::sotokyuJr(w.route))REQUIRE(served("sk_todakoen") && !served("sk_toda"));
+            }
+        }
         REQUIRE(s.carCount==(std::string(w.id).find("shonan_e2575")!=std::string::npos?14:ex::guest(w.model)?ex::stockCars(w.model):w.model<0?11:ex::Drivers[w.model].cars));
         REQUIRE(train.calls.front().depS==w.minute*60);
         REQUIRE(ot::audio::service(w.id));

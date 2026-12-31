@@ -24,7 +24,7 @@ inline MenuStep menuStep(const DepartureBoard& b,int slot){
         return toward(b.lineRow(),DepartureBoard::place(list,want),int(list.size()));
     }
     if(b.pane!=Pane::Trains)return b.pane<Pane::Trains?MenuStep::Right:MenuStep::Left;
-    const auto list=b.trains(want);
+    const auto list=b.menuTrains(want);
     return b.selection==row?MenuStep::There:toward(b.trainRow(),DepartureBoard::place(list,row),int(list.size()));
 }
 } // namespace ot::game

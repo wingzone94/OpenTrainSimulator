@@ -73,7 +73,7 @@
     const auto* Through=ot::game::expansion::working(Service.id);
     const auto* NewLine=ot::game::expansion::serviceInfo(Service.id);
     auto Destination=Through && !D.Run->curtailed()?FString(UTF8_TO_TCHAR(Through->destination)):U(EndName==Sim.nodeNames().end()?End:EndName->second);
-    if(Service.id=="svc_b3_x2_through" || Service.id=="svc_b3_x3_through" ||
+    if(ot::game::expansion::shonanTrial(Service.id) || Service.id=="svc_b3_x2_through" || Service.id=="svc_b3_x3_through" ||
        Service.id=="svc_b3_x4_through" || Service.id=="svc_b3_x5_through")
         Destination=FString(TEXT("架空運転  "))+Destination;
     const TCHAR* Models[]={TEXT("113系"),TEXT("E217系"),TEXT("E235系1000番台")};
@@ -139,7 +139,7 @@
         const int Now=ot::game::scheduledSeconds(Service.calls.front().depS+int64(S.tick/60),Service.calls.front().depS,int(D.TimeOfDay));
         const bool Arrived=!Hud.nextStationName;
         const auto& Station=Arrived?(EndName==Sim.nodeNames().end()?End:EndName->second):*Hud.nextStationName;
-        const char* Section=NewLine?ot::game::expansion::lineAt(NewLine->route,S.displayPathM):nullptr;
+        const char* Section=ot::game::expansion::shonanTrial(Service.id)?"湘南新宿ライン":NewLine?ot::game::expansion::lineAt(NewLine->route,S.displayPathM):nullptr;
         const FString Line=Section?FString(UTF8_TO_TCHAR(Section)):NewLine && NewLine->route!=ot::game::expansion::Route::Airport?FString(UTF8_TO_TCHAR(NewLine->name)):ot::game::hapi::active(Service.id)?FString(TEXT("ハピラインふくい")):ot::game::sotetsu::active(Service.id)?FString(TEXT("相鉄本線")):D.Index<0?FString(TEXT("BVE")):FString(UTF8_TO_TCHAR(ot::game::stationLine(Station,End)));
         const bool Navigator=D.ShowNavigation && !D.PauseOpen && !D.SettingsOpen && !D.ShowHelp &&
             D.TimetablePage<0 && D.Gallery<0 && !S.joinPrompt && !Service.calls.empty() && S.callIndex<Service.calls.size();

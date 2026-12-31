@@ -1280,6 +1280,14 @@ inline constexpr ServiceTalk services[]={
     {"svc_b3_my_naoetsu_et127","Chime","Hail_toki","Train_32",{"EachStop","Smoke","Manner"},{"","",""},{{0,""},{0,""}}},
     {"svc_b3_my_naoetsu_115","Chime","Hail_toki","Train_32",{"EachStop","Smoke","Manner"},{"","",""},{{0,""},{0,""}}},
     {"svc_b3_st_naoetsu_189","Bell","Hail_east","Train_33",{"","",""},{"Limited","Banker","Manner"},{{0,""},{0,""}}},
+    {"svc_b3_eo_ltd_20000","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_eo_ltd_5050","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_yo_ltd_5050","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_ek_ltd_rapid_12000","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_ek_ltd_rapid_e233","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_yk_ltd_rapid_12000","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_ek_local_rapid_e233","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_yk_local_rapid_12000","","Hail_sotetsu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
     {"svc_b3_eo_ogawa_5050","","Hail_sotetsu","Train_34",{"","",""},{"Priority","Manner",""},{{12,"Train_35"},{0,""}}},
     {"svc_b3_eo_ogawa_20000","","Hail_sotetsu","Train_34",{"","",""},{"Priority","Manner",""},{{12,"Train_35"},{0,""}}},
     {"svc_b3_yo_ogawa_5050","","Hail_sotetsu","Train_34",{"","",""},{"Priority","Manner",""},{{11,"Train_35"},{0,""}}},
@@ -1511,4 +1519,8 @@ inline constexpr ServiceTalk services[]={
     {"svc_ohara_e235","","Hail_east","Train_06",{"","",""},{"Green","Manner",""},{{0,""},{0,""}}},
     {"svc_katsuura_113","","Hail_east","Train_07",{"","",""},{"Green","Manner",""},{{0,""},{0,""}}},
 #include "ThroughSpeech.inl"
+    {"svc_b3_x6_trial_express","","Hail_odakyu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_x7_trial_express","","Hail_odakyu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_x8_trial_express","","Hail_odakyu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
+    {"svc_b3_x9_trial_express","","Hail_odakyu","",{"","",""},{"Priority","Manner",""},{{0,""},{0,""}}},
 };

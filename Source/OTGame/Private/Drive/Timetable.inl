@@ -12,11 +12,11 @@
         const bool Local=Service.serviceClass=="local_yokosuka";
         const FString ClassLabel=D.Index<0?FString(TEXT("BVE")):
             FString(UTF8_TO_TCHAR(ot::game::passengerClass(D.Index,Service.id,Service.serviceClass)));
-        // Every station on the Sotetsu line, an express from Shin-Yokohama on.
+        // Change the displayed class at the in-game handover, not on approach.
         FString Now=ClassLabel;
         if(const auto* Job=ot::game::expansion::working(Service.id))
-            if(ot::game::expansion::sotokyu(Job->route) && !ot::game::expansion::sotokyuJr(Job->route))
-                for(int n=0;n<=int(S.callIndex) && n<Count;++n)if(Calls[n].nodeId=="sk_shinyokohama")Now=TEXT("急行");
+            if(ot::game::expansion::sotokyu(Job->route))
+                Now=UTF8_TO_TCHAR(ot::game::expansion::connectionClass(Job->route,Job->pattern,Service,S.callIndex));
         const FString& TrainLabel=RunModel;
         Center(Now,X+63,Y+36,Ink,1.03f);
         FitName(Destination+TEXT(" 行"),X+120,Y+35,1.73f,181.f);

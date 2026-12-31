@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include "Tokyu.h"
 #include "BranchLines.h"
 #include "BranchStock.h"
@@ -290,6 +291,9 @@ inline constexpr Working Workings[]={
     {Route::MeguroUp,Guest3020,"目黒",570,"svc_b3_qn_express_3020","express"},
     {Route::MeguroUp,Guest5080,"目黒",590,"svc_b3_qn_local_5080"},
 #include "ThroughServices.inl"
+#include "OdakyuTrials.inl"
+#include "ShonanTrials.inl"
+#include "SotetsuConnections.inl"
 };
 inline constexpr int Count=int(std::size(Workings));
 inline constexpr int Last=First+Count-1;
@@ -328,7 +332,16 @@ inline constexpr int lineCount(int line){
 }
 inline constexpr bool limited(std::string_view p){return p=="odoriko" || p=="tokai" || p=="sunrise" || p=="shinano" || p=="hida" || p=="hakuto" || p=="azusa" || p=="superazusa" || p=="romance" || p=="shonan";}
 inline constexpr bool express(const Working& w){return w.model==stock(data::TrainSeries::Series189) || limited(w.pattern);}
+#include "OdakyuExpress.inl"
+#include "SotetsuPatterns.inl"
 inline const Stop* stopsFor(const Working& w,const Corridor& c){
+    if(sotokyu(w.route))if(const auto* calls=connectionPattern(w))return calls;
+    if(std::string_view(w.pattern)=="od_trial"){
+        if(w.route==Route::ShinjukuSea)return TrialShinjukuSea.data();
+        if(w.route==Route::SeaShinjuku)return TrialSeaShinjuku.data();
+        if(w.route==Route::ShinjukuTama)return TrialShinjukuTama.data();
+        if(w.route==Route::TamaShinjuku)return TrialTamaShinjuku.data();
+    }
     if(*w.pattern)for(const auto& p:Patterns)if(p.route==w.route && std::string_view(p.tag)==w.pattern)return p.stops;
     if(*w.pattern)for(const auto& p:ExpressPatterns)if(p.route==w.route && std::string_view(p.tag)==w.pattern)return p.stops;
     if(*w.pattern)for(const auto& p:KoseiPatterns)if(p.route==w.route && std::string_view(p.tag)==w.pattern)return p.stops;
@@ -340,13 +353,19 @@ inline const char* tokaidoClass(const Working& w){
     const std::string_view p=w.pattern;
     return limited(p)?"特急":p=="special"?"新快速":p=="acty"||p=="rapid"?"快速":"普通";
 }
+inline constexpr bool shonanTrial(std::string_view id){
+    return id=="svc_b3_ln_ss_trial_e231" || id=="svc_b3_ln_ss_trial_e233" ||
+           id=="svc_b3_lu_ss_trial_e231" || id=="svc_b3_lu_ss_trial_e233";
+}
 // The words on the train itself for the city lines.
 inline const char* cityClass(const Working& w){
+    if(shonanTrial(w.id))return "架空運転";
     const std::string_view p=w.pattern;
     if(limited(p))return "特急";
     if(p=="special")return "中央特快";
     if(p=="liner")return w.route==Route::ShonanShinjuku?"ホームライナー小田原":w.route==Route::ShonanShinjukuUp?"おはようライナー新宿":"湘南ライナー";
     if(toyoko(w.route) || meguro(w.route))return p=="tokkyu"?"特急":p=="express"?"急行":"各駅停車";
+    if(p=="od_trial")return "急行";
     if(through(w.route))return p=="rapid"?"快速":"各駅停車";
     if(odakyu(w.route))return p=="express"?"急行":p=="rapid"?"快速急行":"各駅停車";
     if(w.route==Route::JobanDown || w.route==Route::JobanUp)return "快速";

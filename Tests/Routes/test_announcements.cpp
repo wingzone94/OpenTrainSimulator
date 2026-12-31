@@ -61,6 +61,16 @@ int main(int argc,char** argv) {
             for(const auto& clip:clips)used.insert(clip);
         }
     }
+    const auto* trial=service("svc_b3_ek_ltd_rapid_12000");
+    const auto* park=station("sk_todakoen");
+    assert(trial && park);
+    for(bool near:{false,true}){
+        for(int mode:{0,1,2}){
+            const std::string clip=std::string("Say")+voiceOf(mode,near)+"_Chime";
+            assert(script.count(clip) && talk(trial,park,1,false,near,4000.,mode)==List{clip});
+        }
+        assert(talk(trial,park,1,false,near,4000.,3).empty());
+    }
     const auto* kawagoe=service("svc_b3_ek_kawagoe_e233");
     const auto* ogawa=service("svc_b3_eo_ogawa_5050");
     assert(talk(kawagoe,station("sk_hazawa"),1,false,true,2000.,1).back()=="SayF_HazawaShin");

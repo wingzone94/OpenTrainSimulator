@@ -28,6 +28,32 @@ int main(){
     int airports=0;
     for(int row:menu.trains(game::DepartureBoard::East))if(menu.services[row].node=="narita_airport")++airports;
     CHECK(airports==2);
+    using OdBoard=game::DepartureBoard;
+    const auto mainRows=menu.menuTrains(OdBoard::OdakyuMain);
+    for(int slot=303;slot<=310;++slot){
+        menu.chooseLine(OdBoard::OdakyuMain);
+        const auto row=menu.rowFor(slot);
+        const auto it=std::find(mainRows.begin(),mainRows.end(),row);
+        CHECK(it!=mainRows.end() && std::count(mainRows.begin(),mainRows.end(),row)==1);
+        menu.apply({OdBoard::Zone::Train,int(it-mainRows.begin())});
+        CHECK(menu.line()==OdBoard::OdakyuMain && menu.current().slot==slot);
+        CHECK(std::string(menu.current().kind())==(slot<307?"各駅停車":"急行"));
+        const auto branch=(slot-303)%4<2?OdBoard::OdakyuEno:OdBoard::OdakyuTama;
+        CHECK(OdBoard::routeOf(menu.current())==branch);
+        if(slot>=307){
+            const auto& express=pack->services.at(slot-1);
+            const auto& local=pack->services.at(slot-5);
+            CHECK(express.pathId==local.pathId && express.calls.size()<local.calls.size());
+            CHECK(menu.halts().size()==local.calls.size());
+            CHECK(express.calls.front().nodeId==local.calls.front().nodeId);
+            CHECK(express.calls.back().nodeId==local.calls.back().nodeId);
+            CHECK(express.calls.back().arrS-express.calls.front().depS<local.calls.back().arrS-local.calls.front().depS);
+        }
+        menu.chooseLine(branch);
+        CHECK(menu.line()==branch);
+        menu.chooseLine(OdBoard::OdakyuMain);
+        CHECK(menu.current().slot==slot);
+    }
     using Board=game::DepartureBoard;
     CHECK(Board::companyOf(Board::TozaiToyo)==Board::MetroCo);
     int tsudanuma=0,katsutadai=0;
@@ -76,8 +102,24 @@ int main(){
     const auto hash=data::sha256Hex(raw.str()+"-through");
     traffic::KosugiClock clock;
     CHECK(clock.advance(4.,400,true)==0. && clock.advance(4.,460,false)==1.);
-    for(int slot:{9,10,13,game::expansion::AirportSlot,297,298,299,300,301,302,303,304,305,306}){
+    for(int slot:{9,10,13,game::expansion::AirportSlot,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322}){
         auto& train=pack->services.at(slot-1);
+        if(slot>=315 && slot<=322){
+            const auto* job=game::expansion::atSlot(slot);
+            CHECK(job && game::expansion::sotokyu(job->route));
+            const bool jr=slot>=318;
+            const char* expected=slot<=320?"特急":"各駅停車";
+            int boundaries=0;
+            for(size_t i=0;i<train.calls.size();++i){
+                const auto& node=train.calls[i].nodeId;
+                if(!jr && node=="sk_shinyokohama"){expected="急行";++boundaries;}
+                if(jr && node=="sk_hazawa"){expected="各駅停車";++boundaries;}
+                if(jr && node=="sk_osaki"){expected="快速";++boundaries;}
+                if(jr && node=="sk_omiya"){expected="各駅停車";++boundaries;}
+                CHECK(std::string_view(game::expansion::connectionClass(job->route,job->pattern,train,i))==expected);
+            }
+            CHECK(boundaries==(jr?3:1));
+        }
         auto run=game::RunSession::start(pack,hash,train.id,"through");
         CHECK(run && run->setAutomatic(true));
         const auto& sim=run->state();

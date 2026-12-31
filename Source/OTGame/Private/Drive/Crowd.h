@@ -38,7 +38,9 @@ inline Crew crewOf(const Departure& d) {
     return Crew::Conductor;
 }
 // Limited expresses count seats. Nobody is meant to stand in them.
-inline bool seatsOnly(const Departure& d){const std::string_view k=d.kind();return (k=="特急" || k.find("ライナー")!=k.npos) && !sotetsu::active(d.serviceId) && d.serviceId.rfind("svc_b3_q",0)!=0; /* no extra fare on the Toyoko Line */}
+inline bool seatsOnly(const Departure& d){
+    if(const auto* job=expansion::working(d.serviceId))if(expansion::sotokyu(job->route))return false;
+    const std::string_view k=d.kind();return (k=="特急" || k.find("ライナー")!=k.npos) && !sotetsu::active(d.serviceId) && d.serviceId.rfind("svc_b3_q",0)!=0; /* no extra fare on the Toyoko Line */}
 // Percent of the nominal capacity on the busiest section, in steps of five.
 inline int crowdOf(const Departure& d) {
     struct Level { int day,rush; };

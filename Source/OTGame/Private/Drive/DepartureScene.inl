@@ -264,7 +264,7 @@
                 }
             }
 
-            const auto Trains=Board.trains(RouteLine);
+            const auto Trains=Board.menuTrains(RouteLine);
             const int TrainBase=Board.firstTrain();
             const float TrainX=X+Board.trainLeft,TrainW=float(Board.width-Board.trainLeft);
             if(Stage==1){
@@ -287,8 +287,17 @@
                 Center(Class,TrainX+121,Top+18.5f,Paper,Class.Len()>4?6.1f/Class.Len():Class.Len()>3?.98f:1.08f);
                 FitField(UTF8_TO_TCHAR(TrainEntry.destination())+FString(TEXT(" 行")),TrainX+163,Top+19,1.36f,TrainW-184.f-(Task>=0?50.f:0.f)-(Solo?70.f:0.f),Lit?Midnight:Paper,Mode->BodyFont);
                 FString Detail=U(TrainEntry.origin)+(TrainEntry.departure>0?TEXT("  ")+Clock(TrainEntry.departure):FString())+TEXT("発  ")+StockName(TrainEntry)+FString::Printf(TEXT("  %d両"),TrainEntry.cars);
+                if(const char* Via=BoardType::odakyuConnection(TrainEntry)){
+                    Detail=FString(UTF8_TO_TCHAR(Via))+TEXT("  ")+Detail;
+                    if(Class==TEXT("急行"))Detail=FString(TEXT("架空  "))+Detail;
+                }
                 if(const auto* Job=ot::game::expansion::working(TrainEntry.serviceId))
-                    if(ot::game::expansion::sotokyu(Job->route) && !ot::game::expansion::sotokyuJr(Job->route))Detail+=TEXT("  東急線内は急行");
+                    if(ot::game::expansion::sotokyu(Job->route)){
+                        if(ot::game::expansion::sotetsuLimited(Job->pattern))Detail+=TEXT("  相鉄特急");
+                        if(ot::game::expansion::saikyoRapid(Job->pattern))Detail+=TEXT("  埼京線快速");
+                        else if(!ot::game::expansion::sotokyuJr(Job->route))Detail+=TEXT("  東急線内は急行");
+                        if(*Job->pattern)Detail+=TEXT("（試験）");
+                    }
                 if(Task>=0){
                     Box(TrainX+TrainW-62,Top+9,46,19,5,Gold);
                     Center(TEXT("連結"),TrainX+TrainW-39,Top+18.5f,Midnight,1.f);

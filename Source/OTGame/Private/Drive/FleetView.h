@@ -64,6 +64,18 @@ private:
         float Inset=.5f; // cm towards the centreline while open
     };
     TArray<FAttachment> Attachments;
+    // Each end moves as one panel, following the existing headboard instance.
+    struct FClassPanel {
+        UInstancedStaticMeshComponent* Plate=nullptr;
+        UInstancedStaticMeshComponent* Letters=nullptr;
+        int32 Anchor=-1;
+        FTransform Offset=FTransform::Identity;
+        float Width=0.f, Height=0.f;
+    };
+    FClassPanel ClassPanels[2];
+    int64 PanelCall=-1;
+    int32 PanelKind=-1;
+    void UpdateClassPanels(const ot::sim::Simulation& Sim,bool Preview);
     int YardStock=-1;
     // Two EF63 on the downhill end between Yokokawa and Karuizawa.
     bool Bankers=false;
