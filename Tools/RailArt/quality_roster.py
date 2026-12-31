@@ -1,4 +1,4 @@
-"""Extend the compiled RC3 roster with non-branch renderers. Run from repo root."""
+"""Extend the compiled RC4 roster with non-branch renderers. Run from repo root."""
 
 from pathlib import Path
 import re, sys, json
@@ -14,6 +14,12 @@ for line in Path("docs/Beta5Fleet.md").read_text().splitlines():
             re.findall(r"\]\(([^)]+)\)", links),
             detail.strip(),
         )
+
+
+refs["KE5"]=("E233系5000番台", "ケヨ501参考 10両",
+             ["https://tochiyo-shiryo.hatenablog.com/entry/TcE233-5001",
+              "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"],
+             "3・5・9号車の集電装置位置、5号車の予備パンタ、行先窓と帯色。6＋4両は別途照合")
 
 
 def roster(tsv):

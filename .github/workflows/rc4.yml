@@ -33,3 +33,78 @@ jobs:
       - run: ctest --test-dir build -C Release --output-on-failure -R "^(RC4_.*|Kosugi_ClockDeckAndTransfers|TozaiEast|TozaiJourneys|M6_FleetAndHud|M6_OpposingTraffic|Tokyo_Local|P03_KurihamaChiba|ThroughServices|SotetsuThrough|M6_DepartureBoard)$"
       - run: node Tools/RailArt/PhotoFleet/check_rc4.cjs
       - run: node Tools/RailArt/PhotoFleet/check_b901.cjs
+  journeys:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cloud]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Data
+            Source
+            Plugins
+            Tests
+            Tools
+            docs
+      - name: Build CPU path and fleet tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2 --target test_expansion test_regional_inventory test_crowd test_motor_synth
+          c++ -std=c++17 -ISource/OTCore/Public -ISource/OTGame/Private/Drive Tools/RailArt/quality_consists.cpp -o build/consists
+      - name: Enumerate actual services, formations, and Tozai calls
+        run: |
+          mkdir audit
+          git rev-parse HEAD > audit/commit.txt
+          build/consists > audit/cars4.tsv
+          python3 Tools/RailArt/quality_roster.py audit/cars4.tsv audit/roster4.json
+          build/test_regional_inventory > audit/old.tsv
+          build/test_regional_inventory trials > audit/new.tsv
+          build/test_expansion tozai > audit/tozai.log
+          grep '^EAST' audit/tozai.log | cut -f 2- > audit/east.tsv
+          build/test_expansion short > audit/short.log
+      - name: Drive every branch on the fixed-step core
+        run: |
+          ctest --test-dir build -j 2 -R '^(BranchJourneys[AB]|RC4_RegionalDrives|Crowd|MotorSound)$' --output-on-failure | tee audit/full.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc4-journeys
+          path: audit
+          retention-days: 5
+  views:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cloud]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
+    env:
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: Tools/RailArt
+      - uses: actions/checkout@v4
+        with:
+          ref: e645dd570fd76b1a0f8286149c6ce891b39ca7e9
+          path: previous
+          persist-credentials: false
+          sparse-checkout: Tools/RailArt/PhotoFleet
+      - name: Compare twelve fixed views in batches
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install numpy pillow
+          c++ -O3 -shared -fPIC Tools/RailArt/audit_raster.cpp -o draw.so
+          .venv/bin/python Tools/RailArt/cloud_views.py preview "$PWD/draw.so" ${{ matrix.part }} 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc4-views-${{ matrix.part }}
+          path: preview
+          retention-days: 5
