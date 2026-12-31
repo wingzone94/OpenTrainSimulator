@@ -92,6 +92,10 @@ def doors(m,d):
                 for part,pts,mat,tex,ao,smooth in leaf.data:
                     if mat=='metal':mat='canary'
                     p=[(c+side*u,side*(y+v),w) for u,v,w in pts]
+                    # This passing-only model has permanently closed doors.
+                    # The two inner edges meet at x. Discard both invisible
+                    # caps there without touching the operable player leaves.
+                    if all(abs(u-x)<1.e-7 for u,v,w in p):continue
                     out.append(('door leaves %d '%e+part,p,mat,tex,ao,smooth))
     m.data+=out
 
