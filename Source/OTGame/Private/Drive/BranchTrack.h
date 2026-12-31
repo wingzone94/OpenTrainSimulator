@@ -126,7 +126,7 @@ struct BranchTrack{
                // One island on the four-track line: the other pair runs past it.
                QuadIsland,
                // The same fenced twin seen from the down line, Musashi-Kosugi.
-               FencedTwinDown};
+               FencedTwinDown,SeparatedDecks};
     Shape pattern(int i)const{
         if(game::expansion::shonanTrialRoute(kind())){
             const auto name=std::string_view(info->stops[i].name);
@@ -184,10 +184,19 @@ struct BranchTrack{
             const auto& part=ex::cityPart(kind());
             const std::string_view id=info->stops[i].id;
             if(id=="tq_shibuya" || id=="tq_nakameguro")return FourRoads;
+            // Use the same active face as Alignment::rightAtStop at
+            // Fujisawa. The terminal throat itself is drawn by BuildBranch.
+            if(id=="oe_fujisawa" || id=="of_fujisawa"){
+                if(kind()==BranchRoute::EnoshimaSea || kind()==BranchRoute::EnoshimaDown ||
+                   kind()==BranchRoute::ShinjukuFujisawa)return IslandSide;
+                if(kind()==BranchRoute::SeaShinjuku || kind()==BranchRoute::ShinjukuSea ||
+                   kind()==BranchRoute::EnoshimaUp || kind()==BranchRoute::EnoshimaBack ||
+                   kind()==BranchRoute::FujisawaShinjuku)return SideIsland;
+            }
             const char form=part.shapes[i];
             // The table names shapes along the chain; a turned run sees them mirrored.
             const bool turned=part.turned;
-            return form=='Z'?IslandSide:form=='F'?FourRoads:form=='O' || form=='Q'?Opposed:form=='T'?TwoIslands:form=='S'?(turned?IslandSide:SideIsland):
+            return form=='D'?SeparatedDecks:form=='Z'?IslandSide:form=='F'?FourRoads:form=='O' || form=='Q'?Opposed:form=='T'?TwoIslands:form=='S'?(turned?IslandSide:SideIsland):
                    form=='L'?(turned?SingleRight:SingleLeft):form=='R'?(turned?SingleLeft:SingleRight):Island;
         }
         if(info && ex::tokaido(kind())){
@@ -251,7 +260,13 @@ struct BranchTrack{
                 }
                 continue;
             }
-            if(form=='o'){
+            if(form=='j'){
+                // Nishi-Funabashi. JR 2 and 3 share the middle road.
+                // Both rapid bypasses lie between JR local and Metro.
+                put(0,at);put(1,at+4.);at+=8.;
+                put(2,at);deck(at+4.84);put(3,at+9.68);
+                deck(at+14.52);put(4,at+19.36);at+=23.36;k=5;
+            }else if(form=='o'){
                 deck(shut?edge+6.2:track+4.84);
                 at=(shut?edge+6.2:track+4.84)+4.84;
                 put(0,at);put(1,at+4.);deck(at+8.84);
@@ -370,6 +385,10 @@ struct BranchTrack{
         case QuadIsland:
             p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=17.68;
             p.roads=4;p.other=3;p.slabs[0]=4.84;p.right=true;break;
+        case SeparatedDecks:
+            // Minami-sunamachi after the May 2024 switch. No live centre road.
+            p.tracks[1]=19.36;p.slabs[0]=4.84;p.slabs[1]=14.52;
+            p.platforms=2;p.right=true;break;
         case FencedTwin:
             p.tracks[1]=10.34;p.slabs[0]=4.84;p.slabs[1]=15.18;
             p.platforms=2;p.right=true;break;
@@ -515,7 +534,11 @@ struct BranchTrack{
         if(inner<1 || inner>=p.other)return opposite(m);
         const double f=extension(m,k);
         const double q=quad(m),open=base(m)*(1.-q)+4.*inner*q;
-        if(inner==1 && outsideLoops(k))return p.tracks[inner]*f;
+        // Split the eastbound refuge off the eastbound main, not the
+        // opposing road. Also applies to the outer-main island stations.
+        if(inner==1 && (outsideLoops(k) || ((kind()==BranchRoute::TozaiThrough ||
+           kind()==BranchRoute::ToyoThrough) && local(mark(k))>=36200. &&
+           local(mark(k))<=40200. && p.other==3)))return p.tracks[inner]*f;
         return open*(1.-f)+p.tracks[inner]*f;
     }
     bool hasSiding(double m,int inner=1)const{

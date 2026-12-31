@@ -232,7 +232,12 @@ def build_bogie():
     def cabinet(s,x0,x1,count,paint,bottom=.243,depth=.668,offset=1.178,vents=(),data=True):
         w=x1-x0; h=.916-bottom; x=(x0+x1)/2; z=bottom+h/2
         back=offset-depth; middle=s*(offset-depth/2)
-        box(x,middle,z,w,depth,h,paint)
+        # Folded equipment case with eased corners, retained door clearances.
+        a,b=w/2,h/2
+        r=min(.012,a*.12,b*.12)
+        prism([(x+u,z+v) for u,v in [(-a+r,-b),(a-r,-b),(a,-b+r),(a,b-r),
+                                      (a-r,b),(-a+r,b),(-a,b-r),(-a,-b+r)]],
+              middle,depth,paint)
         for side in [-1,1]:
             xx=x+side*(w/2-.076)
             box(xx,middle,.948,.077,depth,.094,iron)
@@ -258,7 +263,9 @@ def build_bogie():
                 for i in range(6):
                     vz=bottom+.115+.025*i
                     box(cx,s*(offset+.038),vz,wd*.55,.009,.014,black)
-                    box(cx,s*(offset+.046),vz+.006,wd*.57,.016,.008,boxgrey)
+                    # Folded rain lip above the recessed slot, pitched downwards.
+                    box(cx,s*(offset+.046),vz+.008,wd*.57,.016,.006,boxgrey)
+                    box(cx,s*(offset+.056),vz+.005,wd*.57,.005,.009,zinc)
     # Mountain side (visible in reference), then sea side.
     cabinet(-1,-4.431,-3.897,1,boxgrey)
     cabinet(-1,-3.84,-3.34,1,frame,.283,vents=(0,))

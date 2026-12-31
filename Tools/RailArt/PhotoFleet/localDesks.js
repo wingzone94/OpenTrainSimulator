@@ -2,6 +2,9 @@
 // centres and angular ranges are used by FleetView. P/B are command ratios,
 // deliberately not a pretend measurement of brake cylinder pressure.
 function branchDesk(m,id){
+ // A common instrument layout does not imply a common consist. Preserve
+ // the actual catalogue count before resolving the donor console.
+ const cars=localShapes[id].cars;
  id=kinOf(localShapes[id]);
  const traditional=localShapes[id].jnr||id==='G211'||id==='Y205';
  const west=id==='U223'||id==='U227',gauges=traditional||id==='A131'||id==='G313'||id==='U223';
@@ -28,6 +31,12 @@ function branchDesk(m,id){
    m.rod('rubber',F(u,z,.001),F(u,z,.008),r+.015,n);
    m.rod('satin',F(u,z,.009),F(u,z,.014),r+.008,n);
   }
+  // Recess the face inside the analog bezel. Preserve the pointer plane
+  // and the full arc of the outermost scale ticks.
+  if(gauges&&m.near){
+   m.rod('edge',F(u,z,.014),F(u,z,.022),r+.008,n,r+.004,false);
+   m.rod('seal',F(u,z,.022),F(u,z,.0225),r+.004,n,r+.0005,false);
+  }
   m.rod(base,F(u,z,.015),F(u,z,.021),r,n);
   if(!m.mid)return;
   const count=active?28:16;
@@ -47,16 +56,32 @@ function branchDesk(m,id){
  const screen=(a,b,c,d,main=false)=>{
   m.part='screen';
   m.patch('tar',F,a-.018,b+.018,c-.016,d+.016,.005,.014,3,2);
+  if(m.near){
+   // Return the monitor gasket into the display rather than leaving
+   // two separated planes when seen obliquely.
+   for(const sign of both){
+    const x=sign<0?a:b;
+    m.surface('rubber',(v,t)=>F(x+sign*.006*(1-t),v,.005+t*.006),[c+.008,d-.008],[0,1],sign<0,false);
+   }
+  }
+  if(m.near){
+   // Top and bottom returns complete the gasket on oblique cab views.
+   for(const sign of both){
+    const z=sign<0?c:d;
+    m.surface('rubber',(u,t)=>F(u,z+sign*.006*(1-t),.005+t*.006),
+     [a+.007,b-.007],[0,1],sign<0,false);
+   }
+  }
   m.patch('panel',F,a,b,c,d,.011,.007,3,2);
   if(!m.mid)return;
   if(!main){
    m.patch('seat',F,a+.005,b-.005,d-.031,d-.006,.015);
    if(m.near)lettering(m,F,a<-.6?'FORMATION':'MONITOR',(a+b)*.5,d-.018,.087,.011,.021,'snow');
-   const slot=(b-a-.02)/localShapes[id].cars;
-   for(let k=0;k<localShapes[id].cars;k++){
+   const slot=(b-a-.02)/cars;
+   for(let k=0;k<cars;k++){
     const x=a+.01+k*slot;
     m.patch(k===0?'jade':a<-.6?'steel':'nightTrim',F,x,x+slot-.003,d-.084,d-.053,.016,.003);
-    if(m.near)lettering(m,F,String(localShapes[id].cars-k),x+slot*.5,d-.068,.008,.011,.019,k?'snow':'dial');
+    if(m.near)lettering(m,F,String(cars-k),x+slot*.5,d-.068,Math.min(slot-.005,k<cars-9?.013:.008),.011,.019,k?'snow':'dial');
    }
    for(let j=0;j<4;j++){
     m.patch('seat',F,a+.009,b-.009,c+.013+j*.024,c+.032+j*.024,.016);
@@ -85,6 +110,13 @@ function branchDesk(m,id){
   else for(const z of [2.055,2.195]){
    m.rod('edge',F(-1.205,z,.001),F(-1.205,z,.012),.055,m.L(30,16,8));
    m.rod('ivory',F(-1.205,z,.012),F(-1.205,z,.018),.05,m.L(30,16,8));
+   if(m.near){
+    // Inset the two auxiliary dial faces inside the dark raised returns.
+    m.rod('rubber',F(-1.205,z,.012),F(-1.205,z,.022),.055,32,.052,false);
+    m.rod('satin',F(-1.205,z,.022),F(-1.205,z,.023),.052,32,.0495,false);
+    m.rod('tar',F(-1.205,z,.023),F(-1.205,z,.018),.0495,32,.049,false);
+    m.rod('cast',F(-1.205,z,.021),F(-1.205,z,.024),.0048,10);
+   }
    if(m.mid)for(let k=0;k<12;k++){
     const a=-1.72+k*.31;
     const pt=f=>F(-1.205+sin(a)*f,z+cos(a)*f,.021);
@@ -139,6 +171,8 @@ function branchDesk(m,id){
    m.rod('tar',[-1.158,y,z-.011],[-1.158,y,z+.015],.028,10);
    m.rod(j===3?'tky':j===6?'bud':traditional?'wheel':'ivory',[-1.158,y,z+.014],[-1.158,y,z+.028],.019,10);
    if(m.near){
+    // Sloped collar around the existing plunger, below the button face.
+    m.rod('satin',[-1.158,y,z+.015],[-1.158,y,z+.019],.028,14,.021,false);
     m.box(plate,-1.212,y,1.979,.027,.047,.009);
     m.box('steel',-1.212,y,1.985,.008,.025,.004);
    }

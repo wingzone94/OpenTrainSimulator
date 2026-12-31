@@ -90,7 +90,9 @@ def bogie(m,x,axle=2.1,rad=.43,modern=False,gauge=1.067):
                 m.rod((a,sg*.638,rad),(a,sg*.657,rad),rad-.053,'undercar',20,.67)
                 m.rod((a,sg*.65,rad),(a,sg*.814,rad),.148,'alloy',12,.45)
                 m.rod((a,sg*.946,rad),(a,sg*.991,rad),.138,'frame',12,.72)
-                m.rod((a,sg*.991,rad),(a,sg*1.002,rad),.102,'alloy',10,.62)
+                m.rod((a,sg*.991,rad),(a,sg*1.002,rad),.102,'alloy',16,.62)
+                m.rod((a,sg*1.002,rad),(a,sg*1.009,rad),.058,'undercar',14,.74)
+                m.rod((a,sg*1.009,rad),(a,sg*1.014,rad),.045,'frame',14,.89)
                 for j in range(5):
                     theta=pi*2*j/5
                     m.rod((a+.081*cos(theta),sg*1.002,rad+.081*sin(theta)),

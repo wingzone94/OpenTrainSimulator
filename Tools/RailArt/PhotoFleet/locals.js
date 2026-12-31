@@ -576,6 +576,12 @@ for(const [name,item] of Object.entries(localShapes)){
  if(id==='K231')Object.assign(item,{blindDetail:['東京','TOKYO','','orange']});
  if(id==='W223')Object.assign(item,{blindDetail:['京都','KYOTO','','orange'],blindKind:'新快速'});
  if(id==='C383')Object.assign(item,{blindDetail:['長野','NAGANO','','film']});
+ // B901 in Sobu yellow. Fit the coupler cutout after the S231 family defaults.
+ // Estimated from the front photograph in the 2nd-train 3676 formation record.
+ if(name==='S2319'){
+  item.guard={bar:.565,post:.785,slant:.105,W:1.31,low:1.135,knee:.405,b:.235,t:.705,box:false};
+  item.hiDetail={...item.hiDetail,skirt:{hatches:false,bolts:false}};
+ }
  if(item.own)Object.assign(item,item.own);
  const east=['N233','Y233','S233','K231','S231','S2095','K2095','H233','K233','Y217','Y235'].includes(id);
  const common=east?{design:'east',longCab:true,join:9.238,crew:8.012,quarter:[8.508,9.201,2.432,2.959],flare:.081,base:.962,roof:3.646,

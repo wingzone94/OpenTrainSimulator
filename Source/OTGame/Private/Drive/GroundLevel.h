@@ -55,6 +55,7 @@ inline double drop(const BranchTrack& branch,double m) {
             ((u>545. && u<4870.) || (u>14100. && u<16100.)));
     };
     const double along=branch.local(m);
+    if(tozai::line(branch.info->key) && tozai::viaduct(along))return tozai::depth(along);
     if(game::expansion::johoku(branch.kind()) && (raised(m) || land.wet(along)))return std::max(.3,game::expansion::johokuDeck(along));
     if(raised(m))return Viaduct;
     if(land.wet(along)) {

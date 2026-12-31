@@ -1,4 +1,10 @@
 // Single source for Blender, the gallery and release geometry checks.
+// Apply the photographed variants once, before cataloguing any assets.
+for(const spec of new Set([...Object.values(localShapes),...Object.values(stock)])){
+ qualityEast(spec);
+ qualityPrivate(spec);
+ qualityExpress(spec);
+}
 const typesSO=['T3020','T50504000','T3000','T3000R','T5080','S11000','S8000','S9000','S10000'];
 const roleSO=['End','Mid','Pan','Rear','Inland','City'];
 function serviceSign(m,s,city){
@@ -77,7 +83,7 @@ for(const [role,part] of [['Cab','End'],['Mid','Mid']])assets['RSO_EbinaBlue_'+r
 for(const id in odawaraFamilies)for(const role of ['End','Mid','Pan','Rear'])
  assets['RSO_Oda'+id+'_'+role]=m=>odawaraVehicle(m,id,role);
 for(const id in localShapes)for(const role of localRoles(id))
- assets['RSO_B3'+id+'_'+role]=m=>localCar(m,id,role);
+ assets['RSO_B3'+id+'_'+role]=m=>qualityPrivateCar(m,id,role);
 for(const id in romanceRoles)for(const role of romanceRoles[id])
  assets['RSO_B3'+id+'_'+role]=m=>romance(m,id,role);
 for(const role of ['End','Rear','Mid','Pan','Desk','Leaf'])assets['RSO_B3L189_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):asama(m,role);

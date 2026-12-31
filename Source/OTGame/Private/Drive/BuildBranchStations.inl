@@ -44,6 +44,8 @@
             const float Width=float(Layout.outer()-Layout.left());
             // Until 1997 these two kept timber canopies and a plain footbridge.
             const std::string_view StopId=BranchLine.info->stops[StationNo].id;
+            const bool TozaiElevated=(BranchLine.kind()==BranchKind::TozaiThrough ||
+                BranchLine.kind()==BranchKind::ToyoThrough) && Marker>=29100. && Marker<=38300.;
             const bool Old=StopId=="se_yokokawa" || StopId=="se_karuizawa";
             // One narrow platform on the canal, its back edge a railing over water.
             const bool Seaside=StopId=="tu_umishibaura";
@@ -53,8 +55,8 @@
             const bool Big=!Old && !Seaside && (StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
                 (Negishi && StationNo>=7) || (Airport && StationNo==2));
             const bool Halt=!Big && Layout.roads==1;
-            const int StartRoof=FujiHere?0:Big?1:Halt?2:(StationNo%2)+1;
-            const int FinishRoof=Big?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
+            const int StartRoof=(FujiHere || TozaiElevated)?0:Big?1:Halt?2:(StationNo%2)+1;
+            const int FinishRoof=(Big || TozaiElevated)?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
             const bool Terminus=FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
             // Buffers and concourse lie ahead of an arrival, behind a departure.
             const float EndFace=UnoUp?-1.f:BayDir,EndX=FujiHere?OffsetX(FujiEnd):UnoUp?StopX-20.f*BranchLine.cars():StopX;
@@ -83,7 +85,7 @@
                     const double BayM=(FujiHere?FujiEnd:Marker)-BayDir*20.*j;
                     const float X=OffsetX(BayM);
                     const double A=BayM-10.;
-                    const bool Roof=!MMUnderground && !Line.regionalCovered(A+10.) && j>=StartRoof-(BranchLine.toOfuna()?0:Extra) && j<FinishRoof+(BranchLine.toOfuna()?Extra:0) && (j!=StairsAt || Halt || Terminus);
+                    const bool Roof=!MMUnderground && !Line.regionalCovered(A+10.) && j>=StartRoof-(BranchLine.toOfuna()?0:Extra) && j<FinishRoof+(BranchLine.toOfuna()?Extra:0) && (TozaiElevated || j!=StairsAt || Halt || Terminus);
                     Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,0,true,MirrorFuji);
                     if(BranchLine.upperRail(Marker)>0. && Isle==0){
                         const float Level=float(BranchLine.upperRail(Marker));
@@ -120,7 +122,10 @@
                         for(float H:{1.52f,1.86f,2.2f})Place(TC_Viaduct,X,Back,H,0,20.1f,.05f,.05f);
                         for(int n=0;n<10;++n)Place(TC_Viaduct,X-9.f+2.f*n,Back,1.66f,0,.055f,.055f,1.14f);
                     }else if((Outside || ShutEdge) && !Terminus){
-                        const float Back=Y+(Y<0.f || ShutDown?-2.97f:2.97f);
+                        // Keep the screen on the unused back, including the
+                        // second deck at Minami-sunamachi.
+                        const bool Negative=Pattern==ot::rail::BranchTrack::SeparatedDecks?Upper:(Y<0.f || ShutDown);
+                        const float Back=Y+(Negative?-2.97f:2.97f);
                         Place(TC_Viaduct,X,Back,1.86f,0,20.19f,.084f,1.21f);
                         Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
                     }
@@ -167,6 +172,19 @@
                 Place(TC_HomeB,StopX+13.f,8.6f,-.04f,0.f,.62f,.7f,.6f);
             } else if(Crossed) {
 #include "BuildCrossHall.inl"
+            } else if(TozaiElevated) {
+                // These stations have a concourse below the rails. Generic
+                // footbridges above the train obstructed the view down the line.
+                const float X=StopX-100.f;
+                const float W=Width+1.2f;
+                Place(TC_Viaduct,X,Central,-4.62f,0,62.f,W,.47f);
+                for(float Side:{-1.f,1.f}){
+                    const float Face=Central+Side*W*.5f;
+                    Place(TC_Render,X,Face,-3.22f,0,62.f,.33f,3.83f);
+                    Place(TC_Glass,X,Face+Side*.19f,-2.77f,0,59.f,.09f,1.43f);
+                    for(int n=-4;n<=4;++n)
+                        Place(TC_Trim,X+n*6.5f,Face+Side*.26f,-2.77f,0,.18f,.14f,1.52f);
+                }
             } else if(!Halt) {
                 const float X=StopX-StairsAt*20.f-4.5f;
                 if(Layout.platforms==2 && !Big){

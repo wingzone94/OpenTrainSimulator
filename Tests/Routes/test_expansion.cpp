@@ -231,7 +231,15 @@ int main(int argc,char** argv){
             }
             if(stopId=="tq_shintakashima")REQUIRE(p.platforms==2 && p.roads==2 && !p.right);
             if(stopId=="tq_nakameguro" || stopId=="tq_shibuya")REQUIRE(p.platforms==2 && p.roads==4);
-            const bool beside=ex::laned(w.route) || ofuna; // other railways alongside
+            // The Shonan trial places the Yamanote pair independently of CityLanes.
+            const bool yamanotePair=ex::shonanTrialRoute(w.route) &&
+                (track.lane(at,false,1)>.99 || track.lane(at,true,1)>.99);
+            if(yamanotePair){
+                const auto own=Track::platform(track.pattern(station),station);
+                REQUIRE(p.platforms==own.platforms+1 && p.roads==own.roads+2);
+                REQUIRE(p.faces==own.faces+2 && p.ownFaces==own.faces);
+            }
+            const bool beside=ex::laned(w.route) || ofuna || yamanotePair;
             if(p.platforms<1 || p.platforms>(beside?6:2) || p.faces<p.platforms || p.faces>(beside?12:4) || p.ownFaces>4)std::cerr<<c->key<<" "<<c->stops[station].id<<" layout "<<p.platforms<<" platforms "<<p.faces<<" faces "<<p.ownFaces<<" own"<<std::endl;
             REQUIRE(p.platforms>=1 && p.platforms<=(beside?6:2) && p.faces>=p.platforms && p.faces<=(beside?12:4) && p.ownFaces<=4);
             REQUIRE(p.roads>=1 && p.roads<=(beside?12:4) && p.other<p.roads);

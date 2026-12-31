@@ -79,6 +79,12 @@ int main() {
     check(make(0,2,10,22).track()==10.5f && make(12,1,10,25).track()==4.f,"separate rail centres");
     check(!at({},1,1).visible(),"empty import has no traffic");
     check(!make(Count,1,0,0).visible(),"invalid prototype");
+    bool prototype=false;
+    for(int id=0;id<Count;++id)if(std::string(Types[id].id)=="E231900"){
+        const auto* item=newer(id);
+        prototype=item && std::string(item->mesh)=="S2319" && std::string(item->board)=="Return";
+    }
+    check(prototype,"E231-900 uses prototype body and Chiba board");
     bool complete=true,lit=true;
     int sculpted=0;
     for(int id=0;id<Count;++id)if(const auto* item=newer(id)){

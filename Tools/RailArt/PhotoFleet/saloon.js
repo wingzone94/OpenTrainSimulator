@@ -169,3 +169,36 @@ function leaf521(m){
   p('frost',-.085,.085,2.211,2.263,.013);
  }
 }
+
+// Door-side bench dividers in the Tokyo Metro photo set. These are inserts
+// on top of the existing low panels. Stop short of the passenger aperture.
+function metroDividers(m,s,lead){
+ const wide=s.id==='P15',W=s.half-.19;
+ const doors=lead?s.doors:s.midDoors;
+ const offset=.823+(s.gate||.656)-.656;
+ m.part='metro-dividers';
+ for(let i=1;i<doors.length;i++)for(const a of both){
+  for(const x of [doors[i-1]+offset,doors[i]-offset]){
+   const v=W-.487;
+   const edge=wide?[[v,2.027],[v+.035,2.101],[v+.19,2.246],[v+.42,2.378],[v+.54,2.404]]:
+                   [[v,2.124],[v+.14,2.155],[v+.33,2.23],[v+.54,2.35]];
+   // Use a curved upper contour, leaving the sight line over each divider.
+   const lip=edge.map(([y,z])=>[x,a*y,z]);
+   const foot=edge.map(([y])=>[x,a*y,1.984]);
+   for(const sign of both){
+    const side=p=>p.map(([u,y,z])=>[u+sign*.026,y,z]);
+    m.grid(wide?'frost':'navseat',[side(foot),side(lip)],sign!==a);
+   }
+   m.grid('tin',[lip.map(([u,y,z])=>[u-.026,y,z]),lip.map(([u,y,z])=>[u+.026,y,z])],a>0);
+   for(const k of [0,lip.length-1]){
+    const [u,y,z]=lip[k];
+    m.box('satin',u,y,(z+1.984)/2,.052,.009,z-1.984);
+   }
+   if(!wide){
+    // Bright sleeve follows the fixed handrail, away from the sliding leaf.
+    m.rod('ochre',[x,a*(W-.522),1.94],[x,a*(W-.52),2.73],.021,7);
+    m.rod('polish',[x,a*(W-.52),2.115],[x,a*v,2.115],.014,6);
+   }
+  }
+ }
+}

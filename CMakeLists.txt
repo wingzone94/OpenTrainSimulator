@@ -316,3 +316,8 @@ add_test(NAME ThroughServices COMMAND test_through)
 add_executable(test_shonan_scene Tests/Routes/test_shonan_scene.cpp)
 target_include_directories(test_shonan_scene PRIVATE Source/OTGame/Private/Drive Source/OTCore/Public)
 add_test(NAME ShonanParallelTracks COMMAND test_shonan_scene)
+
+add_executable(test_tozai_east Tests/Routes/test_tozai_east.cpp)
+target_include_directories(test_tozai_east PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_tozai_east PRIVATE OTCore)
+add_test(NAME TozaiEast COMMAND test_tozai_east)

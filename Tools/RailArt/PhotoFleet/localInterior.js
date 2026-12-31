@@ -116,6 +116,11 @@ function localInterior(m,s,lead){
  const dTop=s.doorTop??3.087;
  const colour=s.seatMat||(kinOf(s)==='N233'||kinOf(s)==='G315'?'navseat':kinOf(s)==='Y233'||kinOf(s)==='Y205'?'grassIR':
   kinOf(s)==='U227'||s.jnr?'upholstery':kinOf(s)==='G313'?'factory':'seat');
+ function seat(shape,back,...args){
+  const from=m.faces.length;
+  m[shape](s.seatTints?'ivory':colour,...args);
+  if(s.seatTints)tintFaces(m,from,s.seatTints[back]||s.seatTints[0]);
+ }
  m.part='saloon-shell';
  m.box(old?'ivory':'frost',C,0,s.decks?3.60:ceilZ,L,2*W,.064);
  if(lead){
@@ -151,28 +156,31 @@ function localInterior(m,s,lead){
    const l=y-x,o=(x+y)/2;
    if(l<.98 || (i===0 && (s.jnr?a<0&&s.jnrWC:
        a>0&&s.back&&['G313','G315','U227','U223','A131'].includes(kinOf(s)))))continue;
-   const cross=s.layout==='box'||s.layout==='cross'||s.layout==='semi'&&i===1;
+   const bosoBox=s.id==='P2092'&&lead&&i>0&&i<doors.length;
+   const cross=bosoBox||s.layout==='box'||s.layout==='cross'||s.layout==='semi'&&i===1;
    m.box('edge',o,a*(W-.106),Math.min(2.918,ceilZ-.22),l,.436,.044);
    m.rod('polish',[x,a*.807,Math.min(2.863,ceilZ-.27)],[y,a*.807,Math.min(2.863,ceilZ-.27)],.019,6);
-   if(kinOf(s)==='G313' && i>0 && i<doors.length){
+   if(s.id==='G313' && i>0 && i<doors.length){
     tokaiCabinBay(m,x,y,a,W);
    }else if(cross&&l>2.12){
-    const n=Math.max(2,Math.floor(l/.92)),pitch=l/n;
+    // Keep complete facing pairs between the doors of the Boso cab car.
+    const n=bosoBox?2*Math.max(1,Math.floor(l/1.64)):Math.max(2,Math.floor(l/.92)),pitch=l/n;
     for(let j=0;j<n;j++){
-     const u=x+(j+.5)*pitch,sign=s.layout==='cross'?(j===n-1?1:-1):j%2?-1:1;
+     const u=x+(j+.5)*pitch,sign=bosoBox?(j%2?1:-1):s.layout==='cross'?(j===n-1?1:-1):j%2?-1:1;
      // The original airport layout has a wide aisle and a single row
      // of seats on one side. Do not mirror the paired cushions there.
      const single=kinOf(s)==='U223' && !s.front && a>0;
      const count=single?1:2,pairWidth=single?.486:.896;
      const centre=a*(single?1.088:.889);
      m.box('steel',u,centre,1.314,.323,.242,.386);
-     m.panel(colour,2,u,centre,1.527,.598,pairWidth,.068,.154,0,1);
-     m.panel(colour,0,u+sign*.338,centre,1.818,pairWidth,.721,.068,.146,0,1);
+     seat('panel',0,2,u,centre,1.527,.598,pairWidth,.068,.154,0,1);
+     if(bosoBox)m.panel('ivory',0,u+sign*.338,centre,1.818,pairWidth,.721,.068,.088,0,1);
+     else seat('panel',1,0,u+sign*.338,centre,1.818,pairWidth,.721,.068,.146,0,1);
      if(m.near){
       for(let k=0;k<count;k++){
        const v=centre+(k-(count-1)*.5)*.444;
-       m.panel(colour,0,u+sign*.291,v,1.867,.416,.611,.061,.122,0,2);
-       if(!s.jnr)m.panel(old?'sand':'ivory',0,u+sign*.338,v,2.128,.266,.131,.032,.162,0,2);
+       seat('panel',1,0,u+sign*.291,v,1.867,.416,.611,.061,.122,0,2);
+       if((!s.jnr||s.id==='W113')&&!bosoBox)m.panel(old?'sand':'ivory',0,u+sign*.338,v,2.128,.266,.131,.032,.162,0,2);
       }
       const rail=centre-a*pairWidth*.495;
       m.rod('satin',[u-.127,rail,1.656],[u+.254,rail,1.656],.025,6);
@@ -180,13 +188,16 @@ function localInterior(m,s,lead){
     }
    }else{
     m.box('factory',o,a*(W-.191),1.301,l-.069,.446,.313);
-    m.panel(colour,2,o,a*(W-.224),1.528,l-.033,.551,.061,.178,0,2);
-    m.box(colour,o,a*(W-.01),1.795,l-.061,.142,.526);
+    seat('panel',0,2,o,a*(W-.224),1.528,l-.033,.551,.061,.178,0,2);
+    // Preserve the original pitch, aisle and shoulder envelope. Soft edges
+    // on the upholstered back distinguish it from the steel pedestal.
+    if(m.near)seat('panel',1,1,o,a*(W-.01),1.795,l-.061,.526,.042,.142,.014,2);
+    else seat('box',1,o,a*(W-.01),1.795,l-.061,.142,.526);
     if(m.near){
      const n=Math.round(l/.478);
      for(let k=0;k<n;k++){
       const pos=mix(x,y,(k+.5)/n);
-      m.panel(colour,1,pos,a*(W-.079),1.78,l/n-.026,.44,.048,.12,0,2);
+      seat('panel',1,1,pos,a*(W-.079),1.78,l/n-.026,.44,.048,.12,0,2);
       if(k>0&&k%3===0)m.rod('polish',[pos-.223,a*.832,1.53],[pos-.223,a*.825,2.888],.019,6);
       m.box('gunmetal',pos,a*.805,2.771,.029,.016,.183);
       for(const v of both)m.rod('ivory',[pos,a*.806,2.696],[pos+.067*v,a*.806,2.589],.013,5);
@@ -195,7 +206,10 @@ function localInterior(m,s,lead){
     }
    }
    for(const p of [x,y]){
-    m.box('ivory',p,a*(W-.214),1.579,.063,.551,.819);
+    if(m.near&&!cross&&s.seatTints&&/^[A-Z](131|233|235)$/.test(s.id)){
+     m.panel('ivory',0,p,a*(W-.214),1.73,.55,1.11,.095,.063,0,2);
+     m.panel('frost',0,p+(p===x?-1:1)*.035,a*(W-.214),2.008,.45,.415,.071,.012,0,2);
+    }else m.box('ivory',p,a*(W-.214),1.579,.063,.551,.819);
     m.rod('polish',[p,a*(W-.526),1.315],[p,a*(W-.52),2.876],.019,6);
    }
   }

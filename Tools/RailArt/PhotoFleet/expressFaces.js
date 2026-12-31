@@ -252,6 +252,13 @@ Object.assign(trunkFronts,{
   }
   m.part='gangway-surround';
   if(m.mid)for(const a of both)noseSeam(m,F,a*.47,1.13,2.31,.008,'seam',.007);
+  if(m.near){
+   // On I2 the cream passage cover ends with a narrow recessed joint
+   // directly below the windscreen rubber.
+   m.patch('seam',F,-.472,.472,2.295,2.306,.012,.005,12,1);
+   for(const a of both)
+    m.patch('sand',F,a*.46-.004,a*.46+.004,1.145,2.294,.011,.002,2,9);
+  }
   m.part='front-mark';
   for(let k=0;k<7;k++){const z=1.985+k*.034,q=Math.sqrt(Math.max(0,1-((k-1)/5.6)**2))*.215;m.patch('white',F,-q,q,z,z+.019,.012,.006,8,1,false,paintB3('b5383a'))}
   if(m.mid)lettering(m,F,'SUNRISE EXPRESS',0,1.905,.72,.060,.014,'gold');

@@ -481,9 +481,38 @@
                     }
                 }
             }
-            const bool TozaiTruss=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
-                && ((A>=27525. && A<28200.) || (A>=31525. && A<31750.));
-            if(TozaiTruss && Segment%2==0)Chord(TC_TamaTruss,A,A+25.,0.,0.,25.,.12);
+            const double TozaiM=BranchLine.local(A);
+            const bool TozaiSpan=ot::rail::tozai::line(BranchLine.info->key) &&
+                                 ot::rail::tozai::bridge(TozaiM);
+            if(TozaiSpan && ot::rail::tozai::warren(TozaiM) && Segment%2==0)
+                Chord(TC_TamaTruss,A,A+25.,0.,0.,25.,.12);
+            if(TozaiSpan && ot::rail::tozai::arch(TozaiM)){
+                // Kyu-Edogawa: one tied arch. Keep the hangers outboard of
+                // both wire paths. Segments meet in world space across tiles.
+                const double H0=ot::rail::tozai::archZ(TozaiM);
+                const double MidRise=ot::rail::tozai::archZ(BranchLine.local(M));
+                const float X=OffsetX(M);
+                for(double Side:{-1.,1.}){
+                    const double Y=2.+Side*4.55;
+                    for(int Half=0;Half<2;++Half){
+                        const double Start=Half?M:A,End=Half?B:M;
+                        const auto U=Line.point(Start,Y),V=Line.point(End,Y),Axis=V-U,Q=(U+V)*.5-TileOrigin;
+                        const double Z0=Line.height(Start)+(Half?MidRise:H0);
+                        const double Z1=Line.height(End)+(Half?ot::rail::tozai::archZ(BranchLine.local(B)):MidRise);
+                        Slot.Instances[TC_PaleBlue].Emplace(
+                            FRotator(float(std::atan2(Z1-Z0,Axis.length())/ot::rail::Rad),float(Axis.degrees()),0),
+                            FVector(float(Q.x),float(Q.y),float((Z0+Z1)*.5))*100.f,
+                            FVector(float(std::hypot(Axis.length(),Z1-Z0))+.16f,.78f,.91f));
+                    }
+                    Place(TC_PaleBlue,X,float(Y),.25f,0,12.65f,.68f,1.02f);
+                    Place(TC_PaleBlue,X,float(Y),float(MidRise*.5),0,.24f,.26f,float(MidRise));
+                    for(float Height:{.91f,1.29f})
+                        Place(TC_Trim,X,float(Y-Side*.32),Height,0,12.6f,.062f,.062f);
+                    for(int Post=0;Post<5;++Post)
+                        Place(TC_Trim,X-5.f+Post*2.5f,float(Y-Side*.32),.95f,0,.065f,.065f,.71f);
+                }
+                if(H0>8.)Place(TC_PaleBlue,OffsetX(A),2.f,float(H0),0,.38f,9.1f,.47f);
+            }
             if(KozuStation && Segment%4==1){
                 const float Gap=float(60.*BranchLine.ramp(A-120.,680.));
                 if(Gap<8.f)Place(TC_Gantry,OffsetX(A),-6.f,0,0,1.f,4.9f,1.f);
@@ -493,7 +522,7 @@
                     Place(TC_WayMast,OffsetX(A),9.68f+Gap);
                 }
             }
-            if(Wired && !KozuStation && !Across && !TozaiTruss && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
+            if(Wired && !KozuStation && !Across && !TozaiSpan && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
                 const double LeftSide=BranchLine.edge(A,false)-1.32;
                 const double RightSide=BranchLine.edge(A,true)+1.32;
                 if(RightSide-LeftSide<7.12)Place(TC_WayMast,OffsetX(A),0.f,0.f,(Segment%8==1)?180.f:0.f);
