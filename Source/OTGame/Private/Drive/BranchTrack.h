@@ -130,6 +130,7 @@ struct BranchTrack{
         if(game::expansion::shonanTrialRoute(kind())){
             const auto name=std::string_view(info->stops[i].name);
             if(i==0 || i+1==info->count || name=="大宮" || name=="新宿" || name=="横浜" || name=="大船")return TwoIslands;
+            if(name=="恵比寿" || name=="渋谷" || name=="大崎")return Island;
             return shonan_scene::seed(name)%3?Island:Opposed;
         }
         static constexpr Shape gt[]={
@@ -236,7 +237,8 @@ struct BranchTrack{
             double track=0.,edge=-1e9;
             for(int r=0;r<own.roads;++r)track=r?std::max(track,sign*own.tracks[r]):sign*own.tracks[r];
             for(int h=0;h<own.platforms;++h)edge=std::max(edge,sign*own.slabs[h]);
-            const char form=info && ex::laned(kind())?ex::CityLaneStops[ex::laneIndex(kind())][s][i]:'.';
+            const char form=info && ex::shonanTrialRoute(kind())?
+                (lane(mark(i),s!=0,1)>.99?'i':'.'):info && ex::laned(kind())?ex::CityLaneStops[ex::laneIndex(kind())][s][i]:'.';
             const bool shut=edge>track; // our outer platform; its back serves the next track
             double at=shut?edge+4.84:track+4.;
             const auto put=[&](int k,double y){b.lane[s][k]=sign*y;};
@@ -278,6 +280,15 @@ struct BranchTrack{
             return rightSide==(kind()==BranchRoute::JobanUp) && k<2?1.:0.;
         if(negishiEnd() && rightSide==toOfuna() && ofunaM(m)<700.)
             return ramp(700.-ofunaM(m),220.);
+        // Parallel Yamanote pair, on the left going toward Shinjuku.
+        // Keep this independent of the city table, whose indices belong to other paths.
+        if(info && game::expansion::shonanTrialRoute(kind())){
+            const bool north=shonan_scene::reverse(kind());
+            if(k>=2 || rightSide==north)return 0.;
+            const bool west=kind()==BranchRoute::ShonanTakasakiOdawara || kind()==BranchRoute::ShonanOdawaraTakasaki;
+            const double x=(north?info->length()-local(m):local(m))-(west?74700.:82500.);
+            return std::min(ramp(x-21600.,460.),ramp(37100.-x,460.));
+        }
         if(!info || !game::expansion::laned(kind()))return 0.;
         const double x=local(m);
         double open=0.;
@@ -319,7 +330,7 @@ struct BranchTrack{
             p.edges[0]=p.slabs[0]+2.87;p.edges[1]=p.slabs[1]-2.87;
         }
         p.ownFaces=p.faces;
-        if(!info || (!game::expansion::laned(kind()) && !(negishiEnd() && ofunaM(mark(i))==0.)))return p;
+        if(!info || (!game::expansion::laned(kind()) && !game::expansion::shonanTrialRoute(kind()) && !(negishiEnd() && ofunaM(mark(i))==0.)))return p;
         const auto b=beside(i,p);
         for(int s=0;s<2;++s){
             for(int k=0;k<Lanes;++k)if(lane(mark(i),s,k)>.99 && p.roads<int(std::size(p.tracks)))p.tracks[p.roads++]=b.lane[s][k];
@@ -525,7 +536,7 @@ struct BranchTrack{
             out=rightSide?std::max(out,39.):std::min(out,-35.);
         if(jobanRapid() && rightSide==(kind()==BranchRoute::JobanUp) && std::abs(jobanM(m)-9900.)<330.)
             out=rightSide?std::max(out,31.):std::min(out,-27.);
-        if(info && (game::expansion::laned(kind()) || negishiEnd()))for(int n=0;n<Lanes;++n){
+        if(info && (game::expansion::laned(kind()) || game::expansion::shonanTrialRoute(kind()) || negishiEnd()))for(int n=0;n<Lanes;++n){
             if(lane(m,rightSide,n)<=0.)continue;
             const double y=neighbour(m,rightSide,n)+(rightSide?2.:-2.);
             out=rightSide?std::max(out,y):std::min(out,y);

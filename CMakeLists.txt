@@ -312,3 +312,7 @@ target_include_directories(test_through PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(test_through PRIVATE OTCore)
 target_compile_definitions(test_through PRIVATE OT_REPO_ROOT="${CMAKE_SOURCE_DIR}")
 add_test(NAME ThroughServices COMMAND test_through)
+
+add_executable(test_shonan_scene Tests/Routes/test_shonan_scene.cpp)
+target_include_directories(test_shonan_scene PRIVATE Source/OTGame/Private/Drive Source/OTCore/Public)
+add_test(NAME ShonanParallelTracks COMMAND test_shonan_scene)
