@@ -32,3 +32,18 @@ python3 Tools/RailArt/batch_rc4.py "$out/production"
 ```
 
 最後のコマンドは分割対象を表示する。計測済みの組を除外して1組ずつ指定し、共有索引の不変部分と生成時刻を再確認する。生成後に素材台帳を更新し、変更SHAをすべて人手審査待ちとする。Macビルド・Cook・配布と撮影方法は docs/RC4.md を参照。
+
+## 京葉線の同条件再撮影
+
+監視停止の原因を確認し解消したあと、新規の保存先を使用する。以下は蘇我方面の例。323は10,100〜10,600 m、15 tickで `-OTClearCab` を外し、331は12,600〜13,070 m、30 tick。動画名に付ける識別子は初回が無印、景観追加版がb、樹木修正版がc。撮影済みの同名ファイルを上書きしない。
+
+```sh
+APP='/Applications/OpenTrain Simulator.app'
+out="$PWD/Saved/Keiyo-$(date +%Y%m%d-%H%M%S)"
+mkdir "$out"
+python3 Tests/Probe/run_drive_mac.py "$APP" extension "$out/327" --utility --width=640 --height=360 --arg=-OTRoute=327 --arg=-OTLastM=29920 --arg=-OTVideoFrom=29500 --arg=-OTVideoTicks=30 --arg=-OTClearCab --arg=-OTWithoutHud --arg=-OTTime=1 --arg=-OTWeather=0 --arg=-OTSkipMeetPhotos
+python3 Tests/Probe/window_video.py "$out/327" "$out/clip327c.mp4"
+python3 Tools/Routes/Regional/keiyo_video.py "$out"
+```
+
+新しい検査ディレクトリに比較元のmp4と同名csvをペアで複製すると、速度・位置とシミュレーション時刻が同じ動画を比較できる。過去の候補の結果を現行アプリの合否に使わない。
