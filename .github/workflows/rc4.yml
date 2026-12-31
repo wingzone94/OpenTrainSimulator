@@ -116,15 +116,12 @@ jobs:
     timeout-minutes: 12
     steps:
       - name: Fetch pinned RC4 asset from GitHub Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           uname -m
           sw_vers
           curl --fail --silent --show-error --location --proto '=https' --retry 2 \
-            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' \
-            "https://api.github.com/repos/wingzone94/OpenTrainSimulator/releases/assets/980330212" -o RC4.tar.xz
+            "https://github.com/wingzone94/OpenTrainSimulator/releases/download/v0.9.0-rc.4/OpenTrainSimulator-v0.9.0-rc.4-Mac-x86_64.tar.xz" -o RC4.tar.xz
           echo 'c9be16009b78a18a1e8186c1249ea7e709e626eb8114ca8d377e4fa0b2225d5f  RC4.tar.xz' | shasum -a 256 -c -
       - name: Restore RC4 without launching the game and verify sealed contents
         run: |
