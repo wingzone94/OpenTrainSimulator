@@ -62,6 +62,7 @@ jobs:
           build/test_regional_inventory > audit/old.tsv
           build/test_regional_inventory trials > audit/new.tsv
           build/test_regional_inventory layout > audit/track.tsv
+          python3 Tests/Routes/check_keiyo_calls.py --run audit > audit/keiyo.txt
           build/test_expansion tozai > audit/tozai.log
           grep '^EAST' audit/tozai.log | cut -f 2- > audit/east.tsv
           build/test_expansion short > audit/short.log
