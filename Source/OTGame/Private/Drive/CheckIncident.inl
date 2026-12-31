@@ -8,7 +8,7 @@ if(D.TestMode==TEXT("incident")){
     FParse::Value(FCommandLine::Get(),TEXT("OTPick="),PickAsk);
     auto EndAsk=[&](const TCHAR* Name){D.FinishTestAndExit(Name);};
     if(D.TestTicks==1){
-        if(SlotAsk<0 || SlotAsk>ot::game::expansion::Last || !D.Switch(SlotAsk) || !D.Run->setAutomatic(true)){
+        if(SlotAsk<0 || SlotAsk>ot::game::expansion::LastTrial || !D.Switch(SlotAsk) || !D.Run->setAutomatic(true)){
             EndAsk(TEXT("incident_start_failed_report.json"));return;
         }
         bool Found=false;

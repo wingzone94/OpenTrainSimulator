@@ -18,7 +18,7 @@ if(Drive->TestMode==TEXT("weathermenu")) {
         Board.routesPage(EOTWeather::Clear);
         Board.chooseArea(0);Board.pane=Menu::Pane::Trains;
         // Click the line, the train and the weather where they are drawn.
-        for(int Slot=0;Slot<=ot::game::expansion::Last && Good;++Slot) {
+        for(int Slot=0;Slot<=ot::game::expansion::LastTrial && Good;++Slot) {
             const int Row=Board.rowFor(Slot);
             const auto Want=Menu::routeOf(Board.services[Row]);
             for(int Guard=0;Guard<40 && Board.line()!=Want;++Guard){
@@ -50,7 +50,7 @@ if(Drive->TestMode==TEXT("weathermenu")) {
             }
         }
     }
-    Good=Good && Checked==(ot::game::expansion::Last+1)*ot::weather::Count && Started==(2+ot::game::expansion::UnoChoices)*ot::weather::Count;
+    Good=Good && Checked==(ot::game::expansion::LastTrial+1)*ot::weather::Count && Started==(2+ot::game::expansion::UnoChoices)*ot::weather::Count;
     const FString Report=FString::Printf(TEXT("{\"nullrhi\":%d,\"render\":%d,\"pass\":%d,\"checked\":%d,\"sessions\":%d,\"selections\":[%s]}"),
         int(GUsingNullRHI),int(FApp::CanEverRender()),int(Good),Checked,Started,*Records);
     FFileHelper::SaveStringToFile(Report,*FPaths::Combine(Directory,Good?TEXT("weathermenu_report.json"):TEXT("weathermenu_failed_report.json")),

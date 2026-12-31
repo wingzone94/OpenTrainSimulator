@@ -21,7 +21,7 @@ if(D.TestMode==TEXT("playcheck")) {
         Checkpoint(Where);
         D.FinishTestAndExit(TEXT("playcheck_failed_report.json"));
     };
-    if(!D.DeparturesLoaded || ServiceSlot<0 || ServiceSlot>ot::game::expansion::Last ||
+    if(!D.DeparturesLoaded || ServiceSlot<0 || ServiceSlot>ot::game::expansion::LastTrial ||
        SkyId<0 || SkyId>=ot::weather::Count || MinMetres<=0 || !D.PrepLogged ||
        D.Startup.interrupted || D.Startup.completed()!=ot::startup::Preparation::Steps ||
        State.phase==ot::sim::RunPhase::Failed) {

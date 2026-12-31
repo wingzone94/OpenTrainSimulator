@@ -20,7 +20,7 @@ if(D.TestMode==TEXT("film")){
         FParse::Value(FCommandLine::Get(),TEXT("OTFilmRest="),Film.rest);
         if(!FParse::Value(FCommandLine::Get(),TEXT("OTFilmPipe="),Pipe) || For<=0.f){Fail(TEXT("arguments"));return;}
         if(!Mix || !Mix->IsNonRealtime()){Fail(TEXT("audio device"));return;}
-        if(Slot<0 || Slot>ot::game::expansion::Last || !D.Switch(Slot)){Fail(TEXT("service"));return;}
+        if(Slot<0 || Slot>ot::game::expansion::LastTrial || !D.Switch(Slot)){Fail(TEXT("service"));return;}
         if(Call>0){
             using Travel=ot::game::StationTravel;
             Travel Seek;

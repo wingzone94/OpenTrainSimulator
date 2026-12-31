@@ -7,7 +7,7 @@ if(D.TestMode==TEXT("sequence")){
         FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),SlotFilm);
         FParse::Value(FCommandLine::Get(),TEXT("OTTime="),HourFilm);
         FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),WeatherFilm);
-        if(SlotFilm<0 || SlotFilm>ot::game::expansion::Last || !D.Switch(SlotFilm) || !D.Run->setAutomatic(true)){
+        if(SlotFilm<0 || SlotFilm>ot::game::expansion::LastTrial || !D.Switch(SlotFilm) || !D.Run->setAutomatic(true)){
             D.FinishTestAndExit(TEXT("sequence_route_failed_report.json"));return;
         }
         FString StartsFilm(TEXT("18747+18819+19091+19483+19946"));

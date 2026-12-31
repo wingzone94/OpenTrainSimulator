@@ -20,7 +20,7 @@ if(D.TestMode==TEXT("soundmix")){
                 Exercise::task(Job->id)!=LinkPair-Exercise::combinations))){
             D.FinishTestAndExit(TEXT("soundmix_pair_failed_report.json"));return;
         }
-        if(SlotMix<0 || SlotMix>ot::game::expansion::Last || ModeMix<0 || ModeMix>3 ||
+        if(SlotMix<0 || SlotMix>ot::game::expansion::LastTrial || ModeMix<0 || ModeMix>3 ||
            !D.Switch(SlotMix) || !D.Run->setAutomatic(true)){
             D.FinishTestAndExit(TEXT("soundmix_start_failed_report.json"));return;
         }

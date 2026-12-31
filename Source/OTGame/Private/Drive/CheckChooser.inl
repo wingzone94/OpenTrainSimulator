@@ -3,7 +3,7 @@
 D.ScriptKey=EKeys::Invalid;
 int TargetTrip=ot::game::hapi::Rapid;
 FParse::Value(FCommandLine::Get(),TEXT("OTRoute="),TargetTrip);
-if(!D.DeparturesLoaded || TargetTrip<0 || TargetTrip>ot::game::expansion::Last){
+if(!D.DeparturesLoaded || TargetTrip<0 || TargetTrip>ot::game::expansion::LastTrial){
     D.FinishTestAndExit(TEXT("chooser_start_failed_report.json"));return;
 }
 // Every step comes from the live screen and goes in as a key edge.
