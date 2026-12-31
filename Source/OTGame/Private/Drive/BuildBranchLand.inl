@@ -28,11 +28,12 @@
             const bool TsurumiPort=CorridorId==BranchKind::TsurumiMain || CorridorId==BranchKind::TsurumiSea;
             const bool TsurumiEntry=TsurumiPort && Along>=-100. && Along<850.;
             const bool TsurumiRiver=TsurumiPort && Along>=1050. && Along<1275.;
-            const bool TozaiEast=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
-                && M>=26950. && M<39600.;
+            const bool TozaiEast=ot::rail::tozai::line(BranchLine.info->key) &&
+                                 ot::rail::tozai::viaduct(Along);
+            const bool TozaiBridge=TozaiEast && ot::rail::tozai::bridge(Along);
             // Open ramp east of Minami-sunamachi. The upper panels step down
             // towards the viaduct, leaving both tracks clear of the walls.
-            if(TozaiEast && M<27525. && !IsBore){
+            if(TozaiEast && Along<27325. && !IsBore){
                 const float H=1.1f+5.2f*FMath::Clamp(float((27325.-M)/375.),0.f,1.f);
                 for(bool RHS:{false,true}){
                     const float Face=float(BranchLine.edge(M,RHS))+(RHS?2.1f:-2.1f);
@@ -43,13 +44,13 @@
                 }
             }
             // Apartment blocks flank the approach, ending at the west bank.
-            if(TozaiEast && M<27525. && !IsBore){
+            if(TozaiEast && Along<27325. && !IsBore){
                 if(M<27250. && Strip%3==0)
-                    Place(TC_TownFlat11,X,39.f,-8.f,183.f,1.62f,1.4f,1.f);
+                    Place(TC_TownFlat11,X,39.f,-float(ot::rail::tozai::depth(Along)),183.f,1.62f,1.4f,1.f);
                 if(M>=27250. && Strip%3==1)
-                    Place(Strip%2?TC_TownFlat15:TC_TownFlat11,X,-31.f,-9.f,4.f,1.8f,1.1f,1.f);
+                    Place(Strip%2?TC_TownFlat15:TC_TownFlat11,X,-31.f,-float(ot::rail::tozai::depth(Along)),4.f,1.8f,1.1f,1.f);
             }
-            const bool Water=!IsBore && (TsurumiRiver || KatsuraSpan || Land.wet(Along) || (TozaiEast && M>=27525. && M<28200.));
+            const bool Water=!IsBore && (TsurumiRiver || KatsuraSpan || Land.wet(Along));
             const auto* GradePoint=ot::rail::nearestGrade(BranchLine.info->key,Along);
             const bool AtGradePoint=!IsBore && GradePoint && GradePoint->inStrip(Along);
             const bool SpanRoad=!IsBore && !Water && (GradePoint?
@@ -228,11 +229,28 @@
                     }
                     if(std::abs(FromTakao-28662.5)<1. || std::abs(FromTakao-28812.5)<1.)
                         Place(TC_Viaduct,X,Centre,-22.f,0,4.f,9.f,28.f);
+                }else if(TozaiEast && ot::rail::tozai::arch(Along)){
+                    // No intermediate piers under the single span.
                 }else if(Gorge){if(Strip%4==1)Place(TC_Viaduct,X,Centre,-14.3f,0,2.6f,Span*.74f,26.f);}
                 else if((Strip%2==0 || !Water) && !(Street && !Negishi)){
                     // The pier mesh fits a drop of 7.6 m; the Johoku deck stands higher.
-                    const float PierStretch=Johoku?FMath::Max(.2f,-Low/7.6f):1.f;
+                    const float PierStretch=(Johoku || TozaiEast)?FMath::Max(.2f,-Low/7.6f):1.f;
                     Place(TC_TokyoPier,X,Centre,-.163f,0,1.f,FMath::Max(.62f,Span/12.f),.87f*PierStretch);
+                }
+                if(TozaiEast && ot::rail::tozai::arakawa(Along)){
+                    // Kiyosuna road bridge, downstream on the right. A dry
+                    // divider separates the two channels under the expressway.
+                    Floor(TC_Pave,37.f,-2.1f,21.f,.62f,.18f);
+                    for(float Y:{26.7f,47.3f})Floor(TC_Trim,Y,-1.42f,.18f,.89f,.18f);
+                    if(Strip%3==1)Place(TC_Viaduct,X,37.f,-5.f,0,1.8f,13.f,5.4f);
+                    if(Along>=28000. && Along<28100.){
+                        Floor(TC_Ground,2.f,Low+.06f,196.f,.12f,.14f);
+                        if(Along<28025.){
+                            Place(TC_Viaduct,X,2.f,10.6f,0,19.f,300.f,1.52f);
+                            for(float Y:{-104.f,-57.f,-14.f,15.f,68.f,115.f})
+                                Place(TC_Viaduct,X,Y,1.14f,0,5.f,2.1f,17.5f);
+                        }
+                    }
                 }
                 if(Water)Place(TC_TamaWater,X,Centre,Low+.71f,0,.532f,.415f,1.f);
                 else if(Street) {
@@ -383,6 +401,9 @@
                 const float HouseAngle=Facing+Rng.FRandRange(-4.f,4.f);
                 // The old resort station: open grassland beyond its yard, a low town opposite.
                 char Close=Old && Old->Karuizawa?(Side==-Old->West?'p':'r'):Land.side(Along,Side);
+                // Keep generated towers, trees and duplicate water away
+                // from the river, floodplain and the adjacent road crossing.
+                if(TozaiBridge)continue;
                 if(TsurumiEntry && Side<0 && Along<425.){
                     if(Strip%3!=1)Place(TC_TownFlat11,X,Y(91.f),Low,Facing,1.f,1.f,.47f+.11f*(Strip%4));
                     Place(TC_TownHomeW,X,Y(71.f),Low,Facing,1.f,1.f,1.3f);
@@ -714,7 +735,7 @@
                     else if(Farther=='c')Place(TC_Office,X,Y(62.f),Low,Facing,1.39f,1.01f,Floors);
                     else Place(TC_TamaRow,X,Y(54.4f),Low,Facing,1.17f,1.f,Floors);
                 }
-                if(!Gorge && Room>260.f && (Wood || Farther=='g' || Elevation>6.f) && Strip%3==1){
+                if(!Gorge && !TozaiEast && Room>260.f && (Wood || Farther=='g' || Elevation>6.f) && Strip%3==1){
                     Place(TC_Hill,X,Y(101.f),Low-.86f,Facing,1.08f,1.19f,1.f);
                     if(Pass)Ridge(1.5f+.9f*Vary(140));
                     if(Elevation>15.f || Pass)Place(TC_Hill,X+18.f,Y(183.f),Low-1.57f,Facing,1.66f,1.76f,1.f);

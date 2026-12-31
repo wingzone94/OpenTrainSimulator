@@ -14,7 +14,7 @@ W, H = 520, 280
 def snapshot(data, direction, center, width):
     eye = np.array(direction, dtype="f")
     eye /= np.linalg.norm(eye)
-    right = np.cross([0, 0, 1], eye)
+    right = np.cross([0, 0, 1] if abs(eye[2]) < 0.999 else [0, 1, 0], eye)
     right /= np.linalg.norm(right)
     basis = np.array([right, np.cross(right, eye), eye], dtype="f")
     tri = np.empty((len(data), 6), "f")
@@ -97,5 +97,6 @@ def compare(name):
     )
 
 
-for name in sys.argv[3:]:
-    compare(name)
+if __name__ == "__main__":
+    for name in sys.argv[3:]:
+        compare(name)

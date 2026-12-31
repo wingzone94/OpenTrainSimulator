@@ -517,7 +517,11 @@ def floor_and_equipment(m,d):
 
 def green_row(m,d,x,z,forward=1):
     m.part='recliners'
-    trim='wine' if d['old'] else ('cloth' if d['weld'] else 'seat')
+    # SaRo E217/E231 have different fabric on the upper and lower decks.
+    # E235 has a grey upper back and a deeper plum cushion on both levels.
+    upper=z>1.9
+    trim='wine' if d['old'] else ('cloth' if upper and not d['weld'] else 'seat')
+    m.part='green seats'
     for s in [-1,1]:
         y0=s*.805
         m.box(x,y0,z+.207,.335,.804,.325,'frame')
@@ -525,9 +529,17 @@ def green_row(m,d,x,z,forward=1):
             y=y0+k*.243
             m.panel('z',(x,y,z+.403),.494,.459,.061,.125,trim,.018,steps=2)
             m.panel('x',(x-forward*.213,y,z+.802),.456,.895,.083,.118,trim,.024,skew=-forward*.157,steps=2)
-            m.panel('x',(x-forward*.215,y,z+1.112),.339,.199,.05,.037,
-                    'ivory' if d['old'] else 'white',.009,skew=-forward*.157,steps=2)
-            m.panel('x',(x-forward*.306,y,z+.789),.344,.234,.015,.042,'frame',steps=1)
+            rake=-forward*.157
+            # Register the cloth to the front plane of the raked backrest.
+            # The old patch intersected its padding along the bottom edge.
+            if d['weld']:
+                m.panel('x',(x-forward*.245,y,z+1.01),.461,.481,.078,.125,
+                        'concrete',.012,skew=rake,steps=2)
+            m.panel('x',(x-forward*.193,y,z+1.112),.339,.199,.05,.037,
+                    'ivory' if d['old'] else 'white',.009,skew=rake,steps=2)
+            m.panel('x',(x-forward*.288,y,z+.789),.344,.234,.015,.042,'frame',skew=rake,steps=1)
+            m.panel('x',(x-forward*.311,y,z+.789),.312,.204,.012,.009,'trim',skew=rake,steps=1)
+            m.box(x-forward*.332,y,z+.878,.015,.062,.021,'ink')
             if d['weld']:
                 m.box(x-forward*.332,y,z+.689,.014,.054,.041,'lamp')
         for k in [-1,0,1]:

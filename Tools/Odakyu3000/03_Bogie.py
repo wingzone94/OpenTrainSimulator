@@ -263,7 +263,9 @@ def build_bogie():
                 for i in range(6):
                     vz=bottom+.115+.025*i
                     box(cx,s*(offset+.038),vz,wd*.55,.009,.014,black)
-                    box(cx,s*(offset+.046),vz+.006,wd*.57,.016,.008,boxgrey)
+                    # Folded rain lip above the recessed slot, pitched downwards.
+                    box(cx,s*(offset+.046),vz+.008,wd*.57,.016,.006,boxgrey)
+                    box(cx,s*(offset+.056),vz+.005,wd*.57,.005,.009,zinc)
     # Mountain side (visible in reference), then sea side.
     cabinet(-1,-4.431,-3.897,1,boxgrey)
     cabinet(-1,-3.84,-3.34,1,frame,.283,vents=(0,))

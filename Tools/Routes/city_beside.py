@@ -7,6 +7,7 @@ pair. Ends are placed where the lines part, estimated to about 200 m.
 A row: side, first lane, lanes, from, to (metres on the chain).
 Stations: side, name -> i one island between lanes 0 and 1, o a platform on
 either side of them, f an island in each of the two pairs.
+j: two through roads and three Sobu local roads sharing two islands.
 """
 WEST=[(-1,0,2,0,9900)]
 WESTAT={(-1,n):'i' for n in '三鷹 吉祥寺 西荻窪 荻窪 阿佐ケ谷 高円寺 中野'.split()}
@@ -41,17 +42,17 @@ CCAT={(1,'神田'):'f',(1,'水道橋'):'o',(1,'飯田橋'):'i',(1,'市ケ谷'):'
 RAPID='錦糸町 新小岩 市川 船橋 津田沼 稲毛 千葉'.split()
 CL=[(-1,0,2,0,16850),(1,0,2,17100,21100),(1,0,2,13100,14900),(-1,0,2,25000,60200),(1,0,4,41000,42050),(1,0,2,50700,52000)]
 CLAT={**WESTAT,(-1,'新宿'):'i',(1,'新宿'):'i',(1,'四ツ谷'):'i',(1,'西船橋'):'f',**{(-1,n):'i' for n in RAPID}}
-TZEND=[(-1,0,2,39500,46300),(-1,2,2,39500,40600),(1,0,2,39750,40650)]
+TZEND=[(-1,0,2,39500,46300),(-1,2,3,39500,40650)]
 ROWS={'kt':KT,'kr':shared(KT,23200,34900),'mo':YAMA+shared(LOOP,18600,30300)+[(-1,0,2,30600,32600),(-1,2,2,30600,32600)],
       'mr':YAMA+LOOP+[(-1,0,2,30300,32600),(-1,2,2,30300,32600)],
-      'yh':[(-1,0,4,0,900)],'cc':CC,'cl':CL,'tz':WEST+TZEND,'ty':WEST+[(-1,0,4,39500,40650),(1,0,2,39750,40650)]}
-AT={'kt':KTAT,'mo':YAMAAT,'cc':CCAT,'cl':CLAT,'tz':{**WESTAT,(-1,'西船橋'):'i',(1,'西船橋'):'i',(-1,'船橋'):'i',(-1,'津田沼'):'i'},
-    'ty':{**WESTAT,(-1,'西船橋'):'i',(1,'西船橋'):'i'}}
+      'yh':[(-1,0,4,0,900)],'cc':CC,'cl':CL,'tz':WEST+TZEND,'ty':WEST+[(-1,0,5,39500,40650)]}
+AT={'kt':KTAT,'mo':YAMAAT,'cc':CCAT,'cl':CLAT,'tz':{**WESTAT,(-1,'西船橋'):'j',(-1,'船橋'):'i',(-1,'津田沼'):'i'},
+    'ty':{**WESTAT,(-1,'西船橋'):'j'}}
 # Four tracks with the two directions paired: inner and outer pair stay level.
 QUAD={'kt':(23150,35050),'mr':(18550,30450)}
 # Stations drawn with two islands before; the second belongs to the other line.
 OWN={'cc':'四ツ谷 新宿 中野 高円寺 阿佐ケ谷 荻窪 西荻窪 吉祥寺 三鷹'.split(),'cl':'三鷹 吉祥寺 西荻窪 荻窪 阿佐ケ谷 高円寺 中野 新宿 四ツ谷 西船橋 津田沼 千葉'.split()}
-OWN['tz']=OWN['ty']=OWN['cl']
+OWN['tz']=OWN['ty']=[n for n in OWN['cl'] if n!='西船橋']
 # Tokyo to Odawara on the Tokaido Line (its own chain, tokaido.py), read off the
 # same rails every 500 m. Beyond Hiratsuka the freight pair is carried on to
 # Odawara without survey. Keihin-Tohoku and Yamanote, then the Yokosuka and the

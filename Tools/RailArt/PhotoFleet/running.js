@@ -175,9 +175,21 @@ function truck(m,s,x,motor,isFront=false){
    m.part='axlebox';
    if(m.mid){
     m.panel(base,1,ax,a*.987,R+.016,.378,.31,.109,.343,.017,m.L(3,2,1));
-    hub('hub',1.112,1.19,.146,12);
-    hub('gunmetal',1.194,1.221,.121,12);
-    hub('steel',1.221,1.227,.079,9);
+    // Turn the existing axle cover as a continuous stepped profile.
+    // The broad cast lip and inset cap are conspicuous on DT71 and DT80.
+    if(m.near){
+     hub('hub',1.112,1.183,.146,16,.146,false);
+     hub('cast',1.183,1.193,.146,16,.132,false);
+     hub('hub',1.193,1.194,.132,16,.121,false);
+     hub('gunmetal',1.194,1.217,.121,16,.121,false);
+     hub('cast',1.217,1.220,.121,16,.116,false);
+     hub('gunmetal',1.220,1.221,.116,16,.079,false);
+     hub('steel',1.221,1.227,.079,16,.072);
+    }else{
+     hub('hub',1.112,1.19,.146,12);
+     hub('gunmetal',1.194,1.221,.121,12);
+     hub('steel',1.221,1.227,.079,9);
+    }
     if(m.near){
      for(let j=0;j<5;j++){
       const t=j*tau/5;

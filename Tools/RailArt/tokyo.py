@@ -173,7 +173,10 @@ def bullet(m, code, role):
             a=x+1.25*e
             m.rod((a,-.893,.431),(a,.893,.431),.124,'undercar',6)
             for sg in (-1,1):
-                m.rod((a,.668*sg,.431),(a,.819*sg,.431),.43,'frame',14 if not m.lod else 7)
+                m.rod((a,.668*sg,.431),(a,.819*sg,.431),.43,'frame',28 if not m.lod else 7)
+                if not m.lod:
+                    m.rod((a,.819*sg,.431),(a,.839*sg,.431),.358,'undercar',24)
+                    m.rod((a,.839*sg,.431),(a,.903*sg,.431),.142,'frame',16)
     for x in ([-13.58] if cab else [-12.405,12.405]):
         m.panel('x',(x,0,1.932),3.108,2.97,.379,.163,'rubber',.041)
     if m.lod<2:

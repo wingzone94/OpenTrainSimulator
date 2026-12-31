@@ -1,5 +1,6 @@
 #pragma once
 #include "BranchLines.h"
+#include "TozaiEast.h"
 #include "ShonanScene.h"
 #include <algorithm>
 #include <array>
@@ -19,7 +20,11 @@ struct Surrounding {
     char side(double m,int sign,bool far=false)const{
         return sample(m,(sign<0?0:2)+(far?1:0));
     }
-    char centre(double m)const{return sample(m,4);}
+    char centre(double m)const{
+        if(bands && tozai::line(key) && m>=26950. && m<40200.)
+            return tozai::water(m)?'w':tozai::viaduct(m)?'v':'.';
+        return sample(m,4);
+    }
     bool wet(double m)const{return centre(m)=='w';}
     bool deck(double m)const{return wet(m) || centre(m)=='b';}
     // A long bridge deck in the map: elevated line without a road at each strip.

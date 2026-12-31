@@ -67,6 +67,10 @@ function cab521(m){
  m.panel('tar',2,-1.197,.575,2.162,.068,.128,.027,.046,.011);
  for(let j=0;j<6;j++){
   const y=.666+j*.072;
+  if(m.near){
+   m.rod('satin',[-1.21,y,1.995],[-1.21,y,2.002],.022,16,.019,false);
+   m.rod('tar',[-1.21,y,2.002],[-1.21,y,2.004],.019,16,.016,false);
+  }
   m.rod(j===2?'sorange':j===1?'bud':'rubber',[-1.21,y,1.994],[-1.21,y,2.014],.016,9);
  }
  m.box('gunmetal',-1.082,1.321,2.187,.22,.107,.376);
@@ -82,4 +86,34 @@ function cab521(m){
  m.panel('seat',0,-2.378,.838,2.017,.476,.672,.082,.097,.026);
  m.rod('gunmetal',[-2.117,.819,1.097],[-2.117,.819,1.756],.123,12);
  m.box('desk',-.651,-.93,1.726,.434,.863,.293);
+}
+
+// Photo-based trim only. Dynamic needles, commands and handle pivots belong
+// to the engine. The existing display plane faces the driver along -X.
+function metroDeskTrim(m,id){
+ const F=(u,z,d)=>[-1.018-d,-u,z];
+ m.part='metro-instrument-trim';
+ if(id==='C160'){
+  // Keep the three game screens readable. Trim the pair flanking the selector.
+  for(const [a,b,c,d] of [[-1.351,-.99,2.,2.249],[-.932,-.466,1.992,2.265]]){
+   for(const u of [a-.008,b+.008])
+    m.panel('gunmetal',0,-1.027,-u,(c+d)/2,.013,d-c+.01,.003,.013,0,1);
+   for(const z of [c-.008,d+.008])
+    m.panel('gunmetal',0,-1.027,-(a+b)/2,z,b-a,.013,.003,.013,0,1);
+  }
+  m.rod('satin',F(-.961,2.142,.001),F(-.961,2.142,.009),.017,12);
+  m.rod('rubber',F(-.961,2.142,.009),F(-.961,2.142,.023),.012,12);
+  for(let j=0;j<10;j++){
+   const z=2.065+j*.014;
+   m.patch('well',F,-1.388,-1.377,z,z+.005,.007);
+  }
+ }else{
+  // A spun-metal rim with a black inner return. No fixed speed indication.
+  for(const [u,r] of [[-.796,.108],[-.561,.078]]){
+   const center=d=>F(u,2.123,d);
+   m.rod('gunmetal',center(.012),center(.023),r+.010,36,r+.009,false);
+   m.rod(id==='P07'?'satin':'edge',center(.023),center(.026),r+.009,36,r+.004,false);
+   m.rod('seal',center(.026),center(.022),r+.004,36,r+.001,false);
+  }
+ }
 }

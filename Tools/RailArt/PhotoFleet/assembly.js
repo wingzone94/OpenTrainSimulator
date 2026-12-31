@@ -83,7 +83,7 @@ for(const [role,part] of [['Cab','End'],['Mid','Mid']])assets['RSO_EbinaBlue_'+r
 for(const id in odawaraFamilies)for(const role of ['End','Mid','Pan','Rear'])
  assets['RSO_Oda'+id+'_'+role]=m=>odawaraVehicle(m,id,role);
 for(const id in localShapes)for(const role of localRoles(id))
- assets['RSO_B3'+id+'_'+role]=m=>localCar(m,id,role);
+ assets['RSO_B3'+id+'_'+role]=m=>qualityPrivateCar(m,id,role);
 for(const id in romanceRoles)for(const role of romanceRoles[id])
  assets['RSO_B3'+id+'_'+role]=m=>romance(m,id,role);
 for(const role of ['End','Rear','Mid','Pan','Desk','Leaf'])assets['RSO_B3L189_'+role]=m=>role==='Desk'?asamaDesk(m):role==='Leaf'?asamaLeaf(m):asama(m,role);

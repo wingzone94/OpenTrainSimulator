@@ -1,6 +1,16 @@
 // Photo fits in metres. See docs/QUALITY_EXPRESS.md for the exact references.
-// Keep collision, animation datums, clear openings and distant meshes intact.
+// Keep collision, animation datums and driving sightlines intact.
 function qualityExpress(s){
+ if(s.id==='W285'){
+  // Keep the short bank of four on one side. The other side has five
+  // upper and seven lower openings in the leading car (JR West diagram).
+  // Scale the extra openings into the space between existing crew and
+  // passenger doors. Side orientation is provisional.
+  s.solo={...s.solo,extra:{...s.solo.extra,lead:[
+   [-3.29,-2.16,...s.sash,1],[-5.08,-4.07,...s.solo.low.z,1],
+   [-3.23,-2.22,...s.solo.low.z,1],[6.02,7.03,...s.solo.low.z,1]
+  ]}};
+ }
  switch(s.id){
  case 'C383':
  case 'E215':
@@ -64,24 +74,59 @@ refineExpressFace('x373',(m,s,F)=>{
 // The 383 ordinary car has dark woven upholstery and broad, pale cloths.
 // Reshape only the existing seat and cover vertices, keeping the original
 // material slots, row positions and aisle clearances.
+// Material, cloth cover tint relative to ivory, cover width and drop.
+// The 500 and 2000 subseries have different fabrics. No 2500 interior
+// inferred from the 2000. Cover dimensions are visual estimates.
+const expressCloth={
+ C383:['navseat',[1,1,1],1.30,1.24],
+ C373:['upholstery',[1,1,1],1.24,1.10],
+ C353:['navseat',[.52,.66,.90],.91,1.10],
+ C85:['upholstery',[1,.98,.93],1.12,1.42],
+ E257T:['seat',[1,1,1],1.12,1.34],
+ C257:['navseat',[1,.94,.72],1.04,1.29],
+ P257:['seat',[1,1,1],1.22,1.42],
+ P259:['navseat',[1,.012,.049],1.10,1.42]
+};
 const expressInteriorBase=localInterior;
 localInterior=function(m,s,lead){
  const start=m.faces.length;
  expressInteriorBase(m,s,lead);
- if(s.id!=='C383'||!m.near)return;
+ if(s.id==='W285'&&lead&&m.mid){
+  // Keep the original driver's bulkhead and shell, suppress the commuter
+  // seats, overhead racks and strip lights inside the sleeping car.
+  const shell=m.faces.slice(start).filter(f=>f[4]==='saloon-shell');
+  m.faces.length=start;
+  m.faces.push(...shell);
+  sunriseRooms(m,s);
+  return;
+ }
+ if(!m.near)return;
+ const fit=expressCloth[s.id];
+ if(!fit)return;
+ const [cloth,cover,width,height]=fit;
  const touched=new Set();
  for(let i=start;i<m.faces.length;i++){
-  const [mat,a,b,c,part]=m.faces[i];
+  const face=m.faces[i],[mat,a,b,c,part]=face;
   if(part!=='interior'||(mat!=='navseat'&&mat!=='seat'&&mat!=='ivory'))continue;
+  if(mat==='ivory'&&[a,b,c].some(v=>v[2]<2.05||v[2]>2.20))continue;
+  if(mat!=='ivory')face[0]=cloth;
   for(const v of [a,b,c]){
    if(touched.has(v))continue;
    touched.add(v);
    if(mat==='ivory'){
-    if(v[2]<2.05||v[2]>2.20)continue;
+    for(let j=0;j<3;j++)v[6+j]*=cover[j];
     const centre=Math.sign(v[1])*(abs(v[1])>.889?1.111:.667);
-    v[1]=centre+1.30*(v[1]-centre);
-    v[2]=2.1935+1.24*(v[2]-2.1935);
-   }else{
+    v[1]=centre+width*(v[1]-centre);
+    v[2]=2.1935+height*(v[2]-2.1935);
+   }else if(s.id==='C85'){
+    // HC85 orange-to-red backrest and deep red squab.
+    const t=map(v[2],1.58,2.18);
+    v[7]*=mix(.09,.76,t);v[8]*=mix(.09,.025,t);
+   }else if(s.id==='E257T'){
+    v[6]*=.08;v[7]*=.93;v[8]*=.85;
+   }else if(s.id==='P259'){
+    v[6]*=.44;v[7]*=.23;v[8]*=.13;
+   }else if(s.id==='C383'){
     // Retain the rough cloth shader, reduce blue and green chroma.
     const rgb=materials[mat];
     for(let j=0;j<3;j++)v[6+j]*=(rgb[0]/rgb[j])**2.2;
@@ -163,5 +208,87 @@ expressNose=function(m,s,rear){
  for(const a of both){
   m.path('satin',samples(.607,1.049,8).map(z=>P(a*.624,z)),.006,5);
   m.path('satin',samples(0,.536,8).map(u=>P(a*u,.514)),.006,5);
+ }
+};
+
+// Sunrise cab car. The 20 openings follow the two original 1.85 m window
+// pitches. These are visual fits inside the shortened RC3 car, not measured
+// berth lengths. The common Mid/Pan meshes also carry non-single layouts.
+function sunriseRooms(m,s){
+ const W=s.half-.15;
+ for(const a of both){
+  for(const upper of [false,true]){
+   const start=a<0?0:upper?-1:-2,end=a>0&&!upper?5:4;
+   const floor=upper?2.28:1.115,top=upper?3.565:2.25;
+   const y=a*.875,side=a*(W-.084);
+   m.part='berth-divider';
+   if(upper)m.box('sand',-1.80+.925*(start+end),y,2.264,1.85*(end-start),.92,.032);
+   for(let i=start;i<=end;i++){
+    const x=-1.80+1.85*i;
+    // Leave the driver's partition clear at the far end.
+    m.box('sand',Math.min(x,7.20),y,(floor+top)/2,.034,.92,top-floor);
+    if(i===end)break;
+    const tail=i===4?7.18:x+1.83,mid=(x+tail)/2,length=tail-x-.06;
+    const twin=i===-2;
+    m.part='berth';
+    m.box('sand',mid,y,floor+.044,length,.87,.087);
+    for(const z of twin?[floor+.125,floor+.779]:[floor+.125]){
+     m.panel('ivory',2,mid,y,z,length,.80,.045,.084,0,2);
+     if(!m.near)continue;
+     m.panel('ivory',2,mid-.34*length,y,z+.082,.33,.56,.061,.094,.018,2);
+     m.panel('sand',2,mid+.24*length,y,z+.067,.46,.66,.031,.055,0,1);
+    }
+    if(!m.near)continue;
+    m.part='berth-trim';
+    const sill=upper?s.sash[0]:s.solo.low.z[0];
+    m.box('sand',mid,side,sill-.029,length,.151,.039);
+    m.box('liner',mid,side,sill-.054,length,.149,.010);
+    m.box('sand',x+.155,side,top-.052,.231,.156,.084);
+    m.box('matrix',x+.155,side,top-.097,.192,.122,.012);
+   }
+  }
+ }
+}
+
+// E257-500 and -2500 share a doorway but the Shonan face has a dark
+// gangway and a narrow polished sill. Stay below the sightline cut.
+refineExpressFace('e2575',(m,s,F)=>{
+ m.part='gangway-surround';
+ if(s.izu){
+  for(const a of both){
+   m.patch('gunmetal',F,a*.352-.053,a*.352+.053,1.132,3.194,.075,.024,3,11);
+   m.patch('rubber',F,a*.246-.028,a*.246+.028,1.18,3.13,.089,.015,3,11);
+  }
+  m.patch('liner',F,-.204,.204,1.176,1.474,.087,.018,6,3);
+ }else{
+  // NB18: bright rim around the lower destination panel.
+  for(const a of both)
+   m.patch('polish',F,a*.213-.009,a*.213+.009,1.465,2.075,.097,.005,2,4);
+ }
+ m.patch('seal',F,-.312,.312,1.145,1.207,.094,.016,8,2);
+ m.patch('satin',F,-.292,.292,1.176,1.200,.109,.010,8,2);
+});
+
+// The 2023 E259 centre door has a cross-joint near the sill, below the
+// small lettering. The elongated light housings sit outside the joint.
+refineExpressFace('e259',(m,s,F)=>{
+ m.part='gangway-surround';
+ m.patch('seam',F,-.605,.605,1.235,1.244,.019,.003,12,1);
+ for(const a of both)m.patch('edge',F,a*.591-.008,a*.591+.008,1.137,1.231,.018,.004,2,2);
+});
+
+// EH200-8 side view shows the yellow cab door and blue grab irons. Return
+// the existing floating poles to the body on both halves of the locomotive.
+const qualityEhBase=eh200;
+eh200=function(m){
+ qualityEhBase(m);
+ if(!m.near)return;
+ m.part='hand-rails';
+ for(const e of both)for(const a of both){
+  const S=(x,z,d)=>[e*x,e*a*(1.404+d),z];
+  for(const x of [9.47,10.33])for(const z of [1.2,2.6])
+   m.rod('indigo',S(x,z,-.003),S(x,z,.05),.016,6);
+  m.rod('gunmetal',S(10.15,1.96,.017),S(10.15,1.96,.048),.025,8);
+  m.rod('satin',S(10.15,1.96,.048),S(10.04,1.96,.048),.011,6);
  }
 };

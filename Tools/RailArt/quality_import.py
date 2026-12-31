@@ -10,9 +10,13 @@ tex = np.asarray(Image.open("Art/Textures/Fleet_BC.png").convert("RGB"))
 for new in sorted((root / "bakenew").glob("*.npz")):
     name = new.stem.removesuffix("_L0")
     old = root.parent / "bake" / new.name
-    if not old.exists():
+    if "--new-only" in sys.argv:
+        stages = [("final", new)]
+    elif not old.exists():
         continue
-    for stage, path in [("base", old), ("final", new)]:
+    else:
+        stages = [("base", old), ("final", new)]
+    for stage, path in stages:
         with np.load(path) as d:
             if "rgb" in d:
                 rgb = d["rgb"]

@@ -58,16 +58,19 @@ function qualityPrivate(s){
    board(2,.54);
    break;
   case 'C160':
+   s.seatMat='navseat';
    roof(-.37,4.86);
    Object.assign(s,{windows:1,paneWidth:1.84,paneLights:2,windowCorner:.13});
    board(1,.48);
    break;
   case 'P05':
+   s.seatMat='upholstery';
    roof(-.49,5.18,[7.90,4.11]);
    Object.assign(s,{paneWidth:1.82,paneLights:2});
    s.sideSign={bay:1,midBay:2,w:.49,b:3.095,t:3.256};
    break;
   case 'P07':
+   s.seatMat='upholstery';
    roof(-.04,5.17,[7.46,4.51]);
    board(1,.49);
    break;
@@ -101,7 +104,9 @@ function qualityPrivate(s){
    break;
   case 'T900': // 9108: split the long casing at the two visible central seams.
    s.ac=[[-3.54,6.32],[3.01,6.39]];
-   Object.assign(s,{windows:2,split:.105,paneWidth:undefined,windowCorner:.05});
+   // 9108 has two separate panes in a 2.05 m opening, including the pillar.
+   Object.assign(s,{windows:2,split:.105,paneWidth:undefined,windowCorner:.05,
+     bayWindows:{margin:.69,endMargin:.217,endEdge:.261,panes:2,mullionW:.052}});
    board(2,.52);
    break;
   case 'T507':
@@ -110,6 +115,17 @@ function qualityPrivate(s){
    break;
   case 'PKQ': // One roof unit on 1065, no change to the engine's coupling pitch.
    roof(-.65,3.59);
+   // 1065 has a single uninterrupted light between adjacent doors.
+   Object.assign(s,{windows:1,paneWidth:2.46,windowCorner:.055});
    break;
  }
+}
+
+// Explicit dispatch at the assembly boundary keeps non-Metro generators intact.
+function qualityPrivateCar(m,id,role){
+ localCar(m,id,role);
+ if(!m.near)return;
+ if(role==='Desk'&&['P07','P15','C160'].includes(id))metroDeskTrim(m,id);
+ if((id==='P15'||id==='C160')&&['End','Rear','Mid','Pan'].includes(role))
+  metroDividers(m,localShapes[id],role==='End'||role==='Rear');
 }

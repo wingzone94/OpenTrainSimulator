@@ -45,3 +45,18 @@
 PhotoFleet の order.json 順にスクリプトを読み、対象26キーについて Meet・RSO・RSO_B3 のうち存在する先頭車 End を列挙した。31種類 × LOD 3段階で buildMesh を実行し、93件の三角形配列が空でなく各頂点の座標・法線・色が有限であることを確認した。
 
 個別設定を反映した31種類のL0側面をCPUで再描画し、4057の大窓、16117の中央カバー、9108の連続した屋上機器、1065の単一カバーなどを目視で確認した。分離された客扉メッシュはこの側面検査に含まれない。9108と1065は実車写真より戸間のガラスが広く見える。今後は側面窓の寸法を実測資料で特定し、動的な扉を含む編成で比較する。ゲーム用バイナリの更新や実機の画質認定は行っていない。
+
+## 第3回の再調整
+
+前回の側面比較で残った東武9108、京急1065を再確認した。表の実車写真を基に、東武は左右2枚の窓を中央の金属桟で分ける形にして開口を狭めた。京急は戸間にあった2本の中桟を除き、幅2.46 mの単窓として再作図した。幅は写真からの推定。京急の車体長と連結ピッチ、乗務員室脇の細窓は追加の確認が必要。
+
+東京メトロの公式車両紹介から次の画像を目視した。内装写真が示す製造次や改修時期とゲーム内編成の一致は確認できていない。
+
+|形式|公式資料|今回の修正と残る差|
+|---|---|---|
+|05系|[客室](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_05/images/index_img_03.jpg)・[運転台](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_05/images/index_img_02.jpg)|座面と背もたれを赤紫系に変更。写真の運転台と現行の共用計器配置には差があり、ハンドルは保留。|
+|07系|[客室](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_07/images/index_img_03.jpg)・[計器](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_07/images/index_img_02.jpg)|座面色を変更し、丸形計器に銀色の外周と内側の段差を追加。実車の赤みや計器数は未再現。|
+|15000系|[客室](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_15000/images/index_img_03.jpg)・[車端](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_15000/images/index_img_04.jpg)・[運転台](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/tozai_15000/images/index_img_05.jpg)|戸間座席の袖仕切りを壁側へ高くなる曲面にし、丸形計器の縁を暗色の金属で造形。車端の優先席、案内画面の表示内容は未再現。|
+|16000系|[客室](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/chiyoda_16000/images/index_img_04.jpg)・[運転台](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/chiyoda_16000/images/index_img_07.jpg)・[表示例](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/chiyoda_16000/images/index_img_08.jpg)|濃紺の袖仕切り上部と黄色い手すり、表示器の立体枠と間のつまみを追加した。実車の2画面に対してゲーム側の3画面を維持。最初の試作で枠が画面を横切ったため、実際のゲーム内画面の端へ移動し、再描画で解消を確認した。|
+
+先頭・後尾・中間・集電装置付き・運転台のうち存在する29アセットを3段階で生成し、87件の三角形配列と頂点の有限性を確認。戸間窓2件、客室4件、運転台3件を同じカメラで変更前後比較した。運転台は椅子の手前を除く断面、客室は車体の片側を除く断面で確認した。袖仕切りの追加は近景の1両当たり15000系576三角形、16000系1,032三角形。追加計器枠は近景で07系・15000系各432三角形、16000系332三角形。針と可動部の干渉、扉の動作、座席からの視認性、描画負荷は実機で検証する。

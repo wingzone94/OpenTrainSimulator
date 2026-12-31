@@ -2,6 +2,7 @@
 // Keep the inherited shape and pantograph records independent of this pass.
 function qualityEast(s){
  const glass={
+  W113:'26323a',H233:'1e3940',S235:'1b3834',P2092:'1c3037',
   A131:'1b303a',N131:'162e3a',B131:'152b39',M131:'172c3a',B127:'222e32',E127:'263531',
   Y217:'202f3c',B101:'343e42',B103:'303633',T113:'2b3736',Y113:'25313b',U113:'282e31',
   S115:'2b3432',N115:'263441',K115:'273235',U115:'2c3234',C201:'18262d',M205:'253337',
@@ -13,6 +14,39 @@ function qualityEast(s){
   W221:'19303a',W223:'243441',U223:'202f33',W225:'2f3539',U227:'233036',W321:'232d38',KSR1:'202d36'
  };
  if(glass[s.id])s.glassTint=glass[s.id];
+ // Window belts, leaf finishes and cooler footprint estimated from side views.
+ if(s.id==='W113'){
+  s.doorTint=paintB3('b5b1a9');
+  s.zones=[[1.60,1.71,paintB3('2f5fb4')],[1.86,3.04,paintB3('7d6450')]];
+ }
+ if(s.id==='H233'){
+  s.scheme=[[1.47,1.695,'34c0db'],[1.695,1.815,'f6dc49'],[3.085,3.155,'f6dc49'],[3.155,3.235,'34c0db']]
+   .map(([a,b,c])=>[a,b,paintB3(c)]);
+  s.eastWidth=[.73,.72,2.05];
+ }
+ if(s.id==='S235'){
+  s.doorHead=[.625,3.355];
+  s.leafTint=paintB3('f9d42b');
+  s.hoopTone=paintB3('f9d42b');
+  s.eastWidth=[.74,.72,2.06];
+ }
+ if(s.id==='P2092'){
+  s.mullions=[.64];
+  s.sash=[1.955,2.945];
+  s.ac=[[0,3.35]];
+ }
+ // Cushion and optional contrasting back. Leave unobserved interiors alone.
+ const cloth={
+  B101:['9c4538'],B103:['263e75'],U115:['a9543c'],G211:['832e44'],T211:['236076'],
+  C201:['609b9e'],M205:['286144'],J205:['215dae'],B205:['266347'],P2092:['24509a'],
+  E127:['31734d'],A131:['254993','b58a4b'],N131:['243e6d'],M131:['214b89'],B131:['214985','b9904d'],
+  Y217:['314f88','263e69'],J231:['273e78'],M231:['216866'],K231:['295498'],
+  C233:['804431','bc714a'],N233:['2d538c'],Y233:['275b42'],S233:['1e5858'],J233:['213769'],K233:['295493'],
+  M235:['696b6c','75a946'],Y235:['265596'],C311:['374e68'],C313:['245a9c'],
+  W221:['765446'],U223:['425d79'],W223:['2d5544'],W225:['523740'],U227:['513831'],
+  W321:['596943'],KSR1:['262529','a03a39'],W113:['775749','977462']
+ }[s.id];
+ if(cloth)s.seatTints=cloth.map(c=>toTint(c,'ivory'));
  // Skirt profiles in metres. No changes to coupling point or running envelope.
  const guards={
   S231:{bar:.373,post:.895,slant:.50},

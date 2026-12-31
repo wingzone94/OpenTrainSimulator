@@ -30,3 +30,32 @@ RC3の先頭車正面の縮小レンダリングと以下の写真を目視比�
 ## 残る検証
 
 UE4.27.2で視界・灯具・発光・LOD切替、Intel Mac MetalとWindowsで負荷を確認する。反対端、運転台、客室、屋根、床下は個別の根拠と同条件画像が必要。EH200、コキ、タキ、旧出力の対向用FBXも別途照合する。
+
+## 第3回の追補
+
+上表の三角形増分は第2回時点の記録。以下は追加で目視確認した写真・図面と、第3回での変更。写真・図面のデータは取り込んでいない。塗色・形状の推定を含む。
+
+|対象|実車画像|変更と限界|
+|---|---|---|
+|E257系0番台|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/e/ed/JREaste-SeriesE257-0NormalSeat.JPG/330px-JREaste-SeriesE257-0NormalSeat.JPG)|普通席の暗いベースと淡色の枕カバー。多色模様は保留。|
+|E257系500番台|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Series-E257-500-NB18.jpg/330px-Series-E257-500-NB18.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/E257-500_interior_Katsuura_20110827.JPG/330px-E257-500_interior_Katsuura_20110827.JPG)|NB18の貫通扉下部に合わせて表示器の金属縁・敷居を追加。普通席は青系、枕カバーを拡大。NB10の標記は維持。|
+|E257系2000番台|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Series-E257-2000_NA05_Odoriko-EXP.jpg/330px-Series-E257-2000_NA05_Odoriko-EXP.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Series-E257-2000_inside.jpg/330px-Series-E257-2000_inside.jpg)|NA05の青い側帯を確認。普通席を青緑、枕カバーを深めに変更。グリーン車は未分離。|
+|E257系2500番台|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Series_E257-2500_NC-34_Shonan.jpg/330px-Series_E257-2500_NC-34_Shonan.jpg)|NC34の黒い貫通部に合わせた扉周辺と敷居。NC31の標記は維持。2000番台の普通席は適用していない。|
+|E259系|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/JR_E259_%E6%88%90%E7%94%B0%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AC%E3%82%B9_Narita_Express_%E6%9C%AC%E5%85%AB%E5%B9%A1%E9%A7%85_%2820240524%29_-_cropped.jpg/250px-JR_E259_%E6%88%90%E7%94%B0%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AC%E3%82%B9_Narita_Express_%E6%9C%AC%E5%85%AB%E5%B9%A1%E9%A7%85_%2820240524%29_-_cropped.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/E259_standard_seating_20110211.jpg/330px-E259_standard_seating_20110211.jpg)|2024年の更新塗装の銀色パネル下部に継ぎ目を追加。座席は暗色、枕カバーは赤。座席写真は更新前で、更新後の同一性は未確認。|
+|E353系|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/E353_series_economy_car_interior.jpg/330px-E353_series_economy_car_interior.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/E353_series_economy_car_outlet.jpg/330px-E353_series_economy_car_outlet.jpg)|普通席の青と薄青、枕カバー幅を調整。座席コンセントと背面網は未着手。|
+|HC85系|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/JR_C_HC85_moha84-103_inside_20220703.jpg/330px-JR_C_HC85_moha84-103_inside_20220703.jpg)|普通席の赤から橙への明度・色差と縦に長い枕カバー。織り柄、正確な彩度は未確認。|
+|373系|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/JRC-Kuha372-11.jpg/330px-JRC-Kuha372-11.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Series373_Inside.jpg/330px-Series373_Inside.jpg)|普通席は紫系と白の幅広い枕カバー。車端のセミコンパートメントは未分離。|
+|EH200形|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/EH200-10-Shinonoi-Line.jpg/330px-EH200-10-Shinonoi-Line.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/EH200-8_Takasaki_20100509.jpg/500px-EH200-8_Takasaki_20100509.jpg)|10号機・8号機に見られる黄色の乗務員扉。14号機モデルの両車体で手すりの浮いた端を車体につなぎ、取手を追加。取手形状と位置は推定。|
+|285系先頭車|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Jr285_single.jpg/330px-Jr285_single.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/JRW_series285_Single_Twin.JPG/330px-JRW_series285_Single_Twin.JPG)|シングルの仕切り、寝具、窓台、照明、シングルツインの上段を試作。前面貫通部の継ぎ目も修正。|
+|285系中間車|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/JRW_series285_%27Nobinobi_Seat%27_%28Upper_section%29.JPG/330px-JRW_series285_%27Nobinobi_Seat%27_%28Upper_section%29.JPG)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/JRW_series285_%27Nobinobi_Seat%27_%28Lower_berth%29.JPG/330px-JRW_series285_%27Nobinobi_Seat%27_%28Lower_berth%29.JPG)・[3](https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/JRW_series285_Lounge.JPG/330px-JRW_series285_Lounge.JPG)|ノビノビ座席上下段とラウンジを確認。中間車を一律にシングルに変えず、役割の細分化を待つ。|
+|185系|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Seat_of_JR_185_Original.jpg/330px-Seat_of_JR_185_Original.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Seat_of_JR_185-200.JPG/330px-Seat_of_JR_185-200.JPG)|原型と200番台で背もたれ・肘掛けが異なる。対象編成と更新時期の特定が必要。|
+|215系|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/215_series_Green_Car_seat_20060618.jpg/330px-215_series_Green_Car_seat_20060618.jpg)・[2](https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Seat_of_JR_215.JPG/330px-Seat_of_JR_215.JPG)|普通席の固定ボックスとグリーン席の違いを確認。号車別の割り当て未対応。|
+|251系|[1](https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/JREast251-Kuro250.JPG/330px-JREast251-Kuro250.JPG)|クロ250の側面に二層窓と機器開口を確認。左右別の測定が必要。|
+
+### 寝台の配置と検証範囲
+
+[JR西日本の編成案内](https://www.jr-odekake.net/railroad/train/sunriseseto_izumo/)と[1号車の座席表](https://www.jr-odekake.net/railroad/train/sunriseseto_izumo/img/seat_no1.jpg)で、上階のシングル9室と下階のシングル10室・シングルツイン1室を確認。W285の先頭車は、従来の左右各4窓×上下2階に片側4窓を追加。両側の窓と寝台を対応させた。室数とバンクの左右差が根拠で、山側・海側の向き、窓と部屋の一対一対応、短縮した車体内の寸法は仮定。個室扉、階段、上下階の通路、寝具の布質、号車別の機器は未完。
+
+運転台では共通設計の参照先から両数まで継承する不具合を修正。編成表示は各モデルの規定両数を使う。同じ車両モデルで運用中に編成を変更した際の追従は未実装。モニター枠に上下の奥行きを追加した。実車の画面を転写したものではなく、計器の数・位置・可動指針の実車照合は持ち越し。
+
+Nodeで87個の Desk と39個の車体をLOD0〜2の計378件生成し、頂点の有限値とマテリアルの登録を確認。W285の End / Rear / Idle では各LODで下階4＋7、上階4＋5の窓を確認。第3回のW285 Endは65,557 / 23,931 / 6,239三角形。LOD0・1で寝台の存在も検査した。固定カメラの簡易CPU描画で、W285の室内断面、E257系2000番台の運転台、HC85系の座席、E257系2500番台の貫通部、EH200形乗務員扉の前後比較を目視。断面では車殻を非表示にした。UE4での照明・可視性、実測性能、全車両の写真一致は未検証。
