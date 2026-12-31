@@ -27,7 +27,18 @@ function romanceFront(m,s){
   [.291,9.986,.372,9.981,.643,10.047,.704,10.143,.811,10.282,.935,10.357,1.139,10.384,1.34,10.357,1.488,10.317,1.858,10.204,2.012,10.115,2.12,10.013,2.643,9.515,3.251,8.868,3.519,8.49,3.691,8.16,3.797,7.878,3.865,7.558,H,6.98];
  // The two streamlined cabs retain their raked windshields. Use the
  // local profile normal to offset the glazing and the integral lamp panels.
- const contour=forebody(Zx);
+ const stockContour=forebody(Zx);
+ // Preserve both the lamp mounting plane and the foot of the glass.
+ // At the high point of the nose the shell leaves the skirt vertically,
+ // then rolls back into the rake of the windscreen with matched tangents.
+ const rounded=blue&&!flat,heel=1.072,sill=2.028,span=sill-heel;
+ const upperSlope=(stockContour(sill+.0001)-stockContour(sill-.0001))/.0002;
+ const contour=z=>{
+  if(!rounded||z<=heel||z>=sill)return stockContour(z);
+  const t=(z-heel)/span,k=1-t;
+  return mix(stockContour(heel),stockContour(sill),t*t*(3-2*t))
+      -span*upperSlope*t*t*k+.24*t*t*k*k;
+ };
  const F=(u,z,d=0)=>{
   const q=u/W,y=q*q;
   const rake=flat?0:map(z,1.238,2.1);
@@ -36,14 +47,18 @@ function romanceFront(m,s){
   // Raked glass rolls into the cheeks. Ease the change in curvature at
   // both ends of the waist so the normal does not kink through the band.
   const roll=rake*rake*(3-2*rake);
-  const edge=flat?.082:blue?.154+.139*roll:.18+.381*rake;
-  const radius=flat?.246:blue?.258:.32;
+  const edge=flat?.082:blue?.186+.225*roll:.18+.381*rake;
+  const radius=flat?.246:blue?.331:.32;
   const flare=1-(flat?.105:blue?.148:.073)*lower**2-.042*trim**2;
   const gradient=d?(contour(z-.005)-contour(z+.005))/.01:0;
   const dn=d/Math.sqrt(1+gradient**2);
   // Carry the upper cheeks forward into the dome. Limit the total
   // setback to keep the outer eave ahead of the saloon at all heights.
-  const setback=edge*(.57*y+.43*y**3)+cornerOffset(W,radius,u);
+  // Tighten the wrap towards both outside corners, leaving the ridge
+  // clear of the emergency hatch and rejoining the old shoulder at the sill.
+  const t=map(z,heel,sill);
+  const cheek=rounded?.054*(16*t*t*(1-t)*(1-t))*y:0;
+  const setback=edge*(.57*y+.43*y**3)+cornerOffset(W,radius,u)+cheek;
   const dome=blue?1-(flat?.62:.76)*map(z,3.427,H)**2:1;
   return [blue?contour(z)-dome*setback+dn:contour(z)-edge*(.57*y+.43*y**3)-cornerOffset(W,radius,u)+dn,
       u*flare,z+.081*lower*y-crown(q)*trim**2+gradient*dn];
@@ -52,6 +67,7 @@ function romanceFront(m,s){
  const U=samples(-pi/2,pi/2,m.L(36,22,14)).map(x=>W*sin(x));
  const Z=Zx.filter((v,i)=>i%2===0);
  if(m.near)for(let i=Z.length-1;i>0;i--)if(Z[i]-Z[i-1]>.14)Z.splice(i,0,.5*(Z[i]+Z[i-1]));
+ if(rounded)Z.push(...samples(heel,sill,m.L(18,12,7)));
  const floor=Z[0],body=blue?mseBlue:null;
  m.part=flat?'connecting-cab':blue?'evacuation-cab':'panoramic-cab';
  const split=blue?1.177:1.139;
@@ -167,24 +183,137 @@ function romanceFront(m,s){
  if(blue)mseMask(m,F,flat,s.own,s.joint);
  else rseMask(m,F,back,W);
 }
-// Lining, floor and sill of the curved cab. Same axes as the body.
-function mseCab(m){
+// Driver's eye in this coordinate system is (7.35,+.82,2.655).
+// The opaque lining ends at the same three apertures as throughGlass.
+function mseCab(m,F){
  if(!m.mid)return;
  m.part='cab-lining';
- m.box('rubber',7.55,0,1.55,2.5,2.40,.05);m.box('liner',6.34,0,2.45,.05,2.45,1.85);
- for(const a of both)m.box('liner',7.30,a*1.24,1.80,1.95,.04,.55);
+ const l=6.12,W=1.252,b=1.48,t=3.092;
+ const skin=(u,z)=>{const p=F(u,z);return [p[0]-.074,u,z]};
+ const cols=[-W,-1.105,-.938,-.789,-.093,.021,1.105,W];
+ const rows=[b,1.89,2.12,2.944,t];
+ for(let i=1;i<cols.length;i++){
+  const U=samples(cols[i-1],cols[i],m.L(6,3,1));
+  if(i%2)m.surface('desk',skin,U,rows,true);
+  else{
+   m.surface('desk',skin,U,rows.slice(0,3),true);
+   m.surface('factory',skin,U,rows.slice(3),true);
+   for(const z of [2.12,2.944])m.surface('rubber',(u,v)=>lerp(skin(u,z),F(u,z),v),U,[0,1],z===2.944);
+  }
+  for(const z of [b,t])m.surface(z===b?'rubber':'factory',(u,v)=>lerp([l,u,z],skin(u,z),v),U,[0,1],z===b);
+ }
+ for(const a of both){
+  const side=(x,z)=>[mix(l,skin(a*W,z)[0],x),a*W,z];
+  m.surface('factory',side,[0,1],[b,1.89,2.12],a<0);
+  m.surface('factory',side,[0,1],[2.8,t],a<0);
+  const edge=(x,z)=>[x,a*W,z];
+  m.surface('desk',edge,[l,6.97],[2.12,2.8],a<0);
+  m.surface('desk',edge,[7.272,7.68],[2.12,2.8],a<0);
+  m.surface('desk',(v,z)=>[mix(7.68,skin(a*W,z)[0],v),a*W,z],[0,1],[2.12,2.8],a<0);
+  m.box('rubber',7.123,a*1.232,2.089,.429,.043,.063);
+  m.box('desk',7.27,a*1.164,1.817,2.235,.192,.375);
+  m.box('rubber2',7.27,a*1.156,2.018,2.24,.213,.042);
+  m.box('rubber2',7.023,a*.936,3.034,1.784,.254,.111);
+  m.box('halo',7.023,a*.936,2.975,1.295,.056,.009);
+ }
+ m.box('factory',7.192,0,3.06,2.13,1.64,.044);
+ m.box('desk',8.397,0,1.774,.514,2.361,.414);
+ m.box('rubber',8.437,0,1.995,.544,2.358,.048);
+}
+function mseInterior(m,s){
+ if(!m.mid)return;
+ const L=-6.51,R=s.joint?7.61:s.cab?6.12:9.343,C=(L+R)*.5,D=R-L;
+ const wall=1.319;
+ const wood=paintB3('aa7149'),cloth=paintB3('554f51'),carpet=paintB3('746251');
+ m.part='mse-interior';
+ const plank=(x,y,z,l,w,h,tint)=>{
+  const start=m.faces.length;
+  m.box('white',x,y,z,l,w,h);
+  for(let i=start;i<m.faces.length;i++)for(const p of m.faces[i].slice(1,4))
+   for(let k=0;k<3;k++)p[6+k]=tint[k];
+ };
+ plank(C,0,1.111,D,2.656,.084,carpet);
+ const ceiling=y=>3.436-.293*(y/wall)**2;
+ m.surface('ivory',(x,y)=>[x,y,ceiling(y)],[L,R],samples(-wall,wall,m.L(28,12,6)),true);
+ if(m.near)for(let i=-23;i<=23;i++){
+  const y=i*.047;
+  m.box('sand',C,y,ceiling(y)-.006,D,.005,.009);
+ }
+ const left=-6.515,right=s.joint?7.042:s.cab?5.78:9.181;
+ const panes=s.cab&&!s.joint?7:Math.round((right-left)/1.966);
+ for(const a of both){
+  const y=a*wall;
+  m.box('ivory',C,y,1.567,D,.063,.854);
+  m.box('ivory',C,y,2.996,D,.063,.356);
+  m.box('liner',C,y-a*.031,1.996,D,.089,.047);
+  m.box('liner',C,y-a*.024,2.811,D,.081,.045);
+  for(let i=0;i<=panes;i++){
+   const x=mix(left,right,i/panes);
+   m.box('liner',x,y,2.399,.092,.067,.829);
+   if(i&&m.near)m.box('satin',x-.056,y-a*.037,2.39,.012,.012,.771);
+  }
+  m.box('sand',(right+R)*.5,y,2.407,R-right,.068,.869);
+  m.box('liner',C,a*1.11,2.893,D,.433,.065);
+  m.box('gunmetal',C,a*.891,2.921,D,.045,.112);
+  m.box('halo',C,a*.936,2.852,D,.025,.019);
+  m.box('sand',C,a*1.067,3.151,D,.252,.058);
+  m.box('warm',C,a*.943,3.177,D,.048,.025);
+  if(m.near)for(let j=1;j<=6;j++)m.box('gray',C,a*(.955+j*.05),2.854,D,.016,.014);
+ }
+ for(const a of both){
+  const x=a>0?R:L;
+  plank(x,0,2.289,.062,2.649,2.327,wood);
+  m.box('liner',x-a*.055,0,2.061,.066,.914,1.834);
+  m.box('glass',x-a*.094,0,2.192,.024,.801,1.466);
+  m.box('satin',x-a*.115,0,2.053,.025,.021,1.758);
+  m.box('screen',x-a*.074,0,3.116,.126,1.157,.317);
+  m.box('factory',x-a*.14,0,3.116,.014,.929,.164);
+  if(m.near)for(const j of both){
+   m.box('glass',x-a*.044,j*.857,2.44,.039,.768,.871);
+   m.box('satin',x-a*.078,j*.855,1.982,.09,.792,.033);
+  }
+ }
+ m.part='mse-seating';
+ const n=Math.floor((D-.52)/1.005);
+ for(let i=0;i<n;i++){
+  const x=C+(i-(n-1)/2)*1.005;
+  for(const a of both){
+   m.box('gunmetal',x,a*.799,1.336,.279,.573,.351);
+   for(const offset of [.542,1.019]){
+    const y=a*offset;
+    plank(x,y,1.562,.49,.449,.128,cloth);
+    const start=m.faces.length;
+    m.block('white',(u,v,d)=>[x-.218-.109*v+d,y+u,1.986+v],.449,.908,.064,.125,0,m.near?2:1);
+    for(let j=start;j<m.faces.length;j++)for(const p of m.faces[j].slice(1,4))
+     for(let k=0;k<3;k++)p[k+6]=cloth[k];
+    m.surface('white',(u,v)=>[x-.284-.109*v,y+u,1.986+v],[-.19,.19],[-.314,.349],true,true,wood);
+    if(m.near){
+     m.box('satin',x-.326,y,2.34,.013,.384,.014);
+     m.box('rust',x-.194,y,2.363,.042,.318,.159);
+     m.box('satin',x-.309,y,1.932,.038,.052,.039);
+    }
+   }
+   for(const q of [.307,.781,1.258])m.box('liner',x+.012,a*q,1.764,.439,.047,.064);
+  }
+ }
 }
 function mseMask(m,F,flat,own=null,joint=false){
  m.part='windscreen';
- const w=flat?1.325:1.338,b=flat?2.01:2.028,t=flat?3.261:3.126;
- m.patch('seal',F,-w,w,b,t,.024,[flat?.149:.235,.069],m.L(29,17,10),7);
- m.patch('windscreen',F,-w+.035,w-.035,b+.043,t-.034,.042,[flat?.122:.211,.045],m.L(29,17,10),6);
- m.patch('obsidian',F,-1.251,1.251,t-(flat?.222:.179),t-.032,.055,.035,22,2);
+ const w=flat?1.325:1.319,b=flat?2.01:2.028,t=flat?3.261:3.226;
+ // The outer pair of pillars converge to a narrower brow. The skirt
+ // of the glass has much larger corner radii than the upper edge.
+ const G=flat?F:(u,z,d)=>{
+  const top=map(z,b,t),q=u/w;
+  return F(u*(1-.071*top*top),z-.047*q*q*top*top,d);
+ };
+ m.patch('seal',G,-w,w,b,t,.024,[flat?.149:.286,flat?.069:.044],m.L(29,17,10),7);
+ m.patch('windscreen',G,-w+.035,w-.035,b+.043,t-.034,.042,[flat?.122:.261,flat?.045:.028],m.L(29,17,10),6);
+ m.patch('obsidian',G,-1.251,1.251,t-(flat?.222:.151),t-.032,.055,.035,22,2);
  if(m.mid){
   m.part='mse-screen-trim';
   for(const a of both){
    const u=a*(w-.018);
-   m.path('rubber2',samples(b+.24,t-.079,12).map(z=>F(u,z,.047)),.009,5);
+   m.path('rubber2',samples(b+.24,t-.079,12).map(z=>G(u,z,.047)),.009,5);
   }
   m.part='windscreen';
  }
@@ -218,10 +347,10 @@ function mseMask(m,F,flat,own=null,joint=false){
    m.panel('tar',0,9.991,0,2.22,.968,2.074,.059,.018);
   }
  }else{
-  const doorU=z=>-.795-.061*map(z,2.037,3.106);
-  m.patch('seal',F,doorU,z=>doorU(z)+.056,b+.021,t,.069,.006,2,6);
-  m.patch('seal',F,-.031,.021,b+.021,t,.069,.006,2,6);
-  lineOn(m,F,[...samples(3.084,1.441,10).map(z=>[doorU(z),z]),[-.735,1.357],[-.568,1.288],[-.355,1.251],[0,1.242],...samples(1.273,3.099,12).map(z=>[0,z])],.068,.008,'seam');
+  const doorU=z=>-.906+.048*map(z,2.037,3.206);
+  m.patch('seal',F,doorU,z=>doorU(z)+.045,b+.021,t,.069,.006,2,6);
+  m.patch('seal',F,-.061,-.012,b+.021,t,.069,.006,2,6);
+  lineOn(m,F,[...samples(3.194,1.477,23).map(z=>[doorU(z),z]),[-.853,1.413],[-.772,1.358],[-.668,1.315],[-.543,1.285],[-.384,1.267],[-.191,1.258],[-.039,1.257],...samples(1.281,3.209,24).map(z=>[-.039,z])],.018,.008,'seam');
   // Keep the off-centre low destination blind and wiper assemblies
   // intact when throughGlass clips the opaque layers on the player car.
   m.part='cab-placard';
@@ -232,12 +361,12 @@ function mseMask(m,F,flat,own=null,joint=false){
   wiper(m,F,[-.201,3.035],[-.176,2.768],[-.304,2.242],.101,true,true);
   m.part='lamps';
   for(const a of both){
-   const u=a*.747;
-   m.patch('gunmetal',F,u-.069,u+.069,.618,.990,.022,.025,4,5);
-   m.patch('obsidian',F,u-.058,u+.058,.632,.976,.038,.016,4,4);
-   lens(m,F,u,.921,.027,.055,'marker');
-   lens(m,F,u,.811,.045,.059,own&&!own.back?'beam':'marker');
-   lens(m,F,u,.683,.032,.058,own&&!own.back?'redglass':'tail');
+   const u=a*.752;
+   m.patch('gunmetal',F,u-.065,u+.065,.612,.976,.022,.018,4,5);
+   m.patch('obsidian',F,u-.054,u+.054,.624,.964,.038,.012,4,4);
+   lens(m,F,u,.907,.022,.055,'marker');
+   lens(m,F,u,.799,.039,.059,own&&!own.back?'beam':'marker');
+   lens(m,F,u,.666,.023,.058,own&&!own.back?'redglass':'tail');
    if(m.mid){
     const l=a*.949;
     m.patch('seam',F,l-.111,l+.111,.682,.941,.009,.018,4,4,false);
@@ -254,7 +383,22 @@ function mseMask(m,F,flat,own=null,joint=false){
   }
   m.path('edge',samples(flat?.476:.432,1.407,m.L(19,11,6)).map(u=>F(a*u,flat?.972:.961,.015)),.006,4);
  }
- coupling(m,joint?9.945:flat?9.901:9.852,.814,false,!flat);
+ coupling(m,joint?9.945:flat?9.901:9.884,.814,false,!flat);
+ if(!flat){
+  // Exposed transverse bearer, twin mounting ears and the recessed
+  // silver frame. Leave the socket open and below the emergency flap.
+  m.part='mse-coupler-frame';
+  m.box('satin',9.686,0,.632,.088,.652,.043);
+  for(const a of both){
+   m.rod('satin',[9.686,a*.314,.632],[9.686,a*.464,.672],.026,6);
+   m.box('steel',9.634,a*.478,.699,.111,.061,.092);
+   m.box('aluminium',9.732,a*.305,.987,.082,.176,.061);
+   if(m.mid){
+    m.box('bright',9.833,a*.204,.813,.025,.019,.223);
+    m.rod('satin',[9.826,a*.188,.706],[9.862,a*.188,.706],.019,8);
+   }
+  }
+ }
 }
 function rseMask(m,F,back,W){
  m.part='windscreen';
@@ -494,8 +638,9 @@ function romance(m,id,role,own=null,player=false){
   if(m.mid)for(let i=0;i<3;i++)m.panel('rubber2',0,x+a*(.084+i*.067),0,upper?2.65:2.151,1.261,2.253,.093,.029);
  }
  for(const a of both)romanceSide(m,s,a,x0,x1);
- if(cab&&own){const nose=new Mesh(m.lod),t={...s,own};nose.localNose=true;romanceFront(nose,t);throughGlass(m,{...t,localStock:true,flushGlass:true,join:5.6,frontWindows:[[-1.06,-.86,2.12,2.80],[-.72,-.05,2.12,2.80],[.04,1.06,2.12,2.80]]},nose);mseCab(m)}
+ if(cab&&own){const nose=new Mesh(m.lod),t={...s,own};nose.localNose=true;romanceFront(nose,t);throughGlass(m,{...t,localStock:true,flushGlass:true,join:5.6,frontWindows:[[-1.105,-.938,2.12,2.944],[-.789,-.093,2.12,2.944],[.021,1.105,2.12,2.944]]},nose);mseCab(m,t.map)}
  else if(cab)romanceFront(m,s);
+ if(blue&&player)mseInterior(m,s);
  if(blue){
   for(const x of [-3.776,3.042])airUnit(m,s,x,3.794,'local');
   if(pan)raiseCollector(m,s,-7.734,true);
