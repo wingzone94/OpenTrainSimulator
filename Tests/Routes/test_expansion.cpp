@@ -1,4 +1,5 @@
 #include "GroundLevel.h"
+#include "BranchLand.h"
 #include "DepartureBoard.h"
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
@@ -232,6 +233,40 @@ int main(int argc,char** argv){
             const bool ofuna=track.negishiEnd() && track.ofunaM(at)==0.;
             if(ofuna)REQUIRE(p.platforms==5 && p.roads==10 && p.faces==10);
             const std::string_view stopId=c->stops[station].id;
+            if(stopId=="sk_nakameguro" || stopId=="tq_nakameguro"){
+                REQUIRE(track.hibiyaPlatforms(station) && p.roads==4 && p.platforms==2 && p.other==3);
+                for(int side:{-1,1})for(int x=-220;x<=210;x+=5){
+                    float lateral=0.f;
+                    REQUIRE(!rail::besideDeck(c->key,track.local(at+x),side,lateral));
+                }
+            }
+            if(stopId=="sk_meijijingumae" || stopId=="cy_meijijingumae")
+                REQUIRE(std::string_view(c->stops[station].name)=="明治神宮前＜原宿＞");
+            if(w.route==ex::Route::ShonanOgawa || w.route==ex::Route::EbinaOgawa){
+                if(stopId=="sk_shinyokohama")REQUIRE(p.roads==3 && p.platforms==2);
+                if(stopId=="sk_hiyoshi")REQUIRE(p.roads==4 && p.platforms==2);
+                auto boundary=[&](const char* id,const char* before,const char* after){
+                    if(stopId!=id)return true;
+                    return std::string_view(ex::lineAt(w.route,at-.01))==before &&
+                        std::string_view(ex::lineAt(w.route,at))==after;
+                };
+                REQUIRE(boundary("sk_shinyokohama","相鉄・東急直通線","東急新横浜線"));
+                REQUIRE(boundary("sk_hiyoshi","東急新横浜線","東急東横線"));
+                REQUIRE(boundary("sk_shibuya","東急東横線","東京メトロ副都心線"));
+                REQUIRE(boundary("sk_wakoshi","東京メトロ副都心線","東武東上線"));
+            }
+            if(track.jrKosugi(station)){
+                for(int dx=-296;dx<=15;dx++)REQUIRE(std::abs(track.opposite(at+dx)-10.34)<.002);
+            }
+            if(station==0 && ex::sotokyu(w.route)){
+                REQUIRE(alignment.ebinaThrough()==(stopId=="sk_ebina"));
+                if(alignment.ebinaThrough())for(int dx=-200;dx<350;++dx){
+                    REQUIRE(alignment.ebinaSceneM(dx)==dx);
+                    REQUIRE(alignment.yardTrack(dx,0)<-9.);
+                    REQUIRE(alignment.yardTrack(dx,4)<alignment.yardTrack(dx,3)-4.);
+                    REQUIRE(alignment.yardTrack(dx,6)<alignment.yardTrack(dx,4)-8.);
+                }
+            }
             if(track.mmStation(station) || stopId=="tq_shibuya"){
                 for(int m=-160;m<=0;m+=10)REQUIRE(alignment.regionalCovered(at+m));
             }

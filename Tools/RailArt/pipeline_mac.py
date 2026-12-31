@@ -19,6 +19,7 @@ def main():
     p.add_argument('--regional',action='store_true')
     p.add_argument('--glazing',action='store_true',help='Rebuild M_OT_Glass only from the shared reflection texture')
     p.add_argument('--paint',action='store_true',help='Rebuild M_OT_Regional and M_OT_Coachwork only from the textures in the project')
+    p.add_argument('--meiji-panel',action='store_true',help='Only update the Sotokyu sheet containing Meiji-jingumae')
     p.add_argument('--regional-panels',action='store_true',help='Import only the two regional station atlases')
     p.add_argument('--route-panels',action='store_true',help='Import only the Shinetsu and Sotetsu through line station atlases')
     p.add_argument('--mesh-only',action='store_true',help='Import filtered FBX files without starting a Metal viewport')
@@ -29,6 +30,9 @@ def main():
     p.add_argument('--engine',type=Path,default=Path('/Users/Shared/Epic Games/UE_4.27'))
     p.add_argument('--blender',type=Path,default=Path('/Applications/Blender.app'))
     args=p.parse_args()
+    if args.meiji_panel and (args.step!='import' or args.mesh_only or args.filter or args.regional or args.paint or args.glazing or
+                             args.surfaces or args.sounds or args.leaf or args.boards or args.coat or args.regional_panels or args.route_panels):
+        p.error('--meiji-panel must run as a separate import')
     if args.regional_panels and (args.step!='import' or args.mesh_only or args.filter or args.regional or
                                  args.surfaces or args.sounds or args.leaf or args.boards or args.coat):
         p.error('--regional-panels must run as a separate import')
@@ -70,6 +74,7 @@ def main():
         if args.paint:cmd+=['-OTRegionalPaint','-nullrhi','-NoSplash']
         if args.glazing:cmd+=['-OTGlazing','-nullrhi','-NoSplash']
         if args.regional_panels:cmd+=['-OTRegionalPanels','-nullrhi','-NoSplash']
+        if args.meiji_panel:cmd+=['-OTMeijiPanel','-nullrhi','-NoSplash']
         if args.route_panels:cmd+=['-OTShinetsuPanels','-nullrhi','-NoSplash']
         if args.regional or args.utility:cmd+=['-noshaderworker']
         if args.mesh_only:cmd+=['-nullrhi','-NoSplash']

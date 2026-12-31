@@ -2168,7 +2168,7 @@ inline constexpr Band ChiyodaJobanLimits[]={ //+
 inline constexpr Stop ChiyodaJobanStops[]={ //+
     {"cy_yoyogiuehara","代々木上原",0,0,0}, //+
     {"cy_yoyogikoen","代々木公園",1000,105,135}, //+
-    {"cy_meijijingumae","明治神宮前",2200,240,270}, //+
+    {"cy_meijijingumae","明治神宮前＜原宿＞",2200,240,270}, //+
     {"cy_omotesando","表参道",3100,360,390}, //+
     {"cy_nogizaka","乃木坂",4500,510,540}, //+
     {"cy_akasaka","赤坂",5600,630,660}, //+
@@ -2233,7 +2233,7 @@ inline constexpr Stop JobanChiyodaStops[]={ //+
     {"cy_akasaka","赤坂",46000,4155,4185}, //+
     {"cy_nogizaka","乃木坂",47100,4275,4305}, //+
     {"cy_omotesando","表参道",48500,4425,4455}, //+
-    {"cy_meijijingumae","明治神宮前",49400,4545,4575}, //+
+    {"cy_meijijingumae","明治神宮前＜原宿＞",49400,4545,4575}, //+
     {"cy_yoyogikoen","代々木公園",50600,4680,4710}, //+
     {"cy_yoyogiuehara","代々木上原",51600,4815,4815}, //+
 }; //+

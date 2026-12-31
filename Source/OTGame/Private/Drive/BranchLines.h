@@ -331,6 +331,16 @@ inline constexpr double KyotoM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKa
 inline constexpr double OsakaM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKansaiStops)),"tm_osaka");
 static_assert(KyotoM>0. && OsakaM>KyotoM,"Kansai line names");
 inline constexpr const char* lineAt(Route r,double m){
+    if(r==Route::EbinaOgawa || r==Route::ShonanOgawa){
+        // Both timetables use the same alignment from Futamata-gawa.
+        const double at=m+(r==Route::ShonanOgawa?2800.:0.);
+        constexpr int n=int(std::size(EbinaOgawaStops));
+        if(at<stopAt(EbinaOgawaStops,n,"sk_shinyokohama"))return "相鉄・東急直通線";
+        if(at<stopAt(EbinaOgawaStops,n,"sk_hiyoshi"))return "東急新横浜線";
+        if(at<stopAt(EbinaOgawaStops,n,"sk_shibuya"))return "東急東横線";
+        if(at<stopAt(EbinaOgawaStops,n,"sk_wakoshi"))return "東京メトロ副都心線";
+        return "東武東上線";
+    }
     if(shonanTrialRoute(r))return "湘南新宿ライン";
     if(r==Route::TokaidoKansai)return m<KyotoM?"琵琶湖線（東海道線）":m<OsakaM?"JR京都線（東海道線）":"JR神戸線（東海道線）";
     if(through(r))if(const auto* part=segment(r,m)){

@@ -191,7 +191,7 @@ inline constexpr NamePair EnglishNames[]={
     {"日吉","Hiyoshi"},
     {"日進","Nisshin"},
     {"早島","Hayashima"},
-    {"明治神宮前","Meiji-jingumae"},
+    {"明治神宮前＜原宿＞","Meiji-jingumae (Harajuku)"},
     {"星川","Hoshikawa"},
     {"春日山","Kasugayama"},
     {"春江","Harue"},

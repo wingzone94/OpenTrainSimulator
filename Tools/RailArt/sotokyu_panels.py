@@ -39,14 +39,14 @@ def make(e,i,rev):
         if (s>0)!=rev:
             x=512+472*s;d.polygon([(x-12*s,203),(x+14*s,222),(x-12*s,241)],fill=WHITE)
     return im
-def main(out):
+def main(out,sheets=range(3)):
     e=NAMES;assert [r[0] for r in e]==list(IDS)
     out.mkdir(parents=True,exist_ok=True)
-    for sheet in range(3):
+    for sheet in sheets:
         buf=Image.new('RGB',(4096,4096),WHITE)
         for ix,i in enumerate(range(sheet*32,min(93,sheet*32+32))):
             for rev in (0,1):
                 s=ix+32*rev;buf.paste(make(e,i,bool(rev)),(s%4*1024,s//4*256))
         buf.save(root/'Art/Textures'/f'Sotokyu{sheet}Panels.png',compress_level=2)
         buf.crop((0,0,4096,2048)).resize((1024,512)).save(out/f'q{sheet}.png')
-if __name__=='__main__':main(Path(sys.argv[1]))
+if __name__=='__main__':main(Path(sys.argv[1]),[0] if sys.argv[2:]==['--meiji-panel'] else range(3))
