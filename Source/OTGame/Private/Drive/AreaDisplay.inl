@@ -79,7 +79,7 @@
         for(int Pass:{2,0,1})for(const auto& Word:Words){
             if((Word.Number>=0?0:Word.Number==-1?1:2)!=Pass)continue;
             const bool Hot=Word.Number==Pick || Word.Number==Here;
-            const auto Ink=InkAt(Word.Number);
+            const auto MapWordInk=InkAt(Word.Number);
             auto Font=Face(Word.Size);
             ar::LabelSlot Position;
             float Cell=0.f;
@@ -98,7 +98,7 @@
                 FLinearColor(.126f,.088f,.024f):FLinearColor(.012f,.096f,.105f)):Ground);
             auto Glyph=[&](const FString& Text,float A,float V){
                 const auto Bounds=Measure->Measure(Text,Font,Dpi);
-                WriteGlyphs(Text,(X+A)*Scale-Bounds.X*.5f,(Y+V)*Scale-Bounds.Y*.5f,Ink,Font);
+                WriteGlyphs(Text,(X+A)*Scale-Bounds.X*.5f,(Y+V)*Scale-Bounds.Y*.5f,MapWordInk,Font);
             };
             if(!Position.rows){
                 Glyph(Word.Text,B.x+B.w*.5f,B.y+B.h*.5f);
@@ -107,7 +107,7 @@
             for(int i=0;i<Word.Text.Len();++i){
                 const float A=B.x+B.w-2.5f-(i/Position.rows+.5f)*Cell;
                 const float V=B.y+2.5f+(i%Position.rows+.5f)*Cell;
-                if(Word.Text[i]==TEXT('ー'))Rect(X+A-.8f,Y+V-Cell*.35f,1.6f,Cell*.7f,Ink);
+                if(Word.Text[i]==TEXT('ー'))Rect(X+A-.8f,Y+V-Cell*.35f,1.6f,Cell*.7f,MapWordInk);
                 else Glyph(Word.Text.Mid(i,1),A,V);
             }
         }
