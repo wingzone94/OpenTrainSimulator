@@ -58,5 +58,29 @@ for name in names:
     page += f'<tr class="{cls}"><th>{escape(name)}</th><td>{r["platforms"]}／{r["roads"]}</td>{cells}</tr>'
 page += """</tbody></table></section>
 <p>323〜326は旧土休日を参考にした架空快速。誉田での分割・併合はなく、勝浦と成東へ別々の10両で走ります。329・333は鶴見線の103系3両、339・340は横浜線の205系を仮使用。実際の番線、車窓と車両の完全再現は未確認です。</p>
-<a href="Reports/REVIEW_KEIYO.md">根拠と未解決箇所</a>　<a href="index.html">広域試走の検査記録</a></main></html>"""
+<a href="Reports/REVIEW_KEIYO.md">根拠と未解決箇所</a>　<a href="index.html">広域試走の検査記録</a>"""
+# The simulator does not assign the exact real train or track. A comparison
+# here describes a particular use of the platform, not a general pass/fail.
+sides = {'R':'右', 'L':'左'}
+diffs = 0
+ref_rows = []
+with (base/'KEIYO_PLATFORMS.csv').open(encoding='utf-8-sig', newline='') as f:
+    for ref in csv.DictReader(f):
+        n, name = int(ref['番号']), ref['駅']
+        row = rows[n][name]
+        if row['stop'] != '1' or name not in varying:
+            raise ValueError((n, name, 'unexpected platform reference'))
+        observed, expected = sides[row['opening']], sides[ref['参考開扉側']]
+        diff = observed != expected
+        diffs += int(diff)
+        url = 'https://timetables.jreast.co.jp/2701/train/' + escape(ref['時刻表']) + '.html'
+        ref_rows.append(f'<tr><th>{n}　{escape(name)}</th><td><a href="{url}">{escape(ref["参考列車"])}</a></td>'
+                        f'<td>{escape(ref["番線"])}番線</td><td>{expected}</td><td>{observed}</td>'
+                        f'<td class="{"hold" if diff else "match"}">{"相違" if diff else "一致"}</td></tr>')
+page += f"""<h2>番線で扉が変わる駅を、実際の列車と比較</h2>
+<p>参考例{len(ref_rows)}件のうち{diffs}件で開扉側が異なります。ゲームの列車と同一区間を走る列車を選び、JR東日本の時刻表と
+<a href="https://origuchi.webtool-japan.com/stations/keiyo/list">番線別の開扉側</a>を照合しました。
+同一のダイヤや使用番線を前提にした判定ではありません。始発時や資料だけで側を特定できない例は除外しました。</p>
+<section><table><thead><tr><th>番号と駅</th><th>参考列車</th><th>着発番線</th><th>参考の扉</th><th>ゲームの扉</th><th>比較</th></tr></thead>
+<tbody>{''.join(ref_rows)}</tbody></table></section></main></html>"""
 (out/'京葉線.html').write_text(page,encoding='utf-8')
