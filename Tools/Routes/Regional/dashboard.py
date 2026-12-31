@@ -41,7 +41,7 @@ small{color:#556674}video{display:block;width:100%;background:#0b1a27}section{ma
 155経路　 ·　401列車　 ·　車両250枠　 ·　車両の最終合格 0件</header>
 <main><nav><button>運行一覧</button><button>車両と比較画像</button><button>東西線</button><button>車窓動画</button><button>全駅の配線</button><input placeholder="駅名・車両形式・列車IDで絞り込み" type="search" aria-label="絞り込み"></nav>
 <p id="about"></p><div id="count"></div><div id="pane"></div>
-<section><a href="Reports/IMPLEMENTATION_STATUS.md">実装状況</a><a href="Reports/TEST_RESULTS.md">試験</a><a href="Reports/PERFORMANCE_REPORT.md">容量・性能</a><a href="Reports/REMAINING_TASKS.md">残作業</a><a href="Reports/TRACK_LAYOUT.md">配線調査</a><a href="Reports/SOTETSU.md">相鉄・直通先</a><a href="Reports/TRACK_COVERAGE.csv">経路別集計</a><a href="Reports/REQUESTED_FLEET.csv">指定形式</a></section>
+<section><a href="Reports/IMPLEMENTATION_STATUS.md">実装状況</a><a href="Reports/TEST_RESULTS.md">試験</a><a href="Reports/PERFORMANCE_REPORT.md">容量・性能</a><a href="Reports/REMAINING_TASKS.md">残作業</a><a href="Reports/REVIEW_KANSAI.md">関西本線と急行かすが</a><a href="Reports/REVIEW_FREIGHT.md">茅ケ崎・浜川崎</a><a href="Reports/REVIEW_NETWORK.md">上下の比較</a><a href="Reports/TRACK_LAYOUT.md">配線調査</a><a href="Reports/SOTETSU.md">相鉄・直通先</a><a href="Reports/TRACK_COVERAGE.csv">経路別集計</a><a href="Reports/REQUESTED_FLEET.csv">指定形式</a></section>
 <small>国土交通省 国土数値情報（鉄道データ N02-25）と国土地理院 地理院タイル（標高）を加工。線形・勾配・ダイヤ・車両はゲーム用の推定を含みます。</small></main>
 <script>
 const [fleet,services,east,films,stations]=PAYLOAD;
