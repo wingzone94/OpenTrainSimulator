@@ -211,7 +211,21 @@ int main(int argc,char** argv){
                     if(index%2)std::reverse(expected.begin(),expected.end());
                     CHECK(d.calls==expected && d.origin==expected.front() && d.end==expected.back());
                     constexpr int duration[]={8665,8666,5904,5904};
-                    CHECK(t.calls.back().arrS-t.calls.front().depS==duration[index]);
+                    // The source timetable includes spare time. RunningTime::fit
+                    // can trim overlong legs after speed restrictions are applied.
+                    CHECK(c->stops[c->count-1].arrive==duration[index]);
+                    CHECK(t.calls.front().depS==w->minute*60);
+                    for(size_t k=1;k<t.calls.size();++k){
+                        const auto& prev=t.calls[k-1];
+                        const auto& call=t.calls[k];
+                        const auto& left=c->stops[prev.vertex];
+                        const auto& right=c->stops[call.vertex];
+                        const int scheduled=right.arrive-left.depart;
+                        const int needed=game::running::planned(game::running::shortest(t.speedBands,left.m,right.m));
+                        const int fitted=scheduled>needed*game::running::Loose?needed:scheduled;
+                        CHECK(call.arrS-prev.depS==fitted && call.depS-call.arrS==right.depart-right.arrive);
+                    }
+                    std::cerr<<"KEIYO "<<t.id<<" fitted seconds "<<t.calls.back().arrS-t.calls.front().depS<<'\n';
                     if(katsuura)for(const auto* name:{"永田","本納","新茂原","八積"}){
                         const auto* pass=std::find_if(c->stops,c->stops+c->count,
                             [&](const auto& stop){return std::string_view(stop.name)==name;});
