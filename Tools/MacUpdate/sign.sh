@@ -3,7 +3,7 @@ set -euo pipefail
 tag=$1
 key=$2
 folder=$3
-name="OpenTrainSimulator-$tag-Mac-x86_64.tar.zst"
+name="OpenTrainSimulator-$tag-Mac-x86_64.tar.xz"
 file="$folder/$name"
 hash=$(shasum -a 256 "$file" | cut -d' ' -f1)
 size=$(stat -f '%z' "$file")

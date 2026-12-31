@@ -15,6 +15,19 @@ struct TestUpdate {
             print(try unpack(file,release:release,downloads:URL(fileURLWithPath:args[3])).path)
             return
         }
+        // Exercise the exact stripped PATH that Finder launches use.
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at:scratch, withIntermediateDirectories:false)
+        defer { try? FileManager.default.removeItem(at:scratch) }
+        let marker = scratch.appendingPathComponent("probe")
+        try Data("verified".utf8).write(to:marker)
+        let sample = scratch.appendingPathComponent("sample.tar.xz")
+        try runTool("/usr/bin/tar", ["-cJf",sample.path,"-C",scratch.path,"probe"])
+        try FileManager.default.removeItem(at:marker)
+        try runTool("/usr/bin/tar", ["-xf",sample.path,"-C",scratch.path])
+        let recovered = try Data(contentsOf:marker)
+        precondition(recovered == Data("verified".utf8))
+        print("PASS system tar xz extraction with restricted PATH")
         let current = "v0.9.0-rc.4"
         let fake = Data("""
         [{"tag_name":"v0.9.0-rc.10","draft":false,"assets":[]},
@@ -30,7 +43,7 @@ struct TestUpdate {
         defer { try? FileManager.default.removeItem(at:tmp) }
         let bytes = Data("test".utf8)
         let hash = SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
-        let name = "OpenTrainSimulator-\(current)-Mac-x86_64.tar.zst"
+        let name = "OpenTrainSimulator-\(current)-Mac-x86_64.tar.xz"
         let r = Release(tag_name:current,draft:false,assets:[
             .init(name:name,size:4,digest:"sha256:"+hash,state:"uploaded"),
             .init(name:Release.signature,size:64,digest:nil,state:"uploaded")])

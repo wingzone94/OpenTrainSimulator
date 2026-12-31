@@ -49,7 +49,7 @@ struct Release: Decodable {
     }
 
     func asset() throws -> Asset {
-        let file = "OpenTrainSimulator-\(tag_name)-Mac-x86_64.tar.zst"
+        let file = "OpenTrainSimulator-\(tag_name)-Mac-x86_64.tar.xz"
         guard Self.version(tag_name) != nil,
               let a = assets.first(where:{$0.name == file && $0.state == "uploaded"}),
               a.size > 0, a.size <= 2_147_483_648,

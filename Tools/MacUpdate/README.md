@@ -11,8 +11,8 @@ GitHub API のアセット名・サイズ・SHA-256 とリポジトリ・タグ�
 1. `Config/DefaultGame.ini`、出発画面、App.swift の current、テスト用タグと Info.plist の OTReleaseTag を同じ版に合わせる。OTUpdate は macOS 12 以降。UE4.27.2 の Mac Shipping を新規にビルド・Cook・Stage する。
 2. 下記のコマンドで同梱用と試験用を作る。テストの最後は公開一覧を読むのでネット接続が必要。
 3. `OpenTrain Simulator Mac/OpenTrain Simulator.app/Contents/Helpers/OTUpdate` を作成してから、ヘルパーとアプリをこの順で署名する。展開時に UE4 の空の Binaries/Mac ディレクトリを残す。OTM 5点を忘れない。
-4. 公開鍵に対応する秘密鍵をローカルで指定する。秘密鍵をソースや配布物に含めない。鍵の変更時は旧鍵で新しい公開鍵を含む移行版を署名する。署名には OpenSSL 3以降が必要。
-5. 署名済みの配布物を試験用ツールで展開し、起動を確認する。リリースには tar.zst、Mac-x86_64.sig、SHA256SUMS.txt の3ファイルを添付する。
+4. 公開鍵に対応する秘密鍵をローカルで指定する。秘密鍵をソースや配布物に含めない。鍵の変更時は旧鍵で新しい公開鍵を含む移行版を署名する。署名には OpenSSL 3以降、配布ファイル作成には xz が必要。展開はmacOS標準のtarを使い、外部コマンドには依存しない。
+5. 署名済みの配布物を試験用ツールで展開し、起動を確認する。リリースには tar.xz、Mac-x86_64.sig、SHA256SUMS.txt の3ファイルを添付する。
 
 ```bash
 set -euo pipefail
@@ -23,8 +23,8 @@ xcrun swiftc -j 1 -target x86_64-apple-macosx12.0 -DTESTING "$src"/{Update,App,T
 "$out/TestUpdate"
 # 配置・署名後、pkg は新規の配布フォルダの絶対パス
 tag=v0.9.0-rc.4
-name="OpenTrainSimulator-$tag-Mac-x86_64.tar.zst"
-(cd "$pkg" && COPYFILE_DISABLE=1 /usr/bin/tar -cf - "OpenTrain Simulator Mac" | zstd -q --single-thread -3 -o "$name")
+name="OpenTrainSimulator-$tag-Mac-x86_64.tar.xz"
+(cd "$pkg" && COPYFILE_DISABLE=1 /usr/bin/tar -cf - "OpenTrain Simulator Mac" | xz -T1 -1 -c > "$name")
 bash "$src/sign.sh" "$tag" "$key" "$pkg"
 mkdir "$out/trial"
 "$out/TestUpdate" "$pkg/$name" "$(cut -d' ' -f1 "$pkg/SHA256SUMS.txt")" "$out/trial"
