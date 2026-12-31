@@ -7,6 +7,8 @@
 #include <initializer_list>
 #include <set>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace ot::game::area {
 // Each corridor is a single sheet. Calling points are read directly from
@@ -36,7 +38,9 @@ struct Region {
                 case expansion::Route::EbinaOgawa:case expansion::Route::ShonanOgawa:
                 case expansion::Route::EbinaKawagoe:case expansion::Route::ShonanKawagoe:kind=Sotokyu;break;
                 default:
-                    if(expansion::tokaido(corridor->route) || expansion::local(corridor->route) || expansion::city(corridor->route)){kind=Trunk;break;}
+                    if(expansion::tokaido(corridor->route) || expansion::local(corridor->route) ||
+                       expansion::city(corridor->route) || expansion::pilot(corridor->route) ||
+                       expansion::shonanTrialRoute(corridor->route)){kind=Trunk;break;}
                     return; // Both Narita services use the eastern sheet.
             }
             count=corridor->count;
@@ -90,23 +94,39 @@ struct Region {
             return;
         }
         if(kind==Shinetsu || kind==Sotokyu || kind==Trunk){
-            // One chain in up to three rows. Every row starts where the last ended.
-            const int Row=kind==Trunk?25:24;
-            const float pitch=kind==Trunk && count<Row?std::min(92.f,1160.f/(count-1)):1214.4f/Row;
-            auto px=[&](int i){return 50.f+pitch*(i%Row);};
-            auto py=[&](int i){return 140.f+122.f*(i/Row);};
+            // Balance the trunk rows (up to 82 stations). Fold at alternating
+            // ends so a return line never cuts across a row of interchange dots.
+            const bool fold=kind==Trunk;
+            const int rows=std::min(3,(count+27)/28);
+            const int Row=fold?(count+rows-1)/rows:24;
+            const float pitch=fold?std::min(90.f,1110.f/(Row-1)):1214.4f/Row;
+            const float left=fold?640.f-.5f*pitch*(Row-1):50.f;
+            const auto reverseRow=[&](int i){return fold && (i/Row)%2!=0;};
+            auto px=[&](int i){return left+pitch*(reverseRow(i)?Row-1-i%Row:i%Row);};
+            auto py=[&](int i){
+                if(!fold)return 140.f+122.f*(i/Row);
+                return rows==1?278.f:rows==2?208.f+196.f*(i/Row):202.f+130.f*(i/Row);
+            };
             int from=count,to=-1;
             for(int i=0;i<count;++i)if(network.call(stop(i))>=0){from=std::min(from,i);to=i;}
             for(int i=1;i<count;++i){
                 const bool on=from<i && i<=to;
                 if(i%Row){track(px(i-1),py(i-1),px(i),py(i),on,7.f);continue;}
+                if(fold){
+                    const float turn=px(i)+(reverseRow(i)?32.f:-32.f);
+                    track(px(i-1),py(i-1),turn,py(i-1),on,7.f);
+                    track(turn,py(i-1),turn,py(i),on,7.f);
+                    track(turn,py(i),px(i),py(i),on,7.f);
+                    continue;
+                }
                 const float edge=px(i-1)+27.f,side=px(i)-27.f,mid=py(i)-16.f;
                 track(px(i-1),py(i-1),edge,py(i-1),on,7.f);track(edge,py(i-1),edge,mid,on,7.f);
                 track(edge,mid,side,mid,on,7.f);track(side,mid,side,py(i),on,7.f);track(side,py(i),px(i),py(i),on,7.f);
             }
             if(kind==Trunk){
                 // Main railways that leave on the way, one far station each.
-                const struct{const char* at;const char* name;} exits[]={
+                struct Exit{const char* at;const char* name;};
+                const Exit exits[]={
                     {"大船","久里浜"},{"新宿","池袋"},{"大崎","大井町"},{"武蔵小杉",corridor->route==expansion::Route::FreightFujisawa?"羽沢横浜国大":"川崎"},{"藤沢",corridor->route==expansion::Route::FreightFujisawa?"小田原":nullptr},{"茅ケ崎",corridor->route==expansion::Route::SagamiLine?"小田原":"橋本"},{"国府津","御殿場"},{"小田原","箱根湯本"},{"熱海","伊東"},
                     {"富士","甲府"},{"金谷","千頭"},{"豊橋","飯田"},{"岡崎","新豊田"},{"名古屋","中津川"},{"岐阜","高山"},{"大垣","樽見"},
                     {"米原","敦賀"},{"草津","柘植"},{"山科",corridor->route==expansion::Route::KoseiLine?"草津":"近江今津"},{"京都","奈良"},{"大阪","京橋"},{"姫路","新見"},{"岡山","宇野"},{"倉敷","総社"},
@@ -120,16 +140,59 @@ struct Region {
                     {"代々木上原","明治神宮前＜原宿＞"},{"代々木上原","下北沢"},{"下北沢","吉祥寺"},{"登戸","立川"},{"新百合ヶ丘","唐木田"},{"新百合ヶ丘","町田"},{"相模大野","藤沢"},{"相模大野","小田原"},{"新松田","御殿場"},{"小田原","箱根湯本"},
                     {"中央林間","渋谷"},{"大和","横浜"},{"湘南台","二俣川"},{"藤沢","鎌倉"},{"小田急多摩センター","橋本"},
                     {"北千住","草加"},{"綾瀬","北綾瀬"},{"金町","京成高砂"},{"松戸","京成津田沼"},{"新松戸","南浦和"},{"柏","大宮"},{"我孫子","成田"},{"取手","土浦"},{"日暮里","池袋"},{"茅ケ崎","橋本"},{"国府津","御殿場"}};
-                // A place already on this line is not repeated beside it.
-                const auto shown=[&](const char* name){for(int i=0;i<count;++i)if(std::string(corridor->stops[i].name)==name)return true;return false;};
-                std::set<std::string> beside;
-                for(const auto& e:exits)for(int i=0;i<count;++i)if(e.name && !shown(e.name) && std::string(corridor->stops[i].name)==e.at && beside.insert(e.name).second){
-                    const float a=px(i),b=py(i);
-                    track(a,b,a,b-14.f,false,3.5f);track(a,b-14.f,a+12.f,b-27.f,false,3.5f);
-                    point(Point{e.name},a+12.f,b-27.f,1.f,false);
+                // Reference destinations only. Use connecting stations on
+                // the pilot corridors even when the destination is unplayable.
+                static constexpr Exit pilotExits[]={
+                    {"市川塩浜","西船橋"},{"蘇我","木更津"},{"大網","成東"},{"大網","勝浦"},
+                    {"府中本町","立川"},{"西国分寺","新宿"},{"南浦和","大宮"},{"西船橋","千葉"},
+                    {"国立","新宿"},{"西浦和","武蔵浦和"},{"亀山","津"},{"柘植","草津"},{"木津","京都"},
+                    {"岐阜","名古屋"},{"美濃太田","多治見"},{"富山","金沢"},{"富山","高山"},
+                    {"敦賀","小浜"},{"福井","九頭竜湖"},{"糸魚川","南小谷"},{"直江津","長野"},
+                    {"六日町","越後湯沢"},{"十日町","飯山"},{"犀潟","直江津"},{"南小谷","糸魚川"},
+                    {"南小谷","松本"},{"松本","塩尻"}
+                };
+                // Reserve each destination once across all rows, including
+                // names that are already on the main line, in either direction.
+                std::set<std::string_view> shown;
+                for(int i=0;i<count;++i)shown.insert(stop(i).name);
+                struct Spur{int index;const char* name;};
+                std::vector<Spur> spurs;
+                for(int first=0;first<count;first+=Row){
+                    spurs.clear();
+                    for(int i=first;i<std::min(first+Row,count);++i){
+                        const std::string_view at=stop(i).name;
+                        const auto add=[&](const Exit& e){
+                            if(e.name && at==e.at && shown.insert(e.name).second)spurs.push_back({i,e.name});
+                        };
+                        for(const auto& e:exits)add(e);
+                        if(expansion::pilot(corridor->route))for(const auto& e:pilotExits)add(e);
+                    }
+                    // A gap midway between columns leaves space for the
+                    // vertical labels of the row above. Allocate monotonically
+                    // so two branches off one station fan out without crossing.
+                    const int n=int(spurs.size());
+                    const float dir=reverseRow(first)?-1.f:1.f;
+                    int next=1;
+                    for(int j=0;j<n;++j){
+                        const int i=spurs[j].index;
+                        const int preferred=i-first+(j+1<n && spurs[j+1].index==i?0:1);
+                        // A short future route might have more exits than
+                        // gaps. Spread those across the row without dropping any.
+                        float column;
+                        if(n<Row){
+                            const int gap=std::clamp(preferred,next,Row-n+j);
+                            next=gap+1;
+                            column=gap-.5f;
+                        }else column=(Row-1)*(j+.5f)/n;
+                        const float a=px(i),b=py(i);
+                        const float endX=px(first)+dir*pitch*column;
+                        track(a,b,endX,b-24.f,false,3.5f);
+                        track(endX,b-24.f,endX,b-36.f,false,3.5f);
+                        point(Point{spurs[j].name},endX,b-36.f,.96f,false);
+                    }
                 }
                 for(int i=0;i<count;++i)point(stop(i),px(i),py(i),1.1f,true);
-                caption(title,640.f,112.f);
+                // The line title is already printed in the fixed header.
                 return;
             }
             if(kind==Sotokyu){
@@ -201,11 +264,11 @@ struct Region {
             join(split,191,594,191);
             bar(594,705,191,"新横浜線",{"新横浜","新綱島","日吉"});
             join(705,191,768,191);
-            bar(768,1212,191,"東横線   /   副都心線   /   東上線",{"自由が丘","中目黒","渋谷","新宿三丁目","池袋","小竹向原","和光市","志木","川越市","森林公園","小川町"});
+            bar(768,1212,191,"東横線・副都心線・東上線",{"自由が丘","中目黒","渋谷","新宿三丁目","池袋","小竹向原","和光市","志木","川越市","森林公園","小川町"});
             join(705,191,723,170);join(723,170,723,92);join(723,92,758,92);
-            bar(758,1058,92,"目黒線   /   南北線   /   埼玉スタジアム線",{"田園調布","大岡山","目黒","白金高輪","溜池山王","飯田橋","王子","赤羽岩淵","浦和美園"});
+            bar(758,1058,92,"目黒線・南北線・埼玉スタジアム線",{"田園調布","大岡山","目黒","白金高輪","溜池山王","飯田橋","王子","赤羽岩淵","浦和美園"});
             join(480,191,split-20,191);join(split-20,191,split,191);
-            bar(70,480,191,"相鉄・JR直通線   /   埼京線   /   川越線",{"川越","南古谷","大宮","武蔵浦和","赤羽","板橋","新宿","大崎","西大井","武蔵小杉"});
+            bar(70,480,191,"相鉄・JR直通線・埼京線・川越線",{"川越","南古谷","大宮","武蔵浦和","赤羽","板橋","新宿","大崎","西大井","武蔵小杉"});
             join(63,baseline,35,baseline+30);join(35,baseline+30,35,392);
             join(35,392,62,392);
             bar(62,550,392,"横須賀線　横浜から",{"保土ケ谷","東戸塚","戸塚","大船","北鎌倉","鎌倉","逗子","東逗子","田浦","横須賀","衣笠","久里浜"});

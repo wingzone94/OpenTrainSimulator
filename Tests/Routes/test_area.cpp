@@ -1,4 +1,5 @@
 #include "AreaDiagram.h"
+#include "AreaLabels.h"
 #include "DownService.h"
 #include "RegionalDiagram.h"
 #include "BranchServices.h"
@@ -61,7 +62,7 @@ int main(int argc,char** argv){
         if(file=="Routes/yokosuka_local"){
             using namespace ot::game;
             require(sotetsu::append(pack) && hapi::append(pack) && tokyu::append(pack) &&
-                    expansion::append(pack),"all game services");
+                    expansion::append(pack) && expansion::appendTrials(pack),"all game services");
         }
         require(ot::data::validateScenarioBundle(pack).ok,file);
         for(const auto& service:pack.services){
@@ -80,6 +81,30 @@ int main(int argc,char** argv){
             std::vector<Spot> spots;
             std::set<std::string> named;
             int branches=0,lines=0,activeLines=0;
+            struct Word { std::string text; int pass; float x,y,size; bool vertical,below; };
+            std::vector<Word> labels;
+            area::LabelGrid dots;
+            auto verifyType=[&](){
+                if(wide && diagram.kind!=area::Region::Fukui && diagram.kind!=area::Region::Uno &&
+                   diagram.kind!=area::Region::Gotemba)
+                    labels.push_back({"周辺路線は主要駅を表示",2,1111,552,1.01f,false,false});
+                for(float scale:{.5f,.667f,1.f,1.5f,2.f}){
+                    auto grid=dots;
+                    for(int pass:{2,0,1})for(const auto& word:labels)if(word.pass==pass){
+                        int length=0;float units=0;
+                        for(unsigned char c:word.text)if((c&192)!=128){
+                            ++length;units+=c==' '?.35f:c<128?.65f:1.f;
+                        }
+                        const float em=std::max(6.f,std::round(9.6f*scale*word.size))*4.f/(3*scale);
+                        const auto slot=word.vertical?
+                            grid.vertical(word.x,word.y,std::max(13.4f*word.size,em+1),length,word.below):
+                            grid.horizontal(word.x,word.y,em*units,em*1.5f);
+                        require(slot.valid,id+" unplaced "+word.text+" scale "+std::to_string(scale));
+                        for(size_t k=0;k+1<grid.taken.size();++k)
+                            require(!grid.taken[k].intersects(slot.box),id+" overlap "+word.text);
+                    }
+                }
+            };
             auto mark=[&](const char* type,const char* label,int call,float x,float y,float a,float b,float c,bool active){
                 require(x>=14 && x<=1250 && y>=57 && y<=570,id+" beyond bounds: "+label);
                 if(dump)stream<<id<<','<<type<<','<<label<<','<<call<<','<<x<<','<<y<<','<<a<<','<<b<<','<<c<<','<<int(active)<<'\n';
@@ -94,6 +119,10 @@ int main(int argc,char** argv){
                 // The two Ashigara stations are unrelated. Both transfer
                 // diagrams also show Fujisawa and Odawara in line order.
                 const auto name=std::string_view(p.name);
+                const bool flat=std::string_view(type)=="short";
+                if(std::string_view(type)!="parallel")dots.marker(x,y);
+                const bool split=flat && std::string_view(p.id)=="soga";
+                labels.push_back({p.name,n>=0?0:1,x-(split?26.f:0.f),y+(split?0.f:dy),z,!flat,below});
                 spots.push_back({p.name,x,y});
                 const bool repeats=wide && diagram.kind==area::Region::Gotemba &&
                     (name=="足柄" || name=="藤沢" || name=="小田原");
@@ -109,7 +138,7 @@ int main(int argc,char** argv){
                     [&](const auto& actual){return network.matches(p,actual.nodeId);}),id+" disabled call");
                 mark(type,p.name,n,x,y,z,below?1:0,dy,n>=0);
             };
-            auto dot=[&](int n,float x,float y){require(n<0,"local platform selectable");mark("dot","",n,x,y,0,0,0,false);};
+            auto dot=[&](int n,float x,float y){require(n<0,"local platform selectable");dots.marker(x,y);mark("dot","",n,x,y,0,0,0,false);};
             auto upright=[&](area::Point p,int n,float x,float y,float z,bool below=false){
                 label("parallel",p,n,x,y,z,below,0);
             };
@@ -121,11 +150,12 @@ int main(int argc,char** argv){
             };
             auto tag=[&](const char* str,float x,float y){
                 if(!wide && std::strstr(str,"東西線")){++branches;require(std::strcmp(str,"東西線")==0,"branch name");}
+                labels.push_back({str,2,x,y,1.01f,false,false});
                 mark("caption",str,-1,x,y,0,0,0,false);
             };
             if(wide){
                 diagram.draw(network,rail,place,tag);
-                connected(segs,spots,id);
+                connected(segs,spots,id);verifyType();
                 require(branches==0 && activeLines>=1 && lines>activeLines,id+" muted transfers");
                 require(calls.size()==service.calls.size(),id+" some active stations are missing");
                 require(int(named.size())>diagram.count,id+" no surrounding network");
@@ -170,7 +200,7 @@ int main(int argc,char** argv){
                 continue;
             }
             area::draw(network,rail,upright,dot,tag,place,flat);
-            connected(segs,spots,id);
+            connected(segs,spots,id);verifyType();
             require(branches==1,"bad layout");
             require(named.count("中野")==0 && named.count("西船橋")==1 && named.count("原木中山")==0,"subway list");
             auto complete=[&](const auto& ps){for(auto p:ps)require(named.count(p.name)==1,id+" missing "+p.name);};
@@ -191,6 +221,9 @@ int main(int argc,char** argv){
         }
     }
     std::cout<<"counts "<<services<<" "<<regional<<" "<<priorTargets<<" "<<additions<<"\n";
-    require(services==23+34+2+13+20+32+19+161+10 && regional==34+2+11+20+32+19+161+10 && priorTargets==403 && additions==13+20+32+19+161+10,"service coverage");
+    // In addition to the menu the network fixture contributes seven
+    // scenario services. Count those separately from the 401 menu entries.
+    require(services==ot::game::expansion::LastTrial+1+7 && regional==383 &&
+            priorTargets==403 && additions==349,"service coverage");
     std::cout<<"PASS all "<<services<<" services and "<<targets<<" permitted destinations, single sheet\n";
 }

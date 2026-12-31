@@ -25,6 +25,7 @@
 #include "Drive/RouteGuide.h"
 #include "Drive/StationNames.h"
 #include "Drive/AreaDiagram.h"
+#include "Drive/AreaLabels.h"
 #include "Drive/RegionalDiagram.h"
 #include "Drive/CabNavigation.h"
 #include "Drive/BranchMeets.h"

@@ -13,7 +13,7 @@
         FitName(U(Station(0))+TEXT("  →  ")+U(Station(Last)),X+198,Y+31,1.31f,238.f);
         Center(FString::Printf(TEXT("停車  %d 駅     %.1f km"),Last+1,M(Last)/1000.),X+533,Y+29,Muted,1.15f);
         Rect(X+660,Y+15,1,28,Quiet);
-        Center(UTF8_TO_TCHAR(CurrentRegion.title),X+767,Y+29,Signal,1.14f);
+        FitField(UTF8_TO_TCHAR(CurrentRegion.title),X+676,Y+29,1.14f,207.f,Signal,Mode->BodyFont);
         auto KeyDot=[&](int Pos,FLinearColor Tint,const TCHAR* Text) {
             Box(X+Pos,Y+26,10,10,5,Tint);
             Label(Text,X+Pos+16,Y+20,Tint,1.08f);
@@ -28,7 +28,16 @@
         auto InkAt=[&](int Number) {
             return Number<0?Dim:Number==Pick?Gold:Number==Here?Teal:Paper;
         };
+        ar::LabelGrid Layout;
+        struct FMapWord {
+            FString Text;
+            int Number;
+            float X,Y,Size;
+            bool Vertical,Below;
+        };
+        TArray<FMapWord> Words;
         auto Marker=[&](int Number,float Cx,float Cy) {
+            Layout.marker(Cx,Cy);
             const auto Color=InkAt(Number);
             const bool Hot=Number==Pick || Number==Here;
             const int Radius=Hot?8:Number<0?4:6;
@@ -41,23 +50,7 @@
             if(!Hot && Number>=0)Box(X+Cx-3,Y+Cy-3,6,6,3,Ground);
         };
         auto Upright=[&](ar::Point Point,int Number,float Cx,float Cy,float Z=1.10f,bool Below=false) {
-            const FString Name=UTF8_TO_TCHAR(Point.name);
-            const bool Gateway=Name==TEXT("高輪ゲートウェイ");
-            if(Gateway)Z=FMath::Min(Z,.84f);
-            const float Lead=Z*(Gateway?13.05f:13.4f);
-            const float Inset=Gateway?16.f:Z>=1.35f?25.f:Number>=0?19.5f:17.f;
-            const float Begin=Below?Cy+Inset:Cy-Inset-(Name.Len()-1)*Lead;
-            if(Number==Pick || Number==Here)
-                Box(X+Cx-13,Y+Begin-Lead*.54f,26,Name.Len()*Lead+.5f,5,Number==Pick?
-                    FLinearColor(.126f,.088f,.024f):FLinearColor(.012f,.096f,.105f));
-            for(int i=0;i<Name.Len();++i){
-                const float Baseline=Y+Begin+i*Lead;
-                if(Gateway && Name[i]==TEXT('ー'))
-                    Rect(X+Cx-.8f,Baseline-4.5f,1.6f,9.f,InkAt(Number));
-                else if(Gateway && Name[i]==TEXT('ェ'))
-                    Center(Name.Mid(i,1),X+Cx+1.1f,Baseline-1.15f,InkAt(Number),Z);
-                else Center(Name.Mid(i,1),X+Cx,Baseline,InkAt(Number),Z);
-            }
+            Words.Add(FMapWord{UTF8_TO_TCHAR(Point.name),Number,Cx,Cy,Z,true,Below});
         };
         auto PlaceName=[&](ar::Point P,float Cx,float Cy,float Z=1.10f,bool Below=false) {
             const int N=Network.call(P);
@@ -69,18 +62,55 @@
             Marker(N,Cx,Cy);
             // Keep the split at Soga clear of its descending branch.
             const bool Split=std::string_view(P.id)=="soga";
-            Center(UTF8_TO_TCHAR(P.name),X+Cx-(Split?26.f:0.f),Y+Cy+(Split?0.f:Offset),InkAt(N),1.07f);
+            Words.Add(FMapWord{UTF8_TO_TCHAR(P.name),N,Cx-(Split?26.f:0.f),Cy+(Split?0.f:Offset),1.07f,false,false});
         };
         auto LowText=[&](const char* Word,float Cx,float Cy) {
-            Center(UTF8_TO_TCHAR(Word),X+Cx,Y+Cy,Dim,1.01f);
+            Words.Add(FMapWord{UTF8_TO_TCHAR(Word),-2,Cx,Cy,1.01f,false,false});
         };
         if(RegionalSheet) {
             CurrentRegion.draw(Network,Track,PlaceName,LowText);
             if(CurrentRegion.kind==ar::Region::Negishi)
-                FitName(Destination+TEXT("行   運転は横浜まで"),X+42,Y+550,1.18f,331.f);
+                Words.Add(FMapWord{Destination+TEXT("行   運転は横浜まで"),-2,208,550,1.18f,false,false});
             if(CurrentRegion.kind!=ar::Region::Fukui && CurrentRegion.kind!=ar::Region::Uno &&
-               CurrentRegion.kind!=ar::Region::Gotemba)Center(TEXT("周辺路線は主要駅を表示"),X+1111,Y+552,Muted,1.04f);
+               CurrentRegion.kind!=ar::Region::Gotemba)LowText("周辺路線は主要駅を表示",1111,552);
         } else ar::draw(Network,Track,Upright,Marker,LowText,PlaceName,Flat);
+        // Markers are all registered before placing type. Keep the layout
+        // stable while the user moves the cursor between adjacent stops.
+        for(int Pass:{2,0,1})for(const auto& Word:Words){
+            if((Word.Number>=0?0:Word.Number==-1?1:2)!=Pass)continue;
+            const bool Hot=Word.Number==Pick || Word.Number==Here;
+            const auto Ink=InkAt(Word.Number);
+            auto Font=Face(Word.Size);
+            ar::LabelSlot Position;
+            float Cell=0.f;
+            for(;;){
+                const auto Bounds=Measure->Measure(Word.Text,Font,Dpi)/Scale;
+                if(Word.Vertical){
+                    Cell=FMath::Max(13.4f*Word.Size,Measure->Measure(FString(TEXT("駅")),Font,Dpi).X/Scale+1.f);
+                    Position=Layout.vertical(Word.X,Word.Y,Cell,Word.Text.Len(),Word.Below);
+                }else Position=Layout.horizontal(Word.X,Word.Y,Bounds.X,Bounds.Y);
+                if(Position.valid || Font.Size<=6)break;
+                --Font.Size;
+            }
+            if(!Position.valid)continue;
+            const auto B=Position.box;
+            Box(X+B.x,Y+B.y,B.w,B.h,4,Hot?(Word.Number==Pick?
+                FLinearColor(.126f,.088f,.024f):FLinearColor(.012f,.096f,.105f)):Ground);
+            auto Glyph=[&](const FString& Text,float A,float V){
+                const auto Bounds=Measure->Measure(Text,Font,Dpi);
+                WriteGlyphs(Text,(X+A)*Scale-Bounds.X*.5f,(Y+V)*Scale-Bounds.Y*.5f,Ink,Font);
+            };
+            if(!Position.rows){
+                Glyph(Word.Text,B.x+B.w*.5f,B.y+B.h*.5f);
+                continue;
+            }
+            for(int i=0;i<Word.Text.Len();++i){
+                const float A=B.x+B.w-2.5f-(i/Position.rows+.5f)*Cell;
+                const float V=B.y+2.5f+(i%Position.rows+.5f)*Cell;
+                if(Word.Text[i]==TEXT('ー'))Rect(X+A-.8f,Y+V-Cell*.35f,1.6f,Cell*.7f,Ink);
+                else Glyph(Word.Text.Mid(i,1),A,V);
+            }
+        }
         Rect(0,Y+584,Width,92,Bottom);
         const float LO=X+36.f;
         FitName(U(Station(Pick)),LO,Y+617,2.15f,256.f);
