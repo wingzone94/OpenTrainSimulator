@@ -1,6 +1,7 @@
 #pragma once
 #include "JobanLocal.h"
 #include "ChuoTokyo.h"
+#include "KeiyoLevel.h"
 #include "ChuoLocalSites.h"
 #include "Industrial.h"
 #include "BranchLines.h"
@@ -132,7 +133,13 @@ struct BranchTrack{
                QuadIsland,
                // The same fenced twin seen from the down line, Musashi-Kosugi.
                FencedTwinDown,SeparatedDecks,
-               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass,BarePair};
+               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass,BarePair,KasaiFast,KasaiLocal,SogaThrough,SogaTurn};
+    bool keiyoTokyo()const{
+        return (kind()>=BranchRoute::PilotZ0 && kind()<=BranchRoute::PilotZ5) ||
+            kind()==BranchRoute::PilotZ8 || kind()==BranchRoute::PilotZ9;
+    }
+    bool keiyoInbound()const{return keiyoTokyo() && (int(kind())-int(BranchRoute::PilotZ0))%2!=0;}
+    double keiyoBuffer()const{return keiyoInbound()?info->length()+15.:-215.;}
     bool chuoAdjacent(int i)const{
         return info && i>=0 && i<info->count && game::chuo::localOnly(info->stops[i].id) &&
             (kind()==BranchRoute::ChuoExpress || info->stops[i].arrive<0);
@@ -148,6 +155,18 @@ struct BranchTrack{
             // generate.py emits each corridor followed by its reverse.
             // A junction's platforms belong to the site, not the outgoing leg.
             const bool back=(int(kind())-int(BranchRoute::PilotZ0))%2!=0;
+            if(kind()<=BranchRoute::PilotZD){
+                if(name=="東京" || name=="南船橋" || name=="海浜幕張" || name=="西船橋")return FourRoads;
+                if(name=="八丁堀" || name=="越中島" || name=="潮見" || name=="新木場" ||
+                   name=="舞浜" || name=="二俣新町")return Island;
+                if(name=="葛西臨海公園")return info->stops[i].arrive<0?KasaiFast:KasaiLocal;
+                if(name=="新習志野")return PilotSideIslandSide;
+                if(name=="千葉みなと")return TwoIslands;
+                if(name=="蘇我")return kind()<=BranchRoute::PilotZ3?SogaThrough:SogaTurn;
+                if(name=="誉田" || name=="上総一ノ宮" || name=="大原" || name=="勝浦")
+                    return back?IslandSide:SideIsland;
+                if(name=="浪花")return Island;
+            }
             if(name=="東所沢" || name=="新浦安")return FourRoads;
             if(name=="新小平" || name=="まつだい" || name=="虫川大杉" ||
                name=="根知" || name=="東金")return Opposed;
@@ -427,6 +446,13 @@ struct BranchTrack{
     }
     sagami::Plan station(int i)const{
         auto p=platform(pattern(i),i);
+        if(info && std::string_view(info->stops[i].id)=="rc4_z0_270"){
+            // Inward-facing side platforms on different levels, both right-hand.
+            p.right=true;p.platforms=2;p.roads=2;p.other=1;p.faces=p.ownFaces=2;
+            p.tracks[1]=16.;p.slabs[0]=4.84;p.slabs[1]=16.-4.84;
+            p.edges[0]=1.97;p.edges[1]=16.-1.97;
+            return p;
+        }
         if(motosumiyoshi(i)){
             // Slots 0..3 are the four through roads. Slots 4 and 5 split
             // from the Toyoko pair, never from the central Meguro pair.
@@ -502,6 +528,25 @@ struct BranchTrack{
         switch(shape){
         case SingleRight:case SingleLeft:
             p.right=shape==SingleRight;p.other=0;p.roads=1;p.slabs[0]=p.right?4.84:-4.84;break;
+        // Roads 0..other are bounded by the driving and opposing roads.
+        // Append outside roads after those two, preserving their signed offsets.
+        case KasaiFast:
+            p.tracks[1]=4.;p.tracks[2]=13.68;p.tracks[3]=17.68;
+            p.roads=4;p.other=3;p.slabs[0]=8.84;break;
+        case KasaiLocal:
+            p.tracks[1]=9.68;p.tracks[2]=-4.;p.tracks[3]=13.68;
+            p.roads=4;p.slabs[0]=4.84;p.right=true;break;
+        case SogaThrough:
+            // Outside Boso platforms 5/2 flank the terminating Keiyo pair.
+            p.tracks[1]=4.;p.tracks[2]=13.68;p.tracks[3]=17.68;
+            p.tracks[4]=-9.68;p.tracks[5]=27.36;
+            p.roads=6;p.other=3;p.platforms=3;
+            p.slabs[0]=-4.84;p.slabs[1]=8.84;p.slabs[2]=22.52;break;
+        case SogaTurn:
+            p.tracks[1]=9.68;p.tracks[2]=-4.;p.tracks[3]=-13.68;
+            p.tracks[4]=13.68;p.tracks[5]=23.36;
+            p.roads=6;p.platforms=3;p.right=true;
+            p.slabs[0]=4.84;p.slabs[1]=-8.84;p.slabs[2]=18.52;break;
         case BarePair:
             p.tracks[1]=4.;p.platforms=0;break;
         case OpposedWithBypass:
@@ -688,12 +733,14 @@ struct BranchTrack{
     }
     // Kagurazaka: westbound B1 above eastbound B2. The level separation
     // and throat lengths are estimates. Shift only after clearing the roof.
+    KeiyoLevel toyosuna()const{return KeiyoLevel::forRoute(kind());}
     double upperRail(double m)const{
+        if(game::expansion::pilot(kind()))return toyosuna().otherOffset(m);
         if(kind()!=BranchRoute::TozaiThrough && kind()!=BranchRoute::ToyoThrough)return 0.;
         return 8.6*ramp(750.-std::abs(local(m)-16100.),430.);
     }
     double returnRoad(double m)const{
-        if(upperRail(m)<=0.)return opposite(m);
+        if(game::expansion::pilot(kind()) || upperRail(m)<=0.)return opposite(m);
         return 4.*ramp(std::abs(local(m)-16100.)-145.,175.);
     }
     // Ramps end at exactly zero on the open single line. AI encounters
@@ -723,7 +770,13 @@ struct BranchTrack{
         if(inner==1 && (outsideLoops(k) || ((kind()==BranchRoute::TozaiThrough ||
            kind()==BranchRoute::ToyoThrough) && local(mark(k))>=36200. &&
            local(mark(k))<=40200. && p.other==3)))return p.tracks[inner]*f;
+        if(kind()>=BranchRoute::PilotZ0 && kind()<=BranchRoute::PilotZD && inner*2<p.other)
+            return p.tracks[inner]*f;
         return open*(1.-f)+p.tracks[inner]*f;
+    }
+    double outsidePilotRoad(double m,int i,const sagami::Plan& p,int r)const{
+        const bool far=p.tracks[r]>0.;
+        return (far?opposite(m):0.)+(p.tracks[r]-(far?p.tracks[p.other]:0.))*extension(m,i);
     }
     double motosumiyoshiSpur(double m,int i,bool far)const{
         const double road=game::expansion::meguro(kind())?neighbour(m,far,0):far?opposite(m):0.;

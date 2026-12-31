@@ -28,11 +28,12 @@
         };
         // Industrial.inl owns the goods tracks that continue past these buffers.
         const auto TokyoJC=BranchLine.chuoTokyo();
-        const double LastRail=TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::HamaStop+ot::rail::industrial::BufferGap:
+        const auto ToyosunaJE=BranchLine.toyosuna();
+        const double LastRail=BranchLine.keiyoInbound()?BranchLine.keiyoBuffer():TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::HamaStop+ot::rail::industrial::BufferGap:
             BranchLine.kind()==BranchKind::TsurumiMain?ot::rail::industrial::OgimachiStop+ot::rail::industrial::BufferGap:
             FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
-        const double FirstRail=TokyoJC.active && !TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::ShitteBuffer:
+        const double FirstRail=BranchLine.keiyoTokyo() && !BranchLine.keiyoInbound()?BranchLine.keiyoBuffer():TokyoJC.active && !TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::ShitteBuffer:
             Line.ebinaThrough()?-206.:FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
             // The airport buffers terminate both running roads underground.
@@ -345,7 +346,15 @@
                 RunRail([&](double m){return 4.+4.*BranchLine.extension(m,LoopStop);});
             }
             const double Far=BranchLine.opposite(M);
-            if(BranchLine.upperRail(M)>0.){
+            if(ToyosunaJE.rise(M)>0.){
+                const auto ReturnJE=[&](int channel,double a,double b,double length,double overlap){
+                    Chord(channel,a,b,BranchLine.opposite(a),BranchLine.opposite(b),length,overlap,
+                        float(ToyosunaJE.otherOffset(a)),false,false,1.f,ToyosunaJE.otherOffset(b)-ToyosunaJE.otherOffset(a));
+                };
+                ReturnJE(TC_WayTrack,A,M,6.25,.058);
+                ReturnJE(TC_WayTrack,M,B,6.25,.058);
+                ReturnJE(TC_WayWire,A,B,12.5,.025);
+            }else if(BranchLine.upperRail(M)>0.){
                 const double YA=BranchLine.returnRoad(A),YB=BranchLine.returnRoad(B);
                 const float ZA=float(BranchLine.upperRail(A));
                 const double DZ=BranchLine.upperRail(B)-ZA;
@@ -358,6 +367,13 @@
             for(int Inner=1;Inner<=InnerLimit;++Inner)
                 if(BranchLine.hasSiding(M,Inner) || BranchLine.hasSiding(A,Inner) || BranchLine.hasSiding(B,Inner))
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
+            if(BranchLine.keiyoTokyo()){
+                const int StopJE=BranchLine.nearest(M);
+                const auto PlanJE=BranchLine.station(StopJE);
+                if(BranchLine.extension(A,StopJE)>0. || BranchLine.extension(B,StopJE)>0.)
+                    for(int RoadJE=PlanJE.other+1;RoadJE<PlanJE.roads;++RoadJE)
+                        RunRail([&](double m){return BranchLine.outsidePilotRoad(m,StopJE,PlanJE,RoadJE);});
+            }
             const bool NakanoDive=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough)
                 && BranchLine.local(M)>=9450. && BranchLine.local(M)<9750.;
             if(!NakanoDive && !TokyoJC.separate(M))for(bool OnRight:{false,true})for(int Beside=0;Beside<ot::rail::BranchTrack::Lanes;++Beside)
@@ -534,7 +550,7 @@
                     Place(TC_WayMast,OffsetX(A),9.68f+Gap);
                 }
             }
-            if(Wired && !TokyoJC.separate(M) && !KozuStation && !Across && !TozaiSpan && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
+            if(Wired && ToyosunaJE.rise(M)==0. && !TokyoJC.separate(M) && !KozuStation && !Across && !TozaiSpan && !Line.regionalCovered(A) && Segment%4==1 && !OldAt(A)){
                 double LeftSide=BranchLine.edge(A,false)-1.32;
                 double RightSide=BranchLine.edge(A,true)+1.32;
                 if(BranchLine.kind()==BranchKind::NambuBranch && A<312.5){

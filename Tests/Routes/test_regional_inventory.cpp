@@ -145,7 +145,35 @@ int main(int argc,char** argv){
                     CHECK(std::isfinite(terrain.heading(path.cumulativeM[i])));
                     const auto plan=terrain.station(i);
                     const double at=terrain.mark(i);
-                    CHECK(plan.other==plan.roads-1 && plan.other<=5);
+                    const std::string_view place=c->stops[i].name;
+                    const bool kasai=place=="葛西臨海公園";
+                    const bool bypass=kasai && c->stops[i].arrive<0;
+                    const bool outer=(kasai && !bypass) || place=="蘇我";
+                    CHECK(plan.other>=1 && plan.other<=5);
+                    CHECK((plan.other<plan.roads-1)==outer);
+                    if(outer){
+                        for(int j=plan.other+1;j<plan.roads;++j){
+                            CHECK(std::abs(terrain.outsidePilotRoad(at,i,plan,j)-plan.tracks[j])<.001);
+                            CHECK(plan.tracks[j]<0. || plan.tracks[j]>plan.tracks[plan.other]);
+                        }
+                    }
+                    if(terrain.keiyoTokyo() && place=="東京"){
+                        CHECK(plan.roads==4 && plan.platforms==2 && plan.faces==4);
+                        CHECK(terrain.keiyoBuffer()==at+(i==0?-215.:15.));
+                    }
+                    if(place=="蘇我")CHECK(plan.roads==6 && plan.platforms==3 && plan.faces==6);
+                    if(place=="南船橋" || place=="海浜幕張" || place=="西船橋")
+                        CHECK(plan.roads==4 && plan.platforms==2 && plan.faces==4);
+                    if(place=="三門")CHECK(plan.roads==1 && plan.platforms==1);
+                    if(place=="大原" || place=="勝浦" || place=="上総一ノ宮")CHECK(plan.roads==3 && plan.platforms==2);
+                    if(place=="新習志野")CHECK(plan.roads==4 && plan.platforms==3);
+                    if(place=="千葉みなと" || place=="誉田")CHECK(plan.roads==3 && plan.platforms==2);
+                    if(kasai)CHECK(plan.roads==4 && plan.platforms==1 && plan.faces==2);
+                    if(terrain.keiyoTokyo() && (place=="八丁堀" || place=="越中島" || place=="潮見" ||
+                       place=="新木場" || place=="舞浜" || place=="二俣新町"))
+                        CHECK(plan.roads==2 && plan.platforms==1 && plan.right);
+                    for(int r=0;r<plan.roads;++r)
+                        for(int a=0;a<plan.platforms;++a)CHECK(std::abs(plan.tracks[r]-plan.slabs[a])>4.839);
                     CHECK(std::abs(terrain.opposite(at)-plan.tracks[plan.other])<.01);
                     for(int k=1;k<plan.other;++k){
                         CHECK(terrain.hasSiding(at,k));
@@ -153,7 +181,7 @@ int main(int argc,char** argv){
                     }
                     int faces=0;
                     for(int k=0;k<plan.faces;++k)if(plan.serves(k))++faces;
-                    CHECK(faces==1);
+                    CHECK(faces==(bypass?0:1));
                     (void)terrain.board(i);
                 }
                 for(int m=0;m<c->length();m+=25){

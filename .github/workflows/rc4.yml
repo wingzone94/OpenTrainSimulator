@@ -29,7 +29,7 @@ jobs:
             Tools
             docs
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --parallel 2 --target test_chuo_tokyo test_alignment test_down test_platforms test_tokyu test_shonan_scene test_area test_kosugi_revision test_fujisawa test_regional_inventory test_tozai_east test_expansion test_fleet test_traffic test_tokyo test_chiba test_through test_sotetsu test_departure_board
+      - run: cmake --build build --config Release --parallel 2 --target test_keiyo_grade test_keiyo_level test_chuo_tokyo test_alignment test_down test_platforms test_tokyu test_shonan_scene test_area test_kosugi_revision test_fujisawa test_regional_inventory test_tozai_east test_expansion test_fleet test_traffic test_tokyo test_chiba test_through test_sotetsu test_departure_board
       - run: ctest --test-dir build -C Release --output-on-failure -R "^(RC4_.*|M6_CabRideAlignment|P03_ChibaKurihama|P03_PlatformDoors|TokyuLimitedExpress|ShonanParallelTracks|P02_AreaMap|Kosugi_ClockDeckAndTransfers|TozaiEast|TozaiJourneys|M6_FleetAndHud|M6_OpposingTraffic|Tokyo_Local|P03_KurihamaChiba|ThroughServices|SotetsuThrough|M6_DepartureBoard)$"
       - run: node Tools/RailArt/PhotoFleet/check_rc4.cjs
       - run: node Tools/RailArt/PhotoFleet/check_b901.cjs

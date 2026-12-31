@@ -57,9 +57,13 @@ inline double drop(const BranchTrack& branch,double m) {
             ((u>545. && u<4870.) || (u>14100. && u<16100.)));
     };
     const double along=branch.local(m);
+    if(keiyo::viaTokyo(branch.kind()) && land.raised(along)){
+        const double x=keiyo::chain(branch.kind(),branch.info->length(),along);
+        return std::clamp(Viaduct+keiyo::correction(branch.kind(),x)-branch.toyosuna().ownDrop(m),Level,Viaduct);
+    }
     if(tozai::line(branch.info->key) && tozai::viaduct(along))return tozai::depth(along);
     if(game::expansion::johoku(branch.kind()) && (raised(m) || land.wet(along)))return std::max(.3,game::expansion::johokuDeck(along));
-    if(raised(m))return Viaduct;
+    if(raised(m))return Viaduct-branch.toyosuna().ownDrop(m);
     if(land.wet(along)) {
         int wide=1;
         for(int side:{-1,1})for(int n=1;n<4 && land.wet(along+25.*n*side);++n)++wide;

@@ -9,6 +9,25 @@
 #include <string_view>
 
 namespace ot::rail {
+namespace keiyo {
+// Approximate rail corrections relative to the shared viaduct datum.
+// Chainage is measured from Tokyo even on inbound through services.
+using Route=game::expansion::Route;
+inline constexpr double Portal=3950.,DeckStart=4625.,Descent=40400.,Ground=42200.;
+inline bool viaSoga(Route r){return r>=Route::PilotZ0 && r<=Route::PilotZ5;}
+inline bool viaTokyo(Route r){return viaSoga(r) || r==Route::PilotZ8 || r==Route::PilotZ9;}
+inline double chain(Route r,double length,double along){
+    return r==Route::PilotZ1 || r==Route::PilotZ3 || r==Route::PilotZ5 || r==Route::PilotZ9 ? length-along : along;
+}
+inline double blend(double x,double start,double end){
+    const double u=std::clamp((x-start)/(end-start),0.,1.);
+    return u*u*(3.-2.*u);
+}
+inline double correction(Route r,double x){
+    if(x<DeckStart)return -32.36+7.70*blend(x,1400.,2400.)+24.66*blend(x,2750.,DeckStart);
+    return viaSoga(r)?-7.36*blend(x,Descent,Ground):0.;
+}
+} // namespace keiyo
 struct Surrounding {
     const char* key;
     const char* bands;
@@ -98,7 +117,7 @@ inline const Surrounding& cover(std::string_view key){
                         if(piece=="ke" || piece=="kw" || piece=="ks"){
                             base='v';
                             if(i<6 || i==8 || i==9){
-                                if(from<4250)base='.';
+                                if(from<keiyo::Portal || (keiyo::viaSoga(c.route) && from>=keiyo::Ground))base='.';
                                 if((from>=8525 && from<9525) || (from>=11475 && from<11850) ||
                                    (from>=20300 && from<20900))base='w';
                             }

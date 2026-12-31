@@ -151,11 +151,19 @@
             const auto LayLand=[&](float Lateral,float Skin,float Wide,float Extra,int32 Cover=TC_Ground){
                 const auto U=Line.point(A,Lateral),V=Line.point(B,Lateral);
                 const auto Axis=V-U;const auto Heading3=Axis.unit();
-                const double Rise=Line.height(B)-Line.height(A)+TokyoJC.lift(A)-TokyoJC.lift(B),Run=Axis.length();
+                const auto RailAbove=[&](double m){
+                    double shift=TokyoJC.lift(m)-ToyosunaJE.ownDrop(m);
+                    if(BranchLine.keiyoTokyo() && !IsBore){
+                        const double distanceJE=ot::rail::keiyo::chain(CorridorId,BranchLine.info->length(),BranchLine.local(m));
+                        shift+=std::max(-7.36,ot::rail::keiyo::correction(CorridorId,distanceJE));
+                    }
+                    return shift;
+                };
+                const double Rise=Line.height(B)-Line.height(A)+RailAbove(A)-RailAbove(B),Run=Axis.length();
                 const float Head=LowBefore<Low-.5f?.02f:.5f*Extra,Tail=LowAfter<Low-.5f?.02f:.5f*Extra;
                 const auto P=(U+V)*.5+Heading3*(.5*(Tail-Head))-TileOrigin;
                 const float Pitch=float(std::atan2(Rise,Run)/ot::rail::Rad);
-                const float CorrectionJC=float(TokyoJC.lift(M)-.5*(TokyoJC.lift(A)+TokyoJC.lift(B)));
+                const float CorrectionJC=float(RailAbove(M)-.5*(RailAbove(A)+RailAbove(B)));
                 Slot.Instances[Cover].Emplace(FRotator(Pitch,float(Axis.degrees()),0),
                     FVector(float(P.x),float(P.y),Low+CorrectionJC-Skin-5.f+float(.5*(Line.height(A)+Line.height(B))+.5*(Tail-Head)*Rise/Run))*100.f,
                     FVector(float(std::hypot(Run,Rise))+Head+Tail,Wide,10.f));
@@ -245,7 +253,35 @@
                     if(Strip%3)Place(TC_LeafBush,X,6.18f,-.2f,0,.79f,.91f,.66f);
                 }
             }
-            if(Elevated && !TokyoJC.separate(M)) {
+            if(ToyosunaJE.rise(M)>0.){
+                // Split the formation down the centre. Each rail, ballast bed
+                // and platform edge follows its own grade through the throat.
+                for(bool OtherJE:{false,true}){
+                    const bool HighJE=OtherJE!=ToyosunaJE.up;
+                    const auto OffsetJE=[&](double at){return OtherJE?ToyosunaJE.otherOffset(at):0.;};
+                    const auto CentreJE=[&](double at){
+                        const double gap=BranchLine.opposite(at);
+                        return OtherJE?.75*gap+1.35:.25*gap-1.35;
+                    };
+                    const float WidthJE=2.7f+.5f*RoadWidth;
+                    const auto DeckJE=[&](int channel,float y,float z,float width,float h){
+                        Chord(channel,A,B,CentreJE(A)+y,CentreJE(B)+y,1.,.74,z+float(OffsetJE(A)),true,false,h,
+                            OffsetJE(B)-OffsetJE(A));
+                        auto& slab=Slot.Instances[channel].Last();
+                        slab.SetScale3D(FVector(slab.GetScale3D().X,width,h));
+                    };
+                    DeckJE(TC_Viaduct,0,-.73f,WidthJE+.15f,1.27f);
+                    DeckJE(TC_Gravel,0,-.11f,WidthJE,.1f);
+                    DeckJE(TC_Viaduct,(OtherJE?1.f:-1.f)*(.5f*WidthJE-.14f),.39f,.22f,1.f);
+                    const float ZJE=float(OffsetJE(M));
+                    const float DepthJE=HighJE?7.6f:7.6f-float(ToyosunaJE.rise(M));
+                    if(DepthJE>1.4f)Place(TC_TokyoPier,X,float(CentreJE(M)),ZJE-.16f,0,1.f,WidthJE/12.f,.87f*DepthJE/7.6f);
+                    if(Strip%2==0){
+                        // Cantilevers stand on the outer verge, clear of both platforms.
+                        Place(TC_WayMast,X,OtherJE?RoadWidth:0.f,ZJE,OtherJE?180.f:0.f);
+                    }
+                }
+            }else if(Elevated && !TokyoJC.separate(M)) {
                 Floor(TC_Viaduct,Centre,-.72f,Span,1.28f,1.37f);
                 if(!Water)Floor(TC_Gravel,Centre,-.105f,Span-.62f,.1f,.3f);
                 for(float Face:{-1.f,1.f}){

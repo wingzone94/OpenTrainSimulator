@@ -54,6 +54,7 @@
                 BranchLine.kind()==BranchKind::ToyoThrough) && Marker>=29100. && Marker<=38300.;
             const bool Old=StopId=="se_yokokawa" || StopId=="se_karuizawa";
             // One narrow platform on the canal, its back edge a railing over water.
+            const bool ToyosunaStop=StopId=="rc4_z0_270";
             const bool TokyoTerminal=TokyoJC.active && StopId=="cc_tokyo";
             const bool Seaside=StopId=="tu_umishibaura";
             const bool ShinYokoSO=StopId=="sk_shinyokohama";
@@ -70,7 +71,8 @@
             const bool Halt=!Big && Layout.roads==1;
             const int StartRoof=(TokyoTerminal || FujiHere || TozaiElevated || NakaSO || HiyoshiSO || IzuminoSO)?0:Big?1:Halt?2:(StationNo%2)+1;
             const int FinishRoof=(Big || TozaiElevated || HiyoshiSO || NakaSO || IzuminoSO)?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
-            const bool Terminus=TokyoTerminal || FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
+            const bool TokyoJE=BranchLine.keiyoTokyo() && StationNo==(BranchLine.keiyoInbound()?BranchLine.info->count-1:0);
+            const bool Terminus=TokyoJE || TokyoTerminal || FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
             // Buffers and concourse lie ahead of an arrival, behind a departure.
             const float EndFace=UnoUp?-1.f:BayDir,EndX=FujiHere?OffsetX(FujiEnd):UnoUp?StopX-20.f*BranchLine.cars():StopX;
             const double Hall=BranchLine.crossHall();
@@ -102,6 +104,26 @@
                     const float X=OffsetX(BayM);
                     const double A=BayM-10.;
                     const bool Roof=!MMUnderground && !Line.regionalCovered(A+10.) && j>=StartRoof-(BranchLine.toOfuna()?0:Extra) && j<FinishRoof+(BranchLine.toOfuna()?Extra:0) && (TozaiElevated || j!=StairsAt || Halt || Terminus);
+                    if(ToyosunaStop){
+                        const float HeightJE=Isle?float(ToyosunaJE.otherOffset(Marker)):0.f;
+                        const float FaceJE=Isle?-1.f:1.f;
+                        const bool UpperJE=(Isle==0)==ToyosunaJE.up;
+                        Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,HeightJE,true);
+                        Chord(TC_Shelter,A,A+20.,Y,Y,20.,.13,HeightJE,true);
+                        const float BackJE=Y+FaceJE*2.92f;
+                        if(UpperJE || j<4 || j>6){
+                            Place(TC_Glass,X,BackJE,HeightJE+2.72f,0,20.06f,.11f,3.12f);
+                            for(float dx:{-9.f,-3.f,3.f,9.f})
+                                Place(TC_Trim,X+dx,BackJE,HeightJE+2.7f,0,.15f,.17f,3.23f);
+                        }
+                        if(j==2 || j==8)Place(TC_Bench,X,Y+FaceJE*.75f,HeightJE,Isle?180.f:0.f);
+                        if(Boards::hasBoard(j,Sections,-1) && SheetSlot!=ot::rail::BranchTrack::NoStationPanel){
+                            const auto SpotJE=Boards::spot(Isle?1:-1,true);
+                            Place(BoardChannel,X,Y+SpotJE.across,HeightJE+SpotJE.z,Boards::AlongTrack);
+                            Place(TC_SubBracket,X,Y+SpotJE.across,HeightJE+SpotJE.z,Boards::AlongTrack);
+                        }
+                        continue;
+                    }
                     if(TokyoTerminal && Isle>0){
                         const float LowerJC=-float(TokyoJC.lift(Marker));
                         Chord(TC_Platform,A,A+20.,Y,Y,20.,.17,LowerJC,true);
@@ -200,7 +222,20 @@
                 Place(TC_Board,BoardX,F*5.95f,0,F>0?180.f:0.f);
                 Sign(BoardX,FujiRoad==0?TEXT("1   |   2"):TEXT("3   |   4"),F);
             }else if(!LocalOnlyJB && BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
-            if(TokyoTerminal){
+            if(ToyosunaStop){
+                // The concourse is under the up line, at the level of the down platform.
+                const float ZJE=ToyosunaJE.up?-float(ot::rail::KeiyoLevel::Difference):0.f;
+                const float HallJE=ToyosunaJE.up?1.5f:14.5f;
+                Place(TC_Viaduct,StopX-100.f,HallJE,ZJE+.54f,0,60.f,13.5f,1.02f);
+                Place(TC_Render,StopX-100.f,HallJE,ZJE+5.42f,0,60.2f,13.7f,.33f);
+                for(float WallJE:{-29.8f,29.8f})Place(TC_Glass,StopX-100.f+WallJE,HallJE,ZJE+3.2f,0,.18f,13.6f,4.4f);
+            }else if(TokyoJE){
+                const float EndJE=OffsetX(BranchLine.keiyoBuffer());
+                const float DirJE=BranchLine.keiyoInbound()?1.f:-1.f;
+                for(int RoadJE=0;RoadJE<Layout.roads;++RoadJE)
+                    Place(TC_WayStop,EndJE,float(Layout.tracks[RoadJE]),0,DirJE>0?180.f:0.f);
+                Place(TC_Viaduct,EndJE+DirJE*3.f,Central,2.9f,0,.8f,Width,6.4f);
+            }else if(TokyoTerminal){
                 const float StopJC=OffsetX(TokyoJC.bufferM()),FaceJC=TokyoJC.inbound?1.f:-1.f;
                 for(float RailJC:{0.f,9.68f})Place(TC_WayStop,StopJC,RailJC,0,TokyoJC.inbound?180.f:0.f);
                 Place(TC_Viaduct,StopJC+FaceJC*3.f,4.84f,.76f,0,1.f,15.4f,1.8f);

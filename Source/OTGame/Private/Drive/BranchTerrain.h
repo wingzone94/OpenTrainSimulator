@@ -1,5 +1,6 @@
 #pragma once
 #include "BranchTrack.h"
+#include "BranchLand.h"
 #include "RegionalBores.h"
 #include <array>
 #include <vector>
@@ -144,7 +145,12 @@ struct BranchTerrain:BranchTrack {
     double level(double m)const{
         if(!at(m))return 0.;
         if(kind()==BranchRoute::Airport)m=std::min(m,97800.);
-        const double z=.001*(interp(m,&SectionMark::level)-(profile?profile->samples[0].level:0));
+        double z=.001*(interp(m,&SectionMark::level)-(profile?profile->samples[0].level:0));
+        if(keiyo::viaTokyo(kind())){
+            const double x=keiyo::chain(kind(),info->length(),local(m));
+            z+=keiyo::correction(kind(),x)-keiyo::correction(kind(),keiyo::chain(kind(),info->length(),0.));
+        }
+        if(game::expansion::pilot(kind()))return z-toyosuna().ownDrop(m);
         const double d=fujisawaDistance(m);
         const auto terminal=chuoTokyo();
         if(terminal.separate(m)){
