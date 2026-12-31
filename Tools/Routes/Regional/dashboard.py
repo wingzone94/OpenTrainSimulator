@@ -18,7 +18,13 @@ for k,v in data['vehicles'].items():
 routes=read_csv('ROUTE_COVERAGE.csv')
 east=read_csv('TOZAI_EAST.csv')
 films=sorted(p.name for p in dest.glob('*.mp4'))
-payload=json.dumps([rows,routes[1:],east[1:],films],ensure_ascii=False).replace('<','\\u003c')
+tracks=read_csv('TRACK_STATIONS.csv')
+stations=[]
+for t in tracks[1:]:
+    stations.append([t[0],routes[1+int(t[0])][3],t[5],t[7],'停車' if t[6]=='1' else '通過',
+                     '未集計' if t[10]=='-1' else t[10],t[11],
+                     {'L':'左','R':'右'}.get(t[12],t[12]) if t[6]=='1' else '—',t[19],t[1]])
+payload=json.dumps([rows,routes[1:],east[1:],films,stations],ensure_ascii=False).replace('<','\\u003c')
 template='''<!doctype html><html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenTrain Simulator　RC4 検査記録</title>
 <style>
@@ -33,30 +39,38 @@ td:last-child,td.wrap{min-width:220px;white-space:normal}th{color:#42627a;backgr
 small{color:#556674}video{display:block;width:100%;background:#0b1a27}section{margin:24px 0}article{padding:18px}
 </style><header><p>OPEN TRAIN SIMULATOR　/　RC4</p><h1>広域試走の検査記録</h1>
 155経路　 ·　401列車　 ·　車両250枠　 ·　車両の最終合格 0件</header>
-<main><nav><button>運行一覧</button><button>車両と比較画像</button><button>東西線</button><button>車窓動画</button><input placeholder="駅名・車両形式・列車IDで絞り込み" type="search" aria-label="絞り込み"></nav>
+<main><nav><button>運行一覧</button><button>車両と比較画像</button><button>東西線</button><button>車窓動画</button><button>全駅の配線</button><input placeholder="駅名・車両形式・列車IDで絞り込み" type="search" aria-label="絞り込み"></nav>
 <p id="about"></p><div id="count"></div><div id="pane"></div>
-<section><a href="Reports/IMPLEMENTATION_STATUS.md">実装状況</a><a href="Reports/TEST_RESULTS.md">試験</a><a href="Reports/PERFORMANCE_REPORT.md">容量・性能</a><a href="Reports/REMAINING_TASKS.md">残作業</a><a href="Reports/REQUESTED_FLEET.csv">指定形式</a></section>
+<section><a href="Reports/IMPLEMENTATION_STATUS.md">実装状況</a><a href="Reports/TEST_RESULTS.md">試験</a><a href="Reports/PERFORMANCE_REPORT.md">容量・性能</a><a href="Reports/REMAINING_TASKS.md">残作業</a><a href="Reports/TRACK_LAYOUT.md">配線調査</a><a href="Reports/SOTETSU.md">相鉄・直通先</a><a href="Reports/TRACK_COVERAGE.csv">経路別集計</a><a href="Reports/REQUESTED_FLEET.csv">指定形式</a></section>
 <small>国土交通省 国土数値情報（鉄道データ N02-25）と国土地理院 地理院タイル（標高）を加工。線形・勾配・ダイヤ・車両はゲーム用の推定を含みます。</small></main>
 <script>
-const [fleet,services,east,films]=PAYLOAD;
+const [fleet,services,east,films,stations]=PAYLOAD;
 let mode=0;
 const $=s=>document.querySelector(s),buttons=[...document.querySelectorAll('button')];
 const add=(parent,tag,value='')=>{const n=document.createElement(tag);n.textContent=value;parent.append(n);return n};
-const headers=[['番号','路線','始発 → 終着','種別','編成','停車駅','要確認'],['形式','運用ID','編成資料','両','下限点','比較','次の確認'],['番号','列車','種別','駅名','距離 m','開扉','停止差 m','線路間隔 m'],[]];
+const headers=[['番号','路線','始発 → 終着','種別','編成','停車駅','要確認'],['形式','運用ID','編成資料','両','下限点','比較','次の確認'],['番号','列車','種別','駅名','距離 m','開扉','停止差 m','線路間隔 m'],[],['番号','路線','駅・経由点','距離 m','扱い','線','面','開扉','検査メモ','経路ID']];
 function paint(){
 buttons.forEach((b,i)=>b.className=i===mode?'on':'');
-const desc=['従来の323列車と、番号323から始まる新規試走78列車。実機の全区間合格は未認定です。','比較は同じカメラと照明を使ったCPUの形状確認です。12視点は左が比較元、右がRC4。M40は113系、京葉5000番台は1000番台の代用モデルとの比較です。3列画像は第2回・第3回・RC4の順です。点数は確認済みの下限です。','東陽町から西船橋までのCPU自動運転記録です。停車位置や開扉側の実景との一致は別途確認が必要です。','左窓・前面・右窓を同じシミュレーション時刻で並べています。時間倍率はCSVを参照してください。未収録の区間は確認待ちです。'];
+const desc=['従来の323列車と、番号323から始まる新規試走78列車。実機の全区間合格は未認定です。','比較は同じカメラと照明を使ったCPUの形状確認です。12視点は左が比較元、右がRC4。M40は113系、京葉5000番台は1000番台の代用モデルとの比較です。3列画像は第2回・第3回・RC4の順です。点数は確認済みの下限です。','東陽町から西船橋までのCPU自動運転記録です。停車位置や開扉側の実景との一致は別途確認が必要です。','左窓・前面・右窓を同じシミュレーション時刻で並べています。時間倍率はCSVを参照してください。未収録の区間は確認待ちです。','列車ごとのゲーム内の設定値です。並走路線や追加の景観用の線路は本数に含みません。実景と一致するかは確認中です。'];
 $('#about').textContent=desc[mode];const area=$('#pane');area.replaceChildren();
-const query=$('input').value.normalize('NFKC').toLowerCase();
-const filtered=[services,fleet,east,films][mode].filter(r=>String(r).normalize('NFKC').toLowerCase().includes(query));
+const query=$('input').value.normalize('NFKC').replace(/茅[ヶケ]崎/g,'茅ケ崎').toLowerCase();
+const filtered=[services,fleet,east,films,stations][mode].filter(r=>String(r).normalize('NFKC').replace(/茅[ヶケ]崎/g,'茅ケ崎').toLowerCase().includes(query));
 $('#count').textContent=filtered.length+' 件';
 if(mode===3){for(const f of filtered){const a=add(area,'article');add(a,'h3',f);const v=add(a,'video');v.controls=true;v.preload='none';v.src=f;const link=add(a,'a','時刻と距離');link.href=f.slice(0,-4)+'.csv'}return}
 const table=add(area,'table'),h=add(table,'tr');headers[mode].forEach(t=>add(h,'th',t));
-for(const row of filtered){
+let cursor=0;
+function more(){
+for(const row of filtered.slice(cursor,cursor+(mode===4?250:filtered.length))){
+cursor++;
 const values=mode===0?[row[0],row[3],row[4]+' → '+row[5],row[8],row[6],row[9],row[14]]:mode===1?[...row.slice(0,5),row[6],row[5]]:row;
 const tr=add(table,'tr');
 for(const v of values){const td=add(tr,'td');if(Array.isArray(v)){td.className='wrap';if(!v.length)td.textContent='未収録';for(const f of v){const a=add(td,'a',f.split('/').pop().replace(/^RSO_B3/,'').split('.')[0]);a.href=f;a.target='_blank';a.rel='noopener'}}else td.textContent=v}
-}}
+}
+if(cursor<filtered.length){
+const b=add(area,'button','さらに表示');b.onclick=()=>{b.remove();more()}
+}
+}
+more()}
 buttons.forEach((b,i)=>b.onclick=()=>{mode=i;$('input').value='';paint()});$('input').oninput=paint;paint();
 </script></html>'''
 (dest/'index.html').write_text(template.replace('PAYLOAD',payload))

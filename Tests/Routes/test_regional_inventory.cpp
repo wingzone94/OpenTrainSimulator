@@ -8,6 +8,8 @@
 #include "RunSession.h"
 #include "GroundLevel.h"
 #include "BranchTerrain.h"
+#include "Alignment.h"
+#include <iomanip>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -16,9 +18,39 @@ using namespace ot;
 #define CHECK(x) do { if(!(x)){std::cerr<<"FAIL "<<__LINE__<<" "<<#x<<std::endl;return 1;} } while(false)
 int main(int argc,char** argv){
     const bool drive=argc>1 && std::string(argv[1])=="drive";
-    const bool trials=drive || (argc>1 && std::string(argv[1])=="trials");
+    const bool layout=argc>1 && std::string(argv[1])=="layout";
+    const bool trials=drive || layout || (argc>1 && std::string(argv[1])=="trials");
     namespace ex=game::expansion;
+    if(trials){
+        // Pilot legs describe the open line. Verify the station layout
+        // independently in both directions, including through services.
+        static_assert(std::size(ex::Pilots)%2==0,"Unpaired pilot path");
+        for(size_t n=0;n<std::size(ex::Pilots);n+=2){
+            rail::BranchTrack a,b;
+            a.info=&ex::Pilots[n];
+            b.info=&ex::Pilots[n+1];
+            CHECK(a.info->count==b.info->count);
+            for(int i=0;i<a.info->count;++i){
+                const int j=b.info->count-1-i;
+                const std::string_view name=a.info->stops[i].name;
+                CHECK(name==b.info->stops[j].name);
+                const auto p=a.station(i),q=b.station(j);
+                CHECK(p.roads==q.roads && p.platforms==q.platforms);
+                if(p.roads==1)CHECK(p.right!=q.right);
+                if(name=="岐阜")CHECK(p.roads==6 && p.platforms==3);
+                if(name=="亀山" || name=="六日町")CHECK(p.roads==5 && p.platforms==3);
+                if(name=="大網")CHECK(p.roads==4 && p.platforms==3);
+                if(name=="東所沢" || name=="新浦安")CHECK(p.roads==4 && p.platforms==2);
+                if(name=="加茂" || name=="犀潟" || name=="南小谷" || name=="高山")
+                    CHECK(p.roads==3 && p.platforms==2);
+                if(name=="まつだい" || name=="根知" || name=="虫川大杉")
+                    CHECK(p.roads==2 && p.platforms==2);
+                if(name=="十日町" || name=="求名")CHECK(p.roads==2 && p.platforms==1);
+            }
+        }
+    }
     game::DepartureBoard board;
+    if(layout)std::cout<<"slot\tpath\tservice\tindex\tstation_id\tstation\tstop\tmetres\tref_m\tgeometry\troads\tplatforms\topening\tvalid_face\topposite_m\tmin_axis_gap\tmax_step\tmax_lateral_step\tsamples\n";
     std::set<std::string> paths,services;
     std::set<int> slots;
     size_t withTransfers=0,calls=0;
@@ -72,7 +104,17 @@ int main(int argc,char** argv){
                 for(int i=0;i<c->count;++i){
                     CHECK(c->stops[i].m==path.cumulativeM[i] && c->stops[i].id==path.vertexNodeIds[i]);
                     CHECK(std::isfinite(terrain.heading(path.cumulativeM[i])));
-                    (void)terrain.station(i);
+                    const auto plan=terrain.station(i);
+                    const double at=terrain.mark(i);
+                    CHECK(plan.other==plan.roads-1 && plan.other<=5);
+                    CHECK(std::abs(terrain.opposite(at)-plan.tracks[plan.other])<.01);
+                    for(int k=1;k<plan.other;++k){
+                        CHECK(terrain.hasSiding(at,k));
+                        CHECK(std::abs(terrain.siding(at,k)-plan.tracks[k])<.01);
+                    }
+                    int faces=0;
+                    for(int k=0;k<plan.faces;++k)if(plan.serves(k))++faces;
+                    CHECK(faces==1);
                     (void)terrain.board(i);
                 }
                 for(int m=0;m<c->length();m+=25){
@@ -110,6 +152,92 @@ int main(int argc,char** argv){
             }
             calls+=t.calls.size();
             if(changes)++withTransfers;
+            if(layout){
+                // Use the same setup as OTWorld. Repeated services on a
+                // path can take different station tracks, e.g. Hoshikawa.
+                auto run=game::RunSession::start(dataPack,hash,d.serviceId,"geometry");
+                CHECK(run);
+                const auto& sim=run->state();
+                const auto& path=sim.resolvedPath();
+                rail::Alignment line;
+                line.reset(path,false,t.serviceClass=="so_trial_3");
+                const auto& labels=sim.nodeNames();
+                size_t call=0;
+                for(size_t i=0;i<path.vertexNodeIds.size();++i){
+                    const auto& id=path.vertexNodeIds[i];
+                    const bool stops=call<t.calls.size() && size_t(t.calls[call].vertex)==i;
+                    if(stops){CHECK(t.calls[call].nodeId==id);++call;}
+                    const double m=path.cumulativeM[i],at=line.location(m);
+                    const bool side=line.rightAtStop(m);
+                    const char* type="other";
+                    int roads=-1,platforms=-1,face=-1;
+                    double gap=-1.;
+                    auto inspect=[&](const rail::sagami::Plan& plan){
+                        roads=plan.roads;platforms=plan.platforms;face=0;
+                        for(int j=0;j<plan.faces;++j)
+                            if(std::abs(plan.edges[j]-(side?1.97:-1.97))<.01)++face;
+                        for(int a=0;a<roads;++a)for(int b=a+1;b<roads;++b){
+                            double width=std::abs(plan.tracks[a]-plan.tracks[b]);
+                            if(gap<0 || gap>width)gap=width;
+                        }
+                    };
+                    if(line.Branch.at(at)){
+                        int k=line.Branch.nearest(at);
+                        if(k>=0 && std::abs(line.Branch.mark(k)-at)<1.){
+                            type="branch";inspect(line.Branch.station(k));
+                        }else type="inherited";
+                    }else if(line.sotetsuRoute()){
+                        type="sotetsu";inspect(line.stationThroat(at).plan);
+                    }else if(line.fukuiRoute()){
+                        type="fukui";inspect(rail::hokuriku::at(at).plan);
+                    }else if(const auto site=line.Gates.here(at);site.kind){
+                        type="JR-gate";
+                        const bool twin=site.kind==rail::GateSite::FencedTwin;
+                        roads=2;platforms=twin?2:1;gap=site.spacing();
+                        face=int(side==(twin?!line.down:site.right()));
+                    }else if(const auto* hall=line.Metro.hall(at)){
+                        type="metro";platforms=hall->wide()?2:1;roads=2*platforms;
+                        face=int(hall->platform(at-line.Metro.tokyo) && side);
+                    }else if(line.coastal(at)){
+                        type="peninsula";
+                        const bool outside=id=="zushi" || id=="higashi_zushi" || id=="kita_kamakura";
+                        platforms=id=="ofuna"?3:outside?2:1;
+                        // Compare the travel-relative cab with the fixed northbound slabs.
+                        const double axis=line.down?line.southTrack(at):0.;
+                        const double dir=(side!=line.down)?1.:-1.;
+                        auto nearFace=[&](double centre){return std::abs(centre-axis-dir*4.86)<.25;};
+                        face=int(nearFace(rail::platformRightOfTravel(id)?4.86:-4.86)
+                            || (outside && nearFace(8.86)) || (id=="ofuna" && (nearFace(17.22)||nearFace(-17.91))));
+                    }else{
+                        type="surface";
+                        platforms=id=="shinagawa"?4:(id=="nishi_oi" || line.down)?2:1;
+                        face=int(!side);
+                    }
+                    double maxStep=0.,maxJump=0.;
+                    int n=0;
+                    if(i+1<path.cumulativeM.size()){
+                        const double next=path.cumulativeM[i+1];
+                        CHECK(std::isfinite(next) && next>m);
+                        double prev=at;
+                        for(double cursor=m;cursor<next;){
+                            cursor=std::min(next,cursor+6.25);
+                            const auto x=line.location(cursor);
+                            const auto dist=(line.point(x)-line.point(prev)).length();
+                            const auto jump=std::abs(line.opposite(x)-line.opposite(prev));
+                            CHECK(std::isfinite(dist) && std::isfinite(jump) && std::isfinite(line.height(x)));
+                            maxStep=std::max(maxStep,dist);maxJump=std::max(maxJump,jump);
+                            prev=x;++n;
+                        }
+                    }
+                    const auto label=labels.find(id);
+                    std::cout<<std::setprecision(10)<<d.slot<<'\t'<<t.pathId<<'\t'<<t.id<<'\t'<<i<<'\t'<<id<<'\t'
+                        <<(label==labels.end()?id:label->second)<<'\t'<<stops<<'\t'<<m<<'\t'<<at<<'\t'
+                        <<type<<'\t'<<roads<<'\t'<<platforms<<'\t'<<(side?"R":"L")<<'\t'<<face<<'\t'
+                        <<line.opposite(at)<<'\t'<<gap<<'\t'<<maxStep<<'\t'<<maxJump<<'\t'<<n<<'\n';
+                }
+                CHECK(call==t.calls.size());
+                continue;
+            }
             std::cout<<d.slot<<'\t'<<t.pathId<<'\t'<<t.id<<'\t'<<game::DepartureBoard::info[group].name
                 <<'\t'<<d.calls.front()<<'\t'<<d.calls.back()<<'\t'<<t.formationId<<'\t'<<d.cars
                 <<'\t'<<d.kind()<<'\t'<<t.calls.size()<<'\t'<<changes<<'\n';

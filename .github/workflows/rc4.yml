@@ -61,6 +61,7 @@ jobs:
           python3 Tools/RailArt/quality_roster.py audit/cars4.tsv audit/roster4.json
           build/test_regional_inventory > audit/old.tsv
           build/test_regional_inventory trials > audit/new.tsv
+          build/test_regional_inventory layout > audit/track.tsv
           build/test_expansion tozai > audit/tozai.log
           grep '^EAST' audit/tozai.log | cut -f 2- > audit/east.tsv
           build/test_expansion short > audit/short.log
