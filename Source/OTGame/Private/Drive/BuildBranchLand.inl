@@ -346,6 +346,8 @@
                 }
             }
             if(IsBore)continue;
+#include "BuildKeiyoLand.inl"
+            if(ParkJE || MallJE)continue;
             if(Line.ebinaThrough() && Along<1000.)continue;
             if(ShitteDeck || (CorridorId==BranchKind::NambuBranch &&
                (std::abs(Along-ot::rail::industrial::TokaidoUnder)<50. || std::abs(Along-ot::rail::industrial::KeikyuUnder)<50.))){
