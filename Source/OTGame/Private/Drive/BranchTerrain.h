@@ -59,6 +59,7 @@ inline TrackProfile cityProfile(BranchRoute route){
     return {"",Turned[size_t(i)].data(),size};
 }
 #include "BranchTunnels.inl"
+#include "ShonanTerrain.inl"
 struct BranchTerrain:BranchTrack {
     const TrackProfile* profile=nullptr;
     TrackProfile slice{};
@@ -71,6 +72,10 @@ struct BranchTerrain:BranchTrack {
     }
     void load(const data::ResolvedPath& path){
         reset(path);profile=nullptr;
+        if(info && game::expansion::shonanTrialRoute(kind())){
+            const auto& p=shonan_scene::landscape(kind()).samples;
+            slice={info->key,p.data(),int(p.size())};profile=&slice;return;
+        }
         if(info)for(const auto& p:Profiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info)for(const auto& p:SotokyuProfiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info)for(const auto& p:LocalProfiles)if(std::string_view(p.key)==info->key)profile=&p;
@@ -109,6 +114,10 @@ struct BranchTerrain:BranchTrack {
     }
     template<class Fn> void tunnels(Fn visit)const {
         if(!info)return;
+        if(game::expansion::shonanTrialRoute(kind())){
+            for(const auto& bore:shonan_scene::landscape(kind()).tunnels)visit(bore);
+            return;
+        }
         for(const auto& section:BranchTunnels)if(section.route==kind()){
             const double s=inherited;
             // Modern terminal stop markers sit at the head of the train.

@@ -1,0 +1,4 @@
+    {Route::ShonanTakasakiOdawara,"sa","湘南新宿ライン","jr_east",ShonanTakasakiOdawaraStops,int(std::size(ShonanTakasakiOdawaraStops)),ShonanTakasakiOdawaraLimits,int(std::size(ShonanTakasakiOdawaraLimits))},
+    {Route::ShonanOdawaraTakasaki,"sb","湘南新宿ライン","jr_east",ShonanOdawaraTakasakiStops,int(std::size(ShonanOdawaraTakasakiStops)),ShonanOdawaraTakasakiLimits,int(std::size(ShonanOdawaraTakasakiLimits))},
+    {Route::ShonanUtsunomiyaZushi,"sc","湘南新宿ライン","jr_east",ShonanUtsunomiyaZushiStops,int(std::size(ShonanUtsunomiyaZushiStops)),ShonanUtsunomiyaZushiLimits,int(std::size(ShonanUtsunomiyaZushiLimits))},
+    {Route::ShonanZushiUtsunomiya,"se","湘南新宿ライン","jr_east",ShonanZushiUtsunomiyaStops,int(std::size(ShonanZushiUtsunomiyaStops)),ShonanZushiUtsunomiyaLimits,int(std::size(ShonanZushiUtsunomiyaLimits))},

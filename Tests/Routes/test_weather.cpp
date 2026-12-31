@@ -51,14 +51,29 @@ int main(int argc,char** argv){
     REQUIRE(Menu::companyOf(Menu::ShonanCommuter)==Menu::JrEast);
     const auto commuter=board.trains(Menu::ShonanCommuter);
     REQUIRE(commuter.size()==4);
-    std::set<std::pair<std::string,int>> variants;
+    std::set<std::string> commuterPaths;
     for(int row:commuter){
         const auto& d=board.services[row];
         const auto* w=expansion::atSlot(d.slot);
-        REQUIRE(w && expansion::shonanTrial(w->id) && d.cars==10 && d.stops==14);
-        REQUIRE(std::string(d.corridor())=="湘南新宿ライン" && std::string(d.kind())=="架空運転");
-        REQUIRE((d.origin=="新宿" && d.end=="小田原") || (d.origin=="小田原" && d.end=="新宿"));
-        REQUIRE(variants.emplace(d.origin,w->model).second);
+        REQUIRE(w && expansion::shonanTrialRoute(w->route) && d.cars==10 && d.stops>15);
+        const auto& trip=pack.services[d.slot-1];
+        REQUIRE(commuterPaths.insert(trip.pathId).second);
+        REQUIRE(expansion::pathInfo(trip.pathId)==expansion::serviceInfo(w->id));
+        REQUIRE(std::string(d.corridor())=="湘南新宿ライン");
+        const bool takasaki=d.origin=="高崎" || d.end=="高崎";
+        REQUIRE(std::string(d.kind())==(takasaki?"特別快速":"普通"));
+        REQUIRE((d.origin=="高崎" && d.end=="小田原") || (d.origin=="小田原" && d.end=="高崎") ||
+                (d.origin=="宇都宮" && d.end=="逗子") || (d.origin=="逗子" && d.end=="宇都宮"));
+        auto sequence=d.calls;
+        if(d.origin=="逗子" || d.origin=="小田原")std::reverse(sequence.begin(),sequence.end());
+        auto position=sequence.begin();
+        for(auto name:{"大宮","浦和","赤羽","池袋","新宿","渋谷","大崎","武蔵小杉","横浜","戸塚","大船"}){
+            position=std::find(position,sequence.end(),name);
+            REQUIRE(position!=sequence.end());
+            ++position;
+        }
+        for(auto name:{"恵比寿","西大井","新川崎","保土ケ谷","東戸塚"})
+            REQUIRE((std::find(sequence.begin(),sequence.end(),name)!=sequence.end())==!takasaki);
         const auto* voice=ot::audio::service(w->id);
         REQUIRE(voice && !*voice->train);
         for(const auto& call:pack.services[d.slot-1].calls)REQUIRE(ot::audio::station(call.nodeId));

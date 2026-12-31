@@ -191,7 +191,15 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?TEXT("Idle"):P.collector?TEXT("Pan"):TEXT("Mid");
         Attach(Batch(Code+Role),T);
         if(First || Last){
-            if(const char* Sign=ot::game::expansion::citySign(RunRoute,RunNote,Type.series);*Sign && !ot::game::expansion::fixedBoard(P.branch))
+            // The existing K231/K233 boards read Tokyo or Atami. Mount a
+            // route-specific LED plate directly on the cab at either end.
+            if(ex::shonanTrialRoute(RunRoute)){
+                if(Type.series==ot::data::TrainSeries::SeriesE231_1000_Ten)
+                    ClassPanel(978.8f,0.f,331.4f,6.f,0.f,80.f,22.f);
+                else if(Type.series==ot::data::TrainSeries::SeriesE233_3000_Ten)
+                    ClassPanel(970.8f,0.f,331.1f,11.5f,0.f,144.f,21.4f);
+            }
+            else if(const char* Sign=ot::game::expansion::citySign(RunRoute,RunNote,Type.series);*Sign && !ot::game::expansion::fixedBoard(P.branch))
                 Attach(Batch(Code+UTF8_TO_TCHAR(Sign)),T);
             else if(Type.series==ot::data::TrainSeries::SeriesE233_1000)
                 Attach(Batch(Code+(SouthUrawa?TEXT("Urawa"):TEXT("Omiya"))),T);

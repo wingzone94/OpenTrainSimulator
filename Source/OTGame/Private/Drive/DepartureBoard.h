@@ -20,7 +20,7 @@ inline const char* passengerClass(int slot,const std::string& id,std::string_vie
         if(run->route==expansion::Route::Airport)return "快速";
         if(expansion::sotokyu(run->route))return expansion::sotetsuLimited(run->pattern)?"特急":"各駅停車";
         if(expansion::freight(run->route))return "各駅停車";
-        if(expansion::city(run->route))return expansion::cityClass(*run);
+        if(expansion::shonanTrialRoute(run->route) || expansion::city(run->route))return expansion::cityClass(*run);
         if(expansion::tokaido(run->route) || expansion::kosei(run->route))return expansion::tokaidoClass(*run);
         return expansion::express(*run)?"特急":"普通";
     }
@@ -123,7 +123,7 @@ struct DepartureBoard {
         {"千代田線・常磐線各駅停車","取手 ⇔ 代々木上原（架空直通あり）",1u<<OdakyuCo|1u<<MetroCo|1u<<JrEast,0x00a650},
         {"常磐線快速","上野 ⇔ 取手",1u<<JrEast,0x00b48d},
         {"特急湘南・湘南ライナー","新宿・東京 ⇔ 小田原",1u<<JrEast,0xf28c1e},
-        {"湘南新宿ライン","新宿 ⇔ 小田原（架空運転）",1u<<JrEast,0xe35730}};
+        {"湘南新宿ライン","高崎 ⇔ 小田原・宇都宮 ⇔ 逗子",1u<<JrEast,0xe35730}};
     struct CompanyInfo { const char* name; const char* note; unsigned rgb; };
     inline static constexpr CompanyInfo companies[]={
         {"すべての会社","路線をまとめて見る",0x8fa3b5},{"JR東日本","首都圏・中央本線・信越",0x1f9d49},{"JR東海","静岡・名古屋・御殿場線",0xf77f00},

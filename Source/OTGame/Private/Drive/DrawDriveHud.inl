@@ -73,9 +73,10 @@
     const auto* Through=ot::game::expansion::working(Service.id);
     const auto* NewLine=ot::game::expansion::serviceInfo(Service.id);
     auto Destination=Through && !D.Run->curtailed()?FString(UTF8_TO_TCHAR(Through->destination)):U(EndName==Sim.nodeNames().end()?End:EndName->second);
-    if(ot::game::expansion::shonanTrial(Service.id) || Service.id=="svc_b3_x2_through" || Service.id=="svc_b3_x3_through" ||
+    if(Service.id=="svc_b3_x2_through" || Service.id=="svc_b3_x3_through" ||
        Service.id=="svc_b3_x4_through" || Service.id=="svc_b3_x5_through")
         Destination=FString(TEXT("架空運転  "))+Destination;
+    if(ot::game::expansion::shonanTrial(Service.id))Destination=FString(TEXT("仮ダイヤ  "))+Destination;
     const TCHAR* Models[]={TEXT("113系"),TEXT("E217系"),TEXT("E235系1000番台")};
     auto QualityName=[](EOTQualityPreset P){return FString(UTF8_TO_TCHAR(OTQualityModes[OTQualityIndex(P)].Label));};
     const TCHAR* Textures[]={TEXT("低"),TEXT("標準"),TEXT("高"),TEXT("最高")};

@@ -14,6 +14,77 @@ struct ServiceTalk {const char* id;const char* chime;const char* hail;const char
     struct Later {int call;const char* train;} later[2];};
 #include "AnnouncementScript.inl"
 inline const StationTalk* station(const std::string& id) {
+    // Reuse only verified station names. The lines share stops but can
+    // have different transfers. An empty key requests the existing chime.
+    if(id.rfind("ssl_",0)==0){
+        static constexpr StationTalk shonanStops[]={
+            {"ssl_takasaki","se_takasaki",0,1}, // 高崎
+            {"ssl_kuragano","se_kuragano",0,0}, // 倉賀野
+            {"ssl_shimmachi","se_shimmachi",0,0}, // 新町
+            {"ssl_jimbohara","se_jimbohara",0,0}, // 神保原
+            {"ssl_honjo","se_honjo",0,0}, // 本庄
+            {"ssl_okabe","se_okabe",0,0}, // 岡部
+            {"ssl_fukaya","se_fukaya",0,0}, // 深谷
+            {"ssl_kagohara","se_kagohara",0,0}, // 籠原
+            {"ssl_kumagaya","se_kumagaya",0,0}, // 熊谷
+            {"ssl_gyoda","se_gyoda",0,0}, // 行田
+            {"ssl_fukiage","se_fukiage",0,0}, // 吹上
+            {"ssl_kitakonosu","se_kitakonosu",0,0}, // 北鴻巣
+            {"ssl_konosu","se_konosu",0,0}, // 鴻巣
+            {"ssl_kitamoto","se_kitamoto",0,0}, // 北本
+            {"ssl_okegawa","se_okegawa",0,0}, // 桶川
+            {"ssl_kitaageo","se_kitaageo",0,0}, // 北上尾
+            {"ssl_ageo","se_ageo",0,0}, // 上尾
+            {"ssl_miyahara","se_miyahara",0,0}, // 宮原
+            {"ssl_omiya","se_omiya",0,0}, // 大宮
+            {"ssl_urawa","kt_urawa",0,0}, // 浦和
+            {"ssl_akabane","se_akabane",0,0}, // 赤羽
+            {"ssl_ikebukuro","sk_ikebukuro",0,0}, // 池袋
+            {"ssl_shinjuku","sk_shinjuku",0,0}, // 新宿
+            {"ssl_shibuya","sk_shibuya",0,0}, // 渋谷
+            {"ssl_ebisu","sk_ebisu",0,0}, // 恵比寿
+            {"ssl_osaki","sk_osaki",0,0}, // 大崎
+            {"ssl_nishioi","nishi_oi",0,0}, // 西大井
+            {"ssl_musashikosugi","musashi_kosugi",0,0}, // 武蔵小杉
+            {"ssl_shinkawasaki","shin_kawasaki",0,0}, // 新川崎
+            {"ssl_yokohama","yokohama",0,0}, // 横浜
+            {"ssl_hodogaya","hodogaya",0,0}, // 保土ケ谷
+            {"ssl_higashitotsuka","higashi_totsuka",0,0}, // 東戸塚
+            {"ssl_totsuka","totsuka",0,0}, // 戸塚
+            {"ssl_ofuna","ofuna",0,0}, // 大船
+            {"ssl_fujisawa","tm_fujisawa",0,0}, // 藤沢
+            {"ssl_tsujido","tm_tsujido",0,0}, // 辻堂
+            {"ssl_chigasaki","tm_chigasaki",0,0}, // 茅ケ崎
+            {"ssl_hiratsuka","tm_hiratsuka",0,0}, // 平塚
+            {"ssl_oiso","tm_oiso",0,0}, // 大磯
+            {"ssl_ninomiya","tm_ninomiya",0,0}, // 二宮
+            {"ssl_kozu","tm_kozu",0,0}, // 国府津
+            {"ssl_kamonomiya","tm_kamonomiya",0,0}, // 鴨宮
+            {"ssl_odawara","ln_odawara",0,1}, // 小田原
+            {"ssl_utsunomiya","",0,0}, // 宇都宮
+            {"ssl_suzumenomiya","",0,0}, // 雀宮
+            {"ssl_ishibashi","",0,0}, // 石橋
+            {"ssl_jichiidai","",0,0}, // 自治医大
+            {"ssl_koganei","",0,0}, // 小金井
+            {"ssl_oyama","",0,0}, // 小山
+            {"ssl_mamada","",0,0}, // 間々田
+            {"ssl_nogi","",0,0}, // 野木
+            {"ssl_koga","",0,0}, // 古河
+            {"ssl_kurihashi","",0,0}, // 栗橋
+            {"ssl_higashiwashinomiya","",0,0}, // 東鷲宮
+            {"ssl_kuki","",0,0}, // 久喜
+            {"ssl_shinshiraoka","",0,0}, // 新白岡
+            {"ssl_shiraoka","",0,0}, // 白岡
+            {"ssl_hasuda","",0,0}, // 蓮田
+            {"ssl_higashiomiya","",0,0}, // 東大宮
+            {"ssl_toro","",0,0}, // 土呂
+            {"ssl_kitakamakura","kita_kamakura",0,0}, // 北鎌倉
+            {"ssl_kamakura","kamakura",0,0}, // 鎌倉
+            {"ssl_zushi","zushi",0,1}, // 逗子
+        };
+        for(const auto& row:shonanStops)if(id==row.id)return &row;
+        return nullptr;
+    }
     // Reuse existing station clips without changing the node IDs.
     static constexpr StationTalk trialStops[]={
         {"sk_todakoen","sk_todakoen",0,0},
@@ -27,6 +98,10 @@ inline const StationTalk* station(const std::string& id) {
 inline const ServiceTalk* service(const std::string& id) {
     // Greeting and station names only. No incorrect liner or express introduction.
     static constexpr ServiceTalk shonanTrials[]={
+        {"svc_b3_sa_special","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
+        {"svc_b3_sb_special","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
+        {"svc_b3_sc_local","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
+        {"svc_b3_se_local","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
         {"svc_b3_ln_ss_trial_e231","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
         {"svc_b3_ln_ss_trial_e233","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
         {"svc_b3_lu_ss_trial_e231","","Hail_east","",{"","",""},{"","",""},{{0,""},{0,""}}},
@@ -51,8 +126,12 @@ inline std::vector<std::string> talk(const ServiceTalk* run,const StationTalk* n
     if(!who || !next)return out;
     const auto say=[&](const std::string& what){out.push_back(std::string("Say")+who+"_"+what);};
     const std::string key=next->key;
-    // The trial stop has no matching spoken clip. Never announce a different station.
-    if(key=="sk_todakoen"){say("Chime");return out;}
+    // A missing recording must never substitute another station.
+    if(key.empty() || key=="sk_todakoen"){
+        say("Chime");
+        if(arriving && terminal && !cutHere){say("Lost");say("Thanks");}
+        return out;
+    }
     // Two Shin'etsu workings stop to couple and uncouple the bankers.
     const bool pass=run && (std::string(run->id).find("_su_")!=std::string::npos ||
                             std::string(run->id).find("_st_")!=std::string::npos);

@@ -23,7 +23,11 @@ enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
     ToyokoDown, ToyokoUp, ToyokoOldDown, ToyokoOldUp,
     MeguroDown, MeguroUp,
 #include "ThroughEnums.inl"
+    ShonanTakasakiOdawara, ShonanOdawaraTakasaki, ShonanUtsunomiyaZushi, ShonanZushiUtsunomiya,
 };
+inline constexpr bool shonanTrialRoute(Route r){
+    return r>=Route::ShonanTakasakiOdawara && r<=Route::ShonanZushiUtsunomiya;
+}
 struct ThroughSegment {
     Route route,source;
     int offset,start,end;
@@ -286,6 +290,7 @@ inline constexpr Band AirportLimits[]={
 #include "ExpressStops.inl"
 #include "CityStops.inl"
 #include "ThroughStops.inl"
+#include "ShonanStops.inl"
 #include "OgakiStops.inl"
 // One name at a time for the Joetsu side: the Takasaki line up to Takasaki,
 // then the Shin'etsu line, with the company of today beyond Karuizawa.
@@ -301,6 +306,7 @@ inline constexpr double KyotoM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKa
 inline constexpr double OsakaM=stopAt(TokaidoKansaiStops,int(std::size(TokaidoKansaiStops)),"tm_osaka");
 static_assert(KyotoM>0. && OsakaM>KyotoM,"Kansai line names");
 inline constexpr const char* lineAt(Route r,double m){
+    if(shonanTrialRoute(r))return "湘南新宿ライン";
     if(r==Route::TokaidoKansai)return m<KyotoM?"琵琶湖線（東海道線）":m<OsakaM?"JR京都線（東海道線）":"JR神戸線（東海道線）";
     if(through(r))if(const auto* part=segment(r,m)){
         const auto* detail=lineAt(part->source,part->local(m));
@@ -336,6 +342,7 @@ inline constexpr Corridor Corridors[]={
 #include "FujisawaCorridors.inl"
 #include "CityCorridors.inl"
 #include "ThroughCorridors.inl"
+#include "ShonanCorridors.inl"
     {Route::UnoUp,"uo","宇野みなと線","jr_west",UnoUpStops,int(std::size(UnoUpStops)),UnoUpLimits,int(std::size(UnoUpLimits))},
     {Route::AsamaUp,"sd","信越本線","jr_east",AsamaUpStops,int(std::size(AsamaUpStops)),AsamaUpLimits,int(std::size(AsamaUpLimits))},
 };

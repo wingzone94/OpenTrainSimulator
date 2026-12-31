@@ -1,6 +1,8 @@
 #pragma once
 #include "JobanLocal.h"
 #include "BranchLines.h"
+#include "ShonanScene.h"
+#include "StationNames.h"
 #include "SotetsuSites.h"
 #include <algorithm>
 #include <cmath>
@@ -21,7 +23,23 @@ struct BranchTrack{
     BranchRoute kind()const{return info?info->route:BranchRoute::None;}
     double local(double m)const{return m-inherited;}
     double mark(int i)const{return inherited+info->stops[i].m;}
+    static constexpr int NoStationPanel=-10000;
     int board(int i)const {
+        if(game::expansion::shonanTrialRoute(kind())){
+            // Only borrow name panels for a matching station. Unavailable
+            // names use the runtime text signs rather than another stop.
+            const auto name=std::string_view(info->stops[i].name);
+            const int primary=game::platformSlot(game::stationIndex(name));
+            if(primary>=0)return -1-primary;
+            for(const auto& c:game::expansion::Corridors){
+                if(game::expansion::shonanTrialRoute(c.route))continue;
+                for(int n=0;n<c.count;++n)if(name==c.stops[n].name){
+                    BranchTrack source;source.info=&c;
+                    return source.board(n);
+                }
+            }
+            return NoStationPanel;
+        }
         switch(kind()){
             case BranchRoute::Gotemba:return Board_gt[i];
             case BranchRoute::Negishi:return Board_ng[i];
@@ -109,6 +127,11 @@ struct BranchTrack{
                // The same fenced twin seen from the down line, Musashi-Kosugi.
                FencedTwinDown};
     Shape pattern(int i)const{
+        if(game::expansion::shonanTrialRoute(kind())){
+            const auto name=std::string_view(info->stops[i].name);
+            if(i==0 || i+1==info->count || name=="大宮" || name=="新宿" || name=="横浜" || name=="大船")return TwoIslands;
+            return shonan_scene::seed(name)%3?Island:Opposed;
+        }
         static constexpr Shape gt[]={
             Island,Island,Opposed,SingleLeft,IslandSide,SingleLeft,Island,Opposed,Island,Island,
             SideIsland,SingleRight,Island,FencedTwin,Island,SingleRight,Island,SingleRight,Island};
@@ -445,7 +468,7 @@ struct BranchTrack{
                 open=std::min(open,std::max(ramp(s.from-x,220.),ramp(x-s.to,220.)));
             return 4.*open+8.*quad(m);
         }
-        if(game::expansion::kosei(kind()) || game::expansion::freight(kind()))return 4.;
+        if(game::expansion::shonanTrialRoute(kind()) || game::expansion::kosei(kind()) || game::expansion::freight(kind()))return 4.;
         // Double track between short single sections at either end.
         if(game::expansion::johoku(kind()))return 4.*ramp(x-450.,180.)*ramp(10750.-x,180.);
         if(game::expansion::tsurumi(kind()))return 4.*ramp(game::expansion::tsurumiSingle(kind())+60.-x,180.);

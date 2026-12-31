@@ -8,6 +8,16 @@
             const int BoardChannel=SheetSlot>=0 && SheetSlot<32?TC_LocalName:TC_StationName;
             const int BoardId=SheetSlot<0?-1-SheetSlot:SheetSlot%32;
             auto* Panel=BoardChannel==TC_LocalName?Slot.LocalPanel:Slot.StationPanel;
+            // Mixed atlas sources share a recycled tile. Restore the primary
+            // or western atlas explicitly after using a corridor-specific one.
+            if(Panel && ot::game::expansion::shonanTrialRoute(BranchLine.kind()) &&
+               SheetSlot!=ot::rail::BranchTrack::NoStationPanel && (SheetSlot<0 || (SheetSlot>=32 && SheetSlot<64))){
+                const TCHAR* Atlas=SheetSlot<0?TEXT("PlatformPanels"):TEXT("WestPanels");
+                if(auto* Sheet=LoadObject<UTexture2D>(nullptr,*FString::Printf(
+                   TEXT("/Game/OT/Textures/T_OT_%s.T_OT_%s"),Atlas,Atlas)))
+                    Panel->SetTextureParameterValue(TEXT("Sky"),Sheet);
+                else ++Fleet.Missing;
+            }
             if(Panel && SheetSlot>=64){
                 // Seventy stations need three sheets; a tile owns one station.
                 const FString SheetName=SheetSlot>=256?FString::Printf(TEXT("T_OT_Tokaido%dPanels"),(SheetSlot-256)/32):
@@ -17,7 +27,7 @@
                     Panel->SetTextureParameterValue(TEXT("Sky"),Sheet);
                 else ++Fleet.Missing;
             }
-            if(Panel)Panel->SetScalarParameterValue(TEXT("StationIndex"),float(BoardId));
+            if(Panel && SheetSlot!=ot::rail::BranchTrack::NoStationPanel)Panel->SetScalarParameterValue(TEXT("StationIndex"),float(BoardId));
             const int Sections=BranchLine.cars()+1;
             const float StopX=float(Marker-TileStartM);
             const float Central=float(Layout.outer()+Layout.left())*.5f;
@@ -104,6 +114,16 @@
                         Place(TC_Viaduct,X,Back,2.49f,0,20.23f,.124f,.091f);
                     }
                     if(j<0 || j>=Sections || !Boards::hasBoard(j,Sections,StairBay?StairsAt:-1))continue;
+                    if(SheetSlot==ot::rail::BranchTrack::NoStationPanel){
+                        if(Isle==0){
+                            const float SignSide=Layout.right?1.f:-1.f;
+                            FString StopLabel=UTF8_TO_TCHAR(BranchLine.info->stops[StationNo].id);
+                            StopLabel.RemoveFromStart(TEXT("ssl_"));
+                            Place(TC_Board,X,SignSide*5.95f,0,SignSide>0?180.f:0.f);
+                            Sign(X,StopLabel.Replace(TEXT("_"),TEXT(" ")).ToUpper(),SignSide);
+                        }
+                        continue;
+                    }
                     int Faces=0;
                     for(int Road=0;Road<Layout.roads;++Road){
                         const float Towards=float(Layout.tracks[Road])-Y;

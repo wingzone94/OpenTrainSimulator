@@ -1,5 +1,6 @@
 #pragma once
 #include "BranchLines.h"
+#include "ShonanScene.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -58,7 +59,12 @@ inline bool throughTruss(std::string_view key,double m){
     const double at=m+(key=="sn"?142800.:key=="my"?217200.:0.);
     return (key=="sn" || key=="my" || key=="st") && ((at>205700. && at<205925.) || (at>255612. && at<255688.));
 }
+#include "ShonanLand.inl"
 inline const Surrounding& cover(std::string_view key){
+    if(key=="sa" || key=="sb" || key=="sc" || key=="se"){
+        if(const auto* c=game::expansion::pathInfo(std::string("p_b3_").append(key)))
+            if(game::expansion::shonanTrialRoute(c->route))return shonan_scene::fields(c->route);
+    }
     if(const auto* part=game::expansion::pathInfo(std::string("p_b3_").append(key)))if(game::expansion::shinetsu(part->route)){
         static constexpr int From[]={0,101400/25,142800/25,217200/25,0};
         static const Surrounding Slices[]={

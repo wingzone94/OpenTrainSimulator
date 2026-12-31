@@ -354,12 +354,12 @@ inline const char* tokaidoClass(const Working& w){
     return limited(p)?"特急":p=="special"?"新快速":p=="acty"||p=="rapid"?"快速":"普通";
 }
 inline constexpr bool shonanTrial(std::string_view id){
-    return id=="svc_b3_ln_ss_trial_e231" || id=="svc_b3_ln_ss_trial_e233" ||
-           id=="svc_b3_lu_ss_trial_e231" || id=="svc_b3_lu_ss_trial_e233";
+    return id=="svc_b3_sa_special" || id=="svc_b3_sb_special" ||
+           id=="svc_b3_sc_local" || id=="svc_b3_se_local";
 }
 // The words on the train itself for the city lines.
 inline const char* cityClass(const Working& w){
-    if(shonanTrial(w.id))return "架空運転";
+    if(shonanTrialRoute(w.route))return std::string_view(w.pattern)=="ssl_special"?"特別快速":"普通";
     const std::string_view p=w.pattern;
     if(limited(p))return "特急";
     if(p=="special")return "中央特快";
@@ -459,6 +459,17 @@ inline constexpr int selection(int line,int run,int model){
     return -1;
 }
 inline const char* zone(Route r,double m){
+    if(shonanTrialRoute(r)){
+        const bool west=r==Route::ShonanTakasakiOdawara || r==Route::ShonanOdawaraTakasaki;
+        const auto& line=*get(r);
+        const double along=(r==Route::ShonanOdawaraTakasaki || r==Route::ShonanZushiUtsunomiya)?line.length()-m:m;
+        const double relative=along-(west?74700.:82500.);
+        if(relative< -18000.)return along<4500.?"se_urban":"se_rural";
+        if(relative< -4000.)return "sk_suburb";
+        if(relative<65000.)return "sk_urban";
+        if(!west && relative>76000.)return "se_hills";
+        return relative>95000.?"sk_suburb":"se_urban";
+    }
     if(through(r))if(const auto* part=segment(r,m))return zone(part->source,part->local(m));
     if(shinetsuLine(r)){
         const double g=fromUeno(r,m);
