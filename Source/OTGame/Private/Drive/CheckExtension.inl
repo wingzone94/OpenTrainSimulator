@@ -21,6 +21,13 @@ if(D.TestMode==TEXT("extension")){
             }
         }else if(FParse::Value(FCommandLine::Get(),TEXT("OTFocusM="),FocusM) && FocusM>=0)D.ProbeStops.Add(FocusM);
     }
+    int FilmStart=-1,FilmStep=15;
+    const bool Film=FParse::Value(FCommandLine::Get(),TEXT("OTVideoFrom="),FilmStart);
+    FParse::Value(FCommandLine::Get(),TEXT("OTVideoTicks="),FilmStep);
+    if(Film && (FilmStart<0 || UntilM<=FilmStart || FilmStep<1 || FilmStep>3600 ||
+       D.ProbeStops.Num()>0 || FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos")))){
+        D.FinishTestAndExit(TEXT("extension_video_args_failed_report.json"));return;
+    }
     const bool WithPhotos=!FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos"));
     const bool WithMeetPhotos=WithPhotos && !FParse::Param(FCommandLine::Get(),TEXT("OTSkipMeetPhotos"));
     const bool ShowInstruments=!FParse::Param(FCommandLine::Get(),TEXT("OTWithoutHud"));
@@ -101,7 +108,7 @@ if(D.TestMode==TEXT("extension")){
     auto ReachedCheck=[&](){
         return SnapCheck.phase==ot::sim::RunPhase::Completed || (UntilM>=0 && SnapCheck.pathM>=UntilM);
     };
-    if(D.TestTicks>2800 || (FocusPending && (FocusM>PathCheck.totalLengthM || (UntilM>=0 && FocusM>UntilM)))){
+    if(D.TestTicks>(Film?18000:2800) || (FocusPending && (FocusM>PathCheck.totalLengthM || (UntilM>=0 && FocusM>UntilM)))){
         D.FinishTestAndExit(TEXT("extension_limit_failed_report.json"));return;
     }
     if(ReachedCheck() && !FocusPending){
@@ -124,6 +131,24 @@ if(D.TestMode==TEXT("extension")){
             int(ServiceCheck.calls.size()),SnapCheck.displayPathM,int(Ended),int(ValidEnd)));
         D.FinishTestAndExit(ValidEnd?TEXT("extension_report.json"):TEXT("extension_end_failed_report.json"));return;
     }
+    // All three directions at one simulation tick. No seek, pose injection or audio.
+    // Restrict the step count so slow hosts cannot skip a requested tick.
+    if(Film && SnapCheck.pathM>=FilmStart && SnapCheck.tick>=D.FilmNext){
+        if(D.FilmFrame>=2500){D.FinishTestAndExit(TEXT("extension_video_limit_failed_report.json"));return;}
+        const int Direction=D.FilmView/2;
+        const int FilmYaw=Direction==1?-82:Direction==2?82:0;
+        DrawCheck(0,-1.f,float(FilmYaw));
+        if(++D.FilmView%2==0){
+            RequestShot(*FString::Printf(TEXT("Ride_%d_%06d.png"),Direction,D.FilmFrame));
+            if(D.FilmView==6){
+                D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"ride_frame\",\"frame\":%d,\"tick\":%llu,\"m\":%.3f}"),
+                    D.FilmFrame,static_cast<unsigned long long>(SnapCheck.tick),SnapCheck.pathM));
+                D.FilmView=0;++D.FilmFrame;
+                D.FilmNext=SnapCheck.tick+FilmStep;
+            }
+        }
+        return;
+    }
     const double StartM=SnapCheck.pathM,ClockStart=FPlatformTime::Seconds();
     const auto StartTick=SnapCheck.tick;
     B3Check::Meeting HitCheck;
@@ -137,7 +162,8 @@ if(D.TestMode==TEXT("extension")){
         const auto Turn=ot::rail::FujisawaTurn::read(SimCheck);
         return (D.FujiPhotos & (Turn.outbound?2:1))==0;
     };
-    for(int Iter=0;Iter<3800 && !FujiPending() && !(DoorShot && SnapCheck.pathM>50. && SnapCheck.speedMps<=0. && Iter>=12) && !ReachedCheck() && SnapCheck.pathM<StartM+394. &&
+    for(int Iter=0;Iter<3800 &&
+           (!Film || SnapCheck.pathM<FilmStart || SnapCheck.tick<D.FilmNext) && !FujiPending() && !(DoorShot && SnapCheck.pathM>50. && SnapCheck.speedMps<=0. && Iter>=12) && !ReachedCheck() && SnapCheck.pathM<StartM+394. &&
            (!FocusPending || DoorShot || SnapCheck.pathM<FocusM) && RemainingMeet(HitCheck)>16.;++Iter){
         if(Iter && Iter%64==0 && FPlatformTime::Seconds()-ClockStart>.013)break;
         if(D.Run->advance(ot::sim::kFixedDt,{})!=1 || SnapCheck.phase==ot::sim::RunPhase::Failed){
