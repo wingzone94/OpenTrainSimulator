@@ -55,6 +55,7 @@
 #include "Misc/PackageName.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
 #include "AudioDevice.h"
 #include "Drive/PresentTracker.h"
 #if PLATFORM_MAC

@@ -264,8 +264,10 @@ def main(folder,out=None):
             lo,hi=(e-v,e-u) if c[7] else (u-s,v-s)
             j=max([i for i,r in enumerate(rows) if r[1]<=u+60] or [0]);pair=(rows[j][0],rows[min(j+1,len(rows)-1)][0])
             name=BORENAME[ch] if ch in BORENAME else '東西線のトンネル' if ch in('tz','ty') and u<40000 else NAMED[pair] if pair in NAMED and v-u>1500 else '・'.join(pair)+'間のトンネル'
-            if enum=='ChuoEast' and pair==('甲斐大和','勝沼ぶどう郷') and v-u>1500:
-                name='新深沢第二トンネル' if lo<57400 else '新大日影第二トンネル'
+            # Use the shared corridor coordinate, not the route-local origin.
+            # Keep the existing ChuoEast naming on the overlapping express route.
+            if ch=='cc' and pair==('甲斐大和','勝沼ぶどう郷') and v-u>1500:
+                name='新深沢第二トンネル' if u<110500 else '新大日影第二トンネル'
             bore.append(f'    {{BranchRoute::{enum},{lo},{hi},"{name}"}},')
         # Northbound only: short underpass beyond Tabata. It falls below
         # the general 75 m threshold. Chainage estimated from the rail tile.

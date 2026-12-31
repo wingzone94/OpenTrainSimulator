@@ -1,3 +1,62 @@
+// Explicit, isolated review of the five independent, non-driving assets.
+if(D.TestMode==TEXT("traffic") && FParse::Param(FCommandLine::Get(),TEXT("OTSceneryReview"))){
+    static const TCHAR* Ids[]={TEXT("OTRuralHouseSimple"),TEXT("OTGreeneryCluster"),
+        TEXT("OTVineTrellisGreen"),TEXT("OTVineTrellisAutumn"),
+        TEXT("OT_Dot_Tsurumi131_Cab_Preview")};
+    const int Count=int(UE_ARRAY_COUNT(Ids));
+    auto& ReviewFleet=D.World.Fleet;
+    if(FParse::Param(FCommandLine::Get(),TEXT("OTFleetReview"))){
+        D.EventLogJson.Add(TEXT("{\"failure\":\"conflicting_review_flags\"}"));
+        D.FinishTestAndExit(TEXT("scenery_review_failed_report.json"));return;
+    }
+    if(D.CheckIndex>=Count){
+        D.FinishTestAndExit(TEXT("scenery_review_report.json"));return;
+    }
+    if(D.CheckIndex==0 && D.PassIndex==0 && D.SettleFrames==0){
+        bool AllLoaded=true;
+        for(const auto* Id:Ids){
+            const bool Loaded=FOTFleet::Load(Id)!=nullptr;
+            AllLoaded=AllLoaded && Loaded;
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"scenery_asset\",\"id\":\"%s\",\"loaded\":%d}"),Id,int(Loaded)));
+        }
+        if(!AllLoaded){D.FinishTestAndExit(TEXT("scenery_review_failed_report.json"));return;}
+    }
+    const TCHAR* Id=Ids[D.CheckIndex];
+    if(D.PassIndex==0 && D.SettleFrames==0){
+        auto* Mesh=FOTFleet::Load(Id);
+        if(!Mesh || Mesh->GetBounds().SphereRadius<=0.f){
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"failure\":\"scenery_bounds\",\"id\":\"%s\"}"),Id));
+            D.FinishTestAndExit(TEXT("scenery_review_failed_report.json"));return;
+        }
+        ReviewFleet.ReviewScenery=true;
+        ReviewFleet.ReviewRow=1000+D.CheckIndex;
+        ReviewFleet.ReviewBody=Id;
+        ReviewFleet.ReviewBoard.Empty();ReviewFleet.ReviewBand.Empty();
+        ReviewFleet.PreviewStock=-1;ReviewFleet.PreviewSlot=-1;
+        ReviewFleet.PreviewCars=nullptr;ReviewFleet.PreviewTrain=-1;
+        ReviewFleet.ReviewCenter=Mesh->GetBounds().Origin;
+        ReviewFleet.ReviewRadius=Mesh->GetBounds().SphereRadius;
+        D.Gallery=2;D.World.TitleCamera=false;D.World.Traffic.Inspect=-1;
+        D.HideHud=true;D.View=1;D.Home.leave();
+    }
+    D.World.BoardCamera=21+D.PassIndex;
+    ot::present::UpdateContext(D.Run->state().currentSnapshot().pathM,D.LastGtMs,D.LastRtMs,D.LastGpuMs);
+    D.World.Update(Camera,D.Run->state(),D.Run->pack().get(),D.Generation,1,D.Gallery,D.Angle,D.Radius);
+    if(ReviewFleet.Missing){
+        D.EventLogJson.Add(FString::Printf(TEXT("{\"failure\":\"scenery_mesh\",\"id\":\"%s\"}"),Id));
+        D.FinishTestAndExit(TEXT("scenery_review_failed_report.json"));return;
+    }
+    if(++D.SettleFrames==8)
+        RequestShot(*FString::Printf(TEXT("scenery_%02d_%d.png"),D.CheckIndex,D.PassIndex));
+    if(D.SettleFrames>=10){
+        D.SettleFrames=0;
+        if(++D.PassIndex==4){
+            D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"scenery_review\",\"id\":\"%s\",\"views_requested\":4,\"missing\":%d}"),Id,ReviewFleet.Missing));
+            D.PassIndex=0;++D.CheckIndex;
+        }
+    }
+    return;
+}
 // Photograph cooked meshes using one set of lenses. Only the explicit
 // inspection command uses an isolated passing cab in the gallery.
 if (D.TestMode==TEXT("traffic") && FParse::Param(FCommandLine::Get(),TEXT("OTFleetReview"))) {

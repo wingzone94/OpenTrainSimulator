@@ -7,6 +7,20 @@ GAME=ROOT/'Source/OTGame'
 ART=ROOT/'Tools/RailArt'
 CODES=re.compile(r'(?<![a-zA-Z])(?:J[OBSKTYCNEU]|KK|TY|SO|MM|KS|SMR|EN|MG|CM|TR|T)[ -]?\d{2}(?!\d)|(?<![a-zA-Z])(?:TYO|MKG|KWS|SGW|TTK|YHM|OFN|SMB|OSK)(?![a-zA-Z_])')
 
+def passenger_text(path, line):
+    text=unicodedata.normalize('NFKC',line)
+    text=re.sub(r'https?://\S+|\b[0-9a-fA-F]{24,}\b','',text)
+    if path==Path('Source/OTGame/Private/Drive/BranchStock.h'):
+        # This exact asset identifier is a Train.mesh field, not Train.name.
+        # Never remove other fields, including the passenger-facing code/name.
+        m=re.fullmatch(r'\s*\{data::TrainSeries::Tokyu5050,"[^"]*","[^"]*",\d+,(?:[0-9.]+,){3}\d+,("T50A"),(?:0x[0-9a-fA-F]+|\d+)\},\s*',text)
+        if m:text=text[:m.start(1)]+text[m.end(1):]
+    elif path==Path('Source/OTGame/Private/Drive/BranchGeometry.inl'):
+        # This geometry initializer's trailing model-ID comment is not UI text.
+        text=re.sub(r'^(\s*\{\{[0-9.f,{} -]+\}\},)\s*// T50A\s*$',r'\1',text)
+    if path.name=='city_tables.py':text=re.sub(r' [A-Z] (?=\d+\.\d)',' ',text) # platform side, then the place in km
+    return text
+
 class Names(unittest.TestCase):
     def test_passenger_strings(self):
         for root,suffixes in ((GAME,{'.h','.inl','.cpp','.mm','.cs'}),
@@ -16,9 +30,7 @@ class Names(unittest.TestCase):
                 if p.suffix not in suffixes:continue
                 # Use literal word boundaries, not substrings in hashes.
                 for n,line in enumerate(p.read_text().splitlines(),1):
-                    text=unicodedata.normalize('NFKC',line)
-                    text=re.sub(r'https?://\S+|\b[0-9a-fA-F]{24,}\b','',text)
-                    if p.name=='city_tables.py':text=re.sub(r' [A-Z] (?=\d+\.\d)',' ',text) # platform side, then the place in km
+                    text=passenger_text(p.relative_to(ROOT),line)
                     self.assertIsNone(CODES.search(text),f'{p.name}:{n} {text[:120]}')
 
     def test_no_icon_loading(self):
@@ -57,5 +69,22 @@ class Names(unittest.TestCase):
         self.assertTrue(CODES.search(unicodedata.normalize('NFKC','ＭＫＧ')))
         for s in ('E235系1000番台','N700S','113系','東京','総武本線','1243S'):
             self.assertIsNone(CODES.search(s))
+
+
+    def test_exact_internal_model_exemption(self):
+        stock=Path('Source/OTGame/Private/Drive/BranchStock.h')
+        geometry=Path('Source/OTGame/Private/Drive/BranchGeometry.inl')
+        row='    {data::TrainSeries::Tokyu5050,"tokyu5050","東急5050系",8,31400.,0.9,20.,4,"T50A",0x52},'
+        self.assertIsNone(CODES.search(passenger_text(stock,row)))
+        for bad in ('T50','T50A','Ｔ５０'):
+            self.assertIsNotNone(CODES.search(passenger_text(stock,row.replace('東急5050系',bad))))
+            self.assertIsNotNone(CODES.search(passenger_text(stock,row.replace('tokyu5050',bad))))
+            self.assertIsNotNone(CODES.search(passenger_text(Path('Source/OTGame/Private/Foo.cpp'),'"'+bad+'"')))
+        line='    {{20.f,1.41f,.65f,13.8f,4,{-7.51f,-2.71f,2.09f,6.89f}}, {20.f,1.41f,.65f,13.8f,4,{-7.2f,-2.4f,2.4f,7.2f}}}, // T50A'
+        self.assertIsNone(CODES.search(passenger_text(geometry,line)))
+        self.assertIsNotNone(CODES.search(passenger_text(geometry,line+' T50')))
+        self.assertIsNotNone(CODES.search(passenger_text(geometry,'const char* Label = "T50A";')))
+        self.assertIsNotNone(CODES.search(passenger_text(stock,row.replace('"T50A"','"T50"'))))
+        self.assertIsNotNone(CODES.search(passenger_text(stock,row.replace('Tokyu5050,','Tokyu5050_Renewal,'))))
 
 if __name__=='__main__':unittest.main()

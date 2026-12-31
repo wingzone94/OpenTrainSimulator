@@ -18,6 +18,8 @@
 #include "StationNames.h"
 #include "PlatformSigns.h"
 #include "BranchLand.h"
+#include "VisualReviewPolicy.h"
+#include "FictionalBackdropPolicy.h"
 #include "CrossingLevel.h"
 #include "RegionalLots.h"
 #include "BranchMeets.h"
@@ -543,6 +545,15 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         FogCol=FMath::Lerp(FogCol,Time==EOTTimeOfDay::Night?FLinearColor(.05f,.065f,.085f):FLinearColor(.25f,.30f,.35f),.76f);
     }
     StormLight=-1.f;
+    // Clear-weather aerial perspective. Keep storm visibility and night adaptation.
+    const bool OpenDay=Weather==EOTWeather::Clear && Time!=EOTTimeOfDay::Night;
+    if(OpenDay){
+        const bool Noon=Time==EOTTimeOfDay::Day;
+        FillInt*=Noon?.89f:.94f;
+        FogDens*=Noon?1.12f:1.055f;
+        FogCol=FMath::Lerp(FogCol,Noon?FLinearColor(.51f,.65f,.82f):
+            FLinearColor(.95f,.67f,.46f),Noon?.13f:.09f);
+    }
     SunDay=SunInt; FillDay=FillInt; SkyDay=SkyInt; DarkAdaptation=-1.f;
     SunLight->SetWorldRotation(SunRot);SunTurned=false;
     SunLight->SetLightColor(SunCol);
@@ -576,7 +587,7 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
     }
     FogComp->SetFogInscatteringColor(FogCol);
     FogComp->SetFogDensity(FogDens);
-    FogComp->SetStartDistance(Climate.snow?2400.f:0.f);
+    FogComp->SetStartDistance(Climate.snow?2400.f:(OpenDay?3200.f:0.f));
     FogComp->SetFogMaxOpacity(Climate.snow?.92f:1.f);
     if(Materials[MatFalling]){
         Materials[MatFalling]->SetVectorParameterValue(TEXT("EmissiveColor"),FogCol*(Climate.snow?1.22f:1.38f));
@@ -606,9 +617,11 @@ void FOTWorld::ApplyEnvironment(EOTTimeOfDay Time, EOTWeather Weather) {
         Landscape->SetScalarParameterValue(TEXT("Wetness"),ot::weather::sceneryWet(Weather));
         Landscape->SetScalarParameterValue(TEXT("EmissiveStrength"),Time==EOTTimeOfDay::Night?2.05f:1.22f);
     }
-    for (EMatSlot M : {MatBallast, MatRail, MatSleeper, MatConcrete, MatTactile, MatRoof, MatGround, MatLand, MatPave, MatGravel, MatHouseWall}) {
+    for (EMatSlot M : {MatBallast, MatRail, MatSleeper, MatConcrete, MatTactile, MatRoof, MatGround, MatLand, MatPave, MatGravel, MatHouseWall, MatBuilding}) {
         if (Materials[M]) Materials[M]->SetScalarParameterValue(TEXT("Wetness"),
-            M==MatRail || M==MatBallast || M==MatSleeper?Wet:ot::weather::sceneryWet(Weather));
+            M==MatRail || M==MatBallast || M==MatSleeper?Wet:ot::weather::sceneryWet(Weather)*
+                (M==MatHouseWall?.32f:M==MatBuilding?.45f:M==MatGravel?.52f:
+                 M==MatConcrete?.68f:M==MatGround || M==MatLand?.60f:1.f));
     }
 
     // Dynamic Emissive boost at Evening / Night for lamps, cab panel, and urban windows
@@ -1314,7 +1327,15 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         // side views. Only the full broadside follows first-car length.
         const float X=Fleet.ReviewHalfCm;
         const float Z=Rz+202.f;
-        if(BoardCamera==21){
+        if(Fleet.ReviewScenery){
+            // The mesh bounds, not a train length, frame the isolated preview.
+            Aim=Fleet.ReviewCenter+FVector(0.f,0.f,Rz);
+            const float Distance=5.f*FMath::Max(100.f,Fleet.ReviewRadius);
+            const FVector Angles[]={FVector(1,0,.20f),FVector(1,-1,.45f),
+                FVector(0,-1,.25f),FVector(-1,1,.55f)};
+            Eye=Aim+Angles[BoardCamera-21].GetSafeNormal()*Distance;
+            Fov=45.f;
+        }else if(BoardCamera==21){
             Eye=FVector(X+1460.f,0.f,Z);Aim=FVector(X,0.f,Z);Fov=29.f;
         }else if(BoardCamera==22){
             Eye=FVector(X+968.f,-792.f,Z+54.f);Aim=FVector(X-364.f,0.f,Z);Fov=41.f;

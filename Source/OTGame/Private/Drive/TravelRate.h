@@ -41,9 +41,17 @@ struct TravelRate {
     int advance(RunSession& session,double seconds,const sim::Command& cmd,bool manualJoin){
         const auto& model=session.state();
         const auto& s=model.currentSnapshot();
+        // An ordinary intermediate station can receive a long presentation
+        // frame while stopped. Keep the player's chosen pace, but still send
+        // the ORIGINAL, unscaled interval to RunSession: the normal timing
+        // fault pause, no-tick guarantee and explicit resume remain intact.
+        const bool stoppedFrameDelay=std::isfinite(seconds) && seconds>sim::kMaxFrameDelayS &&
+            s.phase==sim::RunPhase::Stopped && s.callIndex>0 &&
+            s.callIndex+1<model.service().calls.size() && !session.replaying() &&
+            !cmd.pauseToggle && !manualJoin && !cmd.joinInput && !cmd.retryJoin && !terminal(s);
         if(!std::isfinite(seconds) || seconds<0. || seconds>sim::kMaxFrameDelayS ||
            cmd.pauseToggle || manualJoin || cmd.joinInput || cmd.retryJoin || terminal(s)){
-            reset();
+            if(!stoppedFrameDelay)reset();
             return session.advance(seconds,cmd,manualJoin);
         }
         if(s.phase==sim::RunPhase::Paused)return 0;

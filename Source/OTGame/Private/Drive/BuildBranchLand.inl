@@ -191,7 +191,10 @@
                     Floor(TC_Viaduct,EdgeY,.32f,.25f,.905f,.41f);
                     if(NearPlatform && !TsurumiEntry)Floor(TC_Viaduct,EdgeY,1.82f,.16f,2.21f,.31f);
                 }
-                if(TsurumiRiver || ot::rail::throughTruss(BranchLine.info->key,Along))Chord(TC_TamaTruss,A,B,Centre,Centre,25.,.112);
+                // TamaTruss is modelled from its near running rail (local Y=0),
+                // with the twin-track span midpoint at +2, not the origin.
+                if(TsurumiRiver)Chord(TC_TamaTruss,A,B,Centre-2.,Centre-2.,25.,.112);
+                else if(ot::rail::throughTruss(BranchLine.info->key,Along))Chord(TC_TamaTruss,A,B,Centre,Centre,25.,.112);
                 if(KatsuraSpan){
                     for(float Rim:{-1.f,1.f}){
                         Floor(TC_Trim,Centre+Rim*3.3f,-8.f,.55f,.65f,.18f);
@@ -406,7 +409,10 @@
                     // reaches the fence, in the country grass takes over after it.
                     const bool Built=AtStation || NearPlatform || Homes || Apart || Workshop;
                     const float Walk=Built?2.62f:1.02f+.24f*Vary(151);
-                    for(float Dx:{-6.25f,6.25f})Place(TC_Gravel,X+Dx,Y(.5f*Walk-.06f),-.035f,0,12.62f,Walk+.12f,.1f);
+                    // The sloped Gotemba scenery needs a chord-following walkway.
+                    // Horizontal half strips form stair-step seams on grades.
+                    if(Gotemba)Floor(TC_Gravel,Y(.5f*Walk-.06f),-.035f,Walk+.12f,.1f,.24f);
+                    else for(float Dx:{-6.25f,6.25f})Place(TC_Gravel,X+Dx,Y(.5f*Walk-.06f),-.035f,0,12.62f,Walk+.12f,.1f);
                     if(!Built)for(int j=0;j<4;++j)Place(TC_WayVerge,X-12.5f+6.25f*j,Y(1.86f),0.f,Facing,1.035f,.63f,1.f);
                     if(!Old && !Negishi && !(PassM(M)>128500. && PassM(M)<144500.) && Close!='w'){
                         // Outside the fence: a lane by the houses, whole yards of
@@ -446,7 +452,18 @@
                 float Beside=0.f,BesideEnd=0.f;
                 const bool NgDeck=NaganoLine && Side<0 && M-NaganoOrigin>=850. && M-NaganoOrigin<3675.;
                 const bool RapidPair=BranchLine.jobanRapid() && BranchLine.jobanM(M)>=5600. && BranchLine.jobanM(M)<16500.;
-                if(NgDeck || (!RapidPair && !Old && BranchLine.quad(M)<=0. && ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside))){
+                // Decorative scenery is not the driven network. Preserve old
+                // suppression except on the scoped visual review corridors,
+                // and only accept an existing independent, clear deck request.
+                const bool VisualScope=ot::game::expansion::keihin(CorridorId) || CorridorId==BranchKind::TokaidoKansai;
+                const bool WideOwn=BranchLine.quad(M)>0.;
+                const bool HasDecor=!RapidPair && !Old && (!WideOwn || VisualScope) &&
+                    ot::rail::besideDeck(BranchLine.info->key,Along,Side,Beside);
+                const auto Detail=[&](int Channel){
+                    return (VisualScope || CorridorId==BranchKind::SagamiLine) && !Old
+                        ? ot::scenery::review::detail(Plot,Side,Channel) : Vary(Channel);
+                };
+                if(NgDeck || ot::scenery::review::showDeck(VisualScope,WideOwn,HasDecor,Side*Beside>=Side*Edge+6.f)){
                     if(NgDeck){
                         Beside=-36.f;
                         ot::rail::besideDeck(BranchLine.info->key,Along-12.5,Side,Beside);
@@ -517,11 +534,31 @@
                             Y(76.f+15.f*Vary(n+100)),Low-.1f,360.f*Vary(n+103),Size,Size,Size+.1f);
                     }
                 }else if(Workshop){
-                    if(Strip%2==0)Place(TC_Shed,X,Y(22.3f),Low+.091f,Facing,1.44f,1.61f,1.58f);
+                    if(Strip%2==0){
+                        // Re-use the existing generic industrial building in a
+                        // subset of already allocated fictional scenery plots.
+                        // Smaller scale preserves the prior approximate envelope.
+                        const bool Plant=ot::scenery::review::usePlant(CorridorId==BranchKind::TokaidoKansai,Vary(162));
+                        if(Plant)Place(TC_TownWorks,X,Y(22.3f),Low+.091f,Facing,.72f,.79f,.71f);
+                        else Place(TC_Shed,X,Y(22.3f),Low+.091f,Facing,1.44f,1.61f,1.58f);
+                    }
                     Place(TC_Viaduct,X,Y(6.75f),Low+1.14f,0,25.97f,.19f,2.35f);
                     if(Strip%5==3){
                         Place(TC_Pole,X,Y(9.77f),Low,0,1.09f,1.09f,1.89f);
-                        Place(TC_Shed,X,Y(42.89f),Low,Facing+88.f,2.04f,1.21f,2.08f);
+                        // Opt-in fictional industrial scenery vignette.
+                        // An existing visual plot is re-used; this is neither
+                        // a connected track nor a named real railway.
+                        const bool Fictional=ot::scenery::backdrop::eligible(
+                            FParse::Param(FCommandLine::Get(),TEXT("OTFictionalRailBackdrop")),
+                            CorridorId==BranchKind::SagamiLine,
+                            !HasDecor && !NgDeck,!NearPlatform && !AtStation && !Elevated && !Banked,
+                            Room>100.f && std::abs(Line.height(B)-Line.height(A))<.3,
+                            BranchLine.lane(M,Side>0,0)<=0.,Vary(164));
+                        if(Fictional){
+                            const float Yd=Y(42.89f), Z=Low+6.44f;
+                            Chord(TC_TokyoDeck,A,B,Yd,Yd,25.,.02,Z,false,false,.65f);
+                            Place(TC_TokyoPier,X,Yd,Z,0,1.f,1.f,.65f);
+                        }else Place(TC_Shed,X,Y(42.89f),Low,Facing+88.f,2.04f,1.21f,2.08f);
                     }
                 }else if(Apart || Homes){
                     if(!NearPlatform && (Strip%3!=0 || Apart))Place(TC_Margin,X,Y(5.9f),Low+.19f,Facing);
@@ -529,32 +566,33 @@
                     // Keep the same instance budget and RNG stream. Vary the setback
                     // and footprint independently of the roof height.
                     if(Apart)Place(Vary(126)>.38f?TC_Office:TC_Apart,X+1.6f*(Vary(167)-.5f),Y(Back+2.1f+4.4f*Vary(111)),Low,HouseAngle,
-                        Rng.FRandRange(.86f,1.27f),.89f+.3f*Vary(188),Rng.FRandRange(.72f,Downtown?2.66f:1.43f));
+                        Rng.FRandRange(.86f,1.27f),.89f+.3f*Detail(188),Rng.FRandRange(.72f,Downtown?2.66f:1.43f)*
+                            ot::scenery::review::roofFactor(CorridorId==BranchKind::TokaidoKansai,Detail(163)));
                     else for(int n:{-1,1}) {
                         const float H=Rng.FRandRange(.83f,1.076f);
-                        Place(TC_HomeA+Rng.RandRange(0,2),X+5.95f*n,Y(Back+Rng.FRandRange(-2.f,2.8f)),Low,HouseAngle+(Vary(189+n)-.5f)*6.f,H,.83f+.26f*Vary(124+n),H);
+                        Place(TC_HomeA+Rng.RandRange(0,2),X+5.95f*n,Y(Back+Rng.FRandRange(-2.f,2.8f)),Low,HouseAngle+(Detail(189+n)-.5f)*6.f,H,.83f+.26f*Detail(124+n),H);
                     }
                     if(Strip%3==1){
-                        const float CrownScale=.59f+.38f*Vary(120);
-                        Place(Vary(165)>.46f?TC_LeafElm:TC_LeafOak,X-6.83f+2.6f*(Vary(121)-.5f),Y(11.21f),Low,
-                              Facing+360.f*Vary(150),CrownScale,.66f+.22f*Vary(140),.70f+.42f*Vary(162));
+                        const float CrownScale=.59f+.38f*Detail(120);
+                        Place(Detail(165)>.46f?TC_LeafElm:TC_LeafOak,X-6.83f+2.6f*(Vary(121)-.5f),Y(11.21f),Low,
+                              Facing+360.f*Detail(150),CrownScale,.66f+.22f*Detail(140),.70f+.42f*Detail(162));
                     }
                     // A town has depth: hedges at the plots, a second and a
                     // third row behind, garden trees between them. Positions
                     // come from Vary, so the shared sequence is untouched.
                     if(!NearPlatform && !Apart){
                         for(int n:{-1,1})if(Vary(n+61)>.38f)
-                            Place(TC_LeafBush,X+6.1f*n,Y(9.1f+.7f*Vary(n+71)),Low-.12f,Facing,.84f,.52f,.46f+.21f*Vary(n+75));
-                        if(Vary(41)>.52f)Place(TC_LeafOak,X+5.f*(Vary(42)-.5f),Y(24.6f+1.8f*Vary(43)),Low-.05f,360.f*Vary(44),.55f+.2f*Vary(45),.55f+.2f*Vary(45),.58f+.24f*Vary(46));
+                            Place(TC_LeafBush,X+6.1f*n,Y(9.1f+.7f*Vary(n+71)),Low-.12f,Facing,.84f,.52f,.46f+.21f*Detail(n+75));
+                        if(Vary(41)>.52f)Place(TC_LeafOak,X+5.f*(Vary(42)-.5f),Y(24.6f+1.8f*Vary(43)),Low-.05f,360.f*Detail(44),.55f+.2f*Detail(45),.55f+.2f*Detail(45),.58f+.24f*Detail(46));
                     }
                     if(Close=='r' || Close=='.'){
                         for(int Row=0;Row<(Room<80.f?1:2);++Row)for(int n:{-1,1}){
                             const int Seed=80+7*Row+n;
                             if(Vary(Seed)<.17f)continue;
-                            const float Size=.86f+.2f*Vary(Seed+20);
-                            Place(TC_HomeA+int(2.99f*Vary(Seed+30)),X+6.05f*n+1.4f*(Vary(Seed+40)-.5f),
+                            const float Size=.86f+.2f*Detail(Seed+20);
+                            Place(TC_HomeA+int(2.99f*Detail(Seed+30)),X+6.05f*n+1.4f*(Vary(Seed+40)-.5f),
                                 Y(Back+14.6f+13.9f*Row+1.9f*Vary(Seed+50)),Low,
-                                Facing+(Row%2?180.f:0.f)+7.f*(Vary(Seed+60)-.5f),Size,.98f,Size);
+                                Facing+(Row%2?180.f:0.f)+7.f*(Detail(Seed+60)-.5f),Size,.98f,Size);
                         }
                         if(Strip%3==0)Place(TC_Pole,X-11.2f,Y(8.05f),Low,Facing,.9f,.9f,.96f);
                     }

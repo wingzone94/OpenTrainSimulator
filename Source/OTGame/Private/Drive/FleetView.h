@@ -39,6 +39,10 @@ public:
     int ReviewRow=-1,LastReviewRow=-1;
     FString ReviewBody,ReviewBoard,ReviewBand;
     float ReviewHalfCm=1000.f;
+    // Isolated scenery review flag; false in normal gameplay and fleet review.
+    bool ReviewScenery=false;
+    FVector ReviewCenter=FVector::ZeroVector;
+    float ReviewRadius=100.f;
     float DoorOpen=0;
     int CutCar=-1;
     int Missing=0;

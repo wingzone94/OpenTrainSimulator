@@ -92,9 +92,23 @@ int main(){
     for(int f=0;f<30000 && s.callIndex<1;++f){rate.advance(*live,1./30.,{},false);REQUIRE(rate.factor==4);}
     const auto& route=live->state().resolvedPath();
     std::cout<<"still x"<<rate.factor<<" at the stop, "<<s.pathM<<" m"<<std::endl;
-    REQUIRE(s.callIndex==1 && rate.factor==4);
+    REQUIRE(s.callIndex==1 && s.phase==sim::RunPhase::Stopped && rate.factor==4);
     const auto before=s.tick;
+    // A slow visual frame at an ordinary intermediate stop must still pause
+    // simulation, but must not discard the selected playback multiplier.
+    REQUIRE(rate.advance(*live,.51,{},false)==0);
+    REQUIRE(s.phase==sim::RunPhase::Paused && s.timingFaultRecorded && s.tick==before);
+    REQUIRE(rate.factor==4);
+    // Mirrors the UI's unscaled pause/resume path; no automatic recovery.
+    REQUIRE(rate.advance(*live,1./30.,{},false)==0 && s.tick==before && rate.factor==4);
+    live->advance(0.,pause);
+    REQUIRE(s.phase==sim::RunPhase::Stopped && rate.factor==4);
     REQUIRE(rate.advance(*live,1./30.,{},false)>0 && s.tick>before);
+    for(int f=0;f<10000 && s.phase==sim::RunPhase::Stopped;++f){
+        rate.advance(*live,1./30.,{},false);
+        REQUIRE(rate.factor==4);
+    }
+    REQUIRE(s.phase==sim::RunPhase::Running && rate.factor==4);
     rate.change(live->state(),1);
     REQUIRE(rate.factor==8);
     auto over=create();
