@@ -18,7 +18,9 @@ if(ParkJE || MallJE){
         item.SetScale3D(FVector(item.GetScale3D().X,width,height));
     };
     const auto PlantJE=[&](float dx,float south,float scale){
-        const float base=float(Line.height(M+dx))+LowAt(M+dx)-.24f;
+        // Use the same local ground datum as nearby plantings in BuildBranchLand.
+        // The renderer already accounts for the route elevation.
+        const float base=LowAt(M+dx)-.24f;
         Place(ParcelJE%3?TC_LeafOak:TC_LeafElm,X+dx,LateralJE(south),base,ParcelJE*27.f,scale,scale,scale);
     };
     if(MallJE){
