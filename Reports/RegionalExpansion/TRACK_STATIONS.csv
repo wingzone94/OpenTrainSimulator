@@ -1482,7 +1482,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 74,p_b3_eo,svc_b3_eo_ogawa_5050,20,sk_jiyugaoka,自由が丘,1,36400,36400,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 74,p_b3_eo,svc_b3_eo_ogawa_5050,21,sk_toritsudaigaku,都立大学,0,37800,37800,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 74,p_b3_eo,svc_b3_eo_ogawa_5050,22,sk_gakugeidaigaku,学芸大学,1,39200,39200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-74,p_b3_eo,svc_b3_eo_ogawa_5050,23,sk_yutenji,祐天寺,0,40200,40200,branch,2,2,L,1,4,4,6.249999995,1.047307216,160,抽出条件内
+74,p_b3_eo,svc_b3_eo_ogawa_5050,23,sk_yutenji,祐天寺,0,40200,40200,branch,3,2,L,1,8,4,6.249999995,1.047307216,160,抽出条件内
 74,p_b3_eo,svc_b3_eo_ogawa_5050,24,sk_nakameguro,中目黒,1,41200,41200,branch,4,2,R,1,23.36,4,6.249999981,1.047307216,112,抽出条件内
 74,p_b3_eo,svc_b3_eo_ogawa_5050,25,sk_daikanyama,代官山,0,41900,41900,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 74,p_b3_eo,svc_b3_eo_ogawa_5050,26,sk_shibuya,渋谷,1,43400,43400,branch,4,2,R,1,23.36,4,6.25,1.047307216,160,抽出条件内
@@ -1546,7 +1546,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 75,p_b3_eo,svc_b3_eo_ogawa_20000,20,sk_jiyugaoka,自由が丘,1,36400,36400,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 75,p_b3_eo,svc_b3_eo_ogawa_20000,21,sk_toritsudaigaku,都立大学,0,37800,37800,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 75,p_b3_eo,svc_b3_eo_ogawa_20000,22,sk_gakugeidaigaku,学芸大学,1,39200,39200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-75,p_b3_eo,svc_b3_eo_ogawa_20000,23,sk_yutenji,祐天寺,0,40200,40200,branch,2,2,L,1,4,4,6.249999995,1.047307216,160,抽出条件内
+75,p_b3_eo,svc_b3_eo_ogawa_20000,23,sk_yutenji,祐天寺,0,40200,40200,branch,3,2,L,1,8,4,6.249999995,1.047307216,160,抽出条件内
 75,p_b3_eo,svc_b3_eo_ogawa_20000,24,sk_nakameguro,中目黒,1,41200,41200,branch,4,2,R,1,23.36,4,6.249999981,1.047307216,112,抽出条件内
 75,p_b3_eo,svc_b3_eo_ogawa_20000,25,sk_daikanyama,代官山,0,41900,41900,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 75,p_b3_eo,svc_b3_eo_ogawa_20000,26,sk_shibuya,渋谷,1,43400,43400,branch,4,2,R,1,23.36,4,6.25,1.047307216,160,抽出条件内
@@ -1609,7 +1609,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 76,p_b3_yo,svc_b3_yo_ogawa_5050,19,sk_jiyugaoka,自由が丘,1,33600,33600,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 76,p_b3_yo,svc_b3_yo_ogawa_5050,20,sk_toritsudaigaku,都立大学,0,35000,35000,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 76,p_b3_yo,svc_b3_yo_ogawa_5050,21,sk_gakugeidaigaku,学芸大学,1,36400,36400,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-76,p_b3_yo,svc_b3_yo_ogawa_5050,22,sk_yutenji,祐天寺,0,37400,37400,branch,2,2,L,1,4,4,6.249999995,1.047307216,160,抽出条件内
+76,p_b3_yo,svc_b3_yo_ogawa_5050,22,sk_yutenji,祐天寺,0,37400,37400,branch,3,2,L,1,8,4,6.249999995,1.047307216,160,抽出条件内
 76,p_b3_yo,svc_b3_yo_ogawa_5050,23,sk_nakameguro,中目黒,1,38400,38400,branch,4,2,R,1,23.36,4,6.249999981,1.047307216,112,抽出条件内
 76,p_b3_yo,svc_b3_yo_ogawa_5050,24,sk_daikanyama,代官山,0,39100,39100,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 76,p_b3_yo,svc_b3_yo_ogawa_5050,25,sk_shibuya,渋谷,1,40600,40600,branch,4,2,R,1,23.36,4,6.25,1.047307216,160,抽出条件内
@@ -6945,7 +6945,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 263,p_b3_qd,svc_b3_qd_local_5162,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 263,p_b3_qd,svc_b3_qd_local_5162,1,tq_daikanyama,代官山,1,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 263,p_b3_qd,svc_b3_qd_local_5162,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-263,p_b3_qd,svc_b3_qd_local_5162,3,tq_yutenji,祐天寺,1,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+263,p_b3_qd,svc_b3_qd_local_5162,3,tq_yutenji,祐天寺,1,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 263,p_b3_qd,svc_b3_qd_local_5162,4,tq_gakugeidaigaku,学芸大学,1,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 263,p_b3_qd,svc_b3_qd_local_5162,5,tq_toritsudaigaku,都立大学,1,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 263,p_b3_qd,svc_b3_qd_local_5162,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -6971,7 +6971,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 264,p_b3_qd,svc_b3_qd_express_5162,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 264,p_b3_qd,svc_b3_qd_express_5162,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 264,p_b3_qd,svc_b3_qd_express_5162,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-264,p_b3_qd,svc_b3_qd_express_5162,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+264,p_b3_qd,svc_b3_qd_express_5162,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 264,p_b3_qd,svc_b3_qd_express_5162,4,tq_gakugeidaigaku,学芸大学,1,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 264,p_b3_qd,svc_b3_qd_express_5162,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 264,p_b3_qd,svc_b3_qd_express_5162,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -6997,7 +6997,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 265,p_b3_qd,svc_b3_qd_tokkyu_5050,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 265,p_b3_qd,svc_b3_qd_tokkyu_5050,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 265,p_b3_qd,svc_b3_qd_tokkyu_5050,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-265,p_b3_qd,svc_b3_qd_tokkyu_5050,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+265,p_b3_qd,svc_b3_qd_tokkyu_5050,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 265,p_b3_qd,svc_b3_qd_tokkyu_5050,4,tq_gakugeidaigaku,学芸大学,0,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 265,p_b3_qd,svc_b3_qd_tokkyu_5050,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 265,p_b3_qd,svc_b3_qd_tokkyu_5050,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7042,7 +7042,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 266,p_b3_qu,svc_b3_qu_local_5162,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 266,p_b3_qu,svc_b3_qu_local_5162,20,tq_toritsudaigaku,都立大学,1,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 266,p_b3_qu,svc_b3_qu_local_5162,21,tq_gakugeidaigaku,学芸大学,1,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-266,p_b3_qu,svc_b3_qu_local_5162,22,tq_yutenji,祐天寺,1,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+266,p_b3_qu,svc_b3_qu_local_5162,22,tq_yutenji,祐天寺,1,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 266,p_b3_qu,svc_b3_qu_local_5162,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 266,p_b3_qu,svc_b3_qu_local_5162,24,tq_daikanyama,代官山,1,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 266,p_b3_qu,svc_b3_qu_local_5162,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7068,7 +7068,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 267,p_b3_qu,svc_b3_qu_express_5162,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 267,p_b3_qu,svc_b3_qu_express_5162,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 267,p_b3_qu,svc_b3_qu_express_5162,21,tq_gakugeidaigaku,学芸大学,1,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-267,p_b3_qu,svc_b3_qu_express_5162,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+267,p_b3_qu,svc_b3_qu_express_5162,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 267,p_b3_qu,svc_b3_qu_express_5162,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 267,p_b3_qu,svc_b3_qu_express_5162,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 267,p_b3_qu,svc_b3_qu_express_5162,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7094,7 +7094,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 268,p_b3_qu,svc_b3_qu_tokkyu_5050,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 268,p_b3_qu,svc_b3_qu_tokkyu_5050,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 268,p_b3_qu,svc_b3_qu_tokkyu_5050,21,tq_gakugeidaigaku,学芸大学,0,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-268,p_b3_qu,svc_b3_qu_tokkyu_5050,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+268,p_b3_qu,svc_b3_qu_tokkyu_5050,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 268,p_b3_qu,svc_b3_qu_tokkyu_5050,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 268,p_b3_qu,svc_b3_qu_tokkyu_5050,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 268,p_b3_qu,svc_b3_qu_tokkyu_5050,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7193,7 +7193,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 273,p_b3_qd,svc_b3_qd_local_5050,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 273,p_b3_qd,svc_b3_qd_local_5050,1,tq_daikanyama,代官山,1,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 273,p_b3_qd,svc_b3_qd_local_5050,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-273,p_b3_qd,svc_b3_qd_local_5050,3,tq_yutenji,祐天寺,1,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+273,p_b3_qd,svc_b3_qd_local_5050,3,tq_yutenji,祐天寺,1,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 273,p_b3_qd,svc_b3_qd_local_5050,4,tq_gakugeidaigaku,学芸大学,1,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 273,p_b3_qd,svc_b3_qd_local_5050,5,tq_toritsudaigaku,都立大学,1,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 273,p_b3_qd,svc_b3_qd_local_5050,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7219,7 +7219,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 274,p_b3_qd,svc_b3_qd_express_10000,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 274,p_b3_qd,svc_b3_qd_express_10000,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 274,p_b3_qd,svc_b3_qd_express_10000,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-274,p_b3_qd,svc_b3_qd_express_10000,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+274,p_b3_qd,svc_b3_qd_express_10000,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 274,p_b3_qd,svc_b3_qd_express_10000,4,tq_gakugeidaigaku,学芸大学,1,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 274,p_b3_qd,svc_b3_qd_express_10000,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 274,p_b3_qd,svc_b3_qd_express_10000,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7245,7 +7245,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 275,p_b3_qd,svc_b3_qd_tokkyu_17000,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 275,p_b3_qd,svc_b3_qd_tokkyu_17000,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 275,p_b3_qd,svc_b3_qd_tokkyu_17000,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-275,p_b3_qd,svc_b3_qd_tokkyu_17000,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+275,p_b3_qd,svc_b3_qd_tokkyu_17000,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 275,p_b3_qd,svc_b3_qd_tokkyu_17000,4,tq_gakugeidaigaku,学芸大学,0,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 275,p_b3_qd,svc_b3_qd_tokkyu_17000,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 275,p_b3_qd,svc_b3_qd_tokkyu_17000,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7271,7 +7271,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 276,p_b3_qd,svc_b3_qd_local_17000_8,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 276,p_b3_qd,svc_b3_qd_local_17000_8,1,tq_daikanyama,代官山,1,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 276,p_b3_qd,svc_b3_qd_local_17000_8,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-276,p_b3_qd,svc_b3_qd_local_17000_8,3,tq_yutenji,祐天寺,1,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+276,p_b3_qd,svc_b3_qd_local_17000_8,3,tq_yutenji,祐天寺,1,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 276,p_b3_qd,svc_b3_qd_local_17000_8,4,tq_gakugeidaigaku,学芸大学,1,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 276,p_b3_qd,svc_b3_qd_local_17000_8,5,tq_toritsudaigaku,都立大学,1,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 276,p_b3_qd,svc_b3_qd_local_17000_8,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7297,7 +7297,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 277,p_b3_qd,svc_b3_qd_tokkyu_6000,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 277,p_b3_qd,svc_b3_qd_tokkyu_6000,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 277,p_b3_qd,svc_b3_qd_tokkyu_6000,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-277,p_b3_qd,svc_b3_qd_tokkyu_6000,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+277,p_b3_qd,svc_b3_qd_tokkyu_6000,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 277,p_b3_qd,svc_b3_qd_tokkyu_6000,4,tq_gakugeidaigaku,学芸大学,0,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 277,p_b3_qd,svc_b3_qd_tokkyu_6000,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 277,p_b3_qd,svc_b3_qd_tokkyu_6000,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7323,7 +7323,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 278,p_b3_qd,svc_b3_qd_express_40000,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 278,p_b3_qd,svc_b3_qd_express_40000,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 278,p_b3_qd,svc_b3_qd_express_40000,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-278,p_b3_qd,svc_b3_qd_express_40000,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+278,p_b3_qd,svc_b3_qd_express_40000,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 278,p_b3_qd,svc_b3_qd_express_40000,4,tq_gakugeidaigaku,学芸大学,1,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 278,p_b3_qd,svc_b3_qd_express_40000,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 278,p_b3_qd,svc_b3_qd_express_40000,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7349,7 +7349,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 279,p_b3_qd,svc_b3_qd_express_9000,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 279,p_b3_qd,svc_b3_qd_express_9000,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 279,p_b3_qd,svc_b3_qd_express_9000,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-279,p_b3_qd,svc_b3_qd_express_9000,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+279,p_b3_qd,svc_b3_qd_express_9000,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 279,p_b3_qd,svc_b3_qd_express_9000,4,tq_gakugeidaigaku,学芸大学,1,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 279,p_b3_qd,svc_b3_qd_express_9000,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 279,p_b3_qd,svc_b3_qd_express_9000,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7375,7 +7375,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 280,p_b3_qd,svc_b3_qd_tokkyu_50070,0,tq_shibuya,渋谷,1,0,0,branch,4,2,R,1,23.36,4,6.249999991,1.047307216,240,抽出条件内
 280,p_b3_qd,svc_b3_qd_tokkyu_50070,1,tq_daikanyama,代官山,0,1500,1500,branch,2,2,L,1,4,4,6.249999992,1.047307216,112,抽出条件内
 280,p_b3_qd,svc_b3_qd_tokkyu_50070,2,tq_nakameguro,中目黒,1,2200,2200,branch,4,2,R,1,23.36,4,6.249999998,1.047307216,160,抽出条件内
-280,p_b3_qd,svc_b3_qd_tokkyu_50070,3,tq_yutenji,祐天寺,0,3200,3200,branch,2,2,L,1,4,4,6.25,0.3072678195,160,抽出条件内
+280,p_b3_qd,svc_b3_qd_tokkyu_50070,3,tq_yutenji,祐天寺,0,3200,3200,branch,3,2,L,1,8,4,6.25,0.3072678195,160,抽出条件内
 280,p_b3_qd,svc_b3_qd_tokkyu_50070,4,tq_gakugeidaigaku,学芸大学,0,4200,4200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,224,抽出条件内
 280,p_b3_qd,svc_b3_qd_tokkyu_50070,5,tq_toritsudaigaku,都立大学,0,5600,5600,branch,2,2,L,1,4,4,6.25,1.047307216,224,抽出条件内
 280,p_b3_qd,svc_b3_qd_tokkyu_50070,6,tq_jiyugaoka,自由が丘,1,7000,7000,branch,4,2,R,1,23.36,4,6.25,1.047307216,192,抽出条件内
@@ -7420,7 +7420,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 281,p_b3_qu,svc_b3_qu_local_5050,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 281,p_b3_qu,svc_b3_qu_local_5050,20,tq_toritsudaigaku,都立大学,1,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 281,p_b3_qu,svc_b3_qu_local_5050,21,tq_gakugeidaigaku,学芸大学,1,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-281,p_b3_qu,svc_b3_qu_local_5050,22,tq_yutenji,祐天寺,1,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+281,p_b3_qu,svc_b3_qu_local_5050,22,tq_yutenji,祐天寺,1,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 281,p_b3_qu,svc_b3_qu_local_5050,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 281,p_b3_qu,svc_b3_qu_local_5050,24,tq_daikanyama,代官山,1,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 281,p_b3_qu,svc_b3_qu_local_5050,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7446,7 +7446,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 282,p_b3_qu,svc_b3_qu_express_10000,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 282,p_b3_qu,svc_b3_qu_express_10000,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 282,p_b3_qu,svc_b3_qu_express_10000,21,tq_gakugeidaigaku,学芸大学,1,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-282,p_b3_qu,svc_b3_qu_express_10000,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+282,p_b3_qu,svc_b3_qu_express_10000,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 282,p_b3_qu,svc_b3_qu_express_10000,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 282,p_b3_qu,svc_b3_qu_express_10000,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 282,p_b3_qu,svc_b3_qu_express_10000,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7472,7 +7472,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 283,p_b3_qu,svc_b3_qu_tokkyu_17000,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 283,p_b3_qu,svc_b3_qu_tokkyu_17000,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 283,p_b3_qu,svc_b3_qu_tokkyu_17000,21,tq_gakugeidaigaku,学芸大学,0,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-283,p_b3_qu,svc_b3_qu_tokkyu_17000,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+283,p_b3_qu,svc_b3_qu_tokkyu_17000,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 283,p_b3_qu,svc_b3_qu_tokkyu_17000,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 283,p_b3_qu,svc_b3_qu_tokkyu_17000,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 283,p_b3_qu,svc_b3_qu_tokkyu_17000,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7498,7 +7498,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 284,p_b3_qu,svc_b3_qu_local_17000_8,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 284,p_b3_qu,svc_b3_qu_local_17000_8,20,tq_toritsudaigaku,都立大学,1,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 284,p_b3_qu,svc_b3_qu_local_17000_8,21,tq_gakugeidaigaku,学芸大学,1,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-284,p_b3_qu,svc_b3_qu_local_17000_8,22,tq_yutenji,祐天寺,1,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+284,p_b3_qu,svc_b3_qu_local_17000_8,22,tq_yutenji,祐天寺,1,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 284,p_b3_qu,svc_b3_qu_local_17000_8,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 284,p_b3_qu,svc_b3_qu_local_17000_8,24,tq_daikanyama,代官山,1,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 284,p_b3_qu,svc_b3_qu_local_17000_8,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7524,7 +7524,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 285,p_b3_qu,svc_b3_qu_tokkyu_6000,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 285,p_b3_qu,svc_b3_qu_tokkyu_6000,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 285,p_b3_qu,svc_b3_qu_tokkyu_6000,21,tq_gakugeidaigaku,学芸大学,0,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-285,p_b3_qu,svc_b3_qu_tokkyu_6000,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+285,p_b3_qu,svc_b3_qu_tokkyu_6000,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 285,p_b3_qu,svc_b3_qu_tokkyu_6000,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 285,p_b3_qu,svc_b3_qu_tokkyu_6000,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 285,p_b3_qu,svc_b3_qu_tokkyu_6000,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7550,7 +7550,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 286,p_b3_qu,svc_b3_qu_express_40000,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 286,p_b3_qu,svc_b3_qu_express_40000,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 286,p_b3_qu,svc_b3_qu_express_40000,21,tq_gakugeidaigaku,学芸大学,1,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-286,p_b3_qu,svc_b3_qu_express_40000,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+286,p_b3_qu,svc_b3_qu_express_40000,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 286,p_b3_qu,svc_b3_qu_express_40000,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 286,p_b3_qu,svc_b3_qu_express_40000,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 286,p_b3_qu,svc_b3_qu_express_40000,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7576,7 +7576,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 287,p_b3_qu,svc_b3_qu_express_9000,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 287,p_b3_qu,svc_b3_qu_express_9000,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 287,p_b3_qu,svc_b3_qu_express_9000,21,tq_gakugeidaigaku,学芸大学,1,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-287,p_b3_qu,svc_b3_qu_express_9000,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+287,p_b3_qu,svc_b3_qu_express_9000,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 287,p_b3_qu,svc_b3_qu_express_9000,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 287,p_b3_qu,svc_b3_qu_express_9000,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 287,p_b3_qu,svc_b3_qu_express_9000,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -7602,7 +7602,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 288,p_b3_qu,svc_b3_qu_tokkyu_50070,19,tq_jiyugaoka,自由が丘,1,21300,21300,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 288,p_b3_qu,svc_b3_qu_tokkyu_50070,20,tq_toritsudaigaku,都立大学,0,22700,22700,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 288,p_b3_qu,svc_b3_qu_tokkyu_50070,21,tq_gakugeidaigaku,学芸大学,0,24100,24100,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-288,p_b3_qu,svc_b3_qu_tokkyu_50070,22,tq_yutenji,祐天寺,0,25100,25100,branch,2,2,L,1,4,4,6.249999998,1.047307216,160,抽出条件内
+288,p_b3_qu,svc_b3_qu_tokkyu_50070,22,tq_yutenji,祐天寺,0,25100,25100,branch,3,2,L,1,8,4,6.249999998,1.047307216,160,抽出条件内
 288,p_b3_qu,svc_b3_qu_tokkyu_50070,23,tq_nakameguro,中目黒,1,26100,26100,branch,4,2,R,1,23.36,4,6.249999992,1.047307216,112,抽出条件内
 288,p_b3_qu,svc_b3_qu_tokkyu_50070,24,tq_daikanyama,代官山,0,26800,26800,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 288,p_b3_qu,svc_b3_qu_tokkyu_50070,25,tq_shibuya,渋谷,1,28300,28300,branch,4,2,R,1,23.36,4,0,0,0,抽出条件内
@@ -8529,7 +8529,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 315,p_b3_eo,svc_b3_eo_ltd_20000,20,sk_jiyugaoka,自由が丘,1,36400,36400,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 315,p_b3_eo,svc_b3_eo_ltd_20000,21,sk_toritsudaigaku,都立大学,0,37800,37800,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 315,p_b3_eo,svc_b3_eo_ltd_20000,22,sk_gakugeidaigaku,学芸大学,1,39200,39200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-315,p_b3_eo,svc_b3_eo_ltd_20000,23,sk_yutenji,祐天寺,0,40200,40200,branch,2,2,L,1,4,4,6.249999995,1.047307216,160,抽出条件内
+315,p_b3_eo,svc_b3_eo_ltd_20000,23,sk_yutenji,祐天寺,0,40200,40200,branch,3,2,L,1,8,4,6.249999995,1.047307216,160,抽出条件内
 315,p_b3_eo,svc_b3_eo_ltd_20000,24,sk_nakameguro,中目黒,1,41200,41200,branch,4,2,R,1,23.36,4,6.249999981,1.047307216,112,抽出条件内
 315,p_b3_eo,svc_b3_eo_ltd_20000,25,sk_daikanyama,代官山,0,41900,41900,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 315,p_b3_eo,svc_b3_eo_ltd_20000,26,sk_shibuya,渋谷,1,43400,43400,branch,4,2,R,1,23.36,4,6.25,1.047307216,160,抽出条件内
@@ -8593,7 +8593,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 316,p_b3_eo,svc_b3_eo_ltd_5050,20,sk_jiyugaoka,自由が丘,1,36400,36400,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 316,p_b3_eo,svc_b3_eo_ltd_5050,21,sk_toritsudaigaku,都立大学,0,37800,37800,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 316,p_b3_eo,svc_b3_eo_ltd_5050,22,sk_gakugeidaigaku,学芸大学,1,39200,39200,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-316,p_b3_eo,svc_b3_eo_ltd_5050,23,sk_yutenji,祐天寺,0,40200,40200,branch,2,2,L,1,4,4,6.249999995,1.047307216,160,抽出条件内
+316,p_b3_eo,svc_b3_eo_ltd_5050,23,sk_yutenji,祐天寺,0,40200,40200,branch,3,2,L,1,8,4,6.249999995,1.047307216,160,抽出条件内
 316,p_b3_eo,svc_b3_eo_ltd_5050,24,sk_nakameguro,中目黒,1,41200,41200,branch,4,2,R,1,23.36,4,6.249999981,1.047307216,112,抽出条件内
 316,p_b3_eo,svc_b3_eo_ltd_5050,25,sk_daikanyama,代官山,0,41900,41900,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 316,p_b3_eo,svc_b3_eo_ltd_5050,26,sk_shibuya,渋谷,1,43400,43400,branch,4,2,R,1,23.36,4,6.25,1.047307216,160,抽出条件内
@@ -8656,7 +8656,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 317,p_b3_yo,svc_b3_yo_ltd_5050,19,sk_jiyugaoka,自由が丘,1,33600,33600,branch,4,2,R,1,23.36,4,6.25,1.047307216,224,抽出条件内
 317,p_b3_yo,svc_b3_yo_ltd_5050,20,sk_toritsudaigaku,都立大学,0,35000,35000,branch,2,2,L,1,4,4,6.25,0.3072678195,224,抽出条件内
 317,p_b3_yo,svc_b3_yo_ltd_5050,21,sk_gakugeidaigaku,学芸大学,1,36400,36400,branch,2,1,R,1,9.68,9.68,6.25,0.3072678195,160,抽出条件内
-317,p_b3_yo,svc_b3_yo_ltd_5050,22,sk_yutenji,祐天寺,0,37400,37400,branch,2,2,L,1,4,4,6.249999995,1.047307216,160,抽出条件内
+317,p_b3_yo,svc_b3_yo_ltd_5050,22,sk_yutenji,祐天寺,0,37400,37400,branch,3,2,L,1,8,4,6.249999995,1.047307216,160,抽出条件内
 317,p_b3_yo,svc_b3_yo_ltd_5050,23,sk_nakameguro,中目黒,1,38400,38400,branch,4,2,R,1,23.36,4,6.249999981,1.047307216,112,抽出条件内
 317,p_b3_yo,svc_b3_yo_ltd_5050,24,sk_daikanyama,代官山,0,39100,39100,branch,2,2,L,1,4,4,6.249999991,1.047307216,240,抽出条件内
 317,p_b3_yo,svc_b3_yo_ltd_5050,25,sk_shibuya,渋谷,1,40600,40600,branch,4,2,R,1,23.36,4,6.25,1.047307216,160,抽出条件内
