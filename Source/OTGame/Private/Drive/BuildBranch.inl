@@ -30,6 +30,10 @@
         const double FujiEnd=FujiMark-(FujiLeaves?FujiLength:0.),FujiDir=FujiLeaves?-1.:1.;
         const double FujiCentre=FujiDir*9.68*(1-FujiRoad);
         const auto FujiDepth=[&](double m){return (FujiEnd-m)*FujiDir;};
+        const auto FujiDeckCentre=[&](double depth){
+            const double u=std::clamp((depth-FujiLength-45.)/125.,0.,1.);
+            return float(FujiCentre*(1.-u*u*(3.-2.*u)));
+        };
         const double LastRail=FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
         const double FirstRail=FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
@@ -86,7 +90,7 @@
         if(FujiTerminal && Wired){
             for(double Depth=6.;Depth<FujiLength+190.;Depth+=50.){
                 const double MastM=FujiEnd-FujiDir*Depth;
-                if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),float(FujiCentre),0,0,1.f,26.f/10.652f,1.f);
+                if(Within(MastM))Place(TC_Gantry,OffsetX(MastM),FujiDeckCentre(Depth),0,0,1.f,26.f/10.652f,1.f);
             }
         }
         // Reciprocal view from the JR lines. The terminal lies south of JR.
