@@ -297,6 +297,10 @@ inline constexpr Working Workings[]={
 };
 inline constexpr int Count=int(std::size(Workings));
 inline constexpr int Last=First+Count-1;
+inline constexpr Working Trials[]={
+#include "PilotServices.inl"
+};
+inline constexpr int LastTrial=Last+int(std::size(Trials));
 inline constexpr int GotembaSlot=First,NegishiSlot=First+3,UnoSlot=First+7;
 inline constexpr int AirportSlot=First+10,AbikoSlot=First+11;
 inline constexpr int UnoMenu[]={First+12,UnoSlot,UnoSlot+1,UnoSlot+2};
@@ -446,6 +450,7 @@ static_assert(Workings[AirportSlot-First].route==Route::Airport &&
               Workings[AbikoSlot-First].route==Route::Abiko &&
               Workings[UnoMenu[0]-First].model==Uno115,"Stable replay and menu order");
 inline const Working* working(std::string_view id){
+    for(const auto& w:Trials)if(id==w.id)return &w;
     for(const auto& w:Workings)if(id==w.id)return &w;
     return nullptr;
 }
@@ -467,6 +472,7 @@ inline const Corridor* tozaiTrack(const Corridor* path,std::string_view service)
     return calls==tz.stops?&tz:calls==ty.stops?&ty:base;
 }
 inline const Working* atSlot(int slot){
+    if(slot>Last && slot<=LastTrial)return &Trials[slot-Last-1];
     return slot>=First && slot<=Last?&Workings[slot-First]:nullptr;
 }
 inline constexpr int selection(int line,int run,int model){
@@ -477,6 +483,7 @@ inline constexpr int selection(int line,int run,int model){
     return -1;
 }
 inline const char* zone(Route r,double m){
+    if(pilot(r))return pilotLeg(r,m).zone;
     if(shonanTrialRoute(r)){
         const bool west=r==Route::ShonanTakasakiOdawara || r==Route::ShonanOdawaraTakasaki;
         const auto& line=*get(r);
@@ -654,5 +661,25 @@ inline bool append(data::ScenarioBundle& bundle,bool previousUno=false){
         bundle.services.push_back(trip);
     }
     return bundle.services.size()==Last;
+}
+// Preserve historical service indices and save digests for the original timetable.
+inline bool appendTrials(data::ScenarioBundle& bundle){
+    if(bundle.services.size()!=Last)return false;
+    for(const auto& c:Pilots)if(!appendPath(bundle,c))return false;
+    for(const auto& w:Trials){
+        const auto& c=*get(w.route);
+        data::Service t;
+        t.formationId=std::string("f_")+specFor(w.model,false).code;
+        t.id=w.id;t.pathId=std::string("p_b3_")+c.key;
+        t.serviceClass=std::string("mixed_trial_")+c.key;
+        t.era="fictional_mixed_era";t.seed=4272001+int(bundle.services.size());
+        for(int i=0;i<c.count;++i){
+            const auto& s=c.stops[i];
+            if(s.arrive>=0)t.calls.push_back({i,s.id,60*w.minute+s.arrive,60*w.minute+s.depart});
+        }
+        installBands(c,t);
+        bundle.services.push_back(std::move(t));
+    }
+    return bundle.services.size()==LastTrial;
 }
 } // namespace ot::game::expansion

@@ -25,7 +25,7 @@ struct BranchTrack{
     double mark(int i)const{return inherited+info->stops[i].m;}
     static constexpr int NoStationPanel=-10000;
     int board(int i)const {
-        if(game::expansion::shonanTrialRoute(kind())){
+        if(game::expansion::pilot(kind()) || game::expansion::shonanTrialRoute(kind())){
             // Only borrow name panels for a matching station. Unavailable
             // names use the runtime text signs rather than another stop.
             const auto name=std::string_view(info->stops[i].name);
@@ -72,6 +72,7 @@ struct BranchTrack{
         }
     }
     int cars()const{
+        if(game::expansion::pilot(kind()))return 10;
         switch(kind()){
             case BranchRoute::Gotemba:return 8;
             case BranchRoute::Negishi:case BranchRoute::Abiko:return 10;
@@ -128,6 +129,10 @@ struct BranchTrack{
                // The same fenced twin seen from the down line, Musashi-Kosugi.
                FencedTwinDown,SeparatedDecks};
     Shape pattern(int i)const{
+        if(game::expansion::pilot(kind())){
+            if(info->single(info->stops[i].m))return SingleLeft;
+            return i==0 || i==info->count-1?Island:Opposed;
+        }
         if(game::expansion::shonanTrialRoute(kind())){
             const auto name=std::string_view(info->stops[i].name);
             if(i==0 || i+1==info->count || name=="大宮" || name=="新宿" || name=="横浜" || name=="大船")return TwoIslands;

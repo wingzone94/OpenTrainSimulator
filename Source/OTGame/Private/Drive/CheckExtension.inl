@@ -25,7 +25,7 @@ if(D.TestMode==TEXT("extension")){
     const bool WithMeetPhotos=WithPhotos && !FParse::Param(FCommandLine::Get(),TEXT("OTSkipMeetPhotos"));
     const bool ShowInstruments=!FParse::Param(FCommandLine::Get(),TEXT("OTWithoutHud"));
     if(D.TestTicks==1){
-        if(SlotCheck<0 || SlotCheck>B3Check::Last || !D.Switch(SlotCheck) || !D.Run->setAutomatic(true)){
+        if(SlotCheck<0 || SlotCheck>B3Check::LastTrial || !D.Switch(SlotCheck) || !D.Run->setAutomatic(true)){
             D.FinishTestAndExit(TEXT("extension_start_failed_report.json"));return;
         }
         int UnitCheck=0,TimeCheck=1,WeatherCheck=0,MapCheck=0;

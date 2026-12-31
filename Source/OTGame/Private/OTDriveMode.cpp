@@ -497,7 +497,7 @@ struct FOTDrive {
             std::vector<ot::data::Diagnostic> Errors;
             if (!FFileHelper::LoadFileToArray(Data,*FPaths::Combine(FPaths::ProjectDir(),FileName)) ||
                 !ot::data::loadScenarioBundleFromJson(Bytes(Data),Bundle,Errors) ||
-                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle) || !ot::game::sotetsu::append(Bundle) || !ot::game::hapi::append(Bundle) || !ot::game::tokyu::append(Bundle) || !ot::game::expansion::append(Bundle) || !ot::game::extendKosugi(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok)return false;
+                (!Branch && (!ot::game::appendTokyo(Bundle) || !ot::game::appendChiba(Bundle) || !ot::game::appendDown(Bundle) || !ot::game::sotetsu::append(Bundle) || !ot::game::hapi::append(Bundle) || !ot::game::tokyu::append(Bundle) || !ot::game::expansion::append(Bundle) || !ot::game::extendKosugi(Bundle) || !ot::game::expansion::appendTrials(Bundle))) || !ot::data::validateScenarioBundle(Bundle).ok)return false;
             // The menu shows the same working times as the run itself.
             for(auto& Trip:Bundle.services)if(!ot::game::applyRestrictions(Bundle,Trip))return false;
             if(!Home.read(Bundle,Branch))return false;
@@ -944,6 +944,10 @@ struct FOTDrive {
             // Try a pre-extension digest only when opening an existing tape.
             if(!ot::game::extendKosugi(*Pack))return false;
             Json+="/kosugi-6400-v1";
+        }
+        if(Next>ot::game::expansion::Last){
+            if(!ot::game::expansion::appendTrials(*Pack))return false;
+            Json+="/rc4-pilots-v1";
         }
         if (!validateScenarioBundle(*Pack).ok)return false;
         const size_t Slot = Next ? Next - 1 : 0;
@@ -1456,7 +1460,7 @@ void AOTDriveMode::BeginPlay() {
             FParse::Value(FCommandLine::Get(),TEXT("OTWeather="),Weather);
             FParse::Value(FCommandLine::Get(),TEXT("OTCeiling="),Ceiling);
             Drive->Monitor.Open();
-            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::expansion::Last))) {
+            if (!Drive->Switch(FMath::Clamp(Route,1,ot::game::expansion::LastTrial))) {
                 Drive->FinishTestAndExit(TEXT("switch_failed_report.json"));return;
             }
             Drive->View=FMath::Clamp(View,0,2);

@@ -16,6 +16,7 @@ inline const char* passengerClass(int slot,const std::string& id,std::string_vie
        id=="svc_b3_x4_through" || id=="svc_b3_x5_through")return "架空運転";
     if(slot>=sotetsu::First && sotetsu::active(id))return sotetsu::Types[sotetsu::kindOf(slot)];
     if(const auto* run=expansion::working(id)){
+        if(expansion::pilot(run->route))return run->pattern;
         if(run->route==expansion::Route::Negishi)return "各駅停車";
         if(run->route==expansion::Route::Airport)return "快速";
         if(expansion::sotokyu(run->route))return expansion::sotetsuLimited(run->pattern)?"特急":"各駅停車";
@@ -74,7 +75,7 @@ struct DepartureBoard {
         TokaidoEast, TokaidoShizuoka, TokaidoNagoya, TokaidoSanyo, SagamiJr, TsurumiLine,
         KoseiJr, YamatojiJr, Johoku,
         Keihin, Yamanote, YokohamaJr, ChuoRapidJr, ChuoMain, ShinonoiJr, ChuoWestJr, OmeJr, ChuoSobu, TozaiToyo, NambuJr,
-        OdakyuMain, OdakyuEno, OdakyuTama, ChiyodaLocal, JobanRapid, ShonanLiner, ShonanCommuter, Groups };
+        OdakyuMain, OdakyuEno, OdakyuTama, ChiyodaLocal, JobanRapid, ShonanLiner, ShonanCommuter, TrialGroup0, TrialGroup1, TrialGroup2, TrialGroup3, TrialGroup4, TrialGroup5, TrialGroup6, Groups };
     // Rows of companies[]. A line worked by several is listed under each of them.
     enum Company { AllLines, JrEast, JrCentral, JrWest, OdakyuCo, MetroCo, SotetsuCo, TokyuCo, ShinanoCo, EchigoCo, FukuiCo, JohokuCo, Areas };
     struct LineInfo { const char* name; const char* span; unsigned companies; unsigned rgb; };
@@ -123,7 +124,14 @@ struct DepartureBoard {
         {"千代田線・常磐線各駅停車","取手 ⇔ 代々木上原（架空直通あり）",1u<<OdakyuCo|1u<<MetroCo|1u<<JrEast,0x00a650},
         {"常磐線快速","上野 ⇔ 取手",1u<<JrEast,0x00b48d},
         {"特急湘南・湘南ライナー","新宿・東京 ⇔ 小田原",1u<<JrEast,0xf28c1e},
-        {"湘南新宿ライン","高崎 ⇔ 小田原・宇都宮 ⇔ 逗子",1u<<JrEast,0xe35730}};
+        {"湘南新宿ライン","高崎 ⇔ 小田原・宇都宮 ⇔ 逗子",1u<<JrEast,0xe35730},
+        {"京葉線（試走）","東京 ⇔ 蘇我・勝浦・成東",1u<<JrEast,0xc62746},
+        {"武蔵野線（試走）","府中本町 ⇔ 西船橋・東京 ／ 八王子 ⇔ 大宮",1u<<JrEast,0xf15a22},
+        {"関西本線（試走）","名古屋 ⇔ 亀山 ⇔ 加茂 ⇔ JR難波",1u<<JrCentral|1u<<JrWest,0x5a9950},
+        {"高山本線（試走）","名古屋・岐阜 ⇔ 高山 ⇔ 富山",1u<<JrCentral|1u<<JrWest,0xe8741e},
+        {"旧北陸本線（架空試走）","米原 ⇔ 金沢 ⇔ 直江津",1u<<JrWest|1u<<FukuiCo|1u<<EchigoCo,0x2875bb},
+        {"ほくほく線（試走）","越後湯沢 ⇔ 犀潟 ⇔ 直江津 ⇔ 金沢",1u<<EchigoCo|1u<<JrEast,0x7a96c5},
+        {"大糸線（試走）","松本 ⇔ 南小谷 ⇔ 糸魚川",1u<<JrEast|1u<<JrWest,0x8d77c6}};
     struct CompanyInfo { const char* name; const char* note; unsigned rgb; };
     inline static constexpr CompanyInfo companies[]={
         {"すべての会社","路線をまとめて見る",0x8fa3b5},{"JR東日本","首都圏・中央本線・信越",0x1f9d49},{"JR東海","静岡・名古屋・御殿場線",0xf77f00},
@@ -214,7 +222,7 @@ struct DepartureBoard {
     bool routes() const {return page==Page::Routes;}
     bool showroom() const {return page==Page::Showroom;}
     bool active() const {return page!=Page::Drive;}
-    bool expanded()const{return services.size()==expansion::Last+1;}
+    bool expanded()const{return services.size()==expansion::Last+1 || services.size()==expansion::LastTrial+1;}
     const Departure& current() const {return services[selection];}
     void home(bool resumable) {resume=resumable;choice=0;page=Page::Title;}
     void routesPage(EOTWeather previous=EOTWeather::Clear){page=Page::Routes;pane=Pane::Companies;area=companyOf(line());refused=-1;forecast=guided && automatic?drawn:previous;}
@@ -240,6 +248,7 @@ struct DepartureBoard {
             if(expansion::shonanTrial(run->id))return ShonanCommuter;
             if(expansion::sotokyu(run->route))return expansion::sotokyuJr(run->route)?SaikyoSotetsu:SotokyuTokyu;
             switch(run->route){
+            #include "PilotGroups.inl"
                 case R::Uno:case R::UnoUp:return Uno;
                 case R::Abiko:return Abiko;
                 case R::Airport:return East;
@@ -497,7 +506,7 @@ struct DepartureBoard {
     }
     bool read(const data::ScenarioBundle& bundle,bool branch) {
         const auto n=bundle.services.size();
-        if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount && n!=DownSlot+DownCount-1 && n!=hapi::Rapid && n!=sotetsu::ThroughLast && n!=expansion::Last && n!=sotetsu::First+sotetsu::Count-1))return false;
+        if (branch?n!=1:(n!=TokyoSlot && n!=TokyoSlot+ChibaCount && n!=DownSlot+DownCount-1 && n!=hapi::Rapid && n!=sotetsu::ThroughLast && n!=expansion::Last && n!=expansion::LastTrial && n!=sotetsu::First+sotetsu::Count-1))return false;
         if (!branch) {services.resize(n+1);selection=std::min(selection,int(n));}
         for (size_t i=0;i<bundle.services.size();++i) {
             const auto& service=bundle.services[i];

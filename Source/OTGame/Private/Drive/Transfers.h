@@ -46,6 +46,9 @@ struct TransferClock {
 // Input is a *scheduled call* ID, never a RouteGuide proximity point.
 struct TransferRecord {const char* station;const char* name;uint32_t rgb;};
 #include "TransferTable.inl"
+inline constexpr TransferRecord pilotTransfers[]={
+#include "PilotTransfers.inl"
+};
 inline constexpr Interchange connections(std::string_view call,std::string_view end,std::string_view service={}) {
     Interchange r;
     if (call=="kurihama") r.add("京急久里浜線",0xef5971);
@@ -150,6 +153,7 @@ inline constexpr Interchange connections(std::string_view call,std::string_view 
         else if(service.find("_eo_")!=std::string_view::npos || service.find("_yo_")!=std::string_view::npos)
             r.add("JR線直通",0x41bf8d);
     }
+    if(call.substr(0,4)=="rc4_")for(const auto& item:pilotTransfers)if(call==item.station)r.add(item.name,item.rgb);
     if(!r.count)for(const auto& item:regionalTransfers)if(call==item.station)r.add(item.name,item.rgb);
     if((call=="musashi_kosugi" || call=="sk_musashikosugi") && (service.find("_ek_")!=std::string_view::npos || service.find("_yk_")!=std::string_view::npos)) {
         r={};

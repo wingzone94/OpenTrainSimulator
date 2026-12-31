@@ -25,7 +25,23 @@ enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
 #include "ThroughEnums.inl"
     ShonanTakasakiOdawara, ShonanOdawaraTakasaki, ShonanUtsunomiyaZushi, ShonanZushiUtsunomiya,
     ShinjukuFujisawa, FujisawaShinjuku,
+#include "PilotEnums.inl"
 };
+inline constexpr bool pilot(Route route){return route>=Route::PilotZ0;}
+struct PilotLeg {Route route;int start,end;const char* zone;bool single;};
+inline constexpr PilotLeg PilotLegs[]={
+#include "PilotLegs.inl"
+};
+inline const PilotLeg& pilotLeg(Route r,double m){
+    int lo=0,hi=int(std::size(PilotLegs));
+    while(lo+1<hi){
+        const int mid=(lo+hi)/2;
+        const auto& leg=PilotLegs[mid];
+        if(leg.route<r || (leg.route==r && leg.start<=m))lo=mid;
+        else hi=mid;
+    }
+    return PilotLegs[lo];
+}
 inline constexpr bool fujisawaRapid(Route r){
     return r==Route::ShinjukuFujisawa || r==Route::FujisawaShinjuku;
 }
@@ -169,6 +185,7 @@ struct Corridor {
     int length()const{return stops[count-1].m;}
     int offset()const{return route==Route::Airport?60000:0;}
     bool single(double m)const{
+        if(pilot(route))return pilotLeg(route,m<0.?0.:m).single;
         return route==Route::Gotemba || route==Route::Abiko || route==Route::SagamiLine ||
                (tsurumi(route) && m>tsurumiSingle(route)) || citySingle(route,m) ||
                (uno(route) && (fromOkayama(route,m)<10800. || fromOkayama(route,m)>13200.)) ||
@@ -354,18 +371,28 @@ inline constexpr Corridor Corridors[]={
     {Route::UnoUp,"uo","宇野みなと線","jr_west",UnoUpStops,int(std::size(UnoUpStops)),UnoUpLimits,int(std::size(UnoUpLimits))},
     {Route::AsamaUp,"sd","信越本線","jr_east",AsamaUpStops,int(std::size(AsamaUpStops)),AsamaUpLimits,int(std::size(AsamaUpLimits))},
 };
+#include "PilotStops.inl"
+inline constexpr Band PilotLimits[]={{0,85}};
+inline constexpr Corridor Pilots[]={
+#include "PilotCorridors.inl"
+};
 inline const Corridor* get(Route r){
+    if(pilot(r))return &Pilots[int(r)-int(Route::PilotZ0)];
     for(const auto& item:Corridors)if(item.route==r)return &item;
     return nullptr;
 }
 inline const Corridor* pathInfo(std::string_view id) {
-    if(id.size()==7 && id.substr(0,5)=="p_b3_")
+    if(id.size()==7 && id.substr(0,5)=="p_b3_"){
+        for(const auto& c:Pilots)if(id.substr(5)==c.key)return &c;
         for(const auto& c:Corridors)if(id.substr(5)==c.key)return &c;
+    }
     return nullptr;
 }
 inline const Corridor* serviceInfo(std::string_view id) {
-    if(id.size()>10 && id.substr(0,7)=="svc_b3_" && id[9]=='_')
+    if(id.size()>10 && id.substr(0,7)=="svc_b3_" && id[9]=='_'){
+        for(const auto& c:Pilots)if(id.substr(7,2)==c.key)return &c;
         for(const auto& c:Corridors)if(id.substr(7,2)==c.key)return &c;
+    }
     return nullptr;
 }
 // Business districts beside the Tokaido, Sanyo and Yamatoji lines: offices and

@@ -16,6 +16,10 @@ struct TrackProfile {const char* key;const SectionMark* samples;int size;};
 #include "JohokuGeography.inl"
 #include "FujisawaGeography.inl"
 #include "CityGeography.inl"
+#include "PilotGeography.inl"
+inline constexpr TrackProfile PilotProfiles[]={
+#include "PilotProfiles.inl"
+};
 static_assert(int(std::size(CityPaths))==game::expansion::cityIndex(BranchRoute::TokyoOtsuki),"one surveyed path for each city corridor");
 // The survey of one city corridor. A run against its chain reads it backwards:
 // bends and heights stay as they are, the two sides change places.
@@ -76,6 +80,7 @@ struct BranchTerrain:BranchTrack {
             const auto& p=shonan_scene::landscape(kind()).samples;
             slice={info->key,p.data(),int(p.size())};profile=&slice;return;
         }
+        if(info)for(const auto& p:PilotProfiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info)for(const auto& p:Profiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info)for(const auto& p:SotokyuProfiles)if(std::string_view(p.key)==info->key)profile=&p;
         if(info)for(const auto& p:LocalProfiles)if(std::string_view(p.key)==info->key)profile=&p;
