@@ -50,6 +50,10 @@
                 if(!Hit.train || !NeedsB3(*Hit.train,K))continue;
                 const auto Reference=ReferenceB3(*Hit.train,K);
                 auto* MeshB3=Cast<UStaticMesh>(Reference.ResolveObject());
+                if(Hit.train->model==B3::stock(ot::data::TrainSeries::Odakyu3000) && (K<4 || K==5)){
+                    const TCHAR* Parts3268[]={TEXT("O3_End"),TEXT("O3_Mid"),TEXT("O3_Pan"),TEXT("O3_Rear"),TEXT(""),TEXT("O3_Leaf")};
+                    MeshB3=FOTFleet::Load(Parts3268[K]);
+                }
                 if(!MeshB3){
                     ++Fleet.Missing;
                     UE_LOG(LogTemp,Error,TEXT("Missing passing vehicle %s"),*Reference.ToString());
@@ -111,7 +115,11 @@
                 const FTransform Facing(FRotator(0,IsRear || FlipPower || FlipJoint?0.f:180.f,0),FVector::ZeroVector);
                 const auto BodyPose=Facing*TrackFrame;
                 SetPiece(int(Entry.part(K,PriorB3)),BodyPose);
-                if((K==0 || IsRear) && Entry.board()[0])SetPiece(6,BodyPose);
+                if((K==0 || IsRear) && Entry.board()[0]){
+                    if(Entry.model==B3::stock(ot::data::TrainSeries::Odakyu3000))
+                        SetPiece(6,FTransform(FRotator::ZeroRotator,FVector(769.7f,22.91f,1.07f),FVector(.22f,.67f,.96f))*BodyPose);
+                    else SetPiece(6,BodyPose);
+                }
                 if(Entry.greens(K)){
                     const auto& Datum=ot::game::TokaidoGreen;
                     for(int D=0;D<Datum.portals;++D)for(int Side:{-1,1})

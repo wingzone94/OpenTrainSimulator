@@ -13,6 +13,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
+#include "OdakyuMesh.inl"
 
 namespace {
 bool IsDisplay(const FString& Id) {
@@ -24,6 +25,7 @@ const TCHAR* Family(int I) {
 }
 
 UStaticMesh* FOTFleet::Load(const FString& Id) {
+    if(Id.StartsWith(TEXT("O3_")))return OdakyuBody(Id.Mid(3));
     const auto Ref=FString::Printf(TEXT("/Game/OT/Fleet/SM_OT_%s.SM_OT_%s"),*Id,*Id);
     return LoadObject<UStaticMesh>(nullptr,*Ref);
 }
@@ -192,7 +194,43 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         // The two cabs that face each other inside a coupled Shonan are dark.
         const bool Joint=!First && !Last && P.kind==CarKind::Front;
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?TEXT("Idle"):P.collector?TEXT("Pan"):TEXT("Mid");
-        Attach(Batch(Code+Role),T);
+        const bool Is3268=Type.series==ot::data::TrainSeries::Odakyu3000;
+        const FString Shell=Is3268?FString(TEXT("O3_")):Code;
+        Attach(Batch(Shell+Role),T);
+        if(Is3268 && I>=0 && I<6){
+            // 3268 leads toward Shinjuku and Katase-Enoshima, 3468 toward
+            // Fujisawa. Keep the physical numbers when changing driving ends.
+            static const TCHAR* const Numbers[]={TEXT("3268"),TEXT("3218"),TEXT("3318"),
+                                                  TEXT("3368"),TEXT("3418"),TEXT("3468")};
+            const bool To3268=RunRoute==ex::Route::EnoshimaUp ||
+                              RunRoute==ex::Route::EnoshimaSea || FujiCabChanged;
+            const TCHAR* Number=Numbers[To3268?I:5-I];
+            const auto Label=[&](int Slot,float X,float Y,float Z,float Angle,bool Front){
+                auto& Mark=FrontMarks[Slot];
+                if(!Mark.Text){
+                    Mark.Text=NewObject<UTextRenderComponent>(Scene);
+                    Mark.Text->SetupAttachment(Root);
+                    Mark.Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Mark.Text->SetHorizontalAlignment(EHTA_Center);
+                    Mark.Text->SetVerticalAlignment(EVRTA_TextCenter);
+                    Mark.Text->SetCastShadow(false);
+                    Mark.Text->SetCullDistance(7500.f);
+                    Mark.Text->RegisterComponent();
+                }
+                Mark.Text->SetTextRenderColor(Front?FColor(230,235,237):FColor(14,79,139));
+                Mark.Text->SetText(FText::FromString(Number));
+                Mark.Text->SetWorldSize(Front?11.7f:14.f);
+                Mark.Text->SetXScale(Front?1.31f:1.2f);
+                Mark.Anchor=Attachments.Num()-1;
+                Mark.Offset=FTransform(FRotator(0,Angle,0),FVector(X,Y,Z));
+                Mark.Text->SetRelativeTransform(Mark.Offset*T);
+                Mark.Text->SetVisibility(true);
+            };
+            if(First || Last)Label(First?0:1,983.86f,92.f,172.9f,0.f,true);
+            const float SideX=(First || Last)?-35.f:0.f;
+            Label(2+I*2,SideX,-140.f,139.4f,-90.f,false);
+            Label(3+I*2,SideX,140.f,139.4f,90.f,false);
+        }
         if(First || Last){
             TrainHeadAnchor=Attachments.Num()-1;
             // Independent K233 finish inside if(First || Last). Keep normal signs below.
@@ -272,144 +310,12 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                     }
                 }else ++Missing;
             }
-            if(Type.series==ot::data::TrainSeries::Odakyu3000){
-                const int32 CabAnchor=Attachments.Num()-1;
-                // Non-gangway face on the shared O400 shell. Keep the real
-                // windshield open between sill and header for the cab camera.
-                auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
-                auto* Source=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/OT/Materials/M_OT_PBR_Master.M_OT_PBR_Master"));
-                if(Cube && Source){
-                    auto Finish=[&](const TCHAR* Key,FLinearColor Tint,float Glow=0.f,bool Steel=false){
-                        if(auto** Found=Groups.Find(Key))return *Found;
-                        auto* Part=NewObject<UInstancedStaticMeshComponent>(Scene);
-                        Part->SetupAttachment(Root);
-                        Part->SetStaticMesh(Cube);
-                        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                        Part->SetCanEverAffectNavigation(false);
-                        Part->SetCastShadow(Cast);
-                        auto* Mid=UMaterialInstanceDynamic::Create(Source,Part);
-                        // PBR master defaults to ballast on all three samplers.
-                        // Match OTWorld's stainless and painted body materials.
-                        const TCHAR* Surface=Steel?TEXT("StainlessBody"):TEXT("PaintedBody");
-                        auto Bind=[&](const TCHAR* Parameter,const TCHAR* Suffix){
-                            const FString Name=FString::Printf(TEXT("T_OT_%s_%s"),Surface,Suffix);
-                            const FString Path=FString::Printf(TEXT("/Game/OT/Textures/%s.%s"),*Name,*Name);
-                            if(auto* Map=LoadObject<UTexture2D>(nullptr,*Path))Mid->SetTextureParameterValue(Parameter,Map);
-                            else ++Missing;
-                        };
-                        Bind(TEXT("BaseColorTex"),TEXT("BC"));
-                        Bind(TEXT("NormalTex"),TEXT("N"));
-                        Bind(TEXT("ORMTex"),TEXT("ORM"));
-                        Mid->SetScalarParameterValue(TEXT("UVScaleU"),Steel?2.f:1.f);
-                        Mid->SetScalarParameterValue(TEXT("UVScaleV"),1.f);
-                        Mid->SetScalarParameterValue(TEXT("RoughnessScale"),Steel?.71f:Glow>0.f?.5f:.85f);
-                        Mid->SetScalarParameterValue(TEXT("MetallicScale"),Steel?.44f:0.f);
-                        Mid->SetScalarParameterValue(TEXT("Wetness"),0.f);
-                        Mid->SetVectorParameterValue(TEXT("Tint"),Tint);
-                        Mid->SetVectorParameterValue(TEXT("EmissiveColor"),Tint);
-                        Mid->SetScalarParameterValue(TEXT("EmissiveStrength"),Glow);
-                        Part->SetMaterial(0,Mid);
-                        Part->RegisterComponent();
-                        Groups.Add(Key,Part);
-                        return Part;
-                    };
-                    auto* Silver=Finish(TEXT("O300_Silver"),FLinearColor(.72f,.78f,.84f),0.f,true);
-                    auto* Blue=Finish(TEXT("O300_Blue"),FLinearColor(.008f,.22f,.77f));
-                    auto* Seal=Finish(TEXT("O300_Seal"),FLinearColor(.012f,.019f,.034f));
-                    auto* Trim=Finish(TEXT("O300_Trim"),FLinearColor(.035f,.049f,.067f));
-                    auto* Recess=Finish(TEXT("O300_Recess"),FLinearColor(.003f,.005f,.009f));
-                    auto* Head=First?Finish(TEXT("O300_White"),FLinearColor(1.f,.94f,.81f),3.f):Trim;
-                    auto* Tail=First?Finish(TEXT("O300_Lens"),FLinearColor(.18f,.10f,.11f)):
-                                     Finish(TEXT("O300_Red"),FLinearColor(1.f,.01f,.003f),2.f);
-                    auto Box=[&](UInstancedStaticMeshComponent* Part,float X,float Y,float Z,float Depth,float Width,float Height,float Angle=0.f){
-                        Attach(Part,FTransform(FRotator(0.f,Angle,0.f),FVector(X,Y,Z),FVector(Depth,Width,Height)*.01f)*T);
-                    };
-                    auto Rod=[&](UInstancedStaticMeshComponent* Part,FVector A,FVector B,float Gauge){
-                        const FVector Delta=B-A;
-                        Attach(Part,FTransform(Delta.Rotation(),(A+B)*.5f,FVector(Delta.Size(),Gauge,Gauge)*.01f)*T);
-                    };
-                    // 3268F: the five-centimetre stripe sits on a single dark
-                    // mask. Keep the lamp header separate from the open glazing.
-                    Box(Silver,978,0,126,26,242,46);
-                    Box(Silver,981,0,110,24,244,15);
-                    Box(Seal,982,0,183.5f,22,242,69);
-                    Box(Blue,993.5f,0,189,1,242,5);
-                    Box(Trim,993,0,217,1,242,2);
-                    Box(Seal,975,0,331,16,240,38);
-                    Box(Trim,983,0,313,2,240,2);
-                    Box(Seal,978,44,265,14,8,94);
-                    Box(Trim,986,44,265,2,2,94);
-                    // U-shaped lower apron, free of the coupling head and rail.
-                    Box(Silver,960,0,32,24,218,25);
-                    Box(Trim,967,0,46,12,136,3);
-                    Box(Silver,980,0,51,9,108,5);
-                    for(int Side:{-1,1}){
-                        // Follow the corner radius with progressively steeper
-                        // tangents, returning the silver lip to the sidewall.
-                        Box(Silver,976,Side*127,126,24,22,46,Side*17.f);
-                        Box(Silver,964,Side*136,126,19,20,46,Side*54.f);
-                        Box(Seal,982,Side*125,183.5f,18,14,69,Side*16.f);
-                        Box(Blue,992,Side*127,189,1,13,5,Side*16.f);
-                        Box(Silver,977,Side*133,183.5f,17,12,69,Side*35.f);
-                        Box(Silver,966,Side*139,183.5f,14,18,69,Side*66.f);
-                        Box(Seal,976,Side*124,265,14,10,94,Side*11.f);
-                        Box(Silver,969,Side*132,265,14,12,94,Side*37.f);
-                        Box(Silver,959,Side*138,265,14,16,94,Side*67.f);
-                        Box(Seal,972,Side*123,328,14,12,32,Side*21.f);
-                        Box(Silver,963,Side*131,326,14,12,28,Side*46.f);
-                        Box(Silver,960,Side*92,72,26,51,56);
-                        Box(Silver,954,Side*121,73,21,23,54,Side*26.f);
-                        Rod(Silver,FVector(960,Side*103,29),FVector(955,Side*124,52),18);
-                        // Twin recessed pods, inboard headlights and outer tails.
-                        Box(Trim,983.5f,Side*90,331,2,50,23);
-                        Box(Recess,985,Side*90,331,2,47,20);
-                        Box(Tail,986.5f,Side*104,331,1.5f,11,10);
-                        Box(Trim,986.5f,Side*78,331,2,14,9);
-                        Box(Head,988,Side*74,331,2,6,5);
-                        Box(Recess,988,Side*82,331,2,5,5);
-                    }
-                    // Parked blades. The driver's two sweep below the eye line.
-                    for(float Y:{-86.f,0.f,86.f})Box(Trim,994,Y,199,2,21,1.4f);
-                    Rod(Recess,FVector(995,86,209),FVector(988,53,270),2.1f);
-                    Rod(Trim,FVector(996,91,209),FVector(989,58,270),1.2f);
-                    for(float Y:{-100.f,-49.f}){
-                        Rod(Recess,FVector(995,Y,202),FVector(989,Y+35,226),1.8f);
-                        Rod(Trim,FVector(989,Y+21,220),FVector(985,Y+80,237),1.3f);
-                    }
-                    // Inside the saloon bulkhead, behind the driving camera.
-                    Box(Trim,745,0,252,4,254,148);
-                    Box(Recess,749,-78,249,5,46,68);
-                    Box(Trim,754,-78,281,8,43,23);
-                    Box(Seal,749,43,257,3,68,89);
-                    const auto Label=[&](int ix,const TCHAR* value,float y,float z,float height,float wide){
-                        auto& mark=FrontMarks[(First?0:2)+ix];
-                        if(!mark.Text){
-                            mark.Text=NewObject<UTextRenderComponent>(Scene);
-                            mark.Text->SetupAttachment(Root);
-                            mark.Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                            mark.Text->SetHorizontalAlignment(EHTA_Center);
-                            mark.Text->SetVerticalAlignment(EVRTA_TextCenter);
-                            mark.Text->SetTextRenderColor(FColor(234,239,241));
-                            mark.Text->SetCastShadow(false);
-                            mark.Text->SetCullDistance(7500.f);
-                            mark.Text->RegisterComponent();
-                        }
-                        mark.Text->SetText(FText::FromString(value));
-                        mark.Text->SetWorldSize(height);
-                        mark.Text->SetXScale(wide);
-                        mark.Anchor=CabAnchor;
-                        mark.Offset=FTransform(FVector(993.9f,y,z));
-                        mark.Text->SetRelativeTransform(mark.Offset*T);
-                        mark.Text->SetVisibility(true);
-                    };
-                    Label(0,First!=FujiCabChanged?TEXT("3468"):TEXT("3268"),95.f,179.f,13.3f,1.36f);
-                    Label(1,TEXT("odakyu"),-85.f,172.f,12.2f,1.35f);
-                    // O400's sign spans Y=-94..26 cm. Recenter it between
-                    // the upper lamps and clear the new black header.
-                    const char* RoleName=ex::citySign(RunRoute,RunNote,Type.series);
-                    if(!*RoleName)RoleName="Local";
-                    Attach(Batch(Code+UTF8_TO_TCHAR(RoleName)),FTransform(FVector(13,34,0))*T);
-                }else ++Missing;
+            if(Is3268){
+                // Leave the glass clear for the driver. Use the service's board
+                // so the same cab can lead to Shinjuku or the coast.
+                const char* Sign3268=ex::citySign(RunRoute,RunNote,Type.series);
+                if(!*Sign3268)Sign3268="Local";
+                Attach(Batch(Code+UTF8_TO_TCHAR(Sign3268)),FTransform(FRotator::ZeroRotator,FVector(769.7f,22.91f,1.07f),FVector(.22f,.67f,.96f))*T);
             }
             // The existing K231/K233 boards read Tokyo or Atami. Mount a
             // route-specific LED plate directly on the cab at either end.
@@ -455,7 +361,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                 BrakeHandle->SetVisibility(Rotary);
             }
         }
-        auto* Panel=Batch(Code+TEXT("Leaf"));
+        auto* Panel=Batch(Shell+TEXT("Leaf"));
         auto* Fore=(First || Last || Joint) && ot::game::expansion::endLeaf(Type.series)?Batch(Code+TEXT("LeafEnd")):Panel;
         const bool Lone=ot::game::singleLeaf(G);
         for(int K=0;K<G.portals;++K)for(int Side:{-1,1})for(int Half:{-1,1}){

@@ -80,7 +80,7 @@ private:
         int32 Anchor=-1;
         FTransform Offset=FTransform::Identity;
     };
-    FFrontMark FrontMarks[4];
+    FFrontMark FrontMarks[14];
     int64 PanelCall=-1;
     int32 PanelKind=-1;
     void UpdateClassPanels(const ot::sim::Simulation& Sim,bool Preview);
