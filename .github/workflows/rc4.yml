@@ -24,6 +24,7 @@ jobs:
           sparse-checkout: |
             Data
             Source
+            Plugins
             Tests
             Tools
             docs
