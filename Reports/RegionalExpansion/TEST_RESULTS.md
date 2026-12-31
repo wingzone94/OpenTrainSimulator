@@ -70,3 +70,5 @@
 |Mac 06時49分 非描画再検査|OSの検査処理とCPU制限の緩和後、04df931の梱包元アプリを新規の専用セーブで検査。mac_guardとdrive_watch監視下のweathermenuで401本×10天候の4,010件と60セッションに成功。初期候補と出力JSONがバイト単位で一致。実機描画は未判定。|
 |Mac 06時51〜52分|更新ツールの検査で署名とSHA-256を確認後、CPU速度上限43%の継続により展開中に保護停止。tarを直接監視して負荷に応じて休止を入れても速度上限43%が続き中断。いずれもthermal 1、メモリ状態1。途中のアプリは使用せず、配布物の復元試験をGitHub Actionsへ移行。|
 |Mac配布ファイル検査・クラウド初回|下書きの添付ファイル取得時にHTTP 403。展開開始前の失敗。7aa78faでのプレリリース公開後、3添付の長さ・SHA-256、タグのコミット、ドラフト解除とプレリリース指定を確認。Intel Macの更新ツール試験でGitHubの最新版はv0.9.0-rc.4、同一タグへの再更新なし。クラウド試験は認証を使わず公開ダウンロード先を検査する方式に切替。|
+|GitHub 正式版への変更|日本時間06時55分、公開済みRC4のプレリリース指定を解除しLatestを指定。GitHubのreleases/latestでv0.9.0-rc.4、draft=false、prerelease=falseを確認。添付3件のID、ファイル名、バイト長、SHA-256は変更前と一致。タグの参照先7aa78faも一致。Mac更新機能は最新版RC4、重複更新なし。|
+|[公開アーカイブの復元](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53044373374/job/164251374414)|GitHub ActionsのmacOSで公開URLから取得。SHA-256照合後にシステムtarで展開。OTReleaseTag、OTUpdate、codesign --verify --deep --strict、実行ファイルとPakのSHA-256の検査に成功。Intel Macでのローカル再展開中断とは別の結果。ゲームを実行せず、Apple Siliconの描画・動作検証は含まない。|

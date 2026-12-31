@@ -1,6 +1,6 @@
 # RC4　開発・実機引き継ぎ
 
-作業ブランチ feature/regional-network-expansion。RC3公開タグは変更しない。プレリリースには未完成部分を列挙する。正式リリースとmainへの統合は全検査を終えてから行う。ユーザーはRC4アプリの公開許諾を確認済みと回答した。素材台帳上の各審査は別途記録し、RC3の審査を変更ファイルに転用しない。素材単体の再配布許可を推定しない。
+作業ブランチ feature/regional-network-expansion。RC3公開タグは変更しない。[Intel Mac版RC4](https://github.com/wingzone94/OpenTrainSimulator/releases/tag/v0.9.0-rc.4)は2027年1月1日に同じタグと添付ファイルで正式公開。試走の制限は配布メモに記載。mainへの統合は全作業完了後に行う。ユーザーはRC4アプリの公開許諾を確認済みと回答した。素材台帳上の各審査は別途記録し、RC3の審査を変更ファイルに転用しない。素材単体の再配布許可を推定しない。
 
 - [計画と地形資料](REGIONAL_EXPANSION_PLAN.md)
 - [試験履歴](../Reports/RegionalExpansion/TEST_RESULTS.md)
