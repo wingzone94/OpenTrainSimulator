@@ -289,7 +289,7 @@ def build_side():
         solid(circle(x,0,.548),4.086,.033,edge,2)
         solid(circle(x,0,.504),4.105,.01,dark,2)
         for r in (.1,.2,.3,.4,.49):
-            solid(circle(x,0,r),4.116,.01,steel,2,circle(x,0,r-.011))
+            solid(circle(x,0,r),4.115,.01,steel,2,circle(x,0,r-.011))
         for j in range(8):
             a=j*pi/8
             # Guard and hub stay inside the published 4.120 m overall height.

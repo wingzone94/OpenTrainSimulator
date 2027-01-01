@@ -38,5 +38,8 @@ if __name__=='__main__':
         assert a['slots']==b['slots'] and .9 < b['triangles']/a['triangles'] < 1.1
         for bound in ['low','high']:
             assert max(abs(i-j) for i,j in zip(a[bound],b[bound]))<50,(key,bound,a,b)
+        # The operating pantograph is intentionally above the HVAC crown.
+        if key in ('End','Rear','Mid'):
+            assert b['high'][2]<=4120,(key,'roof exceeds 4120 mm',b['high'])
         result[key]=dict(before=a,after=b)
     print(json.dumps(result,indent=2))

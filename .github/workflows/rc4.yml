@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: regional-${{ github.ref }}
+  group: regional-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[odakyu]') }}
   cancel-in-progress: true
 jobs:
   cpp:
@@ -80,7 +80,7 @@ jobs:
           path: audit
           retention-days: 5
   odakyu:
-    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet' && contains(github.event.head_commit.message, '[rc5-art]')
+    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet' && (contains(github.event.head_commit.message, '[rc5-art]') || contains(github.event.head_commit.message, '[odakyu]'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
