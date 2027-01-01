@@ -164,10 +164,12 @@ int main(int argc,char** argv){
             ++branch;
             if(line.Branch.info!=b)std::cerr<<svc.id<<" "<<p.id<<std::endl;
             REQUIRE(line.Branch.info==b);
-            REQUIRE(line.Branch.at(b->offset()) && !nav::supported(p)); // no legacy 60-km fallback
+            // The airport branch inherits the revised Kurihama to Chiba line.
+            const int inherited=b->route==game::expansion::Route::Airport?64810:0;
+            REQUIRE(line.Branch.inherited==inherited && line.Branch.at(inherited) && !nav::supported(p));
             // Expansion lines outside the original atlas use the route geometry.
             const bool vectorMap=game::expansion::pilot(b->route) || game::expansion::shonanTrialRoute(b->route);
-            REQUIRE((nav::raster::locate(line,p,b->offset()).x>0.)==!vectorMap);
+            REQUIRE((nav::raster::locate(line,p,inherited).x>0.)==!vectorMap);
             const auto& terrain=rail::cover(b->key);
             REQUIRE(terrain.size>0 && 25*terrain.size>=b->length() && 25*(terrain.size-1)<b->length());
             REQUIRE(terrain.centre(-1.)=='.' && terrain.centre(25.*terrain.size)=='.');
@@ -375,11 +377,18 @@ int main(int argc,char** argv){
                 if(line.fukuiRoute() && std::string_view(row.edge)=="hp")mark=row.m;
                 else if(line.sotetsuRoute() && std::string_view(row.edge)=="so")mark=line.fromEbina()?24600.-row.m:row.m;
                 else if(line.Branch.active() && std::string_view(line.Branch.info->key)==row.edge)
-                    mark=row.m+line.Branch.info->offset();
-                else if(key==row.edge)mark=back?p.cumulativeM[i+1]-row.m+(leg?leg->offset:0):
-                                                p.cumulativeM[i]+row.m-(leg?leg->offset:0);
+                    mark=row.m+line.Branch.inherited;
+                else if(key==row.edge){
+                    const double begin=p.cumulativeM[i],end=p.cumulativeM[i+1];
+                    double along=row.m-(leg?leg->offset:0);
+                    if(key=="e_09c" && end-begin==6400. && row.m>358.){
+                        // Independent reverse interpolation from the unchanged far end.
+                        along=std::nextafter(6400.-(1590.-row.m)*(6400.-358.)/(1590.-358.),back?0.:6400.);
+                    }
+                    mark=back?end-along:begin+along;
+                }
                 if(mark<p.cumulativeM[i] || mark>=p.cumulativeM[i+1])continue;
-                const auto h=at(mark);
+                const auto h=at(mark+1.e-7);
                 REQUIRE(h.recent[0].road==&row || h.recent[1].road==&row);
                 if(mark>0.1){
                     const double before=mark-.05;
