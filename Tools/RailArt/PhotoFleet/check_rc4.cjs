@@ -26,6 +26,7 @@ console.log('PASS coastal car counts and collector masks',Object.keys(coastal).l
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
 // Keiyo E233-5000: collectors on cars 3, 5 and 9, spare on 5 and on split-set 9.
 assert.equal(localShapes.KE5.pan,(1<<2)|(1<<4)|(1<<8));
+assert(assets['RSO_B3KE5_Idle'],'KE5 unlit cab for joined cars 6 and 7');
 assert(assets['RSO_B3KE5_PanSpare'],'KE5 PanSpare role');
 {
   const plain=buildMesh('RSO_B3KE5_Pan',2).faces;
@@ -65,6 +66,13 @@ for (const name of keys) {
     for(const [material,a,b,c] of faces) {
       for (const v of [a,b,c]) assert(v.every(Number.isFinite),name);
       if (name.startsWith('RSO_EbinaBlue_')) assert(!['beam','warm','led','tail'].includes(material));
+    }
+    if(name==='RSO_B3KE5_Idle' || name==='RSO_B3KE5_Rear'){
+      const lamps=faces.filter(f=>f[4]==='lamps');
+      assert(lamps.length,name+' missing lamp housing at LOD '+lod);
+      if(name.endsWith('_Idle')){
+        assert(!lamps.some(f=>['beam','tail','warm','led','halo'].includes(f[0])),name+' illuminated coupled cab');
+      }else assert(lamps.some(f=>f[0]==='tail'),name+' missing outer tail lamps');
     }
     if(name.startsWith('RSO_EbinaRed_') && lod<2) {
       const top = faces.filter(f=>f[0]==='satin' && f[4]==='shell').flatMap(f=>f.slice(1,4).map(v=>v[2]));

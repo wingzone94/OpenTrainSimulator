@@ -45,7 +45,8 @@ function localCar(m,id,role){
  if(lead){
   const nose=new Mesh(m.lod);
   nose.localNose=true;
-  localFace(nose,s);
+  // KE5 joined cabs use the rear unlit headlight housing (no emissive halo).
+  localFace(nose,role==='Idle'&&id==='KE5'?{...s,back:true}:s);
   if(role==='Idle')idleLamps(nose);
   throughGlass(m,s,nose);
   if(m.mid&&s.prow)prowCab(m,s);

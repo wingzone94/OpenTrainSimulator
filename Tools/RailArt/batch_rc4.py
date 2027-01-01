@@ -26,7 +26,7 @@ def groups():
                  if n.startswith(prefixes)}
         regional -= names
         yield label, ['regional'], sorted(names)
-    yield 'keiyo', ['regional'], ['RSO_B3KE5_'+n for n in ('End','Rear','Mid','Pan','PanSpare','Leaf','Desk','Katsuura','Naruto','Tokyo')]
+    yield 'keiyo', ['regional'], ['RSO_B3KE5_'+n for n in ('End','Rear','Mid','Pan','PanSpare','Idle','Leaf','Desk','Katsuura','Naruto','Tokyo')]
     yield 'red', ['regional'], ['RSO_EbinaRed_Cab']
     yield 'm40', ['regional'], ['RSO_B3Y115_'+name for name in ('End','Rear','Mid','Pan','Leaf')]
     yield 'green', ['113','E217','E235','shonan','tokaidogreen'], sorted(n for n in other if n.startswith('R'))

@@ -539,7 +539,7 @@ localShapes.M17T={...localShapes.M170,cars:10,pan:146,signs:guestSigns()};
 
 // KeYo 501 fixed formation. Collectors on cars 3, 5 and 9; cars 5 and 9
 // use a folded spare variant, car 9 only on the split set.
-localShapes.KE5={...localShapes.N233,kin:'N233',like:'N233',name:'E233系5000番台',pan:276,spareCars:true,
+localShapes.KE5={...localShapes.N233,kin:'N233',like:'N233',name:'E233系5000番台',pan:276,spareCars:true,idle:true,
  signs:{Katsuura:['快速','勝浦','KATSUURA'],Naruto:['快速','成東','NARUTO'],Tokyo:['快速','東京','TOKYO']},
  own:{scheme:[[1.47,1.80,'c72845'],[3.09,3.24,'c72845']],leafBelt:[[1.47,1.80,'c72845']]}};
 for(const [name,item] of Object.entries(localShapes)){
