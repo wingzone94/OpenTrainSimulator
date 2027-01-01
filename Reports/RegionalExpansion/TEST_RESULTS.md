@@ -72,3 +72,10 @@
 |Mac配布ファイル検査・クラウド初回|下書きの添付ファイル取得時にHTTP 403。展開開始前の失敗。7aa78faでのプレリリース公開後、3添付の長さ・SHA-256、タグのコミット、ドラフト解除とプレリリース指定を確認。Intel Macの更新ツール試験でGitHubの最新版はv0.9.0-rc.4、同一タグへの再更新なし。クラウド試験は認証を使わず公開ダウンロード先を検査する方式に切替。|
 |GitHub 正式版への変更|日本時間06時55分、公開済みRC4のプレリリース指定を解除しLatestを指定。GitHubのreleases/latestでv0.9.0-rc.4、draft=false、prerelease=falseを確認。添付3件のID、ファイル名、バイト長、SHA-256は変更前と一致。タグの参照先7aa78faも一致。Mac更新機能は最新版RC4、重複更新なし。|
 |[公開アーカイブの復元](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53044373374/job/164251374414)|GitHub ActionsのmacOSで公開URLから取得。SHA-256照合後にシステムtarで展開。OTReleaseTag、OTUpdate、codesign --verify --deep --strict、実行ファイルとPakのSHA-256の検査に成功。Intel Macでのローカル再展開中断とは別の結果。ゲームを実行せず、Apple Siliconの描画・動作検証は含まない。|
+
+## 誉田更新版（2027年1月1日）
+
+- [ae88515 のCI](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53076402044) でUbuntu・Windows Server 2022とも27/27。RC4_Honda は3.36秒と9.47秒。BranchJourneysA・B、RC4_RegionalDrives、Crowd、MotorSoundは5/5。編成の変更と扉の向き、手動連結の速度超過と再試行、早発防止、保存・復元を検査。Windowsクライアントの描画は対象外。
+- Intel MacのC++検査で初回は静的呼出しの誤り、次に上りの共通区間で時刻差を検出。25 m単位で計算した走行時分を両選択肢で揃えた後、323〜326は4本とも終端到達。10→6、6→10、10→4、4→10の順。155経路、401列車、7,950停車。京葉線関連16列車の停車208・通過34、開扉側固定118・番線依存90。配線の抽出条件は全11,710地点で充足。現地形状との一致は未認定。
+- UE4.27.2 Shippingビルド成功。既存Cookを使用し、再梱包後のPakのSHA-256が一致。Intel Mac上で更新用ツールがEd25519とSHA-256を照合し、展開とアプリ署名検査に成功。
+- 初回の非描画検査は起動待ちを含む66.528秒で監視終了（終了値83）。当時XProtectが稼働。落ち着いてから独立した出力先で再試験し、4,010選択・60セッションで成功。選択結果は初回RC4とバイト単位で一致。誉田での実機映像と手動連結の操作感は未検証。

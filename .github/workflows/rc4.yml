@@ -122,7 +122,7 @@ jobs:
           sw_vers
           curl --fail --silent --show-error --location --proto '=https' --retry 2 \
             "https://github.com/wingzone94/OpenTrainSimulator/releases/download/v0.9.0-rc.4/OpenTrainSimulator-v0.9.0-rc.4-Mac-x86_64.tar.xz" -o RC4.tar.xz
-          echo 'c9be16009b78a18a1e8186c1249ea7e709e626eb8114ca8d377e4fa0b2225d5f  RC4.tar.xz' | shasum -a 256 -c -
+          echo 'e7cd7c67f0cdda383a8771b3936964e38a52bb9de942600a4c4c853341238e8e  RC4.tar.xz' | shasum -a 256 -c -
       - name: Restore RC4 without launching the game and verify sealed contents
         run: |
           set -euo pipefail
@@ -132,5 +132,5 @@ jobs:
           test -s Contents/Helpers/OTUpdate
           test "$(/usr/libexec/PlistBuddy -c 'Print :OTReleaseTag' Contents/Info.plist)" = v0.9.0-rc.4
           /usr/bin/codesign --verify --deep --strict --verbose=2 .
-          echo '2d36003e513cbc23857048743e87bc1be9aa72ecf171e0688acb76a52d8eb7f0  Contents/MacOS/OpenTrainSimulator-Mac-Shipping' | shasum -a 256 -c -
+          echo '2da3ab49ebfb995c47477452a7c442b8f28b23dd135b93d1aa524d7436a50789  Contents/MacOS/OpenTrainSimulator-Mac-Shipping' | shasum -a 256 -c -
           echo '011b1b7e3b6b22f3ada4fae5bca1a7f9a3def38852c3a42fd1cdcbacdb21f3a1  Contents/UE4/OpenTrainSimulator/Content/Paks/OpenTrainSimulator-MacNoEditor.pak' | shasum -a 256 -c -
