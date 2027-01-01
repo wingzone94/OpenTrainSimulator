@@ -1304,7 +1304,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Aim=FVector(584.f-.423f*TitleShift,.906f*TitleShift,230.f);
         Fov=41.f;
         if(RoutePreview){
-            const auto Frame=ot::game::DeparturePreview::frame(PreviewPractice);
+            const auto Frame=ot::game::DeparturePreview::frame(PreviewPractice,Fleet.PreviewRoofCm);
             Eye=FVector(Fleet.PreviewNoseCm+Frame.back,Frame.side,Frame.height);
             Aim=Eye+FRotator(-Frame.pitch,180.f+Frame.yaw,0.f).Vector()*2000.f;
             Fov=Frame.fov;

@@ -907,11 +907,15 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         FujiCabChanged=OtherEnd;
         LeadShown=NextLead;
         LeadingOnly=Only;
-        PreviewNoseCm=1000.f;
+        PreviewNoseCm=1000.f;PreviewRoofCm=0.f;
         Assemble(Sim,Gallery);
         LastDetailPreview=DetailPreview;
         if(DetailPreview)for(auto& Pair:Groups)
-            if(Pair.Value->GetInstanceCount())Pair.Value->SetForcedLodModel(1);
+            if(Pair.Value->GetInstanceCount()){
+                Pair.Value->SetForcedLodModel(1);
+                if(const auto* Mesh=Pair.Value->GetStaticMesh())
+                    PreviewRoofCm=FMath::Max(PreviewRoofCm,Mesh->GetBoundingBox().Max.Z);
+            }
         const auto& Calls=Sim.service().calls;
         SetHeadboard(ot::game::headboardPage(Calls.empty()?std::string_view{}:
                                                 std::string_view(Calls.back().nodeId),Gallery>=0),true);

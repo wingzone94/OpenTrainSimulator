@@ -29,7 +29,7 @@ public:
     float Green4M=0, Green5M=0;
     int Series=1;
     bool DetailPreview=false;
-    float PreviewNoseCm=1000.f;
+    float PreviewNoseCm=1000.f,PreviewRoofCm=0.f;
     int PreviewStock=-1;
     int PreviewSlot=-1;
     // The vehicle hall shows a whole formation. The number tells one from the next.

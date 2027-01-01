@@ -19,13 +19,13 @@ int main() {
     };
     // Project the front 1.5 m of the vehicle onto the 1280 x 720 board.
     // A short cab and a long sleeper use the same coupler-relative frame.
-    for(bool practice:{false,true}){
-        const auto f=DeparturePreview::frame(practice);
+    for(bool practice:{false,true})for(float roof:{430.f,505.f}){
+        const auto f=DeparturePreview::frame(practice,roof);
         const double rad=std::acos(-1.)/180.,a=f.yaw*rad,b=f.pitch*rad;
         const double lens=640./std::tan(f.fov*rad*.5);
         bool clear=true;
         for(double nose:{815.,1000.,1083.5})for(double x:{nose-150.,nose+12.})
-            for(double y:{-160.,160.})for(double z:{22.,455.}){
+            for(double y:{-170.,170.})for(double z:{21.,25.+roof}){
                 const double dx=nose+f.back-x,dy=f.side-y,dz=z-f.height;
                 const double forward=dx*std::cos(a)+dy*std::sin(a);
                 const double depth=forward*std::cos(b)-dz*std::sin(b);
