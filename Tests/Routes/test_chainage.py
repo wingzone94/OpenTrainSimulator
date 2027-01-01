@@ -129,7 +129,7 @@ def test_cache_and_total_guard():
 
 def test_all_generated_station_pairs():
     root = Path(__file__).resolve().parents[2]
-    text = (root / "Source/OTGame/Private/Drive/PilotStops.inl").read_text()
+    text = (root / "Source/OTGame/Private/Drive/PilotStops.inl").read_text(encoding="utf-8")
     blocks = re.findall(r"inline constexpr Stop Pilot(\w+)Stops\[\]=\{(.*?)\};", text, re.S)
     assert len(blocks) == 48
     def stations(body):
