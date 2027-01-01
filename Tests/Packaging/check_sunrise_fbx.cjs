@@ -45,6 +45,16 @@ function inspect(key,lod) {
   assert(u>=0 && u<1 && v>0 && v<=1 && tile>=0 && tile<size,name+' bad palette UV');
   used.add(tile);
  }
+ // Match the UE 4.27 FBX reader's check on float centimetre coordinates.
+ // A very thin clipped triangle can survive Blender but disappear in UE.
+ const p=new Float32Array(points),f=Math.fround;
+ for(let i=0;i<poly.length;i+=3){
+  const a=3*poly[i],b=3*poly[i+1],c=3*~poly[i+2];
+  const u=f(p[b]-p[c]),v=f(p[b+1]-p[c+1]),w=f(p[b+2]-p[c+2]);
+  const x=f(p[a]-p[c]),y=f(p[a+1]-p[c+1]),z=f(p[a+2]-p[c+2]);
+  const n2=(f(v*z)-f(w*y))**2+(f(w*x)-f(u*z))**2+(f(u*y)-f(v*x))**2;
+  assert(n2>=1e-8,name+' UE degenerate face '+i/3);
+ }
  console.log([name,level.exported,level.vertices,used.size,error.toExponential(4)].join(','));
 }
 const keys=Object.keys(meshes).filter(k=>k.startsWith('RSO_B3W285_')).sort();
