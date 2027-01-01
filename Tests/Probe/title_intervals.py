@@ -17,9 +17,14 @@ def analyze(run):
         if not ok:
             raise ValueError(message)
     info=json.loads((run/'startup_report.json').read_text(encoding='utf-8-sig'))
+    status=json.loads((run/'exit.json').read_text(encoding='utf-8-sig'))
+    check(status.get('code')==0 and 'stop' not in status, 'incomplete or failed process')
+    check(info.get('test_mode')=='startup', 'wrong report')
     check(info.get('present_source') not in (None,'','not_armed'), 'no presentation probe')
     cmd=json.loads((run/'command.json').read_text())
-    duration=int(next(s.partition('=')[2] for s in cmd if s.startswith('-OTTitleSeconds=')))
+    durations=[s.partition('=')[2] for s in cmd if s.startswith('-OTTitleSeconds=')]
+    check(len(durations)==1, 'missing or repeated capture duration')
+    duration=int(durations[0])
     check(0 < duration <= 30 and '-OTDriveTest=startup' in cmd, 'wrong test')
     check(not (run/'scheduling.json').exists(), 'background task')
     events=next((v for v in info.values() if isinstance(v,list) and v and isinstance(v[0],dict)
@@ -32,6 +37,8 @@ def analyze(run):
     check(ticks and all(row['screen']=='title' for row in ticks), 'unexpected state')
     presented=rows('presents.csv')
     check(len(presented)==info['presented_frames'] and len(presented)>=2, 'missing frames')
+    check(info['present_hw_timestamps']==len(presented) and not info['present_cb_timestamps'],
+          'timestamp counters do not match hardware samples')
     check(all(int(p['hw_ts'])==1 for p in presented),'missing hardware timestamps')
     times=[int(p['present_ns']) for p in presented]
     delta=[(b-a)/1e6 for a,b in zip(times,times[1:])]
