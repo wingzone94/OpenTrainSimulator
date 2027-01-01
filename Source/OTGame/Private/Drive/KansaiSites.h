@@ -19,6 +19,12 @@ inline bool largeSpan(double x){
     return (x>=17800. && x<18675.) || (x>=21150. && x<22150.);
 }
 inline bool kizu(double x){return x>=111825. && x<112000.;}
+// 25 m low truss, 75 m through truss, 25 m low truss and 50 m of
+// girders. Distances are rounded to the landscape's 25 m grid.
+inline double kizuHeight(double x){
+    if(!kizu(x) || x>=111950.)return 0.;
+    return x>=111850. && x<111925.?7.7:2.85;
+}
 inline bool namba(Route r){return r==Route::PilotZI || r==Route::PilotZJ || r==Route::PilotZO || r==Route::PilotZP;}
 inline double toNamba(Route r,double length,double along){return towardsNagoya(r)?along:length-along;}
 inline double buffer(Route r,double length){return towardsNagoya(r)?-215.:length+15.;}

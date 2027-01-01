@@ -91,6 +91,13 @@ int main(){
             const double start=pair==1?0.:60350.;
             const double kizu=where(start+51550.);
             CHECK_KS(land.wet(kizu) && c.single(kizu) && track.opposite(kizu)==0.);
+            const double heights[]={2.85,7.7,7.7,7.7,2.85,0.,0.};
+            for(int strip=0;strip<7;++strip){
+                const double m=where(start+51487.5+25.*strip);
+                const double x=rail::kansai::chain(c.route,c.length(),m);
+                CHECK_KS(land.wet(m) && rail::kansai::kizu(x));
+                CHECK_KS(rail::kansai::kizuHeight(x)==heights[strip]);
+            }
             bool bore=false;
             track.tunnels([&](rail::RegionBore b){bore|=b.contains(where(start+17300.));});
             CHECK_KS(bore);

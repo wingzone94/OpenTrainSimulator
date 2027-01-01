@@ -25,7 +25,7 @@ inline bool passing(double x){return x>=Yono && x<=Shintoshin;}
 // Bridge locations are approximate 25 m strips on the existing game
 // alignment. Keep floodplain, wet channel, and through truss distinct.
 struct Span {
-    bool bridge=false,water=false,truss=false;
+    bool bridge=false,water=false,truss=false,urban=false;
 };
 inline Span span(Route r,double length,double m){
     if(r<Route::PilotZ6 || r>Route::PilotZD)return {};
@@ -35,8 +35,10 @@ inline Span span(Route r,double length,double m){
     // On the Kunitachi connection, Shin-Kodaira is 10,250 game metres
     // further from the origin. Do not apply JM bridges on other legs.
     const double jm=x-(viaOmiya(r)?10250.:0.);
-    if(jm>=25625. && jm<26925.) // Arakawa and the floodplain
-        return {true,jm>=25950. && jm<26175.,jm<26300.};
+    // The elevated alignment continues past the floodplain through
+    // Nishi-Urawa. Keep it continuous on the main route and Omiya branch.
+    if(jm>=25625. && jm<28850.)
+        return {true,jm>=25950. && jm<26175.,jm<26300.,jm>=26925.};
     if(jm>=47750. && jm<47925.) // Nakagawa, west of Yoshikawa
         return {true,jm>=47775. && jm<47900.,false};
     if(jm>=53825. && jm<54225.) // Edogawa, Misato to Minami-Nagareyama

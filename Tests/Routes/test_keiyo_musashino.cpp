@@ -100,8 +100,35 @@ int main(){
             const double arakawa=where(go?36250.:26000.);
             CHECK_JM(land.wet(arakawa) && rail::ground::drop(track,arakawa)==7.6);
             CHECK_JM(land.raised(where(go?37000.:26750.)));
+            for(double x=26937.5;x<28850.;x+=25.){
+                const double at=where(x+(go?10250.:0.));
+                const auto deck=rail::musashino::span(c.route,c.length(),at);
+                CHECK_JM(deck.bridge && deck.urban && !deck.water && !deck.truss);
+                CHECK_JM(land.raised(at) && rail::ground::drop(track,at)==7.6);
+            }
             if(go){
                 CHECK_JM(land.wet(where(7675.)));
+                CHECK_JM(!track.omiyaParallel(where(42212.5)));
+                double previous[8]={};
+                for(double x=42225.;x<=c.length()+225.;x+=6.25){
+                    const double m=where(x);
+                    CHECK_JM(track.omiyaParallel(m));
+                    const auto plan=track.station(track.nearest(m));
+                    const double far=track.opposite(m);
+                    double roads[8]={0.,far};
+                    for(int j=2;j<8;++j){
+                        const double y=roads[j]=track.omiyaRoad(m,j);
+                        CHECK_JM(y>track.edge(m,false) && y<track.edge(m,true));
+                        for(int h=0;h<j;++h)CHECK_JM(std::abs(y-roads[h])>=3.999);
+                        if(x>42225.)CHECK_JM(std::abs(previous[j]-y)<.5);
+                        if(x>=c.length()-225.){
+                            CHECK_JM(plan.roads==3 && plan.platforms==2);
+                            CHECK_JM(std::abs(y-track.siding(m,1))>=3.999);
+                            for(int h=0;h<plan.platforms;++h)CHECK_JM(std::abs(y-plan.slabs[h])>=4.841);
+                        }
+                        previous[j]=y;
+                    }
+                }
                 for(int x=43175;x<=44350;x+=25){
                     const double m=where(x);
                     const int k=track.nearest(m);

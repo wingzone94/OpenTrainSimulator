@@ -29,6 +29,15 @@ int main(){
         CHECK_GRADE(level(5325.)-level(2675.)>22.);
         CHECK_GRADE(drop(3962.5)<1. && drop(4200.)>1. && drop(4200.)<7.6);
         CHECK_GRADE(drop(5325.)==7.6);
+        using Road=ot::rail::KeiyoRoad;
+        CHECK_GRADE(Road::lift(Road::Begin)==0. && Road::lift(Road::End)==0.);
+        for(double x=Road::Begin;x<Road::End;x+=25.){
+            const double physical=ot::rail::keiyo::chain(line.kind(),line.info->length(),at(x+12.5));
+            CHECK_GRADE(Road::covers(physical));
+            CHECK_GRADE(std::abs(Road::lift(x+25.)-Road::lift(x))<.59);
+            if(land.wet(at(x+12.5)))CHECK_GRADE(Road::lift(physical)==6.25);
+        }
+        CHECK_GRADE(land.wet(at(9000.)) && land.wet(at(11600.)));
         double peak=0.;
         for(int x=25;x<=5325;x+=25)peak=std::max(peak,std::abs(level(x)-level(x-25)));
         if(i<6){

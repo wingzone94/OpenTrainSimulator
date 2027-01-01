@@ -21,6 +21,16 @@ int main(){
         const int i=track.nearest(site.centre);
         CHECK_JE(std::string_view(track.info->stops[i].id)=="rc4_z0_270");
         const auto p=track.station(i);
+        for(bool last:{false,true}){
+            const double end=site.yardEnd(last);
+            CHECK_JE(std::abs(end-site.centre)==575. && std::fmod(end,25.)==0.);
+            const double opposite=track.opposite(end);
+            for(int road=0;road<4;++road){
+                const double axis=site.yardSide(road,opposite);
+                CHECK_JE(std::abs(axis-opposite*.5-(up?1.:-1.)*(23.+5.*road))<.001);
+                CHECK_JE(up?axis>track.edge(end,true):axis<track.edge(end,false));
+            }
+        }
         CHECK_JE(p.platforms==2 && p.roads==2 && p.right && p.ownFaces==2 && p.other==1);
         CHECK_JE(std::abs(p.slabs[0]-4.84)<.001 && std::abs(p.tracks[1]-p.slabs[1]-4.84)<.001);
         const auto other=[&](double m){return track.level(m)+track.upperRail(m);};

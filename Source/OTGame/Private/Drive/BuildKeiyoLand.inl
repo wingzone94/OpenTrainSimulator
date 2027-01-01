@@ -1,7 +1,7 @@
 // At Makuhari-Toyosuna the platform ramps pass below the usual elevated
 // scenery cutoff. Anchor the yard and station frontage to ground instead.
-const bool ParkJE=BranchLine.keiyoTokyo() && !IsBore && !Water &&
-    std::abs(ot::rail::keiyo::chain(CorridorId,BranchLine.info->length(),Along)-10450.)<900.;
+const bool ParkJE=BranchLine.keiyoTokyo() && !IsBore && ot::rail::KeiyoRoad::covers(
+    ot::rail::keiyo::chain(CorridorId,BranchLine.info->length(),Along));
 const bool MallJE=ToyosunaJE.active && std::abs(M-ToyosunaJE.centre)<725.;
 if(ParkJE || MallJE){
     const bool UpJE=MallJE?ToyosunaJE.up:BranchLine.keiyoInbound();
@@ -29,20 +29,23 @@ if(ParkJE || MallJE){
         SlabJE(TC_Pave,53.f,-.32f,76.f,.76f);
         SlabJE(TC_Gravel,-46.f,-.38f,61.f,.86f);
         SlabJE(TC_Inox,-17.f,.68f,.13f,1.36f);
-        const double depotStart=ToyosunaJE.centre-575.,depotEnd=ToyosunaJE.centre+575.;
+        const double depotStart=ToyosunaJE.yardEnd(false),depotEnd=ToyosunaJE.yardEnd(true);
         if(A>=depotStart && B<=depotEnd){
             for(int r=0;r<4;++r){
-                const float offset=SouthJE*(-23.f-5.f*r);
+                const auto YardAxisJE=[&](double at){return ToyosunaJE.yardSide(r,BranchLine.opposite(at));};
                 const auto YardPieceJE=[&](int channel,double first,double last,double length,double overlap){
                     const float zA=LowAt(first)+.19f,zB=LowAt(last)+.19f;
-                    Chord(channel,first,last,.5*BranchLine.opposite(first)+offset,.5*BranchLine.opposite(last)+offset,
+                    Chord(channel,first,last,YardAxisJE(first),YardAxisJE(last),
                           length,overlap,zA,false,false,1.f,zB-zA);
                 };
                 for(int piece=0;piece<4;++piece)YardPieceJE(TC_WayTrack,A+piece*6.25,A+(piece+1)*6.25,6.25,.05);
                 YardPieceJE(TC_WayWire,A,M,12.5,.03);
                 YardPieceJE(TC_WayWire,M,B,12.5,.03);
-                if(A==depotStart || B==depotEnd)
-                    Place(TC_WayStop,X,LateralJE(-23.f-5.f*r),Low+.19f,A==depotStart?180.f:0.f);
+                if(A==depotStart || B==depotEnd){
+                    const double EndYardJE=A==depotStart?A:B;
+                    Place(TC_WayStop,OffsetX(EndYardJE),float(YardAxisJE(EndYardJE)),LowAt(EndYardJE)+.19f,
+                          A==depotStart?0.f:180.f);
+                }
             }
             if(ParcelJE%2==0){
                 for(float lateral:{-20.f,-41.f})
@@ -72,11 +75,36 @@ if(ParkJE || MallJE){
     }else{
         // Kasai-Rinkai-Koen: the bay road and warehouses are north. Leave
         // an opening at the plaza in the trees on the park (south) side.
+        // Span both rivers with the same deck. Keep the carriageway centre
+        // independent of the flare of the railway's station loops.
+        const auto LiftJE=[&](double at){
+            return float(ot::rail::KeiyoRoad::lift(ot::rail::keiyo::chain(
+                CorridorId,BranchLine.info->length(),BranchLine.local(at))));
+        };
+        const auto RoadJE=[&](int ch,float north,float dz,float width,float height){
+            const float za=LowAt(A)+LiftJE(A)+dz,zb=LowAt(B)+LiftJE(B)+dz;
+            const float y=2.f-SouthJE*north;
+            Chord(ch,A,B,y,y,1.,.32,za,true,false,height,zb-za);
+            auto& deckPieceJE=Slot.Instances[ch].Last();
+            deckPieceJE.SetScale3D(FVector(deckPieceJE.GetScale3D().X,width,height));
+        };
+        RoadJE(TC_Viaduct,51.f,-.62f,19.f,1.48f);
+        for(float rail:{42.f,51.f,60.f})RoadJE(TC_Render,rail,.57f,.27f,.94f);
+        const float PierJE=LiftJE(M)-1.30f;
+        if(ParcelJE%2 && PierJE>.1f)
+            Place(TC_Viaduct,X,2.f-SouthJE*51.f,Low+.5f*PierJE-.25f,0,2.1f,3.7f,PierJE+.5f);
+        if(Water)continue;
         SlabJE(TC_Pave,-41.f,-.32f,43.f,.82f);
         for(float lane:{-24.f,-28.f,-32.f,-36.f})SlabJE(TC_Render,lane,.11f,.16f,.025f);
-        SlabJE(TC_Viaduct,-51.f,4.35f,19.f,1.48f);
-        for(float rail:{-60.f,-51.f,-42.f})SlabJE(TC_Render,rail,5.49f,.27f,.94f);
-        if(ParcelJE%2)Place(TC_Viaduct,X,LateralJE(-51.f),Low+1.9f,0,2.1f,3.7f,4.2f);
+        if(std::abs(SiteJE)>=900.){
+            // Only dry approach strips receive a bank and riverside industry.
+            // The waterfront remains open on the opposite side of the track.
+            const int BankJE=ParcelJE+80;
+            if(BankJE%4==1)Place(TC_TownWorks,X,2.f-SouthJE*95.f,Low-.46f,UpJE?180.f:0.f,1.12f,1.16f,.86f);
+            if(BankJE%2==0)Place(TC_LeafSedge,X,2.f+SouthJE*(29.f+5.f*(BankJE%3)),Low-.14f,
+                                 17.f*BankJE,1.49f,1.15f,1.3f);
+            continue;
+        }
         if(ParcelJE%3==1)Place(TC_TownWorks,X,LateralJE(-89.f),Low-.5f,0,1.36f,1.41f,1.1f);
         if(std::abs(SiteJE)<110.)SlabJE(TC_Pave,42.f,-.28f,43.f,.7f);
         else{
