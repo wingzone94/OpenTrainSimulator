@@ -16,7 +16,9 @@ for(const [id,mesh,board] of rows){
  const s=localShapes[mesh],roles=localRoles(mesh);
  if(board&&!roles.includes(board))throw Error(mesh+' has no '+board);
  const wide=s.leafHalf?(2*s.leafHalf).toFixed(3).replace(/^0/,'')+'f':'.65f';
- const geo=v=>'{20.f,'+s.half.toFixed(3)+'f,'+wide+',13.8f,'+v.length+',{'+v.map(x=>x.toFixed(3)+'f').join(',')+'}}';
+ // Preserve the 285's half-millimetre datum, including on the inner cabs.
+ const half=mesh==='W285'?s.half.toFixed(4):s.half.toFixed(3);
+ const geo=v=>'{20.f,'+half+'f,'+wide+',13.8f,'+v.length+',{'+v.map(x=>x.toFixed(3)+'f').join(',')+'}}';
  out.push(`    {"${mesh}","${board}",${['Mid','Pan','LeafEnd','Idle'].map(r=>roles.includes(r)).join(',')},${geo(s.doors)},${geo(s.midDoors)}}, // ${id}`);
 }
 out.push('};','static_assert(std::size(Newer)==Count,"Every passing family needs a row");');

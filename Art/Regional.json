@@ -71677,7 +71677,7 @@
     ],
     "RSO_B3W285_End": [
       {
-        "count": 75902,
+        "count": 77694,
         "parts": [
           "underframe",
           "roof",
@@ -71698,6 +71698,8 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
+          "sunrise-trailer",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -71738,7 +71740,9 @@
           "truck": 120,
           "wheels": 6432,
           "axlebox": 4264,
-          "suspension": 9296,
+          "suspension": 8768,
+          "sunrise-yaw": 2080,
+          "sunrise-trailer": 240,
           "floor-equipment": 7040,
           "air-conditioning": 572,
           "saloon-shell": 492,
@@ -71760,8 +71764,8 @@
           "windscreen": 448,
           "cab-lining": 1120
         },
-        "exported": 75814,
-        "vertices": 50190,
+        "exported": 77606,
+        "vertices": 51278,
         "glass": 722,
         "bounds_cm": [
           [
@@ -71777,7 +71781,7 @@
         ]
       },
       {
-        "count": 31752,
+        "count": 32408,
         "parts": [
           "underframe",
           "roof",
@@ -71798,6 +71802,7 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -71837,7 +71842,8 @@
           "truck": 96,
           "wheels": 2016,
           "axlebox": 1360,
-          "suspension": 2848,
+          "suspension": 2576,
+          "sunrise-yaw": 928,
           "floor-equipment": 1904,
           "air-conditioning": 84,
           "saloon-shell": 284,
@@ -71858,8 +71864,8 @@
           "windscreen": 180,
           "cab-lining": 848
         },
-        "exported": 31712,
-        "vertices": 21691,
+        "exported": 32368,
+        "vertices": 22067,
         "glass": 358,
         "bounds_cm": [
           [
@@ -71959,7 +71965,7 @@
     ],
     "RSO_B3W285_Rear": [
       {
-        "count": 75902,
+        "count": 77694,
         "parts": [
           "underframe",
           "roof",
@@ -71980,6 +71986,8 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
+          "sunrise-trailer",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -72020,7 +72028,9 @@
           "truck": 120,
           "wheels": 6432,
           "axlebox": 4264,
-          "suspension": 9296,
+          "suspension": 8768,
+          "sunrise-yaw": 2080,
+          "sunrise-trailer": 240,
           "floor-equipment": 7040,
           "air-conditioning": 572,
           "saloon-shell": 492,
@@ -72042,8 +72052,8 @@
           "windscreen": 448,
           "cab-lining": 1120
         },
-        "exported": 75814,
-        "vertices": 50190,
+        "exported": 77606,
+        "vertices": 51278,
         "glass": 722,
         "bounds_cm": [
           [
@@ -72059,7 +72069,7 @@
         ]
       },
       {
-        "count": 31752,
+        "count": 32408,
         "parts": [
           "underframe",
           "roof",
@@ -72080,6 +72090,7 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -72119,7 +72130,8 @@
           "truck": 96,
           "wheels": 2016,
           "axlebox": 1360,
-          "suspension": 2848,
+          "suspension": 2576,
+          "sunrise-yaw": 928,
           "floor-equipment": 1904,
           "air-conditioning": 84,
           "saloon-shell": 284,
@@ -72140,8 +72152,8 @@
           "windscreen": 180,
           "cab-lining": 848
         },
-        "exported": 31712,
-        "vertices": 21691,
+        "exported": 32368,
+        "vertices": 22067,
         "glass": 358,
         "bounds_cm": [
           [
@@ -72329,137 +72341,137 @@
     ],
     "RSO_B3W285_Desk": [
       {
-        "count": 13284,
+        "count": 12640,
         "parts": [
           "desk",
-          "screen",
+          "sunrise-console",
+          "sunrise-instruments",
+          "sunrise-watch",
+          "sunrise-monitor",
           "speedometer",
           "controller-indicator",
           "annunciators",
           "control-binnacles",
           "switches",
-          "ats-unit",
-          "timetable",
-          "desk-door",
           "footwell",
-          "cab-seat",
-          "assistant-desk"
+          "cab-seat"
         ],
         "counts": {
-          "desk": 640,
-          "screen": 2938,
-          "speedometer": 2142,
-          "controller-indicator": 1084,
-          "annunciators": 734,
-          "control-binnacles": 428,
+          "desk": 484,
+          "sunrise-console": 384,
+          "sunrise-instruments": 722,
+          "sunrise-watch": 348,
+          "sunrise-monitor": 422,
+          "speedometer": 3002,
+          "controller-indicator": 1700,
+          "annunciators": 550,
+          "control-binnacles": 680,
           "switches": 2740,
-          "ats-unit": 600,
-          "timetable": 146,
-          "desk-door": 268,
           "footwell": 320,
-          "cab-seat": 664,
-          "assistant-desk": 580
+          "cab-seat": 1288
         },
-        "exported": 13284,
-        "vertices": 12503,
+        "exported": 12640,
+        "vertices": 10040,
         "glass": 0,
         "bounds_cm": [
           [
             -259.3999938964844,
-            -130.89999389648438,
+            1.649999976158142,
             110.94999694824219
           ],
           [
             -50.70000076293945,
-            139.9499969482422,
+            141.5500030517578,
             263.20001220703125
           ]
         ]
       },
       {
-        "count": 4004,
+        "count": 4900,
         "parts": [
           "desk",
-          "screen",
+          "sunrise-console",
+          "sunrise-instruments",
+          "sunrise-watch",
+          "sunrise-monitor",
           "speedometer",
           "controller-indicator",
           "annunciators",
           "control-binnacles",
           "switches",
-          "ats-unit",
-          "timetable",
-          "desk-door",
           "footwell",
-          "cab-seat",
-          "assistant-desk"
+          "cab-seat"
         ],
         "counts": {
-          "desk": 288,
-          "screen": 378,
-          "speedometer": 500,
-          "controller-indicator": 356,
-          "annunciators": 400,
-          "control-binnacles": 244,
+          "desk": 212,
+          "sunrise-console": 224,
+          "sunrise-instruments": 486,
+          "sunrise-watch": 172,
+          "sunrise-monitor": 246,
+          "speedometer": 780,
+          "controller-indicator": 588,
+          "annunciators": 300,
+          "control-binnacles": 392,
           "switches": 824,
-          "ats-unit": 150,
-          "timetable": 32,
-          "desk-door": 60,
           "footwell": 256,
-          "cab-seat": 244,
-          "assistant-desk": 272
+          "cab-seat": 420
         },
-        "exported": 4004,
-        "vertices": 2807,
+        "exported": 4900,
+        "vertices": 3198,
         "glass": 0,
         "bounds_cm": [
           [
             -259.3999938964844,
-            -130.89999389648438,
+            1.649999976158142,
             110.94999694824219
           ],
           [
             -50.70000076293945,
-            139.9499969482422,
+            141.5500030517578,
             263.20001220703125
           ]
         ]
       },
       {
-        "count": 972,
+        "count": 1296,
         "parts": [
           "desk",
-          "screen",
+          "sunrise-console",
+          "sunrise-instruments",
+          "sunrise-watch",
+          "sunrise-monitor",
           "speedometer",
           "controller-indicator",
           "annunciators",
           "control-binnacles",
           "footwell",
-          "cab-seat",
-          "assistant-desk"
+          "cab-seat"
         ],
         "counts": {
-          "desk": 256,
-          "screen": 144,
-          "speedometer": 44,
-          "controller-indicator": 44,
-          "annunciators": 240,
-          "control-binnacles": 80,
+          "desk": 180,
+          "sunrise-console": 152,
+          "sunrise-instruments": 86,
+          "sunrise-watch": 76,
+          "sunrise-monitor": 66,
+          "speedometer": 132,
+          "controller-indicator": 132,
+          "annunciators": 180,
+          "control-binnacles": 112,
           "footwell": 56,
-          "cab-seat": 68,
-          "assistant-desk": 40
+          "cab-seat": 124
         },
-        "exported": 972,
-        "vertices": 777,
+        "exported": 1296,
+        "vertices": 916,
         "glass": 0,
         "bounds_cm": [
           [
             -253.1999969482422,
-            -130.89999389648438,
+            1.649999976158142,
             110.94999694824219
           ],
           [
             -50.70000076293945,
-            139.9499969482422,
+            141.5500030517578,
             242.9499969482422
           ]
         ]
@@ -72467,7 +72479,7 @@
     ],
     "RSO_B3W285_Mid": [
       {
-        "count": 44606,
+        "count": 46398,
         "parts": [
           "underframe",
           "roof",
@@ -72485,6 +72497,8 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
+          "sunrise-trailer",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -72508,7 +72522,9 @@
           "truck": 120,
           "wheels": 6432,
           "axlebox": 4264,
-          "suspension": 9296,
+          "suspension": 8768,
+          "sunrise-yaw": 2080,
+          "sunrise-trailer": 240,
           "floor-equipment": 7008,
           "air-conditioning": 572,
           "saloon-shell": 12,
@@ -72516,8 +72532,8 @@
           "berth": 1456,
           "berth-trim": 3952
         },
-        "exported": 44518,
-        "vertices": 27908,
+        "exported": 46310,
+        "vertices": 28996,
         "glass": 46,
         "bounds_cm": [
           [
@@ -72533,7 +72549,7 @@
         ]
       },
       {
-        "count": 15876,
+        "count": 16532,
         "parts": [
           "underframe",
           "roof",
@@ -72551,6 +72567,7 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -72573,15 +72590,16 @@
           "truck": 96,
           "wheels": 2016,
           "axlebox": 1360,
-          "suspension": 2848,
+          "suspension": 2576,
+          "sunrise-yaw": 928,
           "floor-equipment": 1696,
           "air-conditioning": 84,
           "saloon-shell": 12,
           "berth-divider": 264,
           "berth": 1456
         },
-        "exported": 15836,
-        "vertices": 10420,
+        "exported": 16492,
+        "vertices": 10796,
         "glass": 46,
         "bounds_cm": [
           [
@@ -72653,7 +72671,7 @@
     ],
     "RSO_B3W285_Pan": [
       {
-        "count": 53160,
+        "count": 54856,
         "parts": [
           "underframe",
           "roof",
@@ -72670,6 +72688,8 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
+          "sunrise-drive",
           "floor-equipment",
           "collector",
           "roof-power",
@@ -72696,7 +72716,9 @@
           "truck": 120,
           "wheels": 6432,
           "axlebox": 4408,
-          "suspension": 9296,
+          "suspension": 8768,
+          "sunrise-yaw": 2080,
+          "sunrise-drive": 144,
           "floor-equipment": 6480,
           "collector": 3456,
           "roof-power": 1224,
@@ -72708,8 +72730,8 @@
           "berth-trim": 3040,
           "lounge": 648
         },
-        "exported": 53072,
-        "vertices": 32960,
+        "exported": 54768,
+        "vertices": 33960,
         "glass": 48,
         "bounds_cm": [
           [
@@ -72725,7 +72747,7 @@
         ]
       },
       {
-        "count": 22188,
+        "count": 22844,
         "parts": [
           "underframe",
           "roof",
@@ -72742,6 +72764,7 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
           "floor-equipment",
           "collector",
           "roof-power",
@@ -72767,7 +72790,8 @@
           "truck": 96,
           "wheels": 2016,
           "axlebox": 1504,
-          "suspension": 2848,
+          "suspension": 2576,
+          "sunrise-yaw": 928,
           "floor-equipment": 1608,
           "collector": 1592,
           "roof-power": 396,
@@ -72778,8 +72802,8 @@
           "berth": 1120,
           "lounge": 360
         },
-        "exported": 22148,
-        "vertices": 14297,
+        "exported": 22804,
+        "vertices": 14673,
         "glass": 48,
         "bounds_cm": [
           [
@@ -92985,7 +93009,7 @@
     ],
     "RSO_B3W285_Idle": [
       {
-        "count": 75902,
+        "count": 77694,
         "parts": [
           "underframe",
           "roof",
@@ -93006,6 +93030,8 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
+          "sunrise-trailer",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -93046,7 +93072,9 @@
           "truck": 120,
           "wheels": 6432,
           "axlebox": 4264,
-          "suspension": 9296,
+          "suspension": 8768,
+          "sunrise-yaw": 2080,
+          "sunrise-trailer": 240,
           "floor-equipment": 7040,
           "air-conditioning": 572,
           "saloon-shell": 492,
@@ -93068,8 +93096,8 @@
           "windscreen": 448,
           "cab-lining": 1120
         },
-        "exported": 75814,
-        "vertices": 50190,
+        "exported": 77606,
+        "vertices": 51278,
         "glass": 722,
         "bounds_cm": [
           [
@@ -93085,7 +93113,7 @@
         ]
       },
       {
-        "count": 31752,
+        "count": 32408,
         "parts": [
           "underframe",
           "roof",
@@ -93106,6 +93134,7 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
@@ -93145,7 +93174,8 @@
           "truck": 96,
           "wheels": 2016,
           "axlebox": 1360,
-          "suspension": 2848,
+          "suspension": 2576,
+          "sunrise-yaw": 928,
           "floor-equipment": 1904,
           "air-conditioning": 84,
           "saloon-shell": 284,
@@ -93166,8 +93196,8 @@
           "windscreen": 180,
           "cab-lining": 848
         },
-        "exported": 31712,
-        "vertices": 21691,
+        "exported": 32368,
+        "vertices": 22067,
         "glass": 358,
         "bounds_cm": [
           [
@@ -149981,7 +150011,7 @@
     ],
     "RSO_B3W285_Nobi": [
       {
-        "count": 52966,
+        "count": 52198,
         "parts": [
           "underframe",
           "roof",
@@ -149998,15 +150028,19 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
+          "sunrise-drive",
           "floor-equipment",
           "collector",
           "roof-power",
           "spare-collector",
           "brake-resistors",
           "saloon-shell",
+          "nobi-carpet",
+          "nobi-bedding",
+          "berth-divider",
           "berth",
-          "berth-trim",
-          "berth-divider"
+          "berth-trim"
         ],
         "counts": {
           "underframe": 36,
@@ -150023,19 +150057,23 @@
           "truck": 120,
           "wheels": 6432,
           "axlebox": 4408,
-          "suspension": 9296,
+          "suspension": 8768,
+          "sunrise-yaw": 2080,
+          "sunrise-drive": 144,
           "floor-equipment": 6480,
           "collector": 3456,
           "roof-power": 1224,
           "spare-collector": 1600,
           "brake-resistors": 1904,
           "saloon-shell": 12,
-          "berth": 1680,
-          "berth-trim": 4584,
-          "berth-divider": 672
+          "nobi-carpet": 672,
+          "nobi-bedding": 2712,
+          "berth-divider": 672,
+          "berth": 112,
+          "berth-trim": 304
         },
-        "exported": 52878,
-        "vertices": 32546,
+        "exported": 52110,
+        "vertices": 32426,
         "glass": 42,
         "bounds_cm": [
           [
@@ -150051,7 +150089,7 @@
         ]
       },
       {
-        "count": 21280,
+        "count": 21824,
         "parts": [
           "underframe",
           "roof",
@@ -150068,14 +150106,17 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
           "floor-equipment",
           "collector",
           "roof-power",
           "spare-collector",
           "brake-resistors",
           "saloon-shell",
-          "berth",
-          "berth-divider"
+          "nobi-carpet",
+          "nobi-bedding",
+          "berth-divider",
+          "berth"
         ],
         "counts": {
           "underframe": 36,
@@ -150092,18 +150133,21 @@
           "truck": 96,
           "wheels": 2016,
           "axlebox": 1504,
-          "suspension": 2848,
+          "suspension": 2576,
+          "sunrise-yaw": 928,
           "floor-equipment": 1608,
           "collector": 1592,
           "roof-power": 396,
           "spare-collector": 952,
           "brake-resistors": 1712,
           "saloon-shell": 12,
-          "berth": 1704,
-          "berth-divider": 672
+          "nobi-carpet": 672,
+          "nobi-bedding": 808,
+          "berth-divider": 672,
+          "berth": 112
         },
-        "exported": 21240,
-        "vertices": 13631,
+        "exported": 21784,
+        "vertices": 14007,
         "glass": 42,
         "bounds_cm": [
           [
@@ -150177,7 +150221,7 @@
     ],
     "RSO_B3W285_Deluxe": [
       {
-        "count": 40908,
+        "count": 44716,
         "parts": [
           "underframe",
           "roof",
@@ -150195,13 +150239,16 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
+          "sunrise-trailer",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
           "berth-divider",
           "berth",
           "berth-trim",
-          "room-desk"
+          "room-desk",
+          "room-basin"
         ],
         "counts": {
           "underframe": 36,
@@ -150219,17 +150266,20 @@
           "truck": 120,
           "wheels": 6432,
           "axlebox": 4264,
-          "suspension": 9296,
+          "suspension": 8768,
+          "sunrise-yaw": 2080,
+          "sunrise-trailer": 240,
           "floor-equipment": 7008,
           "air-conditioning": 572,
           "saloon-shell": 12,
           "berth-divider": 276,
           "berth": 784,
           "berth-trim": 2128,
-          "room-desk": 144
+          "room-desk": 144,
+          "room-basin": 2016
         },
-        "exported": 40820,
-        "vertices": 25584,
+        "exported": 44628,
+        "vertices": 28004,
         "glass": 36,
         "bounds_cm": [
           [
@@ -150245,7 +150295,7 @@
         ]
       },
       {
-        "count": 14744,
+        "count": 16096,
         "parts": [
           "underframe",
           "roof",
@@ -150263,12 +150313,14 @@
           "wheels",
           "axlebox",
           "suspension",
+          "sunrise-yaw",
           "floor-equipment",
           "air-conditioning",
           "saloon-shell",
           "berth-divider",
           "berth",
-          "room-desk"
+          "room-desk",
+          "room-basin"
         ],
         "counts": {
           "underframe": 36,
@@ -150286,16 +150338,18 @@
           "truck": 96,
           "wheels": 2016,
           "axlebox": 1360,
-          "suspension": 2848,
+          "suspension": 2576,
+          "sunrise-yaw": 928,
           "floor-equipment": 1696,
           "air-conditioning": 84,
           "saloon-shell": 12,
           "berth-divider": 276,
           "berth": 784,
-          "room-desk": 144
+          "room-desk": 144,
+          "room-basin": 696
         },
-        "exported": 14704,
-        "vertices": 9596,
+        "exported": 16056,
+        "vertices": 10404,
         "glass": 36,
         "bounds_cm": [
           [

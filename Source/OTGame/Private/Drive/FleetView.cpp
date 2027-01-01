@@ -415,6 +415,11 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                 Series=P.series;
                 using St=ot::data::TrainSeries;
                 const bool SunriseCab=!PriorContentProbe && Type.series==St::Series285;
+                // Keep both grips below the auxiliary dial faces from the raised eye.
+                constexpr float SunriseGripScale=.66f;
+                const FVector GripScale(SunriseCab?SunriseGripScale:1.f);
+                Main->SetRelativeScale3D(GripScale);
+                RightController->SetRelativeScale3D(GripScale);
                 SpeedScaleKmh=ex::cabSpeedScale(Type.series,PriorContentProbe);
                 DualAxis=SunriseCab || P.branch==ot::game::expansion::Uno223 || P.branch==ot::game::expansion::Uno227 ||
                     Type.series==St::Series221 || Type.series==St::Series223_2000 || Type.series==St::Series225_0;
@@ -600,6 +605,8 @@ void FOTFleet::ClearStock() {
     }
     DualAxis=false;
     SpeedScaleKmh=140.f;
+    Main->SetRelativeScale3D(FVector::OneVector);
+    RightController->SetRelativeScale3D(FVector::OneVector);
     for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle,DemandPointer,RightController}) Part->SetVisibility(false);
     Green4M=Green5M=DoorOpen=0.f;
     CutCar=-1;

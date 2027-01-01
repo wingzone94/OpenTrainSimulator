@@ -92,6 +92,16 @@ int main() {
             const Piece expected=i==0?PEnd:i==13?PRear:i==6 || i==7?PIdle:
                 offset==3?PDeluxe:offset==2?(down?PNobi:PPan):offset==4?(down?PPan:PNobi):PMid;
             check(actual==expected,"285: 7+7 directional sleeper order and dark inner cabs");
+            const bool end=offset==0 || offset==6;
+            const auto& datum=end?Newer[Sunrise].end:Newer[Sunrise].mid;
+            const int model=ot::game::expansion::stock(TrainSeries::Series285);
+            const auto& driven=ot::game::BranchGeometry[model][end?0:1];
+            const double scale=carPitchM(Sunrise,i)/20.;
+            check(std::abs(datum.halfWidth-driven.halfWidth)<.00001 &&
+                  std::abs(datum.leaf*scale-driven.leaf)<.00001 &&
+                  std::abs(datum.doors[0]*scale-driven.doors[0])<.00001 &&
+                  datum.portals==1 && ot::game::singleLeaf(datum),
+                  "285: passing door planes and spans agree with the driven set");
             const auto prior=piece(Sunrise,i,down,true);
             check(prior!=PNobi && prior!=PDeluxe,"old package probe must not request new 285 assets");
         }
