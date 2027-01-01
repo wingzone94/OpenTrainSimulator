@@ -9,6 +9,27 @@ def require(ok, message):
     if not ok:
         raise ValueError(message)
 
+def verify_okayama(events, photos, title):
+    if title:
+        captures=['02_selection','03_ready','09_cm','10_joined','11_other','12_pause','13_back']
+        shots=[e for e in events if e['event']=='link' and e['shot'] in captures]
+        require([e['shot'] for e in shots]==captures,'title exercise sequence')
+        _,ready,near,joined,other,paused,back=shots
+        require(ready['view']==1 and ready['gap']==8 and 0<near['gap']<1,'approach')
+        require(joined['view']!=other['view'] and paused['gap']>0 and back['cars']==0,'camera and restart')
+        require(joined['stock']==joined['waiting'] and joined['pair']==15 and
+                joined['gap']==0 and joined['cars']==14 and joined['score']==96,'Sunrise result')
+    else:
+        captures=['10_okayama_preview','11_task_ready','12_task_side','13_task_result','14_task_return']
+        shots=[e for e in events if e['event']=='chooser' and e['screen'] in captures]
+        require([e['screen'] for e in shots]==captures,'timetable exercise sequence')
+        require(shots[0]['selection']==shots[-1]['selection']==129,'same Himeji departure on return')
+        jobs=[e for e in events if e['event']=='branch_link']
+        require(len(jobs)==1 and jobs[0]['site']==6 and jobs[0]['from_menu']==1 and
+                jobs[0]['station_m']==88600 and jobs[0]['cars']==14 and jobs[0]['score']==96,'Okayama practice')
+    require(set(captures)<=photos,'missing exercise captures')
+    return 'Okayama 7+7 96 points, inspect photos separately'
+
 def verify(directory):
     reports=list(directory.glob('*report.json'))
     require(len(reports)==1 and 'failed' not in reports[0].name,'one successful report required')
@@ -25,6 +46,13 @@ def verify(directory):
         require(h[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',h[16:24])==(
           report['drawable_width'],report['drawable_height']),str(photo))
     events=report['events']
+    if report['test_mode'] in ('unolink','maptest'):
+        flags=read(directory/'command.json')
+        title=report['test_mode']=='unolink'
+        if (title and '-OTOkayama' in flags) or (not title and
+                {'-OTChooser','-OTRoute=129','-OTTaskPractice'}<=set(flags)):
+            require(not (directory/'drive_stop.json').exists(),'drive guard stopped')
+            return verify_okayama(events,{f.stem for f in directory.glob('*.png')},title)
     if report['test_mode']=='handles':
         obs=[x for x in events if x['event']=='indication']
         keys=[x for x in events if x['event']=='control']

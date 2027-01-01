@@ -8,6 +8,7 @@ if(D.TestMode==TEXT("unolink")){
     const bool Photos=!Film && !FParse::Param(FCommandLine::Get(),TEXT("OTNoPhotos"));
     const bool ViaCab=FParse::Param(FCommandLine::Get(),TEXT("OTLinkCab"));
     const bool Reverse=FParse::Param(FCommandLine::Get(),TEXT("OTSideFirst"));
+    const bool SunriseTest=FParse::Param(FCommandLine::Get(),TEXT("OTOkayama"));
     int Pair=2;
     FParse::Value(FCommandLine::Get(),TEXT("OTLinkPair="),Pair);
     D.ScriptKey=EKeys::Invalid;
@@ -140,6 +141,16 @@ if(D.TestMode==TEXT("unolink")){
     if(Frame==8)D.ScriptKey=EKeys::Right;
     if(Frame==9)D.ScriptKey=EKeys::Enter;
     if(Frame==10 && !Link.selecting()){FailLink();return;}
+    if(SunriseTest){
+        if(Frame==22)NoteLink(TEXT("02_selection"));
+        if(Frame==readyFrame)D.ScriptKey=EKeys::J;
+        if(Frame==36){
+            if(!Link.atOkayama() || Link.page!=Exercise::Page::Ready || !D.Yard ||
+               Link.view!=Exercise::View::Side || Link.movingModel()!=Exercise::sunrise ||
+               Link.waitingModel()!=Exercise::sunrise){FailLink();return;}
+            NoteLink(TEXT("03_ready"));
+        }
+    }else{
     if(Frame>=11 && Frame<=12 && Link.moving!=Pair/3)D.ScriptKey=EKeys::Right;
     if(Frame==13)D.ScriptKey=EKeys::Down;
     if(Frame>=14 && Frame<=15 && Link.standing!=Pair%3)D.ScriptKey=EKeys::Right;
@@ -149,6 +160,7 @@ if(D.TestMode==TEXT("unolink")){
     if(Frame==36){
         if(Link.pair()!=Pair || Link.page!=Exercise::Page::Ready){FailLink();return;}
         NoteLink(TEXT("03_ready"));
+    }
     }
     const int Every=Film?2:6;
     const int T=(Frame-powerFrame)*Every;
@@ -177,6 +189,8 @@ if(D.TestMode==TEXT("unolink")){
     if(Frame==End+5){
         if(!Link.ended() || !Link.joinedCars() || Link.motion.score()<90 ||
            !D.Yard || D.Run->state().currentSnapshot().tick!=0){FailLink();return;}
+        if(SunriseTest && (!Link.atOkayama() || Link.joinedCars()!=14 ||
+           Link.motion.score()!=96 || Link.hasPassage())){FailLink();return;}
         NoteLink(TEXT("10_joined"));
     }
     if(Frame==End+(Film?42:14) && Link.hasPassage()){
@@ -202,7 +216,7 @@ if(D.TestMode==TEXT("unolink")){
         NoteLink(TEXT("12_pause"));D.ScriptKey=EKeys::Enter;
     }
     if(Frame==Wrap+11)D.ScriptKey=EKeys::Escape;
-    if(Frame==Wrap+12)D.ScriptKey=EKeys::Escape;
+    if(Frame==Wrap+12 && !SunriseTest)D.ScriptKey=EKeys::Escape;
     if(Frame==Wrap+16){
         if(Link.active() || D.Yard || D.Run->state().currentSnapshot().tick!=0){FailLink();return;}
         NoteLink(TEXT("13_back"));

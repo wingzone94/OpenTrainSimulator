@@ -21,6 +21,12 @@ if(!PracticeTest && TaskId==1 && D.TaskFrame==0 &&
     if(!F){
         if(PracticeTest?(!D.Home.routes() || D.Home.current().slot!=TargetTrip):
             (D.StationTask()!=TaskId || TargetTrip!=D.Index)){FailTask();return;}
+        if(PracticeTest && TaskId==Exercise::okayama){
+            if(!D.World.Fleet.DetailPreview || !D.World.PreviewPractice ||
+               FMath::Abs(D.World.Fleet.PreviewNoseCm-1083.5f)>.1f ||
+               D.World.Fleet.PreviewRoofCm<300.f){FailTask();return;}
+            MenuShot(TEXT("10_okayama_preview"));
+        }
         D.TaskBaseTick=Live.tick;
         D.ScriptKey=EKeys::J;
     }else if(F<=116){
