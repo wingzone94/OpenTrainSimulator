@@ -45,14 +45,14 @@ for r in sorted(alltrips,key=lambda x:int(x[0])):
     summary[line].append(r)
 write('ROUTE_COVERAGE.csv','番号 経路ID 列車ID 路線 始発 終着 編成ID 両数 種別 停車駅数 乗換案内駅数_始発除く 実装区分 運用区分 景観 未完の範囲 上限GB 専用容量 RC4実機 総合判定',rows)
 with (base/'IMPLEMENTATION_STATUS.md').open('w') as f:
-    f.write('# RC4 実装状況\n\n')
+    f.write('# RC4 実装状況\n\n[6路線の修正内容と検証範囲](RC4_INTEGRATION.md) · [試験結果](TEST_RESULTS.md)\n\n')
     for label,items in [('拡張前',old),('拡張後',alltrips)]:
         f.write(f'{label}は {len(set(r[1] for r in items))} 経路、{len(items)} 列車、{sum(int(r[9]) for r in items):,} 停車枠。始発を除く乗換先表示ありは延べ {sum(int(r[10]) for r in items):,} 駅。\n\n')
     f.write('比較元はPR #3先端 e645dd5 の運行枠。メニューを構築して再集計した。経路数は方向・系統を含み、物理的な路線長を意味しない。従来323列車の番号と表示、編成、停車数を同一ソースの拡張有無で照合した。\n\n')
     f.write('新規7群で、全区間・上下の運行、分岐・停車、電源・ホーム・扉、実物との一致、車両、全景観の映像、両OSの性能・配布まで全条件を満たすのは **0/7（0%）**。暫定試走・代走を含む。各路線の実装済み区間、未確認事項、車両と容量は [列車別表](ROUTE_COVERAGE.csv) と [駅間表](REGIONAL_LEGS.csv) を参照。\n\n')
     f.write('|メニュー群|経路|列車|編成数|走行データ|RC4実機・動画全区間|\n|---|---:|---:|---:|---|---|\n')
     for line,items in summary.items():
-        f.write(f'|{line}|{len(set(r[1] for r in items))}|{len(items)}|{len(set(r[6] for r in items))}|'+('部分実装・試走' if all(int(r[0])>=323 for r in items) else '既存＋部分実装・試走' if any(int(r[0])>=323 for r in items) else '既存経路あり')+'|未認定|\n')
+        f.write(f'|{line}|{len(set(r[1] for r in items))}|{len(items)}|{len(set(r[6] for r in items))}|'+('部分実装・実機待ち' if all(int(r[0])>=323 for r in items) else '既存＋部分実装・実機待ち' if any(int(r[0])>=323 for r in items) else '既存経路あり')+'|未認定|\n')
 progress=json.loads(Path('docs/VEHICLE_MODEL_PROGRESS.json').read_text())
 vehicles=progress['vehicles']
 assert len(vehicles)==272

@@ -6,7 +6,7 @@ from pathlib import Path
 
 base = Path('Reports/RegionalExpansion')
 out = Path(sys.argv[1])
-pairs = [(323,324),(325,326),(327,331),(328,332),(329,333),(330,334),(339,340),(345,346)]
+pairs = [(323,324),(325,326),(327,331),(328,332),(329,333),(330,334),(339,340),(345,346),(405,406),(407,408),(409,410)]
 slots = sum((list(pair) for pair in pairs),[])
 routes = {int(r['番号']):r for r in csv.DictReader((base/'ROUTE_COVERAGE.csv').open())}
 rows = {n:{} for n in slots}
@@ -44,9 +44,8 @@ th:first-child{position:sticky;left:0;z-index:1;text-align:left}
 sup{color:#c42a47;font-size:8px}small{font-size:12px}#hide:checked~section .same{display:none}
 </style><main><header>OPEN TRAIN SIMULATOR　/　RC4　　京葉線・武蔵野線直通
 <h1>どこに停まり、どちらの扉が開くか</h1>
-16列車のゲーム内設定。東京から蘇我の順に掲載。左右は各列車の進行方向基準です。</header>
-<p><strong class="match"> 緑　固定側を資料と照合 </strong>　<strong class="hold"> 黄　番線の裏付け待ち </strong>　— 経由せず　<sup>●</sup> 上下の駅基準点に25 mの差。停止精度の実測値ではありません。</p>
-<input type="checkbox" id="hide"><label for="hide">駅基準点に差のある駅だけを見る</label>
+22列車のゲーム内設定。東京から蘇我の順に掲載。左右は各列車の進行方向基準です。</header>
+<p><strong class="match"> 緑　固定側を資料と照合 </strong>　<strong class="hold"> 黄　番線の裏付け待ち </strong>　— 経由せず　STATION_DIFFERENCES
 <section><table><thead><tr><th>ゲーム内番号</th><th>面／線</th>"""
 for n in slots:
     page += f'<th>{n}<br><small>{escape(routes[n]["終着"])}行</small></th>'
@@ -56,9 +55,14 @@ for name in names:
     cells = ''.join(cell(n,name) for n in slots)
     cls = 'diff' if '<sup>' in cells else 'same'
     page += f'<tr class="{cls}"><th>{escape(name)}</th><td>{r["platforms"]}／{r["roads"]}</td>{cells}</tr>'
+differences = ('<sup>●</sup> 上下の駅基準点に差があります。</p>'
+               '<input type="checkbox" id="hide"><label for="hide">駅基準点に差のある駅だけを見る</label>'
+               if '<tr class="diff">' in page else
+               '掲載した区間の駅基準点の距離差は上下全組で0 mです。実際の列車の停止精度は未計測です。</p>')
+page = page.replace('STATION_DIFFERENCES', differences)
 page += """</tbody></table></section>
-<p>323〜326は旧土休日を参考にした架空快速。下りは誉田2番線で10両から、成東行きの前4両と勝浦行きの後6両に分割。上りは勝浦発6両の後ろに成東発4両を併合し、10両で東京へ走ります。329・333は鶴見線の103系3両、339・340は横浜線の205系を仮使用。実際の番線、車窓と車両の完全再現は未確認です。</p>
-<a href="Reports/REVIEW_KEIYO.md">根拠と未解決箇所</a>　<a href="index.html">広域試走の検査記録</a>"""
+<p>323〜326は旧土休日を参考にした架空快速。下りは誉田2番線で10両から、成東行きの前4両と勝浦行きの後6両に分割。上りは勝浦発6両の後ろに成東発4両を併合し、10両で東京へ走ります。329・333は京葉線103系10両、339・340は武蔵野線205系8両。409・410はE231系8両の各駅停車です。実際の番線、車窓と車両の完全再現は未確認です。</p>
+<a href="Reports/REVIEW_KEIYO.md">根拠と未解決箇所</a>　<a href="index.html">広域路線の検査記録</a>"""
 # The simulator does not assign the exact real train or track. A comparison
 # here describes a particular use of the platform, not a general pass/fail.
 sides = {'R':'右', 'L':'左'}

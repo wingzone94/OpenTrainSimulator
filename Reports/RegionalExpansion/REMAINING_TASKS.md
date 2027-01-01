@@ -47,3 +47,29 @@ python3 Tools/Routes/Regional/keiyo_video.py "$out"
 ```
 
 新しい検査ディレクトリに比較元のmp4と同名csvをペアで複製すると、速度・位置とシミュレーション時刻が同じ動画を比較できる。過去の候補の結果を現行アプリの合否に使わない。
+
+## 6路線再点検候補のMac検証
+
+[変更と検査手順](RC4_INTEGRATION.md)を参照。CPU制限・警告が安定して解消された別の機会に実施する。保護処理が停止させた場合はそこでログを退避し、連続再試行しない。既存のアプリ、セーブ、公開タグは保持する。以下はプロジェクトルートから、各工程の成功後に次へ進む。既存Cookを変更する前にバックアップを保全する。
+
+```sh
+set -eu
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+out="$PWD/Saved/RC4-review-$(date +%Y%m%d-%H%M%S)"
+mkdir "$out"
+git rev-parse HEAD > "$out/commit.txt"
+python3 Tests/Probe/build_mac.py --game --config Shipping --utility --out-dir "$out/build"
+python3 Tests/Probe/cook_package_mac.py --mode cook --utility --config Shipping --serial-shaders --out-dir "$out/cook"
+python3 Tests/Probe/cook_package_mac.py --mode stage --utility --config Shipping --uncompressed --archive-dir "$out/archive" --out-dir "$out/stage"
+APP=$(find "$out/archive" -type d -name '*.app' -prune -print -quit)
+test -d "$APP"
+python3 Tests/Routes/check_coastal.py "$(find "$out/archive" -type d -name Coastal -print -quit)"
+python3 Tests/Probe/run_drive_mac.py "$APP" startup "$out/title" --arg=-OTTitleSeconds=10
+python3 Tests/Probe/title_intervals.py "$out/title"
+```
+
+タイトルの提示時刻が取得できない場合や非アクティブな場合は未検証とする。別の出力先でほくほく線普通（番号385）、旧はくたか、誉田分割併合などを順に調べる。実機用動画は差し替え前と混ぜない。
+
+### 車両別の再照合
+
+1830c1bの一般車を基準に、運転車、対向車、留置車、補機を含む272枠と登録漏れの確認を別作業に分離した。A〜Gは形式・番台・編成ごとに証拠を記録し、実機・資料待ちは未採点を維持。独立した作業先の変更は個別の差分、ライセンス、回帰試験と12視点を確認してから統合する。HK100は385〜388番の前後両端、前照灯、行先表示、脱着する部品の干渉と2両の乗降位置を優先する。

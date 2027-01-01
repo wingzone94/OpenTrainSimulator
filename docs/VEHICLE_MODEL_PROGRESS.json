@@ -40534,7 +40534,10 @@
       "name": "北越急行 HK100形",
       "variant": "HK100",
       "sources": [
-        "https://www.hokuhoku.co.jp/hk100.html"
+        "https://www.hokuhoku.co.jp/hk100.html",
+        "https://www.hokuhoku.co.jp/img/hk100/zu1-dai.gif",
+        "https://www.hokuhoku.co.jp/img/hk100/zu2-dai.gif",
+        "https://mlkipper5.blog.fc2.com/blog-entry-2164.html"
       ],
       "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
       "bodies": [],
@@ -40553,17 +40556,30 @@
       },
       "iterations": [],
       "changes": [
-        "RegionalBody.h / HK100"
+        "RegionalBody.h / HK100",
+        "1830c1b / 一般車の前面と側窓、乗降位置、台車・パンタ位置の照合、車体・編成寸法の区別"
       ],
       "deductions": [
         "実機比較未実施"
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0939b89",
+          "candidate": "1830c1b",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv",
+          "doors": "closed",
+          "source_subject": "HK100-6",
+          "publication_date": "2024-07-26",
+          "photo_date": null
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "六日町の一般車と同じ画角と照明で撮影し、単独車・2両時の扉、灯具、連結部を照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -40582,8 +40598,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
-        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "images": [
+          "regional/HK100_End.jpg"
+        ],
+        "issue": "一般車の実機側面と正面、灯具の点灯色、行先の文字、乗務員室、台車、屋根機器、着席視界を確認。101・102は別仕様",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
         "individual_review_complete": false
@@ -40619,10 +40637,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -40641,7 +40667,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HK681_End.jpg",
+          "regional/HK681_Pan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。北陸架空運用の塗色と併結位置は要確認",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -40678,10 +40707,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -40700,7 +40737,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HK683_End.jpg",
+          "regional/HK683_Pan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。北陸架空運用の塗色と併結位置は要確認",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -40737,10 +40777,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -40759,7 +40807,9 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/OT120_End.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。関西本線と大糸線の塗り分けは未確認",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -40796,10 +40846,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -40818,7 +40876,9 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/OT52_End.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -40853,10 +40913,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -40872,7 +40940,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/OT127_End.jpg",
+          "regional/OT127_EndPan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -41360,10 +41431,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -41382,7 +41461,9 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/KB75_End.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -41533,10 +41614,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -41552,7 +41641,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HR413_End.jpg",
+          "regional/HR413_Pan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -41587,10 +41679,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -41606,7 +41706,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HR475_End.jpg",
+          "regional/HR475_Pan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -41641,10 +41744,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -41660,7 +41771,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HR415_End.jpg",
+          "regional/HR415_Pan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -41695,10 +41809,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -41714,7 +41836,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HR485_End.jpg",
+          "regional/HR485_Pan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -41749,10 +41874,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -41768,7 +41901,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HR489_End.jpg",
+          "regional/HR489_Pan.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
@@ -41803,10 +41939,18 @@
       ],
       "renders": [],
       "detail_study": null,
-      "validation": {},
+      "validation": {
+        "regional_cpu": {
+          "base": "0ae1a08",
+          "candidate": "ca84ef6",
+          "directions": 12,
+          "geometry_only": true,
+          "measurements": "Reports/RegionalExpansion/REGIONAL_VIEWS.csv"
+        }
+      },
       "approved": false,
       "status": "IMPROVING",
-      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "next": "CPU画像で車体差を確認し、実車の同時期の編成とUE実機の12視点・走行映像で照合",
       "round3": {
         "triangles_L0_before_after": {},
         "note": "RC4再点検で追加"
@@ -41822,7 +41966,10 @@
         "search": null,
         "bodies_and_desks": [],
         "desks": [],
-        "images": [],
+        "images": [
+          "regional/HR81_End.jpg",
+          "regional/HR81_Mid.jpg"
+        ],
         "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。日本海とトワイライトの客車組成と塗色を別に照合",
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,

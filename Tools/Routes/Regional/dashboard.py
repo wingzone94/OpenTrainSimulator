@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,csv,sys,shutil,subprocess
 dest=Path(sys.argv[1])
+dest.mkdir(parents=True,exist_ok=True)
 base=Path('Reports/RegionalExpansion')
 data=json.loads(Path('docs/VEHICLE_MODEL_PROGRESS.json').read_text())
 def read_csv(name):
@@ -31,27 +32,27 @@ template='''<!doctype html><html lang="ja"><meta charset="utf-8">
 *{box-sizing:border-box}body{margin:0;background:#f4f6f7;color:#182c40;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
 header{background:#12273b;color:white;padding:35px max(5vw,18px) 25px;border-bottom:5px solid #07b3a5}header p{margin:0;color:#80dbd1;letter-spacing:.14em}h1{font-size:clamp(24px,4.6vw,44px);margin:3px 0 12px}
 main{max-width:1450px;padding:16px 4vw 70px;margin:auto}
-nav{display:flex;gap:6px;flex-wrap:wrap}button, input{padding:10px 15px;border:1px solid #adbcc5;font:inherit;border-radius:7px;background:white;cursor:pointer}
+nav{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}button, input{padding:10px 15px;border:1px solid #adbcc5;font:inherit;border-radius:7px;background:white;cursor:pointer}
 button.on{color:white;background:#06675e;border-color:#06675e}input{flex:1;min-width:175px;cursor:text}
 #count{margin:12px 0}#pane{overflow:auto;background:white;border-radius:9px}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #dfe6e9;vertical-align:top;white-space:nowrap}
 td:last-child,td.wrap{min-width:220px;white-space:normal}th{color:#42627a;background:#e7edef}a{color:#00665f;margin-right:10px}
 small{color:#556674}video{display:block;width:100%;background:#0b1a27}section{margin:24px 0}article{padding:18px}
-</style><header><p>OPEN TRAIN SIMULATOR　/　RC4</p><h1>広域試走の検査記録</h1>
-155経路　 ·　401列車　 ·　車両250枠　 ·　車両の最終合格 0件</header>
-<main><nav><button>運行一覧</button><button>車両と比較画像</button><button>東西線</button><button>車窓動画</button><button>全駅の配線</button><input placeholder="駅名・車両形式・列車IDで絞り込み" type="search" aria-label="絞り込み"></nav>
+</style><header><p>OPEN TRAIN SIMULATOR　/　RC4</p><h1>広域路線の検査記録</h1>運行・車体候補 1830c1b　·　
+COUNTS</header>
+<main>FILM_LINK<nav><button>運行一覧</button><button>車両と比較画像</button><button>東西線</button><button>車窓動画</button><button>全駅の配線</button><input placeholder="駅名・車両形式・列車IDで絞り込み" type="search" aria-label="絞り込み"></nav>
 <p id="about"></p><div id="count"></div><div id="pane"></div>
-<section>FILM_LINK<a href="京葉線.html">京葉線の停車と扉</a><a href="Reports/IMPLEMENTATION_STATUS.md">実装状況</a><a href="Reports/TEST_RESULTS.md">試験</a><a href="Reports/PERFORMANCE_REPORT.md">容量・性能</a><a href="Reports/REMAINING_TASKS.md">残作業</a><a href="Reports/REVIEW_KANSAI.md">関西本線と急行かすが</a><a href="Reports/REVIEW_FREIGHT.md">茅ケ崎・浜川崎</a><a href="Reports/REVIEW_NETWORK.md">上下の比較</a><a href="Reports/TRACK_LAYOUT.md">配線調査</a><a href="Reports/SOTETSU.md">相鉄・直通先</a><a href="Reports/TRACK_COVERAGE.csv">経路別集計</a><a href="Reports/REQUESTED_FLEET.csv">指定形式</a></section>
+<section><a href="Reports/RC4_INTEGRATION.md">6路線の変更内容</a><a href="Reports/REGIONAL_VIEWS.csv">車体の比較結果</a><a href="京葉線.html">京葉線の停車と扉</a><a href="Reports/IMPLEMENTATION_STATUS.md">実装状況</a><a href="Reports/TEST_RESULTS.md">試験</a><a href="Reports/PERFORMANCE_REPORT.md">容量・性能</a><a href="Reports/REMAINING_TASKS.md">残作業</a><a href="Reports/REVIEW_KANSAI.md">関西本線と急行かすが</a><a href="Reports/REVIEW_FREIGHT.md">茅ケ崎・浜川崎</a><a href="Reports/REVIEW_NETWORK.md">上下の比較</a><a href="Reports/TRACK_LAYOUT.md">配線調査</a><a href="Reports/SOTETSU.md">相鉄・直通先</a><a href="Reports/TRACK_COVERAGE.csv">経路別集計</a><a href="Reports/REQUESTED_FLEET.csv">指定形式</a></section>
 <small>国土交通省 国土数値情報（鉄道データ N02-25）と国土地理院 地理院タイル（標高）を加工。線形・勾配・ダイヤ・車両はゲーム用の推定を含みます。</small></main>
 <script>
 const [fleet,services,east,films,stations]=PAYLOAD;
 let mode=0;
 const $=s=>document.querySelector(s),buttons=[...document.querySelectorAll('button')];
 const add=(parent,tag,value='')=>{const n=document.createElement(tag);n.textContent=value;parent.append(n);return n};
-const headers=[['番号','路線','始発 → 終着','種別','編成','停車駅','要確認'],['形式','運用ID','編成資料','両','下限点','比較','次の確認'],['番号','列車','種別','駅名','距離 m','開扉','停止差 m','線路間隔 m'],[],['番号','路線','駅・経由点','距離 m','扱い','線','面','開扉','検査メモ','経路ID']];
+const headers=[['番号','路線','始発 → 終着','種別','編成','両','停車駅','要確認'],['形式','運用ID','編成資料','両','下限点','比較','次の確認'],['番号','列車','種別','駅名','距離 m','開扉','停止差 m','線路間隔 m'],[],['番号','路線','駅・経由点','距離 m','扱い','線','面','開扉','検査メモ','経路ID']];
 function paint(){
 buttons.forEach((b,i)=>b.className=i===mode?'on':'');
-const desc=['従来の323列車と、番号323から始まる新規試走78列車。実機の全区間合格は未認定です。','比較は同じカメラと照明を使ったCPUの形状確認です。12視点は左が比較元、右がRC4。M40は113系、京葉5000番台は1000番台の代用モデルとの比較です。3列画像は第2回・第3回・RC4の順です。点数は確認済みの下限です。','東陽町から西船橋までのCPU自動運転記録です。停車位置や開扉側の実景との一致は別途確認が必要です。','左窓・前面・右窓を同じシミュレーション時刻で並べています。時間倍率はCSVを参照してください。未収録の区間は確認待ちです。','列車ごとのゲーム内の設定値です。中央線の並走駅は緩行線のホームだけを数えます。別途描画する側線や他社線は集計対象外です。実景と一致するかは確認中です。'];
+const desc=['従来の323列車と、番号323から始まる追加運用を含みます。実機の全区間合格は未認定です。','初期・最新・最高とA〜Gは車両台帳で管理しています。点数は確認済みの下限です。画像はCPUによる形状比較です。HK100形は前案と一般車の再修正案を扉付きで比較します。他の広域車両は0ae1a08とca84ef6の比較で、別部品の扉を省いています。全車実機審査待ちです。','東陽町から西船橋までのCPU自動運転記録です。停車位置や開扉側の実景との一致は別途確認が必要です。','この候補で撮影済みの動画だけを表示します。0件のときはすべて実機検証待ちです。','列車ごとのゲーム内の設定値です。中央線の並走駅は緩行線のホームだけを数えます。別途描画する側線や他社線は集計対象外です。実景と一致するかは確認中です。'];
 $('#about').textContent=desc[mode];const area=$('#pane');area.replaceChildren();
 const query=$('input').value.normalize('NFKC').replace(/茅[ヶケ]崎/g,'茅ケ崎').toLowerCase();
 const filtered=[services,fleet,east,films,stations][mode].filter(r=>String(r).normalize('NFKC').replace(/茅[ヶケ]崎/g,'茅ケ崎').toLowerCase().includes(query));
@@ -62,7 +63,7 @@ let cursor=0;
 function more(){
 for(const row of filtered.slice(cursor,cursor+(mode===4?250:filtered.length))){
 cursor++;
-const values=mode===0?[row[0],row[3],row[4]+' → '+row[5],row[8],row[6],row[9],row[14]]:mode===1?[...row.slice(0,5),row[6],row[5]]:row;
+const values=mode===0?[row[0],row[3],row[4]+' → '+row[5],row[8],row[6],row[7],row[9],row[14]]:mode===1?[...row.slice(0,5),row[6],row[5]]:row;
 const tr=add(table,'tr');
 for(const v of values){const td=add(tr,'td');if(Array.isArray(v)){td.className='wrap';if(!v.length)td.textContent='未収録';for(const f of v){const a=add(td,'a',f.split('/').pop().replace(/^RSO_B3/,'').split('.')[0]);a.href=f;a.target='_blank';a.rel='noopener'}}else td.textContent=v}
 }
@@ -74,10 +75,22 @@ more()}
 buttons.forEach((b,i)=>b.onclick=()=>{mode=i;$('input').value='';paint()});$('input').oninput=paint;paint();
 </script></html>'''
 link=''
+models=[]
+families={v['mac_rc4']['formation']:v['name'] for k,v in data['vehicles'].items() if k.startswith('drive-')}
+roles={'End':'先頭車','Mid':'客車','Pan':'パンタ付き中間車','EndPan':'パンタ付き先頭車'}
+for name,_,*counts in read_csv('REGIONAL_VIEWS.csv')[1:]:
+    if not (dest/'regional'/(name+'.jpg')).is_file():continue
+    key,role=name.split('_')
+    models.append([name,families[key]+'　'+roles[role],*map(int,counts)])
+if models:
+    html=Path(__file__).with_name('vehicle_pairs.html').read_text(encoding='utf-8')
+    (dest/'車両比較.html').write_text(html.replace('MODEL_DATA',json.dumps(models)),encoding='utf-8')
+    link='<a href="車両比較.html">広域車両を12視点で比較</a>'
 if (dest/'clip323.csv').exists():
     subprocess.run([sys.executable, str(Path(__file__).with_name('keiyo_video.py')), str(dest)],check=True)
-    link='<a href="京葉線車窓.html">京葉線の車窓比較</a>'
-template=template.replace('FILM_LINK',link)
+    link+='<a href="京葉線車窓.html">京葉線の車窓比較</a>'
+counts=f'{len(set(r[1] for r in routes[1:]))}経路　·　{len(routes)-1}列車　·　車両{len(rows)}枠　·　車両の最終合格 {sum(bool(v["approved"]) for v in data["vehicles"].values())}件'
+template=template.replace('FILM_LINK',link).replace('COUNTS',counts)
 (dest/'index.html').write_text(template.replace('PAYLOAD',payload))
 shutil.copytree(base,dest/'Reports',dirs_exist_ok=True)
 subprocess.run([sys.executable, str(Path(__file__).with_name('keiyo_table.py')), str(dest)], check=True)
