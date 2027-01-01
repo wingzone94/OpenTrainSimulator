@@ -6007,7 +6007,8 @@
         "https://www.shikoku.org.uk/JR/CAR/EC285CABIN.htm",
         "https://www.shikoku.org.uk/JR/CAR/EC285TYPE.htm",
         "https://www.jumper-coupler.com/bogie/DT58.html",
-        "https://railf.jp/news/2026/05/04/040000.html"
+        "https://railf.jp/news/2026/05/04/040000.html",
+        "https://www.tomytec.co.jp/tomix/report/ho/285/285_06.html"
       ],
       "focus": "",
       "bodies": [
@@ -6041,7 +6042,8 @@
         "RC5 高運転台・前面窓・灯具・貫通扉・スカート、4種類の中間車と号車順を変更",
         "285系専用の木目調操作卓、丸形計器と右モニター、独立した力行・ブレーキハンドル、160 km/h目盛に更新。台車の長手方向の伸びを補正し、低いヨーダンパと支持金具を造形。シングルデラックスに洗面鉢を追加し、ノビノビ座席をカーペット床に変更。",
         "ガラス下辺を1 mm調整し、3種類の先頭車で極小三角形12枚が生じる問題を解消。",
-        "b4cdd1eで先頭車の曲面、灯具、スカートと上段窓を調整。"
+        "b4cdd1eで先頭車の曲面、灯具、スカートと上段窓を調整。",
+        "西行きで中間車と扉の向きを修正。岡山では出雲の号車順を保持し、成功後だけ幌を展開。"
       ],
       "deductions": [
         "前面赤帯の欠け、灯具奥行き、ソロ・個室・ノビノビ座席の号車別再現",
@@ -6085,12 +6087,14 @@
         "Reports/RegionalExpansion/Sunrise285/desk-after.png",
         "Reports/RegionalExpansion/Sunrise285/desk-before.png",
         "Reports/RegionalExpansion/Sunrise285/truck-after.png",
-        "Reports/RegionalExpansion/Sunrise285/truck-before.png"
+        "Reports/RegionalExpansion/Sunrise285/truck-before.png",
+        "Reports/RegionalExpansion/Sunrise285/consist/drive_0-side.png",
+        "Reports/RegionalExpansion/Sunrise285/consist/meet_0-join-half.png"
       ],
       "detail_study": "jr/W285_compare.png",
-      "validation": "RC5 04e2db5。10部品×3 LODのFBX形状検査、先頭車12方向、台車の比較静止画。通常と岡山の視線60本、可動ハンドルと計器の重なりを492条件で確認（04e2db5の後にグリップを共通部品の66%に修正）。実機の昼夜雨・動作・性能と編成固有差は未検証。過去の点数を保持。 b4cdd1e。285系のFBX 30点で極小面0枚、運転視線60条件通過。初回UE取込時と比較して9部品の再取込が必要。",
+      "validation": "RC5 04e2db5。10部品×3 LODのFBX形状検査、先頭車12方向、台車の比較静止画。通常と岡山の視線60本、可動ハンドルと計器の重なりを492条件で確認（04e2db5の後にグリップを共通部品の66%に修正）。実機の昼夜雨・動作・性能と編成固有差は未検証。過去の点数を保持。 b4cdd1e。285系のFBX 30点で極小面0枚、運転視線60条件通過。初回UE取込時と比較して9部品の再取込が必要。 編成9b40131・幌8790cab・取付枠9ed356b。Intel Macで配置と連結のC++試験通過。UE映像・性能は未検証。",
       "status": "IMPROVING",
-      "next": "Deluxe・End・Idle・Leaf・LeafEnd・Mid・Nobi・Pan・Rearを再取込し、10部品のLODと接線を照合。実機で速度計の指示、左右ハンドルの独立動作、モニター、岡山連結の前方視界を照合。圧力計と画面表示、個室・通路と運転室の仕切りを仕上げる。",
+      "next": "Deluxe・End・Idle・Leaf・LeafEnd・Mid・Nobi・Pan・Rearを再取込し、10部品のLODと接線を照合。実機で速度計の指示、左右ハンドルの独立動作、モニター、岡山連結の前方視界を照合。圧力計と画面表示、個室・通路と運転室の仕切りを仕上げる。 岡山で再挑戦・強衝突・成功を撮影し、幌と計器、視点を照合。",
       "approved": false,
       "detail_iterations": 2,
       "round2": {
@@ -6228,6 +6232,12 @@
         ],
         "reimport": "not run after protected stop on previous candidate",
         "comparison": "Reports/RegionalExpansion/Sunrise285/recheck.csv"
+      },
+      "rc5_formation": {
+        "table": "Reports/RegionalExpansion/Sunrise285/consist/formations.csv",
+        "positions": 14,
+        "in_engine": false,
+        "reference_dimensions_verified": false
       }
     },
     "drive-kiha11_300": {
@@ -18257,7 +18267,8 @@
         "RC5 高運転台・前面窓・灯具・貫通扉・スカート、4種類の中間車と号車順を変更",
         "台車の長手方向の伸びを補正し、低いヨーダンパと支持金具を造形。シングルデラックスに洗面鉢を追加し、ノビノビ座席をカーペット床に変更。",
         "ガラス下辺を1 mm調整し、3種類の先頭車で極小三角形12枚が生じる問題を解消。",
-        "b4cdd1eで先頭車の曲面、灯具、スカートと上段窓を調整。"
+        "b4cdd1eで先頭車の曲面、灯具、スカートと上段窓を調整。",
+        "東海道の東京方面7両の向きを維持し、逆向きの検査編成でも扉と寝台の向きを照合。"
       ],
       "deductions": [
         "前面赤帯の欠け、灯具奥行き、ソロ・個室・ノビノビ座席の号車別再現",
@@ -18299,12 +18310,13 @@
         "Reports/RegionalExpansion/Sunrise285/Nobi-cut.png",
         "Reports/RegionalExpansion/Sunrise285/Pan-cut.png",
         "Reports/RegionalExpansion/Sunrise285/truck-after.png",
-        "Reports/RegionalExpansion/Sunrise285/truck-before.png"
+        "Reports/RegionalExpansion/Sunrise285/truck-before.png",
+        "Reports/RegionalExpansion/Sunrise285/consist/branch_1-side.png"
       ],
       "detail_study": "jr/W285_compare.png",
-      "validation": "RC5 04e2db5。10部品×3 LODのFBX形状検査、先頭車12方向、台車の比較静止画。実機の昼夜雨・動作・性能と編成固有差は未検証。過去の点数を保持。 b4cdd1e。285系のFBX 30点で極小面0枚、運転視線60条件通過。初回UE取込時と比較して9部品の再取込が必要。",
+      "validation": "RC5 04e2db5。10部品×3 LODのFBX形状検査、先頭車12方向、台車の比較静止画。実機の昼夜雨・動作・性能と編成固有差は未検証。過去の点数を保持。 b4cdd1e。285系のFBX 30点で極小面0枚、運転視線60条件通過。初回UE取込時と比較して9部品の再取込が必要。 編成9b40131・幌8790cab・取付枠9ed356b。Intel Macで配置と連結のC++試験通過。UE映像・性能は未検証。",
       "status": "IMPROVING",
-      "next": "Deluxe・End・Idle・Leaf・LeafEnd・Mid・Nobi・Pan・Rearを再取込し、10部品のLODと接線を照合。東京方面に向かう7両のソロ・ノビノビの並び、両側の窓、扉と集電装置を対向時に確認",
+      "next": "Deluxe・End・Idle・Leaf・LeafEnd・Mid・Nobi・Pan・Rearを再取込し、10部品のLODと接線を照合。東京方面に向かう7両のソロ・ノビノビの並び、両側の窓、扉と集電装置を対向時に確認 東海道で3号車ラウンジと5号車平屋個室、2・6号車の端部と扉幅を実車照合。",
       "approved": false,
       "detail_iterations": 2,
       "round2": {
@@ -18442,6 +18454,12 @@
         ],
         "reimport": "not run after protected stop on previous candidate",
         "comparison": "Reports/RegionalExpansion/Sunrise285/recheck.csv"
+      },
+      "rc5_formation": {
+        "table": "Reports/RegionalExpansion/Sunrise285/consist/formations.csv",
+        "positions": 14,
+        "in_engine": false,
+        "reference_dimensions_verified": false
       }
     },
     "branch-hc85": {
@@ -32706,7 +32724,8 @@
         "https://www.shikoku.org.uk/JR/CAR/EC285CABIN.htm",
         "https://www.shikoku.org.uk/JR/CAR/EC285TYPE.htm",
         "https://www.jumper-coupler.com/bogie/DT58.html",
-        "https://railf.jp/news/2026/05/04/040000.html"
+        "https://railf.jp/news/2026/05/04/040000.html",
+        "https://www.tomytec.co.jp/tomix/report/ho/285/285_06.html"
       ],
       "focus": "高い屋根と寝台窓、貫通路の奥行きと腰部の色分け",
       "bodies": [
@@ -32757,7 +32776,8 @@
         "RC5 高運転台・前面窓・灯具・貫通扉・スカート、4種類の中間車と号車順を変更",
         "台車の長手方向の伸びを補正し、低いヨーダンパと支持金具を造形。シングルデラックスに洗面鉢を追加し、ノビノビ座席をカーペット床に変更。14両の扉の片側12.5 mmの取付差を補正。",
         "ガラス下辺を1 mm調整し、3種類の先頭車で極小三角形12枚が生じる問題を解消。",
-        "b4cdd1eで先頭車の曲面、灯具、スカートと上段窓を調整。"
+        "b4cdd1eで先頭車の曲面、灯具、スカートと上段窓を調整。",
+        "対向14両の中間車を各組で反転し、消灯した内側の運転台間に両車の姿勢に追従する幌を追加。"
       ],
       "deductions": [
         "前面赤帯の欠け、灯具奥行き、ソロ・個室・ノビノビ座席の号車別再現",
@@ -32802,12 +32822,15 @@
         "Reports/RegionalExpansion/Sunrise285/Nobi-cut.png",
         "Reports/RegionalExpansion/Sunrise285/Pan-cut.png",
         "Reports/RegionalExpansion/Sunrise285/truck-after.png",
-        "Reports/RegionalExpansion/Sunrise285/truck-before.png"
+        "Reports/RegionalExpansion/Sunrise285/truck-before.png",
+        "Reports/RegionalExpansion/Sunrise285/consist/before.png",
+        "Reports/RegionalExpansion/Sunrise285/consist/meet_0-join.png",
+        "Reports/RegionalExpansion/Sunrise285/consist/meet_0-detail.png"
       ],
       "detail_study": "jr/W285_compare.png",
-      "validation": "RC5 04e2db5。10部品×3 LODのFBX形状検査、先頭車12方向、台車の比較静止画。実機の昼夜雨・動作・性能と編成固有差は未検証。過去の点数を保持。 b4cdd1e。285系のFBX 30点で極小面0枚、運転視線60条件通過。初回UE取込時と比較して9部品の再取込が必要。",
+      "validation": "RC5 04e2db5。10部品×3 LODのFBX形状検査、先頭車12方向、台車の比較静止画。実機の昼夜雨・動作・性能と編成固有差は未検証。過去の点数を保持。 b4cdd1e。285系のFBX 30点で極小面0枚、運転視線60条件通過。初回UE取込時と比較して9部品の再取込が必要。 編成9b40131・幌8790cab・取付枠9ed356b。Intel Macで配置と連結のC++試験通過。UE映像・性能は未検証。",
       "status": "IMPROVING",
-      "next": "Deluxe・End・Idle・Leaf・LeafEnd・Mid・Nobi・Pan・Rearを再取込し、10部品のLODと接線を照合。14両の上下方向、7・8号車の消灯、連結間隔、中央2か所のデラックス車を撮影",
+      "next": "Deluxe・End・Idle・Leaf・LeafEnd・Mid・Nobi・Pan・Rearを再取込し、10部品のLODと接線を照合。14両の上下方向、7・8号車の消灯、連結間隔、中央2か所のデラックス車を撮影 曲線・勾配で7・8号車の外扉と幌の接合、消灯、対向消失後の残像を撮影。",
       "approved": false,
       "detail_iterations": 2,
       "round2": {
@@ -32951,6 +32974,12 @@
         ],
         "reimport": "not run after protected stop on previous candidate",
         "comparison": "Reports/RegionalExpansion/Sunrise285/recheck.csv"
+      },
+      "rc5_formation": {
+        "table": "Reports/RegionalExpansion/Sunrise285/consist/formations.csv",
+        "positions": 28,
+        "in_engine": false,
+        "reference_dimensions_verified": false
       }
     },
     "meet-373": {

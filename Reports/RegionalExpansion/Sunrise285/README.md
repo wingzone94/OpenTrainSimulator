@@ -2,6 +2,20 @@
 
 2027年1月1日。候補は審査中。ここに掲載した画像は生成した形状の静止画。UEの画面や実車写真は含まない。A〜Gは旧版の履歴を維持し、RC5の新しい点数は付けていない。
 
+## 編成の向きと岡山の連結　9b40131・8790cab・9ed356b
+
+[西行き3号車](consist/drive_0-side.png) ／ [東京方面3号車](consist/branch_1-side.png) ／ [56両の配置表](consist/formations.csv)
+
+[7・8号車の修正前](consist/before.png) ／ [幌の途中形状](consist/meet_0-join-half.png) ／ [接続後](consist/meet_0-join.png) ／ [斜めから](consist/meet_0-detail.png)
+
+静止画は出力済みFBXとC++の配置を検査用に投影した。幌の材質は仮表示。途中形状は対向14両の車間に進捗50%の部品を置いた比較用で、岡山の実画面ではない。
+
+- [モハネ285](https://railfile.jp/west/car/2014/11/mn285-1.html)のラウンジ、[モハネ285-200](https://railfile.jp/west/car/2014/11/mn285-201.html)の平屋個室を上り方に統一。運転7両は乗降位置と可動扉を同じ軸に置く。東京方面の対向7両は既存の向きが正しい。逆方向はテスト用で運用増設なし。対向14両では中間車10両を対象とし、7・8号車の向きと消灯用メッシュを維持した。
+- [I1＋I3の編成資料](https://railfile.jp/west/formation/2020/06/285_i1_i3a.html)と[模型の前面貫通扉](https://www.tomytec.co.jp/tomix/report/ho/285/285_06.html)を参考にした。対向14両の幌は2両の取付位置を結ぶ。岡山では成立後に幌と渡り板を動かす。展開時間、折り数、幅は演出用の仮値。外扉の開閉・室内からの通り抜けは未実装。[試作の隙間](consist/rim-first.png)から前面の文字が見えたため、取付枠を追加し同じ角度で再検査した。実機での遮蔽は未検証。2・6号車の車端差や機器メーカーの差も未解決。
+- Intel MacでCMakeのSunriseFormationとUnoCouplingAndWheelを実行。7両149.84 m、14両299.68 m。両方向で各車の扉中心と号車・連結面を検査。岡山の成功・再試行・強衝突を3通りの時間刻みで検査。実際のフレームレートは未測定。
+- 再検査は cmake --build build --target test_sunrise_formation test_uno_coupling の後、ctest --test-dir build -R '^(SunriseFormation|UnoCouplingAndWheel)$' --output-on-failure。CSVは test_sunrise_formation の標準出力。unit_carは各7両内、centre_mとdoor_mは先頭の連結面から後方への距離。axisは車体ローカルXの向きで進行方向が正。
+- 9b40131の[クラウド試験](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53152504716)でLinuxとWindows各40件、全走を含む5件、mac-update通過。幌追加後の最終結果は別実行で判定する。静止画の作成時点でCPU速度制限の低下が続き、更新後のUEは未起動。Editorを更新後、9部品の再取込、Shipping、実車資料との同条件比較、昼・夜・雨の映像と性能を3枠ごとに確認する。
+
 ## RC5 車体再調整　b4cdd1e
 
 [直前のRC5と同じ画角で比較](index.html)　[斜め前](post/End-angle-0.png)　[後尾](post/Rear-angle-0.png)　[併結部の先頭車](post/Idle-angle-0.png)
