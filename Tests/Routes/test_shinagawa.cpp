@@ -30,6 +30,8 @@ using namespace ot;
 enum Channel {TC_Track,TC_WayTrack,TC_Platform,TC_Shelter,TC_Viaduct,TC_Bench,TC_Gantry,
     TC_Sheet,TC_Glass,TC_TownOffice10,TC_TownOffice22,TC_TownOffice6,Count};
 struct Scale3 {float X=1,Y=1,Z=1;};
+// BuildShinagawa.inl scales the secondary platform by constructing a vector.
+Scale3 FVector(float x,float y,float z){return {x,y,z};}
 struct Piece {
     double a,b,y0,y1;
     Scale3 scale{};
@@ -112,26 +114,18 @@ bool station(const data::ScenarioBundle& pack,const data::ResolvedPath& real,int
     const double first=mark-300.,last=mark+20.;
     for(int n=0;n<=1280;++n){
         const double m=first+.25*n;
+        const double owner=n==1280?std::nextafter(last,first):m;
         const auto frame=Line.at(m);
         std::vector<double> axes;
         std::vector<Section> slabs;
         for(int channel:{TC_Track,TC_WayTrack,TC_Platform}){
             for(const auto& p:Slot.Instances[channel]){
-                if(m<p.a || m>=p.b)continue;
+                if(owner<p.a || owner>=p.b)continue;
                 const auto s=project(Line,frame,p,lip);
                 VERIFY(std::isfinite(s.centre) && std::isfinite(s.half));
                 if(channel==TC_Platform)slabs.push_back(s);
                 else axes.push_back(s.centre);
             }
-        }
-        // Include the last panel's closed end without double counting joins.
-        if(m==last){
-            for(int channel:{TC_Track,TC_WayTrack,TC_Platform})
-                for(const auto& p:Slot.Instances[channel])if(p.b==last){
-                    const auto s=project(Line,frame,p,lip);
-                    if(channel==TC_Platform)slabs.push_back(s);
-                    else axes.push_back(s.centre);
-                }
         }
         VERIFY(axes.size()==9 && slabs.size()==4);
         std::sort(axes.begin(),axes.end());

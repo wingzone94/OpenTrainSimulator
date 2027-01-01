@@ -76,7 +76,25 @@ struct TestUpdate {
         precondition(FileManager.default.fileExists(atPath:a.appendingPathComponent("B.app").path))
         print("PASS atomic install and rollback copy")
         print("PASS RC order, draft, stable, invalid tag, missing asset, signature, tamper and digest")
-        let data = try await Transport().data(Release.index,maxBytes:8<<20)
+        let transport = Transport()
+        try transport.check(HTTPURLResponse(url:Release.index,statusCode:200,httpVersion:nil,headerFields:nil)!)
+        for status in [403,429,503] {
+            do {
+                try transport.check(HTTPURLResponse(url:Release.index,statusCode:status,httpVersion:nil,headerFields:nil)!)
+                fatalError("accepted failed release query")
+            } catch is UpdateFailure {}
+        }
+        print("PASS release endpoint response checks")
+        let data: Data
+        if args.count == 3 && args[1] == "--index" {
+            // CI fetches public metadata with the runner's scoped API quota.
+            // No token is bundled into the updater or passed to this process.
+            data = try Data(contentsOf:URL(fileURLWithPath:args[2]))
+            precondition(!data.isEmpty && data.count <= 8<<20)
+        } else {
+            precondition(args.count == 1)
+            data = try await transport.data(Release.index,maxBytes:8<<20)
+        }
         print("GitHub", try Release.latest(data,current:"v0.0.0")?.tag_name ?? "-", "update", try Release.latest(data,current:current)?.tag_name ?? "none")
     }
 }
