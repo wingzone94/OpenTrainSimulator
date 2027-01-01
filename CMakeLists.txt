@@ -328,7 +328,7 @@ target_include_directories(test_kosugi_revision PRIVATE Source/OTGame/Private/Dr
 target_link_libraries(test_kosugi_revision PRIVATE OTCore)
 add_test(NAME Kosugi_ClockDeckAndTransfers COMMAND test_kosugi_revision)
 
-foreach(rc4_check fujisawa regional_inventory chuo_tokyo keiyo_grade keiyo_level)
+foreach(rc4_check fujisawa regional_inventory chuo_tokyo keiyo_grade keiyo_level keiyo_musashino regional_mesh kansai_operations frame_intervals)
     add_executable(test_${rc4_check} Tests/Routes/test_${rc4_check}.cpp Source/OTGame/Private/Drive/RunSession.cpp)
     target_include_directories(test_${rc4_check} PRIVATE Source/OTGame/Private/Drive)
     target_link_libraries(test_${rc4_check} PRIVATE OTCore)
@@ -338,3 +338,13 @@ endforeach()
 add_test(NAME RC4_RegionalTrials COMMAND test_regional_inventory trials)
 add_test(NAME RC4_Honda COMMAND test_regional_inventory honda)
 add_test(NAME RC4_RegionalDrives COMMAND test_regional_inventory drive)
+
+add_executable(test_hokuhoku_oito Tests/Routes/test_hokuhoku_oito.cpp)
+target_include_directories(test_hokuhoku_oito PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_hokuhoku_oito PRIVATE OTCore)
+add_test(NAME RC4_HokuhokuOito COMMAND test_hokuhoku_oito)
+
+add_executable(test_hokuriku_coast Tests/Routes/test_hokuriku_coast.cpp)
+target_include_directories(test_hokuriku_coast PRIVATE Source/OTGame/Private/Drive)
+target_link_libraries(test_hokuriku_coast PRIVATE OTCore)
+add_test(NAME RC4_HokurikuCoast COMMAND test_hokuriku_coast)

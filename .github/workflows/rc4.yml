@@ -1,7 +1,7 @@
 name: RC4 regional checks
 on:
   push:
-    branches: [feature/regional-network-expansion, feature/honda-coupling-rc4]
+    branches: [feature/regional-network-expansion, feature/honda-coupling-rc4, feature/rc4-four-lines]
   pull_request:
     paths: ['Source/**', 'Tests/Routes/**', 'CMakeLists.txt', '.github/workflows/rc4.yml']
 permissions:
@@ -29,7 +29,7 @@ jobs:
             Tools
             docs
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --parallel 2 --target test_run_session test_sim_determinism_and_events test_auto_drive test_keiyo_grade test_keiyo_level test_chuo_tokyo test_alignment test_down test_platforms test_tokyu test_shonan_scene test_area test_kosugi_revision test_fujisawa test_regional_inventory test_tozai_east test_expansion test_fleet test_traffic test_tokyo test_chiba test_through test_sotetsu test_departure_board
+      - run: cmake --build build --config Release --parallel 2 --target test_run_session test_sim_determinism_and_events test_auto_drive test_keiyo_grade test_keiyo_level test_regional_mesh test_hokuhoku_oito test_keiyo_musashino test_kansai_operations test_frame_intervals test_hokuriku_coast test_chuo_tokyo test_alignment test_down test_platforms test_tokyu test_shonan_scene test_area test_kosugi_revision test_fujisawa test_regional_inventory test_tozai_east test_expansion test_fleet test_traffic test_tokyo test_chiba test_through test_sotetsu test_departure_board
       - run: ctest --test-dir build -C Release --output-on-failure -R "^(RC4_.*|M5_RunSession|N03_SimDeterminismAndEvents|M6_AutoDrive|M6_CabRideAlignment|P03_ChibaKurihama|P03_PlatformDoors|TokyuLimitedExpress|ShonanParallelTracks|P02_AreaMap|Kosugi_ClockDeckAndTransfers|TozaiEast|TozaiJourneys|M6_FleetAndHud|M6_OpposingTraffic|Tokyo_Local|P03_KurihamaChiba|ThroughServices|SotetsuThrough|M6_DepartureBoard)$"
       - run: node Tools/RailArt/PhotoFleet/check_rc4.cjs
       - run: node Tools/RailArt/PhotoFleet/check_b901.cjs
