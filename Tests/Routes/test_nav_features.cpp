@@ -1,4 +1,5 @@
 #include "TrackSide.h"
+#include "KosugiDistance.h"
 #include "NavFeatures.h"
 #include "EnglishText.h"
 #include "UnoCoupling.h"
@@ -93,7 +94,8 @@ int main(int argc,char** argv){
     REQUIRE(data::loadScenarioBundleFromJson(raw.str(),*pack,errors));
     REQUIRE(game::appendTokyo(*pack) && game::appendChiba(*pack) && game::appendDown(*pack));
     REQUIRE(game::sotetsu::append(*pack) && game::hapi::append(*pack) && game::tokyu::append(*pack));
-    REQUIRE(game::expansion::append(*pack));
+    REQUIRE(game::expansion::append(*pack) && game::extendKosugi(*pack));
+    REQUIRE(game::expansion::appendTrials(*pack));
     const auto audit=data::validateScenarioBundle(*pack);
     for(const auto& d:audit.diagnostics)std::cerr<<d.code<<" "<<d.message<<std::endl;
     REQUIRE(audit.ok);
