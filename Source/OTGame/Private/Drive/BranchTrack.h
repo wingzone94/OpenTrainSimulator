@@ -133,7 +133,7 @@ struct BranchTrack{
                QuadIsland,
                // The same fenced twin seen from the down line, Musashi-Kosugi.
                FencedTwinDown,SeparatedDecks,
-               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass,BarePair,KasaiFast,KasaiLocal,SogaThrough,SogaTurn};
+               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass,BarePair,HondaUp,HondaDown,KasaiFast,KasaiLocal,SogaThrough,SogaTurn};
     bool keiyoTokyo()const{
         return (kind()>=BranchRoute::PilotZ0 && kind()<=BranchRoute::PilotZ5) ||
             kind()==BranchRoute::PilotZ8 || kind()==BranchRoute::PilotZ9;
@@ -163,7 +163,8 @@ struct BranchTrack{
                 if(name=="新習志野")return PilotSideIslandSide;
                 if(name=="千葉みなと")return TwoIslands;
                 if(name=="蘇我")return kind()<=BranchRoute::PilotZ3?SogaThrough:SogaTurn;
-                if(name=="誉田" || name=="上総一ノ宮" || name=="大原" || name=="勝浦")
+                if(name=="誉田")return back?HondaUp:HondaDown;
+                if(name=="上総一ノ宮" || name=="大原" || name=="勝浦")
                     return back?IslandSide:SideIsland;
                 if(name=="浪花")return Island;
             }
@@ -530,6 +531,11 @@ struct BranchTrack{
             p.right=shape==SingleRight;p.other=0;p.roads=1;p.slabs[0]=p.right?4.84:-4.84;break;
         // Roads 0..other are bounded by the driving and opposing roads.
         // Append outside roads after those two, preserving their signed offsets.
+        case HondaUp:case HondaDown:
+            // Road 2 between the down main (island 1/2) and up main (side 3).
+            p.roads=3;p.platforms=2;p.right=shape==HondaUp;
+            p.tracks[1]=p.right?9.68:4.;p.tracks[2]=p.right?-4.:-9.68;
+            p.slabs[0]=p.right?4.84:-4.84;p.slabs[1]=p.right?-8.84:8.84;break;
         case KasaiFast:
             p.tracks[1]=4.;p.tracks[2]=13.68;p.tracks[3]=17.68;
             p.roads=4;p.other=3;p.slabs[0]=8.84;break;

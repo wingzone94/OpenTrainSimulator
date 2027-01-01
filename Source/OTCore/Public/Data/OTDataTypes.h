@@ -215,6 +215,8 @@ struct RhythmJoinPayload {
 	std::string unitId;
 	int64_t targetTick = 120;
 	int64_t halfWindowTicks = 6;
+	bool atFront = false;
+	bool reverse = false;
 };
 
 struct ServiceEvent {
@@ -225,6 +227,16 @@ struct ServiceEvent {
 	AutoCutPayload autoCut;
 	RhythmJoinPayload rhythmJoin;
 	std::string detachUnitId{};
+	// Minimum elapsed stop ticks before joining, or before leaving after detachment.
+	int64_t waitTicks = 0;
+
+	// Validation, actual contact and replay must produce the same unit order.
+	Formation joined(Formation current) const {
+		current.id += "_joined_" + id;
+		FormationUnitRef ref{rhythmJoin.unitId, rhythmJoin.reverse};
+		current.units.insert(rhythmJoin.atFront ? current.units.begin() : current.units.end(), ref);
+		return current;
+	}
 };
 
 struct Service {
@@ -284,6 +296,7 @@ struct PhysicalCar {
 	bool reversed = false;
 	UnitRole unitRole = UnitRole::Main;
 	int32_t unitNumber = 0; // number within the original unit, retained through reversal
+	int32_t unitCars = 0;
 };
 
 struct ResolvedFormation {

@@ -903,7 +903,7 @@ struct FOTDrive {
 
     // A saved tape carries the exact scenario digest. Resolve the previous
     // bundle only for a pre-revision tape or the original acceptance fixture.
-    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false,bool PreviousUno=false,bool YardOnly=false,bool ShortKosugi=false) {
+    bool Switch(int Next,bool Legacy=false,const TArray<uint8>* Tape=nullptr,bool Play=false,bool PriorLimits=false,bool PreviousUno=false,bool YardOnly=false,bool ShortKosugi=false,bool OldKeiyo=false) {
         using namespace ot::data;
         if(PreviousUno && (!Tape || !ot::game::expansion::previousUnoAvailable(Next)))return false;
         TArray<uint8> File;
@@ -949,12 +949,14 @@ struct FOTDrive {
             Json+="/kosugi-6400-v1";
         }
         if(Next>ot::game::expansion::Last){
-            if(!ot::game::expansion::appendTrials(*Pack))return false;
+            if(!ot::game::expansion::appendTrials(*Pack,OldKeiyo))return false;
             Json+="/rc4-pilots-v1";
         }
         if (!validateScenarioBundle(*Pack).ok)return false;
         const size_t Slot = Next ? Next - 1 : 0;
         if (Slot >= Pack->services.size()) return false;
+        const bool HondaRun=ot::game::honda::active(Pack->services[Slot]);
+        if(HondaRun)Json+="/honda-6-4-v1";
         if (!Legacy && !PriorLimits) {
             if (!ot::game::applyRestrictions(*Pack,Pack->services[Slot]))return false;
             Json+="/route-limits-v1";
@@ -964,8 +966,10 @@ struct FOTDrive {
             ot::game::RunSession::open(Pack,sha256Hex(Json),Pack->services[Slot].id,Bytes(*Tape),Play) :
             ot::game::RunSession::start(Pack, sha256Hex(Json), Pack->services[Slot].id,
             TCHAR_TO_UTF8(*FGuid::NewGuid().ToString(EGuidFormats::Digits).ToLower()));
+        if(!Candidate && Tape && HondaRun)
+            return Switch(Next,Legacy,Tape,Play,PriorLimits,PreviousUno,YardOnly,ShortKosugi,true);
         if(!Candidate && Tape && !Legacy && Next>0 && !PriorLimits && !ShortKosugi)
-            return Switch(Next,Legacy,Tape,Play,PriorLimits,PreviousUno,YardOnly,true);
+            return Switch(Next,Legacy,Tape,Play,PriorLimits,PreviousUno,YardOnly,true,OldKeiyo);
         if (!Candidate) return false;
         if (YardOnly) {
             Yard=std::move(Candidate);Status.Empty();return true;

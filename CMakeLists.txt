@@ -336,4 +336,5 @@ foreach(rc4_check fujisawa regional_inventory chuo_tokyo keiyo_grade keiyo_level
     add_test(NAME RC4_${rc4_check} COMMAND test_${rc4_check})
 endforeach()
 add_test(NAME RC4_RegionalTrials COMMAND test_regional_inventory trials)
+add_test(NAME RC4_Honda COMMAND test_regional_inventory honda)
 add_test(NAME RC4_RegionalDrives COMMAND test_regional_inventory drive)

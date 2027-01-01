@@ -61,8 +61,13 @@
     const auto& Sim=D.Run->state();
     const auto& S=Sim.currentSnapshot();
     const auto& Service=Sim.service();
+    const bool HondaService=ot::game::honda::active(Service);
+    const bool HondaStop=HondaService && S.callIndex<Service.calls.size() &&
+        Service.calls[S.callIndex].nodeId==ot::game::honda::station;
     if (S.detachBlackout && !D.Home.active()) {
         DrawRect(FLinearColor::Black,0,0,W,H);
+        if(HondaStop && !D.HideHud)
+            Center(TEXT("誉田  2番線    前4両 成東  ／  後6両 勝浦    切り離し中"),Width*.5f,Height*.5f,Paper,1.2f);
         if (!D.PauseOpen && !D.SettingsOpen) return;
     }
     if (D.HideHud && !D.SettingsOpen && !D.PauseOpen && !D.ShowHelp && !D.ShowTelemetry && !S.joinPrompt &&
@@ -73,6 +78,8 @@
     const auto* Through=ot::game::expansion::working(Service.id);
     const auto* NewLine=ot::game::expansion::serviceInfo(Service.id);
     auto Destination=Through && !D.Run->curtailed()?FString(UTF8_TO_TCHAR(Through->destination)):U(EndName==Sim.nodeNames().end()?End:EndName->second);
+    if(HondaService && S.generation==0 && S.carCount==10 && !D.Run->curtailed())
+        Destination=TEXT("成東・勝浦");
     if(Service.id=="svc_b3_x2_through" || Service.id=="svc_b3_x3_through" ||
        Service.id=="svc_b3_x4_through" || Service.id=="svc_b3_x5_through")
         Destination=FString(TEXT("架空運転  "))+Destination;
@@ -331,6 +338,7 @@
             const float X=Width*.5f,Y=Height*.5f;
             const auto Accent=A.failed() || A.tooFast()?Red:A.speed?Teal:Gold;
             Box(X-246,Y-101,492,202,16,FLinearColor(.005f,.015f,.032f,.96f));
+            if(HondaStop)Center(TEXT("誉田  2番線    勝浦発6両 ＋ 成東発4両 → 東京"),X,Y-120,Paper,1.15f);
             Center(TEXT("連結距離"),X-165,Y-61,Paper,1.32f);
             Center(FString::Printf(TEXT("%.2f m"),A.metres()),X,Y-61,Paper,2.25f);
             Center(FString::Printf(TEXT("残り %.1f 秒"),(Approach::duration-A.ticks)/60.),X+158,Y-61,Gold,1.23f);
@@ -351,6 +359,14 @@
             Center(Hint,X,Y+74,Paper,1.23f);
         }
     }
+    else if (HondaStop && S.phase==RunPhase::Stopped && !Sim.stopRecords().empty() &&
+             int64(S.tick-Sim.stopRecords().back().tick)<Service.events.front().waitTicks)
+        Prompt=FString::Printf(TEXT("誉田  2番線  %s  あと%d秒"),
+            S.generation?TEXT("勝浦行き6両  成東行き先発待ち"):TEXT("勝浦発6両  成東発4両の到着待ち"),
+            int((Service.events.front().waitTicks-int64(S.tick-Sim.stopRecords().back().tick)+59)/60));
+    else if (HondaStop && S.phase==RunPhase::Stopped && S.generation==1)
+        Prompt=S.carCount==10?TEXT("誉田  併合完了  東京行き10両"):
+            S.carCount==4?TEXT("誉田  分割完了  成東行き4両  先発"):TEXT("誉田  分割完了  勝浦行き6両  後発");
     else if (S.activeDoorCut) Prompt=S.carCount>11?TEXT("田浦    ホーム外の扉は開きません"):TEXT("田浦    先頭車・2両目の一番前は開きません");
     else if (Sim.backingOut()) Prompt=TEXT("引込線へ後退中    自動");
     else if (S.phase==RunPhase::Stopped) Prompt=ot::game::DoorCycle::closing(Sim)?TEXT("戸閉め    発車できます"):TEXT("停車完了");

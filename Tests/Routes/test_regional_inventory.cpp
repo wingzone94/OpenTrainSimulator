@@ -1,4 +1,5 @@
 #include "DepartureBoard.h"
+#include "ConsistDatums.h"
 #include "Crowd.h"
 #include "Data/OTDataValidator.h"
 #include "RouteRestrictions.h"
@@ -21,7 +22,8 @@ using namespace ot;
 int main(int argc,char** argv){
     const bool drive=argc>1 && std::string(argv[1])=="drive";
     const bool layout=argc>1 && std::string(argv[1])=="layout";
-    const bool trials=drive || layout || (argc>1 && std::string(argv[1])=="trials");
+    const bool hondaOnly=argc>1 && std::string(argv[1])=="honda";
+    const bool trials=hondaOnly || drive || layout || (argc>1 && std::string(argv[1])=="trials");
     namespace ex=game::expansion;
     if(trials){
         for(int x=-350;x<=125;++x){
@@ -130,7 +132,9 @@ int main(int argc,char** argv){
                         CHECK(edge->operatorIds.front()==(section=="ka"?"jr_central":"jr_west"));
                     }
                 }else CHECK(group>=Board::TrialGroup0);
-                CHECK(w->model>=0 && d.cars==ex::stockCars(w->model));
+                const bool portion=w->route>=ex::Route::PilotZ0 && w->route<=ex::Route::PilotZ3;
+                CHECK(w->model>=0 && d.cars==(w->route==ex::Route::PilotZ1?6:w->route==ex::Route::PilotZ3?4:ex::stockCars(w->model)));
+                CHECK(game::honda::active(t)==portion);
                 auto run=game::RunSession::start(dataPack,hash,d.serviceId,"regional");
                 CHECK(run && run->setAutomatic(true));
                 const auto& sim=run->state();
@@ -148,7 +152,7 @@ int main(int argc,char** argv){
                     const std::string_view place=c->stops[i].name;
                     const bool kasai=place=="葛西臨海公園";
                     const bool bypass=kasai && c->stops[i].arrive<0;
-                    const bool outer=(kasai && !bypass) || place=="蘇我";
+                    const bool outer=(kasai && !bypass) || place=="蘇我" || place=="誉田";
                     CHECK(plan.other>=0 && plan.other<=5 && (plan.other==0)==(plan.roads==1));
                     CHECK((plan.other<plan.roads-1)==outer);
                     if(outer){
@@ -167,6 +171,9 @@ int main(int argc,char** argv){
                     if(place=="三門")CHECK(plan.roads==1 && plan.platforms==1);
                     if(place=="大原" || place=="勝浦" || place=="上総一ノ宮")CHECK(plan.roads==3 && plan.platforms==2);
                     if(place=="新習志野")CHECK(plan.roads==4 && plan.platforms==3);
+                    if(place=="誉田"){
+                        CHECK(plan.right==terrain.keiyoInbound() && plan.other==1 && plan.tracks[2]<0. && plan.faces==3);
+                    }
                     if(place=="千葉みなと" || place=="誉田")CHECK(plan.roads==3 && plan.platforms==2);
                     if(kasai)CHECK(plan.roads==4 && plan.platforms==1 && plan.faces==2);
                     if(terrain.keiyoTokyo() && (place=="八丁堀" || place=="越中島" || place=="潮見" ||
@@ -202,7 +209,40 @@ int main(int argc,char** argv){
                 if(w->route>=ex::Route::PilotZ0 && w->route<=ex::Route::PilotZ3){
                     const int index=int(w->route)-int(ex::Route::PilotZ0);
                     const bool katsuura=index<2;
-                    CHECK(d.slot==323+index && w->minute==390 && t.formationId=="f_e233_5000" && d.cars==10);
+                    const bool up=(index%2)!=0;
+                    const int count=katsuura?6:4;
+                    CHECK(d.slot==323+index && state.carCount==size_t(up?count:10));
+                    CHECK(t.events.size()==1 && t.events.front().kind==(up?data::EventKind::RhythmJoin:data::EventKind::Detach));
+                    const size_t at=size_t(t.events.front().callIndex);
+                    CHECK(at<t.calls.size() && t.calls[at].nodeId==game::honda::station);
+                    const auto& paired=pack.services[size_t(d.slot-1+(katsuura?2:-2))];
+                    const size_t other=size_t(paired.events.at(0).callIndex);
+                    CHECK(paired.calls.at(other).nodeId==game::honda::station);
+                    const auto gap=katsuura?game::honda::headway:-game::honda::headway;
+                    if(up){
+                        CHECK(paired.calls[other].arrS-t.calls[at].arrS==gap);
+                        CHECK(paired.calls.size()-other==t.calls.size()-at);
+                        for(size_t k=at;k<t.calls.size();++k)
+                            CHECK(t.calls[k].depS==paired.calls[other+k-at].depS);
+                    }else{
+                        CHECK(at==other && t.calls[at].depS-paired.calls[other].depS==gap);
+                        for(size_t k=0;k<=at;++k)CHECK(t.calls[k].arrS==paired.calls[k].arrS);
+                    }
+                    auto consistOK=[&](bool joined){
+                        const auto& cars=sim.resolvedFormation().cars;
+                        if(cars.size()!=size_t(joined?10:count) || sim.resolvedFormation().totalLengthM!=20.*cars.size())return false;
+                        const auto bodies=game::renderConsist(cars);
+                        for(size_t j=0;j<cars.size();++j){
+                            const bool addon=joined?(up?j>=6:j<4):!katsuura;
+                            if((cars[j].unitRole==data::UnitRole::Addon)!=addon || cars[j].reversed!=up)return false;
+                            const bool front=j==0 || (joined && j==(up?6u:4u));
+                            const bool rear=j+1==cars.size() || (joined && j==(up?5u:3u));
+                            if((bodies[j].layout.kind==game::CarKind::Front)!=(front||rear))return false;
+                            if((front||rear) && bodies[j].layout.reverse!=rear)return false;
+                        }
+                        return true;
+                    };
+                    CHECK(consistOK(!up));
                     CHECK(std::string_view(d.kind())==(katsuura?"試走・外房快速（旧土休日参考・架空）":"試走・東金快速（旧土休日参考・架空）"));
                     std::vector<std::string> expected{"東京","八丁堀","新木場","舞浜","新浦安","南船橋","海浜幕張",
                         "検見川浜","稲毛海岸","千葉みなと","蘇我","鎌取","誉田","土気","大網"};
@@ -214,7 +254,8 @@ int main(int argc,char** argv){
                     // The source timetable includes spare time. RunningTime::fit
                     // can trim overlong legs after speed restrictions are applied.
                     CHECK(c->stops[c->count-1].arrive==duration[index]);
-                    CHECK(t.calls.front().depS==w->minute*60);
+                    if(!up)CHECK(t.calls.front().depS==18*3600+6*60);
+                    else if(katsuura)CHECK(t.calls.front().depS==w->minute*60);
                     for(size_t k=1;k<t.calls.size();++k){
                         const auto& prev=t.calls[k-1];
                         const auto& call=t.calls[k];
@@ -223,16 +264,88 @@ int main(int argc,char** argv){
                         const int scheduled=right.arrive-left.depart;
                         const int needed=game::running::planned(game::running::shortest(t.speedBands,left.m,right.m));
                         const int fitted=scheduled>needed*game::running::Loose?needed:scheduled;
-                        CHECK(call.arrS-prev.depS==fitted && call.depS-call.arrS==right.depart-right.arrive);
+                        const auto actual=call.arrS-prev.depS;
+                        if(up && k>at){
+                            const auto& pairRoute=*ex::pathInfo(paired.pathId);
+                            const auto j=other+k-at;
+                            const auto& from=pairRoute.stops[paired.calls[j-1].vertex];
+                            const auto& to=pairRoute.stops[paired.calls[j].vertex];
+                            const int given=to.arrive-from.depart;
+                            const int plan=game::running::planned(game::running::shortest(paired.speedBands,from.m,to.m));
+                            CHECK(actual==std::min(fitted,given>plan*game::running::Loose?plan:given));
+                        }else CHECK(actual==fitted);
+                        CHECK(call.depS-call.arrS==right.depart-right.arrive+(k==at && katsuura?game::honda::headway:0));
                     }
                     std::cerr<<"KEIYO "<<t.id<<" fitted seconds "<<t.calls.back().arrS-t.calls.front().depS<<'\n';
+                    if(drive || hondaOnly){
+                        bool pending=false,changed=false,held=false;
+                        while(state.phase!=sim::RunPhase::Completed){
+                            CHECK(state.phase!=sim::RunPhase::Failed && state.tick<3000000 && run->advance(4./60.,{}));
+                            if(!held && katsuura && state.callIndex==at && state.phase==sim::RunPhase::Stopped &&
+                               state.tick-sim.stopRecords().back().tick>300){
+                                const auto saved=sim.exportSaveState();
+                                sim::Simulation check;
+                                CHECK(check.initialize(pack,t.id,saved.runId,errors) && check.restoreSaveState(saved,errors));
+                                sim::Command power;power.throttle=1.;
+                                check.stepFixedTick(power);
+                                CHECK(check.currentSnapshot().phase==sim::RunPhase::Stopped && check.currentSnapshot().carCount==6);
+                                held=true;
+                            }
+                            if((!pending && (state.detachBlackout || state.joinPrompt)) || (!changed && state.generation)){
+                                CHECK(state.callIndex==at && state.speedMps==0 && state.generation<=1);
+                                CHECK(consistOK(state.generation?up:!up));
+                                auto copy=game::RunSession::open(dataPack,hash,d.serviceId,run->save(),false);
+                                CHECK(copy && copy->state().currentSnapshot().carCount==state.carCount);
+                                CHECK(copy->state().currentSnapshot().generation==state.generation);
+                                auto saved=sim.exportSaveState();
+                                sim::Simulation check;
+                                CHECK(check.initialize(pack,t.id,saved.runId,errors) && check.restoreSaveState(saved,errors));
+                                if(state.generation){
+                                    CHECK(pending && saved.consumedEventKeys.size()==1);
+                                    changed=true;
+                                    saved.currentFormation.units.clear();
+                                    CHECK(!check.restoreSaveState(saved,errors));
+                                }else{
+                                    pending=true;
+                                    if(up){
+                                        // A hard impact must not partially commit either order.
+                                        sim::Command input;
+                                        input.throttle=1.;
+                                        for(int j=0;j<300;++j)CHECK(copy->advance(sim::kFixedDt,input,true));
+                                        CHECK(copy->coupling().result==sim::CouplingApproach::Result::TooFast);
+                                        CHECK(copy->state().currentSnapshot().carCount==size_t(count));
+                                        input.retryJoin=true;
+                                        input.throttle=.18;
+                                        for(int j=0;j<300;++j){
+                                            CHECK(copy->advance(sim::kFixedDt,input,true));
+                                            input.retryJoin=false;
+                                        }
+                                        auto mid=game::RunSession::open(dataPack,hash,d.serviceId,copy->save(),false);
+                                        CHECK(mid && mid->coupling().gap==copy->coupling().gap);
+                                        input.throttle=0.;
+                                        for(int j=0;j<600 && mid->state().currentSnapshot().joinPrompt;++j)
+                                            CHECK(mid->advance(sim::kFixedDt,input,true));
+                                        CHECK(mid->coupling().result==sim::CouplingApproach::Result::Joined);
+                                        const auto& joined=mid->state().resolvedFormation();
+                                        CHECK(joined.generation==1 && joined.cars.size()==10);
+                                        CHECK(joined.cars.front().unitRole==data::UnitRole::Main &&
+                                              joined.cars.back().unitRole==data::UnitRole::Addon);
+                                    }
+                                }
+                            }
+                        }
+                        CHECK(pending && changed && held==katsuura && state.generation==1 && consistOK(up));
+                        CHECK(sim.stopRecords().size()+1==t.calls.size() && state.displayPathM==path.totalLengthM);
+                        std::cerr<<"HONDA "<<d.slot<<" "<<d.cars<<" -> "<<state.carCount<<" cars, arrival "
+                            <<t.calls[at].arrS<<" departure "<<t.calls[at].depS<<" end "<<state.displayPathM<<" m\n";
+                    }
                     if(katsuura)for(const auto* name:{"永田","本納","新茂原","八積"}){
                         const auto* pass=std::find_if(c->stops,c->stops+c->count,
                             [&](const auto& stop){return std::string_view(stop.name)==name;});
                         CHECK(pass!=c->stops+c->count && pass->arrive==-1 && pass->depart==-1);
                     }
                 }
-                if(drive){
+                if(drive && !portion){
                     bool saved=false;
                     while(state.phase!=sim::RunPhase::Completed){
                         CHECK(state.phase!=sim::RunPhase::Failed && state.tick<3000000 && run->advance(4./60.,{}));

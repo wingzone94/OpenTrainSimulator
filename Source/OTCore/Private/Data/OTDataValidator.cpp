@@ -236,7 +236,11 @@ bool parseServiceObj(const JsonValue& sj, Service& out, std::vector<Diagnostic>&
 					ok &= getStringField(*payload, "unitId", ev.rhythmJoin.unitId, true, diags, ep + ".payload");
 					ok &= getIntField(*payload, "targetTick", ev.rhythmJoin.targetTick, true, diags, ep + ".payload");
 					ok &= getIntField(*payload, "halfWindowTicks", ev.rhythmJoin.halfWindowTicks, true, diags, ep + ".payload");
+					ok &= getBoolField(*payload, "atFront", ev.rhythmJoin.atFront, false, diags, ep + ".payload");
+					ok &= getBoolField(*payload, "reverse", ev.rhythmJoin.reverse, false, diags, ep + ".payload");
 				}
+				if (payload && payload->isObject() && ev.kind!=EventKind::AutoCut)
+					ok &= getIntField(*payload, "waitTicks", ev.waitTicks, false, diags, ep + ".payload");
 				out.events.push_back(std::move(ev));
 			}
 		}
@@ -608,6 +612,20 @@ std::string_view trainSeriesToString(TrainSeries s) {
 	return "unknown";
 }
 
+// Keiyo E233-5000 has both fixed ten-car sets and six/four-car units.
+// A fixed ten cannot acquire the four-car trailer.
+static bool keiyoPart(const Unit& u) {
+	return u.series == TrainSeries::SeriesE233_5000 &&
+	       ((u.role == UnitRole::Main && u.carIds.size() == 6) ||
+	        (u.role == UnitRole::Addon && u.carIds.size() == 4));
+}
+
+static bool validUnit(const Unit& u) {
+	const size_t fixed = fixedCars(u.series);
+	if (fixed) return keiyoPart(u) || (u.role == UnitRole::Main && u.carIds.size() == fixed);
+	return u.role == UnitRole::Main ? u.carIds.size() == 11 : u.carIds.size() == 4;
+}
+
 bool isUnitMixAllowed(TrainSeries a, TrainSeries b, bool fictionalMix) {
 	if (a == b) return true;
 	if (!fictionalMix) return false;
@@ -648,12 +666,9 @@ bool composeFormation(
 			return false;
 		}
 		const Unit* u = it->second;
-		if (fixedCars(u->series) ? ((formation.units.size()!=1 && !coupledShonan) || u->role!=UnitRole::Main || u->carIds.size()!=fixedCars(u->series)) : (u->role == UnitRole::Main && u->carIds.size() != 11)) {
+		if (!validUnit(*u) || (fixedCars(u->series) && formation.units.size()!=1 &&
+		                     !coupledShonan && !keiyoPart(*u))) {
 			addError(outDiagnostics, "unit_size", "unit." + u->id, "incorrect unit length or role for this stock");
-			return false;
-		}
-		if (u->role == UnitRole::Addon && u->carIds.size() != 4) {
-			addError(outDiagnostics, "unit_size", "unit." + u->id, "addon unit must have 4 cars");
 			return false;
 		}
 		resolvedUnits.push_back(u);
@@ -664,7 +679,7 @@ bool composeFormation(
 			(resolvedUnits[0]->role == UnitRole::Main && resolvedUnits[1]->role == UnitRole::Addon) ||
 			(resolvedUnits[0]->role == UnitRole::Addon && resolvedUnits[1]->role == UnitRole::Main);
 		if (!validRoles) {
-			addError(outDiagnostics, "formation_role", "formation." + formation.id, "2-unit formation must combine 11-car main and 4-car addon");
+			addError(outDiagnostics, "formation_role", "formation." + formation.id, "2-unit formation requires one main and one addon");
 			return false;
 		}
 		if (!isUnitMixAllowed(resolvedUnits[0]->series, resolvedUnits[1]->series, fictionalMix)) {
@@ -692,6 +707,7 @@ bool composeFormation(
 			pc.series = u->series;
 			pc.reversed = rev;
 			pc.unitRole = u->role;
+			pc.unitCars = static_cast<int32_t>(n);
 			pc.unitNumber = static_cast<int32_t>(n - srcIdx);
 			if (!carSpecs.empty()) {
 				auto sit = specMap.find(carId);
@@ -1253,11 +1269,8 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 		if (!isValidId(u.id)) addError(res.diagnostics, "invalid_id", "units." + u.id, "invalid unit id");
 		if (unitMap.count(u.id)) addError(res.diagnostics, "duplicate", "units." + u.id, "duplicate unit id");
 		else unitMap[u.id] = &u;
-		if (fixedCars(u.series) ? (u.role!=UnitRole::Main || u.carIds.size()!=fixedCars(u.series)) : (u.role == UnitRole::Main && u.carIds.size() != 11)) {
+		if (!validUnit(u)) {
 			addError(res.diagnostics, "size", "units." + u.id, "incorrect unit length or role for this stock");
-		}
-		if (u.role == UnitRole::Addon && u.carIds.size() != 4) {
-			addError(res.diagnostics, "size", "units." + u.id, "addon unit must have 4 cars");
 		}
 	}
 
@@ -1359,6 +1372,11 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 				addError(res.diagnostics, "event_call", "services." + s.id + ".events." + ev.id, "event callIndex out of range");
 				continue;
 			}
+			if (ev.waitTicks<0 || (ev.waitTicks && (ev.kind==EventKind::AutoCut ||
+			    ev.callIndex==0 || size_t(ev.callIndex)+1>=s.calls.size()))) {
+				addError(res.diagnostics,"invalid_wait","services."+s.id,"formation wait requires an intermediate stop");
+				continue;
+			}
 			if (ev.kind!=EventKind::AutoCut && !formationCalls.insert(ev.callIndex).second) {
 				addError(res.diagnostics,"formation_conflict","services."+s.id,"only one formation change per stop");
 				continue;
@@ -1395,9 +1413,7 @@ ValidationResult validateScenarioBundle(const ScenarioBundle& bundle) {
 					addError(res.diagnostics, "join_window", "services." + s.id + ".events." + ev.id, "RhythmJoin tick window must be non-negative");
 				}
 				// Pre-validate candidate joined formation
-				Formation candidateForm = working;
-				candidateForm.id = working.id + "_joined_" + ev.id;
-				candidateForm.units.push_back({ev.rhythmJoin.unitId, false});
+				Formation candidateForm = ev.joined(working);
 				if (composeFormation(candidateForm, bundle.units, bundle.carSpecs, bundle.fictionalMix,
 					active.generation + 1, active, res.diagnostics)) working = std::move(candidateForm);
 			}

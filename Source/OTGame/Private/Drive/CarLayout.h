@@ -55,15 +55,18 @@ inline CarLayout carLayout(const data::PhysicalCar& car) {
     const int type=expansion::stock(car.series);
     if(type>=0){
         const auto entry=expansion::specFor(type,car.series==data::TrainSeries::Series227_500);
-        const bool cab=n==1 || n==entry.cars;
-        const bool collector=n>0 && n<=entry.cars && (entry.pantographs&(1<<(n-1)))!=0;
+        const bool keiyo=car.series==data::TrainSeries::SeriesE233_5000;
+        const int count=keiyo && car.unitCars?car.unitCars:entry.cars;
+        const bool cab=n==1 || n==count;
+        const int number=keiyo && car.unitRole==data::UnitRole::Addon?n+6:n;
+        const bool collector=(!keiyo || !cab) && number>0 && number<=entry.cars && (entry.pantographs&(1<<(number-1)))!=0;
         // The two Green cars of the Tokaido 113, 211, E231 and E233. Car 1 of the real sets
         // is at the Atami end, while unitNumber counts from the Tokyo end.
         const int real=entry.cars+1-n;
         // The service ends of the E231 and E233 pair face each other.
         const bool pair=tokaidoGreen(type) && (real==4 || real==5);
         const bool green=pair || car.series==data::TrainSeries::Series113_Shonan || car.series==data::TrainSeries::Series211_3000;
-        return {BranchCab[type],cab?CarKind::Front:green && real==4?CarKind::Green4:green && real==5?CarKind::Green5:CarKind::Coach,((n==1 && entry.cars>1) || pair)!=car.reversed,collector,false,false,false,-1,type};
+        return {BranchCab[type],cab?CarKind::Front:green && real==4?CarKind::Green4:green && real==5?CarKind::Green5:CarKind::Coach,((n==1 && entry.cars>1) || pair)!=car.reversed,collector,false,keiyo && car.unitRole==data::UnitRole::Addon,false,-1,type};
     }
     if(car.series==data::TrainSeries::Series521)return {2,CarKind::Front,(n==1)!=car.reversed,car.carSpecId=="c_hp520",false,false,true};
     if(car.series>=data::TrainSeries::Tokyu3020 && car.series<=data::TrainSeries::Tokyu5080){

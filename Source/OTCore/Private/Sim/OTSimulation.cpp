@@ -257,6 +257,21 @@ void Simulation::stepFixedTick(const Command& cmd, CouplingApproach* approach) {
 		return;
 	}
 
+	// A reserved platform may be occupied by the partner. Neither manual
+	// throttle nor an early auto departure may skip this stop transaction.
+	if (phase_==RunPhase::Stopped && !stopRecords_.empty()) {
+		const auto elapsed=tick_-stopRecords_.back().tick;
+		for (const auto& ev:service_.events) {
+			if (!ev.waitTicks || ev.callIndex!=int64_t(callIndex_)) continue;
+			if (elapsed<uint64_t(ev.waitTicks)) { rebuildSnapshot(); return; }
+			if (ev.kind==data::EventKind::RhythmJoin && elapsed==uint64_t(ev.waitTicks)) {
+				triggerStoppedEvents(callIndex_);
+				rebuildSnapshot();
+				return;
+			}
+		}
+	}
+
 	// Departure from Ready or Stopped when throttle > 0 and brake == 0
 	if (phase_ == RunPhase::Ready || phase_ == RunPhase::Stopped) {
 		if (cmd.throttle > 0.0 && cmd.brake <= 0.0) {
@@ -418,10 +433,9 @@ void Simulation::triggerStoppedEvents(size_t stoppedCallIndex) {
 		if (consumedEventKeys_.count(key)) continue;
 
 		if (ev.kind == data::EventKind::RhythmJoin) {
+			if (tick_-stopRecords_.back().tick < uint64_t(ev.waitTicks)) continue;
 			// Pre-validate candidate formation before starting presentation
-			data::Formation candidateForm = currentFormation_;
-			candidateForm.id = currentFormation_.id + "_joined_" + ev.id;
-			candidateForm.units.push_back({ev.rhythmJoin.unitId, false});
+			data::Formation candidateForm = ev.joined(currentFormation_);
 			data::ResolvedFormation dummy;
 			std::vector<data::Diagnostic> diags;
 			if (!data::composeFormation(
@@ -482,9 +496,10 @@ void Simulation::handleJoinInput(const Command& cmd, CouplingApproach* approach)
 		int64_t diff = std::abs(elapsed - jp.targetTick);
 		if (approach || diff <= jp.halfWindowTicks) {
 			// Build candidate formation without mutating existing snapshot until validated
-			data::Formation candidateForm = currentFormation_;
-			candidateForm.id = currentFormation_.id + "_joined_" + jp.eventId;
-			candidateForm.units.push_back({jp.addonUnitId, false});
+			const auto event = std::find_if(service_.events.begin(), service_.events.end(),
+				[&](const auto& e){ return e.id == jp.eventId && e.kind == data::EventKind::RhythmJoin; });
+			if (event == service_.events.end()) return;
+			data::Formation candidateForm = event->joined(currentFormation_);
 			data::ResolvedFormation candidateResolved;
 			std::vector<data::Diagnostic> diags;
 			if (data::composeFormation(
@@ -650,6 +665,10 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 		for (size_t i=1; i<=state.callIndex; ++i) {
 			for (const auto& e : service_.events) {
 				if (e.callIndex != static_cast<int64_t>(i)) continue;
+				if (e.waitTicks && state.tick-state.stopRecords[i-1].tick<uint64_t(e.waitTicks)) {
+					if (i!=state.callIndex || effectivePhase!=RunPhase::Stopped) return false;
+					if (e.kind==data::EventKind::RhythmJoin) continue;
+				}
 				if (e.kind == data::EventKind::AutoCut) {
 					++cuts;
 					if (state.activeDoorCut && i==state.callIndex &&
@@ -667,13 +686,13 @@ bool Simulation::restoreSaveState(const SaveState& state, std::vector<data::Diag
 					const auto& p=*state.joinPrompt;
 					if (p.addonUnitId!=e.rhythmJoin.unitId || p.targetTick!=e.rhythmJoin.targetTick ||
 					    p.halfWindowTicks!=e.rhythmJoin.halfWindowTicks || p.attempts<0 ||
-					    p.startTick<state.stopRecords.back().tick) return false;
+					    p.startTick<state.stopRecords.back().tick ||
+					    p.startTick-state.stopRecords.back().tick<uint64_t(e.waitTicks)) return false;
 					matchedJoin=true;
 					continue;
 				} else {
 					++joins;
-					expected.id+="_joined_"+e.id;
-					expected.units.push_back({e.rhythmJoin.unitId,false});
+					expected = e.joined(expected);
 				}
 				keys.insert(state.runId+":"+e.id);
 			}

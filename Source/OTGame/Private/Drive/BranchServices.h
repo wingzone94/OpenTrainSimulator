@@ -3,6 +3,7 @@
 #include "Tokyu.h"
 #include "BranchLines.h"
 #include "BranchStock.h"
+#include "Honda.h"
 
 namespace ot::game::expansion {
 inline constexpr int First=sotetsu::ThroughLast+1;
@@ -685,7 +686,7 @@ inline bool append(data::ScenarioBundle& bundle,bool previousUno=false){
     return bundle.services.size()==Last;
 }
 // Preserve historical service indices and save digests for the original timetable.
-inline bool appendTrials(data::ScenarioBundle& bundle){
+inline bool appendTrials(data::ScenarioBundle& bundle,bool oldKeiyo=false){
     if(bundle.services.size()!=Last)return false;
     for(const auto& c:Pilots)if(!appendPath(bundle,c))return false;
     for(const auto& w:Trials){
@@ -702,6 +703,6 @@ inline bool appendTrials(data::ScenarioBundle& bundle){
         installBands(c,t);
         bundle.services.push_back(std::move(t));
     }
-    return bundle.services.size()==LastTrial;
+    return bundle.services.size()==LastTrial && (oldKeiyo || honda::install(bundle));
 }
 } // namespace ot::game::expansion

@@ -193,7 +193,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const FString Code=FString::Printf(TEXT("RSO_B3%s_"),UTF8_TO_TCHAR(Type.mesh));
         // The two cabs that face each other inside a coupled Shonan are dark.
         const bool Joint=!First && !Last && P.kind==CarKind::Front;
-        const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?TEXT("Idle"):P.collector?TEXT("Pan"):TEXT("Mid");
+        const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?
+            (Type.series==ot::data::TrainSeries::SeriesE233_5000?TEXT("Rear"):TEXT("Idle")):P.collector?TEXT("Pan"):TEXT("Mid");
         const bool Is3268=Type.series==ot::data::TrainSeries::Odakyu3000;
         const FString Shell=Is3268?FString(TEXT("O3_")):Code;
         Attach(Batch(Shell+Role),T);
@@ -322,8 +323,9 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             else if(ex::pilot(RunRoute)){
                 // Do not show a destination from the donor service.
                 if(Type.series==ot::data::TrainSeries::SeriesE233_5000){
-                    const TCHAR* Destination=RunRoute==ex::Route::PilotZ0?TEXT("Katsuura"):
-                        RunRoute==ex::Route::PilotZ2?TEXT("Naruto"):TEXT("Tokyo");
+                    const bool DownJE=RunRoute==ex::Route::PilotZ0 || RunRoute==ex::Route::PilotZ2;
+                    const TCHAR* Destination=!DownJE?TEXT("Tokyo"):
+                        ((P.additional || (RunRoute==ex::Route::PilotZ2 && Last))?TEXT("Naruto"):TEXT("Katsuura"));
                     Attach(Batch(Code+Destination),T);
                 }
             }
