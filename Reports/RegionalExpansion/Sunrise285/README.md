@@ -2,7 +2,22 @@
 
 2027年1月1日。候補は審査中。ここに掲載した画像は生成した形状の静止画。UEの画面や実車写真は含まない。A〜Gは旧版の履歴を維持し、RC5の新しい点数は付けていない。
 
-## Macでの取り込みとガラス下端の再検査
+## RC5 車体再調整　b4cdd1e
+
+[直前のRC5と同じ画角で比較](index.html)　[斜め前](post/End-angle-0.png)　[後尾](post/Rear-angle-0.png)　[併結部の先頭車](post/Idle-angle-0.png)
+
+比較ページはローカルで開く。ガラス反射と照明は検査用。可動扉を閉位置に置き、運転台と編成の他車は省略。
+
+[2025年8月掲載の停車時の写真](https://www.tetsudo.com/event/54926/picture/51368/)でライト外周と側面への絞り、[2026年5月掲載の走行時の写真](https://railf.jp/news/2026/05/04/040000.html)でガラス下のワイパー台、分割スカートの裾、屋根に沿う上段窓を目視比較した。車番と撮影条件の一致は未確認。写真やマークの画像データは取り込んでいない。
+
+- 貫通扉の両脇をライトの上で絞り、左右の灯具に黒い縁と反射板を追加した。連結器側の取付金具、スカートの反りと点検蓋を修正した。ブラケットの実寸と併結時の干渉は未検証。
+- 先頭車とMid・Deluxeの上段窓を高さ3.681 mまで伸ばした。窓・見込み・ゴム枠は同じ断面に沿わせ、Pan・Nobiの窓は別設定を維持。窓上端や床下パネルの位置は写真に基づく仮寸法。2号車と6号車の車端差は残る。
+- 試作で屋根の端を継ぎ目に押し付けた際、先頭車の各LODに極小面が2枚生じた。接合部で奥行きを連続的に変え、ガラスと前面外板を回帰検査の対象にした。
+- [最初の生成](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53147016281)後、スカートの背面が側面から見えていた。3c7c949を使うと検査が失敗することを確認。片側の幅を1.165 mから1.070 mに狭め、各LODで背面が外板の内側にあることを検査した。
+- [再生成](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53147903587)でBlender 4.5.3の通常工程を使用。アーカイブと内部283件のSHA-256を確認。先頭車の出力は 80,174 / 33,446 / 11,082 三角形。285系FBX合計 21,042,760 バイト。Cook後容量は未計測。
+- 285系のFBX 30点で極小面0枚、運転視線60条件通過。初回UE取込時と比較して9部品の再取込が必要。[初回との比較表](recheck.csv)で再取込対象はDeluxe・End・Idle・Leaf・LeafEnd・Mid・Nobi・Pan・Rear。履歴にある3部品だけの手順では不足する。新たなUE起動やアプリの入替はしていない。
+
+## 前回のMac取り込みとガラス下端の再検査
 
 [131bbbbの試験](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53135573489)に続いてIntel MacのUE 4.27.2 Editorをビルドした。OTGameモジュールのSHA-256は `b50cc83442a341965f5bcf6da18ae21fe5185642430ebf1d41a457e24841110d`。公開版のアプリは使用していない。全94部品の一括再取込は実行時間の上限を見込んで中断し、B127の4部品を退避して元に戻した。285系だけを通常のOTGenerateAssetsで生成した。
 
@@ -10,14 +25,16 @@
 2. End、Idle、Rearの各LOD0と2で出力より各2枚少なかった。ガラス開口の下辺と曲面の分割位置がほぼ一致し、切り抜きで小さな三角形が残った。UEのFBX読込時と同じセンチメートル単精度で外積の長さの二乗が1e-8未満になる12枚と一致した。
 3. [d959f86の再生成](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53139796156)で開口とワイパーは固定し、ガラス外周の下辺だけを1 mm下げた。新しい9 FBXで再測定し、30ファイル全体で極小面は0枚。FBX合計20,402,120バイト。先頭車12視点の画素差集計は修正前後で同一。Linux、Windows Server 2022で各39試験と追加1試験、別の全走を含む5試験が通った。実機の描画や性能は対象外。
 
-更新後のFBXは30 LODで極小面0枚。変更後の3部品は再取込による確認待ち。
+d959f86当時は30 LODで極小面0枚、再取込待ち3部品だった。
 
-[初回UE取込の検査表](ue-131bbbb.csv)は131bbbb専用。UEファイル10点は合計28,576,132バイト。エディタ上の素材で、配布容量の実測には使わない。[FBX統合版92a259aの試験](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53142182267)もLinux・Windows Serverで各39件と追加1件が合格。22時13分、前面ガラスを更新した3部品の再取込はCPU速度上限97％で起動中に保護停止。保存0件。初回10件のSHA-256に変化なし。Desk、Deluxe、Leaf、LeafEnd、Mid、Nobi、PanはFBXが一致。End、Idle、Rearは未反映。UEを連続起動しない。最新の静止画は前面ガラス修正前のFBXを使用したものと、修正後の先頭車12視点の比較画像を区別する。
+[初回UE取込の検査表](ue-131bbbb.csv)は131bbbb専用。UEファイル10点は合計28,576,132バイト。エディタ上の素材で、配布容量の実測には使わない。[FBX統合版92a259aの試験](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53142182267)もLinux・Windows Serverで各39件と追加1件が合格。22時13分、前面ガラスを更新した3部品の再取込はCPU速度上限97％で起動中に保護停止。保存0件。初回10件のSHA-256に変化なし。Desk、Deluxe、Leaf、LeafEnd、Mid、Nobi、PanはFBXが一致。End、Idle、Rearは未反映。UEを連続起動しない。この履歴は今回の車体を検証した記録には使わない。
+
+## 今回の再開手順
 
 再開時はMacの安全状態と作業先を再確認し、新しい出力先へ再取込した後で検査する。下記の最初の引数は同じ作業ツリーの初回10件の記録。別環境では10件すべてを再生成し、成功した1件の取込記録を指定する。
 
 ```sh
-python3 Tools/RailArt/pipeline_mac.py import "$OUT/reimport" --mesh-only --utility --filter RSO_B3W285_End,RSO_B3W285_Idle,RSO_B3W285_Rear
+python3 Tools/RailArt/pipeline_mac.py import "$OUT/reimport" --mesh-only --utility --filter RSO_B3W285_Deluxe,RSO_B3W285_End,RSO_B3W285_Idle,RSO_B3W285_Leaf,RSO_B3W285_LeafEnd,RSO_B3W285_Mid,RSO_B3W285_Nobi,RSO_B3W285_Pan,RSO_B3W285_Rear
 python3 -B Tests/Packaging/check_sunrise_import.py "$IMPORT_285" "$OUT/reimport" --csv "$OUT/285.csv"
 ```
 
@@ -30,7 +47,7 @@ python3 -B Tests/Packaging/check_sunrise_import.py "$IMPORT_285" "$OUT/reimport"
 |![旧斜め前](angle-before.png)|![新斜め前](angle-after.png)|
 |![旧正面](face-before.png)|![新正面](face-after.png)|
 
-同じ画角と照明の簡易CPU描画。旧FBXはbb2a5dc、新FBXの生成元は2388549。UVに対応する色と頂点色を使用。ガラスは視認用の仮色で、ヘッドライトの発光、夜間の照り返しや雨天の光沢は再現していない。別に[先頭車単体の12方向](cab-12.jpg)でfb3091cとbe4e3e2を比較した。可動扉と運転台は別部品のためこの図には出ない。車内、運転台、走行中の対向を含む品質基準の12視点は未完。
+同じ画角と照明の簡易CPU描画。旧FBXは5882b42、新FBXの生成元はb4cdd1e。UVに対応する色と頂点色を使用。ガラスは視認用の仮色で、ヘッドライトの発光、夜間の照り返しや雨天の光沢は再現していない。別に[先頭車単体の12方向](cab-12.jpg)でfb3091cとb4cdd1eを比較した。可動扉と運転台は別部品のためこの図には出ない。車内、運転台、走行中の対向を含む品質基準の12視点は未完。
 
 [鉄道コムの正面写真](https://www.tetsudo.com/event/54926/picture/51368/)と[鉄道ファンの走行写真](https://railf.jp/news/2024/05/07/083100.html)を参考に、前面の傾斜、窓柱、ワイパー、貫通扉、左右2灯と横長の尾灯、スカートを修正。[主要諸元](https://iamreck.g2.xrea.com/ec285/shogen.html)の屋根高さ4.09 m、幅2.935 m、先頭車21.67 mと中間車21.30 mを使用。20 m基準のFBXはゲーム側で長さを補正する。機器を含む外接寸法と車体基準は別。運転席・計器の高さを83 cm、中央方向に22 cm補正。窓と目線の相対位置はモデルで合わせた値。台車中心間隔の実寸、ガラスと貫通路の実機照合は残る。
 
@@ -49,7 +66,7 @@ python3 -B Tests/Packaging/check_sunrise_import.py "$IMPORT_285" "$OUT/reimport"
 
 台車の長手方向の伸びを補正し、低いヨーダンパと支持金具を造形。シングルデラックスに洗面鉢を追加し、ノビノビ座席をカーペット床に変更。車輪径860 mm、軸距2,100 mm。台車中心間13.8 mはシミュレーションの値で、実車寸法の確定は保留。運転・7両対向・14両対向の各描画で車体だけが先頭車21.67 m、中間車21.30 mに伸びるよう台車寸法を逆補正した。窓から見える寝具、洗面台と配管は概形。
 
-[04e2db5の生成・検査](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53134397443)。Blender 4.5.3の出力と索引を含む283ファイルのハッシュを照合。同一の扉2部品を保持し、8部品24ファイルを更新。全30ファイルは19,404,792バイトから20,401,400バイト。先頭車は77,606 / 32,368 / 10,544三角形。通常と岡山の目線から車体・机の視線60本を確認。14両対向の扉は共通テーブルが片側12.5 mm外に出ていたため、車体半幅を1.4675 mにそろえた。車輪の半径、上下各14区画、33目盛も検査。[FBX検査表](geometry.csv)と各画像は04e2db5の候補に更新。
+[04e2db5の生成・検査](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53134397443)。Blender 4.5.3の出力と索引を含む283ファイルのハッシュを照合。同一の扉2部品を保持し、8部品24ファイルを更新。全30ファイルは19,404,792バイトから20,401,400バイト。当時の先頭車は77,606 / 32,368 / 10,544三角形。通常と岡山の目線から車体・机の視線60本を確認。14両対向の扉は共通テーブルが片側12.5 mm外に出ていたため、車体半幅を1.4675 mにそろえた。車輪の半径、上下各14区画、33目盛も検査。[FBX検査表](geometry.csv)と外観画像は今回の候補に更新。運転台・台車の比較は04e2db5時点のもの。
 
 ## 7両編成の構成
 

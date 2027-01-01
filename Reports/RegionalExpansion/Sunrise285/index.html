@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>285系｜車体の比較</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f0e7;color:#1b2b3b;font:16px/1.7 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(12px,3vw,30px)}
+header{border-top:6px solid #8b2534;padding:18px 0 0}
+h1,h2{font-weight:650;line-height:1.3;margin:.3em 0}h1{font-size:clamp(24px,4vw,40px)}h2{font-size:1.3rem;margin-top:1.4em}
+header>b{font-size:.8rem;letter-spacing:.15em;color:#852838}
+p{margin:.5rem 0 .9rem}a{color:#842539;text-underline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}button{padding:.46rem 1.15rem;border:1px solid #bcafa6;background:#fffcf5;border-radius:30px;font:inherit;font-size:15px;cursor:pointer;color:inherit}
+button[aria-pressed=true]{background:#782237;color:white;border-color:#782237}
+figure{margin:0;position:relative;overflow:hidden;background:#1b2b3b;border-radius:8px}
+figure img,details img{display:block;width:100%}#before{position:absolute;inset:0;clip-path:inset(0 0 0 100%)}
+#divider{position:absolute;top:0;bottom:0;left:100%;border-left:2px solid #eebc76;pointer-events:none}
+#bar{display:flex;gap:16px;align-items:center;font-size:.92rem}
+#slider{flex:1;margin:14px 0;accent-color:#80203c;cursor:ew-resize;min-width:70px}
+small{color:#495463}aside{padding:14px 18px;background:white;border-left:4px solid #b68850;margin:22px 0}aside p{margin:0}
+details{border-top:1px solid #c8b9aa;padding:.6em 0}summary{cursor:pointer;font-weight:600;padding:.4rem}
+</style>
+<main><header><b>OPEN TRAIN SIMULATOR　 /　 RC5</b><h1>285系 サンライズ　車体の比較</h1>
+<p>下のスライダーを動かすと、同じ画角・照明のまま改修の前後を比較できます。</p></header>
+<nav aria-label="視点"><button data-pose="angle" aria-pressed="true">斜め前</button><button data-pose="face" aria-pressed="false">正面</button><button data-pose="side" aria-pressed="false">側面</button></nav>
+<figure><img id="after" src="post/End-angle-0.png" alt="今回のモデル"><img id="before" src="pre/End-angle-0.png" alt="直前のモデル"><div id="divider"></div></figure>
+<div id="bar"><span>直前のRC5</span><input type="range" min="0" max="100" value="100" id="slider" aria-label="右へ動かすと今回のモデルを表示"><span>今回のRC5</span></div>
+<small>左端で5882b42、右端でb4cdd1eの生成物。FBXの頂点色、法線と仮の反射を使った静止画です。ガラス、発光、塗装の光沢はゲーム画面と異なります。</small>
+<aside><p><strong>見比べる箇所</strong>　前照灯の上から肩にかけての絞り、灯具の黒い縁と反射板、スカート内側の金具、上段窓の曲面と下階の裾。</p>
+<p>資料は<a href="https://www.tetsudo.com/event/54926/picture/51368/">停車時の正面</a>と<a href="https://railf.jp/news/2026/05/04/040000.html">走行時の斜め前</a>。写真は収録していません。</p></aside>
+<h2>先頭車の灯火と距離別モデル</h2>
+<details><summary>後尾車と併結部の消灯状態</summary><img loading="lazy" src="post/Rear-angle-0.png" alt="後尾車"><img loading="lazy" src="post/Idle-angle-0.png" alt="併結部"></details>
+<details><summary>中距離・遠距離用を同じ距離で比較</summary><img loading="lazy" src="post/End-angle-1.png" alt="LOD1"><img loading="lazy" src="post/End-angle-2.png" alt="LOD2"></details>
+<details><summary>12方向比較　各組の左がRC4開発版、右が今回の車体</summary><img loading="lazy" src="cab-12.jpg" alt="12方向比較。別部品の可動扉と運転台を除く"></details>
+<h2>中間車の両側面</h2><div id="coaches"></div>
+<aside>運転7両・対向7両・対向14両はすべて判定保留です。最新の車体のUE取込、実機での走行・連結、昼夜雨の比較、異なる編成の細部は未確認です。</aside>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b===button);
+ for(const [id,folder] of [['after','post'],['before','pre']])by(id).src=folder+'/End-'+button.dataset.pose+'-0.png';
+};
+by('slider').oninput=e=>{
+ by('before').style.clipPath='inset(0 0 0 '+e.target.value+'%)';
+ by('divider').style.left=e.target.value+'%';
+};
+for(const [role,label] of Object.entries({Mid:'2・6号車　シングル主体',Pan:'3号車　ソロとラウンジ',Deluxe:'4号車　シングルデラックスとツイン',Nobi:'5号車　ノビノビ座席'})){
+ const details=document.createElement('details');
+ const summary=document.createElement('summary');summary.textContent=label;details.append(summary);
+ for(const side of ['left','right']){const img=new Image();img.loading='lazy';img.src=role+'-'+side+'.png';img.alt=label+' '+side;details.append(img)}
+ by('coaches').append(details);
+}
+</script></html>
