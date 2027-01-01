@@ -697,6 +697,8 @@ SayF_End_cc_matsumoto,AivisSpeech:morioki,まもなく、終点、マツモト�
 SayM_End_cc_matsumoto,AivisSpeech:fumifumi,まもなく、終点、マツモト、マツモトです。
 SayF_End_cc_nagano,AivisSpeech:morioki,まもなく、終点、ナガノ、ナガノです。
 SayM_End_cc_nagano,AivisSpeech:fumifumi,まもなく、終点、ナガノ、ナガノです。
+SayF_End_cc_otsuki,AivisSpeech:morioki,まもなく、終点、オーツキ、オーツキです。
+SayM_End_cc_otsuki,AivisSpeech:fumifumi,まもなく、終点、オーツキ、オーツキです。
 SayF_End_cc_shiojiri,AivisSpeech:morioki,まもなく、終点、シオジリ、シオジリです。
 SayM_End_cc_shiojiri,AivisSpeech:fumifumi,まもなく、終点、シオジリ、シオジリです。
 SayF_End_cc_takao,AivisSpeech:morioki,まもなく、終点、タカオ、タカオです。
@@ -851,6 +853,8 @@ SayF_Hail_johoku,AivisSpeech:morioki,ほんじつも、ジョーホクセンを�
 SayM_Hail_johoku,AivisSpeech:fumifumi,ほんじつも、ジョーホクセンをご利用くださいまして、ありがとうございます。
 SayF_Hail_metro,AivisSpeech:morioki,ほんじつも、トーキョーメトロをご利用くださいまして、ありがとうございます。
 SayM_Hail_metro,AivisSpeech:fumifumi,ほんじつも、トーキョーメトロをご利用くださいまして、ありがとうございます。
+SayF_Hail_mm,AivisSpeech:morioki,ほんじつも、ミナトミライセンをご利用くださいまして、ありがとうございます。
+SayM_Hail_mm,AivisSpeech:fumifumi,ほんじつも、ミナトミライセンをご利用くださいまして、ありがとうございます。
 SayF_Hail_odakyu,AivisSpeech:morioki,ほんじつも、オダキューセンをご利用くださいまして、ありがとうございます。
 SayM_Hail_odakyu,AivisSpeech:fumifumi,ほんじつも、オダキューセンをご利用くださいまして、ありがとうございます。
 SayF_Hail_shinano,AivisSpeech:morioki,ほんじつも、シナノテツドーをご利用くださいまして、ありがとうございます。
@@ -5441,6 +5445,14 @@ SayF_Train_98,AivisSpeech:morioki,この電車は、サガミセン、ヨコハ�
 SayM_Train_98,AivisSpeech:fumifumi,この電車は、サガミセン、ヨコハマセン直通、普通、ハチオージ行きです。
 SayF_Train_99,AivisSpeech:morioki,この電車は、トーカイドーセン、普通、オーガキ行きです。
 SayM_Train_99,AivisSpeech:fumifumi,この電車は、トーカイドーセン、普通、オーガキ行きです。
+SayF_Train_JobanOdawara,AivisSpeech:morioki,この電車は、チヨダセン、オダキューセン直通、各駅停車、オダワラ行きです。
+SayM_Train_JobanOdawara,AivisSpeech:fumifumi,この電車は、チヨダセン、オダキューセン直通、各駅停車、オダワラ行きです。
+SayF_Train_JobanTama,AivisSpeech:morioki,この電車は、チヨダセン、オダキュータマセン直通、各駅停車、カラキダ行きです。
+SayM_Train_JobanTama,AivisSpeech:fumifumi,この電車は、チヨダセン、オダキュータマセン直通、各駅停車、カラキダ行きです。
+SayF_Train_Otsuki,AivisSpeech:morioki,この電車は、チューオーセン、快速、オーツキ行きです。
+SayM_Train_Otsuki,AivisSpeech:fumifumi,この電車は、チューオーセン、快速、オーツキ行きです。
+SayF_Train_TokyoRapid,AivisSpeech:morioki,この電車は、チューオーセン、快速、トーキョー行きです。
+SayM_Train_TokyoRapid,AivisSpeech:fumifumi,この電車は、チューオーセン、快速、トーキョー行きです。
 SayF_Uncouple,AivisSpeech:morioki,カルイザワでは、機関車を切り離します。
 SayM_Uncouple,AivisSpeech:fumifumi,カルイザワでは、機関車を切り離します。
 SayD_LimitAhead,AivisSpeech:yukyu,この先。
