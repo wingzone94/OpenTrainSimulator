@@ -20,7 +20,8 @@
 #include <string_view>
 
 using namespace ot;
-#define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
+static std::string context;
+#define REQUIRE(x) do { if(!(x)){std::cerr<<context<<" failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
 int main(int argc,char** argv){
     // Four tracks between Kusatsu and Nishi-Akashi: every train has its side.
     {
@@ -151,6 +152,7 @@ int main(int argc,char** argv){
     std::set<const nav::Crossing*> found;
     int up=0,down=0,fukui=0,reverse=0,branch=0;
     for(const auto& svc:pack->services){
+        context=svc.id;
         auto session=game::RunSession::start(pack,data::sha256Hex("navigation"),svc.id,"test");
         REQUIRE(session);
         const auto& p=session->state().resolvedPath();
@@ -160,11 +162,14 @@ int main(int argc,char** argv){
             if(line.Branch.info!=b)std::cerr<<svc.id<<" "<<p.id<<std::endl;
             REQUIRE(line.Branch.info==b);
             REQUIRE(line.Branch.at(b->offset()) && !nav::supported(p)); // no legacy 60-km fallback
-            REQUIRE(nav::raster::locate(line,p,b->offset()).x>0.);
+            // Expansion lines outside the original atlas use the route geometry.
+            const bool vectorMap=game::expansion::pilot(b->route) || game::expansion::shonanTrialRoute(b->route);
+            REQUIRE((nav::raster::locate(line,p,b->offset()).x>0.)==!vectorMap);
             const auto& terrain=rail::cover(b->key);
             REQUIRE(terrain.size>0 && 25*terrain.size>=b->length() && 25*(terrain.size-1)<b->length());
             REQUIRE(terrain.centre(-1.)=='.' && terrain.centre(25.*terrain.size)=='.');
             for(int i=0;i<b->count;++i){
+                context=svc.id+" "+b->stops[i].id;
                 const double station=line.Branch.mark(i);
                 REQUIRE(line.Branch.nearest(station)==i);
                 const int panel=line.Branch.board(i);
@@ -174,16 +179,26 @@ int main(int argc,char** argv){
                 // Shinjuku to Fujisawa shows the plates of the two lines it is joined from.
                 const bool joined=game::expansion::freight(b->route);
                 const bool city=game::expansion::city(b->route);
-                REQUIRE(city?panel>=(b->route==game::expansion::Route::OgakiUp?353:640) && panel<1245:joined?(i+1<b->count?panel>=160 && panel<256:std::string_view(game::expansion::TokaidoEastStops[panel-256].id)=="tm_fujisawa"):se?panel>=64 && panel<160:so?panel>=160 && panel<256:ts?panel>=256 && panel<256+279:lake?panel>=576 && panel<617:b->route==game::expansion::Route::JohokuLine?panel>=617 && panel<623:shortLine?panel>=544 && panel<574:panel>=-32 && panel<64);
+                if(vectorMap){
+                    REQUIRE(panel==rail::BranchTrack::NoStationPanel || (panel>=-32 && panel<1245));
+                    if(panel==rail::BranchTrack::NoStationPanel)REQUIRE(*b->stops[i].name);
+                }else REQUIRE(city?panel>=(b->route==game::expansion::Route::OgakiUp?353:640) && panel<1245:joined?(i+1<b->count?panel>=160 && panel<256:std::string_view(game::expansion::TokaidoEastStops[panel-256].id)=="tm_fujisawa"):se?panel>=64 && panel<160:so?panel>=160 && panel<256:ts?panel>=256 && panel<256+279:lake?panel>=576 && panel<617:b->route==game::expansion::Route::JohokuLine?panel>=617 && panel<623:shortLine?panel>=544 && panel<574:panel>=-32 && panel<64);
                 const auto plan=line.Branch.station(i);
                 const bool twoPairs=b->route==game::expansion::Route::Airport && (i==0 || i==5 || i==7);
-                REQUIRE(plan.roads>=1 && (twoPairs?plan.roads==4:plan.roads<=(game::expansion::laned(b->route)?12:se || so || ts || lake || joined?6:3)) && plan.platforms>0 && plan.faces>0);
+                const bool ofuna=b->route==game::expansion::Route::Negishi && std::string_view(b->stops[i].name)=="大船";
+                const int maxRoads=game::expansion::laned(b->route)?12:ofuna?10:
+                    vectorMap?(rail::musashino::viaOmiya(b->route)?8:6):se || so || ts || lake || joined?6:3;
+                REQUIRE(plan.roads>=1 && plan.roads<=maxRoads && plan.platforms>0 && plan.faces>0);
+                REQUIRE(plan.other>=0 && plan.other<plan.roads);
+                if(ofuna)REQUIRE(plan.roads==10 && plan.platforms==5);
+                if(twoPairs)REQUIRE(plan.roads==4);
                 if(twoPairs)REQUIRE(plan.platforms==2 && plan.faces==4 && line.Branch.hasSiding(station,2));
                 REQUIRE(std::abs(line.Branch.opposite(station)-plan.tracks[plan.other])<.0001);
                 for(int r=0;r<plan.roads;++r)for(int h=0;h<plan.platforms;++h)
                     REQUIRE(std::abs(plan.tracks[r]-plan.slabs[h])>=4.839);
             }
         }
+        context=svc.id;
         if(line.sotetsuRoute() || line.fukuiRoute()){
             for(int m=0;m+25<=p.totalLengthM;m+=25){
                 const auto before=line.at(m),after=line.at(m+25);
@@ -390,10 +405,13 @@ int main(int argc,char** argv){
             REQUIRE((view.marker(m)-nav::Point{81.,84.}).length()<.01);
             if(line.Branch.active() || line.sotetsuRoute() || line.fukuiRoute()){
                 const nav::View real(line,m,p.totalLengthM,p.totalLengthM,nav::supported(p),0.,&p);
-                REQUIRE(real.rasterPath==&p && real.focus.x>0.);
+                const bool vectorMap=line.Branch.active() && (game::expansion::pilot(line.Branch.kind()) ||
+                    game::expansion::shonanTrialRoute(line.Branch.kind()));
+                if(vectorMap)REQUIRE(!real.rasterPath && (real.focus-view.focus).length()<.001);
+                else REQUIRE(real.rasterPath==&p && real.focus.x>0.);
                 REQUIRE((real.marker(m)-nav::Point{81.,84.}).length()<.01);
                 REQUIRE(std::abs(real.direction.length()-1.)<.001);
-                REQUIRE(real.point(std::max(m-10.,0.)).x>0.);
+                if(!vectorMap)REQUIRE(real.point(std::max(m-10.,0.)).x>0.);
             }
         }
     }
@@ -412,7 +430,7 @@ int main(int argc,char** argv){
     std::cout<<"Sobu local platforms: "<<localCount<<" parallel positions"<<std::endl;
     REQUIRE(localCount>=4);
     REQUIRE(targets>0);
-    REQUIRE(branch==game::expansion::Count);
+    REQUIRE(branch==game::expansion::Count+int(std::size(game::expansion::Trials)));
     REQUIRE(up==17 && down==17 && fukui==2 && reverse>0);
     for(const auto& row:nav::RoadTable)if(!found.count(&row))std::cerr<<"missing "<<row.edge<<" "<<row.m<<" "<<row.label<<"\n";
     std::cout<<"navigation: "<<found.size()<<"/"<<std::size(nav::RoadTable)<<" roads, "<<up<<" to Yokohama, "<<down<<" to Ebina, "<<fukui<<" Fukui, "<<reverse<<" reverse"<<std::endl;
