@@ -190,10 +190,16 @@ struct Car:Builder {
         const double len=b-a;
         if(len<.47){if(len>.01)shell(a,b,s,1.04,3.34);return;}
         shell(a,b,s,1.04,z0);shell(a,b,s,z1,3.34);
+        // HK100 has eight large fixed windows between its two 1 m doors:
+        // the 12.1 m bay therefore divides at about 1.51 m, not 1.76 m.
         const double spacing=shortBay?2.5:classic?1.33:fast || limited(model) || night?1.97:
-            model==Model::Hok475?1.59:hk?1.76:alpine?1.58:1.71;
+            model==Model::Hok475?1.59:hk?1.51:alpine?1.58:1.71;
         const int n=std::max(1,int(std::round(len/spacing)));
-        const double step=len/n,post=classic?.14:fast?.082:alpine?.10:.116;
+        // 681 side glass is a flush continuous band with only a seal line
+        // between panes. 683 glass is one independent window per two seat
+        // rows, separated by a wide black-painted pillar.
+        const double step=len/n,post=classic?.14:model==Model::Haku683?.34:
+            model==Model::Haku681?.06:alpine?.10:.116;
         for(int i=0;i<=n;++i){
             const double x=a+i*step;
             const double u=std::max(a,x-post*.5),v=std::min(b,x+post*.5);
@@ -231,7 +237,9 @@ struct Car:Builder {
     Pt shoulder(double x,double s,int section)const{
         static constexpr double f[]={1.,.978,.914,.768,.545,.29,0.};
         static constexpr double h[]={0.,.092,.168,.235,.281,.308,.316};
-        return {x,s*width*f[section],3.34+h[section]*(classic?1.19:fast?1.13:1.)};
+        // The aluminium 683 roof sits about 60 mm below the steel 681 roof.
+        return {x,s*width*f[section],3.34+h[section]*(classic?1.19:
+            model==Model::Haku683?.94:fast?1.13:1.)};
     }
     void saloon(double a,double b,bool endCab,bool rearCab){
         const double middle=(a+b)*.5;
@@ -276,10 +284,14 @@ struct Car:Builder {
             }
         }
     }
-    void wheels(){
+    void wheels(bool streamlined=false){
         const bool engine=night && geometry.portals==0;
-        const double radius=engine?.49:classic?.426:model==Model::Diesel120?.377:.415;
-        const double wheelbase=engine?1.25:model==Model::Diesel120?.906:fast?1.055:1.03;
+        // HK100, 681, 683, E127 and KiHa 120 all run on 860 mm wheels.
+        // Their bogie wheelbases are 2.1 m, except the KiHa 120 at 1.9 m.
+        const double radius=engine?.49:classic?.426:
+            hk || fast || alpine || model==Model::Diesel120?.43:.415;
+        const double wheelbase=engine?1.25:model==Model::Diesel120?.95:
+            hk || fast || alpine?1.05:1.03;
         for(double end:{-1.,1.}){
             const double pivot=end*geometry.bogieCentres*.5;
             box(Iron,pivot,0,.726,1.65,1.98,.234);
@@ -302,10 +314,21 @@ struct Car:Builder {
                     rod(Iron,{pivot+.52*d,s*1.046,.52},{pivot+1.23*d,s*1.046,.777},.045);
                 }
             }
-            const double face=end*(half-.2);
-            box(Iron,face,0,.814,.38,.37,.23);
-            box(Seal,end*(half-.061),0,.822,.092,.497,.32);
-            box(Metal,end*(half-.022),0,.832,.026,.17,.103);
+            if(streamlined && end>0. && model==Model::Haku681){
+                // Retractable coupler behind its closed nose cover.
+                box(Stripe,end*(half-.10),0,.80,.20,.64,.36);
+                box(Seal,end*(half-.012),0,.80,.024,.50,.27);
+            }else if(streamlined && end>0. && model==Model::Haku683){
+                // Fixed, exposed coupler: shank and head, no cover.
+                box(Iron,end*(half-.16),0,.82,.32,.18,.17);
+                box(Iron,end*(half-.035),0,.82,.07,.36,.30);
+                box(Metal,end*(half-.008),0,.82,.016,.20,.12);
+            }else{
+                const double face=end*(half-.2);
+                box(Iron,face,0,.814,.38,.37,.23);
+                box(Seal,end*(half-.061),0,.822,.092,.497,.32);
+                box(Metal,end*(half-.022),0,.832,.026,.17,.103);
+            }
         }
         if(engine)return; // EF81 has a third bogie here.
         const double room=geometry.bogieCentres-4.15;
@@ -323,7 +346,8 @@ struct Car:Builder {
                     for(int k=0;k<3;++k)box(Iron,x,s*1.157,.84-h*.5+.071*k,stride-.34,.041,.021);
                 }
             }
-            if(fast)box(Accent,0,s*1.223,.81,room+.53,.05,.327);
+            if(model==Model::Haku683)box(Accent,0,s*1.223,.81,room+.53,.05,.327);
+            else if(model==Model::Haku681)box(Seal,0,s*1.17,.78,room+.30,.04,.24); // recessed closing plate, no skirt
         }
         if(diesel(model) || model==Model::Kasuga75){
             const bool dual=classic || model==Model::Kasuga75;
@@ -345,30 +369,47 @@ struct Car:Builder {
             for(double d:{-1.,1.})rod(Iron,{2.9*d,.5,3.58},{2.9*d,.5,3.939},.119,8);
             return;
         }
-        const int units=fast || model==Model::Diesel120?2:1;
+        // 683-8000 carries one roof air-conditioning unit; the 681
+        // trailer/green arrangement modelled here carries two indoor units.
+        const int units=model==Model::Haku681 || model==Model::Diesel120?2:1;
+        const double drop=model==Model::Haku683?.06:0.;
         for(int j=0;j<units;++j){
-            const double x=units==1?-.45:(j?2.13:-2.19);
-            const double length=units==1?4.7:2.27;
-            box(Iron,x,0,3.703,length,1.531,.139);
-            box(Metal,x,0,3.843,length-.102,1.498,.219);
+            const double x=units==1?(model==Model::Haku683?-.2:-.45):(j?2.13:-2.19);
+            const double length=units==1?(model==Model::Haku683?4.0:4.7):2.27;
+            box(Iron,x,0,3.703-drop,length,1.531,.139);
+            box(Metal,x,0,3.843-drop,length-.102,1.498,.219);
             for(double sign:{-1.,1.}){
                 for(int k=-1;k<=1;++k)
-                    box(Iron,x,.753*sign,3.848+.045*k,length-.22,.012,.024);
+                    box(Iron,x,.753*sign,3.848-drop+.045*k,length-.22,.012,.024);
                 const double at=x+length*.236*sign;
-                rod(Iron,{at,0,3.938},{at,0,3.973},.41,12);
-                for(int k=-2;k<=2;++k)box(Metal,at,.116*k,3.986,.614,.024,.025);
+                rod(Iron,{at,0,3.938-drop},{at,0,3.973-drop},.41,12);
+                for(int k=-2;k<=2;++k)box(Metal,at,.116*k,3.986-drop,.614,.024,.025);
             }
+        }
+        if(hk){
+            // Roof-mounted dynamic-brake resistor grid, opposite the
+            // pantograph. Its exact bay position is an estimate.
+            box(Iron,-4.7,0,3.69,2.2,1.08,.13);
+            for(int k=-4;k<=4;++k)box(Metal,-4.7+.22*k,0,3.765,.09,.92,.025);
         }
         if(!pan)return;
         const double x=hk?4.89:-5.43;
-        for(double y:{-.49,.49}){
-            for(double dx:{-.68,.68})rod(Body,{x+dx,y,3.58},{x+dx,y,3.858},.078);
-            box(Iron,x,y,3.841,1.66,.115,.083);
-            rod(Iron,{x+.46,y,3.91},{x-.81,y*.57,4.458},.047);
-            rod(Iron,{x-.81,y*.57,4.458},{x+.28,y*.59,5.018},.039);
+        if(hk || fast){
+            // KP30 (HK100) and WPS27C (681/683) are lower-frame
+            // cross-arm pantographs, not single-arm collectors.
+            diamond(x,drop);
+        }else{
+            // E127-100 PS34 single-arm collector.
+            for(double y:{-.49,.49}){
+                for(double dx:{-.68,.68})rod(Body,{x+dx,y,3.58},{x+dx,y,3.858},.078);
+                box(Iron,x,y,3.841,1.66,.115,.083);
+                rod(Iron,{x+.46,y,3.91},{x-.81,y*.57,4.458},.047);
+                rod(Iron,{x-.81,y*.57,4.458},{x+.28,y*.59,5.018},.039);
+            }
+            for(double dx:{.16,.41})rod(Iron,{x+dx,-.875,5.047},{x+dx,.875,5.047},.032);
         }
-        for(double dx:{.16,.41})rod(Iron,{x+dx,-.875,5.047},{x+dx,.875,5.047},.032);
-        if(fast)for(int k=0;k<3;++k)rod(Seal,{4.+k*.5,.26,3.68},{4.+k*.5,.26,4.056},.089);
+        if(fast)for(int k=0;k<3;++k)
+            rod(Seal,{4.+k*.5,.26,3.68-drop},{4.+k*.5,.26,4.056-drop},.089);
     }
     // Gangway bellows between cars. Only the two outermost units carry
     // head/tail lights. Keep a clear sight line over the driver's desk.
@@ -424,22 +465,44 @@ struct Car:Builder {
                 rod(mat,a+normal*depth,b+normal*depth,radius);
             };
             detail(Seal,path(side*.41,1.13),path(side*.41,3.20),.022,.026);
-            detail(Metal,path(side*.47,1.29),path(side*.47,1.747),.036,.019);
+            // 683 gangway ends carry a front handrail; 681 ends do not.
+            if(model!=Model::Haku681)
+                detail(Metal,path(side*.47,1.29),
+                    path(side*.47,model==Model::Haku683?2.55:1.747),.036,.019);
+            if(hk){
+                // One-man stainless side mirror, kept inside the
+                // 3.165 m overall width as far as the mesh bound allows.
+                detail(Metal,path(side*1.36,2.58),Pt{d*(half-.16),side*1.49,2.62},0.,.016);
+                box(Seal,d*(half-.16),side*1.50,2.54,.045,.04,.30);
+            }
             detail(Seal,path(side*.48,bottom),path(side*1.06,bottom+.184),.03,.015);
             detail(Seal,path(side*.877,bottom+.13),path(side*1.146,bottom+.228),.034,.021);
-            const double lz=classic?3.391:hk?3.18:1.638;
-            const double ly=classic?.14:hk?1.005:.937;
+            // HK100 headlights are a pair above the gangway door, not
+            // lamps over the cab windows. Tail lamps stay below the wipers.
+            const double lz=classic?3.391:hk?3.20:1.638;
+            const double ly=classic?.14:hk?.17:.937;
             const Pt lens=path(side*ly,lz);
             const auto bulb=[&](Pt p,Finish mat,double radius){
                 rod(Seal,p-normal*.011,p+normal*.043,radius+.031,10);
                 rod(mat,p+normal*.041,p+normal*.051,radius,12);
             };
-            if(classic || hk)bulb(lens,head?Head:Metal,classic?.1:.089);
+            if(model==Model::Diesel120){
+                // Rectangular head and tail lamps flank the gangway door.
+                const Pt at=path(side*.54,1.58);
+                box(Seal,at.x+d*.02,at.y,1.58,.07,.21,.25);
+                box(head?Head:Metal,at.x+d*.062,at.y,1.58,.025,.16,.19);
+                box(Seal,at.x+d*.02,at.y,1.27,.07,.21,.17);
+                box(tail?Tail:Seal,at.x+d*.062,at.y,1.27,.025,.16,.12);
+            }else if(classic || hk)bulb(lens,head?Head:Metal,classic?.1:.075);
             else{
                 box(Seal,lens.x+d*.022,lens.y,lens.z,.105,.418,.206);
                 for(double delta:{-.085,.085})bulb(path(side*ly+delta,lz)+normal*.064,head?Head:Metal,.067);
             }
-            bulb(path(side*1.075,classic?1.564:1.302),tail?Tail:Seal,.056);
+            if(model!=Model::Diesel120)
+                bulb(path(side*1.075,classic?1.564:1.302),tail?Tail:Seal,.056);
+            if(fast) // upper pair above the gangway cab windows
+                bulb(path(side*.45,3.21),head?Head:Metal,
+                    model==Model::Haku683?.058:.045);
             if(!classic){
                 const Pt a=path(side*.385,1.03),b=path(side*1.282,1.03);
                 quad(Iron,a,b,b+Pt{-.09*d,-.064*side,-.716},a+Pt{-.04*d,0.,-.716},normal,true);
@@ -453,7 +516,13 @@ struct Car:Builder {
             for(double y:{-.44,.44})box(Seal,d*(half-.092),y,2.13,.173,.092,2.26);
             box(Seal,d*(half-.092),0,3.224,.173,.95,.107);
         }
-        if(!classic)box(Seal,d*(half-.196),0,3.19,.053,.786,.21);
+        if(hk){
+            // Destination indicator beside the headlight pair, and the
+            // comb-toothed snow plough fitted at both HK100 bogies.
+            box(Seal,d*(half-.196),-.84*d,3.19,.053,.62,.21);
+            for(int k=-3;k<=3;++k)
+                box(Iron,d*(half-.30),.18*k,.19,.07,.07,.30);
+        }else if(!classic)box(Seal,d*(half-.196),0,3.19,.053,.786,.21);
     }
     // The continuous roof and side tapers of the non-gangway Hakutaka
     // driving car end in a swept, three-pane windscreen over the fairing.
@@ -519,10 +588,28 @@ struct Car:Builder {
             const Pt u=(b-a)*.5;
             const Pt v=Az*(late?.12:.096);
             const Pt p=(a+b)*.5+n*.088;
-            block(Seal,p,u,v,n*.052);
+            if(late){
+                // 683: head and tail lamps in one elongated housing.
+                block(Seal,p,u,v,n*.052);
+            }else{
+                // 681: separate round housings for each lamp.
+                for(double t:{-.49,.43,.84})
+                    rod(Seal,p+u*t+n*.015,p+u*t+n*.075,.105,10);
+            }
             for(double t:{-.49,.43})rod(head?Head:Metal,p+u*t+n*.046,p+u*t+n*.097,late?.083:.069,10);
             rod(head?Seal:Tail,p+u*.84+n*.049,p+u*.84+n*.098,.055,8);
             rod(Seal,crown(3,side,4),crown(3,side,2)+Pt{-.068,0.,.108},.021);
+            {
+                // Upper headlight pair above the windscreen. The 683
+                // lamps sit outside the glass; the 681 pair is modelled
+                // nearly flush, as the real lamps are inside the cab.
+                const Pt at=crown(2,side,4);
+                const Pt out=Pt{.65,side*.18,.74}.unit();
+                const double proud=late?.065:.028;
+                rod(Seal,at-out*.01,at+out*proud,late?.078:.062,10);
+                rod(head?Head:Metal,at+out*(proud-.012),at+out*(proud+.012),
+                    late?.058:.045,10);
+            }
         }
         triangle(Accent,{rim[6].x,0.,1.566},point(rim[6],1.,0),point(rim[6],-1.,0),Ax);
         for(int i=0;i<6;++i)quad(Iron,point(rim[i],1.,0),point(rim[i],-1.,0),
@@ -542,7 +629,7 @@ struct Car:Builder {
         if(fast && terminal)prow(b,front);
         else endWall(1.,terminal || joint,front,rear);
         endWall(-1.,twin || backJoint,false,twin && diesel(model));
-        wheels();
+        wheels(fast && terminal);
         const bool pan=hk || role=="Pan" || (alpine && (role=="EndPan" || role=="RearPan"));
         roof(pan);
     }

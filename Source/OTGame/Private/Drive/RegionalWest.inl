@@ -36,14 +36,14 @@
             }
         }
     }
-    void diamond(double x){
+    void diamond(double x,double drop=0.){
         for(double s:{-1.,1.}){
             for(double y:{-.454,.454}){
-                rod(Body,{x+s*.817,y,3.586},{x+s*.817,y,3.929},.082);
-                rod(Iron,{x+s*.182,y,3.922},{x+s*1.063,y,4.456},.037);
+                rod(Body,{x+s*.817,y,3.586-drop},{x+s*.817,y,3.929-drop},.082);
+                rod(Iron,{x+s*.182,y,3.922-drop},{x+s*1.063,y,4.456},.037);
                 rod(Iron,{x+s*1.063,y,4.456},{x+s*.137,y,5.004},.031);
             }
-            box(Iron,x,s*.454,3.903,2.03,.083,.086);
+            box(Iron,x,s*.454,3.903-drop,2.03,.083,.086);
             box(Seal,x+s*.14,0,5.034,.083,1.722,.057);
         }
     }
@@ -94,8 +94,12 @@
                 const double tint=jr?1.:0.;
                 if(!jr && k>0.)continue;
                 const Pt at=lens+Pt{.064*tint,k*s*tint,0.};
-                rod(Seal,at-Ax*.018,at+Ax*.049,jr?.082:.146,12);
-                rod(head?Head:Metal,at+Ax*.048,at+Ax*.056,jr?.07:.104,12);
+                // 475 kept large incandescent lamps; 413/415-800 use
+                // smaller sealed-beam units in the same panoramic face.
+                const double housing=jr?.082:model==Model::Hok475?.146:.118;
+                rod(Seal,at-Ax*.018,at+Ax*.049,housing,12);
+                rod(head?Head:Metal,at+Ax*.048,at+Ax*.056,
+                    jr?.07:model==Model::Hok475?.104:.084,12);
             }
             const auto mark=point(s*1.098,1.218);
             rod(Seal,mark,mark+Ax*.048,.087,10);
