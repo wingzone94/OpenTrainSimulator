@@ -1,5 +1,7 @@
 # RC5 候補の試験記録　2027年1月1日
 
+[最新の追試と保護停止の記録](RC5_FOLLOWUP.md) ・ [品川の15列車](SHINAGAWA_RC5.md) ・ [路線別の形式照合](UNASSIGNED_RC5.md)
+
 [ソース試験 462772b](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53103559815) と [綾瀬修正時 b7c442a](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53102578202)。後続の検査・台帳・記録のコミットはローカルで別途検証した。
 
 |対象|結果|範囲|

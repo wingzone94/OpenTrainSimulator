@@ -29,7 +29,9 @@ python3 Tests/Packaging/check_rc5.py --source-only
 
 ## Intel Mac の残工程
 
-CPU速度制限、熱・メモリ警告が解消し、実機が安定してから、実行ごとに新規の出力先を用意する。保護停止や画面の停止、GPUリセットが発生した場合はログを残し、連続再試行しない。既存Cookと未コミット変更を保護した専用の作業ツリーを使う。UEと重い検査は直列で行う。署名や配布を行わない検査工程である。
+新規クローンでは Data/Fonts はGit対象外。既存ファイルを退避し、未配置時は `python3 Tools/RailArt/game_fonts.py "$PWD/Saved/rc5-font-cache" --fetch` で固定ハッシュと照合してから生成する。キャッシュがある場合は `--check` で既存ファイルを検査する。空ファイルでの代用は禁止。
+
+CPU速度制限、熱・メモリ警告が解消し、実機が安定してから、実行ごとに新規の出力先を用意する。保護停止や画面の停止、GPUリセットが発生した場合はログを残し、連続再試行しない。既存Cookと未コミット変更を保護した専用の作業ツリーを使う。UEと重い検査は直列で行う。公開用の署名や配布は行わない。
 
 始めに作業ツリーと空き容量を確認し、Editorの更新とメッシュ取込を行う。同じ93色の既存材質を使用する。今回の差分に材質の差し替えは含まれない。各工程は成功時のみ次に進む。
 
@@ -61,13 +63,21 @@ set -eu
 python3 Tests/Probe/build_mac.py --timeout 3600 --game --config Shipping --utility --out-dir "$out/game"
 python3 Tests/Probe/cook_package_mac.py --mode cook --utility --config Shipping --serial-shaders --timeout 10800 --out-dir "$out/cook"
 python3 Tests/Probe/cook_package_mac.py --mode stage --utility --config Shipping --uncompressed --archive-dir "$out/archive" --timeout 5000 --out-dir "$out/stage"
-APP=$(find "$out/archive" -type d -name '*.app' -prune -print -quit)
+staged=$(find "$out/archive" -type d -name '*.app' -prune -print -quit)
+test -d "$staged"
+src=Tools/MacUpdate
+xcrun swiftc -j 1 -target x86_64-apple-macosx12.0 "$src/Update.swift" "$src/App.swift" -o "$out/OTUpdate"
+resources="/Applications/OpenTrain Simulator.app/Contents/Resources"
+bash "$src/package.sh" "$staged" "$out/OTUpdate" "$resources/OpenTrainSimulator.icns" "$resources/Credits/FontLicenses" "$out/inspection"
+APP="$out/inspection/OpenTrain Simulator Mac/OpenTrain Simulator.app"
 test -d "$APP"
 find "$APP" -type f \( -name '*.pak' -o -name '*.otm' -o -name '*-Shipping' \) -exec shasum -a 256 {} + > "$out/sha256.txt"
 python3 Tests/Probe/rc5_identity.py "$APP" "$out/rc5-build.json"
 python3 Tests/Probe/run_drive_mac.py "$APP" startup "$out/title" --rc5-identity "$out/rc5-build.json" --arg=-OTTitleSeconds=10
 python3 Tests/Probe/title_intervals.py "$out/title"
 ```
+
+旧アプリから参照するのはアイコンと書体のライセンス文書だけ。梱包中に77件の外部メッシュをソースと台帳に照合し、ローカル検査用に署名する。配布、更新用の署名や旧アプリの置換は行わない。
 
 タイトルの表示時刻と状態を確認し、安定後に専用セーブで `python3 Tests/Probe/run_drive_mac.py "$APP" interactive "$out/first-drive" --rc5-identity "$out/rc5-build.json"` を短時間だけ実行。画面記録は方向・天候・撮影位置・時刻・ビルドSHAで管理。RC4観察の17項目、東西線9列車、綾瀬、海老名、尻手〜浜川崎、大宮、誉田、山岳路線を先に確認。前面・左右の窓、橋脚、分岐器・対向、開扉、乗換表示、車両12視点、昼夜雨、近遠、Metalの中央値とp95を記録。全路線の動画照合が必要。Windows実機は別日。容量は [ASSET_BUDGET](ASSET_BUDGET.md) に従い展開後推奨12 GB、上限16 GB。旧アプリ、Cook済みContent/OT、実測ログ、空の監査先を対応付けて実行する。
 
