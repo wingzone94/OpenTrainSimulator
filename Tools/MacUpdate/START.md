@@ -1,6 +1,6 @@
-# OpenTrain Simulator RC4　Intel Mac 用
+# OpenTrain Simulator RC5　Intel Mac 用
 
-アプリ名は「OpenTrain Simulator」です。ビルド番号は 0.9.8 です。京葉線の誉田分割・併合を追加したRC4です。公証は受けていません。macOSの保護機能は有効のまま使用してください。インストール前に公開ページの SHA-256 と照合してください。
+アプリ名は「OpenTrain Simulator」です。ビルド番号は 0.9.9 です。車窓・駅配線・車両を改修したRC5です。旧版とセーブのバックアップを残してください。公証は受けていません。macOSの保護機能は有効のまま使用してください。インストール前に公開ページの SHA-256 と照合してください。
 
 ## 最初の運転
 

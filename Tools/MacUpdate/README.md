@@ -22,7 +22,7 @@ xcrun swiftc -j 1 -target x86_64-apple-macosx12.0 "$src"/{Update,App}.swift -o "
 xcrun swiftc -j 1 -target x86_64-apple-macosx12.0 -DTESTING "$src"/{Update,App,Test}.swift -o "$out/TestUpdate"
 "$out/TestUpdate"
 # 配置・署名後、pkg は新規の配布フォルダの絶対パス
-tag=v0.9.0-rc.4
+tag=v0.9.0-rc.5
 name="OpenTrainSimulator-$tag-Mac-x86_64.tar.xz"
 (cd "$pkg" && COPYFILE_DISABLE=1 /usr/bin/tar -cf - "OpenTrain Simulator Mac" | xz -T1 -1 -c > "$name")
 bash "$src/sign.sh" "$tag" "$key" "$pkg"

@@ -33,8 +33,8 @@ info=plistlib.loads(path.read_bytes())
 assert info['CFBundleExecutable']=='OpenTrainSimulator-Mac-Shipping'
 info.update(CFBundleName='OpenTrain Simulator',CFBundleDisplayName='OpenTrain Simulator',
             CFBundleDevelopmentRegion='ja',CFBundleIconFile='OpenTrainSimulator',
-            CFBundleShortVersionString='0.9.0',CFBundleVersion='0.9.8',
-            OTRelease='RC4',OTReleaseTag='v0.9.0-rc.4')
+            CFBundleShortVersionString='0.9.0',CFBundleVersion='0.9.9',
+            OTRelease='RC5',OTReleaseTag='v0.9.0-rc.5')
 path.write_bytes(plistlib.dumps(info))
 PY
 python3 Tools/RailArt/credits.py "$folder/素材クレジット.html"

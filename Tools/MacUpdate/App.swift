@@ -6,7 +6,7 @@ import AppKit
 @MainActor
 final class Updater: NSObject, NSApplicationDelegate {
     static let key = Data(base64Encoded:"zlIo04f9Lkv1iNeklipSebJt3PLzsxDkt/XZf5DW8+I=")!
-    static let current = "v0.9.0-rc.4"
+    static let current = "v0.9.0-rc.5"
     let transport = Transport()
     let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:440,height:148),styleMask:[.titled],backing:.buffered,defer:false)
     let status = NSTextField(labelWithString:"GitHubで更新を確認しています…")

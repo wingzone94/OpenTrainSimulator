@@ -28,7 +28,12 @@ struct TestUpdate {
         let recovered = try Data(contentsOf:marker)
         precondition(recovered == Data("verified".utf8))
         print("PASS system tar xz extraction with restricted PATH")
-        let current = "v0.9.0-rc.4"
+        let current = Updater.current
+        precondition(current == "v0.9.0-rc.5")
+        let candidate = Data("[{\"tag_name\":\"v0.9.0-rc.5\",\"draft\":false,\"assets\":[]}]".utf8)
+        let fromRC4 = try Release.latest(candidate,current:"v0.9.0-rc.4")
+        let repeatRC5 = try Release.latest(candidate,current:current)
+        precondition(fromRC4?.tag_name == current && repeatRC5 == nil)
         let fake = Data("""
         [{"tag_name":"v0.9.0-rc.10","draft":false,"assets":[]},
          {"tag_name":"v1.0.0","draft":true,"assets":[]},
