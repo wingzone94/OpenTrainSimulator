@@ -6,11 +6,30 @@
 #include "Honda.h"
 
 namespace ot::game::expansion {
-// Keep the physics and existing save IDs stable. The fixed ten-car unit
-// counts from the Tokyo end but its default mesh order starts at car 10.
-inline bool reverseKeiyoView(Route route, data::TrainSeries series,int leadingNumber,int count){
-    return route==Route::PilotZ5 && series==data::TrainSeries::SeriesE233_5000 &&
-           count==10 && leadingNumber==10;
+// A positive direction means car 1 leads the player. Opposing trains
+// face the other way. Do not reverse the individual Honda portions here.
+inline int coastalDirection(Route route,data::TrainSeries series){
+    using T=data::TrainSeries;
+    if(series==T::Series205_Musashino || series==T::Series209_Musashino || series==T::SeriesE231_Musashino){
+        switch(route){
+            case Route::PilotZ6: case Route::PilotZ9: case Route::PilotZA: case Route::PilotZC:return 1;
+            case Route::PilotZ7: case Route::PilotZ8: case Route::PilotZB: case Route::PilotZD:return -1;
+            default:return 0;
+        }
+    }
+    if(series==T::Series103_Keiyo || series==T::Series201_Keiyo || series==T::Series205_Keiyo ||
+       series==T::Series209_Keiyo || series==T::SeriesE233_5000){
+        switch(route){
+            case Route::PilotZ1: case Route::PilotZ3: case Route::PilotZ5: case Route::PilotZ9:return 1;
+            case Route::PilotZ0: case Route::PilotZ2: case Route::PilotZ4: case Route::PilotZ8:return -1;
+            default:return 0;
+        }
+    }
+    return 0;
+}
+inline bool reverseCoastalView(Route route,data::TrainSeries series,int leadingNumber,int count){
+    if(route==Route::PilotZ0 || route==Route::PilotZ1 || route==Route::PilotZ2 || route==Route::PilotZ3)return false;
+    return (count==10 || count==8) && leadingNumber==count && coastalDirection(route,series)>0;
 }
 // Before Honda the route selected by the player does not determine the
 // destination of the other portion. The four-car unit always goes to Naruto.

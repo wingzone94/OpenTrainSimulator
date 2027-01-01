@@ -69,15 +69,15 @@ struct Passing {
         if(!i)return Front;
         if(i+1==cars())return Tail;
         if(const auto* g=goods(model))return g->wagonM<20.?Middle:i%7==4?DoubleDeck:i%3==0?Power:Middle;
-        // These opposing trains are fixed ten-car sets, never Honda portions.
-        // K=0 is the visitor's leading end. On player routes out of Tokyo
-        // the visitor is Tokyo-bound, so its car 1 leads instead of car 10.
-        if(!priorContent && model==stock(data::TrainSeries::SeriesE233_5000)){
-            const bool towardTokyo=route==Route::PilotZ0 || route==Route::PilotZ2 ||
-                                   route==Route::PilotZ4 || route==Route::PilotZ8;
-            const int number=towardTokyo?i+1:cars()-i;
-            if(!(Drivers[model].pantographs&(1<<(number-1))))return Middle;
-            return number==5?SparePower:Power;
+        // Only fixed sets appear here. Honda portions use carLayout().
+        if(!priorContent && model>=0 && model<StockCount){
+            const auto series=Drivers[model].series;
+            const int direction=coastalDirection(route,series);
+            if(direction){
+                const int number=direction<0?i+1:cars()-i;
+                if(!(Drivers[model].pantographs&(1<<(number-1))))return Middle;
+                return series==data::TrainSeries::SeriesE233_5000 && number==5?SparePower:Power;
+            }
         }
         if(m600() && !priorContent){
             const auto body=opposingM600(i);

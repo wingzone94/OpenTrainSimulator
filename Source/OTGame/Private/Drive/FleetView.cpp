@@ -727,9 +727,9 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     }
     const auto& Physical=Sim.resolvedFormation().cars;
     auto Cars=renderConsist(Physical);
-    const bool ReverseKeiyo=!PriorContentProbe && !Physical.empty() &&
-        expansion::reverseKeiyoView(RunRoute,Physical.front().series,Physical.front().unitNumber,int(Physical.size()));
-    if(FujiCabChanged || ReverseKeiyo){
+    const bool ReverseCoastal=!PriorContentProbe && !Physical.empty() &&
+        expansion::reverseCoastalView(RunRoute,Physical.front().series,Physical.front().unitNumber,int(Physical.size()));
+    if(FujiCabChanged || ReverseCoastal){
         // Maintain physical car order in the world as head and tail trade roles.
         std::reverse(Cars.begin(),Cars.end());
         float NextNose=0.f;

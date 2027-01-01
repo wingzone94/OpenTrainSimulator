@@ -30,6 +30,34 @@ int main(){
             REQUIRE_MEET((opposing.part(8-n)==ex::Passing::Power)==collector);
         }
     }
+    // Check actual leading positions for both directions, separately
+    // from the unit-number tests. Include through trains to Omiya.
+    for(auto series:{T::Series205_Musashino,T::Series209_Musashino,T::SeriesE231_Musashino}){
+        using R=ex::Route;
+        for(auto route:{R::PilotZ6,R::PilotZ7,R::PilotZ8,R::PilotZ9,R::PilotZA,R::PilotZB,R::PilotZC,R::PilotZD}){
+            const bool one=route==R::PilotZ6 || route==R::PilotZ9 || route==R::PilotZA || route==R::PilotZC;
+            REQUIRE_MEET(ex::reverseCoastalView(route,series,8,8)==one);
+            const ex::Passing other{route,-1,ex::stock(series),1000};
+            for(int n=1;n<=8;++n)
+                REQUIRE_MEET((other.part(one?8-n:n-1)==ex::Passing::Power)==(n==2 || n==6));
+        }
+    }
+    for(auto series:{T::Series103_Keiyo,T::Series201_Keiyo,T::Series205_Keiyo,T::Series209_Keiyo}){
+        using R=ex::Route;
+        id=ex::Drivers[ex::stock(series)].code;
+        for(auto route:{R::PilotZ4,R::PilotZ5}){
+            const bool one=route==R::PilotZ5;
+            REQUIRE_MEET(ex::reverseCoastalView(route,series,10,10)==one);
+            const ex::Passing other{route,-1,ex::stock(series),1000};
+            for(int n=1;n<=10;++n){
+                const bool pan=series==T::Series209_Keiyo?(n==3 || n==8):
+                    n==3 || n==9 || n==(series==T::Series201_Keiyo?5:6);
+                ot::data::PhysicalCar car{};car.series=series;car.unitNumber=n;
+                REQUIRE_MEET(ot::game::carLayout(car).collector==pan);
+                REQUIRE_MEET((other.part(one?10-n:n-1)==ex::Passing::Power)==pan);
+            }
+        }
+    }
     // Physical car numbers are counted from the Tsudanuma / Toyo end.
     // Do not derive the expected locations from the production bit masks.
     for(auto series:{T::Series209_Keihin,T::Series209_500_Keihin,T::Series209_500,
@@ -65,17 +93,17 @@ int main(){
         id="KE5 view";
         using R=ex::Route;
         constexpr T ke5=T::SeriesE233_5000;
-        REQUIRE_MEET(ex::reverseKeiyoView(R::PilotZ5,ke5,10,10));
-        REQUIRE_MEET(!ex::reverseKeiyoView(R::PilotZ5,ke5,1,10));
-        REQUIRE_MEET(!ex::reverseKeiyoView(R::PilotZ4,ke5,10,10));
-        REQUIRE_MEET(!ex::reverseKeiyoView(R::PilotZ5,T::Series209_Keiyo,10,10));
+        REQUIRE_MEET(ex::reverseCoastalView(R::PilotZ5,ke5,10,10));
+        REQUIRE_MEET(!ex::reverseCoastalView(R::PilotZ5,ke5,1,10));
+        REQUIRE_MEET(!ex::reverseCoastalView(R::PilotZ4,ke5,10,10));
+        REQUIRE_MEET(!ex::reverseCoastalView(R::PilotZ5,T::Series321,10,10));
         for(auto down:{R::PilotZ0,R::PilotZ2}){
-            REQUIRE_MEET(!ex::reverseKeiyoView(down,ke5,10,10));
+            REQUIRE_MEET(!ex::reverseCoastalView(down,ke5,10,10));
             REQUIRE_MEET(std::string_view(ex::keiyoPortionSign(down,true))=="Naruto");
             REQUIRE_MEET(std::string_view(ex::keiyoPortionSign(down,false))=="Katsuura");
         }
         for(auto up:{R::PilotZ1,R::PilotZ3})for(bool four:{false,true}){
-            REQUIRE_MEET(!ex::reverseKeiyoView(up,ke5,1,four?4:6));
+            REQUIRE_MEET(!ex::reverseCoastalView(up,ke5,1,four?4:6));
             REQUIRE_MEET(std::string_view(ex::keiyoPortionSign(up,four))=="Tokyo");
         }
     }

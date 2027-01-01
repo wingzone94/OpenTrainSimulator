@@ -7,9 +7,9 @@ function layout(shape,cars,...collectors) {
 }
 module.exports={
  W201:layout('C201',6,2,4),
- K103:layout('B103',10,2,5,8),
- K201:layout('C201',10,2,5,8),
- K205:layout('Y205',10,2,5,8),
+ K103:layout('B103',10,3,6,9),
+ K201:layout('C201',10,3,5,9),
+ K205:layout('Y205',10,3,6,9),
  K209:layout('S2095',10,3,8),
  U205:layout('Y205',8,2,6),
  U209:layout('S2095',8,2,6),
