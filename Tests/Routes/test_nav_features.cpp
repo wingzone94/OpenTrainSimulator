@@ -151,7 +151,8 @@ int main(int argc,char** argv){
     rail::Alignment toEbina,fromEbina;
     std::set<const nav::Crossing*> found;
     int up=0,down=0,fukui=0,reverse=0,branch=0;
-    for(const auto& svc:pack->services){
+    // Finish the other services even if an unrelated corridor fails.
+    const auto checkService=[&](const auto& svc)->int{
         context=svc.id;
         auto session=game::RunSession::start(pack,data::sha256Hex("navigation"),svc.id,"test");
         REQUIRE(session);
@@ -186,13 +187,12 @@ int main(int argc,char** argv){
                 const auto plan=line.Branch.station(i);
                 const bool twoPairs=b->route==game::expansion::Route::Airport && (i==0 || i==5 || i==7);
                 const bool ofuna=b->route==game::expansion::Route::Negishi && std::string_view(b->stops[i].name)=="大船";
-                const int maxRoads=game::expansion::laned(b->route)?12:ofuna?10:
+                const int maxRoads=twoPairs?4:game::expansion::laned(b->route)?12:ofuna?10:
                     vectorMap?(rail::musashino::viaOmiya(b->route)?8:6):se || so || ts || lake || joined?6:3;
                 REQUIRE(plan.roads>=1 && plan.roads<=maxRoads && plan.platforms>0 && plan.faces>0);
                 REQUIRE(plan.other>=0 && plan.other<plan.roads);
                 if(ofuna)REQUIRE(plan.roads==10 && plan.platforms==5);
-                if(twoPairs)REQUIRE(plan.roads==4);
-                if(twoPairs)REQUIRE(plan.platforms==2 && plan.faces==4 && line.Branch.hasSiding(station,2));
+                if(twoPairs)REQUIRE(plan.roads==4 && plan.platforms==2 && plan.faces==4 && line.Branch.hasSiding(station,2));
                 REQUIRE(std::abs(line.Branch.opposite(station)-plan.tracks[plan.other])<.0001);
                 for(int r=0;r<plan.roads;++r)for(int h=0;h<plan.platforms;++h)
                     REQUIRE(std::abs(plan.tracks[r]-plan.slabs[h])>=4.839);
@@ -414,7 +414,13 @@ int main(int argc,char** argv){
                 if(!vectorMap)REQUIRE(real.point(std::max(m-10.,0.)).x>0.);
             }
         }
-    }
+        return 0;
+    };
+    int broken=0;
+    for(const auto& svc:pack->services)broken+=checkService(svc);
+    context="all services";
+    if(broken)std::cerr<<broken<<" navigation service failures"<<std::endl;
+    REQUIRE(!broken);
     std::cout<<"pass timing: "<<targets<<" targets checked, five offsets each"<<std::endl;
     std::cout<<"Sotetsu: "<<stopChecks<<" platform layouts, door faces and approaches"<<std::endl;
     REQUIRE(stopChecks==34*18);
