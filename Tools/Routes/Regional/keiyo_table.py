@@ -57,7 +57,7 @@ for name in names:
     cls = 'diff' if '<sup>' in cells else 'same'
     page += f'<tr class="{cls}"><th>{escape(name)}</th><td>{r["platforms"]}／{r["roads"]}</td>{cells}</tr>'
 page += """</tbody></table></section>
-<p>323〜326は旧土休日を参考にした架空快速。誉田での分割・併合はなく、勝浦と成東へ別々の10両で走ります。329・333は鶴見線の103系3両、339・340は横浜線の205系を仮使用。実際の番線、車窓と車両の完全再現は未確認です。</p>
+<p>323〜326は旧土休日を参考にした架空快速。下りは誉田2番線で10両から、成東行きの前4両と勝浦行きの後6両に分割。上りは勝浦発6両の後ろに成東発4両を併合し、10両で東京へ走ります。329・333は鶴見線の103系3両、339・340は横浜線の205系を仮使用。実際の番線、車窓と車両の完全再現は未確認です。</p>
 <a href="Reports/REVIEW_KEIYO.md">根拠と未解決箇所</a>　<a href="index.html">広域試走の検査記録</a>"""
 # The simulator does not assign the exact real train or track. A comparison
 # here describes a particular use of the platform, not a general pass/fail.
