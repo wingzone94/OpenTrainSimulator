@@ -190,14 +190,14 @@ if(D.TestMode==TEXT("unolink")){
         if(!Link.ended() || !Link.joinedCars() || Link.motion.score()<90 ||
            !D.Yard || D.Run->state().currentSnapshot().tick!=0){FailLink();return;}
         if(SunriseTest && (!Link.atOkayama() || Link.joinedCars()!=14 ||
-           Link.motion.score()!=96 || Link.hasPassage())){FailLink();return;}
+           Link.motion.score()!=96 || !Link.hasPassage())){FailLink();return;}
         NoteLink(TEXT("10_joined"));
     }
     if(Frame==End+(Film?42:14) && Link.hasPassage()){
         if(Link.passage()!=1.f){FailLink();return;}
         NoteLink(TEXT("10_passage"));
     }
-    const int Wrap=End+(Film?50:(Pair/3<2 && Pair%3<2)?17:10);
+    const int Wrap=End+(Film?50:(SunriseTest || (Pair/3<2 && Pair%3<2))?17:10);
     if(Film && Frame>=firstFrame && Frame<Wrap){
         NoteLink(TEXT(""));
         RequestShot(*FString::Printf(TEXT("frame_%04d.png"),Frame-firstFrame));

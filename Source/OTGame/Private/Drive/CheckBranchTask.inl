@@ -42,7 +42,7 @@ if(!PracticeTest && TaskId==1 && D.TaskFrame==0 &&
         }
         if(F==91)MenuShot(TEXT("12_task_side"));
         if(F==109){
-            if(!Task.ended() || Task.joinedCars()!=Exercise::cars(Task.movingModel())+Exercise::cars(Task.waitingModel()) || Task.motion.score()!=96 || Task.hasPassage()){FailTask();return;}
+            if(!Task.ended() || Task.joinedCars()!=Exercise::cars(Task.movingModel())+Exercise::cars(Task.waitingModel()) || Task.motion.score()!=96 || Task.hasPassage()!=Task.atOkayama()){FailTask();return;}
             MenuShot(TEXT("13_task_result"));
             D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"branch_link\",\"site\":%d,\"from_menu\":%d,\"cars\":%d,\"score\":%d,\"station_m\":%.1f,\"held_tick\":%llu}"),
                 TaskId,int(PracticeTest),Task.joinedCars(),Task.motion.score(),Exercise::tasks[TaskId].m,static_cast<unsigned long long>(Live.tick)));

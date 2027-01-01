@@ -1,6 +1,10 @@
-// Two folds extend in the drawbar coordinate frame. Only the exercise
-// renders them. The rubber stays attached at both ends after latching.
-if(Link->hasPassage()){
+// At Okayama the moving and waiting cabs face one another. Keep the
+// exercise's coupler setback separate from the through train's pitch.
+if(Link->atOkayama() && Link->hasPassage()){
+    const FVector Inset=Forward.RotateVector(FVector(100.f*ot::game::sunriseInset,0,0));
+    const FVector RailOffset(0,0,FOTFleet::RailZ);
+    ShowSunrisePassage(Moving+RailOffset-Inset,Fixed+RailOffset+Inset,Link->passage());
+}else if(Link->hasPassage()){
     const float P=Link->passage();
     const int Step=FMath::RoundToInt(P*1000.f);
     const FTransform Plane(Forward,FrontCm+FVector(0,0,FOTFleet::RailZ));

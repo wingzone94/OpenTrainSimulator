@@ -1,4 +1,5 @@
 #include "OTWorld.h"
+#include "SunrisePassage.h"
 #include "DeparturePreview.h"
 #include "DoorCycle.h"
 #include "Crowd.h"
@@ -774,6 +775,32 @@ void FOTWorld::ApplyDiagnostic(int Shadows,float InstanceScale,float MeshScale,b
     if(NoBloom)SetCVarInt(TEXT("r.BloomQuality"),0);
 }
 
+void FOTWorld::ShowSunrisePassage(const FVector& First,const FVector& Second,float Progress){
+    // Use the two actual car poses on curves and grades. Only update the
+    // instance buffer when an exercise advances, never on a passing frame.
+    const FVector Delta=Second-First;
+    const float Length=Delta.Size();
+    if(!FMath::IsFinite(Length) || Length<20.f || Length>160.f){HidePassage();return;}
+    const FTransform Frame(Delta.Rotation(),(First+Second)*.5f,
+        FVector(Length/(200.f*ot::game::sunriseInset),1.f,1.f));
+    for(auto* Batch:Passage)Batch->SetRelativeTransform(Frame);
+    const int Step=ot::game::sunriseStepBase+FMath::RoundToInt(Progress*1000.f);
+    if(Step==PassageStep)return;
+    PassageStep=Step;
+    TArray<FTransform> Parts[2];
+    ot::game::sunrisePassage(Progress,[&](int Id,float X,float Y,float Z,float L,float W,float H,float Yaw){
+        Parts[Id].Emplace(FRotator(0.f,Yaw,0.f),FVector(X,Y,Z)*100.f,FVector(L,W,H));
+    });
+    for(int Id=0;Id<2;++Id){
+        auto* Batch=Passage[Id];
+        if(Batch->GetInstanceCount()!=Parts[Id].Num()){
+            Batch->ClearInstances();
+            Batch->AddInstances(Parts[Id],false);
+        }else Batch->BatchUpdateInstancesTransforms(0,Parts[Id],false,true,true);
+        Batch->SetVisibility(true);
+    }
+}
+
 void FOTWorld::HidePassage(){
     if(PassageStep<0)return;
     for(auto* Batch:Passage)if(Batch)Batch->SetVisibility(false);
@@ -1129,7 +1156,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Fleet.MaskCab(!Link->selecting() && Link->view==ot::game::UnoCoupling::View::Front && !Link->cab);
         Waiting.SetEnvironment(ProbeLight,0.f,0.f);
     }else{
-        Fleet.HideCoupling();Waiting.HideCoupling();LinkContact=false;Audio.EndCoupling();HidePassage();
+        Fleet.HideCoupling();Waiting.HideCoupling();LinkContact=false;Audio.EndCoupling();
         Fleet.Update(Sim,Generation,View,Gallery,ShowOther?FrontCm+FVector(0,-80000,0):FrontCm,Throttle,Brake,ActiveQuality.Shadows,Line,CabPose);
     }
     Platforms.Update(Sim,Line,Generation,HeadM,Cell,Origin,Fleet.DoorOpen);
@@ -1157,6 +1184,12 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     if (Traffic.Inspect>=0) Meet=ot::traffic::make(Traffic.Inspect,1,ShowOther?-10.f:Traffic.InspectM,22.5f);
     const auto& CityPlan=Plan.city;
     Traffic.Update(Meet,Line,Origin,HeadM,Tunnel);
+    if(!Link){
+        FVector FirstAnchor,SecondAnchor;
+        if(Traffic.SunriseAnchors(FirstAnchor,SecondAnchor))
+            ShowSunrisePassage(FirstAnchor,SecondAnchor,1.f);
+        else HidePassage();
+    }
     auto CityTrains=PrivateLine || bGallery || Traffic.Inspect>=0?ot::traffic::CityTraffic{}:
         ot::traffic::cityTraffic(CityPlan,HeadM,Sim.resolvedPath(),Sim.service(),S.tick,Line.down,
             Line.longKosugi && !Line.down?KosugiTime.advance(HeadM-CityPlan.kosugi,S.tick,Changed):-1.);

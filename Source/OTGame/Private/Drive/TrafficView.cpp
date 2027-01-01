@@ -1,5 +1,6 @@
 #include "TrafficView.h"
 #include "PassingStock.h"
+#include "SunrisePassage.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "FleetView.h"
@@ -129,6 +130,18 @@ bool FOTTraffic::BuildNewer(int Id) {
     for(int K=0;K<Pieces;++K){Fresh[K]->ClearInstances();Fresh[K]->SetStaticMesh(Mesh[K]);}
     Active=Id;++Builds;
     Request.Reset();
+    return true;
+}
+
+bool FOTTraffic::SunriseAnchors(FVector& First,FVector& Second)const{
+    if(!Visible || PriorContent || Current.family!=ot::traffic::Sunrise)return false;
+    const auto* Pair=Fresh[ot::traffic::PIdle];
+    FTransform A,B;
+    if(!Pair || Pair->GetInstanceCount()!=2 ||
+       !Pair->GetInstanceTransform(0,A,false) || !Pair->GetInstanceTransform(1,B,false))return false;
+    const float X=100.f*(.5f*float(ot::traffic::carPitchM(ot::traffic::Sunrise,6))-ot::game::sunriseInset);
+    First=A.TransformPositionNoScale(FVector(X,0,0));
+    Second=B.TransformPositionNoScale(FVector(X,0,0));
     return true;
 }
 

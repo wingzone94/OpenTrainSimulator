@@ -47,7 +47,7 @@
         Badge(TEXT("側面"),1113,23,129,48,Side);
         if(L.hasPassage()){
             Box(X+620,22,150,58,9,Night);
-            Center(L.passage()>=1.f?TEXT("幌 接続完了"):TEXT("幌 自動接続中"),X+695,44,Teal,1.22f);
+            Center(L.passage()>=1.f?TEXT("幌 接続完了"):(L.atOkayama()?TEXT("幌 接続中"):TEXT("幌 自動接続中")),X+695,44,Teal,1.22f);
             Rect(X+635,65,120,3,Edge);
             Rect(X+635,65,120*L.passage(),3,Teal);
         }

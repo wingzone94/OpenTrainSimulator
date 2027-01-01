@@ -1,4 +1,5 @@
 #include "UnoCoupling.h"
+#include "SunrisePassage.h"
 #include "LinkSound.h"
 #include <set>
 #include "GraphicsFile.h"
@@ -153,12 +154,38 @@ int main(){
         verify(line.movingModel()==Game::sunrise && line.waitingModel()==Game::sunrise &&
                line.pair()==15 && std::abs(line.location()-88450.16)<.001,"two seven-car sets");
         verify(ot::game::LinkSound::cue(line,false)=="OnceLink_U113_U115_Lock","existing sound");
+        verify(!line.hasPassage() && line.passage()==0.f,"separate noses before contact");
         finish(line,step,false);
         verify(line.joinedCars()==14 && line.motion.score()==96 && line.cleared()==1,"Okayama arrival");
+        verify(line.hasPassage() && line.passage()==0.f,"Okayama latch before bellows");
+        const auto ticks=line.motion.ticks;
+        float previous=0.f;
+        for(int i=0;i<90;i+=step){
+            line.afterContact(step/60.);
+            const auto progress=line.passage();
+            verify(previous<=progress && progress<=1.f,"monotone passage");
+            previous=progress;
+            int rubber=0,metal=0;
+            ot::game::sunrisePassage(progress,[&](int id,float x,float y,float z,float l,float w,float h,float yaw){
+                const auto a=yaw*.01745329252f;
+                const float dx=.5f*(l*std::abs(std::cos(a))+w*std::abs(std::sin(a)));
+                const float dy=.5f*(l*std::abs(std::sin(a))+w*std::abs(std::cos(a)));
+                verify(l>0 && w>0 && h>0,"positive gangway spans");
+                verify(std::abs(x)+dx<=ot::game::sunriseInset+.0061f &&
+                       std::abs(y)+dy<=.50f && z-.5f*h>1.13f && z+.5f*h<3.10f,
+                       "gangway remains within nose opening");
+                if(id==0)++rubber;else ++metal;
+            });
+            verify(rubber==38 && metal==(progress>.62f?4:3),"folds, rim and delayed footplate");
+        }
+        verify(previous==1.f && line.motion.ticks==ticks && line.motion.score()==96,"visual only");
         line.start();
+        verify(!line.hasPassage() && !line.passage(),"retract on retry");
         verify(!line.joinedCars() && line.cleared()==1 && line.best[15]==96,"restart without losing score");
         for(int n=0;n<100 && !line.ended();++n)line.drive(.16,true,false);
         verify(line.ended() && line.joinedCars()==0 && line.best[15]==96,"hard contact does not join");
+        line.afterContact(.2);
+        verify(!line.hasPassage() && line.passage()==0.f,"no passage after hard contact");
         line.close();
         verify(!line.atOkayama() && !line.active() && !line.fromAhead(),"restore game");
     }

@@ -263,6 +263,7 @@ private:
     int PassageStep=-1;
     UInstancedStaticMeshComponent* Passage[2]={};
     void HidePassage();
+    void ShowSunrisePassage(const FVector& First,const FVector& Second,float Progress);
     UInstancedStaticMeshComponent* RainBatch = nullptr;
     FTileSlot TilePool[kTilePoolSlots];
 

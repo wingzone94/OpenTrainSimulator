@@ -127,8 +127,9 @@ struct UnoCoupling {
     // Cosmetic, outside the fixed approach timer and the scoring system.
     double finishSeconds=0.;
     bool hasPassage()const{
-        return ended() && motion.result==Result::Joined &&
-            (movingModel()==expansion::Uno113 || movingModel()==expansion::Uno115) &&
+        if(!ended() || motion.result!=Result::Joined)return false;
+        if(atOkayama())return movingModel()==sunrise && waitingModel()==sunrise;
+        return (movingModel()==expansion::Uno113 || movingModel()==expansion::Uno115) &&
             (waitingModel()==expansion::Uno113 || waitingModel()==expansion::Uno115);
     }
     void afterContact(double seconds){
