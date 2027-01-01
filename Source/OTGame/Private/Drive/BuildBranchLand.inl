@@ -287,24 +287,39 @@
                     }
                 }
             }else if(Elevated && !TokyoJC.separate(M)) {
+                const bool SeparateNB=CorridorId==BranchKind::NambuBranch && M>=675. && M<1100.;
+                const float SlabRight=SeparateNB?float(BranchLine.deckEdge(M,true)):RightSide;
+                const float SlabCentre=(LeftSide+SlabRight)*.5f;
+                if(SeparateNB){
+                    namespace nb=ot::rail::industrial;
+                    const float PairY=float(nb::freightUp(M)+2.16);
+                    const double DX0=nb::freightUp(A)-nb::freightUp(M),DX1=nb::freightUp(B)-nb::freightUp(M);
+                    Floor(TC_Viaduct,PairY,-.72f,10.2f,1.28f,1.15f,DX0,DX1);
+                    Floor(TC_Gravel,PairY,-.105f,9.65f,.1f,.35f,DX0,DX1);
+                    Floor(TC_Viaduct,PairY+4.89f,.32f,.25f,.905f,.41f,DX0,DX1);
+                    if(M<1000.)Floor(TC_Viaduct,PairY-4.89f,.32f,.25f,.905f,.41f,DX0,DX1);
+                    if(!nb::underpass(M) && !Street && !Water)
+                        Place(TC_TokyoPier,X,PairY,-.163f,0,1.f,.85f,.87f*FMath::Max(.2f,-Low/7.6f));
+                }
                 // Follow the same centre chord as the two parapets. Cover
                 // the wider end of the slab even on a station approach.
                 const auto RimAt=[&](bool RHS,float Mid){
-                    const double Custom=Mid-BranchLine.edge(M,RHS);
-                    return ot::rail::wayside::rim(Mid,BranchLine.edge(A,RHS)+Custom,BranchLine.edge(B,RHS)+Custom);
+                    const double Custom=Mid-BranchLine.deckEdge(M,RHS);
+                    return ot::rail::wayside::rim(Mid,BranchLine.deckEdge(A,RHS)+Custom,BranchLine.deckEdge(B,RHS)+Custom);
                 };
-                const auto RimL=RimAt(false,LeftSide),RimR=RimAt(true,RightSide);
-                const double OffsetA=(RimL.a+RimR.a)*.5-Centre,OffsetB=(RimL.b+RimR.b)*.5-Centre;
-                const float SlabWidth=FMath::Max(Span,float(2.12+std::max(RimR.a-RimL.a,RimR.b-RimL.b)));
-                Floor(TC_Viaduct,Centre,-.72f,SlabWidth,1.28f,1.37f,OffsetA,OffsetB);
-                if(!Water)Floor(TC_Gravel,Centre,-.105f,SlabWidth-.62f,.1f,.3f,OffsetA,OffsetB);
+                const auto RimL=RimAt(false,LeftSide),RimR=RimAt(true,SlabRight);
+                const double OffsetA=(RimL.a+RimR.a)*.5-SlabCentre,OffsetB=(RimL.b+RimR.b)*.5-SlabCentre;
+                const float SlabWidth=FMath::Max(SlabRight-LeftSide+2.12f,float(2.12+std::max(RimR.a-RimL.a,RimR.b-RimL.b)));
+                Floor(TC_Viaduct,SlabCentre,-.72f,SlabWidth,1.28f,1.37f,OffsetA,OffsetB);
+                if(!Water)Floor(TC_Gravel,SlabCentre,-.105f,SlabWidth-.62f,.1f,.3f,OffsetA,OffsetB);
                 for(float Face:{-1.f,1.f}){
-                    const float EdgeY=Centre+Face*(Span*.5f-.203f);
-                    const double MidEdge=Face<0.f?LeftSide:RightSide;
+                    const float EdgeY=Face<0.f?LeftSide-.857f:SlabRight+.857f;
+                    const double MidEdge=Face<0.f?LeftSide:SlabRight;
                     const auto& Lip=Face<0.f?RimL:RimR;
                     const auto RimPanel=[&](float Z,float Width,float Height,float Extra){
                         Floor(TC_Viaduct,EdgeY,Z,Width,Height,Extra,Lip.a-MidEdge,Lip.b-MidEdge);
                     };
+                    if(SeparateNB && M>=1000. && Face>0.f)continue;
                     RimPanel(-1.04f,.543f,.82f,.22f);
                     // The exercise owns these short spans. A low kerb marks
                     // the edge without occluding either drawbar from the side.
@@ -341,7 +356,7 @@
                         !(CorridorId==BranchKind::NambuBranch && ot::rail::industrial::underpass(M))){
                     // The pier mesh fits a drop of 7.6 m; the Johoku deck stands higher.
                     const float PierStretch=(Johoku || TozaiEast)?FMath::Max(.2f,-Low/7.6f):1.f;
-                    Place(TC_TokyoPier,X,Centre,-.163f,0,1.f,FMath::Max(.62f,Span/12.f),.87f*PierStretch);
+                    Place(TC_TokyoPier,X,SlabCentre,-.163f,0,1.f,FMath::Max(.62f,SlabWidth/12.f),.87f*PierStretch);
                 }
                 if(TozaiEast && ot::rail::tozai::arakawa(Along)){
                     // Kiyosuna road bridge, downstream on the right. A dry

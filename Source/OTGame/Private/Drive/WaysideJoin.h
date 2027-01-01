@@ -26,6 +26,6 @@ struct Rim { double a,b; };
 // track envelope. Do not pull a wall diagonally through an abrupt
 // change such as the start of a freight yard or a custom station slab.
 inline Rim rim(double centre,double a,double b){
-    return {std::abs(a-centre)<=3.?a:centre,std::abs(b-centre)<=3.?b:centre};
+    return {std::abs(a-centre)<=3.5?a:centre,std::abs(b-centre)<=3.5?b:centre};
 }
 }

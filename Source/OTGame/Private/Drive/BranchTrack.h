@@ -979,8 +979,13 @@ struct BranchTrack{
             if(!rightSide && m>=3375.)out=std::min(out,industrial::terminalRoad(m)-2.);
         }
         if(rightSide && nearRefuge(m))out=std::max({out,bypass(m)+2.,m<refugeStop()-Diamond?refuge(m)+2.:0.});
-        if(negishiEnd() && rightSide!=toOfuna() && ofunaM(m)>=2950. && ofunaM(m)<=4000.)
-            out=rightSide?std::max(out,39.):std::min(out,-35.);
+        if(negishiEnd() && rightSide!=toOfuna()){
+            // Keep the full clearance at Hongodai yard. Taper both ends
+            // of its approach instead of stepping 15.5 m across a tile.
+            const double u=ofunaM(m);
+            const double apron=ramp(std::min(u-2700.,4250.-u),250.);
+            out=rightSide?std::max(out,39.*apron):std::min(out,-35.*apron);
+        }
         if(jobanRapid() && rightSide==(kind()==BranchRoute::JobanUp) && std::abs(jobanM(m)-9900.)<330.)
             out=rightSide?std::max(out,31.):std::min(out,-27.);
         if(info && (game::expansion::laned(kind()) || game::expansion::shonanTrialRoute(kind()) || negishiEnd()))for(int n=0;n<Lanes;++n){
@@ -989,6 +994,13 @@ struct BranchTrack{
             out=rightSide?std::max(out,y):std::min(out,y);
         }
         return out;
+    }
+    // The Tokaido freight pair approaches on its own structure. Do
+    // not span the entire 61 m gap with a single pier at the crossing.
+    double deckEdge(double m,bool rightSide)const{
+        const double boundary=edge(m,rightSide);
+        if(kind()!=BranchRoute::NambuBranch || !rightSide || m<675. || m>=1100.)return boundary;
+        return std::min(boundary,2.+(industrial::freightDown(1100.))*ramp(m-1000.,100.));
     }
 };
 } // namespace ot::rail

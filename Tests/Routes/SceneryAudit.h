@@ -29,9 +29,9 @@ inline bool scenery(std::string_view path,std::string_view service,const rail::A
         for(int side:{-1,1}){
             const bool right=side>0;
             if(raised && (land->raised(u+25.)||land->deck(u+25.))){
-                const double here=track.edge(m,right),next=track.edge(m+25.,right);
-                const auto a=ws::rim(here,track.edge(m-12.5,right),track.edge(m+12.5,right));
-                const auto b=ws::rim(next,track.edge(m+12.5,right),track.edge(m+37.5,right));
+                const double here=track.deckEdge(m,right),next=track.deckEdge(m+25.,right);
+                const auto a=ws::rim(here,track.deckEdge(m-12.5,right),track.deckEdge(m+12.5,right));
+                const auto b=ws::rim(next,track.deckEdge(m+12.5,right),track.deckEdge(m+37.5,right));
                 if(!std::isfinite(a.b+b.a))return false;
                 if(std::abs(here-next)>.01)++wall;
                 if(std::abs(a.b-b.a)>.01){++open;maxGap=std::max(maxGap,std::abs(a.b-b.a));}
