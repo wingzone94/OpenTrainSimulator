@@ -446,6 +446,7 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
    }
    lettering(m,G,'SUNRISE EXPRESS',0,2.754,1.085,.092,.023,'rubber');
   }
+  if(s.singleFloor)return;
   // The sleeping cars hang low between the bogies.
   m.part='low-body';const y=radiusAt(s,.99),deep=z=>y-.02-.10*map(z,.98,.46)**2;
   m.surface('white',(x,z)=>[x,a*deep(z),z],[-5.05,5.05],[.46,.60,.80,1.0],rev,true,s.tone);

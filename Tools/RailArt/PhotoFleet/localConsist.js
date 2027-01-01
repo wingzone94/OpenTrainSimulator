@@ -11,6 +11,7 @@ const localRoles=id=>{
   const role=(s.pan&(1<<i))?'Pan':'Mid';
   if(!roles.includes(role))roles.push(role);
  }
+ if(id==='W285')roles.push('Nobi','Deluxe');
  if(id==='W321')roles.push('EndPan','RearPan');
  if(s.spareCars)roles.push('PanSpare');
  if(s.signs)roles.push(...Object.keys(s.signs));
@@ -39,7 +40,8 @@ function localCar(m,id,role){
  if(role==='LeafEnd'&&s.doors.length===1&&id!=='C85')return branchLeaf(m,s);
  if(role==='LeafEnd')return branchLeaf(m,{...s,leafZones:s.leafEndZones||s.zones.filter(z=>!z[3])});
  if(s.signs&&role in s.signs||['Omiya','Urawa','Board','Return','Chiba','City','Inland','Kawagoe','Fujisawa'].includes(role))return localSign(m,s,role);
- const pan=role==='Pan'||role==='PanSpare'||role==='EndPan'||role==='RearPan'||(back&&(s.pan&1));
+ if(id==='W285'&&!lead)sunriseLayout(s,role);
+ const pan=role==='Nobi'||role==='Pan'||role==='PanSpare'||role==='EndPan'||role==='RearPan'||(back&&(s.pan&1));
  s.spareCollector=role==='PanSpare';
  frameBody(m,s,lead);
  running(m,s,lead,pan,back);

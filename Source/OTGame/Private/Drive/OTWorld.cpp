@@ -1122,7 +1122,7 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         const float OffsetIn=float(100.*Link->reach(Link->movingModel())),OffsetOut=float(100.*Link->reach(Link->waitingModel()));
         const auto Moving=FrontCm+Forward.RotateVector(FVector(OffsetIn-100.f*Link->motion.metres(),0,0));
         const auto Fixed=FrontCm+Forward.RotateVector(FVector(-OffsetOut,0,0));
-        Fleet.PoseCoupling(Scene,Link->movingModel(),Moving,Forward,Throttle,Brake,float(Link->motion.kmh()),ActiveQuality.Shadows,Link->atOkayama() && Link->joinedCars()==14);
+        Fleet.PoseCoupling(Scene,Link->movingModel(),Moving,Forward,Throttle,Brake,float(Link->motion.kmh()),ActiveQuality.Shadows,Link->atOkayama() && Link->joinedCars()==14,Link->atOkayama());
         const auto FacingBack=(Forward.Quaternion()*FRotator(0,180,0).Quaternion()).Rotator();
         Waiting.PoseCoupling(Scene,Link->waitingModel(),Fixed,FacingBack,0.f,1.f,0.f,ActiveQuality.Shadows,Link->atOkayama());
 #include "LinkGangway.inl"

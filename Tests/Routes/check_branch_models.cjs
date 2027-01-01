@@ -51,7 +51,7 @@ const expected={
  E257U:'End Rear Idle Leaf Desk Mid Pan LeafEnd',
  V251:'End Rear Leaf Desk Mid Pan LeafEnd',
  L183:'End Rear Mid Pan Desk Leaf',
- M600:'End Rear Mid Pan Desk Leaf',
+ M600:'Idle End Rear Mid Pan Desk Leaf',
  T505:'End Rear Mid Pan Desk Leaf Board Return Express ExpressUp Sakuragicho ExpressSakuragicho',
  O400:'End Rear Leaf Desk Pan Mid Board Return Local Rapid RapidUp LocalUp Fujisawa Enoshima Karakida Yurigaoka Sagami RapidFujisawa ExpressFujisawa ExpressSagami RapidSagami Toride Uehara',
  M100:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',M170:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',M17T:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',S600:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',S400:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',T507:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',T900:'End Rear Leaf Desk Pan Mid Board Return Express ExpressUp Motomachi Shibuya',
@@ -60,7 +60,7 @@ const expected={
  J233:'End Rear Leaf Desk Pan Mid Board Return Abiko',
  J231:'End Rear Leaf Desk Pan Mid Board Return Shinagawa',
  C373:'End Rear Idle Leaf Desk Pan',C383:'End Rear Leaf Desk Mid Pan LeafEnd',C85:'End Rear Leaf Desk Mid LeafEnd',
- H7000:'End Rear Leaf Desk Mid LeafEnd',W285:'End Rear Idle Leaf Desk Mid Pan LeafEnd',
+ H7000:'End Rear Leaf Desk Mid LeafEnd',W285:'End Rear Idle Leaf Desk Mid Pan Nobi Deluxe LeafEnd',
  K231:'End Rear Idle Leaf Desk Mid Pan Board Return Tokyo Atami',
  K233:'End Rear Leaf Desk Mid Pan Board Return Tokyo Atami',
  M131:'End Rear Leaf Desk Mid Pan Board Return Hachioji',
@@ -71,7 +71,9 @@ const expected={
  W223:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial Ogaki',
  W225:'End Rear Leaf Desk Mid Pan Board Return Rapid Special Kosei KoseiSpecial Ogaki',
  W207:'End Rear Leaf Desk Mid Pan Board Return',
- W321:'End Rear Leaf Desk Mid Pan Board Return',
+ KE5:'End Rear Idle Leaf Desk Mid Pan PanSpare Katsuura Naruto Tokyo',
+ Y115:'End Rear Leaf Mid Pan',
+ W321:'End Rear EndPan RearPan Leaf Desk Mid Pan Board Return',
  S233:'End Rear Leaf Desk Mid Pan City Inland Kawagoe Fujisawa',
  P05:'End Rear Leaf Desk Pan Mid Board Return Tsudanuma',
  P07:'End Rear Leaf Desk Pan Mid Board Return Tsudanuma',
@@ -111,7 +113,7 @@ const all=Object.entries(expected).flatMap(([id,r])=>r.split(' ').map(role=>'RSO
 assert.deepEqual(Object.keys(assets).filter(k=>k.startsWith('RSO_B3')).sort(),all);
 const rays=[[-.19,-.144],[0,-.169],[.21,-.137],[0,.041],[-.22,.1]].map(([y,z])=>[2.28,y,z]);
 function checkCalibration(faces,name,id,role,lod){
- const end=role==='End',rear=role==='Rear',body=end||rear||role==='Mid'||role==='Pan';
+ const end=role==='End',rear=role==='Rear',body=end||rear||role==='Mid'||role==='Pan'||role==='Deluxe'||role==='Nobi';
  const has=(part,k=null)=>faces.some(([mat,,,,group])=>group===part&&(!k||mat===k));
  if(id==='U115'&&role==='Pan')assert(has('diamond-collector'),name);
  if(id==='G315'&&role==='Leaf')assert(!has('window-band'),name);
@@ -119,7 +121,14 @@ function checkCalibration(faces,name,id,role,lod){
  if(!body)return;
  if(lod<2)assert(has('inside-wall')&&has('inside-sill')&&has('inner-window'),name);
  if(id==='G313' && lod<2)assert(has('tokai-box')&&has('tokai-bench'),name);
- if(!lod)assert(has('inside-trim'),name);
+ if(!lod)assert(has(id==='W285'?'berth-trim':'inside-trim'),name);
+ if(id==='W285' && lod<2){
+  assert(has('berth'),name);
+  assert.equal(has('lounge'),role==='Pan',name);
+  assert.equal(has('room-desk'),role==='Deluxe',name);
+  assert.equal(has('brake-resistors'),role==='Pan'||role==='Nobi',name);
+  assert.equal(has('spare-collector'),role==='Pan'||role==='Nobi',name);
+ }
  if(id==='G315'){
   const bands=faces.filter(f=>f[4]==='window-band');
   assert(bands.length>0,name);
@@ -208,7 +217,13 @@ for(const name of all){
   if(local&&!local.dome&&['End','Desk','Board','Rapid','Special','Urawa','Omiya'].includes(role)){
    // The E353 is driven .85 m higher, .50 m further back and nearer the middle.
    const high=local.id==='C353'&&role!=='Desk';
-   const origin=[role==='Desk'?-2.15:high?7.35:7.85,high?.46:.82,high?3.505:2.655];
+   // Convert from the elevated eye to the 20 m unscaled body.
+   const origin=local.id==='W285'?(role==='Desk'?[-2.15,.82,2.655]:[10-2.15/1.0835,.60,3.485]):[role==='Desk'?-2.15:high?7.35:7.85,high?.46:.82,high?3.505:2.655];
+   if(local.id==='W285' && role==='End'){
+    const eye=[10-1.68/1.0835,.60,3.44];
+    assert.equal(pathTest(faces,name+' Okayama',eye,rays),rays.length);
+    checked+=rays.length;
+   }
    const glass=pathTest(faces,name,origin,rays);
    if(role==='End')assert.equal(glass,rays.length,name+' holes in front glass');
    checked+=rays.length;

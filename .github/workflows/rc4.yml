@@ -35,6 +35,7 @@ jobs:
       - run: python Tests/Routes/test_chainage.py
       - run: python Tests/Routes/check_coastal.py
       - run: node Tools/RailArt/PhotoFleet/check_rc4.cjs
+      - run: node Tests/Routes/check_branch_models.cjs W285
       - run: node Tools/RailArt/PhotoFleet/check_b901.cjs
   journeys:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cloud]')

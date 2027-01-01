@@ -169,7 +169,7 @@ const TCHAR* FOTFleet::BoardRole(int Model) const {
     if((Type==T::SeriesE131_1000 || Type==T::Series103_Tsurumi || Type==T::Series205_1100) && Note==TEXT("sea"))return TEXT("Sea");
     return TEXT("Board");
 }
-void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool First,bool Last) {
+void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool First,bool Last,bool TokyoFirst) {
     using ot::game::CarKind;
     namespace ex=ot::game::expansion;
     if(DetailPreview && First)PreviewNoseCm=(Centre+.5f*Pitch)*100.f;
@@ -247,6 +247,11 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             // The 6+3-car sets face one another at two intermediate driving ends.
             const int Split=RunRoute==ex::Route::PilotQ5?3:6;
             if(I==Split-1 || I==Split)Role=((I==Split)!=P.reverse)?TEXT("Idle"):TEXT("IdleBack");
+        }
+        if(!PriorContentProbe && Type.series==ot::data::TrainSeries::Series285 && I>0 && I<6 && !Joint){
+            const int Number=ex::sunriseNumber(I,TokyoFirst);
+            if(Number==4)Role=TEXT("Deluxe");
+            if(Number==5)Role=TEXT("Nobi");
         }
         const float BranchStretch=Type.series==ot::data::TrainSeries::Series285?G.pitch/20.f:1.f;
         Attach(Batch(Shell+Role),FTransform(Yaw,T.GetTranslation(),FVector(BranchStretch,1.f,1.f)));
@@ -610,11 +615,11 @@ void FOTFleet::HideCoupling() {
     LastGallery=-2;
 }
 void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FRotator& Rotation,
-                            float Power,float Brake,float Kmh,bool Shadows,bool DarkEnd) {
+                            float Power,float Brake,float Kmh,bool Shadows,bool DarkEnd,bool TokyoFirst) {
     using namespace ot::game;
     if(!Root)Init(Owner);
-    if(YardStock!=Model || Cast!=Shadows || YardDark!=DarkEnd){
-        YardDark=DarkEnd;
+    if(YardStock!=Model || Cast!=Shadows || YardDark!=DarkEnd || YardTokyoFirst!=TokyoFirst){
+        YardDark=DarkEnd;YardTokyoFirst=TokyoFirst;
         ClearStock();Cast=Shadows;YardStock=Model;
         for(auto& Pair:Groups)Pair.Value->SetCastShadow(Cast && !IsDisplay(Pair.Key));
         if(Model==UnoCoupling::Banker)for(int K=0;K<UnoCoupling::bankers;++K)
@@ -629,7 +634,7 @@ void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FR
             Car.series=Spec.series;Car.unitNumber=Spec.cars-I;
             const auto Layout=carLayout(Car);
             const float Pitch=Layout.geometry().pitch;
-            AddCar(Layout,-Distance-.5f*Pitch,Pitch,I,I==0 && !DarkEnd,I+1==Spec.cars);
+            AddCar(Layout,-Distance-.5f*Pitch,Pitch,I,I==0 && !DarkEnd,I+1==Spec.cars,TokyoFirst);
             Distance+=Pitch;
         }
     }

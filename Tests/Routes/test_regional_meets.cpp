@@ -3,6 +3,7 @@
 #include <cmath>
 #include <iostream>
 #include <set>
+#include <string>
 #include <string_view>
 
 namespace ex=ot::game::expansion;
@@ -188,6 +189,16 @@ int main(){
         id="W285";
         const ex::Passing visitor{ex::Route::TokaidoEast,-1,ex::stock(T::Series285),94500};
         REQUIRE_MEET(visitor.cars()==7 && std::abs(visitor.length()-149.84)<.0001);
+        const char* west[]={"Mid","Pan","Deluxe","Nobi","Mid"};
+        for(int n=1;n<6;++n){
+            REQUIRE_MEET(std::string(ex::sunriseCoach(n,false))==west[n-1]);
+            REQUIRE_MEET(std::string(ex::sunriseCoach(n,true))==west[5-n]);
+            const auto part=visitor.part(n);
+            const char* role=part==ex::Passing::SparePower?visitor.extraPowerRole():
+                part==ex::Passing::DoubleDeck?visitor.doubleDeckRole():part==ex::Passing::Power?"Pan":"Mid";
+            REQUIRE_MEET(std::string(role)==west[5-n]);
+            REQUIRE_MEET(visitor.part(n,true)==((n==2 || n==4)?ex::Passing::Power:ex::Passing::Middle));
+        }
         for(int n=0;n<7;++n)
             REQUIRE_MEET(std::abs(visitor.pitch(n)-(n==0 || n==6?21.67:21.3))<.0001);
     }

@@ -7,7 +7,7 @@
     const bool PriorB3=Fleet.PriorContentProbe;
     const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
     auto ReferenceB3=[PriorB3](const B3::Passing& Entry,int PartIndex) {
-        const char* const Parts[]={Entry.powered321Cab(PriorB3)?"EndPan":"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(PriorB3),"Green4","Green5","GreenDoor","Idle","PanSpare"};
+        const char* const Parts[]={Entry.powered321Cab(PriorB3)?"EndPan":"End","Mid","Pan","Rear",Entry.doubleDeckRole(),"Leaf",Entry.board(PriorB3),"Green4","Green5","GreenDoor","Idle",Entry.extraPowerRole()};
         static_assert(UE_ARRAY_COUNT(Parts)==int(B3::Passing::Pieces),"passing mesh names");
         const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh(PartIndex);
         const bool PairB3=PartIndex>=int(B3::Passing::Green4) && PartIndex<=int(B3::Passing::GreenDoor);

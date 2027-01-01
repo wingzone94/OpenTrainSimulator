@@ -86,12 +86,26 @@ struct Passing {
     // Tokyo-bound E231 and E233: car 10 leads, so car 5 comes before car 4.
     bool greens(int i)const{return tokaidoGreen(model) && (i==5 || i==6);}
     enum Piece{Front,Middle,Power,Tail,DoubleDeck,Green4=7,Green5=8,GreenDoor=9,Idle=10,SparePower,Pieces};
+    bool sunrise()const{return model==stock(data::TrainSeries::Series285);}
+    // These cooked bodies reuse two otherwise unused instance slots on the
+    // seven-car 285. No extra components are allocated on any other route.
+    const char* doubleDeckRole()const{return sunrise()?"Deluxe":"Upper";}
+    const char* extraPowerRole()const{return sunrise()?"Nobi":"PanSpare";}
     bool m600()const{return model==stock(data::TrainSeries::Odakyu60000);}
     // Opposing traffic runs towards Odawara on the player's up route.
     M600Body opposingM600(int i)const{return m600Body(i,route==Route::OdakyuUp);}
     Piece part(int i,bool priorContent=false)const{
         if(!i)return Front;
         if(i+1==cars())return Tail;
+        if(!priorContent && sunrise()){
+            // The opposing train on Tokyo -> Atami leads with car 7.
+            switch(sunriseNumber(i,route==Route::TokaidoEast)){
+            case 3:return Power;
+            case 4:return DoubleDeck;
+            case 5:return SparePower;
+            default:return Middle;
+            }
+        }
         if(const auto* g=goods(model))return g->wagonM<20.?Middle:i%7==4?DoubleDeck:i%3==0?Power:Middle;
         // Only fixed sets appear here. Honda portions use carLayout().
         if(!priorContent && model>=0 && model<StockCount){

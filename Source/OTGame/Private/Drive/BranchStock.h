@@ -184,6 +184,20 @@ constexpr double cabBack(int model){
 constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series285)?.83: model==stock(data::TrainSeries::Series485) || model==stock(data::TrainSeries::Series489)?.76: hakutaka(model)?.60: model==stock(data::TrainSeries::Series189) || model==stock(data::TrainSeries::Series183)?.76:model==stock(data::TrainSeries::Series251)?.30:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
 // Its centre pane is narrow, so the desk and the driver sit nearer the middle.
 constexpr double cabSide(int model){return model==stock(data::TrainSeries::Series285)?.22: hakutaka(model)?.36: model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
+// Zero-based from the leading end of a seven-car Sunrise unit.
+// A westbound train starts at car 1 (or 8). At Okayama Izumo approaches
+// with car 7, while the waiting Seto faces it with car 8.
+constexpr int sunriseNumber(int index,bool tokyoFirst){
+    return tokyoFirst?7-index:index+1;
+}
+constexpr const char* sunriseCoach(int index,bool tokyoFirst){
+    switch(sunriseNumber(index,tokyoFirst)){
+    case 3:return "Pan";       // MoHaNe 285, Solo and lounge
+    case 4:return "Deluxe";    // SaRoHaNe 285, A single / B twin
+    case 5:return "Nobi";      // MoHaNe 285-200, open sleeping spaces
+    default:return "Mid";
+    }
+}
 constexpr bool fixedBoard(int model){
     if(model>=stock(data::TrainSeries::SeriesHK100) && model<StockCount)return true;
     using T=data::TrainSeries;

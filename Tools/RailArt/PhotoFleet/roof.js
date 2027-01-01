@@ -502,6 +502,19 @@ function overhead(m,s,lead,pan,back=false){
   if(P.rearX!==undefined)raiseCollector(m,s,P.rearX,P.rearReverse??!rev,hf,lead);
   if(P.foldedX!==undefined){foldedCollector(m,s,P.foldedX);m.part='roof';}
   if(s.spareCollector)foldedCollector(m,s,-px);
+  if(s.id==='W285'){
+   // Low brake resistor racks between the two pantograph bases.
+   // Leave both the live and folded arm envelopes clear.
+   m.part='brake-resistors';
+   for(const x of [-2.7,-.9,.9,2.7]){
+    m.panel('gunmetal',2,x,0,H+.064,1.68,1.39,.133,.061,.022,2);
+    for(const a of both){
+     m.box('grill',x,a*.33,H+.136,1.51,.565,.022);
+     if(m.mid)for(let k=-7;k<=7;k++)
+      m.box('satin',x+.099*k,a*.33,H+.157,.025,.586,.032);
+    }
+   }
+  }
  }
  const trimEnd=lead&&s.roofTrimEnd!==undefined?Math.min(s.join,s.roofTrimEnd):(lead?s.join:9.4);
  roofSkin(m,s,trimEnd);

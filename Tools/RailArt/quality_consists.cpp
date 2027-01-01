@@ -23,6 +23,7 @@ int main() {
         c.collector = body.collector;
       }
       const auto role = key=="W321" && c.collector && i==d.cars-1 ? "RearPan"
+                        : key=="W285" && i>0 && i<6 ? ex::sunriseCoach(i,false)
                         : i == 0            ? "End"
                         : i == d.cars - 1 ? "Rear"
                         : joint           ? "Idle"
@@ -65,8 +66,8 @@ int main() {
     std::cout << "branch-" << key << "\t" << name;
     for (int i = 0; i < train.cars(); i++) {
       auto part = train.part(i);
-      const char *roles[] = {train.powered321Cab()?"EndPan":"End", "Mid",    "Pan",    "Rear", "Upper", "",
-                             "",    "Green4", "Green5", "",     "Idle", "PanSpare"};
+      const char *roles[] = {train.powered321Cab()?"EndPan":"End", "Mid",    "Pan",    "Rear", train.doubleDeckRole(), "",
+                             "",    "Green4", "Green5", "",     "Idle", train.extraPowerRole()};
       static_assert(std::size(roles)==P::Pieces,"opposing body role count");
       if (train.model == ex::stock(data::TrainSeries::Odakyu3000)) {
         std::cout << "\tOd3000_" << roles[part];

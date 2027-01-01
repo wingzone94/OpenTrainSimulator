@@ -282,29 +282,116 @@ eh200=function(m){
  }
 };
 
-// Shared intermediate car. Match each bed bay to the two window banks.
-// A common shell cannot yet distinguish the lounge or all room categories.
+// JR West I1, post-refit. Layout counts are documented in QUALITY_EXPRESS.
+// Coordinates are visual fits in the 20 m source space. The runtime scales
+// the body to 21.30 m. Keep the sliding door datum outside all room bays.
+function sunriseLayout(s,role){
+ s.room=role;
+ const mid=[],upper=[2.768,3.50],lower=[1.32,1.98],flat=[1.85,2.625];
+ function bank(side,start,end,n,range,margin){
+  const pitch=(end-start)/n;
+  for(let i=0;i<n;i++)mid.push([start+i*pitch+margin,start+(i+1)*pitch-margin,...range,side]);
+ }
+ s.solo={extra:{mid},mull:false};
+ if(role==='Mid'){
+  for(const a of both){
+   for(const level of [upper,lower])bank(a,a<0?-3.22:-5.12,4.38,a<0?4:5,level,.36);
+   bank(a,4.44,8.29,2,flat,.39);
+  }
+  bank(1,-7.05,-5.17,1,flat,.42);
+ }else if(role==='Deluxe'){
+  bank(1,-5.75,5.75,6,upper,.27);
+  bank(1,-5.75,5.75,4,lower,.46);
+  for(const level of [upper,lower])bank(-1,-5.66,5.66,4,level,.61);
+ }else{
+  // The motor cars have a single floor. Their two rows of windows
+  // correspond to stacked beds, not two full passenger decks.
+  s.singleFloor=true;
+  s.midAc=[];s.beacons=[];
+  s.pantograph={x:-6.60,foldedX:6.60};
+  if(role==='Nobi'){
+   for(const level of [[1.48,2.02],[2.65,3.23]])bank(1,-5.62,5.62,7,level,.20);
+   bank(-1,-5.62,5.62,5,flat,.51);
+   for(const a of both)bank(a,5.80,7.93,1,flat,.47);
+  }else{
+   for(const a of both){
+    bank(a,-6.55,3.65,5,[1.445,2.022],.42);
+    bank(a,-6.28,3.92,5,[2.678,3.304],.42);
+    bank(a,4.02,6.95,2,flat,.13);
+   }
+  }
+ }
+}
 function sunriseCoach(m,s){
- for(const a of both)for(const upper of [false,true]){
-  const [right,left,n]=(upper?s.solo:s.solo.low).mid;
-  const pitch=(right-left)/n,floor=upper?2.26:1.115,roof=upper?3.56:2.23;
-  const y=a*.88;
+ const wall=(x,y,z,w,h)=>{
   m.part='berth-divider';
-  if(upper)m.box('sand',(left+right)/2,y,floor-.022,right-left,.934,.044);
-  for(let i=0;i<=n;i++){
-   const edge=left+pitch*i,x=edge+pitch/2;
+  m.box('sand',x,y,z+h*.5,.032,w,h);
+ };
+ const bed=(x,y,z,l,w,cross=false)=>{
+  m.part='berth';
+  m.box('sand',x,y,z+.042,l,w,.084);
+  m.panel('ivory',2,x,y,z+.115,l-.035,w-.035,.057,.056,0,2);
+  if(!m.near)return;
+  m.part='berth-trim';
+  m.panel('ivory',2,x+(cross?0:-.34*l),y+(cross?.34*w:0),z+.192,cross?.48:.33,cross?.31:.48,.07,.076,.012,2);
+  m.panel('sand',2,x+(cross?0:.22*l),y-(cross?.22*w:0),z+.184,cross?l-.06:.45,cross?.45:w-.064,.062,.05,.005,1);
+ };
+ if(s.room==='Nobi'){
+  // Two open rows of fourteen transverse spaces with short head screens.
+  for(const z of [1.125,2.29]){
+   for(let i=0;i<14;i++){
+    const x=-5.62+(i+.5)*11.24/14;
+    bed(x,.295,z,.766,1.918,true);
+    if(i)wall(x-11.24/28,.963,z+.09,.57,.59);
+    if(m.mid)m.box('steel',x,-.676,z+.044,.78,.025,.082);
+   }
+   for(const x of [-5.62,5.62])wall(x,.295,z,1.974,1.15);
+  }
+  for(const a of both)bed(6.862,a*.884,1.13,1.95,.832);
+  return;
+ }
+ if(s.room==='Deluxe'){
+  // Side corridor, four twin rooms below and six single rooms above.
+  for(const upper of [false,true]){
+   const n=upper?6:4,z=upper?2.28:1.12,p=11.5/n;
    m.part='berth-divider';
-   m.box('sand',edge,y,(roof+floor)/2,.035,.923,roof-floor);
-   if(i===n)break;
-   m.part='berth';
-   m.box('sand',x,y,floor+.069,pitch-.052,.846,.137);
-   m.panel('ivory',2,x,y,floor+.174,pitch-.089,.801,.064,.077,0,2);
-   if(!m.near)continue;
-   m.panel('ivory',2,x-.34*pitch,y,floor+.251,.364,.525,.062,.091,.009,2);
-   m.panel('sand',2,x+.212*pitch,y,floor+.248,.468,.688,.054,.069,.005,2);
-   m.part='berth-trim';
-   m.box('liner',x,a*1.263,(upper?s.sash:s.solo.low.z)[0]-.06,pitch-.062,.117,.025);
-   m.box('matrix',edge+.195,y,roof-.052,.296,.115,.018);
+   if(upper)m.box('sand',0,.288,z-.024,11.5,1.982,.048);
+   for(let i=0;i<=n;i++){
+    const x=-5.75+i*p;
+    wall(x,.288,z,1.978,upper?1.28:1.12);
+    if(i===n)break;
+    m.box('liner',x+p*.5,-.69,z+.55,p-.04,.033,1.10);
+    if(upper){
+     bed(x+p*.5,.814,z,p-.073,.87);
+     m.part='room-desk';m.box('sand',x+.411,-.199,z+.547,.73,.67,.05);
+     m.box('liner',x+.98,-.199,z+.28,.38,.42,.46);
+    }else for(const offset of [.54,p-.54])bed(x+offset,.296,z,.856,1.88,true);
+   }
+  }
+  return;
+ }
+ for(const a of both){
+  const solo=s.room==='Pan',n=solo?5:a<0?4:5;
+  for(const upper of [false,true]){
+   const z=upper?2.28:1.12,x0=solo?(upper?-6.28:-6.55):a<0?-3.22:-5.12;
+   const p=solo?2.04:1.90,y=a*.883;
+   for(let i=0;i<=n;i++){
+    const x=x0+p*i;
+    wall(x,y,z,.91,upper?1.27:1.15);
+    if(i<n)bed(x+p/2,y,z,p-.075,.836);
+   }
+  }
+  if(solo){
+   m.part='lounge';
+   m.box('sand',5.48,a*1.063,1.901,2.867,.453,.065);
+   for(const x of [4.71,5.46,6.21]){
+    m.box('steel',x,a*.637,1.326,.072,.072,.418);
+    m.panel('liner',2,x,a*.637,1.578,.437,.416,.107,.07,.01,2);
+   }
+  }else{
+   for(const x of [5.402,7.327])bed(x,a*.883,1.126,1.82,.835);
+   bed(5.402,a*.883,2.008,1.82,.835);
+   if(a>0)for(const z of [1.126,2.008])bed(-6.11,a*.883,z,1.78,.835);
   }
  }
 }
