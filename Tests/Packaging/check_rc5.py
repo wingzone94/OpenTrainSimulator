@@ -52,7 +52,7 @@ def check(source_only,directory=None):
     with (REPORT/'RC5_LODS.csv').open() as f:
         rows=list(csv.DictReader(f))
     names={row['mesh'] for row in rows}
-    require(len(names)==92 and {'RSO_B3W321_EndPan','RSO_B3W321_RearPan','RSO_B3KE5_PanSpare','RSO_B3KE5_Idle'}<=names,'missing family')
+    require(len(names)==94 and {'RSO_B3W285_Deluxe','RSO_B3W285_Nobi','RSO_B3W321_EndPan','RSO_B3W321_RearPan','RSO_B3KE5_PanSpare','RSO_B3KE5_Idle'}<=names,'missing family')
     require(len(rows)==len(names)*3 and {(r['mesh'],int(r['LOD'])) for r in rows}==
             {(k,i) for k in names for i in range(3)},'duplicate or missing LOD')
     for row in rows:
@@ -72,7 +72,7 @@ def check(source_only,directory=None):
         require(geometry==entry['after'],part)
         if part in ('End','Rear','Mid'):
             require(geometry['high'][2]<=4120,part)
-    print('RC5 version markers, 276 FBX levels and 5 OTM streams verified')
+    print('RC5 version markers, 282 FBX levels and 5 OTM streams verified')
     missing=[]
     for name in sorted(names):
         mesh=ROOT/'Content/OT/Fleet'/('SM_OT_'+name+'.uasset')

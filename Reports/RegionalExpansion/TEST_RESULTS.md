@@ -1,5 +1,11 @@
 # RC5 候補の試験記録　2027年1月1日
 
+## 285系の再検査
+
+[先頭車の修正](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53127944642)と[号車別の追加](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53128618628)でUbuntuとWindows Server 2022の各39試験、全経路走行を含む5試験が通過。旧台帳に欠けていたKE5、M600、W321、Y115の部品を明示し、285系の目線を高運転台に合わせた。通常と岡山の運転席、机の遮蔽を各LODで検査。[部品別の画像・寸法・法線・UVの検査](Sunrise285/README.md)を参照。
+
+[14両の対向車の追加修正](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53129120724)で中央の消灯2両、両方向のソロ・デラックス・ノビノビの順を検査。従来コンテンツでの診断も確認。これはC++の部品選択の試験。UEで描画した編成の確認は未完。MacのCPU速度制限によりUE再取込と実機の動作・性能はNOT TESTED。Windows実機もNOT TESTED。
+
 [最新の追試と保護停止の記録](RC5_FOLLOWUP.md) ・ [品川の15列車](SHINAGAWA_RC5.md) ・ [路線別の形式照合](UNASSIGNED_RC5.md)
 
 [ソース試験 462772b](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53103559815) と [綾瀬修正時 b7c442a](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53102578202)。後続の検査・台帳・記録のコミットはローカルで別途検証した。

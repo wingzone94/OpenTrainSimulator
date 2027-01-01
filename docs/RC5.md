@@ -1,5 +1,7 @@
 # RC5 候補の再開手順
 
+[285系の先頭車と号車別の寝台](../Reports/RegionalExpansion/Sunrise285/README.md)。再取込時は W285_Deluxe と W285_Nobi も対象。旧コンテンツ用の診断を合格記録に使わない。
+
 [統合状況](../Reports/RegionalExpansion/RC5_INTEGRATION.md)・[試験記録](../Reports/RegionalExpansion/TEST_RESULTS.md)
 
 ## クラウドの再現
@@ -25,6 +27,7 @@ cmp "$B/windows.csv" Reports/RegionalExpansion/WINDOW_COVERAGE.csv
 python3 -m unittest discover -s Tests/Probe -p 'test_*.py'
 python3 -m unittest discover -s Tests/Packaging -p 'test_*.py'
 python3 Tests/Packaging/check_rc5.py --source-only
+node Tests/Packaging/check_sunrise_fbx.cjs
 ```
 
 ## Intel Mac の残工程
@@ -56,7 +59,7 @@ python3 Tests/Packaging/check_assets.py --inventory-only --ue-root '/Users/Share
 
 直列ビルドに限り上記の手順では上限を1時間に指定する（省略時15分）。温度・CPU・メモリ等の監視条件や試走時間は変わらない。時間満了でも終了記録と負荷を確認し、異常がある場合は連続再実行しない。
 
-作業ツリー、コマンド記録から終了までのuasset更新時刻、FBX更新時刻を照合するため、同じMacの同じ作業先で直後に検査する。取込ログの92部品と各3 LOD、ファイル差分、ハッシュ、ガラス、車体幅と扉位置を照合する。素材の権利審査と配布可否は別途確認する。Cook先に旧データが残っていないことを確認してから以下を実施する。
+作業ツリー、コマンド記録から終了までのuasset更新時刻、FBX更新時刻を照合するため、同じMacの同じ作業先で直後に検査する。取込ログの94部品と各3 LOD、ファイル差分、ハッシュ、ガラス、車体幅と扉位置を照合する。素材の権利審査と配布可否は別途確認する。Cook先に旧データが残っていないことを確認してから以下を実施する。
 
 ```sh
 set -eu
