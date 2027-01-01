@@ -61,6 +61,24 @@ int main(){
             REQUIRE_MEET((opposing.part(10-n)==ex::Passing::Power)==raised);
         }
     }
+    {
+        id="KE5 view";
+        using R=ex::Route;
+        constexpr T ke5=T::SeriesE233_5000;
+        REQUIRE_MEET(ex::reverseKeiyoView(R::PilotZ5,ke5,10,10));
+        REQUIRE_MEET(!ex::reverseKeiyoView(R::PilotZ5,ke5,1,10));
+        REQUIRE_MEET(!ex::reverseKeiyoView(R::PilotZ4,ke5,10,10));
+        REQUIRE_MEET(!ex::reverseKeiyoView(R::PilotZ5,T::Series209_Keiyo,10,10));
+        for(auto down:{R::PilotZ0,R::PilotZ2}){
+            REQUIRE_MEET(!ex::reverseKeiyoView(down,ke5,10,10));
+            REQUIRE_MEET(std::string_view(ex::keiyoPortionSign(down,true))=="Naruto");
+            REQUIRE_MEET(std::string_view(ex::keiyoPortionSign(down,false))=="Katsuura");
+        }
+        for(auto up:{R::PilotZ1,R::PilotZ3})for(bool four:{false,true}){
+            REQUIRE_MEET(!ex::reverseKeiyoView(up,ke5,1,four?4:6));
+            REQUIRE_MEET(std::string_view(ex::keiyoPortionSign(up,four))=="Tokyo");
+        }
+    }
     // Exercise the real encounter list in both directions, including the
     // Musashino through pair. A fixed set has no spare on car 9.
     {

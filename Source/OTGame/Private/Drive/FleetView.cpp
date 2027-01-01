@@ -378,10 +378,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                     const TCHAR* Badge=Type.series==ot::data::TrainSeries::SeriesE233_5000?TEXT("K5L"):TEXT("K1L");
                     Attach(Batch(FString::Printf(TEXT("OTLED_%s_%s"),Badge,LocalTarget)),T);
                 }else if(Type.series==ot::data::TrainSeries::SeriesE233_5000){
-                    const bool DownJE=RunRoute==ex::Route::PilotZ0 || RunRoute==ex::Route::PilotZ2;
-                    const TCHAR* Destination=!DownJE?TEXT("Tokyo"):
-                        ((P.additional || (RunRoute==ex::Route::PilotZ2 && Last))?TEXT("Naruto"):TEXT("Katsuura"));
-                    Attach(Batch(Code+Destination),T);
+                    const char* Destination=ex::keiyoPortionSign(RunRoute,P.additional);
+                    Attach(Batch(Code+UTF8_TO_TCHAR(Destination)),T);
                 }
             }
             else if(ex::shonanTrialRoute(RunRoute)){
@@ -727,8 +725,11 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         for(auto* Part:{Needle,DemandPointer,PowerHandle,BrakeHandle})Part->SetVisibility(true);
         return;
     }
-    auto Cars=renderConsist(Sim.resolvedFormation().cars);
-    if(FujiCabChanged){
+    const auto& Physical=Sim.resolvedFormation().cars;
+    auto Cars=renderConsist(Physical);
+    const bool ReverseKeiyo=!PriorContentProbe && !Physical.empty() &&
+        expansion::reverseKeiyoView(RunRoute,Physical.front().series,Physical.front().unitNumber,int(Physical.size()));
+    if(FujiCabChanged || ReverseKeiyo){
         // Maintain physical car order in the world as head and tail trade roles.
         std::reverse(Cars.begin(),Cars.end());
         float NextNose=0.f;

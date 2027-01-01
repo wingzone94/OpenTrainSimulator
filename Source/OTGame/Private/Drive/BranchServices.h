@@ -6,6 +6,18 @@
 #include "Honda.h"
 
 namespace ot::game::expansion {
+// Keep the physics and existing save IDs stable. The fixed ten-car unit
+// counts from the Tokyo end but its default mesh order starts at car 10.
+inline bool reverseKeiyoView(Route route, data::TrainSeries series,int leadingNumber,int count){
+    return route==Route::PilotZ5 && series==data::TrainSeries::SeriesE233_5000 &&
+           count==10 && leadingNumber==10;
+}
+// Before Honda the route selected by the player does not determine the
+// destination of the other portion. The four-car unit always goes to Naruto.
+inline const char* keiyoPortionSign(Route route,bool four){
+    return route==Route::PilotZ0 || route==Route::PilotZ2 ?
+           (four?"Naruto":"Katsuura"):"Tokyo";
+}
 inline constexpr int First=sotetsu::ThroughLast+1;
 inline constexpr const char* Revision="/beta3-extensions-v1";
 // Trains of the Sotetsu and Tokyu tables that also run beyond their own line.
