@@ -12,6 +12,7 @@
 #include "Alignment.h"
 #include "KanagawaTraffic.h"
 #include "RiverSpan.h"
+#include "SceneryAudit.h"
 #include <iomanip>
 #include <fstream>
 #include <iostream>
@@ -21,7 +22,8 @@ using namespace ot;
 #define CHECK(x) do { if(!(x)){std::cerr<<"FAIL "<<__LINE__<<" "<<#x<<std::endl;return 1;} } while(false)
 int main(int argc,char** argv){
     const bool drive=argc>1 && std::string(argv[1])=="drive";
-    const bool layout=argc>1 && std::string(argv[1])=="layout";
+    const bool scenery=argc>1 && std::string(argv[1])=="scenery";
+    const bool layout=scenery || (argc>1 && std::string(argv[1])=="layout");
     const bool hondaOnly=argc>1 && std::string(argv[1])=="honda";
     const bool trials=hondaOnly || drive || layout || (argc>1 && std::string(argv[1])=="trials");
     namespace ex=game::expansion;
@@ -58,7 +60,8 @@ int main(int argc,char** argv){
         }
     }
     game::DepartureBoard board;
-    if(layout)std::cout<<"slot\tpath\tservice\tindex\tstation_id\tstation\tstop\tmetres\tref_m\tgeometry\troads\tplatforms\topening\tvalid_face\topposite_m\tmin_axis_gap\tmax_step\tmax_lateral_step\tsamples\n";
+    if(scenery)std::cout<<"path\tservice\tsamples\tbranch\twater\trise_m\tpeak_m\trim_before\trim_after\trim_max_m\tdeck_joins\told_steps\tnew_max_rise_m\n";
+    else if(layout)std::cout<<"slot\tpath\tservice\tindex\tstation_id\tstation\tstop\tmetres\tref_m\tgeometry\troads\tplatforms\topening\tvalid_face\topposite_m\tmin_axis_gap\tmax_step\tmax_lateral_step\tsamples\n";
     std::set<std::string> paths,services;
     std::set<int> slots;
     size_t withTransfers=0,calls=0;
@@ -252,6 +255,9 @@ int main(int argc,char** argv){
                         for(size_t j=0;j<cars.size();++j){
                             const bool addon=joined?(up?j>=6:j<4):!katsuura;
                             if((cars[j].unitRole==data::UnitRole::Addon)!=addon || cars[j].reversed!=up)return false;
+                            const int position=int(up?j+1:cars.size()-j)+(!joined && !katsuura?6:0);
+                            if(bodies[j].layout.collector!=(position==3 || position==5 || position==9))return false;
+                            if(bodies[j].layout.reserve!=(position==5 || position==9))return false;
                             const bool front=j==0 || (joined && j==(up?6u:4u));
                             const bool rear=j+1==cars.size() || (joined && j==(up?5u:3u));
                             if((bodies[j].layout.kind==game::CarKind::Front)!=(front||rear))return false;
@@ -388,6 +394,10 @@ int main(int argc,char** argv){
                 rail::Alignment line;
                 line.reset(path,false,t.serviceClass=="so_trial_3");
                 line.Branch.info=ex::tozaiTrack(line.Branch.info,t.id);
+                if(scenery){
+                    CHECK(test::scenery(t.pathId,t.id,line,path.totalLengthM));
+                    continue;
+                }
                 if(line.Surface.count){
                     const auto& geo=line.geography(path);
                     for(size_t k=0;k<geo.edgeIds.size();++k){

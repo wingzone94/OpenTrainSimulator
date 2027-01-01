@@ -1,7 +1,7 @@
-name: RC4 regional checks
+name: Regional and RC5 candidate checks
 on:
   push:
-    branches: [feature/regional-network-expansion, feature/honda-coupling-rc4, feature/rc4-four-lines]
+    branches: [feature/regional-network-expansion, feature/honda-coupling-rc4, feature/rc4-four-lines, feature/rc5-scenery-fleet]
   pull_request:
     paths: ['Source/**', 'Tests/Routes/**', 'CMakeLists.txt', '.github/workflows/rc4.yml']
 permissions:
@@ -64,6 +64,7 @@ jobs:
           build/test_regional_inventory > audit/old.tsv
           build/test_regional_inventory trials > audit/new.tsv
           build/test_regional_inventory layout > audit/track.tsv
+          build/test_regional_inventory scenery > audit/scenery.tsv
           python3 Tests/Routes/check_keiyo_calls.py --run audit --strict > audit/keiyo.txt
           build/test_expansion tozai > audit/tozai.log
           grep '^EAST' audit/tozai.log | cut -f 2- > audit/east.tsv
@@ -78,6 +79,67 @@ jobs:
           name: rc4-journeys
           path: audit
           retention-days: 5
+  fleet-index:
+    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/RailArt
+            Art
+            Source/OTGame/Private/Drive
+      - name: Check source datums and generate three shaded levels per mesh
+        env:
+          OT_EXPORT_WORKERS: 2
+          OT_EXPORT_ONLY: RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
+        run: |
+          mkdir generated
+          git rev-parse HEAD > generated/commit.txt
+          python3 Tools/RailArt/emit_branch.py
+          git diff --exit-code -- Source/OTGame/Private/Drive/BranchGeometry.inl
+          node Tools/RailArt/PhotoFleet/check_rc4.cjs
+          node Tools/RailArt/PhotoFleet/export.cjs generated
+          python3 - <<'PYTHON'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'Tools/RailArt')
+          from regional_index import merge_partial,write_index
+          base=json.loads(Path('Art/Regional.json').read_text())
+          batch=json.loads(Path('generated/assets.json').read_text())
+          assert 'RSO_B3KE5_PanSpare' in batch['meshes']
+          for name,levels in batch['meshes'].items():
+              assert len(levels)==3
+              for i,level in enumerate(levels):
+                  assert Path(f'generated/{name}_L{i}.f32').stat().st_size==level['count']*132>0
+          result=merge_partial(base,batch)
+          assert base['meshes'].keys() <= result['meshes'].keys()
+          write_index(Path('generated/Regional.json'),result)
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc5-index
+          path: |
+            generated/*.json
+            generated/commit.txt
+          retention-days: 5
+  mac-update:
+    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet'
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: Tools/MacUpdate
+      - run: |
+          cd Tools/MacUpdate
+          bash -n package.sh
+          xcrun swiftc -target x86_64-apple-macosx12.0 Update.swift App.swift -o OTUpdate
+          xcrun swiftc -DTESTING Update.swift App.swift Test.swift -o TestUpdate
+          ./TestUpdate
   views:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cloud]')
     runs-on: ubuntu-latest
