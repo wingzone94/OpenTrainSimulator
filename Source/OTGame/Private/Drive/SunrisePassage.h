@@ -22,6 +22,13 @@ void sunrisePassage(float progress,Emit emit){
             emit(material,x,side*radius,2.096f,depth,gauge,1.894f,0.f);
         emit(material,x,0.f,3.043f,depth,2.f*radius+gauge,gauge,0.f);
     };
+    // Fixed side returns around the flexible bellows. The closed cab
+    // lettering spans +/-0.6225 m and the inner lens starts at 0.732 m.
+    // Seat the returns behind the skin at both ends of the curved door.
+    for(int face:{-1,1})for(int side:{-1,1}){
+        emit(0,face*.258f,side*.557f,2.097f,.180f,.222f,1.926f,0.f);
+        emit(1,face*.181f,side*.649f,2.097f,.034f,.041f,1.917f,0.f);
+    }
     hoop(0,from+.5f*span,span,.448f,.035f);
     // Each outer fold has two sloping faces. As the train latches, unfold
     // along the axis without widening the rubber into the lamps.

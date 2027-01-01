@@ -172,11 +172,14 @@ int main(){
                 const float dy=.5f*(l*std::abs(std::sin(a))+w*std::abs(std::cos(a)));
                 verify(l>0 && w>0 && h>0,"positive gangway spans");
                 verify(std::abs(x)+dx<=ot::game::sunriseInset+.0061f &&
-                       std::abs(y)+dy<=.50f && z-.5f*h>1.13f && z+.5f*h<3.10f,
+                       std::abs(y)+dy<=.67f && z-.5f*h>1.13f && z+.5f*h<3.10f,
                        "gangway remains within nose opening");
+                if(id==0 && std::abs(y)>.50f)
+                    verify(std::abs(y)-dy<.45f && std::abs(y)+dy>.625f &&
+                           std::abs(x)-dx<.20f && std::abs(x)+dx>.33f,"cab seal coverage");
                 if(id==0)++rubber;else ++metal;
             });
-            verify(rubber==38 && metal==(progress>.62f?4:3),"folds, rim and delayed footplate");
+            verify(rubber==42 && metal==(progress>.62f?8:7),"folds, rim and delayed footplate");
         }
         verify(previous==1.f && line.motion.ticks==ticks && line.motion.score()==96,"visual only");
         line.start();
