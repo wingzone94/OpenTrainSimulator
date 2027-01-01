@@ -75,6 +75,14 @@ requested=['313 315 キハ120 221 201 キハ75','キハ25 キハ75 キハ120 HC8
            '521 413 415-800 475 681 683 485 489 EF81 24 285','HK100 681 683-8000',
            'E127 E353 E257 211 キハ120 キハ52','103 201 205 209-500 E231-0 E233-1000 E233-5000','103 201 205 209-500 E231-0 E233-1000 E233-5000']
 import re
+# A through service has just one menu group. For an otherwise unassigned
+# Keiyo family, check the actual path for a Keiyo main or branch leg.
+# Calling at Nishi-Funabashi alone does not establish use of Keiyo track.
+with (base/'REGIONAL_LEGS.csv').open(encoding='utf8',newline='') as f:
+    keiyo_paths={'p_b3_'+leg['key'] for leg in csv.DictReader(f)
+                 if leg['section'] in ('ke','kw','ks') and int(leg['end_m'])>int(leg['start_m'])}
+keiyo_through=[r for r in alltrips if int(r[0])>=323 and r[1] in keiyo_paths
+               and r[3].split('（')[0]=='武蔵野線']
 coverage=[]
 for line,series in zip(info,requested):
     runs=[r for r in alltrips if int(r[0])>=323 and (r[3]==line or r[3].startswith(line+'（') or (line=='関西本線' and r[3]=='大和路線（関西本線）'))]
@@ -86,6 +94,13 @@ for line,series in zip(info,requested):
         if family.startswith('キハ'):pattern='^f_kiha'+family[2:]+'$'
         if family=='E233-5000':pattern='^f_(e233_5000|keiyo_(4_6|6|4))$'
         forms=sorted(set(r[6] for r in runs if re.search(pattern,r[6])))
-        coverage.append([line,family,' '.join(forms),'運用あり・番台と塗装は個別確認' if forms else '当該路線への割当未実装','未認定'])
+        status='運用あり・番台と塗装は個別確認' if forms else '当該路線への割当未実装'
+        if line=='京葉線' and not forms:
+            through=[r for r in keiyo_through if re.search(pattern,r[6])]
+            if through:
+                forms=sorted({r[6] for r in through})
+                slots='・'.join(str(n) for n in sorted({int(r[0]) for r in through}))
+                status=f'武蔵野線直通（{slots}）で京葉線の一部区間のみ走行・京葉線専用割当は未対応'
+        coverage.append([line,family,' '.join(forms),status,'未認定'])
 write('REQUESTED_FLEET.csv','路線 指定形式 運用編成 実装状態 個別合否',coverage)
 print('paths / trips / menu groups / vehicles',len(set(r[1] for r in alltrips)),len(alltrips),len(summary),len(units))

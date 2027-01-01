@@ -39,7 +39,7 @@ UNREG-01,未登録,高山本線,-,キハ25形,2両固定,20.1m;車体幅2.93m;3�
 UNREG-02,未登録,高山本線,-,キハ75形,-,高山本線編成と塗装,他線区モデルあり割当なし,未割当,Reports/RegionalExpansion/REQUESTED_FLEET.csv,時代と編成を固定して割当,未認定,実機未確認
 UNREG-03,未登録,高山本線,-,キハ120形,300番台,高山色とトイレ窓塞ぎ,他線区モデルあり割当なし,未割当,Reports/RegionalExpansion/REQUESTED_FLEET.csv,番台と塗装を分離して割当,未認定,実機未確認
 UNREG-04,未登録,高山本線,-,キハ85系,-,非貫通21.6m;貫通と中間21.3m;車体幅2.90m,モデルと評価枠なし,未実装,https://www.weblio.jp/content/JR%E6%9D%B1%E6%B5%B7%E3%82%AD%E3%83%8F85%E7%B3%BB%E6%B0%97%E5%8B%95%E8%BB%8A,時代を固定して新規モデルと評価枠を作る,未認定,実機未確認
-UNREG-05,未登録,京葉線,-,E231系0番台,-,京葉線時代の編成と帯色,京葉線割当なし,未割当,Reports/RegionalExpansion/REQUESTED_FLEET.csv,武蔵野線用と分けて割当,未認定,実機未確認
+UNREG-05,未登録,京葉線,-,E231系0番台,-,京葉線時代の編成と帯色,京葉線割当なし,未割当,Reports/RegionalExpansion/REQUESTED_FLEET.csv,武蔵野線用と分けて割当,未認定,409・410番で一部直通あり。京葉専用未対応
 UNREG-06,未登録,武蔵野線,-,103系,-,武蔵野線時代の編成と塗装,割当なし,未割当,Reports/RegionalExpansion/REQUESTED_FLEET.csv,時代を固定して割当,未認定,実機未確認
 UNREG-07,未登録,武蔵野線,-,201系,-,武蔵野線時代の編成と塗装,割当なし,未割当,Reports/RegionalExpansion/REQUESTED_FLEET.csv,時代を固定して割当,未認定,実機未確認
 UNREG-08,未登録,武蔵野線,-,E233系1000番台,-,武蔵野線転用後仕様,割当なし,未割当,Reports/RegionalExpansion/REQUESTED_FLEET.csv,京浜東北線用と分けて割当,未認定,実機未確認
