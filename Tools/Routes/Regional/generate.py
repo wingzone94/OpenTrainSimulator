@@ -8,6 +8,7 @@ import itertools,math,sys
 from relief import profile
 from chainage import Chainages,rounded_distances
 import snow_routes
+import mountain_sites
 import coast_routes
 import kansai_routes
 from collections import defaultdict
@@ -180,7 +181,8 @@ for group,line,stops,models,only,skip,timed_pass in services:
     # Keep the existing smoothed elevation on Kansai; the visual bores
     # do not imply we have a new surveyed vertical alignment.
     visual_bores=kansai_routes.tunnels(pos) if group==2 else []
-    for x,y,name in sorted(bores+visual_bores):
+    shown=mountain_sites.rendering(key,tag,pos,bores,emit) if group in (3,4,5,6) else bores
+    for x,y,name in sorted(shown+visual_bores):
         assert -400<=x<y<=d[-1]+400
         emit('Bores','{BranchRoute::%s,%d,%d,"%s"},'%(tag,x,y,name))
     terrain=profile(Path(sys.argv[2]),coords,angles,bores,trenches)

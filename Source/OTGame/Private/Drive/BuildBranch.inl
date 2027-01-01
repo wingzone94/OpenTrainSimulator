@@ -278,7 +278,7 @@
                 Chord(TC_WayTrack,M,B,C,W,6.25,.058);
                 if(Wired)Chord(TC_WayWire,A,B,V,W,12.5,.025);
             };
-            if(ot::game::expansion::hokuhoku(BranchLine.kind())){
+            if(ot::rail::hokuhoku::active(BranchLine.kind())){
                 // Stay on the straight main. The siding is a physical
                 // crossing opportunity, not a passenger platform.
                 const auto RefugeY=[&](double at){
@@ -378,7 +378,12 @@
             for(int Inner=1;Inner<=InnerLimit;++Inner)
                 if(BranchLine.hasSiding(M,Inner) || BranchLine.hasSiding(A,Inner) || BranchLine.hasSiding(B,Inner))
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
-            if(BranchLine.kind()>=BranchKind::PilotZ0 && BranchLine.kind()<=BranchKind::PilotZR){
+            if(BranchLine.omiyaParallel(M)){
+                // Six independent roads beside the freight pair. Omiya's
+                // existing platform siding is drawn by the inner loop above.
+                for(int RoadJM=2;RoadJM<8;++RoadJM)
+                    RunRail([&](double m){return BranchLine.omiyaRoad(m,RoadJM);});
+            }else if(BranchLine.kind()>=BranchKind::PilotZ0 && BranchLine.kind()<=BranchKind::PilotZR){
                 const int StopJE=BranchLine.nearest(M);
                 const auto PlanJE=BranchLine.station(StopJE);
                 if(BranchLine.extension(A,StopJE)>0. || BranchLine.extension(B,StopJE)>0.)
@@ -693,7 +698,7 @@
             const bool CityTerminalBox=NambaEnd || (BranchLine.keiyoTokyo() &&
                 TunnelPiece.contains(BranchLine.keiyoInbound()?BranchLine.info->length():0.));
             bool Wide=TozaiBox || CityTerminalBox;
-            if(ot::game::expansion::hokuhoku(BranchLine.kind()))
+            if(ot::rail::hokuhoku::active(BranchLine.kind()))
                 for(const auto& LoopHH:ot::rail::hokuhoku::loops)
                     if(LoopHH.route==BranchLine.kind() && TunnelPiece.contains(LoopHH.centre))Wide=true;
             for(double CheckM=TunnelPiece.start;!Wide && CheckM<TunnelPiece.end+10.;CheckM+=10.){
@@ -838,7 +843,7 @@
             }
         });
         const auto& Stops=Sim.service().calls;
-        if(ot::game::expansion::hokuhoku(BranchLine.kind())){
+        if(ot::rail::hokuhoku::active(BranchLine.kind())){
 #include "BuildHokuhokuLoops.inl"
         }
         for(size_t i=0;i<Stops.size();++i){

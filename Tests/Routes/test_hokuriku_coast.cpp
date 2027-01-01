@@ -22,6 +22,19 @@ int main(){
         ot::rail::BranchTerrain line;
         line.load(path);
         COAST_CHECK(line.info==&c && line.profile && c.count==83 && c.length()==353475);
+        const auto& land=ot::rail::cover(c.key);
+        const auto at=[&](double m){return back?c.length()-m:m;};
+        for(double m:{104900.,157900.,219400.,234500.,245400.,257500.,274600.,312600.})
+            COAST_CHECK(land.wet(at(m)));
+        COAST_CHECK(land.side(at(345000.),back?1:-1)=='w');
+        bool nadachi=false,tsutsuishi=false;
+        int bores=0;
+        line.tunnels([&](ot::rail::RegionBore b){
+            ++bores;
+            nadachi|=b.contains(at(339500.));
+            tsutsuishi|=b.contains(at(335425.)) && b.end-b.start==11353.;
+        });
+        COAST_CHECK(bores==5 && !nadachi && tsutsuishi);
         std::vector<std::string> names,sections;
         std::vector<P> changes;
         int previous=-1;

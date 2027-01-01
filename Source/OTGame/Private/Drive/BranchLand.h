@@ -2,6 +2,7 @@
 #include "BranchLines.h"
 #include "MusashinoSites.h"
 #include "KansaiSites.h"
+#include "MountainSites.h"
 #include "TozaiEast.h"
 #include "ShonanScene.h"
 #include <algorithm>
@@ -130,6 +131,7 @@ inline const Surrounding& cover(std::string_view key){
                         if(crossing.bridge)base=crossing.water?'w':'v';
                         if(kansai::active(c.route))kansai::scenery(kansai::chain(c.route,c.length(),along+12.5),left,right,base);
                         if(i%2)std::swap(left,right);
+                        mountain_sites::scenery(c,along+12.5,left,right,base);
                         row+=left;row+='.';row+=right;row+='.';row+=base;
                     }
                     land[i]={c.key,row.c_str(),int(row.size()/5)};

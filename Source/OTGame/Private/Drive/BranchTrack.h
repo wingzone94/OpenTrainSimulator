@@ -749,6 +749,10 @@ struct BranchTrack{
                (game::expansion::shonanTrialRoute(kind()) && !shonan_scene::reverse(kind()));
     }
     double extension(double m,int i)const{
+        // Keep the three selected Omiya platform roads beyond the stopping
+        // marker. The chart reverses there, the through tracks do not end.
+        if(musashino::viaOmiya(kind()) && musashino::forward(kind(),info->length(),local(mark(i)))==info->length())
+            return omiyaFan(m);
         if(musashino::viaOmiya(kind()) && musashino::passing(musashino::forward(kind(),info->length(),local(m))) &&
            musashino::passing(musashino::forward(kind(),info->length(),local(mark(i)))))return 1.;
         const double d=m-mark(i);
@@ -898,11 +902,31 @@ struct BranchTrack{
             return p.tracks[inner]*f;
         return open*(1.-f)+p.tracks[inner]*f;
     }
+    // Independent corridor roads, not loops branching from the player's
+    // pair. Keep one physical frame across the nearest-station boundary.
+    double omiyaM(double m)const{return musashino::forward(kind(),info->length(),local(m));}
+    bool omiyaParallel(double m)const{
+        return musashino::viaOmiya(kind()) && omiyaM(m)>=42225.;
+    }
+    double omiyaFan(double m)const{
+        // nearest() uses the centre of the consist. Start after the later
+        // of the two chart boundaries, even for the reverse journey.
+        return ramp(omiyaM(m)-.5*(musashino::Shintoshin+info->length())-125.,300.);
+    }
+    double omiyaRoad(double m,int r)const{
+        const double x=omiyaM(m);
+        const bool south=musashino::inbound(kind());
+        const double y=musashino::parallel(south,x,r);
+        // At the southern limit, take the adjacent lines off-scene on
+        // either side of the open cutting, clear of the tunnel entrance.
+        const double away=36.*ramp(43050.-x,825.);
+        // Leave room for the existing platform faces at Omiya. The west
+        // road clears the side slab. Do not infer turnouts or track numbers.
+        const double west=r==2?8.*ramp(x-44750.,550.):0.;
+        return y+(y>0.?away+west+9.68*omiyaFan(m):-away-west);
+    }
     double outsidePilotRoad(double m,int i,const sagami::Plan& p,int r)const{
-        if(musashino::viaOmiya(kind()) && p.roads==8){
-            const double x=musashino::forward(kind(),info->length(),local(m));
-            if(musashino::passing(x))return musashino::parallel(musashino::inbound(kind()),x,r);
-        }
+        if(musashino::viaOmiya(kind()) && p.roads==8)return omiyaRoad(m,r);
         const bool far=p.tracks[r]>0.;
         return (far?opposite(m):0.)+(p.tracks[r]-(far?p.tracks[p.other]:0.))*extension(m,i);
     }
@@ -936,12 +960,12 @@ struct BranchTrack{
         const double f=extension(m,k);
         const double ordinary=rightSide?base(m)+2.:-2.;
         double out=ordinary+((rightSide?p.outer():p.left())-ordinary)*f;
-        if(musashino::viaOmiya(kind()) && p.roads==8){
-            const double outerJM=outsidePilotRoad(m,k,p,7);
-            if(rightSide && outerJM>0.)out=std::max(out,outerJM+2.);
-            if(!rightSide && outerJM<0.)out=std::min(out,outerJM-2.);
+        if(omiyaParallel(m)){
+            const int roadJM=rightSide==musashino::inbound(kind())?2:7;
+            const double outerJM=omiyaRoad(m,roadJM);
+            out=rightSide?std::max(out,outerJM+2.):std::min(out,outerJM-2.);
         }
-        if(game::expansion::hokuhoku(kind())){
+        if(hokuhoku::active(kind())){
             const double y=hokuhoku::refuge(kind(),local(m));
             out=rightSide?std::max(out,y+2.):std::min(out,y-2.);
         }

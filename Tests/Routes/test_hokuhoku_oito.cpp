@@ -12,6 +12,28 @@ int main(){
     namespace hh=ot::rail::hokuhoku;
     int tested=0;
     for(const auto& c:ex::Pilots){
+        if(c.route<ex::Route::PilotZS || c.route>ex::Route::PilotZV)continue;
+        const std::string key=c.key;
+        const auto& land=ot::rail::cover(c.key);
+        int signals=0;
+        for(const auto& s:hh::loops)if(s.route==c.route){
+            ++signals;
+            REQUIRE_LINE(c.single(s.centre) && !ex::pilotLeg(c.route,s.centre).wired);
+            REQUIRE_LINE(std::abs(hh::refuge(c.route,s.centre))>4.59);
+            for(int offset=-400;offset<=400;offset+=25)REQUIRE_LINE(!land.wet(s.centre+offset));
+        }
+        REQUIRE_LINE(signals==4);
+        const bool reverse=key=="zt" || key=="zv";
+        const int from=key=="zu" || key=="zv"?29700:0;
+        const auto at=[&](double m){return reverse?c.length()-from-m:from+m;};
+        REQUIRE_LINE(land.wet(at(55512.5)) && ot::rail::mountain_sites::truss(c,at(55512.5)));
+        REQUIRE_LINE(land.wet(at(186112.5)));
+        bool bore=false;
+        for(const auto& b:ot::rail::PilotBores)if(b.route==c.route)
+            bore|=b.start<at(126250.) && b.end>at(126250.) && b.end-b.start==2080;
+        REQUIRE_LINE(bore);
+    }
+    for(const auto& c:ex::Pilots){
         if(!ex::hokuhoku(c.route) && !ex::oito(c.route))continue;
         const std::string key=c.key;
         ot::data::ResolvedPath path;
@@ -19,6 +41,28 @@ int main(){
         ot::rail::BranchTerrain line;
         line.load(path);
         REQUIRE_LINE(line.info==&c && line.profile);
+        int tunnels=0,total=0;
+        const auto& land=ot::rail::cover(c.key);
+        bool overlap=false;
+        line.tunnels([&](ot::rail::RegionBore b){
+            ++tunnels;
+            total+=int(b.end-b.start);
+            for(double at=b.start;at<b.end;at+=12.5)overlap|=land.wet(at);
+        });
+        REQUIRE_LINE(!overlap);
+        const bool reverse=key=="q1" || key=="q3" || key=="q5" || key=="q7" || key=="q9" || key=="qe";
+        const auto at=[&](double m){return reverse?c.length()-m:m;};
+        if(ex::hokuhoku(c.route)){
+            const bool coast=key=="q4" || key=="q5";
+            REQUIRE_LINE(tunnels==(coast?15:14) && total==40342+(coast?11353:0));
+            REQUIRE_LINE(land.wet(at(17812.5+(key=="q0" || key=="q1"?0:17775))));
+        }else if(key=="q8" || key=="q9"){
+            REQUIRE_LINE(tunnels==18 && total==10869);
+            REQUIRE_LINE(land.wet(at(3600)) && land.wet(at(6100)) && land.wet(at(22400)));
+        }else{
+            REQUIRE_LINE(land.wet(at(63300)) && ot::rail::mountain_sites::truss(c,at(63300)));
+            for(double x:{41000.,46400.,48500.})REQUIRE_LINE(land.side(at(x),reverse?1:-1)=='w');
+        }
         std::string calls,limits;
         int n=0,previous=-1,sites=0;
         for(int i=0;i<c.count;++i){
