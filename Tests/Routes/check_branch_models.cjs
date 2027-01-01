@@ -134,6 +134,13 @@ function checkCalibration(faces,name,id,role,lod){
  }
  if(id==='W285'&&['End','Rear','Idle','Mid','Deluxe','Pan','Nobi'].includes(role)){
   if(['End','Rear','Idle'].includes(role)){
+   const guard=localShapes.W285.guard;
+   const well=faces.filter(f=>f[4]==='pilot'&&f[0]==='well');
+   assert(well.length,name+' missing skirt recess');
+   for(const f of well)for(const [,y,z] of f.slice(1,4)){
+    const width=guard.low+(guard.W-guard.low)*Math.max(0,Math.min(1,(z-guard.b)/(guard.knee-guard.b)));
+    assert(Math.abs(y)<width-.01,name+' skirt backing crosses outer skin');
+   }
    const mask=faces.filter(f=>f[4]==='upper-mask'&&f[0]==='windscreen');
    assert(mask.length,name+' missing upper glazing');
    assert(has('sunrise-carrier'),name+' missing coupler support');

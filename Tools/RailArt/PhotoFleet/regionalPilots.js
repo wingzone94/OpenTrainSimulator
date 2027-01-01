@@ -149,7 +149,9 @@ function frameSkirt(m,s,o={}){
    }
   }
  }
- m.box('well',9.235,0,.700,.231,2*W-.26,.66);
+ // Stay inside the narrowest section of the flared 285 skirt.
+ const recess=s.id==='W285'?Math.min(W-.13,low-.038):W-.13;
+ m.box('well',9.235,0,.700,.231,2*recess,.66);
  m.box('under',9.29,0,.942,.46,2*W-.22,.102);
  if(!o.solid)coupling(m,9.964,.843,false,s.back,hiC);
  else if(m.mid)for(const a of both)for(const [l,r] of [[.10,.42],[.50,.78],[.92,1.12]])m.patch('well',F,a*(l+r)/2-(r-l)/2,a*(l+r)/2+(r-l)/2,.765,.832,.006,.01,3,1);
