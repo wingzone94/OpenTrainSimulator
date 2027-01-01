@@ -13,7 +13,7 @@ def datum(length,half,leaf,bogies,doors,cab=2):
     return dict(length=length,half=half,leaf=leaf,bogies=bogies,doors=doors,midDoors=doors,cab=cab)
 objects.update(HK100=datum(20.5,1.4,1,13.8,[-7.405,7.405]),
                HK681=datum(20,1.4575,.92,13.8,[-7.85]),HK683=datum(20,1.4575,.92,13.8,[-7.85]),
-               OT120=datum(16.3,1.4,.90,11,[-5.35,5.35],0),OT52=datum(21.3,1.405,.90,14.4,[-7.83,7.83],0),
+               OT120=datum(16.3,1.4,.90,10.8,[-5.35,5.35],0),OT52=datum(21.3,1.405,.90,14.4,[-7.83,7.83],0),
                OT127=datum(20,1.4,.65,13.8,[-6.85,-.15,6.55]))
 objects.update(W201=objects['C201'],KB75=datum(21.3,1.45,.65,14.4,[-7.39,-.28,6.83]),
                HR521=datum(20.1,1.475,.65,13.8,[-7.11,-.11,6.87]),

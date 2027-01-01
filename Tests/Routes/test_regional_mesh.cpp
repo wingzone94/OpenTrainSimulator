@@ -74,6 +74,7 @@ int main(){
                 CHECK_ART(green.triangles==mesh.triangles);
             }
             if(model==art::Model::Diesel120){
+                CHECK_ART(std::abs(datum.pitch-16.3)<.001 && std::abs(datum.bogieCentres-10.8)<.001);
                 art::Car west(model,datum,art::PaintScheme::Kameyama);
                 west.build(role);
                 CHECK_ART(west.paint[art::Stripe].rgb!=mesh.paint[art::Stripe].rgb);

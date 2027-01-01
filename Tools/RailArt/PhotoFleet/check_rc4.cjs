@@ -3,7 +3,7 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const code = require('./order.json').map(n => fs.readFileSync(path.join(__dirname,n+'.js'),'utf8')).join('\n');
 const {buildMesh, localShapes, assets} = new Function(code+'\nreturn {buildMesh,localShapes,assets}')();
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
-// Keiyo E233-5000: collectors on cars 3, 5 and 9, folded spare on 5 and 9.
+// Keiyo E233-5000: collectors on cars 3, 5 and 9, spare on 5 and on split-set 9.
 assert.equal(localShapes.KE5.pan,(1<<2)|(1<<4)|(1<<8));
 assert(assets['RSO_B3KE5_PanSpare'],'KE5 PanSpare role');
 {

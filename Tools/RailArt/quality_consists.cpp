@@ -25,6 +25,7 @@ int main() {
       const auto role = i == 0            ? "End"
                         : i == d.cars - 1 ? "Rear"
                         : joint           ? "Idle"
+                        : c.collector && c.reserve && key=="KE5" ? "PanSpare"
                         : c.collector     ? "Pan"
                                           : "Mid";
       std::cout << "\t";

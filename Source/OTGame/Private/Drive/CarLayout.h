@@ -58,17 +58,18 @@ inline CarLayout carLayout(const data::PhysicalCar& car) {
         const bool keiyo=car.series==data::TrainSeries::SeriesE233_5000;
         const int count=keiyo && car.unitCars?car.unitCars:entry.cars;
         const bool cab=n==count || (n==1 && car.series!=data::TrainSeries::SeriesEF81_24);
-        const int number=keiyo && car.unitRole==data::UnitRole::Addon?n+6:n;
+        const bool fourKeiyo=keiyo && (count==4 || car.unitRole==data::UnitRole::Addon);
+        const int number=fourKeiyo?n+6:n;
         const bool collector=(!keiyo || !cab) && number>0 && number<=entry.cars && (entry.pantographs&(1<<(number-1)))!=0;
-        // Keiyo cars 5 and 9 carry a second, normally folded collector.
-        const bool reserve=keiyo && collector && (number==5 || number==9);
+        // Car 9 is a 5400 in the fixed set and a 5600 in the split set.
+        const bool reserve=keiyo && collector && (number==5 || (number==9 && fourKeiyo));
         // The two Green cars of the Tokaido 113, 211, E231 and E233. Car 1 of the real sets
         // is at the Atami end, while unitNumber counts from the Tokyo end.
         const int real=entry.cars+1-n;
         // The service ends of the E231 and E233 pair face each other.
         const bool pair=tokaidoGreen(type) && (real==4 || real==5);
         const bool green=pair || car.series==data::TrainSeries::Series113_Shonan || car.series==data::TrainSeries::Series211_3000;
-        return {BranchCab[type],cab?CarKind::Front:green && real==4?CarKind::Green4:green && real==5?CarKind::Green5:CarKind::Coach,((n==1 && entry.cars>1) || pair)!=car.reversed,collector,reserve,keiyo && car.unitRole==data::UnitRole::Addon,false,-1,type};
+        return {BranchCab[type],cab?CarKind::Front:green && real==4?CarKind::Green4:green && real==5?CarKind::Green5:CarKind::Coach,((n==1 && entry.cars>1) || pair)!=car.reversed,collector,reserve,fourKeiyo,false,-1,type};
     }
     if(car.series==data::TrainSeries::Series521)return {2,CarKind::Front,(n==1)!=car.reversed,car.carSpecId=="c_hp520",false,false,true};
     if(car.series>=data::TrainSeries::Tokyu3020 && car.series<=data::TrainSeries::Tokyu5080){

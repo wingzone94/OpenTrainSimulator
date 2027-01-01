@@ -19,7 +19,7 @@ for line in Path("docs/Beta5Fleet.md").read_text().splitlines():
 refs["KE5"]=("E233系5000番台", "ケヨ501参考 10両",
              ["https://tochiyo-shiryo.hatenablog.com/entry/TcE233-5001",
               "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"],
-             "3・5・9号車の集電装置位置、5号車の予備パンタ、行先窓と帯色。6＋4両は別途照合")
+             "3・5・9号車の集電装置位置、予備パンタは固定5号車、分割5・9号車。行先窓と帯色、屋根の向きは要実機確認")
 
 
 def roster(tsv):

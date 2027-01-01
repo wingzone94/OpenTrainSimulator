@@ -32,6 +32,18 @@ int main(int argc,char** argv){
             CHECK(std::abs(rail::road2(x)-rail::kurihamaYard(x,1)-4.4)<1.e-6);
             if(x<=50)CHECK(std::abs(rail::kurihamaYard(x,1)-rail::kurihamaYard(x,2)-4.4)<1.e-6);
         }
+        // Original unit numbers survive reversing and joining. A fixed
+        // ten-car set does not have a spare on its ninth car.
+        for(int size:{10,6,4})for(bool back:{false,true})for(int i=0;i<size;++i){
+            data::PhysicalCar car{};
+            car.series=data::TrainSeries::SeriesE233_5000;
+            car.unitCars=size;car.reversed=back;car.unitNumber=back?i+1:size-i;
+            const auto body=game::carLayout(car);
+            const int no=car.unitNumber+(size==4?6:0);
+            CHECK(body.collector==(no==3 || no==5 || no==9));
+            CHECK(body.reserve==(no==5 || (size==4 && no==9)));
+            CHECK((body.kind==game::CarKind::Front)==(i==0 || i==size-1));
+        }
         // Pilot legs describe the open line. Verify the station layout
         // independently in both directions, including through services.
         static_assert(std::size(ex::Pilots)%2==0,"Unpaired pilot path");

@@ -110,7 +110,7 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Tobu50070,"tobu50070","東武50070型",10,31000.,0.9,20.,4,"T507",146},
     {data::TrainSeries::Odakyu3000,"odakyu3000","小田急3000形",6,30700.,0.84,20.,4,"O400",18},
     // Keiyo E233-5000 collectors are on cars 3, 5 and 9 in both the fixed
-    // ten-car and 6+4 formations; cars 5 and 9 also carry a folded spare.
+    // ten-car and 6+4 formations. Only the split formation has a spare on car 9.
     {data::TrainSeries::SeriesE233_5000,"e233_5000","E233系5000番台",10,32400.,0.90,20.,4,"KE5",276},
     {data::TrainSeries::SeriesHK100,"hk100","北越急行 HK100形",2,36500.,0.98,20.5,2,"HK100",3},
     {data::TrainSeries::Series681,"681","681系2000番台 はくたか",9,38900.,0.72,20.0,1,"HK681",146},
