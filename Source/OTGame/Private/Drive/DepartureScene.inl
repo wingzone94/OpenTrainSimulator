@@ -321,8 +321,9 @@
             const int From=FMath::Clamp(Board.from,0,FMath::Max(0,Calls-2));
             const bool Partial=From>0 && int(Trip.times.size())==Calls;
             const int Duration=Partial?Trip.times.back()-Trip.times[From]:Trip.seconds;
-            FString Facts=FString::Printf(Partial?TEXT("%d両    選択駅から%d駅    約%d分"):TEXT("%d両    %d駅に停車    約%d分"),
-                Trip.cars,Partial?Calls-From-1:Trip.stops,(Duration+30)/60);
+            FString Facts=Partial?
+                FString::Printf(TEXT("%d両    選択駅から%d駅    約%d分"),Trip.cars,Calls-From-1,(Duration+30)/60):
+                FString::Printf(TEXT("%d両    %d駅に停車    約%d分"),Trip.cars,Trip.stops,(Duration+30)/60);
             if(Work && !Partial){
                 const auto* Road=ot::game::expansion::get(Work->route);
                 Facts+=FString::Printf(TEXT("    %.1f km"),double(Road->length()+(Road->offset()?64810:0))*.001);

@@ -13,6 +13,12 @@ using namespace ot;
 #define REQUIRE(x) do{if(!(x)){std::cerr<<"failure "<<__LINE__<<" "<<#x<<std::endl;return 1;}}while(false)
 int main(){
     using D=game::Disruption;
+    for(auto k:{D::Kind::Dash,D::Kind::Crossing}){
+        for(auto id:{"svc_b3_tz_tsudanuma_05","svc_b3_ty_katsutadai","svc_b3_z4_4","svc_b3_z5_0"})
+            REQUIRE(D::along(id,k)==D::Kind::Vehicle);
+        REQUIRE(D::along("svc_b3_z0_0",k)==k);
+        REQUIRE(D::along("svc_b3_tz_tsudanuma_05",D::Kind::Injury)==D::Kind::Injury);
+    }
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
     std::ostringstream raw;raw<<file.rdbuf();
     auto pack=std::make_shared<data::ScenarioBundle>();

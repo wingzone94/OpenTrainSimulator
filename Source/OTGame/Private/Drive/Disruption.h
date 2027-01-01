@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#include <string_view>
 
 namespace ot::game {
 // Operational incidents. A director watches the committed state and issues
@@ -107,6 +108,15 @@ public:
         }
         return out;
     }
+    // These services stay on grade-separated corridors. A crossing alarm
+    // there would point to a road the player cannot see. Preserve the seed,
+    // stopping order and choice window when substituting an equipment check.
+    static Kind along(std::string_view id,Kind k){
+        if(k!=Kind::Crossing && k!=Kind::Dash)return k;
+        for(const auto prefix:{"svc_b3_tz_","svc_b3_ty_","svc_b3_z4_","svc_b3_z5_"})
+            if(id.rfind(prefix,0)==0)return Kind::Vehicle;
+        return k;
+    }
     void reset(const sim::Simulation& run,uint64_t variation,Rate rate,Sky sky={}){
         std::vector<double> stops;
         const auto& path=run.resolvedPath();
@@ -116,6 +126,7 @@ public:
             if(call.nodeId==Fork)fork=stops.back();
         }
         events=plan(run.service().seed^(variation*0x100000001b3ull),stops,rate,sky,fork);
+        for(auto& event:events)event.kind=along(run.service().id,event.kind);
         rail::PlatformSites sites;
         sites.reset(path);
         for(auto& event:events)if(event.kind==Kind::Gates){

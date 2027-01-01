@@ -675,29 +675,34 @@ struct FOTDrive {
     }
 
     ot::game::FrameIntervals Intervals;
+    int32 TitleSeconds=0;
+    double TitleStart=-1.;
     FString IntervalRows;
+    const FString SessionStart=FDateTime::UtcNow().ToIso8601();
     void SaveIntervals(double Now,bool Finish=false){
-        if(!TestMode.IsEmpty() || GuardPlay || GIsEditor)return;
+        if((!TestMode.IsEmpty() && !TitleSeconds) || GIsEditor)return;
+        if(TitleSeconds && TitleStart<0.)return;
         const auto Collect=[this](const ot::game::IntervalRow& Row){
             static const TCHAR* Labels[]={TEXT("transition"),TEXT("title"),TEXT("timetable"),
-                TEXT("showroom"),TEXT("pause"),TEXT("drive"),TEXT("background")};
-            IntervalRows+=FString::Printf(TEXT("%s,%d,%d,%.6f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d\n"),
+                TEXT("showroom"),TEXT("pause"),TEXT("drive"),TEXT("background"),TEXT("preparation")};
+            IntervalRows+=FString::Printf(TEXT("%s,%s,%d,%d,%.6f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d\n"),
+                *SessionStart,
                 Labels[Row.screen+1],Row.slot,Row.count,Row.seconds,Row.fps,Row.lowFps,
                 Row.medianMs,Row.p95Ms,Row.maxMs,Row.over50,Row.over100);
         };
         if(Finish)Intervals.flush(Collect);
         else {
-            const int Page=FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()?5:PauseOpen || SettingsOpen?3:Home.routes()?1:Home.showroom()?2:Home.active()?0:4;
+            const int Page=Startup.active()?6:FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()?5:PauseOpen || SettingsOpen?3:Home.routes()?1:Home.showroom()?2:Home.active()?0:4;
             Intervals.sample(Now,Page,Page==4?Index:-1,Collect);
         }
         if(IntervalRows.IsEmpty() || (!Finish && IntervalRows.Len()<4096))return;
-        const FString Folder=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Performance"));
+        const FString Folder=FPaths::Combine(GuardPlay || TitleSeconds?TestOutDir:FPaths::ProjectSavedDir(),TEXT("Performance"));
         const FString File=FPaths::Combine(Folder,TEXT("GameThread.csv"));
         auto& Files=IFileManager::Get();
         Files.MakeDirectory(*Folder,true);
         const int64 Size=Files.FileSize(*File);
         const bool Fresh=Size<=0 || Size>=4*1024*1024;
-        FString Buffer=Fresh?TEXT("screen,slot,n,seconds,mean_fps,slowest_1pct_fps,median_ms,p95_ms,max_ms,over50,over100\n"):TEXT("");
+        FString Buffer=Fresh?TEXT("session_utc,screen,slot,n,seconds,mean_fps,slowest_1pct_fps,median_ms,p95_ms,max_ms,over50,over100\n"):TEXT("");
         Buffer+=IntervalRows;
         if(FFileHelper::SaveStringToFile(Buffer,*File,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
             &Files,Fresh?0:FILEWRITE_Append) || IntervalRows.Len()>65536)IntervalRows.Empty();
@@ -1435,6 +1440,8 @@ void AOTDriveMode::BeginPlay() {
         }
         Drive->TestStartSec = FPlatformTime::Seconds();
         FParse::Value(FCommandLine::Get(),TEXT("OTMeasureSec="),Drive->MeasureSec);
+        if(Drive->TestMode==TEXT("startup") && FParse::Value(FCommandLine::Get(),TEXT("OTTitleSeconds="),Drive->TitleSeconds))
+            Drive->TitleSeconds=FMath::Clamp(Drive->TitleSeconds,0,30);
         int32 Preset=0;
         if (FParse::Value(FCommandLine::Get(),TEXT("OTPreset="),Preset)) {
             Drive->Graphics=FOTGraphicsSettings::FromPreset(static_cast<EOTQualityPreset>(FMath::Clamp(Preset,0,3)));
@@ -1464,7 +1471,7 @@ void AOTDriveMode::BeginPlay() {
             const bool PacingLink=Drive->TestMode==TEXT("unolink") &&
                 (FParse::Param(FCommandLine::Get(),TEXT("OTLinkFilm")) ||
                  FParse::Param(FCommandLine::Get(),TEXT("OTLinkSlow")));
-            Drive->Graphics.MaxFps=PacingLink?2:9;
+            Drive->Graphics.MaxFps=Drive->TitleSeconds?30:PacingLink?2:9;
             Drive->World.ApplyQuality(Drive->Graphics);
         }
         if (Drive->TestMode==TEXT("film")) {
@@ -1614,6 +1621,20 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
         if(D.TestMode==TEXT("startup")) {
             const bool Good=D.PrepLogged && D.Startup.completed()==ot::startup::Preparation::Steps &&
                             D.Home.active() && D.Index==ot::game::ChibaSlot && D.Run->state().currentSnapshot().tick==0;
+            if(Good && D.TitleSeconds){
+                // Exclude preparation, screenshot readback and render queue warm-up.
+                D.MarkFrame(Now);
+                D.DisplayTrain(Camera);
+                ++D.TestTicks;
+                if(D.TitleStart<0.){
+                    if(++D.SettleFrames<15)return;
+                    D.TitleStart=Now;
+                    D.TestCaptureArmed=ot::present::StartCapture();
+                    D.SaveIntervals(Now);
+                }
+                if(Now-D.TitleStart<D.TitleSeconds)return;
+                D.SaveIntervals(Now,true);
+            }
             D.FinishTestAndExit(Good?TEXT("startup_report.json"):TEXT("startup_failed_report.json"));
             return;
         }
