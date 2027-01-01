@@ -48,10 +48,22 @@ function faceMap(s){
   const drop=s.hoop?(.045*q*q+.16*q**14)*f*f:P.cap*(.58*q*q+.42*q**9)*f*f;
   // On a raked front the upper corners would sweep behind the joint with
   // the car body and fold over its roof. They end at the joint instead.
-  const x=X(z)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u);
-  const near=s.localStock?smooth((s.join+.13-x)/.17):0; // take the arch of the body there
-  return [(s.localStock?Math.max(x,s.join):x)+d,
-          u*radiusAt(s,z)/W,z-mix(drop,crown(q)*f*f,near)];
+  // The sleeper's shoulders draw back above the lamp housings. The
+  // gangway remains nearly flat, and the flare dies out below the glass.
+  const cheek=P.cheeks?smooth(map(z,1.47,1.98))*(1-smooth(map(z,2.87,3.19))):0;
+  const x=X(z)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u)
+          -.136*cheek*smooth(map(q,.45,.96));
+  // Ease the cab into the roof instead of collapsing the last strips
+  // of the return onto x = join. The rolled edge retains positive depth.
+  const offset=x-s.join;
+  const front=P.cheeks?s.join+.5*(offset+sqrt(offset*offset+.0064)):
+   s.localStock?Math.max(x,s.join):x;
+  const near=s.localStock?smooth((s.join+.13-x)/(P.cheeks?.13:.17)):0; // take the arch of the body there
+  const height=z-mix(drop,crown(q)*f*f,near);
+  // A double-deck cab has a strong shoulder taper. At the return use
+  // the physical height, otherwise the edge ends inside the side wall.
+  const sectionZ=P.cheeks?mix(z,height,smooth(map(q,.83,1))):z;
+  return [front+d,u*radiusAt(s,sectionZ)/W,height];
  };
 }
 // Cab roof in its own colour, with the arch of the 15000 along its edges.
@@ -59,6 +71,7 @@ const capPaint=(s,p)=>s.capEdge&&abs(p[1])>s.capEdge[0]?s.capEdge[1]:s.capTint;
 function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  m.part='moulding';
  const H=s.roof,J=s.join,W=s.half;
+ const shoulder=form(s).cheeks;
  const stations=form(s).knots.filter((z,i)=>i%2===0);
  const Z=[...stations];
  if(m.mid)for(let i=1;i<stations.length;i++){
@@ -78,12 +91,18 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  for(const a of both){
   m.surface(edgePaint,(k,z)=>{
    const p=F(a*W,z);
-   return [mix(J,p[0],k),p[1],mix(z-crown(1)*map(z,2.57,H)**2,p[2],k)];
+   const height=mix(z-crown(1)*map(z,2.57,H)**2,p[2],k);
+   return [mix(J,p[0],k),shoulder?a*radiusAt(s,height):p[1],height];
   },[0,.041,.27,.64,1],Z,a>0,true,dye(true));
-  if(m.mid&&!s.jnr&&kinOf(s)!=='U227')m.path('edge',Z.map(z=>[J,a*radiusAt(s,z),z-crown(1)*map(z,2.57,H)**2]),.007,5);
+  if(m.mid&&!s.jnr&&kinOf(s)!=='U227')m.path('edge',Z.map(z=>{
+   const height=z-crown(1)*map(z,2.57,H)**2;
+   return [J,a*radiusAt(s,shoulder?height:z),height];
+  }),.007,5);
  }
  m.surface(s.capTint?'white':s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
-  const p=F(u,H);return [mix(p[0],J,v),p[1],mix(p[2],H-crown(u/W),smooth(v))+.013*sin(v*pi)];
+  const p=F(u,H),y=shoulder?mix(p[1],eaveRadius(s)*u/W,v):p[1];
+  const rise=shoulder?.013*(1-(u/W)**2):.013;
+  return [mix(p[0],J,v),y,mix(p[2],H-crown(u/W),smooth(v))+rise*sin(v*pi)];
  },U,[0,.16,.49,.82,1],false,true,s.capTint?p=>capPaint(s,p):s.faceRows?faceTone(s,9):s.jnr?s.tone:s.face?paintB3('8b8e91'):null);
  m.surface('gunmetal',(u,v)=>{const p=F(u,Z[0]);return [mix(p[0],J,v),p[1],p[2]]},U,[0,1],true);
 }

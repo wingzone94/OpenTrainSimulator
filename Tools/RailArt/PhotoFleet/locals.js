@@ -288,19 +288,19 @@ localShapes.H7000={...expressBase,front:'x7000',name:'HOT7000系 スーパーは
  profile:{knots:[.98,9.74,1.05,9.83,1.20,9.90,1.42,9.92,1.68,9.87,1.95,9.76,2.25,9.57,2.6,9.27,2.9,8.98,3.1,8.77,3.27,8.57,3.39,8.36,3.45,8.14],curve:.24,rad:.40,cap:.15},
  frontWindows:[[-1.10,1.10,2.15,3.00]],zones:[[0,1.80,'eceef0','nose'],[1.80,9,'2450b4','nose'],[1.90,2.84,'2c2d30','panes'],[1.60,1.71,'2450b4'],[1.88,2.86,'e5608b','chizu']],leafZones:[[1.60,1.71,'2450b4']],
  ac:[],midAc:[],smoothRoof:true,skirt:{mat:'gunmetal',x:9.70,b:.25,t:.98,hole:.50,cut:.50},capTint:'c5c8ca'};
-localShapes.W285={...expressBase,front:'x285',name:'285系 サンライズエクスプレス',cars:7,pan:20,windows:6,decks:true,split:.24,sash:[2.806,3.47],solo:{lead:[5.60,-1.80,4],mid:[6.00,-6.00,6],post:.36,mull:false,low:{lead:[5.60,-1.80,4],mid:[3.60,-4.80,4],z:[1.32,1.98],post:.42}},gate:.480,leafHalf:.470,leafPane:.170,leafSill:1.985,paint:'eedfbc',flare:0,lean:0,base:.98,join:8.70,crew:7.95,roof:4.09,
+localShapes.W285={...expressBase,front:'x285',name:'285系 サンライズエクスプレス',cars:7,pan:20,windows:6,decks:true,split:.24,deckHead:3.717,sash:[2.724,3.681],solo:{lead:[5.60,-1.80,4],mid:[6.00,-6.00,6],post:.36,mull:false,low:{lead:[5.60,-1.80,4],mid:[3.60,-4.80,4],z:[1.32,1.98],post:.42}},gate:.480,leafHalf:.470,leafPane:.170,leafSill:1.985,paint:'eedfbc',flare:0,lean:0,base:.98,join:8.70,crew:7.95,roof:4.09,
  // Nearly vertical gangway doors, rolled shoulders above the door heads.
- profile:{knots:[.98,9.742,1.09,9.798,1.33,9.818,1.53,9.815,1.77,9.786,2.18,9.781,2.62,9.780,2.92,9.773,3.065,9.732,3.19,9.655,3.31,9.544,3.505,9.370,3.715,9.176,3.85,9.019,3.98,8.886,4.053,8.785,4.09,8.710],curve:.126,rad:.343,cap:.260},
+ profile:{knots:[.98,9.742,1.09,9.798,1.33,9.818,1.53,9.813,1.77,9.789,2.18,9.786,2.62,9.785,2.85,9.782,2.935,9.776,3.065,9.730,3.19,9.655,3.31,9.544,3.505,9.370,3.715,9.176,3.85,9.019,3.98,8.886,4.053,8.785,4.09,8.710],curve:.169,rad:.389,cap:.260,cheeks:true},
  frontWindows:[[-.944,-.016,3.24,3.735],[.016,.944,3.24,3.735]],cabHalf:.994,cabCeiling:3.781,
  flushGlass:true,roofTint:'ede0c2',roofTrimEnd:5.945,
- section:{smooth:true,knots:[[.98,.066],[1.32,.008],[1.55,0],[2.78,0],[3.25,.016],[3.49,.054],[3.68,.118],[3.91,.214],[4.09,.28]]},
+ section:{smooth:true,knots:[[.98,.066],[1.32,.008],[1.55,0],[2.78,0],[3.13,.025],[3.38,.067],[3.58,.114],[3.68,.151],[3.91,.214],[4.09,.28]]},
  smoothRoof:true,crewWin:[.116,2.11,2.783],
  wipers:{sym:[[.283,3.215],[.553,3.390],[.985,3.425]],d:.052},
  crewHalf:.241,crewNoRails:true,crewBase:1.13,crewTop:2.938,
  zones:[[2.402,3.78,'9f2c3a','tail'],[2.357,2.402,'c19d56','tail']],leafZones:[[2.402,9,'9f2c3a'],[2.357,2.402,'c19d56']],noseFrom:5.94,
  ac:[[-6.9,1.7]],midAc:[[6.9,1.7]],beacons:[{style:'rod',x:3.54,y:.68,h:.124}],capTint:'eedfbc',
- hiDetail:{skirt:{hatches:[[.812,.642,.199,.267]]},coupler:true},
- guard:{tone:'aa343c',gap:.55,bar:.396,post:.564,slant:.021,W:1.333,low:1.179,b:.242,t:.857,knee:.845,box:{mat:'steel',w:.382,h:.313,d:.29,x:9.762,z:.524},noJumpers:true,rake:.008,lip:.135,bottomLip:.104,x:9.671}};
+ hiDetail:{skirt:{hatches:[[.822,.625,.338,.326]]},coupler:true},
+ guard:{tone:'9d2b40',gap:.532,bar:.408,post:.590,slant:.019,W:1.295,low:1.108,b:.237,t:.874,knee:.852,box:{mat:'satin',w:.419,h:.331,d:.302,x:9.763,z:.507},noJumpers:true,rake:.033,lip:.163,bottomLip:.163,x:9.652}};
 // Trains that are only met on the way. Fronts are in passingFaces.js.
 const metroStock={...localShapes.W207,passing:true,windowBand:undefined,layout:'bench',passage:false,cars:10,pan:18,flare:0,windows:2,body:'aluminium',skin:'aluminium',base:1.0,join:9.14,crew:8.30,roof:3.65,
  datum:{half:1.40,doors:[-7.62,-2.86,1.90,6.66],midDoors:[-7.2,-2.4,2.4,7.2],cab:2},signs:undefined,signAt:undefined,lean:0,

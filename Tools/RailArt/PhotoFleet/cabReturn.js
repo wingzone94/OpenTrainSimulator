@@ -17,7 +17,7 @@ function glazingPlane(F,s){
 // All rings share arc stations and straight-edge stations. The outer edge
 // terminates below the painted cutout, the inner edge enters the reveal.
 // The material changes at the lip of the rubber, not on the curved corner.
-function paneReturn(m,F,l,r,b,t,rad,layers,flip=false,flat=false){
+function paneReturn(m,F,l,r,b,t,rad,layers,flip=false,flat=false,jambSegments=1){
  const w=(r-l)/2,h=(t-b)/2,u=(r+l)/2,z=(b+t)/2;
  const slices=flat?m.L(3,1,1):m.L(4,2,1);
  const outline=(shift,d,R)=>{
@@ -30,7 +30,7 @@ function paneReturn(m,F,l,r,b,t,rad,layers,flip=false,flat=false){
     const a=(j+k/slices)*pi*.5;
     pts.push(F(cx+q*cos(a),cy+q*sin(a),d));
    }
-   const count=flat?1:j%2?m.L(7,4,2):m.L(11,5,3);
+   const count=flat?(j%2?jambSegments:1):j%2?m.L(7,4,2):m.L(11,5,3);
    for(let k=1;k<count;k++)
     pts.push(F(j%2?u+ix*x:mix(cx,2*u-cx,k/count),j%2?mix(cy,2*z-cy,k/count):z+iy*y,d));
   }

@@ -241,10 +241,10 @@ Object.assign(trunkFronts,{
  x285(m,s,F){
   // Proportions fitted to a front and a three-quarter view. Keep all
   // edges on the same curved surface, including the joints at LOD2.
-  const half=.692,lo=1.106,hi=3.106;
+  const half=.688,lo=1.106,hi=3.106;
   m.part='gangway-surround';
   const steps=m.L(26,18,12);
-  const seam=(pts,r=.006)=>m.path('rubber',pts,r,m.L(7,5,4));
+  const seam=(pts,r=.005)=>m.path('rubber',pts,r,m.L(7,5,4));
   for(const a of both){
    const path=samples(lo,hi-.065,m.L(18,12,9)).map(z=>F(a*half,z,.011));
    for(const t of samples(0,pi/2,6).slice(1))
@@ -264,9 +264,12 @@ Object.assign(trunkFronts,{
   m.part='gangway-surround';
   seam(samples(lo,hi,m.L(20,14,9)).map(z=>F(0,z,.022)),.0045);
   m.part='upper-mask';
-  const width=z=>1.346-.216*map(z,3.156,3.85)**1.4;
+  const width=z=>1.355-.191*map(z,3.156,3.85)**1.6;
   const pane=(mat,b,t,g,d)=>m.patch(mat,F,z=>-width(z)+g,z=>width(z)-g,b,t,d,[.038,.11],m.L(42,30,19),m.L(13,9,6));
   pane('seal',3.168,3.856,0,.019);
+  // Metallic wiper tray ends below the opening, clear of the driver's view.
+  m.patch('steel',F,-1.32,1.32,3.155,3.223,.041,.025,m.L(38,26,18),3);
+  if(m.mid)m.patch('gunmetal',F,-1.31,1.31,3.216,3.227,.047,0,34,1);
   // Leave 39 mm of return below the 3.24 m aperture. A 38 mm return
   // clipped the rounded row 0.05 mm from its edge, producing slivers
   // removed by UE4 at L0 and L2. Keep the aperture and wipers fixed.
@@ -290,22 +293,48 @@ Object.assign(trunkFronts,{
    m.patch('windscreen',side,.023,.964,3.261,3.709,.021,[.026,.125],m.L(20,14,9),8,a<0);
   }
   m.part='lamps';
-  m.patch('gunmetal',F,-.146,.146,3.887,4.002,.025,.05,10,5);
+  // Flush common cover over the two small upper lamps.
+  m.patch('edge',F,-.150,.150,3.885,4.011,.015,.050,12,5);
+  m.patch('gunmetal',F,-.141,.141,3.895,4.001,.024,.047,10,5);
   for(const a of both){
    m.patch(s.back?'marker':'warm',F,a*.063-.057,a*.063+.057,3.907,3.982,.041,.035,5,4);
    // Separate optical wells, amber inboard, clear outboard. Only the
    // horizontal lamps below them carry the tail aspect.
-   for(const [u,z,lit] of [[.878,1.399,'warm'],[1.172,1.408,'beam']]){
-    const r=.114;
-    m.patch('rubber',F,a*u-.139,a*u+.139,z-.139,z+.139,.013,.139,9,4);
-    lens(m,F,a*u,z,r,.021,s.back?'unlit':lit);
+   for(const [u,z,lit] of [[.864,1.428,'warm'],[1.187,1.443,'beam']]){
+    const ring=(radius,depth)=>samples(0,tau,m.L(24,14,9)).slice(0,-1)
+     .map(t=>F(a*u+radius*cos(t),z+radius*sin(t),depth));
+    // The dark bezel returns into the reflector. Keep the optical axis
+    // clear of the shell even on the curved outboard corner.
+    m.loft('rubber',[ring(.132,.004),ring(.129,.024),ring(.117,.031)],false,false,true);
+    m.loft('gunmetal',[ring(.117,.031),ring(.098,.014)],false,false,true);
+    if(m.mid)m.loft('mirror',[ring(.098,.014),ring(.082,.023)],false,false,true);
+    const lamp=s.back?(lit==='warm'?'brass':'gunmetal'):lit;
+    m.loft(lamp,[ring(m.mid?.082:.098,m.mid?.023:.014),ring(.059,.032),ring(.032,.035)],true,false,true);
    }
-   const u=a*1.025;
-   m.patch('seal',F,u-.283,u+.283,1.164,1.260,.018,.046,14,4);
-   m.patch(s.back?'tail':'redglass',F,u-.259,u+.259,1.183,1.241,.025,.029,14,3);
+   const u=a*1.024;
+   m.patch('seal',F,u-.282,u+.282,1.162,1.270,.018,.053,14,4);
+   m.patch(s.back?'tail':'redglass',F,u-.248,u+.248,1.185,1.246,.027,.030,14,3);
+   if(m.near)for(let i=-6;i<=6;i++){
+    const y=u+i*.034;
+    m.patch(s.back?'tail':'unlit',F,y-.004,y+.004,1.192,1.238,.030,0,1,1);
+   }
   }
   m.part='front-livery';
-  beltAll(m,s,F,.985,1.095,'aa343c',.012);
+  beltAll(m,s,F,.985,1.095,'9d2b40',.012);
+  // Recess over the coupler, with two stepped suspension brackets
+  // visible through the open centre of the split skirt.
+  m.part='sunrise-carrier';
+  m.patch('well',F,-.392,.392,.982,1.061,.022,.032,12,3);
+  if(m.mid){
+   m.box('steel',9.599,0,.654,.101,1.156,.059);
+   for(const a of both){
+    m.panel('steel',0,9.569,a*.474,.810,.124,.317,.013,.097,.008);
+    m.box('edge',9.632,a*.474,.853,.045,.105,.202);
+    m.box('gunmetal',9.62,a*.474,.704,.103,.128,.034);
+    if(m.near)for(const z of [.65,.89])
+     m.rod('cast',[9.646,a*.474,z],[9.669,a*.474,z],.018,8);
+   }
+  }
  }
 });
 Object.assign(trunkWipers,{x373:[[.93,2.02],[.70,2.18],[.60,2.62]],x85:[[.90,2.02],[.70,2.16],[.52,2.60]]});

@@ -30,14 +30,20 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
  const slider=!crew&&!leaf&&!s.dropSash&&(((kinOf(s)==='Y205'||s.splitSash)&&r-l>.62) || (b11&&r-l>1.025));
  const mat=crew?'cabclear':'clear',gasket=s.legacy?'gunmetal':'seal';
  m.part=quarter?'corner-window':crew?'crew-window':'saloon-window';
- const edge=(x0,x1,z0,z1,k,d)=>m.patch(k,F,x0,x1,z0,z1,d,0,1,1,reverse);
+ // Follow the roof shoulder with the window, jamb and bead together.
+ // A single chord leaves the glass visibly recessed at the middle.
+ const curved=s.deckHead&&b>2.65&&t>3.55;
+ const jamb=curved?profileRows(s,b,t):[b,t];
+ const edge=(x0,x1,z0,z1,k,d)=>m.patch(k,F,x0,x1,z0,z1,d,0,1,curved?4:1,reverse);
  // The driving side light sits flush. The deeper drop glass in the
  // sliding leaves and the other passenger windows keeps its own datum.
- m.patch(mat,F,l,r,b,t,quarter&&s.jnr?0:-.026,0,1,1,reverse,s.glassTint?glassColor(s.glassTint,mat):null);
+ const glass=s.glassTint?glassColor(s.glassTint,mat):null;
+ if(curved)m.surface(mat,(x,z)=>F(x,z,-.026),[l,r],jamb,reverse,true,glass);
+ else m.patch(mat,F,l,r,b,t,quarter&&s.jnr?0:-.026,0,1,1,reverse,glass);
  for(const v of [l,r]){
   if(!returned)edge(v-.023,v+.023,b-.014,t+.014,gasket,depth);
   if(m.mid){
-   m.surface('edge',(d,z)=>F(v,z,d),[-.092,depth],[b,t],(v===l)!==reverse);
+   m.surface('edge',(d,z)=>F(v,z,d),[-.092,depth],jamb,(v===l)!==reverse);
    if(m.near&&!returned)edge(v-.01,v+.01,b,t,'satin',depth+.008);
   }
  }
@@ -52,7 +58,7 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
  // No strip spans a door pocket or a separate moving leaf.
  if(m.mid){
   const inside=leaf?-.051:-.102;
-  const strip=(x0,x1,z0,z1,k,d=0)=>m.patch(k,F,x0,x1,z0,z1,inside-d,0,1,1,!reverse);
+  const strip=(x0,x1,z0,z1,k,d=0)=>m.patch(k,F,x0,x1,z0,z1,inside-d,0,1,curved&&z1-z0>.4?5:1,!reverse);
   m.part=leaf?'door-reveal':'inner-window';
   for(const x of [l,r]){
    strip(x-.025,x+.025,b-.018,t+.021,gasket);
@@ -97,7 +103,7 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
    ['',-.018,depth+.004,.001],[skin,-.014,depth+.005,radius+.014,tint],
    [(s.jnr||s.oldSteel)&&!crew&&r-l>.61?'polish':gasket,-.006,depth+.011],
    [gasket,.009,depth+.013],['rubber',.015,depth+.007],['seal',.015,-.031]
-  ]:[['',-.012,depth+.008,.001],[gasket,.01,depth+.014],['seal',.01,-.03]],reverse,true);
+  ]:[['',-.012,depth+.008,.001],[gasket,.01,depth+.014],['seal',.01,-.03]],reverse,true,curved?m.L(6,4,2):1);
  }
  if(slider&&m.mid){
   const h=mix(b,t,s.oldSteel?.50:s.splitSash?.52:b11?.497:.61);
@@ -430,6 +436,13 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
   }
  }
  if(s.id==='W285'){
+  // Carry the upper colour onto the roof shoulder beyond the window
+  // heads. Follow the actual eave stations even on the distant mesh.
+  m.part='sunrise-cove';
+  const E=eaveRadius(s),edge=lead?s.noseFrom:x1;
+  const Q=samples(.87,1,m.L(8,5,3));
+  m.surface('white',(x,q)=>[x,a*(E*q+.003),s.roof-crown(q)+.006*map(q,1,.975)],
+   [x0,edge],Q,a<0,true,toTint(s.zones[0][2]));
   // Door handle, recessed vestibule eyebrow and side flank motif.
   if(lead&&m.mid){
    m.part='sleeper-crew';
@@ -448,9 +461,19 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
   }
   if(s.singleFloor)return;
   // The sleeping cars hang low between the bogies.
-  m.part='low-body';const y=radiusAt(s,.99),deep=z=>y-.02-.10*map(z,.98,.46)**2;
-  m.surface('white',(x,z)=>[x,a*deep(z),z],[-5.05,5.05],[.46,.60,.80,1.0],rev,true,s.tone);
-  for(const h of both)m.surface('white',(q,z)=>[h*(5.05+.32*map(z,.46,1.0)*0+.0),a*(deep(z)-q),z],[0,.45],[.46,.70,1.0],(h>0)!==rev,true,s.tone);
+  m.part='low-body';
+  const deep=z=>radiusAt(s,s.base)-.125*map(z,s.base,.46)**2;
+  const levels=m.mid?[.46,.54,.65,.79,.90,s.base]:[.46,.65,s.base];
+  m.surface('white',(x,z)=>[x,a*deep(z),z],[-5.05,5.05],levels,rev,true,s.tone);
+  for(const h of both)m.surface('white',(q,z)=>[h*5.05,a*(deep(z)-q),z],[0,.45],levels,(h>0)!==rev,true,s.tone);
+  if(m.near){
+   // Fasteners follow the removable panels below the lower windows.
+   const valance=(x,z,d=0)=>[x,a*(deep(z)+d),z];
+   for(const x of [-3.04,-1.02,1.02,3.04]){
+    m.surface('seam',(u,z)=>valance(u,z,.003),[x-.003,x+.003],levels,rev);
+    for(const z of [.54,.90])washer(m,valance,x+.029,z,.002,.009,'edge');
+   }
+  }
   m.surface('under',(x,q)=>[x,a*(deep(.46)-q),.46],[-5.05,5.05],[0,.60],!rev);
   if(m.mid){const c=lead?-8.35:9.0;at('gunmetal',c-.36,c+.36,2.74,3.10,.012);at('screen',c-.34,c+.34,2.76,3.08,.016)}
  }
@@ -680,8 +703,9 @@ function branchSide(m,s,a,x0,x1,lead){
   }
  };
  steel(x0,x1,base,doorBase);
- steel(x0,x1,s.decks?3.50:doorTop,eave);
- if(s.decks)for(const d of doors)steel(d-gate,d+gate,doorTop,3.50);
+ const deckHead=s.decks?(s.deckHead??3.50):doorTop;
+ steel(x0,x1,deckHead,eave);
+ if(s.decks)for(const d of doors)steel(d-gate,d+gate,doorTop,deckHead);
  // The E235 carries the door colour on up to the eave above every passenger door.
  if(s.doorHead)for(const d of doors)sidePatch(m,s,'white',F,d-s.doorHead[0],d+s.doorHead[0],doorTop+.030,s.doorHead[1],.006,a>0,toTint(s.leafTint));
  const hi=s.scheme.filter(k=>k[0]>3.);
@@ -728,11 +752,11 @@ function branchSide(m,s,a,x0,x1,lead){
    if(lead&&m.mid)for(let k=0;k<5;k++)for(let j=0;j<9;j++)stripe('gunmetal',p+.4+k*2.05,p+1.7+k*2.05,1.30+j*.052,1.322+j*.052,.008);
    continue;
   }
-  if(s.decks&&!(s.solo&&!cab))steel(s.solo&&r-l>4?s.crew-.60:l,r,doorTop,3.50);
+  if(s.decks&&!(s.solo&&!cab))steel(s.solo&&r-l>4?s.crew-(s.deckHead?cHalf+.18:.60):l,r,doorTop,deckHead);
   if(s.solo&&(!cab||r-l>4)){
    // Expresses: one long row of lights set out from the photographs, with
    // single doors. Cut every opening out of the wall between the doorways.
-   const end=cab?s.crew-(s.crewHalf?cHalf+.18:.60):r,side=lead?'lead':'mid',holes=[],top=s.decks?3.50:doorTop;
+   const end=cab?s.crew-(s.crewHalf?cHalf+.18:.60):r,side=lead?'lead':'mid',holes=[],top=deckHead;
    const {post=.115,mull=true,extra={},low}=s.solo;
    const line=([from,to,n],lo,hi,g)=>{const pitch=(from-to)/n;for(let k=0;k<n;k++)holes.push([to+pitch*k+g,to+pitch*(k+1)-g,lo,hi,mull&&pitch>1.4])};
    const rects=s.solo[side+'Rects'];

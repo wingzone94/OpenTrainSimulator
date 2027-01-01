@@ -209,7 +209,7 @@ function sunriseRooms(m,s){
   for(const upper of [false,true]){
    const start=a<0?0:upper?-1:-2,end=a>0&&!upper?5:4;
    const floor=upper?2.28:1.115,top=upper?3.565:2.25;
-   const y=a*.875,side=a*(W-.084);
+   const y=a*.875,side=a*(W-.084),readingLight=upper?side-a*.076:side;
    m.part='berth-divider';
    if(upper)m.box('sand',-1.80+.925*(start+end),y,2.264,1.85*(end-start),.92,.032);
    for(let i=start;i<=end;i++){
@@ -232,8 +232,8 @@ function sunriseRooms(m,s){
     const sill=upper?s.sash[0]:s.solo.low.z[0];
     m.box('sand',mid,side,sill-.029,length,.151,.039);
     m.box('liner',mid,side,sill-.054,length,.149,.010);
-    m.box('sand',x+.155,side,top-.052,.231,.156,.084);
-    m.box('matrix',x+.155,side,top-.097,.192,.122,.012);
+    m.box('sand',x+.155,readingLight,top-.052,.231,.156,.084);
+    m.box('matrix',x+.155,readingLight,top-.097,.192,.122,.012);
    }
   }
  }
@@ -287,7 +287,7 @@ eh200=function(m){
 // the body to 21.30 m. Keep the sliding door datum outside all room bays.
 function sunriseLayout(s,role){
  s.room=role;
- const mid=[],upper=[2.768,3.50],lower=[1.32,1.98],flat=[1.85,2.625];
+ const mid=[],upper=[2.706,3.681],lower=[1.32,1.98],flat=[1.85,2.625];
  function bank(side,start,end,n,range,margin){
   const pitch=(end-start)/n;
   for(let i=0;i<n;i++)mid.push([start+i*pitch+margin,start+(i+1)*pitch-margin,...range,side]);

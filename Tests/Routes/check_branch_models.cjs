@@ -136,12 +136,28 @@ function checkCalibration(faces,name,id,role,lod){
   if(['End','Rear','Idle'].includes(role)){
    const mask=faces.filter(f=>f[4]==='upper-mask'&&f[0]==='windscreen');
    assert(mask.length,name+' missing upper glazing');
-   for(const [,a,b,c] of mask){
+   assert(has('sunrise-carrier'),name+' missing coupler support');
+   for(const [mat,a,b,c,part] of faces){
+    if(part!=='moulding'&&part!=='upper-mask')continue;
     // UE converts positions to cm, then normalizes the cross product
     // using a squared threshold of 1e-8. Allow headroom for FBX rounding.
     const area=cross(sub(b,c),sub(a,c));
-    assert(dot(area,area)*1e8>1e-8,name+' windshield sliver at '+a.slice(0,3));
+    assert(dot(area,area)*1e8>1e-8,name+' '+part+'/'+mat+' sliver at '+a.slice(0,3));
    }
+  }
+  assert(has('sunrise-cove'),name+' missing roof band');
+  if(!['Pan','Nobi'].includes(role)){
+   // Upper windows must turn onto the roof, with intermediate stations.
+   // The single-floor motor cars retain their own bed-height glazing.
+   const rows=new Map();
+   for(const [mat,a,b,c,part] of faces){
+    if(part!=='saloon-window'||mat!=='clear')continue;
+    for(const [,y,z] of [a,b,c])if(z>=2.7)rows.set(z,Math.abs(y));
+   }
+   const top=Math.max(...rows.keys());
+   assert(top>3.65&&rows.size>=5,name+' flat or truncated upper glass');
+   assert(rows.get(top)<rows.get(Math.min(...rows.keys()))-.13,name+' missing inward rake');
+   assert(has('low-body'),name+' missing lower fairing');
   }
   const scale=['End','Rear','Idle'].includes(role)?21.67/20:21.30/20;
   const wheels=new Set();
