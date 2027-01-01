@@ -37,7 +37,11 @@ for r in sorted(alltrips,key=lambda x:int(x[0])):
     trial=int(n)>=323
     label='関西本線' if line=='大和路線（関西本線）' else line.split('（')[0]
     size,scene,todo=info[label] if trial else (8 if label=='関西本線' else 5,'既存の景観と専用区間。現行RC4映像で要照合',next((v for k,v in checks.items() if k in line),'停車位置・ホーム・開扉・対向・架線・乗換・車窓'))
-    rows.append(r+['部分実装' if trial else '実装済み（経路・運用）','架空試走' if trial else '既存運用・年代別確認要',scene,todo,size,'未配賦','実機検証待ち','未完了'])
+    era='既存運用・年代別確認要'
+    if trial:
+        era=('架空運用' if '架空' in kind else '復刻想定・創作時刻' if '復刻' in kind or '旧型' in kind or 'あずさ' in kind else
+             '試走・代走含む' if '試走' in kind else 'ゲーム用時刻・実在ダイヤ未照合')
+    rows.append(r+['部分実装' if trial else '実装済み（経路・運用）',era,scene,todo,size,'未配賦','実機検証待ち','未完了'])
     summary[line].append(r)
 write('ROUTE_COVERAGE.csv','番号 経路ID 列車ID 路線 始発 終着 編成ID 両数 種別 停車駅数 乗換案内駅数_始発除く 実装区分 運用区分 景観 未完の範囲 上限GB 専用容量 RC4実機 総合判定',rows)
 with (base/'IMPLEMENTATION_STATUS.md').open('w') as f:
@@ -51,7 +55,7 @@ with (base/'IMPLEMENTATION_STATUS.md').open('w') as f:
         f.write(f'|{line}|{len(set(r[1] for r in items))}|{len(items)}|{len(set(r[6] for r in items))}|'+('部分実装・試走' if all(int(r[0])>=323 for r in items) else '既存＋部分実装・試走' if any(int(r[0])>=323 for r in items) else '既存経路あり')+'|未認定|\n')
 progress=json.loads(Path('docs/VEHICLE_MODEL_PROGRESS.json').read_text())
 vehicles=progress['vehicles']
-assert len(vehicles)==250
+assert len(vehicles)==272
 units=[]
 for k,r in vehicles.items():
     v=r['mac_rc4']
@@ -75,6 +79,6 @@ for line,series in zip(info,requested):
         if family.startswith('キハ'):pattern='^f_kiha'+family[2:]+'$'
         if family=='E233-5000':pattern='^f_(e233_5000|keiyo_(4_6|6|4))$'
         forms=sorted(set(r[6] for r in runs if re.search(pattern,r[6])))
-        coverage.append([line,family,' '.join(forms),'試走に使用・番台と塗装は個別確認' if forms else '当該路線への割当未実装','未認定'])
+        coverage.append([line,family,' '.join(forms),'運用あり・番台と塗装は個別確認' if forms else '当該路線への割当未実装','未認定'])
 write('REQUESTED_FLEET.csv','路線 指定形式 運用編成 実装状態 個別合否',coverage)
 print('paths / trips / menu groups / vehicles',len(set(r[1] for r in alltrips)),len(alltrips),len(summary),len(units))

@@ -40529,6 +40529,1305 @@
         "verified_in_motion": false,
         "individual_review_complete": false
       }
+    },
+    "drive-hk100": {
+      "name": "北越急行 HK100形",
+      "variant": "HK100",
+      "sources": [
+        "https://www.hokuhoku.co.jp/hk100.html"
+      ],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HK100"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "北越急行 HK100形",
+        "subseries": "HK100",
+        "formation": "HK100",
+        "reference_month": null,
+        "cars": 2,
+        "role": "drive",
+        "reference": [
+          "https://www.hokuhoku.co.jp/hk100.html",
+          "運用・形式の参考。外観一致は未確認"
+        ],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-681": {
+      "name": "681系2000番台 はくたか",
+      "variant": "681",
+      "sources": [
+        "https://www.hokuhoku.co.jp/hakutaka.html"
+      ],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。北陸架空運用の塗色と併結位置は要確認",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HK681"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "681系2000番台 はくたか",
+        "subseries": "681",
+        "formation": "HK681",
+        "reference_month": null,
+        "cars": 9,
+        "role": "drive",
+        "reference": [
+          "https://www.hokuhoku.co.jp/hakutaka.html",
+          "運用・形式の参考。外観一致は未確認"
+        ],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。北陸架空運用の塗色と併結位置は要確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-683_8000": {
+      "name": "683系8000番台 はくたか",
+      "variant": "683_8000",
+      "sources": [
+        "https://www.hokuhoku.co.jp/hakutaka.html"
+      ],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。北陸架空運用の塗色と併結位置は要確認",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HK683"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "683系8000番台 はくたか",
+        "subseries": "683_8000",
+        "formation": "HK683",
+        "reference_month": null,
+        "cars": 9,
+        "role": "drive",
+        "reference": [
+          "https://www.hokuhoku.co.jp/hakutaka.html",
+          "運用・形式の参考。外観一致は未確認"
+        ],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。北陸架空運用の塗色と併結位置は要確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-kiha120": {
+      "name": "キハ120形",
+      "variant": "KiHa120",
+      "sources": [
+        "https://www.city.itoigawa.lg.jp/uploaded/attachment/12007.pdf#page=9"
+      ],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。関西本線と大糸線の塗り分けは未確認",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / OT120"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "キハ120形",
+        "subseries": "KiHa120",
+        "formation": "OT120",
+        "reference_month": null,
+        "cars": 1,
+        "role": "drive",
+        "reference": [
+          "https://www.city.itoigawa.lg.jp/uploaded/attachment/12007.pdf#page=9",
+          "運用・形式の参考。外観一致は未確認"
+        ],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。関西本線と大糸線の塗り分けは未確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-kiha52": {
+      "name": "キハ52形 大糸線",
+      "variant": "KiHa52",
+      "sources": [
+        "https://www.city.itoigawa.lg.jp/uploaded/attachment/12007.pdf#page=9"
+      ],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / OT52"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "キハ52形 大糸線",
+        "subseries": "KiHa52",
+        "formation": "OT52",
+        "reference_month": null,
+        "cars": 1,
+        "role": "drive",
+        "reference": [
+          "https://www.city.itoigawa.lg.jp/uploaded/attachment/12007.pdf#page=9",
+          "運用・形式の参考。外観一致は未確認"
+        ],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-e127_100": {
+      "name": "E127系100番台 大糸線",
+      "variant": "E127_100",
+      "sources": [],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / OT127"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "E127系100番台 大糸線",
+        "subseries": "E127_100",
+        "formation": "OT127",
+        "reference_month": null,
+        "cars": 2,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-103_keiyo": {
+      "name": "103系 京葉線",
+      "variant": "103_Keiyo",
+      "sources": [],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/K103_End.otm",
+        "Data/Coastal/K103_Leaf.otm",
+        "Data/Coastal/K103_Mid.otm",
+        "Data/Coastal/K103_Pan.otm",
+        "Data/Coastal/K103_Rear.otm",
+        "Data/Coastal/K103_Soga.otm",
+        "Data/Coastal/K103_Tokyo.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / K103"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "103系 京葉線",
+        "subseries": "103_Keiyo",
+        "formation": "K103",
+        "reference_month": null,
+        "cars": 10,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-201_keiyo": {
+      "name": "201系 京葉線",
+      "variant": "201_Keiyo",
+      "sources": [
+        "https://www.jreast.co.jp/chiba/news/pdf/20110526heddoma-ku201.pdf"
+      ],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/K201_End.otm",
+        "Data/Coastal/K201_Leaf.otm",
+        "Data/Coastal/K201_Mid.otm",
+        "Data/Coastal/K201_Pan.otm",
+        "Data/Coastal/K201_Rear.otm",
+        "Data/Coastal/K201_Soga.otm",
+        "Data/Coastal/K201_Tokyo.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / K201"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "201系 京葉線",
+        "subseries": "201_Keiyo",
+        "formation": "K201",
+        "reference_month": null,
+        "cars": 10,
+        "role": "drive",
+        "reference": [
+          "https://www.jreast.co.jp/chiba/news/pdf/20110526heddoma-ku201.pdf",
+          "運用・形式の参考。外観一致は未確認"
+        ],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-205_keiyo": {
+      "name": "205系 京葉線",
+      "variant": "205_Keiyo",
+      "sources": [],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/K205_End.otm",
+        "Data/Coastal/K205_Leaf.otm",
+        "Data/Coastal/K205_Mid.otm",
+        "Data/Coastal/K205_Pan.otm",
+        "Data/Coastal/K205_Rear.otm",
+        "Data/Coastal/K205_Soga.otm",
+        "Data/Coastal/K205_Tokyo.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / K205"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "205系 京葉線",
+        "subseries": "205_Keiyo",
+        "formation": "K205",
+        "reference_month": null,
+        "cars": 10,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-209_keiyo": {
+      "name": "209系500番台 京葉線",
+      "variant": "209_Keiyo",
+      "sources": [],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/K209_End.otm",
+        "Data/Coastal/K209_Leaf.otm",
+        "Data/Coastal/K209_Mid.otm",
+        "Data/Coastal/K209_Pan.otm",
+        "Data/Coastal/K209_Rear.otm",
+        "Data/Coastal/K209_Soga.otm",
+        "Data/Coastal/K209_Tokyo.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / K209"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "209系500番台 京葉線",
+        "subseries": "209_Keiyo",
+        "formation": "K209",
+        "reference_month": null,
+        "cars": 10,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-205_musashino": {
+      "name": "205系 武蔵野線",
+      "variant": "205_Musashino",
+      "sources": [],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/U205_End.otm",
+        "Data/Coastal/U205_Fuchu.otm",
+        "Data/Coastal/U205_Hachioji.otm",
+        "Data/Coastal/U205_Leaf.otm",
+        "Data/Coastal/U205_Makuhari.otm",
+        "Data/Coastal/U205_Mid.otm",
+        "Data/Coastal/U205_Nishi.otm",
+        "Data/Coastal/U205_Omiya.otm",
+        "Data/Coastal/U205_Pan.otm",
+        "Data/Coastal/U205_Rear.otm",
+        "Data/Coastal/U205_Tokyo.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / U205"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "205系 武蔵野線",
+        "subseries": "205_Musashino",
+        "formation": "U205",
+        "reference_month": null,
+        "cars": 8,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-209_musashino": {
+      "name": "209系500番台 武蔵野線",
+      "variant": "209_Musashino",
+      "sources": [],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/U209_End.otm",
+        "Data/Coastal/U209_Fuchu.otm",
+        "Data/Coastal/U209_Hachioji.otm",
+        "Data/Coastal/U209_Leaf.otm",
+        "Data/Coastal/U209_Makuhari.otm",
+        "Data/Coastal/U209_Mid.otm",
+        "Data/Coastal/U209_Nishi.otm",
+        "Data/Coastal/U209_Omiya.otm",
+        "Data/Coastal/U209_Pan.otm",
+        "Data/Coastal/U209_Rear.otm",
+        "Data/Coastal/U209_Tokyo.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / U209"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "209系500番台 武蔵野線",
+        "subseries": "209_Musashino",
+        "formation": "U209",
+        "reference_month": null,
+        "cars": 8,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-e231_musashino": {
+      "name": "E231系0番台 武蔵野線",
+      "variant": "E231_Musashino",
+      "sources": [],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/U231_End.otm",
+        "Data/Coastal/U231_Fuchu.otm",
+        "Data/Coastal/U231_Hachioji.otm",
+        "Data/Coastal/U231_Leaf.otm",
+        "Data/Coastal/U231_Makuhari.otm",
+        "Data/Coastal/U231_Mid.otm",
+        "Data/Coastal/U231_Nishi.otm",
+        "Data/Coastal/U231_Omiya.otm",
+        "Data/Coastal/U231_Pan.otm",
+        "Data/Coastal/U231_Rear.otm",
+        "Data/Coastal/U231_Tokyo.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / U231"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "E231系0番台 武蔵野線",
+        "subseries": "E231_Musashino",
+        "formation": "U231",
+        "reference_month": null,
+        "cars": 8,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-kiha75": {
+      "name": "キハ75形 かすが",
+      "variant": "KiHa75",
+      "sources": [
+        "https://ttakewebpage.com/archives/22718845.html"
+      ],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / KB75"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "キハ75形 かすが",
+        "subseries": "KiHa75",
+        "formation": "KB75",
+        "reference_month": null,
+        "cars": 2,
+        "role": "drive",
+        "reference": [
+          "https://ttakewebpage.com/archives/22718845.html",
+          "運用・形式の参考。外観一致は未確認"
+        ],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-201_yamatoji": {
+      "name": "201系 大和路線",
+      "variant": "201_Yamatoji",
+      "sources": [],
+      "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+      "bodies": [
+        "Data/Coastal/W201_End.otm",
+        "Data/Coastal/W201_Kamo.otm",
+        "Data/Coastal/W201_Leaf.otm",
+        "Data/Coastal/W201_Mid.otm",
+        "Data/Coastal/W201_Namba.otm",
+        "Data/Coastal/W201_Pan.otm",
+        "Data/Coastal/W201_Rear.otm"
+      ],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "OTD3 / W201"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "201系 大和路線",
+        "subseries": "201_Yamatoji",
+        "formation": "W201",
+        "reference_month": null,
+        "cars": 6,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-521_hokuriku": {
+      "name": "521系 北陸",
+      "variant": "521_Hokuriku",
+      "sources": [],
+      "focus": "既存車体と帯・灯具の重なり、北陸仕様の色と表示を確認",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "R521_M/T, JR521_Band, JR521_Leaf, HF_Head/Tail / HR521"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "521系 北陸",
+        "subseries": "521_Hokuriku",
+        "formation": "HR521",
+        "reference_month": null,
+        "cars": 2,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "既存車体と帯・灯具の重なり、北陸仕様の色と表示を確認",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-413": {
+      "name": "413系",
+      "variant": "413",
+      "sources": [],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HR413"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "413系",
+        "subseries": "413",
+        "formation": "HR413",
+        "reference_month": null,
+        "cars": 3,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-475": {
+      "name": "475系",
+      "variant": "475",
+      "sources": [],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HR475"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "475系",
+        "subseries": "475",
+        "formation": "HR475",
+        "reference_month": null,
+        "cars": 3,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-415_800": {
+      "name": "415系800番台",
+      "variant": "415_800",
+      "sources": [],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HR415"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "415系800番台",
+        "subseries": "415_800",
+        "formation": "HR415",
+        "reference_month": null,
+        "cars": 3,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-485": {
+      "name": "485系",
+      "variant": "485",
+      "sources": [],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HR485"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "485系",
+        "subseries": "485",
+        "formation": "HR485",
+        "reference_month": null,
+        "cars": 6,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-489": {
+      "name": "489系",
+      "variant": "489",
+      "sources": [],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HR489"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "489系",
+        "subseries": "489",
+        "formation": "HR489",
+        "reference_month": null,
+        "cars": 6,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
+    },
+    "drive-ef81_24": {
+      "name": "EF81形＋24系",
+      "variant": "EF81_24",
+      "sources": [],
+      "focus": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。日本海とトワイライトの客車組成と塗色を別に照合",
+      "bodies": [],
+      "overlay": null,
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "iterations": [],
+      "changes": [
+        "RegionalBody.h / HR81"
+      ],
+      "deductions": [
+        "実機比較未実施"
+      ],
+      "renders": [],
+      "detail_study": null,
+      "validation": {},
+      "approved": false,
+      "status": "IMPROVING",
+      "next": "編成と撮影時期を特定し、12視点と走行中の映像を比較",
+      "round3": {
+        "triangles_L0_before_after": {},
+        "note": "RC4再点検で追加"
+      },
+      "mac_rc4": {
+        "series": "EF81形＋24系",
+        "subseries": "EF81_24",
+        "formation": "HR81",
+        "reference_month": null,
+        "cars": 10,
+        "role": "drive",
+        "reference": [],
+        "search": null,
+        "bodies_and_desks": [],
+        "desks": [],
+        "images": [],
+        "issue": "車体断面、乗降口、運転台、室内と床下、台車、実機描画を個別照合。日本海とトワイライトの客車組成と塗色を別に照合",
+        "conditions": "rc4_regional_review",
+        "verified_in_motion": false,
+        "individual_review_complete": false
+      }
     }
   },
   "modules": {
@@ -56672,5 +57971,14 @@
       }
     },
     "import_levels": 285
+  },
+  "rc4_regional_review": {
+    "base": "a46071e",
+    "added": 22,
+    "open": 272,
+    "target": "Intel Mac / Metal",
+    "runtime_evidence": null,
+    "windows": null,
+    "apple_silicon": null
   }
 }

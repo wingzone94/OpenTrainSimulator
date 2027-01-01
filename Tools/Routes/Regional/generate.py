@@ -269,4 +269,4 @@ with (dest/'REGIONAL_LEGS.csv').open('w') as f:
     writer=csv.writer(f,lineterminator='\n')
     writer.writerow('key from to start_m end_m section operator power_area'.split())
     writer.writerows(records)
-print(len(services),'paths',sum(len(x[3]) for x in services),'services',len(records),'legs')
+print(len(services),'paths',len(result['Services']),'services',len(records),'legs')
