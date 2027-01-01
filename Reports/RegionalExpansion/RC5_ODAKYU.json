@@ -1,0 +1,162 @@
+{
+  "End": {
+    "before": {
+      "slots": 44,
+      "triangles": 85704,
+      "low": [
+        -9890,
+        -1453,
+        -28
+      ],
+      "high": [
+        10127,
+        1453,
+        4140
+      ],
+      "sha256": "e992505cc321eaf8b9a121c6b5228298be3a0b40785693d9fe51c65f3dcb5530"
+    },
+    "after": {
+      "slots": 44,
+      "triangles": 85704,
+      "low": [
+        -9890,
+        -1453,
+        -28
+      ],
+      "high": [
+        10127,
+        1453,
+        4120
+      ],
+      "sha256": "6b83b98f5efc5ed4868c907732f79650516d5999b7f10088de8c4737a9274bd2"
+    }
+  },
+  "Rear": {
+    "before": {
+      "slots": 44,
+      "triangles": 85704,
+      "low": [
+        -9890,
+        -1453,
+        -28
+      ],
+      "high": [
+        10127,
+        1453,
+        4140
+      ],
+      "sha256": "c6e930765540dae45811993e2f6860a4de3f568f7ab054fdfe13ce0fe3ba35b8"
+    },
+    "after": {
+      "slots": 44,
+      "triangles": 85704,
+      "low": [
+        -9890,
+        -1453,
+        -28
+      ],
+      "high": [
+        10127,
+        1453,
+        4120
+      ],
+      "sha256": "bb9ddbe0dd142e72dcca3d8fac977e7ba2cd187b6f629566713fd7e1068557d6"
+    }
+  },
+  "Mid": {
+    "before": {
+      "slots": 26,
+      "triangles": 57712,
+      "low": [
+        -9890,
+        -1434,
+        -28
+      ],
+      "high": [
+        9890,
+        1434,
+        4140
+      ],
+      "sha256": "36ea93726fa9fee56fcf2c674bc7a2d330a14ad24f9a5abf5bccb61b97fff758"
+    },
+    "after": {
+      "slots": 26,
+      "triangles": 57712,
+      "low": [
+        -9890,
+        -1434,
+        -28
+      ],
+      "high": [
+        9890,
+        1434,
+        4120
+      ],
+      "sha256": "1ca130ceaf55ab34433e246d74361742a6f43eea6d26e4b7664459cef279b240"
+    }
+  },
+  "Pan": {
+    "before": {
+      "slots": 30,
+      "triangles": 59080,
+      "low": [
+        -9890,
+        -1434,
+        -28
+      ],
+      "high": [
+        9890,
+        1434,
+        5000
+      ],
+      "sha256": "6dc71efb7b510f8e69a54a2625dc67bb773ed1630c89d3cadd09e1fbeace0e60"
+    },
+    "after": {
+      "slots": 30,
+      "triangles": 59080,
+      "low": [
+        -9890,
+        -1434,
+        -28
+      ],
+      "high": [
+        9890,
+        1434,
+        5000
+      ],
+      "sha256": "cf379e69cdb63384fd283168a3ef3d416a2edf9dd03abfbd9e4438f32e8c883c"
+    }
+  },
+  "Leaf": {
+    "before": {
+      "slots": 8,
+      "triangles": 880,
+      "low": [
+        -333,
+        25,
+        1182
+      ],
+      "high": [
+        327,
+        67,
+        3088
+      ],
+      "sha256": "5100dbe7e95be176937e0ce69ca7514ed65cd0cb286ec9a99548f6be58d78762"
+    },
+    "after": {
+      "slots": 8,
+      "triangles": 880,
+      "low": [
+        -333,
+        25,
+        1182
+      ],
+      "high": [
+        327,
+        67,
+        3088
+      ],
+      "sha256": "5100dbe7e95be176937e0ce69ca7514ed65cd0cb286ec9a99548f6be58d78762"
+    }
+  }
+}
