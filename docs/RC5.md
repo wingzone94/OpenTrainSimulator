@@ -1,0 +1,91 @@
+# RC5 候補の再開手順
+
+[統合状況](../Reports/RegionalExpansion/RC5_INTEGRATION.md)・[試験記録](../Reports/RegionalExpansion/TEST_RESULTS.md)
+
+## クラウドの再現
+
+専用ブランチ feature/rc5-scenery-fleet。RC4のタグ、配布物、旧アプリとセーブを保持する。コミットに `[cloud]` を付けると2群の全走と運行台帳を再生成する。追加で `[rc5-art]` はBlenderと12視点、`[odakyu]` は小田急の5部品を生成する。Actionsの保存期間は5日。コミットと生成物を突き合わせ、旧RC4の梱包試験を流用しない。
+
+次はクローンのルートから実行する。初回検査と最新の `rc4-journeys` 成果物は別の場所へ展開する。保存期限後は比較用の各版を別作業ツリーでビルドし、同じテストの scenery モードから再生成できる。
+
+```sh
+set -eu
+B="$PWD/Saved/check-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$B/before" "$B/after"
+gh run download 53101221106 -n rc4-journeys -D "$B/before"
+gh run download 53103559815 -n rc4-journeys -D "$B/after"
+test "$(cat "$B/before/commit.txt")" = "$(git rev-parse 29f5456)"
+test "$(cat "$B/after/commit.txt")" = "$(git rev-parse 462772b)"
+python3 Tests/Routes/check_keiyo_calls.py --strict --run "$B/after"
+python3 Tools/Routes/Regional/report.py "$B/after"
+python3 Tools/Routes/Regional/track_review.py "$B/after/track.tsv"
+python3 Tools/Routes/Regional/scenery_review.py "$B/before" "$B/after"
+python3 Tests/Probe/rc5_windows.py > "$B/windows.csv"
+cmp "$B/windows.csv" Reports/RegionalExpansion/WINDOW_COVERAGE.csv
+python3 -m unittest discover -s Tests/Probe -p 'test_*.py'
+python3 -m unittest discover -s Tests/Packaging -p 'test_*.py'
+python3 Tests/Packaging/check_rc5.py --source-only
+```
+
+## Intel Mac の残工程
+
+CPU速度制限、熱・メモリ警告が解消し、実機が安定してから、実行ごとに新規の出力先を用意する。保護停止や画面の停止、GPUリセットが発生した場合はログを残し、連続再試行しない。既存Cookと未コミット変更を保護した専用の作業ツリーを使う。UEと重い検査は直列で行う。署名や配布を行わない検査工程である。
+
+始めに作業ツリーと空き容量を確認し、Editorの更新とメッシュ取込を行う。同じ93色の既存材質を使用する。今回の差分に材質の差し替えは含まれない。各工程は成功時のみ次に進む。
+
+```sh
+set -eu
+git status --short --branch
+df -h .
+pmset -g therm
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+out="$PWD/Saved/RC5-$(date +%Y%m%d-%H%M%S)"
+mkdir "$out"
+git rev-parse HEAD > "$out/commit.txt"
+python3 Tests/Packaging/check_rc5.py --source-only
+python3 Tests/Probe/build_mac.py --utility --out-dir "$out/editor"
+filters=RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
+python3 Tools/RailArt/pipeline_mac.py import "$out/import" --mesh-only --utility --filter "$filters"
+python3 Tests/Packaging/check_rc5.py --import-dir "$out/import"
+python3 Tools/RailArt/inventory.py
+git diff --stat
+python3 Tests/Packaging/check_assets.py --inventory-only --ue-root '/Users/Shared/Epic Games/UE_4.27'
+```
+
+作業ツリー、コマンド記録から終了までのuasset更新時刻、FBX更新時刻を照合するため、同じMacの同じ作業先で直後に検査する。取込ログの81部品と各3 LOD、ファイル差分、ハッシュ、ガラス、車体幅と扉位置を照合する。素材の権利審査と配布可否は別途確認する。Cook先に旧データが残っていないことを確認してから以下を実施する。
+
+```sh
+set -eu
+python3 Tests/Probe/build_mac.py --game --config Shipping --utility --out-dir "$out/game"
+python3 Tests/Probe/cook_package_mac.py --mode cook --utility --config Shipping --serial-shaders --timeout 10800 --out-dir "$out/cook"
+python3 Tests/Probe/cook_package_mac.py --mode stage --utility --config Shipping --uncompressed --archive-dir "$out/archive" --timeout 5000 --out-dir "$out/stage"
+APP=$(find "$out/archive" -type d -name '*.app' -prune -print -quit)
+test -d "$APP"
+find "$APP" -type f \( -name '*.pak' -o -name '*.otm' -o -name '*-Shipping' \) -exec shasum -a 256 {} + > "$out/sha256.txt"
+python3 Tests/Probe/run_drive_mac.py "$APP" startup "$out/title" --arg=-OTTitleSeconds=10
+python3 Tests/Probe/title_intervals.py "$out/title"
+```
+
+タイトルの表示時刻と状態を確認し、安定後に専用セーブで `python3 Tests/Probe/run_drive_mac.py "$APP" interactive "$out/first-drive"` を短時間だけ実行。画面記録は方向・天候・撮影位置・時刻・ビルドSHAで管理。RC4観察の17項目、東西線9列車、綾瀬、海老名、尻手〜浜川崎、大宮、誉田、山岳路線を先に確認。前面・左右の窓、橋脚、分岐器・対向、開扉、乗換表示、車両12視点、昼夜雨、近遠、Metalの中央値とp95を記録。全路線の動画照合が必要。Windows実機は別日。容量は [ASSET_BUDGET](ASSET_BUDGET.md) に従い展開後推奨12 GB、上限16 GB。旧アプリ、Cook済みContent/OT、実測ログ、空の監査先を対応付けて実行する。
+
+```sh
+python3 Tests/Packaging/asset_budget.py --scope extended --build "before=$OLD_APP" --build "after=$APP" --candidate --cooked "$COOKED_CONTENT_OT" --run "$GUARDED_RUN" --out "$AUDIT_DIR"
+```
+
+更新ツールの梱包と署名は [MacUpdate](../Tools/MacUpdate/README.md) を参照。公開用アーカイブの展開・更新・ロールバック、権利と実機確認が残る。
+
+## 三方向の短い動画
+
+上のタイトル確認と手動運転後、安定時のみ実施。MacUpdateの package.sh で版情報を付けた検査用アプリを使用する。Stage直後のアプリは版情報が未設定なので、この動画検査には使えない。アプリごとに実行ファイルとPAK等のSHAを記録して同じ出力先に保管する。既存アプリは入れ替えない。
+
+例は東西線のメニュー186番、三鷹発津田沼行きのうち南砂町の先500m、昼・晴。撮影中は保護機能を有効にしたまま1本ずつ実行し、異常時は停止する。出力名を再利用しない。OTVideoTicksは60Hzの運行時刻での撮影間隔で、15なら12fps再生時に3倍速となる。
+
+```sh
+set -eu
+: "${RC5_APP:?Set path to the packaged RC5 app}"
+clip="$out/east186-$(date +%Y%m%d-%H%M%S)"
+python3 Tests/Probe/run_drive_mac.py "$RC5_APP" extension "$clip" --utility --width=640 --height=360 --arg=-OTRoute=186 --arg=-OTVideoFrom=26950 --arg=-OTLastM=27450 --arg=-OTVideoTicks=15 --arg=-OTTime=1 --arg=-OTWeather=0 --arg=-OTWithoutHud --arg=-OTSkipMeetPhotos
+python3 Tests/Probe/window_video.py "$clip" "$clip.mp4" --rc5
+```
+
+FFmpegとffprobeが必要。最大2,500コマ。左・前・右の画像と時刻、列車ID、対象区間、終了記録を照合し、動画と同名のCSVとJSONに時刻、撮影距離、条件、動画SHAを保存する。位置は経路起点基準。途中始発の場合は [列車別の範囲](../Reports/RegionalExpansion/WINDOW_COVERAGE.csv) の始発位置から指定する。エンコード成功時も実景の判定は未確認。実車の前面展望、資料の撮影日、方向、天候を記録し、修正前後を同条件で比較する。収録動画はFPS測定に使わない。

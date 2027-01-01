@@ -1,3 +1,11 @@
+# RC5 実測の範囲
+
+Intel Mac、Iris Plus、RAM 16 GiB。起動前の保護検査で CPU_Speed_Limit 65% を検出した。Mac版は再取込・Shipping・Cook・実走とも保留。タイトルと走行の描画フレーム間隔、中央値・p95、ドローコール、三角形数、描画中のメモリ量、LOD切替は未測定。Apple SiliconとWindows 10/11実機も未測定。
+
+変更した[243 FBX](RC5_LODS.csv)の計105,475,860バイトは中間生成物の容量。Cook済みの路線別容量と展開後の総量は未確定。広域版の推奨12 GB、上限16 GBに対する判定は保留。CPUの全走時刻、合成動画の再生速度、旧RC4の値をゲームの実測に加えない。再開は[RC5手順](../../docs/RC5.md)を参照。
+
+---
+
 # 容量・描画性能
 
 Intel Core i7-1068NG7、Intel Iris Plus Graphics、16 GiB、Metal 3、macOS 26.7.5 上で生成。UE 4.27.2、Xcode 26.6、Blender 4.5.17 LTS。Apple Silicon、Windows 10/11、Windows GPU は未実測。Windows Server 2022 のCIは経路計算のみで描画値を含まない。
