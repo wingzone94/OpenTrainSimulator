@@ -1,8 +1,9 @@
 // KiHa 11 series 300 subclass of the Johoku line: one 18 m stainless diesel
 // car with a cab at each end. Drawn from photographs of KiHa 11-300 cars;
-// dimensions off the published 18.0 m length and 2.7 m width are estimates.
+// dimensions off the published 18.0 m length and 2.8 m body width are
+// estimates. The 3.188 m published maximum includes the mirrors.
 // X towards the leading cab, U to the right in a face-on view, Z from the rail.
-const kiha={half:1.36,H:3.66,base:.95,x:8.74,bow:.05,r:.16,lip:.13,shoulder:3.14,floor:1.13,doors:[-6.02,6.02],crew:[7.02,7.52]};
+const kiha={half:1.40,H:3.66,base:.95,x:8.74,bow:.05,r:.16,lip:.13,shoulder:3.14,floor:1.13,doors:[-6.02,6.02],crew:[7.02,7.52]};
 const kihaOrange=paintB3('ee7424'),kihaWhite=paintB3('eff0ee'),kihaSteel=paintB3('9d9992');
 const kihaTop=u=>kiha.H-crown(Math.min(1,abs(u)/kiha.half));
 const kihaBack=u=>kiha.bow*(u/kiha.half)**2+cornerOffset(kiha.half,kiha.r,u);

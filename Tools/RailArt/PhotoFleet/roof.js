@@ -414,6 +414,43 @@ function roofBeacon(m,s,b){
  m.rod(mat,[b.x,y,bz+.028],[b.x,y,bz+h],r,m.L(12,8,s.east233Detail?4:5));
  m.rod('steel',[b.x,y,bz+h-.008],[b.x,y,bz+h+.012],r*1.04,m.L(12,8,s.east233Detail?4:5));
 }
+// Folded spare single-arm collector at the opposite end of the car from
+// the raised one (Keiyo E233-5000 cars 5 and 9). Shoe stays below the
+// air-conditioner crown; exact folded height is a photo estimate.
+function foldedCollector(m,s,x){
+ const originalPart=m.part;
+ m.part='spare-collector';
+ const H=s.roof,h=H+.324;
+ for(const a of both){
+  m.box('steel',x,a*.476,H+.112,1.963,.074,.017);
+  if(m.mid)m.box('gunmetal',x,a*.476,H+.075,1.963,.014,.066);
+  for(const b of both){
+   const sx=.672*b;
+   m.rod('sand',[x+sx,a*.481,H+.12],[x+sx,a*.481,h-.018],.052,m.L(12,7,4));
+   if(m.mid)for(let i=0;i<4;i++){
+    const z=H+.139+i*(h-H-.176)/4;
+    m.rod('ivory',[x+sx,a*.481,z],[x+sx,a*.481,z+(h-H-.176)/4*.62],i%2?.099:.117,m.L(14,8,4),.058);
+   }
+  }
+  m.box('gunmetal',x,a*.481,h,1.803,.075,.066);
+ }
+ for(const a of both)m.rod('steel',[x+a*.685,-.553,h+.036],[x+a*.685,.553,h+.036],.041,m.L(10,6,4));
+ // Lower arm lying along the roof, upper frame folded back over it.
+ m.rod('steel',[x-.681,0,h+.073],[x+.488,0,h+.150],.058);
+ m.rod('gunmetal',[x+.488,-.228,h+.150],[x+.488,.228,h+.150],.058);
+ for(const a of both){
+  m.rod('gunmetal',[x+.488,a*.181,h+.150],[x-.725,a*.282,h+.205],.025);
+  m.box('wire',x-.725,a*.305,h+.190,.331,.105,.071);
+  if(m.mid)m.rod('steel',[x+.576,a*.371,h+.079],[x-.556,a*.167,h+.120],.016);
+ }
+ for(const b of both){
+  const X=x-.735+b*.127;
+  m.box('steel',X,0,h+.230,.073,1.362,.054);
+  m.box('tar',X,0,h+.278,.081,1.273,.054);
+  for(const a of both)m.path('gunmetal',[[X,a*.658,h+.256],[X,a*.793,h+.230],[X,a*.929,h+.088]],.024);
+ }
+ m.part=originalPart;
+}
 function overhead(m,s,lead,pan,back=false){
  if(s.id==='C85'){
   const x=lead?6.73:-6.68,y=lead?-6.60:6.60,H=s.roof;
@@ -432,6 +469,7 @@ function overhead(m,s,lead,pan,back=false){
   const rev=P.reverse!==undefined?P.reverse:false;
   raiseCollector(m,s,px,rev,hf,lead);
   if(P.rearX!==undefined)raiseCollector(m,s,P.rearX,P.rearReverse??!rev,hf,lead);
+  if(s.spareCollector)foldedCollector(m,s,-px);
  }
  const trimEnd=lead&&s.roofTrimEnd!==undefined?Math.min(s.join,s.roofTrimEnd):(lead?s.join:9.4);
  roofSkin(m,s,trimEnd);

@@ -109,11 +109,13 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Tobu9000,"tobu9000","東武9000型",10,33000.,0.86,20.,4,"T900",146},
     {data::TrainSeries::Tobu50070,"tobu50070","東武50070型",10,31000.,0.9,20.,4,"T507",146},
     {data::TrainSeries::Odakyu3000,"odakyu3000","小田急3000形",6,30700.,0.84,20.,4,"O400",18},
-    {data::TrainSeries::SeriesE233_5000,"e233_5000","E233系5000番台",10,32400.,0.90,20.,4,"KE5",148},
+    // Keiyo E233-5000 collectors are on cars 3, 5 and 9 in both the fixed
+    // ten-car and 6+4 formations; cars 5 and 9 also carry a folded spare.
+    {data::TrainSeries::SeriesE233_5000,"e233_5000","E233系5000番台",10,32400.,0.90,20.,4,"KE5",276},
     {data::TrainSeries::SeriesHK100,"hk100","北越急行 HK100形",2,36500.,0.98,20.5,2,"HK100",3},
     {data::TrainSeries::Series681,"681","681系2000番台 はくたか",9,38900.,0.72,20.0,1,"HK681",146},
     {data::TrainSeries::Series683_8000,"683_8000","683系8000番台 はくたか",9,37400.,0.74,20.0,1,"HK683",146},
-    {data::TrainSeries::SeriesKiHa120,"kiha120","キハ120形",1,27400.,0.57,16.0,2,"OT120",0},
+    {data::TrainSeries::SeriesKiHa120,"kiha120","キハ120形",1,27400.,0.57,16.3,2,"OT120",0},
     {data::TrainSeries::SeriesKiHa52,"kiha52","キハ52形 大糸線",1,39300.,0.46,21.3,2,"OT52",0},
     {data::TrainSeries::SeriesE127_100,"e127_100","E127系100番台 大糸線",2,32300.,0.72,20.0,3,"OT127",1},
     {data::TrainSeries::Series103_Keiyo,"103_keiyo","103系 京葉線",10,34800.,0.56,20.0,4,"K103",146},

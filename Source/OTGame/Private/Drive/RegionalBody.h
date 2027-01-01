@@ -36,11 +36,13 @@ struct Builder {
     }}{
         switch(kind){
         case Model::HokuLocal:paint[Body].rgb=0xf6f7f8;paint[Stripe].rgb=0x3d529e;paint[Accent].rgb=0xc93640;paint[Pane].rgb=0x464143;paint[Seat].rgb=0xbc6754;break;
-        case Model::Alpine127:paint[Body]={0xb2bac0,.62f,.41f};paint[Stripe].rgb=0x36789f;paint[Accent].rgb=0x83ced4;break;
+        case Model::Alpine127:paint[Body]={0xb2bac0,.62f,.41f};paint[Stripe].rgb=0x36789f;paint[Accent].rgb=0x2fa37c;break;
         case Model::Diesel120:paint[Body]={0xbcc4c9,.63f,.39f};paint[Stripe].rgb=0xe66226;paint[Accent].rgb=0xb02b27;paint[Seat].rgb=0x2d8685;break;
         case Model::Diesel52:paint[Body].rgb=0xffdfa8;paint[Stripe].rgb=0xc95029;paint[Accent].rgb=0x963c2a;paint[Seat].rgb=0x246584;break;
-        case Model::Haku681:paint[Stripe].rgb=0xbc233f;paint[Accent].rgb=0x77818a;break;
-        case Model::Haku683:paint[Stripe].rgb=0xb61e39;paint[Accent].rgb=0x49525d;paint[Head].rgb=0xe4f6ff;paint[Seat].rgb=0x7c4455;break;
+        // Hakutaka livery: crimson red and aqua blue on frosty white,
+        // not the blue/orange Shirasagi scheme applied after 2015.
+        case Model::Haku681:paint[Stripe].rgb=0xbc233f;paint[Accent].rgb=0x3f9db8;break;
+        case Model::Haku683:paint[Stripe].rgb=0xb61e39;paint[Accent].rgb=0x3f9db8;paint[Head].rgb=0xe4f6ff;paint[Seat].rgb=0x7c4455;break;
         case Model::Kasuga75:paint[Body]={0xb3bfca,.67f,.43f};paint[Stripe].rgb=0xf6751f;paint[Seat].rgb=0x446a8b;break;
         case Model::Hok413:paint[Body].rgb=0xefebdf;paint[Stripe].rgb=0x30599e;break;
         case Model::Nanao415:paint[Body].rgb=0xb72d3e;paint[Stripe].rgb=0x9d2e3a;break;
@@ -149,8 +151,11 @@ struct Car:Builder {
         if(night){stripe(Stripe,1.275,1.337);stripe(Stripe,1.413,1.475);stripe(Stripe,3.108,3.179);return;}
         if(classic){stripe(Stripe,.9,1.83);stripe(Accent,1.83,1.865);return;}
         if(fast){
-            stripe(Accent,.92,1.31);stripe(Stripe,1.52,model==Model::Haku683?1.87:1.83);
-            if(model==Model::Haku683)stripe(Stripe,3.03,3.21);
+            // Crimson skirt and lower band, aqua band above it and over
+            // the windows, on both Hakutaka types.
+            stripe(Stripe,.92,1.31);stripe(Stripe,1.52,1.68);
+            stripe(Accent,1.68,model==Model::Haku683?1.87:1.83);
+            stripe(Accent,3.03,3.21);
         }else if(alpine){
             stripe(Stripe,1.54,1.72);stripe(Accent,1.72,1.88);stripe(Stripe,3.135,3.205);
         }else if(hk){
@@ -274,7 +279,7 @@ struct Car:Builder {
                 if((!fast && !limited(model)) || !endCab || b>half-2.)triangle(Body,{b,0,3.34},shoulder(b,side,i),shoulder(b,side,i+1),Ax);
                 triangle(Body,{a,0,3.34},shoulder(a,side,i),shoulder(a,side,i+1),Ax*(-1.));
             }
-            quad(classic?Stripe:fast?Accent:Metal,{a,y,1.05},{b,y,1.05},{b,y-side*.105,.914},{a,y-side*.105,.914},{0,side,-1});
+            quad(classic?Stripe:fast?Stripe:Metal,{a,y,1.05},{b,y,1.05},{b,y-side*.105,.914},{a,y-side*.105,.914},{0,side,-1});
             box(Light,middle,side*.61,3.264,b-a-.32,.113,.032);
             if(!fast && !classic){
                 box(Metal,middle,side*.94,3.16,b-a-.42,.026,.026);
@@ -345,7 +350,7 @@ struct Car:Builder {
                     for(int k=0;k<3;++k)box(Iron,x,s*1.157,.84-h*.5+.071*k,stride-.34,.041,.021);
                 }
             }
-            if(model==Model::Haku683)box(Accent,0,s*1.223,.81,room+.53,.05,.327);
+            if(model==Model::Haku683)box(Stripe,0,s*1.223,.81,room+.53,.05,.327); // crimson side skirt
             else if(model==Model::Haku681)box(Seal,0,s*1.17,.78,room+.30,.04,.24); // recessed closing plate, no skirt
         }
         if(diesel(model) || model==Model::Kasuga75){
@@ -370,11 +375,12 @@ struct Car:Builder {
         }
         // 683-8000 carries one roof air-conditioning unit; the 681
         // trailer/green arrangement modelled here carries two indoor units.
-        const int units=model==Model::Haku681 || model==Model::Diesel120?2:1;
+        // KiHa 120 carries one engine-driven unit with a fan each side.
+        const int units=model==Model::Haku681?2:1;
         const double drop=model==Model::Haku683?.06:0.;
         for(int j=0;j<units;++j){
-            const double x=units==1?(model==Model::Haku683?-.2:-.45):(j?2.13:-2.19);
-            const double length=units==1?(model==Model::Haku683?4.0:4.7):2.27;
+            const double x=units==1?(model==Model::Diesel120?0.:model==Model::Haku683?-.2:-.45):(j?2.13:-2.19);
+            const double length=units==1?(model==Model::Diesel120?3.4:model==Model::Haku683?4.0:4.7):2.27;
             box(Iron,x,0,3.703-drop,length,1.531,.139);
             box(Metal,x,0,3.843-drop,length-.102,1.498,.219);
             for(double sign:{-1.,1.}){
@@ -384,6 +390,12 @@ struct Car:Builder {
                 rod(Iron,{at,0,3.938-drop},{at,0,3.973-drop},.41,12);
                 for(int k=-2;k<=2;++k)box(Metal,at,.116*k,3.986-drop,.614,.024,.025);
             }
+        }
+        if(model==Model::Diesel120)for(double sign:{-1.,1.}){
+            // Electric ventilating fans flanking the single AC unit.
+            box(Iron,sign*2.25,0,3.70,.72,1.08,.15);
+            box(Metal,sign*2.25,0,3.80,.60,.92,.06);
+            for(int k=-2;k<=2;++k)box(Iron,sign*2.25,.17*k,3.845,.52,.035,.03);
         }
         if(hk){
             // Roof-mounted dynamic-brake resistor grid, opposite the
@@ -446,7 +458,8 @@ struct Car:Builder {
             for(int i=0;i<7;++i){
                 const double l=y[i]*side,r=y[i+1]*side;
                 panel(front,l,r,1.02,1.443);
-                panel(Stripe,l,r,1.443,1.65);
+                // 681 gangway-end band is grey; 683 changed it to red.
+                panel(model==Model::Haku681?Metal:Stripe,l,r,1.443,1.65);
                 panel(classic || kame?Stripe:Accent,l,r,1.65,1.813);
                 panel(mask,l,r,1.813,bottom);
                 panel(i==0 || i==3 || i==4?Pane:mask,l,r,bottom,top);
@@ -545,12 +558,12 @@ struct Car:Builder {
             for(int i=0;i<6;++i){
                 const auto& a=rim[i];const auto& b=rim[i+1];
                 for(int h=0;h<5;++h){
-                    const Finish mat=h==0?Accent:h==2 && i<4?Stripe:h==4 && i<=2?Pane:Body;
+                    const Finish mat=h==0?Stripe:h==2 && i<4?Stripe:h==4 && i<=2?Pane:Body;
                     quad(mat,point(a,side,h),point(b,side,h),point(b,side,h+1),point(a,side,h+1),
                         {.48,side,0},mat!=Pane);
                 }
                 for(int j=0;j<6;++j){
-                    const Finish mat=i==2?(j==0?Seal:Pane):i==3 && late && j<2?Accent:Body;
+                    const Finish mat=i==2?(j==0?Seal:Pane):i==3 && late && j<2?Stripe:Body;
                     quad(mat,crown(i,side,j),crown(i,side,j+1),crown(i+1,side,j+1),crown(i+1,side,j),
                         {1.,side*.5,1.},mat!=Pane);
                     if(i==2 || i==3)
@@ -566,7 +579,7 @@ struct Car:Builder {
                 }
             }
             for(int j=0;j<6;++j)triangle(Body,{rim[6].x,0.,1.566},crown(6,side,j),crown(6,side,j+1),Ax);
-            for(int h=0;h<5;++h)triangle(h<1?Accent:Body,{rim[6].x,0.,1.566},point(rim[6],side,h),point(rim[6],side,h+1),Ax);
+            for(int h=0;h<5;++h)triangle(h<1?Stripe:Body,{rim[6].x,0.,1.566},point(rim[6],side,h),point(rim[6],side,h+1),Ax);
             rod(Seal,crown(2,side,1),crown(3,side,1),.032);
             const double dx=late?.12:0.;
             const Pt a={half-1.458+dx,.996*side,1.689},b={half-.672+dx,.702*side,1.577};
@@ -597,7 +610,7 @@ struct Car:Builder {
                     late?.058:.045,10);
             }
         }
-        triangle(Accent,{rim[6].x,0.,1.566},point(rim[6],1.,0),point(rim[6],-1.,0),Ax);
+        triangle(Stripe,{rim[6].x,0.,1.566},point(rim[6],1.,0),point(rim[6],-1.,0),Ax);
         for(int i=0;i<6;++i)quad(Iron,point(rim[i],1.,0),point(rim[i],-1.,0),
             point(rim[i+1],-1.,0),point(rim[i+1],1.,0),Az*(-1.));
         rod(Seal,crown(2,1.,6),crown(3,1.,6),.024);

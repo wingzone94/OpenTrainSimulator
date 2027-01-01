@@ -292,8 +292,9 @@ def build_side():
             solid(circle(x,0,r),4.116,.01,steel,2,circle(x,0,r-.011))
         for j in range(8):
             a=j*pi/8
-            rod((x-.5*cos(a),-.5*sin(a),4.12),(x+.5*cos(a),.5*sin(a),4.12),.007,edge,6)
-        solid(circle(x,0,.089),4.128,.025,steel,2)
+            # Guard and hub stay inside the published 4.120 m overall height.
+            rod((x-.5*cos(a),-.5*sin(a),4.105),(x+.5*cos(a),.5*sin(a),4.105),.007,edge,6)
+        solid(circle(x,0,.089),4.107,.025,steel,2)
     emit("Tc_HVAC_grilles")
     # Inter-car end and gangway.
     for s in (-1,1):

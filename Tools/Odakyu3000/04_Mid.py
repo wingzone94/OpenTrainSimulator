@@ -192,8 +192,9 @@ def build_mid():
         solid(circle(x,0,.504),4.105,.01,dark,2)
         for j in range(5):
             a=j*pi/5
-            rod((x-.5*cos(a),-.5*sin(a),4.12),(x+.5*cos(a),.5*sin(a),4.12),.007,edge,6)
-        solid(circle(x,0,.089),4.128,.025,steel,2)
+            # Guard and hub stay inside the published 4.120 m overall height.
+            rod((x-.5*cos(a),-.5*sin(a),4.105),(x+.5*cos(a),.5*sin(a),4.105),.007,edge,6)
+        solid(circle(x,0,.089),4.107,.025,steel,2)
     emit("M_HVAC_grilles")
     # Matching gangways on both sides.
     for end in (-1,1):

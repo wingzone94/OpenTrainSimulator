@@ -398,7 +398,7 @@ localShapes.M235={...localShapes.Y235,kin:'N233',like:'Y235',name:'E235系0番�
 localShapes.S235={...localShapes.M235,name:'E235系 中央・総武線各駅停車',cars:10,hoop:'f3cf12',leafTint:'f3cf12',signs:{Board:['','三鷹','MITAKA'],Return:['','千葉','CHIBA']},own:{pan:146,scheme:[]}};
 localShapes.C257={...localShapes.E257T,kin:'N233',like:'E257T',azusa:true,name:'E257系0番台',zones:[[1.0,3.25,'f0b71c','azusa']],leafZones:null,own:{}};
 localShapes.C353={...localShapes.P259,prow:true,wipers:undefined,dome:false,passing:undefined,front:'e353',name:'E353系',cars:9,pan:0,windows:6,split:.10,sash:[1.93,2.72],
- datum:{half:1.473,doors:[-8.90,6.38],midDoors:[-8.95,8.95],cab:2},noseFrom:7.88,join:7.90,crew:7.38,crewWin:[.155,1.98,2.76],roof:3.60,paint:'f3f4f9',noseTint:'f3f4f9',
+ datum:{half:1.46,doors:[-8.90,6.38],midDoors:[-8.95,8.95],cab:2},noseFrom:7.88,join:7.90,crew:7.38,crewWin:[.155,1.98,2.76],roof:3.60,paint:'f3f4f9',noseTint:'f3f4f9',
  solo:{lead:[4.20,-6.95,6],mid:[6.95,-6.95,7],post:.045,mull:false},hexBand:{lead:[-7.38,4.63],mid:[-7.38,7.38],b:1.855,t:2.795,tip:.37},beacons:[],roofTint:'54565c',
  zones:[[3.065,3.30,'5f60cc']],cabHalf:1.10,frontWindows:[[-.60,.60,3.295,3.745]],capTint:'3a3d44',sideName:'E353',
  sideSign:{x:-6.55,midX:-7.7,w:.62,b:2.90,t:3.015,style:'express'},own:{pan:292}};
@@ -537,8 +537,9 @@ Object.assign(localShapes,{
 // The ten car sets of the 17000 class. Numbers and length differ, the pantographs are placed as on the 10000 class.
 localShapes.M17T={...localShapes.M170,cars:10,pan:146,signs:guestSigns()};
 
-// KeYo 501 fixed formation. The split 6+4 sets require separate intermediate cabs.
-localShapes.KE5={...localShapes.N233,kin:'N233',like:'N233',name:'E233系5000番台',pan:148,
+// KeYo 501 fixed formation. Collectors on cars 3, 5 and 9; cars 5 and 9
+// also carry a folded spare. The split 6+4 sets use the same car numbers.
+localShapes.KE5={...localShapes.N233,kin:'N233',like:'N233',name:'E233系5000番台',pan:276,spareCars:true,
  signs:{Katsuura:['快速','勝浦','KATSUURA'],Naruto:['快速','成東','NARUTO'],Tokyo:['快速','東京','TOKYO']},
  own:{scheme:[[1.47,1.80,'c72845'],[3.09,3.24,'c72845']],leafBelt:[[1.47,1.80,'c72845']]}};
 for(const [name,item] of Object.entries(localShapes)){

@@ -11,6 +11,7 @@ const localRoles=id=>{
   const role=(s.pan&(1<<i))?'Pan':'Mid';
   if(!roles.includes(role))roles.push(role);
  }
+ if(s.spareCars)roles.push('PanSpare');
  if(s.signs)roles.push(...Object.keys(s.signs));
  else if(quietNose(id)){if(leadLeaf(id))roles.push('LeafEnd')}
  else if(id==='N233')roles.push('Omiya','Urawa','Return');
@@ -35,7 +36,8 @@ function localCar(m,id,role){
  if(role==='LeafEnd'&&s.doors.length===1&&id!=='C85')return branchLeaf(m,s);
  if(role==='LeafEnd')return branchLeaf(m,{...s,leafZones:s.leafEndZones||s.zones.filter(z=>!z[3])});
  if(s.signs&&role in s.signs||['Omiya','Urawa','Board','Return','Chiba','City','Inland','Kawagoe','Fujisawa'].includes(role))return localSign(m,s,role);
- const pan=role==='Pan'||(back&&(s.pan&1));
+ const pan=role==='Pan'||role==='PanSpare'||(back&&(s.pan&1));
+ s.spareCollector=role==='PanSpare';
  frameBody(m,s,lead);
  running(m,s,lead,pan,back);
  overhead(m,s,lead,pan,back);

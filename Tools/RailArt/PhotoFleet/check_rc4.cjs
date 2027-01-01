@@ -3,6 +3,37 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const code = require('./order.json').map(n => fs.readFileSync(path.join(__dirname,n+'.js'),'utf8')).join('\n');
 const {buildMesh, localShapes, assets} = new Function(code+'\nreturn {buildMesh,localShapes,assets}')();
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
+// Keiyo E233-5000: collectors on cars 3, 5 and 9, folded spare on 5 and 9.
+assert.equal(localShapes.KE5.pan,(1<<2)|(1<<4)|(1<<8));
+assert(assets['RSO_B3KE5_PanSpare'],'KE5 PanSpare role');
+{
+  const plain=buildMesh('RSO_B3KE5_Pan',2).faces;
+  const spare=buildMesh('RSO_B3KE5_PanSpare',2).faces;
+  assert(spare.length>plain.length,'KE5 spare collector adds geometry');
+  assert(spare.some(f=>f[4]==='spare-collector'),'KE5 spare collector part');
+  for(const [,a,b,c] of spare)for(const v of [a,b,c])assert(v.every(Number.isFinite));
+}
+// Body-shell half widths, excluding rain gutters, side lamps and mirrors.
+// E127/B127 2.800 m, B131 2.778 m, 313 2.930 m, 373/HC85 2.900 m,
+// 285 2.935 m, E353 2.920 m and KiHa 11-300 2.800 m.
+for (const [id,half] of Object.entries({
+  E127:1.4,B127:1.4,B131:1.389,G313:1.465,C313:1.465,C373:1.45,
+  C85:1.45,W285:1.4675,C353:1.46
+})) assert.equal(localShapes[id].half,half,id+' body half width');
+for (const id of ['E127','B127','B131','G313','C313','C373','C85','W285','C353']) {
+  for (const role of ['End','Mid','Pan','Leaf'].filter(role=>assets['RSO_B3'+id+'_'+role])) {
+    const faces=buildMesh('RSO_B3'+id+'_'+role,2).faces;
+    assert(faces.length,id+' '+role);
+    for (const [,a,b,c] of faces)
+      for (const v of [a,b,c]) assert(v.every(Number.isFinite),id+' '+role);
+  }
+}
+for (const role of ['End','Leaf']) {
+  const faces=buildMesh('RSO_B3D11_'+role,2).faces;
+  assert(faces.length,'D11 '+role);
+  for (const [,a,b,c] of faces)
+    for (const v of [a,b,c]) assert(v.every(Number.isFinite),'D11 '+role);
+}
 const keys = Object.keys(assets).filter(k=>/^RSO_(?:Ebina(?:Blue|Red)|B3(?:P05|P07|P15|P20|T231|W285|Y115|KE5))_/.test(k));
 let total = 0;
 for (const name of keys) {
