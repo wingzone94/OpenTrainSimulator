@@ -69,7 +69,7 @@ function encode(name,faces){
 for(const [prefix,id] of Object.entries(families)){
  const stock=localShapes[id],je=prefix[0]==='K',solid=['W201','K103','K201'].includes(prefix);
  const color=je?'bb2149':'e65d1a';
- const spec={...stock,cars:prefix==='W201'?6:je?10:8,pan:je&&prefix!=='K209'?146:18};
+ const spec={...stock,cars:prefix==='W201'?6:je?10:8,pan:je?(prefix==='K209'?132:146):prefix==='W201'?18:34};
  if(solid){spec.paint=prefix==='W201'?'86ba43':'098cb9';spec.tone=paintB3(spec.paint)}
  else{
   const band=je?[[1.46,1.8,color],[3.09,3.23,color]]:

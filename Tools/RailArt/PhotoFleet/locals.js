@@ -633,3 +633,9 @@ for(const [name,item] of Object.entries(localShapes)){
  Object.assign(localShapes.C313.signs,{Nakatsugawa:['普通','中津川','NAKATSUGAWA'],NakatsuRapid:['快速','中津川','NAKATSUGAWA'],Nagoya:['普通','名古屋','NAGOYA']});
  for(const id of ['W221','W223','W225'])localShapes[id].signs.Ogaki=['普通','大垣','OGAKI'];
 }
+
+// The local generators share the in-game unit-number convention.
+// Only intermediate cars change here. No cab receives a new roof.
+for(const id of ['P209','K2095','S2095','J231','S2319'])localShapes[id].pan=132;
+for(const id of ['P05','T231','P15','P20'])localShapes[id].pan=292;
+localShapes.P07.pan=330;

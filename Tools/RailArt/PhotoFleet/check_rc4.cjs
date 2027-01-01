@@ -2,6 +2,14 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const code = require('./order.json').map(n => fs.readFileSync(path.join(__dirname,n+'.js'),'utf8')).join('\n');
 const {buildMesh, localShapes, assets} = new Function(code+'\nreturn {buildMesh,localShapes,assets}')();
+// Compare the source stock table and the mesh generator without treating
+// either as a reference for the other.
+const stock=fs.readFileSync(path.join(__dirname,'../../../Source/OTGame/Private/Drive/BranchStock.h'),'utf8');
+for(const [id,mask] of Object.entries({P209:132,K2095:132,S2095:132,S2319:132,J231:132,P05:292,P07:330,P15:292,P20:292,T231:292})){
+ assert.equal(localShapes[id].pan,mask,id);
+ assert(stock.includes('"'+id+'",'+mask+'}'),id+' runtime');
+ for(const role of ['Pan','Mid'])assert(assets['RSO_B3'+id+'_'+role],id+' '+role);
+}
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
 // Keiyo E233-5000: collectors on cars 3, 5 and 9, spare on 5 and on split-set 9.
 assert.equal(localShapes.KE5.pan,(1<<2)|(1<<4)|(1<<8));
