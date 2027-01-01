@@ -18,6 +18,16 @@
                 L.cab=!L.cab;L.view=Exercise::View::Front;
             }
             if(L.selecting()){
+                if(Press(EKeys::J) || Press(EKeys::Gamepad_FaceButton_Left) ||
+                   (Click && LocalX>=620 && LocalX<906 && MouseY/UIScale>=22 && MouseY/UIScale<76)){
+                    namespace Ex=ot::game::expansion;
+                    for(int Slot=Ex::First;Slot<=Ex::Last;++Slot){
+                        if(Exercise::task(Ex::atSlot(Slot)->id)!=Exercise::okayama)continue;
+                        if(D.OpenTask(Slot,Camera))PC->FlushPressedKeys();
+                        break;
+                    }
+                    return;
+                }
                 if(Cancel || Hit(50,56,182,44)){
                     L.close();D.Yard.reset();++D.Generation;
                     D.World.ApplyEnvironment(D.TimeOfDay,D.Weather);

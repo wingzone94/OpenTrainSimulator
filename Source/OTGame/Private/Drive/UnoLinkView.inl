@@ -19,8 +19,8 @@
         Box(X+36,20,573,66,14,Night);
         Rect(X+55,35,4,36,Teal);
         const bool Gt=L.onBranch();
-        const auto Leave=Gt?(D.Home.active()?TEXT("Esc   ダイヤ選択"):TEXT("Esc   運転に戻る")):TEXT("Esc   車両選択");
-        Text(!Gt?TEXT("宇野みなと線    /    茶屋町"):L.fromAhead()?TEXT("信越本線    /    軽井沢"):L.atYokokawa()?TEXT("信越本線    /    横川"):L.event==0?TEXT("御殿場線    /    国府津"):TEXT("御殿場線    /    御殿場"),72,29,1.09f,Teal);
+        const auto Leave=L.atOkayama() && D.Home.active() && !D.Home.routes()?TEXT("Esc   タイトルへ"):Gt?(D.Home.active()?TEXT("Esc   ダイヤ選択"):TEXT("Esc   運転に戻る")):TEXT("Esc   車両選択");
+        Text(L.atOkayama()?TEXT("岡山    /    東京行き"):!Gt?TEXT("宇野みなと線    /    茶屋町"):L.fromAhead()?TEXT("信越本線    /    軽井沢"):L.atYokokawa()?TEXT("信越本線    /    横川"):L.event==0?TEXT("御殿場線    /    国府津"):TEXT("御殿場線    /    御殿場"),72,29,1.09f,Teal);
         Text(TEXT("連結ゲーム"),71,47,1.73f,Paper);
         Rect(X+250,34,1,38,Edge);
         // The platform-side lens looks toward +Y. The exercising train
@@ -32,8 +32,8 @@
         Text(TEXT("待機"),WaitingX+1.f,30,1.01f,Light);
         const TCHAR* Names[]={TEXT("113系"),TEXT("115系"),TEXT("227系")};
         const TCHAR* Types[]={TEXT("113系  B"),TEXT("115系  D"),TEXT("227系  L")};
-        const TCHAR* Moving=L.atYokokawa()?TEXT("EF63 重連"):Gt?(L.event==0?TEXT("313系"):TEXT("211系")):Types[L.moving];
-        const TCHAR* Waiting=L.atYokokawa()?(L.waitingModel()==Exercise::g189?TEXT("189系"):TEXT("115系")):Gt?(L.event==0?TEXT("211系"):TEXT("313系")):Types[L.standing];
+        const TCHAR* Moving=L.atOkayama()?TEXT("出雲 7号車"):L.atYokokawa()?TEXT("EF63 重連"):Gt?(L.event==0?TEXT("313系"):TEXT("211系")):Types[L.moving];
+        const TCHAR* Waiting=L.atOkayama()?TEXT("瀬戸 8号車"):L.atYokokawa()?(L.waitingModel()==Exercise::g189?TEXT("189系"):TEXT("115系")):Gt?(L.event==0?TEXT("211系"):TEXT("313系")):Types[L.standing];
         Text(Moving,ActiveX,48,1.5f,Gold);
         Text(FromRight?TEXT("←"):TEXT("→"),393,45,1.66f,Muted);
         Text(Waiting,WaitingX,48,1.5f,Paper);
@@ -52,6 +52,7 @@
             Rect(X+635,65,120*L.passage(),3,Teal);
         }
         if(L.selecting()){
+            Badge(TEXT("J   岡山   サンライズ連結"),620,22,286,54,false,1.25f);
             const float Y=Height-231;
             Box(X+34,Y,1212,218,17,Night);
             const TCHAR* Rows[]={TEXT("進入する車両"),TEXT("待機する車両"),TEXT("開始視点")};
@@ -89,7 +90,7 @@
             Box(X+36,Y,1208,134,16,Night);
             Rect(X+60,Y+26,4,82,Tint);
             Text(Ok?TEXT("連結成功"):TimeUp?TEXT("時間切れ"):TEXT("接触速度超過"),82,Y+18,2.25f,Tint);
-            Text(Ok?FString::Printf(TEXT("%d 両編成    %s ＋ %s"),L.joinedCars(),Gt?Moving:Names[L.moving],Gt?Waiting:Names[L.standing])+(L.atYokokawa()?TEXT("    碓氷峠へ"):TEXT("")):
+            Text(Ok && L.atOkayama()?FString(TEXT("瀬戸・出雲  14両  東京行き")):Ok?FString::Printf(TEXT("%d 両編成    %s ＋ %s"),L.joinedCars(),Gt?Moving:Names[L.moving],Gt?Waiting:Names[L.standing])+(L.atYokokawa()?TEXT("    碓氷峠へ"):TEXT("")):
                 TimeUp?FString::Printf(TEXT("残り %d cm    少し早めに力行"),L.centimetres()):TEXT("手前から制動し、4 km/h 以下で接触"),82,Y+75,1.36f,Paper);
             Figures(FString::FromInt(A.score()),439,Y+51,3.64f,104,Paper);
             Text(TEXT("点"),546,Y+43,1.48f,Muted);

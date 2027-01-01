@@ -108,7 +108,7 @@ int main(){
     verify(loaded.load("target_version=2\npreset=0\nmax_fps=0\n") && loaded.wheelMode==0 && !loaded.graphics.MaxFps,"old profile");
     verify(loaded.load("preset=0\nmaster_wheel=92\n") && loaded.wheelMode==0,"unknown setting");
     Game line;
-    verify(!line.startTask(-1) && !line.startTask(6),"invalid work");
+    verify(!line.startTask(-1) && !line.startTask(int(Game::tasks.size())),"invalid work");
     verify(Game::task("svc_b3_gt_numazu_315")==-1 && Game::task("svc_b3_un_uno_113")==-1,"no unassigned services");
     for(int i:{0,1}){
         const auto& task=Game::tasks[i];
@@ -142,5 +142,25 @@ int main(){
         verify(ot::game::LinkSound::cue(line,false)=="OnceLink_U113_U115_Lock","borrowed cue");
         line.close();
     }
-    std::cout<<"PASS 9 Uno, 2 Gotemba and 4 Usui pairs, 10/30/60 fps, pause, time, score, wheel, profile\n";
+    const auto& job=Game::tasks[Game::okayama];
+    verify(Game::task("svc_b3_te_sunrise_285")==Game::okayama &&
+           Game::task("svc_b3_ta_sunrise_285")==-1 && Game::task("svc_b3_zy_7")==-1,"only Okayama");
+    verify(Game::atStation(job.id,18,88600.,0.)==Game::okayama &&
+           Game::atStation(job.id,18,88600.,.5)<0 && Game::atStation(job.id,17,88600.,0.)<0,"Okayama terminal");
+    for(int step:{1,2,6}){
+        verify(line.startTask(Game::okayama) && line.atOkayama() && !line.atYokokawa() &&
+               line.fromAhead() && line.view==Game::View::Side && line.rounds()==1,"Okayama camera and direction");
+        verify(line.movingModel()==Game::sunrise && line.waitingModel()==Game::sunrise &&
+               line.pair()==15 && std::abs(line.location()-88450.16)<.001,"two seven-car sets");
+        verify(ot::game::LinkSound::cue(line,false)=="OnceLink_U113_U115_Lock","existing sound");
+        finish(line,step,false);
+        verify(line.joinedCars()==14 && line.motion.score()==96 && line.cleared()==1,"Okayama arrival");
+        line.start();
+        verify(!line.joinedCars() && line.cleared()==1 && line.best[15]==96,"restart without losing score");
+        for(int n=0;n<100 && !line.ended();++n)line.drive(.16,true,false);
+        verify(line.ended() && line.joinedCars()==0 && line.best[15]==96,"hard contact does not join");
+        line.close();
+        verify(!line.atOkayama() && !line.active() && !line.fromAhead(),"restore game");
+    }
+    std::cout<<"PASS 9 Uno, 2 Gotemba, 4 Usui and Okayama Sunrise pairs, 10/30/60 fps, pause, time, score, wheel, profile\n";
 }

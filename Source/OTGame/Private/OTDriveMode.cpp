@@ -303,12 +303,15 @@ struct FOTDrive {
     bool OpenTask(int Slot,ACameraActor* Camera){
         const auto* Job=ot::game::expansion::atSlot(Slot);
         const int T=Job?ot::game::UnoCoupling::task(Job->id):-1;
-        if(T<0 || Link.active() || (!Home.active() && StationTask()!=T) ||
+        const bool FromPicker=Home.active() && Link.selecting() && T==ot::game::UnoCoupling::okayama;
+        if(T<0 || (Link.active() && !FromPicker) || (!Home.active() && StationTask()!=T) ||
             !Switch(Slot,false,nullptr,false,false,false,true))return false;
+        // Keep the previous exercise open on a failed load.
+        if(FromPicker)Link.close();
         if(!Link.startTask(T)){Yard.reset();return false;}
         ReleaseControls();Rate.reset();World.Audio.StopSpeech();
         ++Generation;
-        World.ApplyEnvironment(TimeOfDay,Home.active()?Home.forecast:Weather);
+        World.ApplyEnvironment(Link.atOkayama()?EOTTimeOfDay::Night:TimeOfDay,Home.active()?Home.forecast:Weather);
         ShowLink(Camera);LastTime=FPlatformTime::Seconds();
         return true;
     }

@@ -606,10 +606,11 @@ void FOTFleet::HideCoupling() {
     LastGallery=-2;
 }
 void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FRotator& Rotation,
-                            float Power,float Brake,float Kmh,bool Shadows) {
+                            float Power,float Brake,float Kmh,bool Shadows,bool DarkEnd) {
     using namespace ot::game;
     if(!Root)Init(Owner);
-    if(YardStock!=Model || Cast!=Shadows){
+    if(YardStock!=Model || Cast!=Shadows || YardDark!=DarkEnd){
+        YardDark=DarkEnd;
         ClearStock();Cast=Shadows;YardStock=Model;
         for(auto& Pair:Groups)Pair.Value->SetCastShadow(Cast && !IsDisplay(Pair.Key));
         if(Model==UnoCoupling::Banker)for(int K=0;K<UnoCoupling::bankers;++K)
@@ -617,13 +618,15 @@ void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FR
                 FTransform(FVector(-100.f*float(UnoCoupling::bankerPitch)*(K+.5f),0,0)));
         const auto& Spec=expansion::Drivers[Model==UnoCoupling::Banker?0:Model];
         // Use the same individual end, trailer, pantograph, cab and door
-        // assemblies as the timetabled trains. No scaled proxy geometry.
+        // assemblies as the timetabled trains. Accumulate mixed cab lengths.
+        float Distance=0.f;
         for(int I=0;Model!=UnoCoupling::Banker && I<Spec.cars;++I){
             ot::data::PhysicalCar Car{};
             Car.series=Spec.series;Car.unitNumber=Spec.cars-I;
             const auto Layout=carLayout(Car);
             const float Pitch=Layout.geometry().pitch;
-            AddCar(Layout,-(I+.5f)*Pitch,Pitch,I,I==0,I+1==Spec.cars);
+            AddCar(Layout,-Distance-.5f*Pitch,Pitch,I,I==0 && !DarkEnd,I+1==Spec.cars);
+            Distance+=Pitch;
         }
     }
     Root->SetRelativeLocationAndRotation(Face+FVector(0,0,RailZ),Rotation);

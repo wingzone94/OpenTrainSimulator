@@ -10,7 +10,7 @@ struct LinkSound {
     using Result=Approach::Result;
     static std::string cue(const UnoCoupling& link,bool hard){
         // No separate recording: a knuckle coupler borrows the older coaches' cue.
-        if(link.movingModel()==UnoCoupling::Banker)return std::string("OnceLink_U113_U115")+(hard?"_Hard":"_Lock");
+        if(link.atOkayama() || link.movingModel()==UnoCoupling::Banker)return std::string("OnceLink_U113_U115")+(hard?"_Hard":"_Lock");
         return std::string("OnceLink_")+expansion::Drivers[link.movingModel()].mesh+"_"+
                expansion::Drivers[link.waitingModel()].mesh+(hard?"_Hard":"_Lock");
     }

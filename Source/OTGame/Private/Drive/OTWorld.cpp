@@ -1119,9 +1119,9 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         const float OffsetIn=float(100.*Link->reach(Link->movingModel())),OffsetOut=float(100.*Link->reach(Link->waitingModel()));
         const auto Moving=FrontCm+Forward.RotateVector(FVector(OffsetIn-100.f*Link->motion.metres(),0,0));
         const auto Fixed=FrontCm+Forward.RotateVector(FVector(-OffsetOut,0,0));
-        Fleet.PoseCoupling(Scene,Link->movingModel(),Moving,Forward,Throttle,Brake,float(Link->motion.kmh()),ActiveQuality.Shadows);
+        Fleet.PoseCoupling(Scene,Link->movingModel(),Moving,Forward,Throttle,Brake,float(Link->motion.kmh()),ActiveQuality.Shadows,Link->atOkayama() && Link->joinedCars()==14);
         const auto FacingBack=(Forward.Quaternion()*FRotator(0,180,0).Quaternion()).Rotator();
-        Waiting.PoseCoupling(Scene,Link->waitingModel(),Fixed,FacingBack,0.f,1.f,0.f,ActiveQuality.Shadows);
+        Waiting.PoseCoupling(Scene,Link->waitingModel(),Fixed,FacingBack,0.f,1.f,0.f,ActiveQuality.Shadows,Link->atOkayama());
 #include "LinkGangway.inl"
         Fleet.MaskCab(!Link->selecting() && Link->view==ot::game::UnoCoupling::View::Front && !Link->cab);
         Waiting.SetEnvironment(ProbeLight,0.f,0.f);
@@ -1204,8 +1204,8 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         const float Extent=bGallery?(Group==4?20.f:10.f):0.f;
         const float Length=bGallery && Fleet.PreviewCars?FMath::Max(20.f,Fleet.PreviewLengthM):bGallery?Extent*2.f:(Line.coastal(HeadM)?32.f:FMath::Min(240.f,float(S.totalLengthM)));
         const FVector Foot=TrackDatum+FrontCm+FVector(Extent*100.f,ShowOther?400.f:0.f,0)+
-            (Link?Cm(CabPose.axis*(Link->fromAhead()?20.*Link->cars(Link->movingModel())+Link->motion.metres():double(20*Link->cars(Link->waitingModel())))):Cm(CabPose.axis*(View==1?LeadM:0.)));
-        PermanentWay->SetVectorParameterValue(TEXT("FrontCm"),FLinearColor(Foot.X,Foot.Y,Link?float(20*(Link->cars(Link->movingModel())+Link->cars(Link->waitingModel()))+Link->motion.metres()):Length));
+            (Link?Cm(CabPose.axis*(Link->fromAhead()?Link->length(Link->movingModel())+Link->motion.metres():Link->length(Link->waitingModel()))):Cm(CabPose.axis*(View==1?LeadM:0.)));
+        PermanentWay->SetVectorParameterValue(TEXT("FrontCm"),FLinearColor(Foot.X,Foot.Y,Link?float(Link->length(Link->movingModel())+Link->length(Link->waitingModel())+Link->motion.metres()):Length));
         PermanentWay->SetVectorParameterValue(TEXT("Axis"),
             FLinearColor(float(CabPose.axis.x),float(CabPose.axis.y),ActiveQuality.Shadows?.62f:1.f));
     }

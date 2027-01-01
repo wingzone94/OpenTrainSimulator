@@ -20,7 +20,7 @@ public:
     void Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int Gallery,const FVector& Front,
                 float Power,float Brake,bool Shadows,const ot::rail::Alignment& Line,const ot::rail::Pose& CabPose);
     void PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FRotator& Rotation,
-                      float Power,float Brake,float Kmh,bool Shadows);
+                      float Power,float Brake,float Kmh,bool Shadows,bool DarkEnd=false);
     void HideCoupling();
     void MaskCab(bool Hidden);
     void SetHeadboard(int Page,bool Force=false);
@@ -89,6 +89,7 @@ private:
     int32 PanelKind=-1;
     void UpdateClassPanels(const ot::sim::Simulation& Sim,bool Preview);
     int YardStock=-1;
+    bool YardDark=false;
     // Two EF63 on the downhill end between Yokokawa and Karuizawa.
     bool Bankers=false;
     bool FujiCabChanged=false;
