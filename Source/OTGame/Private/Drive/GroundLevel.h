@@ -57,6 +57,8 @@ inline double drop(const BranchTrack& branch,double m) {
             ((u>545. && u<4870.) || (u>14100. && u<16100.)));
     };
     const double along=branch.local(m);
+    if(kansai::namba(branch.kind()) && land.raised(along))
+        return std::clamp(Viaduct+kansai::correction(branch.kind(),branch.info->length(),along),Level,Viaduct);
     if(keiyo::viaTokyo(branch.kind()) && land.raised(along)){
         const double x=keiyo::chain(branch.kind(),branch.info->length(),along);
         return std::clamp(Viaduct+keiyo::correction(branch.kind(),x)-branch.toyosuna().ownDrop(m),Level,Viaduct);

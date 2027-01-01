@@ -301,6 +301,9 @@ inline constexpr int Last=First+Count-1;
 inline constexpr Working Trials[]={
 #include "PilotServices.inl"
 };
+inline constexpr bool revisedRegional(Route r){
+    return (r>=Route::PilotZ0 && r<=Route::PilotZR) || (r>=Route::PilotZW && r<=Route::PilotZZ) || (r>=Route::PilotQ0 && r<=Route::PilotQE);
+}
 inline constexpr int LastTrial=Last+int(std::size(Trials));
 inline constexpr int GotembaSlot=First,NegishiSlot=First+3,UnoSlot=First+7;
 inline constexpr int AirportSlot=First+10,AbikoSlot=First+11;
@@ -613,6 +616,8 @@ inline bool appendPath(data::ScenarioBundle& bundle,const Corridor& c){
         // Yamatoji Line naming boundary at Kamo.
         if(c.route==Route::PilotZM || c.route==Route::PilotZN)
             e.operatorIds={std::string_view(pilotLeg(c.route,prev.m).section)=="ka"?"jr_central":"jr_west"};
+        if(hokuhoku(c.route) || oito(c.route) || coastRoute(c.route))
+            e.operatorIds={snowOperator(pilotLeg(c.route,prev.m).section)};
         if(through(c.route))if(const auto* part=segment(c.route,prev.m))e.operatorIds={get(part->source)->operatorId};
         for(int x=0;x<e.lengthM;x+=500){
             const auto id="tile_"+e.id+"_"+std::to_string(x);
@@ -685,6 +690,22 @@ inline bool append(data::ScenarioBundle& bundle,bool previousUno=false){
     }
     return bundle.services.size()==Last;
 }
+inline void installCoastCap(data::Service& train,data::TrainSeries series){
+    using S=data::TrainSeries;
+    const int cap=series==S::Series413 || series==S::Series475 || series==S::Series415_800?100:
+                  series==S::SeriesEF81_24?110:
+                  series==S::Series521_Hokuriku || series==S::Series485 || series==S::Series489?120:130;
+    // Merge redundant boundaries and discard their stale braking warnings.
+    // Preserve any lower permanent restriction introduced in a later chart.
+    std::vector<data::SpeedBand> out;
+    for(auto band:train.speedBands){
+        band.limitMps=std::min(band.limitMps,cap/3.6);
+        if(!out.empty() && band.startM==out.back().endM && band.limitMps==out.back().limitMps)
+            out.back().endM=band.endM;
+        else out.push_back(band);
+    }
+    train.speedBands.swap(out);
+}
 // Preserve historical service indices and save digests for the original timetable.
 inline bool appendTrials(data::ScenarioBundle& bundle,bool oldKeiyo=false){
     if(bundle.services.size()!=Last)return false;
@@ -694,13 +715,22 @@ inline bool appendTrials(data::ScenarioBundle& bundle,bool oldKeiyo=false){
         data::Service t;
         t.formationId=std::string("f_")+specFor(w.model,false).code;
         t.id=w.id;t.pathId=std::string("p_b3_")+c.key;
-        t.serviceClass=std::string("mixed_trial_")+c.key;
+        t.serviceClass=std::string(revisedRegional(w.route)?"regional_":"mixed_trial_")+c.key;
         t.era="fictional_mixed_era";t.seed=4272001+int(bundle.services.size());
+        const bool localTokyo=(w.route==Route::PilotZ8 || w.route==Route::PilotZ9) &&
+                              w.model==stock(data::TrainSeries::SeriesE231_Musashino);
+        int depart=60*w.minute;
         for(int i=0;i<c.count;++i){
             const auto& s=c.stops[i];
-            if(s.arrive>=0)t.calls.push_back({i,s.id,60*w.minute+s.arrive,60*w.minute+s.depart});
+            if(localTokyo){
+                // All physical stations, including those the historical rapid passed.
+                const int arrive=depart+(i?int((s.m-c.stops[i-1].m)/15.)+35:0);
+                depart=arrive+(i && i+1<c.count?25:0);
+                t.calls.push_back({i,s.id,arrive,depart});
+            }else if(s.arrive>=0)t.calls.push_back({i,s.id,60*w.minute+s.arrive,60*w.minute+s.depart});
         }
         installBands(c,t);
+        if(coastRoute(c.route))installCoastCap(t,Drivers[w.model].series);
         bundle.services.push_back(std::move(t));
     }
     return bundle.services.size()==LastTrial && (oldKeiyo || honda::install(bundle));

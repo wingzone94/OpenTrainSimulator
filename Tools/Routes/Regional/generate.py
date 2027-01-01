@@ -6,6 +6,9 @@ from pathlib import Path
 from bisect import bisect_right
 import itertools,math,sys
 from relief import profile
+import snow_routes
+import coast_routes
+import kansai_routes
 from collections import defaultdict
 
 load(Path(sys.argv[1]))
@@ -55,8 +58,8 @@ def pair(group,parts,model,title='普通',*,only='',skip='',timed_pass='',extra=
         services.append((group,line,stops,models,only.split(),skip.split(),timed_pass.split()))
 
 rapid='越中島 潮見 葛西臨海公園 市川塩浜 二俣新町 新習志野 幕張豊砂'
-# The former weekend rapid's calls only. The two trials keep their own
-# stock and times rather than simulating the split at Honda.
+# Historical stops. four_lines.py replaces the prototype roster, while
+# Honda.h implements the actual detach/join event on the two paths.
 # https://www.jreast.co.jp/press/2023/chiba/20231215_c01.pdf#page=8
 pair(0,['ke','sb'],'E233_5000','外房快速（旧土休日参考・架空）',skip=rapid,timed_pass='永田 本納 新茂原 八積')
 pair(0,['ke',portion('sb',end='大網'),'tg'],'E233_5000','東金快速（旧土休日参考・架空）',skip=rapid)
@@ -69,7 +72,7 @@ pair(1,['mu','ks',portion('ke','南船橋','海浜幕張')],'209_500','海浜直
 pair(2,['ka'],'313_3000',extra=[('315_3000','普通')])
 pair(2,['kb'],'HC85','山間部代走')
 pair(2,['kc'],'221',extra=[('201','旧型試走')])
-pair(2,['ka'],'315_3000','快速',only='名古屋 桑名 四日市 亀山')
+pair(2,['ka'],'315_3000','快速',only=kansai_routes.RAPID)
 # June 2005 passenger calls (see Reports/RegionalExpansion/REVIEW_KANSAI.md).
 # Keep Kamo and Kizu as pass-through vertices, including the line name change.
 pair(2,['ka','kb',portion('kc',end='奈良')],'HC85','急行かすが代走',only='名古屋 桑名 四日市 亀山 柘植 伊賀上野 奈良')
@@ -79,14 +82,15 @@ pair(3,['ta','tb'],'HC85','普通代走')
 pair(3,['ng','ta','tb'],'HC85','ひだ',only='名古屋 岐阜 鵜沼 美濃太田 飛騨金山 下呂 飛騨萩原 高山 飛騨古川 猪谷 越中八尾 富山',extra=[('HC85','旧ひだ代走')])
 coast=['ha','hb','hc','hd','he']
 pair(4,coast,'HC85','架空普通')
-pair(4,coast,'HC85','しらさぎ代走',only='米原 長浜 敦賀 武生 鯖江 福井 芦原温泉 加賀温泉 小松 金沢 高岡 富山 魚津 糸魚川 直江津',
+pair(4,coast,'HC85','しらさぎ代走',
      extra=[('HC85',s+'代走') for s in ['雷鳥','北越','日本海','トワイライト','サンダーバード']])
 pair(5,['hh'],'E127_0','普通代走')
-pair(5,['ya','hh','yn'],'E127_0','スノーラビット代走',only='越後湯沢 十日町 直江津')
-pair(5,['ya','hh','yn',reverse(join([portion('hc','金沢'),'hd','he']))],'HC85','はくたか代走',only='越後湯沢 六日町 十日町 直江津 糸魚川 富山 高岡 金沢')
+# Direction-specific calls and timings are supplied by snow_routes.
+pair(5,['ya','hh','yn'],'E127_0','スノーラビット代走')
+pair(5,['ya','hh','yn',reverse(join([portion('hc','金沢'),'hd','he']))],'HC85','はくたか代走')
 pair(6,['oa'],'E127_0',extra=[('211_Nagano','普通')])
 pair(6,['ob'],'HC85','非電化代走')
-pair(6,['oa'],'E353','あずさ',only='松本 豊科 穂高 信濃大町 白馬 南小谷',extra=[('E257_0','旧あずさ')])
+pair(6,['oa'],'E353','あずさ',extra=[('E257_0','旧あずさ')])
 
 # Names are shared at actual junctions, not identified by an unrelated operator's station code.
 groups='京葉線 武蔵野線 関西本線 高山本線 旧北陸本線 ほくほく線 大糸線'.split()
@@ -124,17 +128,27 @@ transfers={
 '加茂':'関西本線・亀山方面 大和路線（関西本線）','木津':'奈良線 学研都市線','奈良':'桜井線 奈良線','王寺':'和歌山線 近鉄生駒線',
 '久宝寺':'おおさか東線','天王寺':'大阪環状線 阪和線','新今宮':'大阪環状線 南海線','今宮':'大阪環状線',
 '岐阜':'東海道線','美濃太田':'太多線 長良川鉄道','猪谷':'高山本線・岐阜方面 高山本線・富山方面',
-'米原':'東海道線 東海道新幹線 近江鉄道線','近江塩津':'湖西線','敦賀':'小浜線 北陸新幹線 ハピラインふくい線',
-'福井':'越美北線 北陸新幹線','金沢':'七尾線 北陸新幹線','津幡':'七尾線','高岡':'城端線 氷見線',
-'富山':'高山本線 あいの風とやま鉄道線 北陸新幹線','糸魚川':'大糸線 日本海ひすいライン 北陸新幹線',
-'直江津':'信越本線 妙高はねうまライン 日本海ひすいライン','越後湯沢':'上越線 上越新幹線','六日町':'上越線 ほくほく線',
-'十日町':'飯山線','犀潟':'信越本線 ほくほく線','松本':'篠ノ井線 上高地線','南小谷':'大糸線・松本方面 大糸線・糸魚川方面'}
+'米原':'東海道線 東海道新幹線 近江鉄道線','近江塩津':'湖西線','敦賀':'小浜線 北陸新幹線 北陸本線 ハピラインふくい線',
+'武生':'福井鉄道福武線（たけふ新）','越前花堂':'越美北線','福井':'越美北線 北陸新幹線 えちぜん鉄道 福井鉄道福武線',
+'芦原温泉':'北陸新幹線','大聖寺':'ハピラインふくい線 ＩＲいしかわ鉄道線','加賀温泉':'北陸新幹線','小松':'北陸新幹線',
+'西金沢':'北陸鉄道石川線（新西金沢）','金沢':'七尾線 北陸新幹線 北陸鉄道浅野川線（北鉄金沢） ＩＲいしかわ鉄道線',
+'津幡':'七尾線','倶利伽羅':'ＩＲいしかわ鉄道線 あいの風とやま鉄道線','高岡':'城端線 氷見線 万葉線',
+'富山':'高山本線 あいの風とやま鉄道線 北陸新幹線 富山地方鉄道 市内電車','滑川':'富山地方鉄道本線','魚津':'富山地方鉄道本線（新魚津）',
+'泊':'あいの風とやま鉄道線 日本海ひすいライン','市振':'あいの風とやま鉄道線 日本海ひすいライン',
+'糸魚川':'大糸線 日本海ひすいライン 北陸新幹線','直江津':'信越本線 妙高はねうまライン 日本海ひすいライン ほくほく線',
+'越後湯沢':'上越線 上越新幹線','六日町':'上越線 ほくほく線',
+'十日町':'飯山線','犀潟':'信越本線 ほくほく線','松本':'篠ノ井線 中央本線 上高地線',
+'信濃大町':'扇沢方面バス（季節運行）','白馬':'八方方面バス（季節運行）','南小谷':'大糸線・松本方面 大糸線・糸魚川方面'}
+transfers.update(kansai_routes.TRANSFERS)
 codes={}
 for group,line,stops,models,only,skip,timed_pass in services:
     key=next(keys)
     tag='Pilot'+key.upper()
     route='Route::'+tag
     d,angles,coords=marks(line)
+    if key in coast_routes.ROUTES:
+        stops,d=coast_routes.with_shikibu(stops,d)
+        codes.setdefault('しきぶ',coast_routes.SHIKIBU_ID)
     pos={name:d[idx] for idx,name in stops}
     bores=[]
     trenches=[]
@@ -157,7 +171,10 @@ for group,line,stops,models,only,skip,timed_pass in services:
     bore('まつだい','ほくほく大島',550,8750,'まつだい・ほくほく大島間')
     for a,b,x,y in [('国立','新小平',0,5100),('西浦和','与野',700,4700)]:
         if a in pos and b in pos:trenches.append(sorted([marker(a,b,x),marker(a,b,y)]))
-    for x,y,name in sorted(bores):
+    # Keep the existing smoothed elevation on Kansai; the visual bores
+    # do not imply we have a new surveyed vertical alignment.
+    visual_bores=kansai_routes.tunnels(pos) if group==2 else []
+    for x,y,name in sorted(bores+visual_bores):
         assert -400<=x<y<=d[-1]+400
         emit('Bores','{BranchRoute::%s,%d,%d,"%s"},'%(tag,x,y,name))
     terrain=profile(Path(sys.argv[2]),coords,angles,bores,trenches)
@@ -168,12 +185,24 @@ for group,line,stops,models,only,skip,timed_pass in services:
         emit('Geography',''.join('{%d,%d,%d,%d},'%a for a in terrain[k:k+12]))
     emit('Geography','};')
     emit('Profiles','{"%s",%sPoints,%d},'%(key,tag,len(angles)))
+    if group==2 and kansai_routes.limits(pos):
+        for row in kansai_routes.speed_rows(tag,pos):emit('Stops',row)
     emit('Stops','inline constexpr Stop '+tag+'Stops[]={')
+    snow_calls=snow_routes.emit_route(emit,key,tag,pos) if group in (5,6) else None
+    coast_calls=coast_routes.emit_route(emit,key,tag,pos) if key in coast_routes.ROUTES else None
+    historic=kansai_routes.calls(key)
     elapsed=prev=0
     for idx,name in stops:
-        code=codes.setdefault(name,'rc4_'+key+'_'+str(idx))
+        # Nara's Sango and Saitama's Misato have the same kanji.
+        code='rc4_zi_sango' if group==2 and name=='三郷' else codes.setdefault(name,'rc4_'+key+'_'+str(idx))
         m=d[idx]
-        if name in skip or (only and name not in only):
+        if historic is not None:
+            arr,dep=historic.get(name,(-1,-1))
+        elif snow_calls is not None:
+            arr,dep=snow_calls.get(name,(-1,-1))
+        elif coast_calls is not None:
+            arr,dep=coast_calls.get(name,(-1,-1))
+        elif name in skip or (only and name not in only):
             arr=dep=-1
         else:
             arr=elapsed+(round((m-prev)/16)+42 if m else 0)
@@ -191,16 +220,23 @@ for group,line,stops,models,only,skip,timed_pass in services:
     first_leg=len(records)
     for (i,a),(j,b) in zip(stops,stops[1:]):
         section=next((k for k,(_,ss) in links.items() if any({x,y}=={a,b} for (_,x),(_,y) in zip(ss,ss[1:]))),None)
+        if key in coast_routes.ROUTES and 'しきぶ' in (a,b):section='hb'
         assert section,(a,b)
         zone='se_urban' if section in ('ke','kw','ks','mc','my','ng','kc') else 'sk_suburb' if section in ('mb','mu','ku','ka') else 'se_hills' if section in ('kb','ta','tb','hh','ob','he') else 'se_rural'
         if section=='sb' and a in '蘇我 鎌取 誉田 土気'.split():zone='sk_suburb'
         op=dict(ka='jr_central',kb='jr_west',kc='jr_west',ng='jr_central',ta='jr_central',tb='jr_west',ha='jr_west',hb='hapi',hc='ir',hd='ainokaze',he='hisui',hh='hokuhoku',ob='jr_west').get(section,'jr_east')
-        power='none' if section in ('kb','ta','tb','ob') else 'mixed' if section in ('ha','hb','hc','hd','he') else 'DC1500'
+        power='none' if section in ('kb','ta','tb','ob') else 'DC1500'
+        if section in ('ha','hb','hc','hd','he'):
+            power=coast_routes.power(section,a,b,pos)
+            zone=coast_routes.zone(a,b)
         single=section in ('kb','ta','tb','oa','ob','hh','tg')
         if section=='sb':
             single=any({a,b}==set(edge) for edge in [('上総一ノ宮','東浪見'),('長者町','三門'),
                        ('三門','大原'),('大原','浪花'),('浪花','御宿')])
-        emit('Legs','{%s,%d,%d,"%s",%s,%s,"%s"},'%(route,d[i],d[j],zone,str(single).lower(),str(power!='none').lower(),section))
+        pieces=kansai_routes.blocks(section,a,b,d[i],d[j]) if group==2 else [(d[i],d[j],single)]
+        supply=',PilotPower::'+power if section in ('ha','hb','hc','hd','he') else ''
+        for lo,hi,one in pieces:
+            emit('Legs','{%s,%d,%d,"%s",%s,%s,"%s"%s},'%(route,lo,hi,zone,str(one).lower(),str(power!='none').lower(),section,supply))
         records.append([key,a,b,d[i],d[j],section,op,power])
     # Group a through train by the line it starts on. The HUD resolves the
     # actual section at the current distance, even for a non-stop passage.
@@ -212,10 +248,18 @@ for group,line,stops,models,only,skip,timed_pass in services:
         label='大和路線（関西本線）' if section=='kc' else '関西本線'
         if section=='kc':menu='YamatojiJr'
     emit('Groups','case R::'+tag+':return '+menu+';')
-    emit('Corridors','{%s,"%s","%s","%s",%sStops,%d,PilotLimits,1},'%(route,key,label,operator,tag,len(stops)))
+    bands='PilotLimits,1'
+    if group==2 and kansai_routes.limits(pos):bands=tag+'Limits,int(std::size('+tag+'Limits))'
+    if snow_calls is not None or coast_calls is not None:
+        operator=records[first_leg][6]
+        bands=tag+'Limits,int(std::size('+tag+'Limits))'
+    emit('Corridors','{%s,"%s","%s","%s",%sStops,%d,%s},'%(route,key,label,operator,tag,len(stops),bands))
 for name,values in transfers.items():
     for other in values.split():
         emit('Transfers','{"%s","%s",0x76b7dc},'%(codes[name],other))
+from four_lines import timetable,line_names
+result['Services']=timetable(result['Services'])
+result['Corridors']=[line_names(s) for s in result['Corridors']]
 for part,rows in result.items():
     (src/('Pilot'+part+'.inl')).write_text(header+'\n'.join(rows)+'\n')
 import csv

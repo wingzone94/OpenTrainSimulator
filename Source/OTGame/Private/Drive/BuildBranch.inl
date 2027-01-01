@@ -29,11 +29,14 @@
         // Industrial.inl owns the goods tracks that continue past these buffers.
         const auto TokyoJC=BranchLine.chuoTokyo();
         const auto ToyosunaJE=BranchLine.toyosuna();
-        const double LastRail=BranchLine.keiyoInbound()?BranchLine.keiyoBuffer():TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::HamaStop+ot::rail::industrial::BufferGap:
+        const bool NambaEnd=ot::rail::kansai::namba(BranchLine.kind());
+        const bool FromNamba=NambaEnd && ot::rail::kansai::towardsNagoya(BranchLine.kind());
+        const double NambaBuffer=ot::rail::kansai::buffer(BranchLine.kind(),BranchLine.info->length());
+        const double LastRail=NambaEnd && !FromNamba?NambaBuffer:BranchLine.keiyoInbound()?BranchLine.keiyoBuffer():TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::HamaStop+ot::rail::industrial::BufferGap:
             BranchLine.kind()==BranchKind::TsurumiMain?ot::rail::industrial::OgimachiStop+ot::rail::industrial::BufferGap:
             FujiTerminal && !FujiLeaves?FujiEnd+8.5:Uno && !UnoUp?BranchLine.mark(BranchLine.info->count-1)+8.5:1.e10;
         // The buffers at Uno stand behind the longest train of the other direction.
-        const double FirstRail=BranchLine.keiyoTokyo() && !BranchLine.keiyoInbound()?BranchLine.keiyoBuffer():TokyoJC.active && !TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::ShitteBuffer:
+        const double FirstRail=FromNamba?NambaBuffer:BranchLine.keiyoTokyo() && !BranchLine.keiyoInbound()?BranchLine.keiyoBuffer():TokyoJC.active && !TokyoJC.inbound?TokyoJC.bufferM():BranchLine.kind()==BranchKind::NambuBranch?ot::rail::industrial::ShitteBuffer:
             Line.ebinaThrough()?-206.:FujiLeaves?FujiEnd-8.5:UnoUp?BranchLine.mark(0)-20.*BranchLine.cars()-8.5:-1.e10;
         if(Airport && TileStartM>=Line.Gates.airport.mark+500.) {
             // The airport buffers terminate both running roads underground.
@@ -275,6 +278,14 @@
                 Chord(TC_WayTrack,M,B,C,W,6.25,.058);
                 if(Wired)Chord(TC_WayWire,A,B,V,W,12.5,.025);
             };
+            if(ot::game::expansion::hokuhoku(BranchLine.kind())){
+                // Stay on the straight main. The siding is a physical
+                // crossing opportunity, not a passenger platform.
+                const auto RefugeY=[&](double at){
+                    return ot::rail::hokuhoku::refuge(BranchLine.kind(),BranchLine.local(at));
+                };
+                if(RefugeY(A)!=0. || RefugeY(B)!=0.)RunRail(RefugeY);
+            }
             const bool Refuge=BranchLine.nearRefuge(M);
             const double RefugeAt=Refuge?BranchLine.refugeStop():0.;
             const bool Beyond=Refuge && M>RefugeAt+ot::rail::BranchTrack::StubEnd;
@@ -367,7 +378,7 @@
             for(int Inner=1;Inner<=InnerLimit;++Inner)
                 if(BranchLine.hasSiding(M,Inner) || BranchLine.hasSiding(A,Inner) || BranchLine.hasSiding(B,Inner))
                     RunRail([&](double m){return BranchLine.siding(m,Inner);});
-            if(BranchLine.keiyoTokyo()){
+            if(BranchLine.kind()>=BranchKind::PilotZ0 && BranchLine.kind()<=BranchKind::PilotZR){
                 const int StopJE=BranchLine.nearest(M);
                 const auto PlanJE=BranchLine.station(StopJE);
                 if(BranchLine.extension(A,StopJE)>0. || BranchLine.extension(B,StopJE)>0.)
@@ -678,7 +689,10 @@
             // measured platform envelope instead of intersecting the rails.
             const bool TozaiBox=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough) && Mid<27000.;
             bool Wide=TozaiBox;
-            for(double CheckM=TunnelPiece.start;CheckM<TunnelPiece.end+10.;CheckM+=10.){
+            if(ot::game::expansion::hokuhoku(BranchLine.kind()))
+                for(const auto& LoopHH:ot::rail::hokuhoku::loops)
+                    if(LoopHH.route==BranchLine.kind() && TunnelPiece.contains(LoopHH.centre))Wide=true;
+            for(double CheckM=TunnelPiece.start;!Wide && CheckM<TunnelPiece.end+10.;CheckM+=10.){
                 const double At=std::min(CheckM,TunnelPiece.end);
                 if(BranchLine.opposite(At)>4.18 || BranchLine.edge(At,false)<-3.){Wide=true;break;}
             }
@@ -820,6 +834,9 @@
             }
         });
         const auto& Stops=Sim.service().calls;
+        if(ot::game::expansion::hokuhoku(BranchLine.kind())){
+#include "BuildHokuhokuLoops.inl"
+        }
         for(size_t i=0;i<Stops.size();++i){
             const double At=Path.cumulativeM[size_t(Stops[i].vertex)];
             if(!BranchLine.at(At))continue;

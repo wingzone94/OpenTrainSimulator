@@ -222,8 +222,8 @@ int main(int argc,char** argv){
     }
     std::cout<<"counts "<<services<<" "<<regional<<" "<<priorTargets<<" "<<additions<<"\n";
     // In addition to the menu the network fixture contributes seven
-    // scenario services. Count those separately from the 401 menu entries.
-    require(services==ot::game::expansion::LastTrial+1+7 && regional==383 &&
-            priorTargets==403 && additions==349,"service coverage");
+    // scenario services. Count those separately from the 421 menu entries.
+    require(services==ot::game::expansion::LastTrial+1+7 && regional==403 &&
+            priorTargets==403 && additions==369,"service coverage");
     std::cout<<"PASS all "<<services<<" services and "<<targets<<" permitted destinations, single sheet\n";
 }

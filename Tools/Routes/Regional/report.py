@@ -16,7 +16,7 @@ old=read('old.tsv')
 alltrips=read('new.tsv')
 assert len(old)==323 and len({x[1] for x in old})==107
 assert sorted(old)==sorted(x for x in alltrips if int(x[0])<323)
-assert len({x[1] for x in alltrips})==155 and len(alltrips)==401
+assert len({x[1] for x in alltrips})==155 and len(alltrips)==421
 east=read('east.tsv')
 assert len(east)==90 and len({r[1] for r in east})==9
 write('TOZAI_EAST.csv','slot service kind station m side error_m track_spacing_m',east)
@@ -69,6 +69,10 @@ for line,series in zip(info,requested):
     runs=[r for r in alltrips if int(r[0])>=323 and (r[3]==line or r[3].startswith(line+'（') or (line=='関西本線' and r[3]=='大和路線（関西本線）'))]
     for family in series.split():
         pattern='^f_'+family.lower().replace('-','_')+'(?:_|$)'
+        if family=='24':pattern='^f_ef81_24$'
+        if family=='209-500':pattern='^f_209_(500|keiyo|musashino)$'
+        if family=='E231-0':pattern='^f_e231_(0|musashino)$'
+        if family.startswith('キハ'):pattern='^f_kiha'+family[2:]+'$'
         if family=='E233-5000':pattern='^f_(e233_5000|keiyo_(4_6|6|4))$'
         forms=sorted(set(r[6] for r in runs if re.search(pattern,r[6])))
         coverage.append([line,family,' '.join(forms),'試走に使用・番台と塗装は個別確認' if forms else '当該路線への割当未実装','未認定'])

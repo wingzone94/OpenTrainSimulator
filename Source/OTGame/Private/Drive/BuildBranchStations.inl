@@ -15,6 +15,10 @@
                 Layout.right=Line.rightAtStop(FujiMark);
             }
             const int SheetSlot=BranchLine.board(StationNo);
+            const bool RegionalBoard=SheetSlot==ot::rail::BranchTrack::NoStationPanel &&
+                ot::game::expansion::pilot(BranchLine.kind());
+            const char* LatinBoard=RegionalBoard?ot::rail::regionalBoardName(BranchLine.info->stops[StationNo].name,
+                BranchLine.info->stops[StationNo].id):nullptr;
             const int BoardChannel=SheetSlot>=0 && SheetSlot<32?TC_LocalName:TC_StationName;
             const int BoardId=SheetSlot<0?-1-SheetSlot:SheetSlot%32;
             auto* Panel=BoardChannel==TC_LocalName?Slot.LocalPanel:Slot.StationPanel;
@@ -72,7 +76,8 @@
             const int StartRoof=(TokyoTerminal || FujiHere || TozaiElevated || NakaSO || HiyoshiSO || IzuminoSO)?0:Big?1:Halt?2:(StationNo%2)+1;
             const int FinishRoof=(Big || TozaiElevated || HiyoshiSO || NakaSO || IzuminoSO)?Sections:Halt?4:std::max(StartRoof+2,Sections-2-StationNo%2);
             const bool TokyoJE=BranchLine.keiyoTokyo() && StationNo==(BranchLine.keiyoInbound()?BranchLine.info->count-1:0);
-            const bool Terminus=TokyoJE || TokyoTerminal || FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
+            const bool AtNamba=NambaEnd && StopId=="rc4_zi_740";
+            const bool Terminus=TokyoJE || AtNamba || TokyoTerminal || FujiHere || (Uno && StationNo==(UnoUp?0:BranchLine.info->count-1));
             // Buffers and concourse lie ahead of an arrival, behind a departure.
             const float EndFace=UnoUp?-1.f:BayDir,EndX=FujiHere?OffsetX(FujiEnd):UnoUp?StopX-20.f*BranchLine.cars():StopX;
             const double Hall=BranchLine.crossHall();
@@ -199,8 +204,16 @@
                     if(j<0 || j>=Sections || !Boards::hasBoard(j,Sections,StairBay?StairsAt:-1))continue;
                     if(SheetSlot==ot::rail::BranchTrack::NoStationPanel){
                         if(Isle==0){
+                            // A bypass has no adjacent platform. A sign fixed to
+                            // the player's rail would be standing on a turnout.
+                            if(RegionalBoard){
+                                bool HasFace=false;
+                                for(int EdgeNo=0;EdgeNo<Layout.faces;++EdgeNo)HasFace|=Layout.serves(EdgeNo);
+                                if(!HasFace)continue;
+                            }
                             const float SignSide=Layout.right?1.f:-1.f;
-                            FString StopLabel=UTF8_TO_TCHAR(BranchLine.info->stops[StationNo].id);
+                            const char* BoardTextJM=LatinBoard?LatinBoard:BranchLine.info->stops[StationNo].id;
+                            FString StopLabel=UTF8_TO_TCHAR(BoardTextJM);
                             StopLabel.RemoveFromStart(TEXT("ssl_"));
                             Place(TC_Board,X,SignSide*5.95f,0,SignSide>0?180.f:0.f);
                             Sign(X,StopLabel.Replace(TEXT("_"),TEXT(" ")).ToUpper(),SignSide);
@@ -229,9 +242,9 @@
                 Place(TC_Viaduct,StopX-100.f,HallJE,ZJE+.54f,0,60.f,13.5f,1.02f);
                 Place(TC_Render,StopX-100.f,HallJE,ZJE+5.42f,0,60.2f,13.7f,.33f);
                 for(float WallJE:{-29.8f,29.8f})Place(TC_Glass,StopX-100.f+WallJE,HallJE,ZJE+3.2f,0,.18f,13.6f,4.4f);
-            }else if(TokyoJE){
-                const float EndJE=OffsetX(BranchLine.keiyoBuffer());
-                const float DirJE=BranchLine.keiyoInbound()?1.f:-1.f;
+            }else if(TokyoJE || AtNamba){
+                const float EndJE=OffsetX(AtNamba?NambaBuffer:BranchLine.keiyoBuffer());
+                const float DirJE=(AtNamba?!FromNamba:BranchLine.keiyoInbound())?1.f:-1.f;
                 for(int RoadJE=0;RoadJE<Layout.roads;++RoadJE)
                     Place(TC_WayStop,EndJE,float(Layout.tracks[RoadJE]),0,DirJE>0?180.f:0.f);
                 Place(TC_Viaduct,EndJE+DirJE*3.f,Central,2.9f,0,.8f,Width,6.4f);

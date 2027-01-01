@@ -77,7 +77,7 @@ struct DepartureBoard {
         Keihin, Yamanote, YokohamaJr, ChuoRapidJr, ChuoMain, ShinonoiJr, ChuoWestJr, OmeJr, ChuoSobu, TozaiToyo, NambuJr,
         OdakyuMain, OdakyuEno, OdakyuTama, ChiyodaLocal, JobanRapid, ShonanLiner, ShonanCommuter, TrialGroup0, TrialGroup1, TrialGroup2, TrialGroup3, TrialGroup4, TrialGroup5, TrialGroup6, Groups };
     // Rows of companies[]. A line worked by several is listed under each of them.
-    enum Company { AllLines, JrEast, JrCentral, JrWest, OdakyuCo, MetroCo, SotetsuCo, TokyuCo, ShinanoCo, EchigoCo, FukuiCo, JohokuCo, Areas };
+    enum Company { AllLines, JrEast, JrCentral, JrWest, OdakyuCo, MetroCo, SotetsuCo, TokyuCo, ShinanoCo, EchigoCo, FukuiCo, JohokuCo, HokuhokuCo, Areas };
     struct LineInfo { const char* name; const char* span; unsigned companies; unsigned rgb; };
     inline static constexpr LineInfo info[Groups]={
         {"横須賀線・総武快速線","久里浜・逗子 ⇔ 東京・千葉・成田空港",1u<<JrEast,0x1069b4},
@@ -125,20 +125,20 @@ struct DepartureBoard {
         {"常磐線快速","上野 ⇔ 取手",1u<<JrEast,0x00b48d},
         {"特急湘南・湘南ライナー","新宿・東京 ⇔ 小田原",1u<<JrEast,0xf28c1e},
         {"湘南新宿ライン","高崎 ⇔ 小田原・宇都宮 ⇔ 逗子",1u<<JrEast,0xe35730},
-        {"京葉線（試走）","東京 ⇔ 蘇我・勝浦・成東",1u<<JrEast,0xc62746},
-        {"武蔵野線（試走）","府中本町 ⇔ 西船橋・東京 ／ 八王子 ⇔ 大宮",1u<<JrEast,0xf15a22},
+        {"京葉線","東京 ⇔ 蘇我・勝浦・成東",1u<<JrEast,0xc62746},
+        {"武蔵野線","府中本町 ⇔ 西船橋・東京 ／ 八王子 ⇔ 大宮",1u<<JrEast,0xf15a22},
         {"関西本線","名古屋 ⇔ 亀山 ⇔ 加茂",1u<<JrCentral|1u<<JrWest,0x5a9950},
         {"高山本線（試走）","名古屋・岐阜 ⇔ 高山 ⇔ 富山",1u<<JrCentral|1u<<JrWest,0xe8741e},
-        {"旧北陸本線（架空試走）","米原 ⇔ 金沢 ⇔ 直江津",1u<<JrWest|1u<<FukuiCo|1u<<EchigoCo,0x2875bb},
-        {"ほくほく線（試走）","越後湯沢 ⇔ 犀潟 ⇔ 直江津 ⇔ 金沢",1u<<EchigoCo|1u<<JrEast,0x7a96c5},
-        {"大糸線（試走）","松本 ⇔ 南小谷 ⇔ 糸魚川",1u<<JrEast|1u<<JrWest,0x8d77c6}};
+        {"旧北陸本線（架空直通）","米原 ⇔ 金沢 ⇔ 直江津",1u<<JrWest|1u<<FukuiCo|1u<<EchigoCo,0x2875bb},
+        {"ほくほく線","越後湯沢 ⇔ 犀潟 ⇔ 直江津 ⇔ 金沢",1u<<HokuhokuCo|1u<<JrEast|1u<<JrWest,0x7a96c5},
+        {"大糸線","松本 ⇔ 南小谷 ⇔ 糸魚川",1u<<JrEast|1u<<JrWest,0x8d77c6}};
     struct CompanyInfo { const char* name; const char* note; unsigned rgb; };
     inline static constexpr CompanyInfo companies[]={
         {"すべての会社","路線をまとめて見る",0x8fa3b5},{"JR東日本","首都圏・中央本線・信越",0x1f9d49},{"JR東海","静岡・名古屋・御殿場線",0xf77f00},
         {"JR西日本","京阪神・山陽・湖西線",0x0072ba},{"小田急電鉄","小田原線・江ノ島線・多摩線",0x1f7fcd},{"東京メトロ","千代田線・東西線（東葉高速線直通）",0x00a3d9},
         {"相模鉄道","本線・都心直通",0x22418f},{"東急電鉄","新横浜線・東横線・目黒線方面",0xe60012},
         {"しなの鉄道","軽井沢・長野・妙高高原",0xc3383b},{"えちごトキめき鉄道","妙高高原・直江津",0x3a6fc0},{"ハピラインふくい","敦賀・福井・大聖寺",0xd65a8c},
-        {"東海交通事業","城北線",0xe8741e}};
+        {"東海交通事業","城北線",0xe8741e},{"北越急行","ほくほく線・はくたか",0x7a96c5}};
     static_assert(std::size(companies)==Areas,"a name for each company");
     static constexpr int Crumbs=4;
     static constexpr float crumbWidth(){return 155.f;}
@@ -362,7 +362,7 @@ struct DepartureBoard {
     }
     void pick(int slot){choose(rowFor(slot));if(area && !(info[line()].companies>>area&1u))area=companyOf(line());pane=Pane::Trains;}
     // The first company that works a line.
-    static int companyOf(RouteGroup g){if(g==TozaiToyo)return MetroCo;for(int i=1;i<Areas;++i)if(info[g].companies>>i&1u)return i;return 0;}
+    static int companyOf(RouteGroup g){if(g==TozaiToyo)return MetroCo;if(g==TrialGroup5)return HokuhokuCo;for(int i=1;i<Areas;++i)if(info[g].companies>>i&1u)return i;return 0;}
     void chooseLine(RouteGroup g){
         if(g==line())return;
         const auto rows=menuTrains(g);

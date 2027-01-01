@@ -2,6 +2,9 @@
 #include "JobanLocal.h"
 #include "ChuoTokyo.h"
 #include "KeiyoLevel.h"
+#include "MusashinoSites.h"
+#include "HokuhokuLoops.h"
+#include "RegionalBoardNames.h"
 #include "ChuoLocalSites.h"
 #include "Industrial.h"
 #include "BranchLines.h"
@@ -34,6 +37,7 @@ struct BranchTrack{
             // Only borrow name panels for a matching station. Unavailable
             // names use the runtime text signs rather than another stop.
             const auto name=std::string_view(info->stops[i].name);
+            if(name=="三郷")return NoStationPanel; // Misato and Sango share the same kanji
             const int primary=game::platformSlot(game::stationIndex(name));
             if(primary>=0)return -1-primary;
             for(const auto& c:game::expansion::Corridors){
@@ -133,7 +137,10 @@ struct BranchTrack{
                QuadIsland,
                // The same fenced twin seen from the down line, Musashi-Kosugi.
                FencedTwinDown,SeparatedDecks,
-               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass,BarePair,HondaUp,HondaDown,KasaiFast,KasaiLocal,SogaThrough,SogaTurn};
+               PilotSideTwoIslands,PilotTwoIslandsSide,PilotSideIslandSide,OpposedWithBypass,BarePair,HondaUp,HondaDown,KasaiFast,KasaiLocal,SogaThrough,SogaTurn,
+               InnerPair,InnerToOuter,OuterToInner,TurnFromSecond,KunitachiUp,
+               YonoNorth,YonoSouth,ShintoshinNorth,ShintoshinSouth,HachiojiReturn,
+               KamoArrival,KamoDeparture};
     bool keiyoTokyo()const{
         return (kind()>=BranchRoute::PilotZ0 && kind()<=BranchRoute::PilotZ5) ||
             kind()==BranchRoute::PilotZ8 || kind()==BranchRoute::PilotZ9;
@@ -156,19 +163,91 @@ struct BranchTrack{
             // A junction's platforms belong to the site, not the outgoing leg.
             const bool back=(int(kind())-int(BranchRoute::PilotZ0))%2!=0;
             if(kind()<=BranchRoute::PilotZD){
+                // The two inner roads are the mains at Shin-Urayasu. The
+                // local from Soga uses the outer loop (736Y reference).
+                if(name=="新浦安"){
+                    if(kind()==BranchRoute::PilotZ4)return InnerToOuter;
+                    if(kind()==BranchRoute::PilotZ5)return OuterToInner;
+                    return InnerPair;
+                }
+                if(name=="海浜幕張"){
+                    if(kind()==BranchRoute::PilotZC)return InnerToOuter;
+                    if(kind()==BranchRoute::PilotZD)return TurnFromSecond;
+                }
                 if(name=="東京" || name=="南船橋" || name=="海浜幕張" || name=="西船橋")return FourRoads;
                 if(name=="八丁堀" || name=="越中島" || name=="潮見" || name=="新木場" ||
                    name=="舞浜" || name=="二俣新町")return Island;
                 if(name=="葛西臨海公園")return info->stops[i].arrive<0?KasaiFast:KasaiLocal;
                 if(name=="新習志野")return PilotSideIslandSide;
-                if(name=="千葉みなと")return TwoIslands;
+                if(name=="千葉みなと")return back?SideIsland:IslandSide;
                 if(name=="蘇我")return kind()<=BranchRoute::PilotZ3?SogaThrough:SogaTurn;
                 if(name=="誉田")return back?HondaUp:HondaDown;
                 if(name=="上総一ノ宮" || name=="大原" || name=="勝浦")
                     return back?IslandSide:SideIsland;
                 if(name=="浪花")return Island;
+                if(name=="北府中" || name=="北朝霞" || name=="東川口" || name=="船橋法典" || name=="日野")return Island;
+                if(name=="西国分寺" || name=="新秋津" || name=="東浦和" || name=="南流山" || name=="市川大野")
+                    return OpposedWithBypass;
+                // The Dream has the opposite ordering to the standalone JM routes.
+                if(name=="吉川美南")return musashino::inbound(kind())?IslandSide:SideIsland;
+                if(name=="西浦和")return info->stops[i].arrive<0?KasaiFast:KasaiLocal;
+                if(name=="府中本町")return KasaiLocal; // JM passenger island and two freight roads
+                if(name=="国立")return back?SideIsland:KunitachiUp;
+                if(name=="立川")return FourRoads; // Chuo 3-6 only
+                if(name=="豊田")return back?InnerToOuter:OuterToInner;
+                if(name=="八王子")return back?HachiojiReturn:SogaTurn;
+                if(name=="与野")return back?YonoSouth:YonoNorth;
+                if(name=="さいたま新都心")return back?ShintoshinSouth:ShintoshinNorth;
+                if(name=="大宮")return back?IslandSide:SideIsland; // selected faces of 3 and 11
             }
-            if(name=="東所沢" || name=="新浦安")return FourRoads;
+            if(kind()>=BranchRoute::PilotZE && kind()<=BranchRoute::PilotZR){
+                // Every station on the mountain section has a crossing
+                // loop. Do not infer a single platform from the open line.
+                if(name=="関" || name=="加太" || name=="佐那具" || name=="島ヶ原" ||
+                   name=="月ヶ瀬口" || name=="大河原")return Opposed;
+                if(name=="新堂" || name=="笠置" || name=="長島")return Island;
+                if(name=="柘植" || name=="伊賀上野" || name=="八田" || name=="弥富" ||
+                   name=="柏原")return back?IslandSide:SideIsland;
+                if(name=="加佐登")return back?SideIsland:IslandSide;
+                if(name=="蟹江")return OpposedWithBypass;
+                if(name=="木津")return InnerPair;
+                if(name=="奈良")return back?PilotTwoIslandsSide:PilotSideTwoIslands;
+                if(name=="王寺")return back?PilotSideTwoIslands:PilotTwoIslandsSide;
+                if(name=="久宝寺" || name=="新今宮" || name=="JR難波")return FourRoads;
+                if(name=="加茂"){
+                    if(kind()==BranchRoute::PilotZG)return KamoArrival;
+                    if(kind()==BranchRoute::PilotZH)return KamoDeparture;
+                    return TwoIslands;
+                }
+                if(name!="亀山" && name!="名古屋")return Opposed;
+            }
+            const bool coast=game::expansion::coastRoute(kind());
+            const bool joined=kind()==BranchRoute::PilotQ4 || kind()==BranchRoute::PilotQ5;
+            if(coast || joined){
+                // The former Hakutaka comes into Naoetsu from the east.
+                // Project the through roads, excluding cut-in terminating
+                // bays (e.g. Etsumi-Hoku at Fukui and Nanao at Kanazawa).
+                const bool west=joined?!back:back;
+                if(name=="米原" || name=="敦賀" || name=="金沢" || name=="高岡" || name=="直江津")return ThreeIslands;
+                if(name=="近江塩津" || name=="福井" || name=="加賀温泉" || name=="富山")return FourRoads;
+                if(name=="武生" || name=="鯖江" || name=="小松" || name=="糸魚川" || name=="長浜")
+                    return west?IslandSide:SideIsland;
+                if(name=="泊" || name=="魚津" || name=="大聖寺" || name=="芦原温泉")
+                    return west?SideIsland:IslandSide;
+                if(name=="しきぶ")return Opposed;
+            }
+            if(game::expansion::hokuhoku(kind())){
+                if(name=="くびき")return Opposed;
+                if(name=="直江津")return ThreeIslands;
+                if(name=="越後湯沢")return back?PilotSideTwoIslands:PilotTwoIslandsSide;
+            }
+            if(game::expansion::oito(kind())){
+                if(name=="北松本" || name=="島内" || name=="一日市場" || name=="豊科" ||
+                   name=="穂高" || name=="有明" || name=="安曇追分" || name=="信濃松川")return Island;
+                if(name=="信濃常盤" || name=="簗場")return Opposed;
+                if(name=="信濃大町" || name=="白馬")return back?IslandSide:SideIsland;
+            }
+            if(name=="東所沢")return FourRoads;
             if(name=="新小平" || name=="まつだい" || name=="虫川大杉" ||
                name=="根知" || name=="東金")return Opposed;
             if(name=="西浦和" || name=="十日町" || name=="求名")return Island;
@@ -580,6 +659,42 @@ struct BranchTrack{
         case FourRoads:
             p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=23.36;
             p.roads=4;p.other=3;p.slabs[0]=4.84;p.slabs[1]=18.52;p.platforms=2;p.right=true;break;
+        // Same two islands and four roads viewed from each assigned track.
+        // The first two variants approach from an inner road (left platform).
+        case InnerPair:
+            p.roads=4;p.platforms=2;p.tracks[1]=4.;p.tracks[2]=-9.68;p.tracks[3]=13.68;
+            p.slabs[0]=-4.84;p.slabs[1]=8.84;break;
+        case InnerToOuter:
+            p.roads=4;p.other=2;p.platforms=2;p.tracks[1]=4.;p.tracks[2]=13.68;p.tracks[3]=-9.68;
+            p.slabs[0]=-4.84;p.slabs[1]=8.84;break;
+        case OuterToInner:
+            p.roads=4;p.other=2;p.platforms=2;p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=23.36;
+            p.slabs[0]=4.84;p.slabs[1]=18.52;p.right=true;break;
+        case TurnFromSecond: // Kaihin-Makuhari 2, now facing Nishi-Funabashi
+            p.roads=4;p.platforms=2;p.tracks[1]=9.68;p.tracks[2]=-4.;p.tracks[3]=-13.68;
+            p.slabs[0]=4.84;p.slabs[1]=-8.84;p.right=true;break;
+        case KunitachiUp: // Omiya service uses the island's track 2, not 3
+            p.roads=3;p.platforms=2;p.tracks[1]=4.;p.tracks[2]=-9.68;
+            p.slabs[0]=-4.84;p.slabs[1]=8.84;break;
+        case KamoArrival:case KamoDeparture:
+            // The diesel terminates between both islands. Use the same
+            // physical transfer face after reversing the cab.
+            p.roads=3;p.platforms=2;p.tracks[1]=9.68;p.tracks[2]=-9.68;
+            p.slabs[0]=4.84;p.slabs[1]=-4.84;p.right=shape==KamoArrival;break;
+        case HachiojiReturn: // track 3, facing west on arrival
+            p.roads=6;p.other=2;p.platforms=3;
+            p.tracks[1]=4.;p.tracks[2]=13.68;p.tracks[3]=-9.68;p.tracks[4]=-13.68;p.tracks[5]=-23.36;
+            p.slabs[0]=-4.84;p.slabs[1]=8.84;p.slabs[2]=-18.52;break;
+        case YonoNorth:case YonoSouth:case ShintoshinNorth:case ShintoshinSouth:{
+            const bool south=shape==YonoSouth || shape==ShintoshinSouth;
+            const bool yono=shape==YonoNorth || shape==YonoSouth;
+            p.roads=8;p.platforms=yono?1:2;
+            for(int r=2;r<p.roads;++r)p.tracks[r]=musashino::parallel(south,yono?musashino::Yono:musashino::Shintoshin,r);
+            p.tracks[1]=4.;
+            p.slabs[0]=.5*(p.tracks[6]+p.tracks[7]);
+            if(!yono)p.slabs[1]=.5*(p.tracks[4]+p.tracks[5]);
+            break;
+        }
         case QuadIsland:
             p.tracks[1]=9.68;p.tracks[2]=13.68;p.tracks[3]=17.68;
             p.roads=4;p.other=3;p.slabs[0]=4.84;p.right=true;break;
@@ -634,6 +749,8 @@ struct BranchTrack{
                (game::expansion::shonanTrialRoute(kind()) && !shonan_scene::reverse(kind()));
     }
     double extension(double m,int i)const{
+        if(musashino::viaOmiya(kind()) && musashino::passing(musashino::forward(kind(),info->length(),local(m))) &&
+           musashino::passing(musashino::forward(kind(),info->length(),local(mark(i)))))return 1.;
         const double d=m-mark(i);
         const int platformCars=jrKosugi(i)?15:cars();
         const double past=std::max(d-26.,-d-20.*platformCars-26.);
@@ -776,11 +893,16 @@ struct BranchTrack{
         if(inner==1 && (outsideLoops(k) || ((kind()==BranchRoute::TozaiThrough ||
            kind()==BranchRoute::ToyoThrough) && local(mark(k))>=36200. &&
            local(mark(k))<=40200. && p.other==3)))return p.tracks[inner]*f;
-        if(kind()>=BranchRoute::PilotZ0 && kind()<=BranchRoute::PilotZD && inner*2<p.other)
+        if(kind()>=BranchRoute::PilotZ0 && kind()<=BranchRoute::PilotZD &&
+           (inner*2<p.other || (p.other==2 && pattern(k)==OuterToInner)))
             return p.tracks[inner]*f;
         return open*(1.-f)+p.tracks[inner]*f;
     }
     double outsidePilotRoad(double m,int i,const sagami::Plan& p,int r)const{
+        if(musashino::viaOmiya(kind()) && p.roads==8){
+            const double x=musashino::forward(kind(),info->length(),local(m));
+            if(musashino::passing(x))return musashino::parallel(musashino::inbound(kind()),x,r);
+        }
         const bool far=p.tracks[r]>0.;
         return (far?opposite(m):0.)+(p.tracks[r]-(far?p.tracks[p.other]:0.))*extension(m,i);
     }
@@ -814,6 +936,15 @@ struct BranchTrack{
         const double f=extension(m,k);
         const double ordinary=rightSide?base(m)+2.:-2.;
         double out=ordinary+((rightSide?p.outer():p.left())-ordinary)*f;
+        if(musashino::viaOmiya(kind()) && p.roads==8){
+            const double outerJM=outsidePilotRoad(m,k,p,7);
+            if(rightSide && outerJM>0.)out=std::max(out,outerJM+2.);
+            if(!rightSide && outerJM<0.)out=std::min(out,outerJM-2.);
+        }
+        if(game::expansion::hokuhoku(kind())){
+            const double y=hokuhoku::refuge(kind(),local(m));
+            out=rightSide?std::max(out,y+2.):std::min(out,y-2.);
+        }
         if(f>0. && game::expansion::meguro(kind()) && motosumiyoshi(k)){
             const double extra=motosumiyoshiSpur(m,k,rightSide);
             out=rightSide?std::max(out,extra+2.):std::min(out,extra-2.);

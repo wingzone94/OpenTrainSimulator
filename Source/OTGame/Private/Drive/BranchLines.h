@@ -28,7 +28,18 @@ enum class Route:uint8_t { None, Gotemba, Negishi, Uno, Abiko, Airport,
 #include "PilotEnums.inl"
 };
 inline constexpr bool pilot(Route route){return route>=Route::PilotZ0;}
-struct PilotLeg {Route route;int start,end;const char* zone;bool single,wired;const char* section;};
+// Directional changeover spans identify the enclosing station pair. A
+// neutral section is not an unwired leg, and has no surveyed offset here.
+enum class PilotPower {Unspecified,DC1500,AC20000_60Hz,DC1500_to_AC20000_60Hz,AC20000_60Hz_to_DC1500};
+struct PilotLeg {
+    Route route;
+    int start,end;
+    const char* zone;
+    bool single,wired;
+    const char* section;
+    PilotPower supply=PilotPower::Unspecified;
+};
+inline constexpr bool coastRoute(Route r){return r>=Route::PilotZW && r<=Route::PilotZZ;}
 inline constexpr PilotLeg PilotLegs[]={
 #include "PilotLegs.inl"
 };
@@ -41,6 +52,16 @@ inline constexpr const PilotLeg& pilotLeg(Route r,double m){
         else hi=mid;
     }
     return PilotLegs[lo];
+}
+inline constexpr bool hokuhoku(Route r){return r>=Route::PilotQ0 && r<=Route::PilotQ5;}
+inline constexpr bool oito(Route r){return r>=Route::PilotQ6 && r<=Route::PilotQE;}
+// The present-day infrastructure owner and the name shown on a historical
+// service are different attributes. Preserve the same IDs as REGIONAL_LEGS.
+inline constexpr const char* snowOperator(std::string_view section){
+    if(section=="ha")return "jr_west";
+    if(section=="hb")return "hapi";
+    return section=="hh"?"hokuhoku":section=="ob"?"jr_west":section=="hc"?"ir":
+        section=="hd"?"ainokaze":section=="he"?"hisui":"jr_east";
 }
 inline constexpr bool fujisawaRapid(Route r){
     return r==Route::ShinjukuFujisawa || r==Route::FujisawaShinjuku;
@@ -334,6 +355,19 @@ inline constexpr const char* lineAt(Route r,double m){
     if(r==Route::YamatojiLine)return "大和路線（関西本線）";
     if(pilot(r)){
         const std::string_view section=pilotLeg(r,m<0.?0.:m).section;
+        if(section=="ke" || section=="ks" || section=="kw")return "京葉線";
+        if(section=="sb")return "外房線";
+        if(section=="tg")return "東金線";
+        if(section=="mu" || section=="ku" || section=="mb")return "武蔵野線";
+        if(section=="mc")return "中央本線";
+        if(section=="my")return "東北本線";
+        if(hokuhoku(r)){
+            if(section=="ya")return "上越線";
+            if(section=="hh")return "ほくほく線";
+            if(section=="yn")return "信越本線";
+            if(section=="hc" || section=="hd" || section=="he")return "旧北陸本線";
+        }
+        if(oito(r))return "大糸線";
         if(section=="kc")return "大和路線（関西本線）";
         if(section=="ka" || section=="kb")return "関西本線";
         return nullptr;
@@ -390,6 +424,8 @@ inline constexpr Corridor Corridors[]={
 };
 #include "PilotStops.inl"
 inline constexpr Band PilotLimits[]={{0,85}};
+#include "PilotSnowLimits.inl"
+#include "PilotCoastLimits.inl"
 inline constexpr Corridor Pilots[]={
 #include "PilotCorridors.inl"
 };

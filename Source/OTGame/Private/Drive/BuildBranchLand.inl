@@ -21,6 +21,8 @@
             const bool AtStation=Distance>=-195. && Distance<BranchLine.cars()*20.+195.;
             const bool IsBore=Line.regionalCovered(M);
             const auto CorridorId=BranchLine.kind();
+            const auto SpanJM=ot::rail::musashino::span(CorridorId,BranchLine.info->length(),Along);
+            const double FromNagoyaCJ=ot::rail::kansai::chain(CorridorId,BranchLine.info->length(),Along);
             const double FromTakao=CorridorId==BranchKind::ChuoEast?Along:
                 CorridorId==BranchKind::TokyoOtsuki?Along-53100.:
                 CorridorId==BranchKind::OtsukiTokyo?34700.-Along:-1.;
@@ -153,6 +155,8 @@
                 const auto Axis=V-U;const auto Heading3=Axis.unit();
                 const auto RailAbove=[&](double m){
                     double shift=TokyoJC.lift(m)-ToyosunaJE.ownDrop(m);
+                    if(ot::rail::kansai::namba(CorridorId) && !IsBore)
+                        shift+=std::max(-7.36,ot::rail::kansai::correction(CorridorId,BranchLine.info->length(),BranchLine.local(m)));
                     if(BranchLine.keiyoTokyo() && !IsBore){
                         const double distanceJE=ot::rail::keiyo::chain(CorridorId,BranchLine.info->length(),BranchLine.local(m));
                         shift+=std::max(-7.36,ot::rail::keiyo::correction(CorridorId,distanceJE));
@@ -303,7 +307,8 @@
                 }
                 // TamaTruss is modelled from its near running rail (local Y=0),
                 // with the twin-track span midpoint at +2, not the origin.
-                if(TsurumiRiver)Chord(TC_TamaTruss,A,B,Centre-2.,Centre-2.,25.,.112);
+                if(TsurumiRiver || SpanJM.truss || ot::rail::kansai::largeSpan(FromNagoyaCJ))
+                    Chord(TC_TamaTruss,A,B,Centre-2.,Centre-2.,25.,.112);
                 else if(ot::rail::throughTruss(BranchLine.info->key,Along))Chord(TC_TamaTruss,A,B,Centre,Centre,25.,.112);
                 if(KatsuraSpan){
                     for(float Rim:{-1.f,1.f}){
@@ -346,6 +351,14 @@
                 }
             }
             if(IsBore)continue;
+#include "BuildKansaiLand.inl"
+            if(SpanJM.bridge){
+                // Do not fill the floodplain with generic houses. Grass
+                // and riverside scrub sit on the same datum as the banks.
+                if(!Water && Strip%2)for(float BankJM:{-1.f,1.f})
+                    Place(TC_LeafSedge,X,Centre+BankJM*(19.f+3.f*(Strip%5)),Low-.23f,0,1.73f,1.4f,1.19f);
+                continue;
+            }
 #include "BuildKeiyoLand.inl"
             if(ParkJE || MallJE)continue;
             if(Line.ebinaThrough() && Along<1000.)continue;

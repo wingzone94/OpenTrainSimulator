@@ -48,6 +48,7 @@ struct TransferRecord {const char* station;const char* name;uint32_t rgb;};
 #include "TransferTable.inl"
 inline constexpr TransferRecord pilotTransfers[]={
 #include "PilotTransfers.inl"
+#include "KeiyoMusashinoTransfers.inl"
 };
 inline constexpr Interchange connections(std::string_view call,std::string_view end,std::string_view service={}) {
     Interchange r;
@@ -153,7 +154,22 @@ inline constexpr Interchange connections(std::string_view call,std::string_view 
         else if(service.find("_eo_")!=std::string_view::npos || service.find("_yo_")!=std::string_view::npos)
             r.add("JR線直通",0x41bf8d);
     }
-    if(call.substr(0,4)=="rc4_")for(const auto& item:pilotTransfers)if(call==item.station)r.add(item.name,item.rgb);
+    if(call.substr(0,4)=="rc4_")for(const auto& item:pilotTransfers)if(call==item.station){
+        if(service.substr(0,8)=="svc_b3_z" && service.size()>=10 && service[9]=='_'){
+            const char k=service[8];
+            // At shared stops show the other service. The Dream switches
+            // direction relative to the JM pair, not its passenger identity.
+            if(k>='0' && k<='5' && std::string_view(item.name)=="京葉線")continue;
+            if(((k>='6' && k<='9') || k=='c' || k=='d') && std::string_view(item.name)=="武蔵野線")continue;
+        }
+        if(call=="rc4_q6_915" && service.substr(0,8)=="svc_b3_q"){
+            // Minami-Otari is the change of traction. Show only the
+            // connecting service, not the line already being ridden.
+            const bool west=service.substr(7,2)=="q8" || service.substr(7,2)=="q9";
+            if(std::string_view(item.name)!=(west?"大糸線・松本方面":"大糸線・糸魚川方面"))continue;
+        }
+        r.add(item.name,item.rgb);
+    }
     if(!r.count)for(const auto& item:regionalTransfers)if(call==item.station)r.add(item.name,item.rgb);
     if((call=="musashi_kosugi" || call=="sk_musashikosugi") && (service.find("_ek_")!=std::string_view::npos || service.find("_yk_")!=std::string_view::npos)) {
         r={};

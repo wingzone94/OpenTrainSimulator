@@ -1,0 +1,18 @@
+// Connections not present in the generated inter-station chains. The
+// same station ID is used by all timetables calling at that station.
+{"rc4_z0_0","横須賀線",0x6aaaff},
+{"rc4_z0_0","上野東京ライン",0xff9a32},
+{"rc4_z0_0","東海道新幹線",0x76b7dc},
+{"rc4_z0_0","東北・上越・北陸新幹線",0x41bf8d},
+{"rc4_z0_0","丸ノ内線",0xff5461},
+{"rc4_z0_260","京葉線",0xff5971},
+{"rc4_z0_260","武蔵野線",0xf37c47},
+{"rc4_z0_270","京葉線",0xff5971},
+{"rc4_z0_270","武蔵野線",0xf37c47},
+{"rc4_za_133","多摩モノレール",0xff9a32},
+{"rc4_za_156","中央線",0xff9a32},
+{"rc4_z6_78","武蔵野線",0xf37c47},
+{"rc4_za_430","川越線",0x41bf8d},
+{"rc4_za_430","湘南新宿ライン",0xff7857},
+{"rc4_za_430","東武アーバンパークライン",0x76b7dc},
+{"rc4_za_430","ニューシャトル",0xf4bb55},

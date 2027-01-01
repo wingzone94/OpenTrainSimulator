@@ -1,5 +1,7 @@
 #pragma once
 #include "BranchLines.h"
+#include "MusashinoSites.h"
+#include "KansaiSites.h"
 #include "TozaiEast.h"
 #include "ShonanScene.h"
 #include <algorithm>
@@ -124,7 +126,9 @@ inline const Surrounding& cover(std::string_view key){
                             if(pattern<3)right='i';
                         }
                         if((i==10 || i==11) && from>=37200 && from<39100)base='v';
-                        if((i==10 || i==11) && from>=35550 && from<36350)base='w';
+                        const auto crossing=musashino::span(c.route,c.length(),along+12.5);
+                        if(crossing.bridge)base=crossing.water?'w':'v';
+                        if(kansai::active(c.route))kansai::scenery(kansai::chain(c.route,c.length(),along+12.5),left,right,base);
                         if(i%2)std::swap(left,right);
                         row+=left;row+='.';row+=right;row+='.';row+=base;
                     }

@@ -150,6 +150,8 @@ struct BranchTerrain:BranchTrack {
             const double x=keiyo::chain(kind(),info->length(),local(m));
             z+=keiyo::correction(kind(),x)-keiyo::correction(kind(),keiyo::chain(kind(),info->length(),0.));
         }
+        if(kansai::namba(kind()))
+            z+=kansai::correction(kind(),info->length(),local(m))-kansai::correction(kind(),info->length(),0.);
         if(game::expansion::pilot(kind()))return z-toyosuna().ownDrop(m);
         const double d=fujisawaDistance(m);
         const auto terminal=chuoTokyo();

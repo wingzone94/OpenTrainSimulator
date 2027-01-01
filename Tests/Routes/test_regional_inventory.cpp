@@ -107,7 +107,7 @@ int main(int argc,char** argv){
                     CHECK(group==(yamatoji?Board::YamatojiJr:Board::TrialGroup2));
                     const std::string_view title=yamatoji?"大和路線（関西本線）":"関西本線";
                     CHECK(title==Board::info[group].name && title==d.corridor());
-                    CHECK(std::string_view(d.kind()).find("試走・")==0);
+                    CHECK(std::string_view(d.kind()).find("試走・")==std::string_view::npos);
                     CHECK(ex::lineAt(r,0.) && title==ex::lineAt(r,0.));
                     if(r==ex::Route::PilotZM || r==ex::Route::PilotZN){
                         const bool toNara=r==ex::Route::PilotZM;
@@ -115,7 +115,7 @@ int main(int argc,char** argv){
                         CHECK(d.calls.size()==std::size(stops));
                         for(size_t i=0;i<d.calls.size();++i)
                             CHECK(d.calls[i]==stops[toNara?i:std::size(stops)-1-i]);
-                        CHECK(std::string_view(d.kind())=="試走・急行かすが代走" && t.formationId=="f_hc85");
+                        CHECK(std::string_view(d.kind())=="急行かすが（復刻）" && t.formationId=="f_kiha75");
                         const double kamo=ex::stopAt(c->stops,c->count,"rc4_zg_1285");
                         CHECK(kamo>0. && kamo<c->length());
                         CHECK(title==ex::lineAt(r,kamo-.01));
@@ -151,8 +151,16 @@ int main(int argc,char** argv){
                     const double at=terrain.mark(i);
                     const std::string_view place=c->stops[i].name;
                     const bool kasai=place=="葛西臨海公園";
-                    const bool bypass=kasai && c->stops[i].arrive<0;
-                    const bool outer=(kasai && !bypass) || place=="蘇我" || place=="誉田";
+                    const bool jm=place=="西浦和";
+                    const bool parallelJM=(w->route==ex::Route::PilotZA || w->route==ex::Route::PilotZB) &&
+                        (place=="与野" || place=="さいたま新都心");
+                    const bool bypass=parallelJM || ((kasai || jm) && c->stops[i].arrive<0);
+                    const bool outer=((kasai || jm) && !bypass) || place=="蘇我" || place=="誉田" ||
+                        parallelJM || place=="八王子" || place=="木津" ||
+                        (place=="加茂" && (w->route==ex::Route::PilotZG || w->route==ex::Route::PilotZH)) ||
+                        place=="新浦安" || place=="府中本町" || place=="豊田" ||
+                        (place=="国立" && w->route==ex::Route::PilotZA) ||
+                        (place=="海浜幕張" && (w->route==ex::Route::PilotZC || w->route==ex::Route::PilotZD));
                     CHECK(plan.other>=0 && plan.other<=5 && (plan.other==0)==(plan.roads==1));
                     CHECK((plan.other<plan.roads-1)==outer);
                     if(outer){
@@ -175,7 +183,7 @@ int main(int argc,char** argv){
                         CHECK(plan.right==terrain.keiyoInbound() && plan.other==1 && plan.tracks[2]<0. && plan.faces==3);
                     }
                     if(place=="千葉みなと" || place=="誉田")CHECK(plan.roads==3 && plan.platforms==2);
-                    if(kasai)CHECK(plan.roads==4 && plan.platforms==1 && plan.faces==2);
+                    if(kasai || jm || place=="府中本町")CHECK(plan.roads==4 && plan.platforms==1 && plan.faces==2);
                     if(terrain.keiyoTokyo() && (place=="八丁堀" || place=="越中島" || place=="潮見" ||
                        place=="新木場" || place=="舞浜" || place=="二俣新町"))
                         CHECK(plan.roads==2 && plan.platforms==1 && plan.right);
@@ -196,11 +204,20 @@ int main(int argc,char** argv){
                     CHECK(std::abs(terrain.level(m+25)-terrain.level(m))<=.626);
                     const auto& leg=ex::pilotLeg(w->route,m);
                     CHECK(leg.route==w->route && leg.start<=m && m<leg.end);
-                    CHECK(leg.wired || w->model==ex::stock(data::TrainSeries::SeriesHC85));
+                    if(!leg.wired){
+                        const auto type=ex::Drivers[w->model].series;
+                        if(w->route==ex::Route::PilotQ8 || w->route==ex::Route::PilotQ9)
+                            CHECK(type==data::TrainSeries::SeriesKiHa120 || type==data::TrainSeries::SeriesKiHa52);
+                        else if(w->route==ex::Route::PilotZG || w->route==ex::Route::PilotZH)
+                            CHECK(type==data::TrainSeries::SeriesKiHa120);
+                        else if(w->route==ex::Route::PilotZM || w->route==ex::Route::PilotZN)
+                            CHECK(type==data::TrainSeries::SeriesKiHa75);
+                        else CHECK(type==data::TrainSeries::SeriesHC85);
+                    }
                 }
                 if(w->route==ex::Route::PilotZA){
                     CHECK(d.origin=="八王子" && d.end=="大宮" && d.calls.size()==11);
-                    CHECK(!terrain.station(5).right && terrain.station(10).right);
+                    CHECK(!terrain.station(5).right && terrain.station(10).other==3);
                     CHECK(terrain.base(23000.)==4.);
                     int covered=0;
                     terrain.tunnels([&](const rail::RegionBore& span){if(span.start<span.end && span.end<path.totalLengthM)++covered;});
@@ -243,7 +260,7 @@ int main(int argc,char** argv){
                         return true;
                     };
                     CHECK(consistOK(!up));
-                    CHECK(std::string_view(d.kind())==(katsuura?"試走・外房快速（旧土休日参考・架空）":"試走・東金快速（旧土休日参考・架空）"));
+                    CHECK(std::string_view(d.kind())==(katsuura?"外房快速（旧土休日参考・架空）":"東金快速（旧土休日参考・架空）"));
                     std::vector<std::string> expected{"東京","八丁堀","新木場","舞浜","新浦安","南船橋","海浜幕張",
                         "検見川浜","稲毛海岸","千葉みなと","蘇我","鎌取","誉田","土気","大網"};
                     if(katsuura)expected.insert(expected.end(),{"茂原","上総一ノ宮","東浪見","太東","長者町","三門","大原","浪花","御宿","勝浦"});
