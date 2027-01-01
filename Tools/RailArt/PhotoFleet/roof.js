@@ -1,4 +1,15 @@
 function airUnit(m,s,x,l,style){
+ if(s.id==='W285'){
+  // Recessed low-profile cooler on the high double-deck roof.
+  m.part='air-conditioning';
+  m.panel('roof',2,x,0,s.roof+.022,l,1.65,.118,.196,.038,m.L(5,3,2));
+  for(const side of both){
+   m.box('grill',x,side*.82,s.roof+.057,l-.25,.025,.078);
+   if(m.near)for(let i=-7;i<=7;i++)
+    m.box('satin',x+i*.09,side*.838,s.roof+.057,.012,.012,.086);
+  }
+  return;
+ }
  if(['W221','U223','W225','W207','W321'].includes(s.id)&&!m.near){
   m.part='air-conditioning';
   m.panel('satin',2,x,0,s.roof+.085,l,1.82,.25,.23,.06,m.L(4,2,1));

@@ -85,6 +85,17 @@ for (const name of keys) {
       for (const v of [a,b,c]) assert(v.every(Number.isFinite),name);
       if (name.startsWith('RSO_EbinaBlue_')) assert(!['beam','warm','led','tail'].includes(material));
     }
+    if(name.startsWith('RSO_B3W285_')){
+      assert.equal(localShapes.W285.roof,4.09);
+      if(lod<2 && /_(End|Mid|Pan)$/.test(name))
+        assert(faces.some(f=>f[4]==='berth'),name+' missing berths');
+      if(/_(End|Rear|Idle)$/.test(name)){
+        const lamps=faces.filter(f=>f[4]==='lamps').map(f=>f[0]);
+        assert(lamps.length,name+' missing lamps');
+        assert.equal(lamps.includes('tail'),name.endsWith('_Rear'),name+' tail');
+        assert.equal(lamps.some(m=>['beam','warm','led','halo'].includes(m)),name.endsWith('_End'),name+' headlights');
+      }
+    }
     if(name==='RSO_B3KE5_Idle' || name==='RSO_B3KE5_Rear'){
       const lamps=faces.filter(f=>f[4]==='lamps');
       assert(lamps.length,name+' missing lamp housing at LOD '+lod);

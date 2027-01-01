@@ -7,7 +7,7 @@ function qualityExpress(s){
   // Scale the extra openings into the space between existing crew and
   // passenger doors. Side orientation is provisional.
   s.solo={...s.solo,extra:{...s.solo.extra,lead:[
-   [-3.29,-2.16,...s.sash,1],[-5.08,-4.07,...s.solo.low.z,1],
+   [6.156,7.054,1.826,2.495,-1],[-3.29,-2.16,...s.sash,1],[-5.08,-4.07,...s.solo.low.z,1],
    [-3.23,-2.22,...s.solo.low.z,1],[6.02,7.03,...s.solo.low.z,1]
   ]}};
  }
@@ -31,17 +31,6 @@ function refineExpressFace(key,detail){
   if(m.near)detail(m,s,F);
  };
 }
-refineExpressFace('x285',(m,s,F)=>{
- m.part='lamps';
- for(const a of both){
-  const u=a*1.06;
-  // Dark optical recess around the two small lamps and the slit below.
-  // Behind the original lens lofts, clear of the centre door.
-  m.patch('gunmetal',F,u-.224,u+.224,1.126,1.362,.010,.099,12,4);
-  m.patch('seal',F,u-.188,u+.188,1.102,1.134,.014,.012,8,1);
-  m.patch(s.back?'tail':'redglass',F,u-.171,u+.171,1.109,1.128,.019,.007,8,1);
- }
-});
 refineExpressFace('f215',(m,s,F)=>{
  m.part='step-ledges';
  for(const a of both){
@@ -91,13 +80,13 @@ const expressInteriorBase=localInterior;
 localInterior=function(m,s,lead){
  const start=m.faces.length;
  expressInteriorBase(m,s,lead);
- if(s.id==='W285'&&lead&&m.mid){
+ if(s.id==='W285'&&m.mid){
   // Keep the original driver's bulkhead and shell, suppress the commuter
   // seats, overhead racks and strip lights inside the sleeping car.
   const shell=m.faces.slice(start).filter(f=>f[4]==='saloon-shell');
   m.faces.length=start;
   m.faces.push(...shell);
-  sunriseRooms(m,s);
+  if(lead)sunriseRooms(m,s);else sunriseCoach(m,s);
   return;
  }
  if(!m.near)return;
@@ -292,3 +281,30 @@ eh200=function(m){
   m.rod('satin',S(10.15,1.96,.048),S(10.04,1.96,.048),.011,6);
  }
 };
+
+// Shared intermediate car. Match each bed bay to the two window banks.
+// A common shell cannot yet distinguish the lounge or all room categories.
+function sunriseCoach(m,s){
+ for(const a of both)for(const upper of [false,true]){
+  const [right,left,n]=(upper?s.solo:s.solo.low).mid;
+  const pitch=(right-left)/n,floor=upper?2.26:1.115,roof=upper?3.56:2.23;
+  const y=a*.88;
+  m.part='berth-divider';
+  if(upper)m.box('sand',(left+right)/2,y,floor-.022,right-left,.934,.044);
+  for(let i=0;i<=n;i++){
+   const edge=left+pitch*i,x=edge+pitch/2;
+   m.part='berth-divider';
+   m.box('sand',edge,y,(roof+floor)/2,.035,.923,roof-floor);
+   if(i===n)break;
+   m.part='berth';
+   m.box('sand',x,y,floor+.069,pitch-.052,.846,.137);
+   m.panel('ivory',2,x,y,floor+.174,pitch-.089,.801,.064,.077,0,2);
+   if(!m.near)continue;
+   m.panel('ivory',2,x-.34*pitch,y,floor+.251,.364,.525,.062,.091,.009,2);
+   m.panel('sand',2,x+.212*pitch,y,floor+.248,.468,.688,.054,.069,.005,2);
+   m.part='berth-trim';
+   m.box('liner',x,a*1.263,(upper?s.sash:s.solo.low.z)[0]-.06,pitch-.062,.117,.025);
+   m.box('matrix',edge+.195,y,roof-.052,.296,.115,.018);
+  }
+ }
+}

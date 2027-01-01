@@ -59,6 +59,10 @@ function setWindscreen(m,s,F,l,r,b,t){
  const sunDrop=hiG?.58:.32;
  m.patch('cabclear',G,l-.004,r+.004,b-.004,t+.004,zglass,0,m.L(14,9,6),m.L(8,5,3),false,
   gt?([,,z])=>{const k=1-sunDrop*smooth(map(z,mix(b,t,.74),t));return [gt[0]*k,gt[1]*k,Math.max(.004,gt[2]*k)]}:([,,z])=>[map(z,b,t),1,0]);
+ // The 285's curved outer gasket, mullion and wipers are already
+ // modelled on the loft. A second rectangular exterior frame would
+ // protrude through the raked windscreen. Keep its inside lining.
+ if(s.id==='W285')return;
  const bead=flush?(hiG?[
   ['',-.016,.024,.002],['rubber',-.008,.038],['rubber2',.001,.043],
   ['seal',.009,.040],['seal',.012,zglass-.004],['rubber2',0,-.106,.012]

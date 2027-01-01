@@ -181,9 +181,9 @@ constexpr double cabBack(int model){
            model==stock(data::TrainSeries::SeriesE353) || model==stock(data::TrainSeries::Series251) ||
            model==stock(data::TrainSeries::Odakyu60000)?.5:0.;
 }
-constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series485) || model==stock(data::TrainSeries::Series489)?.76: hakutaka(model)?.60: model==stock(data::TrainSeries::Series189) || model==stock(data::TrainSeries::Series183)?.76:model==stock(data::TrainSeries::Series251)?.30:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
+constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series285)?.83: model==stock(data::TrainSeries::Series485) || model==stock(data::TrainSeries::Series489)?.76: hakutaka(model)?.60: model==stock(data::TrainSeries::Series189) || model==stock(data::TrainSeries::Series183)?.76:model==stock(data::TrainSeries::Series251)?.30:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
 // Its centre pane is narrow, so the desk and the driver sit nearer the middle.
-constexpr double cabSide(int model){return hakutaka(model)?.36: model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
+constexpr double cabSide(int model){return model==stock(data::TrainSeries::Series285)?.22: hakutaka(model)?.36: model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
 constexpr bool fixedBoard(int model){
     if(model>=stock(data::TrainSeries::SeriesHK100) && model<StockCount)return true;
     using T=data::TrainSeries;

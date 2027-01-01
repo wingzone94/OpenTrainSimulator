@@ -8,11 +8,13 @@
                 Aim=FVector(0.f,0.f,Rz+150.f);
                 Fov=65.f;
             }else{
-            // Cab eye moves with the driven vehicle, not with the standing train.
-            // The left windscreen keeps the gangway clear of the line of sight.
-            Eye=FVector(-Gap-168.f,-82.f,Rz+261.f);
-            Aim=FVector(42.f,-43.f,Rz+221.f);
-            Fov=76.f;
+                // Match the helm offsets used for the 285 in driving mode.
+                // Aim through the upper glass even at the moment of contact.
+                const float ZShift=Link->atOkayama()?float(100.*ot::game::expansion::cabRise(Link->movingModel())):0.f;
+                const float YShift=Link->atOkayama()?float(100.*ot::game::expansion::cabSide(Link->movingModel())):0.f;
+                Eye=FVector(-Gap-168.f,-82.f+YShift,Rz+261.f+ZShift);
+                Aim=FVector(42.f,-43.f+YShift,Rz+221.f+ZShift);
+                Fov=76.f;
             }
         }else{
             // Orbit continuously as the gap closes. The final approach is

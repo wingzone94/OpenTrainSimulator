@@ -430,6 +430,22 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
   }
  }
  if(s.id==='W285'){
+  // Door handle, recessed vestibule eyebrow and side flank motif.
+  if(lead&&m.mid){
+   m.part='sleeper-crew';
+   const stem=s.crew-.185;
+   m.rod('polish',F(stem,1.67,.053),F(stem,2.03,.053),.011,6);
+   for(const z of [1.67,2.03])m.rod('steel',F(stem,z,.011),F(stem,z,.055),.012,6);
+   at('seam',s.crew-.26,s.crew+.26,2.968,2.996,.023);
+   at('satin',s.crew-.265,s.crew+.265,2.993,3.012,.045);
+   at('gunmetal',s.crew-.179,s.crew+.179,3.178,3.223,.041);
+   const G=(u,z,d)=>F(6.605-a*u,z,d);
+   for(let i=0;i<9;i++){
+    const z=2.885+.043*i,w=.361*Math.sqrt(1-((i-3)/6.35)**2);
+    m.patch('white',G,-w,w,z,z+.011+.0028*i,.017,.004,5,1,false,paintB3('723235'));
+   }
+   lettering(m,G,'SUNRISE EXPRESS',0,2.754,1.085,.092,.023,'rubber');
+  }
   // The sleeping cars hang low between the bogies.
   m.part='low-body';const y=radiusAt(s,.99),deep=z=>y-.02-.10*map(z,.98,.46)**2;
   m.surface('white',(x,z)=>[x,a*deep(z),z],[-5.05,5.05],[.46,.60,.80,1.0],rev,true,s.tone);
