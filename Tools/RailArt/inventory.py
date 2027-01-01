@@ -1,8 +1,10 @@
 """Update only OpenTrain-generated assets. Don't use file presence to approve rights."""
-import csv
+import csv,sys
 from pathlib import Path
 from hashlib import sha256
 root=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(root))
+from Tools.RailArt.runtime_assets import dependencies,runtime_record
 ledger=root/'docs/asset_ledger.csv'
 def digest(p):
     return sha256(p.read_bytes()).hexdigest()
@@ -31,11 +33,22 @@ def main():
     profiles+=['Source/OTGame/Private/Drive/'+name+'.inl'
               for name in ('PilotGeography','PilotBores','PilotLegs','PilotStops')]
     profiles+=['Data/Od3000/'+name+'.otm' for name in ('End','Rear','Mid','Pan','Leaf')]
-    for path in [source]+pending+profiles:
+    extra=set(dependencies(root))-set(profiles)
+    for path in [source]+pending+profiles+sorted(extra):
         p=root/path; h=digest(p)
-        if path in existing and existing[path]['sha256']==h and not (
+        # Resolve catalogue omissions even if the audio itself is unchanged.
+        missing_actor=(p.stem.startswith('S_OT_Say') and p.stem[5:] in speaker
+                       and existing.get(path,{}).get('creator')=='Unknown, not in current script')
+        if path in existing and existing[path]['sha256']==h and not missing_actor and not (
                 p.stem.startswith(('S_OT_Say','S_OT_Radio_')) and
                 existing[path]['permission_evidence']!='docs/Revision2/Voice.md, docs/Announcements/script.csv, docs/Announcements/radio.csv'):
+            continue
+        if path in extra:
+            entry=existing.get(path)
+            if entry is None:
+                entry=runtime_record(path)
+                entries.append(entry)
+            entry.update(sha256=h,logo_check='pending',reviewer='',reviewed_at='',status='pending')
             continue
         if path in existing:
             entry=existing[path]

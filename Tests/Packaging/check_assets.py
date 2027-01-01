@@ -1,5 +1,6 @@
 """Preflight declared trial materials. Transitive references still require a Cook audit."""
 import argparse
+import sys
 import csv
 from datetime import date
 import hashlib
@@ -8,6 +9,9 @@ from pathlib import Path
 
 PROJECT=Path(__file__).resolve().parents[2]
 
+
+sys.path.insert(0,str(PROJECT))
+from Tools.RailArt.runtime_assets import dependencies
 
 def inspect(engine, strict):
     errors=[]
@@ -47,6 +51,12 @@ def inspect(engine, strict):
                 'Source/OTGame/Private/Drive/OTWorld.cpp']:
         if key not in sources:
             errors.append('missing '+key)
+    try:
+        for key in dependencies(PROJECT):
+            if key not in sources:
+                errors.append('unlisted runtime dependency: '+key)
+    except (OSError,ValueError) as exc:
+        errors.append('runtime dependencies: '+str(exc))
     aliases={'113':'113','e217':'e217','e235_1000':'e235_1000'}
     for folder,prefix in [('Slice','graybox_'),('Routes','train_')]:
         for file in (PROJECT/'Data'/folder).glob('*.json'):
