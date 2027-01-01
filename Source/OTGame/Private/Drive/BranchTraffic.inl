@@ -6,8 +6,8 @@
     static_assert(UE_ARRAY_COUNT(BranchParts)==int(B3::Passing::Pieces),"passing component count");
     const bool PriorB3=Fleet.PriorContentProbe;
     const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
-    auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
-        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(),"Green4","Green5","GreenDoor","Idle","PanSpare"};
+    auto ReferenceB3=[PriorB3](const B3::Passing& Entry,int PartIndex) {
+        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(PriorB3),"Green4","Green5","GreenDoor","Idle","PanSpare"};
         static_assert(UE_ARRAY_COUNT(Parts)==int(B3::Passing::Pieces),"passing mesh names");
         const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh(PartIndex);
         const bool PairB3=PartIndex>=int(B3::Passing::Green4) && PartIndex<=int(B3::Passing::GreenDoor);
@@ -19,10 +19,18 @@
     const auto RuntimeB3=[](const B3::Passing& Entry){
         return Entry.model>=0 && Entry.model<B3::StockCount && FOTFleet::RuntimeBody(Entry.mesh());
     };
+    // KE5 has cooked bodies but shares the loose sign pipeline. Load
+    // these at route selection too, not when a train enters the scene.
+    const auto RuntimePieceB3=[&](const B3::Passing& Entry,int K){
+        return RuntimeB3(Entry) || (K==6 && !PriorB3 && *Entry.coastalBoard());
+    };
     const auto JR521B3=[](const B3::Passing& Entry){
         return Entry.model==B3::stock(ot::data::TrainSeries::Series521_Hokuriku);
     };
     const auto RegionalPieceB3=[&](const B3::Passing& Entry,int K){
+        if(K==6 && !PriorB3 && *Entry.coastalBoard())
+            return Fleet.PrepareTrainPiece(FString::Printf(TEXT("OTLED_%s_%s"),
+                UTF8_TO_TCHAR(Entry.coastalBadge()),UTF8_TO_TCHAR(Entry.coastalBoard())));
         // The two-car 521 uses the native body, band, leaves and head/tail
         // lamps. The green-car slots are free for this model.
         if(JR521B3(Entry)){
@@ -50,7 +58,7 @@
         if(JR521B3(Entry))return Piece==0 || Piece==3 || (Piece>=5 && Piece<=9);
         if(Piece==int(B3::Passing::Idle) && B3::hakutaka(Entry.model))return true;
         if(Piece==5)return Entry.model<B3::StockCount || B3::visitor(Entry.model);
-        if(Piece==6)return Entry.board()[0]!='\0';
+        if(Piece==6)return Entry.board(PriorB3)[0]!='\0';
         if(Piece==int(B3::Passing::GreenDoor))return ot::game::tokaidoGreen(Entry.model);
         for(int K=0;K<Entry.cars();++K)if(int(Entry.part(K,PriorB3))==Piece)return true;
         return false;
@@ -66,7 +74,7 @@
             TArray<FSoftObjectPath> RequestedB3;
             for(const auto& Entry:B3::Traffic)if(ActiveRoute==int(Entry.route)){
                 for(int K=0;K<int(B3::Passing::Pieces);++K)if(NeedsB3(Entry,K)){
-                    if(RuntimeB3(Entry))RegionalPieceB3(Entry,K);
+                    if(RuntimePieceB3(Entry,K))RegionalPieceB3(Entry,K);
                     else RequestedB3.AddUnique(ReferenceB3(Entry,K));
                 }
             }
@@ -86,7 +94,7 @@
                 if(Part){Part->ClearInstances();Part->SetVisibility(false);}
                 if(!Hit.train || !NeedsB3(*Hit.train,K))continue;
                 const auto Reference=ReferenceB3(*Hit.train,K);
-                auto* MeshB3=RuntimeB3(*Hit.train)?RegionalPieceB3(*Hit.train,K):Cast<UStaticMesh>(Reference.ResolveObject());
+                auto* MeshB3=RuntimePieceB3(*Hit.train,K)?RegionalPieceB3(*Hit.train,K):Cast<UStaticMesh>(Reference.ResolveObject());
                 if(Hit.train->model==B3::stock(ot::data::TrainSeries::Odakyu3000) && (K<4 || K==5)){
                     const TCHAR* Parts3268[]={TEXT("O3_End"),TEXT("O3_Mid"),TEXT("O3_Pan"),TEXT("O3_Rear"),TEXT(""),TEXT("O3_Leaf")};
                     MeshB3=FOTFleet::Load(Parts3268[K]);
@@ -162,7 +170,7 @@
                 if(JR521B3(Entry)){
                     SetPiece(6,BodyPose);
                     SetPiece(K==0?8:9,BodyPose);
-                }else if((K==0 || IsRear) && Entry.board()[0]){
+                }else if((K==0 || IsRear) && Entry.board(PriorB3)[0]){
                     if(Entry.model==B3::stock(ot::data::TrainSeries::Odakyu3000))
                         SetPiece(6,FTransform(FRotator::ZeroRotator,FVector(769.7f,22.91f,1.07f),FVector(.22f,.67f,.96f))*BodyPose);
                     else SetPiece(6,BodyPose);

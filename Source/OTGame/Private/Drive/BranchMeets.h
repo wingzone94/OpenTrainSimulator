@@ -52,7 +52,27 @@ struct Passing {
     }
     const char* maker()const{return visitor(model)?"RSO_":"RSO_B3";}
     const char* mesh(int piece=0)const{if(const auto* g=goods(model))return piece==Front?g->engine:g->wagon;if(const auto* v=visitor(model))return v->mesh;return model==MSE?"MSE":model==RSE?"RSE":Drivers[model].mesh;}
-    const char* board()const {
+    // These are fixed local encounters, including those seen by the
+    // Musashino-go on the shared track. Never copy the player's destination.
+    const char* coastalBoard()const{
+        if(model<0 || model>=StockCount)return "";
+        const auto series=Drivers[model].series;
+        const int dir=coastalDirection(route,series);
+        if(!dir)return "";
+        using T=data::TrainSeries;
+        if(series==T::Series205_Musashino || series==T::Series209_Musashino || series==T::SeriesE231_Musashino){
+            if(dir>0)return "Fuchu";
+            if(route==Route::PilotZ8)return "Tokyo";
+            if(route==Route::PilotZD)return "Makuhari";
+            return "Nishi";
+        }
+        return dir>0?"Soga":"Tokyo";
+    }
+    const char* coastalBadge()const{
+        return model==stock(data::TrainSeries::SeriesE233_5000)?"K5L":mesh();
+    }
+    const char* board(bool priorContent=false)const {
+        if(!priorContent && *coastalBoard())return coastalBoard();
         if(visitor(model))return route==Route::ToyokoDown?"Shibuya":route==Route::ToyokoUp?"Motomachi":route==Route::MeguroDown?"Meguro":route==Route::MeguroUp?"Hiyoshi":"Inland";
         if(model>=StockCount || pilot(route) || fixedBoard(model))return "";
         if(route==Route::TokaidoEast)return "Tokyo";

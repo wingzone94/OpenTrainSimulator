@@ -139,6 +139,32 @@ int main(){
                                  R::PilotZ4,R::PilotZ5,R::PilotZ8,R::PilotZ9};
         REQUIRE_MEET(checked==routes);
     }
+    {
+        using R=ex::Route;
+        std::set<R> seen;
+        for(const auto& train:ex::Traffic){
+            if(train.route<R::PilotZ0 || train.route>R::PilotZD)continue;
+            id=train.mesh();
+            seen.insert(train.route);
+            std::string_view badge=train.coastalBadge();
+            const bool keiyo=badge.front()=='K';
+            const char* expected=nullptr;
+            switch(train.route){
+            case R::PilotZ0:case R::PilotZ2:case R::PilotZ4:case R::PilotZ8:expected="Tokyo";break;
+            case R::PilotZ1:case R::PilotZ3:case R::PilotZ5:expected="Soga";break;
+            case R::PilotZ6:case R::PilotZA:case R::PilotZC:expected="Fuchu";break;
+            case R::PilotZ7:case R::PilotZB:expected="Nishi";break;
+            case R::PilotZ9:expected=keiyo?"Soga":"Fuchu";break;
+            case R::PilotZD:expected="Makuhari";break;
+            default:break;
+            }
+            REQUIRE_MEET(expected && std::string_view(train.board())==expected);
+            REQUIRE_MEET(!*train.board(true));
+            REQUIRE_MEET(badge=="K5L" || badge=="K205" || badge=="K201" || badge=="K209" ||
+                         badge=="U205" || badge=="U209" || badge=="U231");
+        }
+        REQUIRE_MEET(seen.size()==14);
+    }
     for(bool toNamba:{false,true}){
         id="ND620";
         const auto line=toNamba?ex::Route::PilotZI:ex::Route::PilotZJ;
