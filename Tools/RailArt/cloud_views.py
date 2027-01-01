@@ -15,6 +15,8 @@ part,count=map(int,sys.argv[3:5])
 directions=[(1,0,0),(-1,0,0),(0,-1,0),(0,1,0),(1,-1,.18),(1,1,.18),(-1,-1,.18),(-1,1,.18),
             (0,0,1),(0,0,-1),(1,-.42,.19),(-1,.42,.19)]
 def source(n):
+    if sys.argv[5:6]==['--regional']:
+        return n.replace('B3KE5_PanSpare','B3KE5_Pan')
     return n.replace('B3Y115','B3Y113').replace('B3KE5','B3N233')
 def draw_pair(name,before,after,baseline="e645dd5",candidate="RC4",regional=False):
     meshes=[np.fromfile(f,dtype='f').reshape(-1,9) for f in (before,after)]

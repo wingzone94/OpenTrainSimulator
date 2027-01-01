@@ -981,13 +981,17 @@ struct BranchTrack{
         if(rightSide && nearRefuge(m))out=std::max({out,bypass(m)+2.,m<refugeStop()-Diamond?refuge(m)+2.:0.});
         if(negishiEnd() && rightSide!=toOfuna()){
             // Keep the full clearance at Hongodai yard. Taper both ends
-            // of its approach instead of stepping 15.5 m across a tile.
+            // of its approach instead of stepping across a tile.
             const double u=ofunaM(m);
             const double apron=ramp(std::min(u-2700.,4250.-u),250.);
             out=rightSide?std::max(out,39.*apron):std::min(out,-35.*apron);
         }
-        if(jobanRapid() && rightSide==(kind()==BranchRoute::JobanUp) && std::abs(jobanM(m)-9900.)<330.)
-            out=rightSide?std::max(out,31.):std::min(out,-27.);
+        if(jobanRapid() && rightSide==(kind()==BranchRoute::JobanUp)){
+            // Preserve the full envelope around the Ayase local turnback.
+            // The two 200 m transitions are outside its third road.
+            const double width=ramp(530.-std::abs(jobanM(m)-9900.),200.);
+            out=rightSide?std::max(out,31.*width):std::min(out,-27.*width);
+        }
         if(info && (game::expansion::laned(kind()) || game::expansion::shonanTrialRoute(kind()) || negishiEnd()))for(int n=0;n<Lanes;++n){
             if(lane(m,rightSide,n)<=0.)continue;
             const double y=neighbour(m,rightSide,n)+(rightSide?2.:-2.);

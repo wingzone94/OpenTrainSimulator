@@ -52,6 +52,6 @@ inline bool scenery(std::string_view path,std::string_view service,const rail::A
     }
     std::cout<<path<<'\t'<<service<<'\t'<<samples<<'\t'<<branch<<'\t'<<water<<'\t'<<maxRise<<'\t'<<peak<<'\t'
         <<wall<<'\t'<<open<<'\t'<<maxGap<<'\t'<<joins<<'\t'<<steps<<'\t'<<maxDeck<<'\n';
-    return samples>0;
+    return samples>0 && open==0;
 }
 }

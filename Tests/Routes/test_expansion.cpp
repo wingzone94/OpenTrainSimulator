@@ -258,6 +258,12 @@ int main(int argc,char** argv){
                 localGuide.build(path,train,localNames);
                 REQUIRE(localGuide.points.size()==18);
                 REQUIRE(track.lane(reverse?32200.:7400.,reverse,0)==0.);
+                for(double x=9375.;x<10425.;x+=12.5){
+                    const double m=reverse?39600.-x:x;
+                    const double rim=track.deckEdge(m,reverse);
+                    REQUIRE(std::abs(rim-track.deckEdge(m+(reverse?-12.5:12.5),reverse))<3.5);
+                    if(std::abs(x-9900.)<=330.)REQUIRE(reverse?rim>=31.:rim<=-27.);
+                }
                 for(const auto& localStop:game::joban::stations){
                     const double centre=localStop.centre;
                     const auto* next=localGuide.next((reverse?39600.-centre:centre)-200.);
