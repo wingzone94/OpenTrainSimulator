@@ -21,8 +21,8 @@
 // Expresses with one door a side: on the middle cars, or on the leading cars.
 static bool single(ot::data::TrainSeries s,bool middle) {
     using T=ot::data::TrainSeries;
-    if(middle)return s==T::SeriesE257_2000 || s==T::SeriesE257_0 || s==T::Series285;
-    return s==T::Series383 || s==T::Series285;
+    if(middle)return s==T::SeriesE257_2000 || s==T::SeriesE257_0;
+    return s==T::Series383;
 }
 
 using namespace ot;
@@ -654,7 +654,17 @@ int main(int argc,char** argv){
             REQUIRE(!cars.front().layout.reverse && (cars.size()==1 || cars.back().layout.reverse));
             // The double-deck pair of the E231 and E233 is 20.5 m over couplers.
             const bool deckers=game::tokaidoGreen(w.model);
-            REQUIRE(std::abs(cars.back().tail+rake*type.pitch+(deckers?1.:0.))<.001);
+            if(type.series==data::TrainSeries::Series285){
+                REQUIRE(rake==7 && type.doors==1 && std::abs(cars.back().tail+149.84)<.001);
+                for(int n=0;n<7;++n){
+                    const double pitch=(n==0 || n==6)?21.67:21.30;
+                    const auto& g=cars[n].layout.geometry();
+                    REQUIRE(std::abs(g.pitch-pitch)<.0001 && std::abs(ex::carPitch(type,n)-pitch)<.0001);
+                    REQUIRE(std::abs(physical[n].lengthM-pitch)<.0001);
+                    REQUIRE(g.portals==1 && game::singleLeaf(g));
+                    REQUIRE(std::abs(g.doors[0]-(n==0 || n==6?-6.2:-7.9)*pitch/20.)<.0001);
+                }
+            }else REQUIRE(std::abs(cars.back().tail+rake*type.pitch+(deckers?1.:0.))<.001);
             // Cars 4 and 5 from the front of the Tokaido 113 and 211 are Green cars with
             // one narrow door at each end; every other car keeps the class's.
             const bool greens=deckers || type.series==data::TrainSeries::Series113_Shonan || type.series==data::TrainSeries::Series211_3000;

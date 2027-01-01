@@ -56,7 +56,7 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series383,"383","383系 しなの",6,37000.,0.72,20.,2,"C383",10},
     {data::TrainSeries::SeriesHC85,"hc85","HC85系 ひだ",4,45000.,0.6,20.,1,"C85",0},
     {data::TrainSeries::SeriesHOT7000,"hot7000","HOT7000系 スーパーはくと",5,42000.,0.58,20.,1,"H7000",0},
-    {data::TrainSeries::Series285,"285","285系 サンライズエクスプレス",7,48000.,0.62,20.,2,"W285",20},
+    {data::TrainSeries::Series285,"285","285系 サンライズエクスプレス",7,48000.,0.62,21.30,1,"W285",20},
     // One car with a cab at both ends, the only diesel railcar driven alone.
     {data::TrainSeries::SeriesKiHa11_300,"kiha11_300","キハ11形300番台 城北線",1,31000.,0.52,18.,2,"D11",0},
     // Collectors on cars 3 and 9, and on 3, 7 and 9, of the real sets. The
@@ -212,6 +212,11 @@ constexpr Train specFor(int model,bool previousUno){
     }
     return item;
 }
+// Series 285 has two longer cab cars per seven-car unit.
+inline double carPitch(const Train& train,int index){
+    if(train.series==data::TrainSeries::Series285 && (index==0 || index+1==train.cars))return 21.67;
+    return train.pitch;
+}
 inline bool addRollingStock(data::ScenarioBundle& bundle,bool previousUno=false){
     const auto it=std::find_if(bundle.carSpecs.begin(),bundle.carSpecs.end(),[](const auto& spec){return spec.id=="c_e235";});
     if(it==bundle.carSpecs.end())return false;
@@ -234,6 +239,13 @@ inline bool addRollingStock(data::ScenarioBundle& bundle,bool previousUno=false)
         data::Unit unit;
         unit.series=car.series;unit.id="u_"+code;
         unit.carIds.assign(item.cars,car.id);
+        if(item.series==data::TrainSeries::Series285){
+            auto cab=car;
+            cab.id+="_cab";
+            cab.lengthM=carPitch(item,0);
+            bundle.carSpecs.push_back(cab);
+            unit.carIds.front()=unit.carIds.back()=cab.id;
+        }
         bundle.units.push_back(unit);
         data::Formation formation;
         formation.id="f_"+code;formation.units.push_back({unit.id,false});

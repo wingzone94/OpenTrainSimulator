@@ -247,7 +247,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             const int Split=RunRoute==ex::Route::PilotQ5?3:6;
             if(I==Split-1 || I==Split)Role=((I==Split)!=P.reverse)?TEXT("Idle"):TEXT("IdleBack");
         }
-        Attach(Batch(Shell+Role),T);
+        const float BranchStretch=Type.series==ot::data::TrainSeries::Series285?G.pitch/20.f:1.f;
+        Attach(Batch(Shell+Role),FTransform(Yaw,T.GetTranslation(),FVector(BranchStretch,1.f,1.f)));
 #include "RegionalMark.inl"
         if(Is3268 && I>=0 && I<6){
             // 3268 leads toward Shinjuku and Katase-Enoshima, 3468 toward
@@ -449,7 +450,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             if(Lone && Half!=(K==0?1:-1))continue;
             const float X=Centre+Dir*ot::game::leafCenter(G,K,Half,0);
             const FVector At(X*100.f,Side*G.halfWidth*100.f,0);
-            const FTransform DoorFrame(FRotator(0,Side>0?180.f:0.f,0),At);
+            const FTransform DoorFrame(FRotator(0,Side>0?180.f:0.f,0),At,FVector(BranchStretch,1.f,1.f));
             Attach(K+1==G.portals?Fore:Panel,DoorFrame,Dir*Half*G.leaf*100.f,Side);
         }
         return;
@@ -682,7 +683,7 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         ot::data::PhysicalCar PreviewCar{};
         PreviewCar.series=Vehicle.series;
         PreviewCar.unitNumber=Vehicle.cars;
-        AddCar(carLayout(PreviewCar),0.f,float(Vehicle.pitch),0,true,false);
+        AddCar(carLayout(PreviewCar),0.f,float(expansion::carPitch(Vehicle,0)),0,true,false);
         return;
     }
     if(Gallery>=0 && (AwaySO || sotetsu::through(SlotSO)) && Commuter>=4 && Commuter<4+sotetsu::ThroughTypes){

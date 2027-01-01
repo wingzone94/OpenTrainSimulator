@@ -32,6 +32,12 @@ for count,key in entries:
     for kind in ('doors','midDoors'):
         if key=='HR81' and kind=='midDoors':
             p=datum(21.3,1.48,.7,14.4,[-9.3],0)
+        if key=='W285':
+            # Same longitudinal fit as the 14-car passing set in TrafficView.
+            # Keep the source openings and door centres in one coordinate frame.
+            length=21.67 if kind=='doors' else 21.30
+            p=dict(objects[key], length=length, leaf=round(objects[key]['leaf']*length/20,6))
+            p[kind]=[round(x*length/20,6) for x in objects[key][kind]]
         v=p[kind]
         assert ((key=="HR81" and kind=="doors" and not v) or len(v)==int(count) or ('leaf' in p and len(v)==1)) and v==sorted(v) and all(abs(x)<p.get("length",20)/2 for x in v)
         fmt=lambda x:str(float(x))+'f'

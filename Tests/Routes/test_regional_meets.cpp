@@ -184,6 +184,13 @@ int main(){
         }
         REQUIRE_MEET(visitors>0);
     }
+    {
+        id="W285";
+        const ex::Passing visitor{ex::Route::TokaidoEast,-1,ex::stock(T::Series285),94500};
+        REQUIRE_MEET(visitor.cars()==7 && std::abs(visitor.length()-149.84)<.0001);
+        for(int n=0;n<7;++n)
+            REQUIRE_MEET(std::abs(visitor.pitch(n)-(n==0 || n==6?21.67:21.3))<.0001);
+    }
     for(bool toNamba:{false,true}){
         id="ND620";
         const auto line=toNamba?ex::Route::PilotZI:ex::Route::PilotZJ;

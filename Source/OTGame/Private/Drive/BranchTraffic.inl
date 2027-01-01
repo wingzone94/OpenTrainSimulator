@@ -166,7 +166,10 @@
                 const bool RearPose=IsRear && (!RuntimeB3(Entry) || K!=0);
                 const FTransform Facing(FRotator(0,RearPose || FlipPower || FlipJoint || JointEnd<0?0.f:180.f,0),FVector::ZeroVector);
                 const auto BodyPose=Facing*TrackFrame;
-                SetPiece(int(JointEnd?B3::Passing::Idle:Entry.part(K,PriorB3)),BodyPose);
+                auto ShellPose=BodyPose;
+                if(Entry.model==B3::stock(ot::data::TrainSeries::Series285))
+                    ShellPose.SetScale3D(FVector(float(PitchM/20.),1.f,1.f));
+                SetPiece(int(JointEnd?B3::Passing::Idle:Entry.part(K,PriorB3)),ShellPose);
                 if(JR521B3(Entry)){
                     SetPiece(6,BodyPose);
                     SetPiece(K==0?8:9,BodyPose);
@@ -193,9 +196,9 @@
                         if(Guest->half>0.)Datum.halfWidth=float(Guest->half);
                     }
                     for(int D=0;D<Datum.portals;++D)for(int Side:{-1,1})for(int Half:{-1,1}){
-                        if((Entry.m600() || (RuntimeB3(Entry) && ot::game::singleLeaf(Datum))) && Half<0)continue; // one full-width leaf per side
+                        if((Entry.m600() || ot::game::singleLeaf(Datum)) && Half<0)continue; // one full-width leaf per side
                         const float X=ot::game::leafCenter(Datum,D,Half,0);
-                        const FTransform Leaf(FRotator(0,Side>0?180.f:0.f,0),FVector(X*100.f,100.f*Side*Datum.halfWidth,0));
+                        const FTransform Leaf(FRotator(0,Side>0?180.f:0.f,0),FVector(X*100.f,100.f*Side*Datum.halfWidth,0),ShellPose.GetScale3D());
                         SetPiece(5,Leaf*BodyPose);
                         if(JR521B3(Entry))SetPiece(7,Leaf*BodyPose);
                     }

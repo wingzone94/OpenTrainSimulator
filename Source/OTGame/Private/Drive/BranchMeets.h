@@ -38,7 +38,7 @@ struct Passing {
     int cars()const{if(const auto* g=goods(model))return 1+g->wagons;if(const auto* v=visitor(model))return v->cars;return model==MSE?6:model==RSE?7:Drivers[model].cars;}
     double pitch(int i)const{
         if(greens(i))return TokaidoGreen.pitch;
-        if(model<StockCount)return Drivers[model].pitch;
+        if(model<StockCount)return carPitch(Drivers[model],i);
         if(visitor(model))return 20.;
         if(const auto* g=goods(model))return i?g->wagonM:g->engineM;
         const bool end=i==0 || i+1==cars();
