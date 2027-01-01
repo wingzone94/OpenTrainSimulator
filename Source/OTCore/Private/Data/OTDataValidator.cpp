@@ -315,6 +315,28 @@ static size_t fixedCars(TrainSeries s) {
     if (s==TrainSeries::Series211_5000)return 3;
     if (s==TrainSeries::Series315_3000)return 4;
     if (s==TrainSeries::SeriesE233_1000)return 10;
+    if (s==TrainSeries::SeriesHK100)return 2;
+    if (s==TrainSeries::Series681)return 9;
+    if (s==TrainSeries::Series683_8000)return 9;
+    if (s==TrainSeries::SeriesKiHa120)return 1;
+    if (s==TrainSeries::SeriesKiHa52)return 1;
+    if (s==TrainSeries::SeriesE127_100)return 2;
+    if (s==TrainSeries::Series103_Keiyo)return 10;
+    if (s==TrainSeries::Series201_Keiyo)return 10;
+    if (s==TrainSeries::Series205_Keiyo)return 10;
+    if (s==TrainSeries::Series209_Keiyo)return 10;
+    if (s==TrainSeries::Series205_Musashino)return 8;
+    if (s==TrainSeries::Series209_Musashino)return 8;
+    if (s==TrainSeries::SeriesE231_Musashino)return 8;
+    if (s==TrainSeries::SeriesKiHa75)return 2;
+    if (s==TrainSeries::Series201_Yamatoji)return 6;
+    if (s==TrainSeries::Series521_Hokuriku)return 2;
+    if (s==TrainSeries::Series413)return 3;
+    if (s==TrainSeries::Series475)return 3;
+    if (s==TrainSeries::Series415_800)return 3;
+    if (s==TrainSeries::Series485)return 6;
+    if (s==TrainSeries::Series489)return 6;
+    if (s==TrainSeries::SeriesEF81_24)return 10;
     if (s==TrainSeries::SeriesE233_5000)return 10;
     if (s==TrainSeries::SeriesE233_6000)return 8;
     if (s==TrainSeries::Series205_Yokohama)return 8;
@@ -404,6 +426,28 @@ bool parseTrainSeries(std::string_view s, TrainSeries& out) {
     if (s=="211_5000") {out=TrainSeries::Series211_5000;return true;}
     if (s=="315_3000") {out=TrainSeries::Series315_3000;return true;}
     if (s=="e233_1000") {out=TrainSeries::SeriesE233_1000;return true;}
+    if (s=="hk100") {out=TrainSeries::SeriesHK100;return true;}
+    if (s=="681") {out=TrainSeries::Series681;return true;}
+    if (s=="683_8000") {out=TrainSeries::Series683_8000;return true;}
+    if (s=="kiha120") {out=TrainSeries::SeriesKiHa120;return true;}
+    if (s=="kiha52") {out=TrainSeries::SeriesKiHa52;return true;}
+    if (s=="e127_100") {out=TrainSeries::SeriesE127_100;return true;}
+    if (s=="103_keiyo") {out=TrainSeries::Series103_Keiyo;return true;}
+    if (s=="201_keiyo") {out=TrainSeries::Series201_Keiyo;return true;}
+    if (s=="205_keiyo") {out=TrainSeries::Series205_Keiyo;return true;}
+    if (s=="209_keiyo") {out=TrainSeries::Series209_Keiyo;return true;}
+    if (s=="205_musashino") {out=TrainSeries::Series205_Musashino;return true;}
+    if (s=="209_musashino") {out=TrainSeries::Series209_Musashino;return true;}
+    if (s=="e231_musashino") {out=TrainSeries::SeriesE231_Musashino;return true;}
+    if (s=="kiha75") {out=TrainSeries::SeriesKiHa75;return true;}
+    if (s=="201_yamatoji") {out=TrainSeries::Series201_Yamatoji;return true;}
+    if (s=="521_hokuriku") {out=TrainSeries::Series521_Hokuriku;return true;}
+    if (s=="413") {out=TrainSeries::Series413;return true;}
+    if (s=="475") {out=TrainSeries::Series475;return true;}
+    if (s=="415_800") {out=TrainSeries::Series415_800;return true;}
+    if (s=="485") {out=TrainSeries::Series485;return true;}
+    if (s=="489") {out=TrainSeries::Series489;return true;}
+    if (s=="ef81_24") {out=TrainSeries::SeriesEF81_24;return true;}
     if (s=="e233_5000") {out=TrainSeries::SeriesE233_5000;return true;}
     if (s=="e233_6000") {out=TrainSeries::SeriesE233_6000;return true;}
     if (s=="205_yokohama") {out=TrainSeries::Series205_Yokohama;return true;}
@@ -510,6 +554,28 @@ std::string_view trainSeriesToString(TrainSeries s) {
         case TrainSeries::Series211_5000:return "211_5000";
         case TrainSeries::Series315_3000:return "315_3000";
         case TrainSeries::SeriesE233_1000:return "e233_1000";
+        case TrainSeries::SeriesHK100:return "hk100";
+        case TrainSeries::Series681:return "681";
+        case TrainSeries::Series683_8000:return "683_8000";
+        case TrainSeries::SeriesKiHa120:return "kiha120";
+        case TrainSeries::SeriesKiHa52:return "kiha52";
+        case TrainSeries::SeriesE127_100:return "e127_100";
+        case TrainSeries::Series103_Keiyo:return "103_keiyo";
+        case TrainSeries::Series201_Keiyo:return "201_keiyo";
+        case TrainSeries::Series205_Keiyo:return "205_keiyo";
+        case TrainSeries::Series209_Keiyo:return "209_keiyo";
+        case TrainSeries::Series205_Musashino:return "205_musashino";
+        case TrainSeries::Series209_Musashino:return "209_musashino";
+        case TrainSeries::SeriesE231_Musashino:return "e231_musashino";
+        case TrainSeries::SeriesKiHa75:return "kiha75";
+        case TrainSeries::Series201_Yamatoji:return "201_yamatoji";
+        case TrainSeries::Series521_Hokuriku:return "521_hokuriku";
+        case TrainSeries::Series413:return "413";
+        case TrainSeries::Series475:return "475";
+        case TrainSeries::Series415_800:return "415_800";
+        case TrainSeries::Series485:return "485";
+        case TrainSeries::Series489:return "489";
+        case TrainSeries::SeriesEF81_24:return "ef81_24";
         case TrainSeries::SeriesE233_5000:return "e233_5000";
         case TrainSeries::SeriesE233_6000:return "e233_6000";
         case TrainSeries::Series205_Yokohama:return "205_yokohama";

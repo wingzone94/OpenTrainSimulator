@@ -53,6 +53,9 @@ public:
     ot::game::expansion::LeadEngines Lead;
     bool HasUpper() const { return Green4M!=0.f; }
     static UStaticMesh* Load(const FString& Id);
+    // Retain run-time geometry in the same scene-owned groups used for driving.
+    UStaticMesh* PrepareTrainPiece(const FString& Id);
+    static bool RuntimeBody(const char* Mesh);
 private:
     struct FAttachment {
         UInstancedStaticMeshComponent* Batch=nullptr;
@@ -64,6 +67,7 @@ private:
         float HalfBase=6.9f;
         bool WithinTaura=true;
         float Inset=.5f; // cm towards the centreline while open
+        int32 Hinge=0; // KiHa 120, +1 near leaf and -1 far leaf
     };
     TArray<FAttachment> Attachments;
     // Each end moves as one panel, following the existing headboard instance.

@@ -28,7 +28,8 @@ public class OTGame : ModuleRules
 		// Runtime 3268F data is kept outside the shared route pak.
 		foreach (var Body in new string[] { "End", "Rear", "Mid", "Pan", "Leaf" })
 			RuntimeDependencies.Add("$(ProjectDir)/Data/Od3000/" + Body + ".otm", StagedFileType.NonUFS);
-		RuntimeDependencies.Add("$(ProjectDir)/Data/Slice/kurihama_zushi_slice.json", StagedFileType.UFS);
+		RuntimeDependencies.Add("$(ProjectDir)/Data/Coastal/*.otm", StagedFileType.NonUFS);
+			RuntimeDependencies.Add("$(ProjectDir)/Data/Slice/kurihama_zushi_slice.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_sobu_network.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/yokosuka_local.json", StagedFileType.UFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Data/Routes/CabMap.bin", StagedFileType.UFS);

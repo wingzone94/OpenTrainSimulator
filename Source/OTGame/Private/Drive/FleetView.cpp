@@ -14,10 +14,12 @@
 #include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
 #include "OdakyuMesh.inl"
+#include "RegionalRuntime.inl"
+#include "CoastalMesh.inl"
 
 namespace {
 bool IsDisplay(const FString& Id) {
-    return Id.EndsWith(TEXT("_Signs")) || Id.EndsWith(TEXT("_Side"));
+    return Id.StartsWith(TEXT("OTLED_")) || Id.EndsWith(TEXT("_Signs")) || Id.EndsWith(TEXT("_Side"));
 }
 const TCHAR* Family(int I) {
     return I==0?TEXT("113"):I==1?TEXT("E217"):TEXT("E235");
@@ -25,9 +27,21 @@ const TCHAR* Family(int I) {
 }
 
 UStaticMesh* FOTFleet::Load(const FString& Id) {
+    if(Id.StartsWith(TEXT("OTLED_")))return CoastalPiece(Id,true);
+    if(const auto* Set=CoastalSet(Id)){
+        if(Id.EndsWith(TEXT("_Desk")))return Load(FString::Printf(TEXT("RSO_B3%s_Desk"),Set->Desk));
+        return CoastalPiece(Id,false);
+    }
     if(Id.StartsWith(TEXT("O3_")))return OdakyuBody(Id.Mid(3));
+    if(const int Index=RegionalTrainIndex(Id);Index>=0)return RegionalPiece(Index,Id);
     const auto Ref=FString::Printf(TEXT("/Game/OT/Fleet/SM_OT_%s.SM_OT_%s"),*Id,*Id);
     return LoadObject<UStaticMesh>(nullptr,*Ref);
+}
+bool FOTFleet::RuntimeBody(const char* Mesh){
+    return CoastalFamily(Mesh) || std::string_view(Mesh)=="HR521" || ot::game::regional::identify(Mesh)!=ot::game::regional::Model::None;
+}
+UStaticMesh* FOTFleet::PrepareTrainPiece(const FString& Id){
+    return Batch(Id)->GetStaticMesh();
 }
 void FOTFleet::Init(AActor* InScene) {
     Scene=InScene;
@@ -85,6 +99,18 @@ UInstancedStaticMeshComponent* FOTFleet::Batch(const FString& Id) {
     if (Id.StartsWith(TEXT("RSO_B3")) && Id.EndsWith(TEXT("_Desk")) && C->GetStaticMesh()) {
         if (!BranchDeskMID) BranchDeskMID=C->CreateDynamicMaterialInstance(0);
         else C->SetMaterial(0,BranchDeskMID);
+        LastWet=-1.f;
+    }
+    // Run-time train materials are already dynamic. Avoid creating a MID
+    // whose parent is another MID; this also preserves each body's palette.
+    else if((RegionalTrainIndex(Id)>=0 || CoastalSet(Id)) && C->GetStaticMesh()){
+        for(int32 Mat=0;Mat<C->GetNumMaterials();++Mat){
+            if(Mat==1)continue;
+            FLinearColor Day;
+            auto* Paint=::Cast<UMaterialInstanceDynamic>(C->GetMaterial(Mat));
+            if(Paint && Paint->GetVectorParameterValue(FMaterialParameterInfo(TEXT("ProbeLight")),Day))
+                BodySkins.Add({Paint,Paint,Day});
+        }
         LastWet=-1.f;
     }
     // So do their bodies: the window pillars are seen from the driver's seat.
@@ -152,6 +178,13 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         if(Body.joint){P.kind=CarKind::Front;P.reverse=Body.reverse;}
         P.collector=Body.collector;
     }
+    const bool Sleeper=P.branch==ex::stock(ot::data::TrainSeries::SeriesEF81_24);
+    const bool Native521=P.branch==ex::stock(ot::data::TrainSeries::Series521_Hokuriku);
+    if(Sleeper){
+        // A service always starts with a locomotive and ends with a coach.
+        P.reverse=Last;P.kind=First?CarKind::Front:CarKind::Coach;P.collector=First;
+        Pitch=P.geometry().pitch;
+    }
     const auto& G=P.geometry();
     const float Dir=P.reverse?-1.f:1.f;
     // Unit cars 4 and 5 of the Tokaido 113, 211, E231 and E233 are Green cars.
@@ -188,7 +221,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             Needle->SetVisibility(true);
         }
     };
-    if(P.branch>=0 && !Guest){
+    if(P.branch>=0 && !Guest && !Native521){
         const auto& Type=ot::game::expansion::Drivers[P.branch];
         const FString Code=FString::Printf(TEXT("RSO_B3%s_"),UTF8_TO_TCHAR(Type.mesh));
         // The two cabs that face each other inside a coupled Shonan are dark.
@@ -196,8 +229,18 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?
             (Type.series==ot::data::TrainSeries::SeriesE233_5000?TEXT("Rear"):TEXT("Idle")):P.collector?TEXT("Pan"):TEXT("Mid");
         const bool Is3268=Type.series==ot::data::TrainSeries::Odakyu3000;
-        const FString Shell=Is3268?FString(TEXT("O3_")):Code;
+        const bool NightGreen=Sleeper && std::string_view(RunNote).find("トワイライト")!=std::string_view::npos;
+        const FString Shell=Is3268?FString(TEXT("O3_")):NightGreen?Code+TEXT("Twilight"):Code;
+        const auto RegionalKind=ot::game::regional::identify(Type.mesh);
+        if(RegionalKind==ot::game::regional::Model::Alpine127 && P.collector)
+            Role=First?TEXT("EndPan"):TEXT("RearPan");
+        if(!First && !Last && ot::game::regional::express(RegionalKind)){
+            // The 6+3-car sets face one another at two intermediate driving ends.
+            const int Split=RunRoute==ex::Route::PilotQ5?3:6;
+            if(I==Split-1 || I==Split)Role=((I==Split)!=P.reverse)?TEXT("Idle"):TEXT("IdleBack");
+        }
         Attach(Batch(Shell+Role),T);
+#include "RegionalMark.inl"
         if(Is3268 && I>=0 && I<6){
             // 3268 leads toward Shinjuku and Katase-Enoshima, 3468 toward
             // Fujisawa. Keep the physical numbers when changing driving ends.
@@ -232,7 +275,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             Label(2+I*2,SideX,-140.f,139.4f,-90.f,false);
             Label(3+I*2,SideX,140.f,139.4f,90.f,false);
         }
-        if(First || Last){
+        if(First || (Last && !Sleeper)){
             TrainHeadAnchor=Attachments.Num()-1;
             // Independent K233 finish inside if(First || Last). Keep normal signs below.
             if(Type.series==ot::data::TrainSeries::SeriesE233_3000 ||
@@ -322,7 +365,13 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             // route-specific LED plate directly on the cab at either end.
             else if(ex::pilot(RunRoute)){
                 // Do not show a destination from the donor service.
-                if(Type.series==ot::data::TrainSeries::SeriesE233_5000){
+                const auto* LocalTarget=CoastalTarget(RunRoute);
+                if(LocalTarget && CoastalFamily(Type.mesh)){
+                    Attach(Batch(FString::Printf(TEXT("OTLED_%s_%s"),UTF8_TO_TCHAR(Type.mesh),LocalTarget)),T);
+                }else if(LocalTarget && (RunRoute==ex::Route::PilotZ4 || RunRoute==ex::Route::PilotZ5)){
+                    const TCHAR* Badge=Type.series==ot::data::TrainSeries::SeriesE233_5000?TEXT("K5L"):TEXT("K1L");
+                    Attach(Batch(FString::Printf(TEXT("OTLED_%s_%s"),Badge,LocalTarget)),T);
+                }else if(Type.series==ot::data::TrainSeries::SeriesE233_5000){
                     const bool DownJE=RunRoute==ex::Route::PilotZ0 || RunRoute==ex::Route::PilotZ2;
                     const TCHAR* Destination=!DownJE?TEXT("Tokyo"):
                         ((P.additional || (RunRoute==ex::Route::PilotZ2 && Last))?TEXT("Naruto"):TEXT("Katsuura"));
@@ -371,6 +420,21 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
                 BrakeHandle->SetVisibility(Rotary);
             }
         }
+        if(Sleeper && First)return;
+        if(Sleeper || RegionalKind==ot::game::regional::Model::Diesel120){
+            auto* Pair=Batch(Shell+TEXT("Fold"));
+            for(int K=0;K<G.portals;++K)for(int Side:{-1,1}){
+                const float Sense=Dir*(K?1.f:-1.f);
+                const float Pivot=100.f*(Centre+Dir*G.doors[K])-Sense*50.f*G.leaf;
+                for(int Part=0;Part<2;++Part){
+                    const float Arm=Sense*25.f*G.leaf*(1+2*Part);
+                    const FVector At(Pivot+Arm,Side*G.halfWidth*100.f,0);
+                    Attach(Pair,FTransform(FRotator(0,Side>0?180.f:0.f,0),At),Arm,Side,true,G.leaf*25.f);
+                    Attachments.Last().Hinge=Part?-1:1;
+                }
+            }
+            return;
+        }
         auto* Panel=Batch(Shell+TEXT("Leaf"));
         auto* Fore=(First || Last || Joint) && ot::game::expansion::endLeaf(Type.series)?Batch(Code+TEXT("LeafEnd")):Panel;
         const bool Lone=ot::game::singleLeaf(G);
@@ -384,13 +448,13 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         }
         return;
     }
-    if(P.hf01){
+    if(P.hf01 || Native521){
         Attach(Batch(P.collector?TEXT("R521_T"):TEXT("R521_M")),T);
         const bool Alternate=ReviewRow>=0 && !ReviewBand.IsEmpty();
-        const FString Livery=Alternate?ReviewBand:FString(TEXT("HF"));
+        const FString Livery=Native521?FString(TEXT("JR521")):Alternate?ReviewBand:FString(TEXT("HF"));
         Attach(Batch(Livery+TEXT("_Band")),T);
         Attach(Batch(First?TEXT("HF_Head"):TEXT("HF_Tail")),T);
-        Attach(Batch(Alternate?TEXT("HF_South"):Rapid521?TEXT("HF_Rapid"):TEXT("HF_Local")),T);
+        if(!Native521)Attach(Batch(Alternate?TEXT("HF_South"):Rapid521?TEXT("HF_Rapid"):TEXT("HF_Local")),T);
         const FVector Face((Centre+Dir*10.05f)*100,0,0);
         Attach(Batch(TEXT("Cab521")),FTransform(Yaw,Face));
         if(First){
@@ -732,8 +796,15 @@ void FOTFleet::Conform(const ot::rail::Alignment& Line,const ot::rail::Pose& Cab
             Previous=A.Car;
         }
         FTransform Local=A.Local;
-        if (A.Side==Side && A.Car!=Cut && (Cut<0 || A.WithinTaura))
-            Local.AddToTranslation(FVector(A.Travel*Smooth,-A.Inset*(A.Inset>1.f?FMath::Min(1.f,Smooth*7.f):Smooth)*A.Side,0));
+        if (A.Side==Side && A.Car!=Cut && (Cut<0 || A.WithinTaura)){
+            if(A.Hinge){
+                const float Angle=Smooth*85.f;
+                const float Radians=FMath::DegreesToRadians(Angle);
+                Local.AddToTranslation(FVector(A.Travel*(FMath::Cos(Radians)-1.f),-A.Inset*FMath::Sin(Radians)*A.Side,0));
+                const float Bend=-Angle*A.Side*A.Hinge*(A.Travel>0.f?1.f:-1.f);
+                Local.SetRotation(FRotator(0,Bend,0).Quaternion()*Local.GetRotation());
+            }else Local.AddToTranslation(FVector(A.Travel*Smooth,-A.Inset*(A.Inset>1.f?FMath::Min(1.f,Smooth*7.f):Smooth)*A.Side,0));
+        }
         A.Batch->UpdateInstanceTransform(A.Index,Local*Body,false,false,true);
         Affected.Add(A.Batch);
     }

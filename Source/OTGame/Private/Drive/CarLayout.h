@@ -57,7 +57,7 @@ inline CarLayout carLayout(const data::PhysicalCar& car) {
         const auto entry=expansion::specFor(type,car.series==data::TrainSeries::Series227_500);
         const bool keiyo=car.series==data::TrainSeries::SeriesE233_5000;
         const int count=keiyo && car.unitCars?car.unitCars:entry.cars;
-        const bool cab=n==1 || n==count;
+        const bool cab=n==count || (n==1 && car.series!=data::TrainSeries::SeriesEF81_24);
         const int number=keiyo && car.unitRole==data::UnitRole::Addon?n+6:n;
         const bool collector=(!keiyo || !cab) && number>0 && number<=entry.cars && (entry.pantographs&(1<<(number-1)))!=0;
         // The two Green cars of the Tokaido 113, 211, E231 and E233. Car 1 of the real sets

@@ -109,7 +109,29 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Tobu9000,"tobu9000","東武9000型",10,33000.,0.86,20.,4,"T900",146},
     {data::TrainSeries::Tobu50070,"tobu50070","東武50070型",10,31000.,0.9,20.,4,"T507",146},
     {data::TrainSeries::Odakyu3000,"odakyu3000","小田急3000形",6,30700.,0.84,20.,4,"O400",18},
-    {data::TrainSeries::SeriesE233_5000,"e233_5000","E233系5000番台",10,32400.,0.90,20.,4,"KE5",148}
+    {data::TrainSeries::SeriesE233_5000,"e233_5000","E233系5000番台",10,32400.,0.90,20.,4,"KE5",148},
+    {data::TrainSeries::SeriesHK100,"hk100","北越急行 HK100形",2,37400.,0.98,20.0,2,"HK100",3},
+    {data::TrainSeries::Series681,"681","681系2000番台 はくたか",9,38900.,0.72,20.0,1,"HK681",146},
+    {data::TrainSeries::Series683_8000,"683_8000","683系8000番台 はくたか",9,37400.,0.74,20.0,1,"HK683",146},
+    {data::TrainSeries::SeriesKiHa120,"kiha120","キハ120形",1,27400.,0.57,16.0,2,"OT120",0},
+    {data::TrainSeries::SeriesKiHa52,"kiha52","キハ52形 大糸線",1,39300.,0.46,21.3,2,"OT52",0},
+    {data::TrainSeries::SeriesE127_100,"e127_100","E127系100番台 大糸線",2,32300.,0.72,20.0,3,"OT127",1},
+    {data::TrainSeries::Series103_Keiyo,"103_keiyo","103系 京葉線",10,34800.,0.56,20.0,4,"K103",146},
+    {data::TrainSeries::Series201_Keiyo,"201_keiyo","201系 京葉線",10,37200.,0.64,20.0,4,"K201",146},
+    {data::TrainSeries::Series205_Keiyo,"205_keiyo","205系 京葉線",10,32600.,0.7,20.0,4,"K205",146},
+    {data::TrainSeries::Series209_Keiyo,"209_keiyo","209系500番台 京葉線",10,25600.,0.7,20.0,4,"K209",18},
+    {data::TrainSeries::Series205_Musashino,"205_musashino","205系 武蔵野線",8,33600.,0.71,20.0,4,"U205",18},
+    {data::TrainSeries::Series209_Musashino,"209_musashino","209系500番台 武蔵野線",8,25900.,0.7,20.0,4,"U209",18},
+    {data::TrainSeries::SeriesE231_Musashino,"e231_musashino","E231系0番台 武蔵野線",8,28500.,0.7,20.0,4,"U231",18},
+    {data::TrainSeries::SeriesKiHa75,"kiha75","キハ75形 かすが",2,39000.,0.58,21.3,3,"KB75",0},
+    {data::TrainSeries::Series201_Yamatoji,"201_yamatoji","201系 大和路線",6,37200.,0.64,20.0,4,"W201",18},
+    {data::TrainSeries::Series521_Hokuriku,"521_hokuriku","521系 北陸",2,39200.,0.69,20.1,3,"HR521",1},
+    {data::TrainSeries::Series413,"413","413系",3,42500.,0.48,20.0,2,"HR413",2},
+    {data::TrainSeries::Series475,"475","475系",3,42800.,0.48,20.0,2,"HR475",2},
+    {data::TrainSeries::Series415_800,"415_800","415系800番台",3,40800.,0.48,20.0,3,"HR415",2},
+    {data::TrainSeries::Series485,"485","485系",6,40100.,0.53,20.0,1,"HR485",18},
+    {data::TrainSeries::Series489,"489","489系",6,41200.,0.53,20.0,1,"HR489",18},
+    {data::TrainSeries::SeriesEF81_24,"ef81_24","EF81形＋24系",10,46100.,0.32,21.03,1,"HR81",1}
 };
 inline constexpr int StockCount=int(sizeof(Drivers)/sizeof(Drivers[0]));
 constexpr int stock(data::TrainSeries series) {
@@ -136,15 +158,21 @@ constexpr int Uno227=stock(data::TrainSeries::Series227_500_L);
 // The limited express is driven from a raised cab, 0.42 m above a commuter's.
 // Steeply raked fronts: desk, dials and eye sit this far behind the usual place,
 // or the desk would come through the windscreen.
+constexpr bool hakutaka(int model){
+    return model==stock(data::TrainSeries::Series681) || model==stock(data::TrainSeries::Series683_8000);
+}
 constexpr double cabBack(int model){
+    if(model==stock(data::TrainSeries::Series485) || model==stock(data::TrainSeries::Series489))return .55;
+    if(hakutaka(model))return 1.3;
     return model==stock(data::TrainSeries::Series383) || model==stock(data::TrainSeries::SeriesHOT7000) ||
            model==stock(data::TrainSeries::SeriesE353) || model==stock(data::TrainSeries::Series251) ||
            model==stock(data::TrainSeries::Odakyu60000)?.5:0.;
 }
-constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series189) || model==stock(data::TrainSeries::Series183)?.76:model==stock(data::TrainSeries::Series251)?.30:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
+constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series485) || model==stock(data::TrainSeries::Series489)?.76: hakutaka(model)?.60: model==stock(data::TrainSeries::Series189) || model==stock(data::TrainSeries::Series183)?.76:model==stock(data::TrainSeries::Series251)?.30:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
 // Its centre pane is narrow, so the desk and the driver sit nearer the middle.
-constexpr double cabSide(int model){return model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
+constexpr double cabSide(int model){return hakutaka(model)?.36: model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
 constexpr bool fixedBoard(int model){
+    if(model>=stock(data::TrainSeries::SeriesHK100) && model<StockCount)return true;
     using T=data::TrainSeries;
     for(const auto t:{T::Series115_Shinano,T::Series115_Nagano,T::Series115_Shonan,T::Series189,T::Series113_Okayama,T::Series115_Okayama,T::Series211_5000,
                       T::Series113_Shonan,T::Series185,T::SeriesE257_2000,T::Series211_3000,T::Series215,T::Series113_Kansai,

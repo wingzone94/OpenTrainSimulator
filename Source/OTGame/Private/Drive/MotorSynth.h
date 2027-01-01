@@ -33,16 +33,16 @@ inline float dieselRpm(float kmh,float power){
 constexpr int motorVoice(data::TrainSeries s){
     using T=data::TrainSeries;
     switch(s){
-    case T::Series113:case T::Series113_Okayama:return motorVoice("R113");
+    case T::Series113:case T::Series413:case T::Series475:case T::Series415_800:case T::Series113_Okayama:return motorVoice("R113");
     case T::Series115_Okayama:case T::Series115_Shinano:case T::Series115_Nagano:case T::Series115_Shonan:return motorVoice("R115");
-    case T::Series189:return motorVoice("R189");
+    case T::Series485:case T::Series489:case T::SeriesEF81_24:case T::Series189:return motorVoice("R189");
     case T::SeriesE217:return motorVoice("E217");
     case T::SeriesE235_1000:return motorVoice("E235");
     case T::SeriesE233_7000:return motorVoice("E2337");
     case T::SeriesE233_5000:case T::SeriesE233_1000:case T::SeriesE233_6000:return motorVoice("E233");
     case T::Sotetsu12000:return motorVoice("S12000");
     case T::Sotetsu20000:return motorVoice("S20000");
-    case T::Series521:return motorVoice("R521");
+    case T::Series521_Hokuriku:case T::Series521:return motorVoice("R521");
     case T::Tokyu3020:return motorVoice("T3020");
     case T::Tokyu5050_4000:return motorVoice("T5050");
     case T::Tokyu3000:case T::Tokyu3000Renewal:return motorVoice("T3000");
@@ -50,7 +50,7 @@ constexpr int motorVoice(data::TrainSeries s){
     case T::Series313_3000:return motorVoice("R313");
     case T::Series211_5000:return motorVoice("R211");
     case T::Series315_3000:return motorVoice("R315");
-    case T::Series205_Yokohama:return motorVoice("R205");
+    case T::Series205_Keiyo:case T::Series205_Musashino:case T::Series205_Yokohama:return motorVoice("R205");
     case T::Series223_5000:case T::Series223_0:return motorVoice("R223");
     case T::Series227_500:case T::Series227_500_L:return motorVoice("R227");
     case T::SeriesE131_0:return motorVoice("E131");
@@ -75,24 +75,24 @@ constexpr int motorVoice(data::TrainSeries s){
     case T::SeriesE131_500:return motorVoice("E131");
     case T::SeriesE131_1000:return motorVoice("E131");
     case T::Series373:return motorVoice("R313");
-    case T::Series383:return motorVoice("R313");
+    case T::Series681:case T::Series683_8000:case T::Series383:return motorVoice("R313");
     case T::SeriesHC85:return motorVoice("R315");
     // Diesels: an engine model of their own, see DieselVoice.
-    case T::SeriesHOT7000:case T::SeriesKiHa11_300:return DieselVoice;
+    case T::SeriesHOT7000:case T::SeriesKiHa120:case T::SeriesKiHa52:case T::SeriesKiHa75:case T::SeriesKiHa11_300:return DieselVoice;
     case T::Series285:return motorVoice("R223");
     // The nearest relative again; none of these has a study of its own.
     case T::Series209_Keihin:return motorVoice("E217");
     case T::Series209_500_Keihin:return motorVoice("E217");
-    case T::Series209_500:return motorVoice("E217");
+    case T::Series209_Keiyo:case T::Series209_Musashino:case T::Series209_500:return motorVoice("E217");
     case T::Series205_Yamanote:return motorVoice("R205");
     case T::SeriesE231_500:return motorVoice("E233");
     case T::SeriesE235_0:return motorVoice("E235");
-    case T::Series201:return motorVoice("R211");
+    case T::Series201_Keiyo:case T::Series201_Yamatoji:case T::Series201:return motorVoice("R211");
     case T::SeriesE233_0:return motorVoice("E233");
     case T::SeriesE233_0_Four:return motorVoice("E233");
     case T::SeriesE257_0:return motorVoice("E233");
     case T::SeriesE353:return motorVoice("E235");
-    case T::SeriesE231_0:return motorVoice("E233");
+    case T::SeriesE231_Musashino:case T::SeriesE231_0:return motorVoice("E233");
     case T::SeriesE231_900:return motorVoice("E233");
     case T::SeriesE235_Sobu:return motorVoice("E235");
     case T::SeriesE231_800:return motorVoice("E233");
@@ -100,11 +100,11 @@ constexpr int motorVoice(data::TrainSeries s){
     case T::Metro07:return motorVoice("T3000");
     case T::Metro15000:return motorVoice("E233");
     case T::Toyo2000:return motorVoice("E233");
-    case T::Series103_Tsurumi:return motorVoice("R113");
+    case T::Series103_Keiyo:case T::Series103_Tsurumi:return motorVoice("R113");
     case T::Series205_1100:return motorVoice("R205");
     case T::Series101_Nambu:return motorVoice("R113");
     case T::Series205_1000:return motorVoice("R205");
-    case T::SeriesE127_0:return motorVoice("E127");
+    case T::SeriesHK100:case T::SeriesE127_100:case T::SeriesE127_0:return motorVoice("E127");
     case T::SeriesE131_200:return motorVoice("E131");
     case T::Series211_Nagano:return motorVoice("R211");
     case T::Series183:return motorVoice("R189");
