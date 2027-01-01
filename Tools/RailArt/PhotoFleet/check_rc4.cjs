@@ -10,6 +10,19 @@ for(const [id,mask] of Object.entries({P209:132,K2095:132,S2095:132,S2319:132,J2
  assert(stock.includes('"'+id+'",'+mask+'}'),id+' runtime');
  for(const role of ['Pan','Mid'])assert(assets['RSO_B3'+id+'_'+role],id+' '+role);
 }
+// Coastal shells reuse other shapes with a different length and collector mask.
+const coastal=require('./coastal_stock.cjs');
+assert.deepEqual(Object.keys(coastal).sort(),['K103','K201','K205','K209','U205','U209','U231','W201']);
+for(const [key,{shape,cars,pan}] of Object.entries(coastal)){
+ assert(localShapes[shape],key+' source shape '+shape);
+ const entries=stock.split('\n').filter(line=>line.includes('"'+key+'"') && line.includes('data::TrainSeries::'));
+ assert.equal(entries.length,1,key+' runtime definition');
+ const row=entries[0].split(',').map(field=>field.trim());
+ assert.equal(Number(row[3]),cars,key+' car count');
+ assert.equal(Number(row[9].replace('}','')),pan,key+' collector cars');
+ assert(pan>0 && pan<(1<<(cars-1)) && !(pan&1),key+' collectors on intermediate cars');
+}
+console.log('PASS coastal car counts and collector masks',Object.keys(coastal).length);
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
 // Keiyo E233-5000: collectors on cars 3, 5 and 9, spare on 5 and on split-set 9.
 assert.equal(localShapes.KE5.pan,(1<<2)|(1<<4)|(1<<8));

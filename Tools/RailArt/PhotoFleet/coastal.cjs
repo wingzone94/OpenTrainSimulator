@@ -15,7 +15,8 @@ Object.assign(kanji,{
  加:'200 200 7df 251 251 251 251 251 251 29f 590',
  茂:'088 7ff 088 012 3ff 210 212 214 28c 495 621'
 });
-const families={W201:'C201',K103:'B103',K201:'C201',K205:'Y205',K209:'S2095',U205:'Y205',U209:'S2095',U231:'S231'};
+const coastal=require('./coastal_stock.cjs');
+const families=Object.fromEntries(Object.entries(coastal).map(([key,value])=>[key,value.shape]));
 const targets={Tokyo:['東京','TOKYO'],Soga:['蘇我','SOGA'],Fuchu:['府中本町','FUCHUHOMMACHI'],
  Nishi:['西船橋','NISHI-FUNABASHI'],Omiya:['大宮','OMIYA'],Hachioji:['八王子','HACHIOJI'],Makuhari:['海浜幕張','KAIHIMMAKUHARI']};
 function encode(name,faces){
@@ -69,7 +70,8 @@ function encode(name,faces){
 for(const [prefix,id] of Object.entries(families)){
  const stock=localShapes[id],je=prefix[0]==='K',solid=['W201','K103','K201'].includes(prefix);
  const color=je?'bb2149':'e65d1a';
- const spec={...stock,cars:prefix==='W201'?6:je?10:8,pan:je?(prefix==='K209'?132:146):prefix==='W201'?10:34};
+ const {cars,pan}=coastal[prefix];
+ const spec={...stock,cars,pan};
  if(solid){spec.paint=prefix==='W201'?'86ba43':'098cb9';spec.tone=paintB3(spec.paint)}
  else{
   const band=je?[[1.46,1.8,color],[3.09,3.23,color]]:
