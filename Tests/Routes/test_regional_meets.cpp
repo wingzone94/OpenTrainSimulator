@@ -165,6 +165,25 @@ int main(){
         }
         REQUIRE_MEET(seen.size()==14);
     }
+    {
+        id="W321";
+        const auto line=ex::Route::TokaidoKansai;
+        REQUIRE_MEET(ex::reverse321View(line,T::Series321,7,7));
+        REQUIRE_MEET(!ex::reverse321View(line,T::Series321,1,7));
+        int visitors=0;
+        for(const auto& other:ex::Traffic)if(other.model==ex::stock(T::Series321)){
+            ++visitors;
+            REQUIRE_MEET(other.powered321Cab() && !other.powered321Cab(true));
+            for(int n=1;n<=7;++n){
+                ot::data::PhysicalCar car{};car.series=T::Series321;car.unitNumber=n;
+                const bool pan=n==2 || n==5 || n==7;
+                REQUIRE_MEET(ot::game::carLayout(car).collector==pan);
+                const bool picked=n==7?other.powered321Cab():other.part(7-n)==ex::Passing::Power;
+                REQUIRE_MEET(picked==pan);
+            }
+        }
+        REQUIRE_MEET(visitors>0);
+    }
     for(bool toNamba:{false,true}){
         id="ND620";
         const auto line=toNamba?ex::Route::PilotZI:ex::Route::PilotZJ;

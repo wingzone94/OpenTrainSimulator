@@ -238,6 +238,8 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         const FString Shell=Is3268?FString(TEXT("O3_")):NightGreen?Code+TEXT("Twilight"):
             Kameyama?Code+TEXT("Kameyama"):Code;
         const auto RegionalKind=ot::game::regional::identify(Type.mesh);
+        if(!PriorContentProbe && Type.series==ot::data::TrainSeries::Series321 && (First || Last) && P.collector)
+            Role=First?TEXT("EndPan"):TEXT("RearPan");
         if(RegionalKind==ot::game::regional::Model::Alpine127 && P.collector)
             Role=First?TEXT("EndPan"):TEXT("RearPan");
         if(!First && !Last && ot::game::regional::express(RegionalKind)){
@@ -729,7 +731,9 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
     auto Cars=renderConsist(Physical);
     const bool ReverseCoastal=!PriorContentProbe && !Physical.empty() &&
         expansion::reverseCoastalView(RunRoute,Physical.front().series,Physical.front().unitNumber,int(Physical.size()));
-    if(FujiCabChanged || ReverseCoastal){
+    const bool Reverse321=!PriorContentProbe && !Physical.empty() &&
+        expansion::reverse321View(RunRoute,Physical.front().series,Physical.front().unitNumber,int(Physical.size()));
+    if(FujiCabChanged || ReverseCoastal || Reverse321){
         // Maintain physical car order in the world as head and tail trade roles.
         std::reverse(Cars.begin(),Cars.end());
         float NextNose=0.f;

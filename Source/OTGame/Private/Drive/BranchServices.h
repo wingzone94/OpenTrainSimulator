@@ -27,6 +27,10 @@ inline int coastalDirection(Route route,data::TrainSeries series){
     }
     return 0;
 }
+// The only playable 321 service heads from Maibara toward Himeji.
+inline bool reverse321View(Route route,data::TrainSeries series,int first,int count){
+    return route==Route::TokaidoKansai && series==data::TrainSeries::Series321 && first==7 && count==7;
+}
 inline bool reverseCoastalView(Route route,data::TrainSeries series,int leadingNumber,int count){
     if(route==Route::PilotZ0 || route==Route::PilotZ1 || route==Route::PilotZ2 || route==Route::PilotZ3)return false;
     return (count==10 || count==8) && leadingNumber==count && coastalDirection(route,series)>0;

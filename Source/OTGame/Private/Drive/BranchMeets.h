@@ -50,6 +50,10 @@ struct Passing {
         for(int i=0;i<cars();++i)sum+=pitch(i);
         return sum;
     }
+    // The 321 arriving from the west leads with powered cab car 7.
+    bool powered321Cab(bool priorContent=false)const{
+        return !priorContent && model==stock(data::TrainSeries::Series321) && route==Route::TokaidoKansai;
+    }
     const char* maker()const{return visitor(model)?"RSO_":"RSO_B3";}
     const char* mesh(int piece=0)const{if(const auto* g=goods(model))return piece==Front?g->engine:g->wagon;if(const auto* v=visitor(model))return v->mesh;return model==MSE?"MSE":model==RSE?"RSE":Drivers[model].mesh;}
     // These are fixed local encounters, including those seen by the
