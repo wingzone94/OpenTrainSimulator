@@ -48,3 +48,27 @@ class Manifest(unittest.TestCase):
                 self.cs.write_text(self.line+'\n'+other)
                 with self.assertRaises(ValueError):
                     dependencies(self.root)
+
+    def test_loose_payload(self):
+        from hashlib import sha256
+        from Tools.RailArt.runtime_assets import check_loose
+        self.cs.write_text(self.line)
+        ledger=self.root/'docs/asset_ledger.csv'
+        ledger.parent.mkdir()
+        ledger.write_text('source_uri,sha256\nData/a.otm,'+sha256(b'x').hexdigest()+'\n')
+        staged=self.root/'stage'
+        game=staged/'Data/a.otm'
+        game.parent.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError,'Missing NonUFS'):
+            check_loose(self.root,staged)
+        game.write_bytes(b'x')
+        self.assertEqual(check_loose(self.root,staged),1)
+        game.write_bytes(b'y')
+        with self.assertRaisesRegex(ValueError,'differs'):
+            check_loose(self.root,staged)
+        self.file.write_bytes(b'y')
+        with self.assertRaisesRegex(ValueError,'differs'):
+            check_loose(self.root,staged)
+        (game.parent/'old.otm').write_bytes(b'x')
+        with self.assertRaisesRegex(ValueError,'Unexpected loose'):
+            check_loose(self.root,staged)

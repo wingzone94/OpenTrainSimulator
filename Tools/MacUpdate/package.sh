@@ -17,9 +17,7 @@ contents="$app/Contents"
 game="$contents/UE4/OpenTrainSimulator"
 test -s "$game/Content/Paks/OpenTrainSimulator-MacNoEditor.pak"
 test -d "$game/Binaries/Mac" && test -d "$contents/UE4/Engine/Binaries/Mac"
-for role in End Rear Mid Pan Leaf; do
-    cmp "Data/Od3000/$role.otm" "$game/Data/Od3000/$role.otm"
-done
+python3 Tools/RailArt/runtime_assets.py "$game"
 mkdir -p "$contents/Helpers"
 cp "$helper" "$contents/Helpers/OTUpdate"
 for name in OpenTrainSimulator Application; do

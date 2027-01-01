@@ -54,3 +54,42 @@ def runtime_record(path):
     elif path=='Data/Haptics/PadBank.bin':
         entry.update(permission_evidence='Tools/RailArt/pad_bank.py (check underlying sound sources)')
     return entry
+
+
+def check_loose(root, staged):
+    """Compare the actual NonUFS payload to both the source and its recorded hash."""
+    import csv
+    from hashlib import sha256
+    with (root/'docs/asset_ledger.csv').open(encoding='utf-8-sig', newline='') as stream:
+        entries = {}
+        for row in csv.DictReader(stream):
+            key = row['source_uri']
+            if key in entries:
+                raise ValueError('Duplicate ledger path ' + key)
+            entries[key] = row['sha256']
+    expected = {key for key, mode in dependencies(root).items() if mode == 'NonUFS'}
+    directory = staged/'Data'
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError('Missing or redirected Data directory')
+    actual = set()
+    for item in directory.rglob('*'):
+        if item.is_symlink():
+            raise ValueError('Redirected payload ' + str(item))
+        if item.is_file():
+            actual.add(item.relative_to(staged).as_posix())
+    if actual != expected:
+        raise ValueError('Missing NonUFS: %s. Unexpected loose data: %s' %
+                         (sorted(expected-actual), sorted(actual-expected)))
+    for key in sorted(expected):
+        digest = sha256((root/key).read_bytes()).hexdigest()
+        if entries.get(key) != digest or sha256((staged/key).read_bytes()).hexdigest() != digest:
+            raise ValueError('Source, ledger or staged payload differs: ' + key)
+    return len(expected)
+
+
+if __name__ == '__main__':
+    import argparse
+    cli = argparse.ArgumentParser(description='Check loose runtime payload against the source and ledger')
+    cli.add_argument('staged', type=Path, help='Staged OpenTrainSimulator directory containing Data')
+    args = cli.parse_args()
+    print('Verified NonUFS files:', check_loose(Path(__file__).resolve().parents[2], args.staged.resolve()))
