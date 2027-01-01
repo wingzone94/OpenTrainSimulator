@@ -267,7 +267,10 @@ Object.assign(trunkFronts,{
   const width=z=>1.346-.216*map(z,3.156,3.85)**1.4;
   const pane=(mat,b,t,g,d)=>m.patch(mat,F,z=>-width(z)+g,z=>width(z)-g,b,t,d,[.038,.11],m.L(42,30,19),m.L(13,9,6));
   pane('seal',3.168,3.856,0,.019);
-  pane('windscreen',3.202,3.830,.021,.032);
+  // Leave 39 mm of return below the 3.24 m aperture. A 38 mm return
+  // clipped the rounded row 0.05 mm from its edge, producing slivers
+  // removed by UE4 at L0 and L2. Keep the aperture and wipers fixed.
+  pane('windscreen',3.201,3.830,.021,.032);
   m.patch('rubber',F,-.014,.014,3.180,3.852,.045,0,1,10);
   for(const a of both){
    // Curved corner light separated by an ivory rake pillar.

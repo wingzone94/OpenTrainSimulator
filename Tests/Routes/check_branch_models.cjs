@@ -133,6 +133,16 @@ function checkCalibration(faces,name,id,role,lod){
   }
  }
  if(id==='W285'&&['End','Rear','Idle','Mid','Deluxe','Pan','Nobi'].includes(role)){
+  if(['End','Rear','Idle'].includes(role)){
+   const mask=faces.filter(f=>f[4]==='upper-mask'&&f[0]==='windscreen');
+   assert(mask.length,name+' missing upper glazing');
+   for(const [,a,b,c] of mask){
+    // UE converts positions to cm, then normalizes the cross product
+    // using a squared threshold of 1e-8. Allow headroom for FBX rounding.
+    const area=cross(sub(b,c),sub(a,c));
+    assert(dot(area,area)*1e8>1e-8,name+' windshield sliver at '+a.slice(0,3));
+   }
+  }
   const scale=['End','Rear','Idle'].includes(role)?21.67/20:21.30/20;
   const wheels=new Set();
   for(const f of faces)if(f[4]==='wheels'&&f[0]==='wheel')for(const v of f.slice(1,4)){
