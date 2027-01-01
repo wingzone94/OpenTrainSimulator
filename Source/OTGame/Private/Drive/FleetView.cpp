@@ -178,6 +178,9 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         if(Body.joint){P.kind=CarKind::Front;P.reverse=Body.reverse;}
         P.collector=Body.collector;
     }
+    if(P.branch==ex::stock(ot::data::TrainSeries::Series201_Yamatoji) &&
+       (RunRoute==ex::Route::PilotZI || RunRoute==ex::Route::PilotZJ))
+        P.collector=ex::yamatojiCollector(I,RunRoute==ex::Route::PilotZI);
     const bool Sleeper=P.branch==ex::stock(ot::data::TrainSeries::SeriesEF81_24);
     const bool Native521=P.branch==ex::stock(ot::data::TrainSeries::Series521_Hokuriku);
     if(Sleeper){

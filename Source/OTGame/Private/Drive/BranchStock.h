@@ -130,7 +130,7 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series209_Musashino,"209_musashino","209系500番台 武蔵野線",8,25900.,0.7,20.0,4,"U209",34},
     {data::TrainSeries::SeriesE231_Musashino,"e231_musashino","E231系0番台 武蔵野線",8,28500.,0.7,20.0,4,"U231",34},
     {data::TrainSeries::SeriesKiHa75,"kiha75","キハ75形 かすが",2,39000.,0.58,21.3,3,"KB75",0},
-    {data::TrainSeries::Series201_Yamatoji,"201_yamatoji","201系 大和路線",6,37200.,0.64,20.0,4,"W201",18},
+    {data::TrainSeries::Series201_Yamatoji,"201_yamatoji","201系 大和路線",6,37200.,0.64,20.0,4,"W201",10},
     {data::TrainSeries::Series521_Hokuriku,"521_hokuriku","521系 北陸",2,39200.,0.69,20.1,3,"HR521",1},
     {data::TrainSeries::Series413,"413","413系",3,42500.,0.48,20.0,2,"HR413",2},
     {data::TrainSeries::Series475,"475","475系",3,42800.,0.48,20.0,2,"HR475",2},
@@ -147,6 +147,13 @@ constexpr int stock(data::TrainSeries series) {
     if(series==data::TrainSeries::Series227_500)series=data::TrainSeries::Series227_500_L;
     for(int i=0;i<StockCount;++i)if(Drivers[i].series==series)return i;
     return -1;
+}
+// ND619/620: car 1 faces JR Namba. MoHa 201 occupies cars 2 and 4.
+constexpr bool yamatojiCollector(int index,bool towardNamba){
+    const auto& train=Drivers[stock(data::TrainSeries::Series201_Yamatoji)];
+    if(index<0 || index>=train.cars)return false;
+    const int bit=towardNamba?index:train.cars-1-index;
+    return (train.pantographs&(1<<bit))!=0;
 }
 // M600 is indexed from the leading car. The inner cab faces +X on
 // the mesh. Cars 6 and 7 meet at the six/four boundary from Odawara.

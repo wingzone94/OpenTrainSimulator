@@ -61,6 +61,18 @@ int main(){
             REQUIRE_MEET((opposing.part(10-n)==ex::Passing::Power)==raised);
         }
     }
+    for(bool toNamba:{false,true}){
+        id="ND620";
+        const auto line=toNamba?ex::Route::PilotZI:ex::Route::PilotZJ;
+        const ex::Passing opposing{line,-1,ex::stock(T::Series201_Yamatoji),1000};
+        REQUIRE_MEET(opposing.cars()==6);
+        for(int i=0;i<6;++i){
+            const bool fromNambaEnd=i==1 || i==3;
+            const bool fromKamoEnd=i==2 || i==4;
+            REQUIRE_MEET(ex::yamatojiCollector(i,toNamba)==(toNamba?fromNambaEnd:fromKamoEnd));
+            REQUIRE_MEET((opposing.part(i)==ex::Passing::Power)==(toNamba?fromKamoEnd:fromNambaEnd));
+        }
+    }
     // Use the generated services and actual stop times. The formation
     // transaction at Honda is independent of all the JE meeting sites.
     ot::data::ScenarioBundle pack;
