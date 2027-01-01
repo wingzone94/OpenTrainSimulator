@@ -339,6 +339,21 @@ add_test(NAME RC4_RegionalTrials COMMAND test_regional_inventory trials)
 add_test(NAME RC4_Honda COMMAND test_regional_inventory honda)
 add_test(NAME RC4_RegionalDrives COMMAND test_regional_inventory drive)
 
+# Reuse the renderer's track and platform placement code without loading UE.
+set(shinagawa_geometry "${CMAKE_CURRENT_BINARY_DIR}/ShinagawaGeometry.inl")
+set(shinagawa_source "${CMAKE_CURRENT_SOURCE_DIR}/Source/OTGame/Private/Drive/BuildLandscape.inl")
+add_custom_command(OUTPUT "${shinagawa_geometry}"
+    COMMAND "${CMAKE_COMMAND}" "-DINPUT=${shinagawa_source}" "-DOUTPUT=${shinagawa_geometry}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Routes/shinagawa_geometry.cmake"
+    DEPENDS "${shinagawa_source}" Tests/Routes/shinagawa_geometry.cmake
+    VERBATIM)
+add_executable(test_shinagawa Tests/Routes/test_shinagawa.cpp
+    Source/OTGame/Private/Drive/RunSession.cpp "${shinagawa_geometry}")
+target_include_directories(test_shinagawa PRIVATE Source/OTGame/Private/Drive "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(test_shinagawa PRIVATE OTCore)
+target_compile_definitions(test_shinagawa PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME RC5_Shinagawa COMMAND test_shinagawa)
+
 add_executable(test_hokuhoku_oito Tests/Routes/test_hokuhoku_oito.cpp)
 target_include_directories(test_hokuhoku_oito PRIVATE Source/OTGame/Private/Drive)
 target_link_libraries(test_hokuhoku_oito PRIVATE OTCore)
