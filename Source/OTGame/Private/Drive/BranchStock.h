@@ -122,9 +122,10 @@ inline constexpr Train Drivers[]={
     {data::TrainSeries::Series201_Keiyo,"201_keiyo","201系 京葉線",10,37200.,0.64,20.0,4,"K201",146},
     {data::TrainSeries::Series205_Keiyo,"205_keiyo","205系 京葉線",10,32600.,0.7,20.0,4,"K205",146},
     {data::TrainSeries::Series209_Keiyo,"209_keiyo","209系500番台 京葉線",10,25600.,0.7,20.0,4,"K209",18},
-    {data::TrainSeries::Series205_Musashino,"205_musashino","205系 武蔵野線",8,33600.,0.71,20.0,4,"U205",18},
-    {data::TrainSeries::Series209_Musashino,"209_musashino","209系500番台 武蔵野線",8,25900.,0.7,20.0,4,"U209",18},
-    {data::TrainSeries::SeriesE231_Musashino,"e231_musashino","E231系0番台 武蔵野線",8,28500.,0.7,20.0,4,"U231",18},
+    // 4M4T Musashino sets, cars 2 and 6. Excludes the older 6M2T 205s.
+    {data::TrainSeries::Series205_Musashino,"205_musashino","205系5000番台 武蔵野線",8,33600.,0.71,20.0,4,"U205",34},
+    {data::TrainSeries::Series209_Musashino,"209_musashino","209系500番台 武蔵野線",8,25900.,0.7,20.0,4,"U209",34},
+    {data::TrainSeries::SeriesE231_Musashino,"e231_musashino","E231系0番台 武蔵野線",8,28500.,0.7,20.0,4,"U231",34},
     {data::TrainSeries::SeriesKiHa75,"kiha75","キハ75形 かすが",2,39000.,0.58,21.3,3,"KB75",0},
     {data::TrainSeries::Series201_Yamatoji,"201_yamatoji","201系 大和路線",6,37200.,0.64,20.0,4,"W201",18},
     {data::TrainSeries::Series521_Hokuriku,"521_hokuriku","521系 北陸",2,39200.,0.69,20.1,3,"HR521",1},

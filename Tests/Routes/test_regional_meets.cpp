@@ -11,6 +11,25 @@ using T=ot::data::TrainSeries;
 
 int main(){
     const char* id="regional";
+    // Check against the actual car numbers, independently of the stock mask.
+    for(auto series:{T::Series205_Musashino,T::Series209_Musashino,T::SeriesE231_Musashino}){
+        const auto model=ex::stock(series);
+        REQUIRE_MEET(model>=0);
+        id=ex::Drivers[model].code;
+        const ex::Passing opposing{ex::Route::PilotZ6,0,model,1000};
+        REQUIRE_MEET(opposing.cars()==8);
+        for(int n=1;n<=8;++n){
+            const bool collector=n==2 || n==6;
+            ot::data::PhysicalCar car{};
+            car.series=series;
+            car.unitNumber=n;
+            for(bool reversed:{false,true}){
+                car.reversed=reversed;
+                REQUIRE_MEET(ot::game::carLayout(car).collector==collector);
+            }
+            REQUIRE_MEET((opposing.part(8-n)==ex::Passing::Power)==collector);
+        }
+    }
     // Use the generated services and actual stop times. The formation
     // transaction at Honda is independent of all the JE meeting sites.
     ot::data::ScenarioBundle pack;
