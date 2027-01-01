@@ -21,7 +21,11 @@ def main():
                      help='Constrain only UBT and its compilers to the macOS background QoS class.')
     cli.add_argument('--config', choices=['Development', 'Shipping'], default='Development')
     cli.add_argument('--bve', choices=['ON', 'OFF'], default='ON')
+    cli.add_argument('--timeout', type=int, default=900,
+                     help='UBT wall time in seconds for serial builds (1-3600, default 900).')
     args = cli.parse_args()
+    if not 1 <= args.timeout <= 3600:
+        cli.error('--timeout must be between 1 and 3600 seconds')
     engine = args.ue_root.resolve() / 'Engine'
     version = json.loads((engine / 'Build/Build.version').read_text())
     if tuple(version[x + 'Version'] for x in ('Major', 'Minor', 'Patch')) != (4, 27, 2):
@@ -55,8 +59,8 @@ def main():
         cmd=['/usr/bin/nice','-n','15','/usr/sbin/taskpolicy','-c','utility',*cmd]
     args.out_dir.mkdir(parents=True, exist_ok=False)
     (args.out_dir / 'build.json').write_text(json.dumps(
-        dict(version=version, clang=clang, target=target, config=args.config, bve=args.bve, args=cmd), indent=2))
-    code=guarded(cmd, env, args.out_dir, 900, drive=True)
+        dict(version=version, clang=clang, target=target, config=args.config, bve=args.bve, timeout=args.timeout, args=cmd), indent=2))
+    code=guarded(cmd, env, args.out_dir, args.timeout, drive=True)
     # UE 4.27 Build.sh can mask Mono failures with a zero status.
     log=(args.out_dir/'console.log').read_text(errors='replace')
     if not code and ('FATAL UNHANDLED EXCEPTION' in log or 'Unhandled Exception:' in log):

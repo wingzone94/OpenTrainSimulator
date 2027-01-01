@@ -43,7 +43,7 @@ out="$PWD/Saved/RC5-$(date +%Y%m%d-%H%M%S)"
 mkdir "$out"
 git rev-parse HEAD > "$out/commit.txt"
 python3 Tests/Packaging/check_rc5.py --source-only
-python3 Tests/Probe/build_mac.py --utility --out-dir "$out/editor"
+python3 Tests/Probe/build_mac.py --timeout 3600 --utility --out-dir "$out/editor"
 filters=RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
 python3 Tools/RailArt/pipeline_mac.py import "$out/import" --mesh-only --utility --filter "$filters"
 python3 Tests/Packaging/check_rc5.py --import-dir "$out/import"
@@ -52,11 +52,13 @@ git diff --stat
 python3 Tests/Packaging/check_assets.py --inventory-only --ue-root '/Users/Shared/Epic Games/UE_4.27'
 ```
 
+直列ビルドに限り上記の手順では上限を1時間に指定する（省略時15分）。温度・CPU・メモリ等の監視条件や試走時間は変わらない。時間満了でも終了記録と負荷を確認し、異常がある場合は連続再実行しない。
+
 作業ツリー、コマンド記録から終了までのuasset更新時刻、FBX更新時刻を照合するため、同じMacの同じ作業先で直後に検査する。取込ログの81部品と各3 LOD、ファイル差分、ハッシュ、ガラス、車体幅と扉位置を照合する。素材の権利審査と配布可否は別途確認する。Cook先に旧データが残っていないことを確認してから以下を実施する。
 
 ```sh
 set -eu
-python3 Tests/Probe/build_mac.py --game --config Shipping --utility --out-dir "$out/game"
+python3 Tests/Probe/build_mac.py --timeout 3600 --game --config Shipping --utility --out-dir "$out/game"
 python3 Tests/Probe/cook_package_mac.py --mode cook --utility --config Shipping --serial-shaders --timeout 10800 --out-dir "$out/cook"
 python3 Tests/Probe/cook_package_mac.py --mode stage --utility --config Shipping --uncompressed --archive-dir "$out/archive" --timeout 5000 --out-dir "$out/stage"
 APP=$(find "$out/archive" -type d -name '*.app' -prune -print -quit)
