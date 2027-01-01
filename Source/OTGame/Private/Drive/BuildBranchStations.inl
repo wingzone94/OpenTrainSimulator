@@ -69,6 +69,7 @@
             const bool IzuminoSO=StopId=="sk_izumino";
             const bool MMUnderground=ShinYokoSO || BranchLine.mmStation(StationNo) || StopId=="tq_shibuya";
 #include "BuildHibiya.inl"
+#include "BuildTokyuStations.inl"
             const bool OfunaMain=BranchLine.negishiEnd() && BranchLine.ofunaM(Marker)==0.;
             const bool Big=!Old && !Seaside && (StationNo==0 || StationNo+1==BranchLine.info->count || Layout.roads>2 ||
                 (Negishi && StationNo>=7) || (Airport && StationNo==2));

@@ -3,6 +3,7 @@
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
 #include "ConsistDatums.h"
+#include "Alignment.h"
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -10,6 +11,34 @@
 using namespace ot;
 #define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} } while(false)
 int main(int argc,char**) {
+    namespace ex=game::expansion;
+    namespace sites=rail::sagami;
+    using R=ex::Route;
+    REQUIRE(!sites::modernGates("qs_nakameguro") && !sites::modernGates("qs_hiyoshi"));
+    for(R route:{R::EbinaOgawa,R::ShonanOgawa,R::EbinaKawagoe,R::ShonanKawagoe,
+                 R::ToyokoUp,R::ToyokoDown,R::MeguroUp,R::MeguroDown}){
+        rail::BranchTrack line;
+        line.info=ex::get(route);
+        REQUIRE(line.info);
+        int fitted=0;
+        for(int i=0;i<line.info->count;++i){
+            const std::string_view stop=line.info->stops[i].id;
+            if(!sites::modernGates(stop))continue;
+            ++fitted;
+            const auto p=line.station(i);
+            int working=0;
+            for(int j=0;j<p.ownFaces;++j)if(p.serves(j))++working;
+            REQUIRE(working==1);
+            REQUIRE(p.ownFaces==2 || p.ownFaces==4);
+            if(stop=="sk_shinyokohama")REQUIRE(p.roads==3 && p.platforms==2 && p.ownFaces==4);
+            if(stop=="sk_nakameguro" || stop=="tq_nakameguro")
+                REQUIRE(line.hibiyaPlatforms(i) && p.roads==4 && p.platforms==2);
+            if(stop=="mg_hiyoshi")REQUIRE(line.cars()==8);
+        }
+        const int expected=route==R::EbinaOgawa?5:route==R::ShonanOgawa?4:
+            route==R::EbinaKawagoe?1:route==R::ShonanKawagoe?0:ex::meguro(route)?1:2;
+        REQUIRE(fitted==expected);
+    }
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
     std::ostringstream raw;raw<<file.rdbuf();
     auto pack=std::make_shared<data::ScenarioBundle>();

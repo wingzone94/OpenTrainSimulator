@@ -8,6 +8,28 @@
 // Lateral coordinates increase to the driver's right. Track 0 below is a
 // geometry slot, not a passenger-facing number. See docs/SotetsuPlatforms.md.
 namespace ot::rail::sagami {
+// Shared physical stations on the current through lines. The old
+// Sakuragicho service uses qs_* and predates the sliding platform gates.
+inline constexpr bool modernGates(std::string_view id){
+    return id=="sk_ebina" || id=="sk_shinyokohama" || id=="sk_shintsunashima" ||
+        id=="sk_hiyoshi" || id=="tq_hiyoshi" || id=="mg_hiyoshi" ||
+        id=="sk_nakameguro" || id=="tq_nakameguro";
+}
+// Outbound chainage of the Odakyu fan. The two displayed sets end at
+// 200 m and 215 m. Keep every point clear of their coupled ends.
+inline constexpr double yardEnd(int track){
+    return track==1 || track==3?175.:track==5?300.:track==6?400.:track==4?500.:575.;
+}
+inline constexpr int yardOutside(double e){
+    return e>=-25. && e<yardEnd(6)?6:e>=yardEnd(6) && e<yardEnd(4)?4:e<yardEnd(3)?3:2;
+}
+template<class Raw>
+inline double yardRoad(double e,int track,const Raw& raw){
+    if(track<4)return raw(track);
+    const double t=std::clamp((e-yardEnd(track))/(track==5?75.:100.)+1.,0.,1.);
+    const double weight=t*t*(3.-2.*t);
+    return raw(track)*(1.-weight)+raw(track==4?2:4)*weight;
+}
 enum class Shape { Opposed, Island, TwoIslands, Terminal };
 enum class Level { Surface, Viaduct, Subway, TerminalHall };
 struct Pattern {
@@ -98,6 +120,7 @@ inline Plan layout(int index,bool east,bool local){
             if(std::abs(gap)<=5.81)p.edges[p.faces++]=p.tracks[k]+(gap>0.?1.97:-1.97);
         }
     }
+    p.ownFaces=p.faces;
     return p;
 }
 inline int closest(double m,bool east){

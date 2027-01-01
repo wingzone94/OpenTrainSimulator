@@ -12,18 +12,21 @@
             // a four-to-two throat, and the inspection yard beyond.
             if(E<575.f) {
                 for(int track=0;track<7;++track) {
-                    if((track==1 || track==3) && E>=175.f)continue;
-                    if(track>=4 && (E< -25.f || E>=350.f))continue;
+                    if(E>=ot::rail::sagami::yardEnd(track) || (track>=4 && E< -25.f))continue;
                     for(int k=0;k<4;++k) {
                         const double A=M-12.5+6.25*k;
-                        auto Spur=[&](double a){return Line.yardTrack(a,track);};
+                        auto Spur=[&](double a){
+                            return ot::rail::sagami::yardRoad(Line.ebinaSceneM(a),track,
+                                [&](int r){return Line.yardTrack(a,r);});
+                        };
                         Chord(TC_WayTrack,A,A+6.25,Spur(A),Spur(A+6.25),6.25,.04);
                         if(k%2==0)Chord(TC_WayWire,A,A+12.5,Spur(A),Spur(A+12.5),12.5,.025);
                     }
                 }
                 if(!(i%2)) {
-                    const int OutsideRoad=E>=-25.f && E<350.f?6:E<175.f?3:2;
-                    const double WestFoot=Line.yardTrack(M,OutsideRoad)-OutSO*3.6;
+                    const int OutsideRoad=ot::rail::sagami::yardOutside(E);
+                    const double WestFoot=ot::rail::sagami::yardRoad(E,OutsideRoad,
+                        [&](int r){return Line.yardTrack(M,r);})-OutSO*3.6;
                     const double EastFoot=Line.yardTrack(M,0)+OutSO*3.5;
                     const float SpanY=float(std::abs(EastFoot-WestFoot)/10.652);
                     Place(TC_Gantry,X,float(WestFoot+3.326*SpanY*OutSO),0,
@@ -43,7 +46,7 @@
                     const double Start=M+k*12.5-12.5,Finish=Start+12.5;
                     const auto U=Line.point(Start,EbinaRail(22.8f)),V=Line.point(Finish,EbinaRail(22.8f));
                     const auto Centre=(U+V)*.5-TileOrigin;
-                    auto Ramp=[&](double n){return .34+9.52*ot::rail::ramp(std::clamp((Line.ebinaSceneM(n)-32.)/187.,0.,1.));};
+                    auto Ramp=[&](double n){return Line.height(n)+.34+9.52*ot::rail::ramp(std::clamp((Line.ebinaSceneM(n)-32.)/187.,0.,1.));};
                     const double Up=Ramp(Finish)-Ramp(Start),Run=(V-U).length();
                     Slot.Instances[TC_WayRoad].Emplace(
                         FRotator(float(std::atan2(Up,Run)/ot::rail::Rad)*OutSO,float((V-U).degrees())+(OutSO>0?0.f:180.f),0),
@@ -78,6 +81,21 @@
                     Place(TC_Fence,X+6.25f,LatSO(9.75f));
                 }
             }
+        }
+        // Three depot stubs face the fan. The Odakyu running roads
+        // extend beyond the platform, so never add buffers on those four.
+        if(OwnEbina(-25.))for(int TrackSO=4;TrackSO<=6;++TrackSO){
+            const double AtSO=EbinaX(-25.);
+            Place(TC_WayStop,float(AtSO-TileStartM),float(Line.yardTrack(AtSO,TrackSO)),0,OutSO>0?0.f:180.f);
+        }
+        // BuildSotetsuPlatforms handles only the Yokohama timetable.
+        // Carry its same two platform-end buffers onto both through paths.
+        if(Line.ebinaThrough() && OwnEbina(-206.)){
+            const float EndSO=float(EbinaX(-206.)-TileStartM);
+            for(float YSO:{0.f,9.68f})Place(TC_WayStop,EndSO,YSO,0,0.f);
+            Place(TC_Viaduct,EndSO-9.f,4.84f,.61f,0,14.f,13.68f,1.51f);
+            Place(TC_Viaduct,EndSO-9.f,4.84f,7.88f,0,15.f,14.22f,.61f);
+            Place(TC_Viaduct,EndSO-9.f,4.84f,4.44f,0,.68f,.7f,6.9f);
         }
         // The Odakyu platform centre is offset towards Odawara from
         // the Sotetsu stop. Keep its bridge above the traction supply.

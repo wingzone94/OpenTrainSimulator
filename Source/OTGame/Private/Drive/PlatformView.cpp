@@ -32,12 +32,18 @@ void FOTPlatformView::Init(AActor* Scene,UMaterialInstanceDynamic* Surface) {
     }
 }
 
+static bool TokyuGateRoute(const ot::rail::Alignment& Line) {
+    namespace ex=ot::game::expansion;
+    using R=ot::rail::BranchRoute;
+    const auto Kind=Line.Branch.kind();
+    return ex::sotokyu(Kind) || ex::meguro(Kind) || Kind==R::ToyokoDown || Kind==R::ToyokoUp;
+}
 // Sliding doors of the Negishi and Keihin-Tohoku lines. The older workings
 // and the days on the other pair of tracks come from before they were put up.
 static bool LocalDoors(const ot::sim::Simulation& Sim,const ot::rail::Alignment& Line) {
     using R=ot::rail::BranchRoute;
     const auto Kind=Line.Branch.kind();
-    if(Kind==R::Negishi)return true;
+    if(Kind==R::Negishi || TokyuGateRoute(Line))return true;
     if(Kind!=R::KeihinTohoku && Kind!=R::KeihinNorth)return false;
     const auto* Run=ot::game::expansion::working(Sim.service().id);
     const std::string_view Pattern=Run?Run->pattern:"";
@@ -75,7 +81,8 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
         for(const auto& Call:Sim.service().calls)
             if(Call.nodeId==Key){Serves=true;break;}
     }else Serves=ot::game::doors::callAt(Site,Sim.service());
-    const auto Layout=ot::game::doors::plan(Sim.resolvedFormation().cars,Line.down,Site.sliding(),StationGates?10:15);
+    const int32 PlatformCars=!StationGates?15:TokyuGateRoute(Line)?Line.Branch.cars():10;
+    const auto Layout=ot::game::doors::plan(Sim.resolvedFormation().cars,Line.down,Site.sliding(),PlatformCars);
     Slots=int32(Site.sliding()?Layout.bays.size():Layout.ropes.size());
     Active=Serves?Layout.served:0;
     Fixed=0;
@@ -93,9 +100,9 @@ void FOTPlatformView::FSection::Rebuild(const ot::sim::Simulation& Sim,const ot:
         if(Site.sliding()) {
             // Two telescoping panels per leaf. The stationary posts fill the
             // actual space between the 2.80 m openings, including cab bays.
-            const bool Ofuna=Negishi && FCStringAnsi::Strstr(Line.Branch.info->stops[StationId].id,"_ofuna");
+            const bool Ofuna=StationGates && Negishi && FCStringAnsi::Strstr(Line.Branch.info->stops[StationId].id,"_ofuna");
             const double Z=1.377;
-            double End=StationGates?-209.:-299.9;
+            double End=StationGates?-20.*PlatformCars-9.:-299.9;
             auto CaseTo=[&](double Next) {
                 double Length=Next-End;
                 if(Length<=0.)return;
@@ -158,7 +165,9 @@ void FOTPlatformView::Update(const ot::sim::Simulation& Sim,const ot::rail::Alig
     const bool Negishi=LocalDoors(Sim,Line);
     if(Line.sotetsuRoute() || Negishi){
         const int32 N=Negishi?Line.Branch.info->count:ot::rail::sagami::Count;
+        const bool ThroughGates=TokyuGateRoute(Line);
         for(int32 I=0;I<N;++I){
+            if(ThroughGates && !ot::rail::sagami::modernGates(Line.Branch.info->stops[I].id))continue;
             const double Mark=Negishi?Line.Branch.mark(I):ot::rail::sagami::stop(I,Line.fromEbina());
             if(Head<=Mark-695. || Head>=Mark+412.)continue;
             const int32 Rolling=3+I%2;

@@ -3,6 +3,7 @@
 #include "Data/OTDataValidator.h"
 #include "Data/OTDigest.h"
 #include "ConsistDatums.h"
+#include "Alignment.h"
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -10,6 +11,33 @@
 using namespace ot;
 #define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} } while(false)
 int main(int argc,char**) {
+    namespace sites=rail::sagami;
+    for(bool outbound:{false,true})for(bool local:{false,true}){
+        for(int i=0;i<sites::Count;++i){
+            const auto p=sites::layout(i,outbound,local);
+            REQUIRE(p.ownFaces>=2 && p.ownFaces==p.faces);
+            int active=0;
+            for(int j=0;j<p.ownFaces;++j)if(p.serves(j))++active;
+            REQUIRE(active==1);
+        }
+        // The long and short parked trains end at 200 m and 215 m.
+        // Check the clear section and exact turnout endpoints in both frames.
+        const auto road=[&](double e,int track){
+            return sites::yardRoad(e,track,[&](int r){
+                const double side=rail::Alignment::yardOffset(e,r);
+                return outbound?side:4.-side;
+            });
+        };
+        for(int r:{4,5,6}){
+            for(int e=-25;e<=215;++e)
+                REQUIRE(std::abs(road(e,r)-road(e,r-1))>4.);
+            const double end=sites::yardEnd(r);
+            REQUIRE(std::abs(road(end,r)-road(end,r==4?2:4))<1.e-6);
+            for(double e=225.;e<end;e+=.5)
+                REQUIRE(std::abs(road(e+.5,r)-road(e,r))<.32);
+        }
+        REQUIRE(sites::yardOutside(380.)==6 && sites::yardOutside(425.)==4);
+    }
     std::ifstream file(OT_REPO_ROOT "/Data/Routes/yokosuka_local.json");
     std::ostringstream raw;raw<<file.rdbuf();
     auto pack=std::make_shared<data::ScenarioBundle>();
