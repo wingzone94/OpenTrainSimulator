@@ -74,7 +74,9 @@ struct Passing {
             return body.joint?Idle:body.collector?Power:Middle;
         }
         if(greens(i))return i==6?Green4:Green5;
-        if(tokaidoGreen(model))return (Drivers[model].pantographs&(1<<i))!=0?Power:Middle;
+        // Westbound Tozai visitors lead with real car 10 (unitNumber 1).
+        if(tokaidoGreen(model) || (model>=0 && model<StockCount && (route==Route::TozaiThrough || route==Route::ToyoThrough)))
+            return (Drivers[model].pantographs&(1<<i))!=0?Power:Middle;
         if(const auto* v=visitor(model))return (v->pantographs&(1u<<(cars()-1-i)))!=0?Power:Middle;
         if(model==RSE){
             // The Shinjuku-bound train is led by car 7. Cars 4 and 3

@@ -30,6 +30,37 @@ int main(){
             REQUIRE_MEET((opposing.part(8-n)==ex::Passing::Power)==collector);
         }
     }
+    // Physical car numbers are counted from the Tsudanuma / Toyo end.
+    // Do not derive the expected locations from the production bit masks.
+    for(auto series:{T::Series209_Keihin,T::Series209_500_Keihin,T::Series209_500,
+                     T::Series209_Keiyo,T::SeriesE231_Joban,T::SeriesE231_900,
+                     T::SeriesE231_800,T::Metro05,T::Metro07,T::Metro15000,T::Toyo2000}){
+        const int model=ex::stock(series);
+        REQUIRE_MEET(model>=0);
+        id=ex::Drivers[model].code;
+        const bool east=series==T::SeriesE231_800 || series==T::Metro05 ||
+            series==T::Metro07 || series==T::Metro15000 || series==T::Toyo2000;
+        const auto route=series==T::Toyo2000?ex::Route::ToyoThrough:
+            east?ex::Route::TozaiThrough:
+            series==T::Series209_Keihin?ex::Route::KeihinRefresh:
+            series==T::Series209_500_Keihin?ex::Route::KeihinTohoku:
+            series==T::Series209_Keiyo?ex::Route::PilotZ4:
+            series==T::SeriesE231_Joban?ex::Route::JobanDown:ex::Route::ChuoLocal;
+        const ex::Passing opposing{route,-1,model,1000};
+        REQUIRE_MEET(opposing.cars()==10);
+        for(int n=1;n<=10;++n){
+            const bool raised=series==T::Metro07?(n==2 || n==4 || n==7 || n==9):
+                east?(n==2 || n==5 || n==8):(n==3 || n==8);
+            ot::data::PhysicalCar car{};
+            car.series=series;
+            car.unitNumber=11-n;
+            for(bool backwards:{false,true}){
+                car.reversed=backwards;
+                REQUIRE_MEET(ot::game::carLayout(car).collector==raised);
+            }
+            REQUIRE_MEET((opposing.part(10-n)==ex::Passing::Power)==raised);
+        }
+    }
     // Use the generated services and actual stop times. The formation
     // transaction at Honda is independent of all the JE meeting sites.
     ot::data::ScenarioBundle pack;
