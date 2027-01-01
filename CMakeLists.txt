@@ -225,6 +225,7 @@ target_include_directories(test_nav_features PRIVATE Source/OTGame/Private/Drive
 target_link_libraries(test_nav_features PRIVATE OTCore)
 target_compile_definitions(test_nav_features PRIVATE OT_REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME NavigationFeatures COMMAND test_nav_features)
+add_test(NAME CouplingServiceCalls COMMAND test_nav_features --coupling)
 
 add_executable(test_travel_rate Tests/Routes/test_travel_rate.cpp Source/OTGame/Private/Drive/RunSession.cpp)
 target_include_directories(test_travel_rate PRIVATE Source/OTGame/Private/Drive)

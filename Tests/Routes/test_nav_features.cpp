@@ -21,7 +21,7 @@
 
 using namespace ot;
 #define REQUIRE(x) do { if(!(x)){std::cerr<<"failure line "<<__LINE__<<" "<<#x<<std::endl;return 1;} }while(false)
-int main(){
+int main(int argc,char** argv){
     // Four tracks between Kusatsu and Nishi-Akashi: every train has its side.
     {
         namespace ex=ot::game::expansion;namespace nv=ot::nav;
@@ -96,6 +96,37 @@ int main(){
     const auto audit=data::validateScenarioBundle(*pack);
     for(const auto& d:audit.diagnostics)std::cerr<<d.code<<" "<<d.message<<std::endl;
     REQUIRE(audit.ok);
+    // Verify all practice shortcuts directly against the built timetable.
+    // This test stays available independently of map and landmark coverage.
+    if(argc==2 && std::string_view(argv[1])=="--coupling"){
+        using Link=game::UnoCoupling;
+        std::array<int,Link::tasks.size()> hits{};
+        for(const auto& svc:pack->services){
+            const int which=Link::task(svc.id);
+            if(which<0)continue;
+            auto session=game::RunSession::start(pack,data::sha256Hex("coupling"),svc.id,"test");
+            REQUIRE(session);
+            const auto& path=session->state().resolvedPath();
+            int matches=0;
+            for(const auto& call:svc.calls){
+                const size_t at=size_t(call.vertex);
+                REQUIRE(at<path.cumulativeM.size());
+                const double m=path.cumulativeM[at];
+                if(Link::atStation(svc.id,at,m,0.)!=which)continue;
+                REQUIRE(Link::atStation(svc.id,at,m,8.)<0);
+                if(which==Link::okayama){
+                    REQUIRE(call.nodeId=="tm_okayama" && at+1==path.cumulativeM.size());
+                    REQUIRE(session->state().resolvedFormation().cars.size()==7);
+                }
+                ++matches;
+            }
+            std::cout<<svc.id<<" matches "<<matches<<std::endl;
+            REQUIRE(matches==1);
+            ++hits[which];
+        }
+        for(int count:hits)REQUIRE(count==1);
+        return 0;
+    }
     for(int style=0;style<=2;++style){
         settings::Record r{},copy{};
         REQUIRE(r.mapStyle==0 && copy.mapStyle==0);
