@@ -62,6 +62,13 @@ class SunriseImport(unittest.TestCase):
                 self.read(*batches)
         self.assertEqual(sum(r[2] == 2 for r in self.read(first, second)), 9)
 
+    def test_protected_stop_invalidates_replacement(self):
+        first = self.batch(10, self.names)
+        second = self.batch(20, self.names[:3])
+        (second / 'exit.json').write_text(json.dumps({'code': 0, 'time': 25, 'stop': 'CPU limit'}))
+        with self.assertRaisesRegex(ValueError, 'failed or stopped'):
+            self.read(first, second)
+
     def test_bad_basis_and_triangle_loss_fail(self):
         first = self.batch(10, self.names)
         path = first / 'editor.log'

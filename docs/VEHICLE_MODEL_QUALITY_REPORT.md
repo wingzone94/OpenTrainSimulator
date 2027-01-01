@@ -2,6 +2,8 @@
 
 [285系の先頭車と号車別の寝台](../Reports/RegionalExpansion/Sunrise285/README.md)。04e2db5で専用の運転台、台車と寝台を再調整。60本の視線、先頭車の12方向、4種類の中間車の断面と左右側面、30 FBXを確認。旧版の点数を引き継いで加点せず、運転・7両対向・14両対向をそれぞれ未認定とする。
 
+更新後のFBXは30 LODで極小面0枚。変更後の3部品は再取込による確認待ち。 走行品質は未検証。
+
 **認定0件、保留275件。** Museとの[照合53項目](../Reports/RegionalExpansion/RC5_FLEET_CASES.csv)には番台確認、重複する課題と未割当も含む。パッチの採否と保留理由は[統合記録](../Reports/RegionalExpansion/RC5_INTEGRATION.md)を参照。
 
 [19モデル×12視点](../Reports/RegionalExpansion/RC5_VIEWS.csv)の簡易画像比較、変更対象94部品×3 LODのFBX照合、小田急5 OTMの検査を実施。UE取込と実機検証は未了。台帳の画像欄には過去の相対パスも含まれる。RC5版の実機証拠はまだない。

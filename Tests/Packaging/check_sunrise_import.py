@@ -22,7 +22,9 @@ def inspect(directories, root=ROOT):
     for directory in directories:
         command = directory/'command.json'
         require(command.stat().st_mtime_ns > previous, 'Out-of-order or overlapping imports')
-        previous = int(json.loads((directory/'exit.json').read_text())['time'] * 1e9)
+        status = json.loads((directory/'exit.json').read_text())
+        require(status.get('code') == 0 and 'stop' not in status, '285 import failed or stopped')
+        previous = int(status['time'] * 1e9)
         log = (directory/'editor.log').read_text(errors='replace')
         parts = set(re.findall(r'OTArt built (\S+) min=', log))
         require(parts == names if not owner else bool(parts) and parts <= names, 'Wrong 285 import scope')
