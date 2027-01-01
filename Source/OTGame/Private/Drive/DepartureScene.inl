@@ -317,8 +317,13 @@
             Box(CardX,CardY,CardW,Board.cardHeight,13,FLinearColor(.004f,.016f,.033f,.93f));
             FitField(TEXT("出発の設定"),CardX+Board.cardInset,CardY+20,1.2f,150.f,Paper,Mode->BodyFont);
             const auto* Work=ot::game::expansion::atSlot(Trip.slot);
-            FString Facts=FString::Printf(TEXT("%d両    %d駅に停車    約%d分"),Trip.cars,Trip.stops,(Trip.seconds+30)/60);
-            if(Work){
+            const int Calls=int(Trip.calls.size());
+            const int From=FMath::Clamp(Board.from,0,FMath::Max(0,Calls-2));
+            const bool Partial=From>0 && int(Trip.times.size())==Calls;
+            const int Duration=Partial?Trip.times.back()-Trip.times[From]:Trip.seconds;
+            FString Facts=FString::Printf(Partial?TEXT("%d両    選択駅から%d駅    約%d分"):TEXT("%d両    %d駅に停車    約%d分"),
+                Trip.cars,Partial?Calls-From-1:Trip.stops,(Duration+30)/60);
+            if(Work && !Partial){
                 const auto* Road=ot::game::expansion::get(Work->route);
                 Facts+=FString::Printf(TEXT("    %.1f km"),double(Road->length()+(Road->offset()?64810:0))*.001);
             }
@@ -328,12 +333,10 @@
             FitField(TEXT("乗車率は推定  ")+U(ot::game::crowdWord(Trip)),CardX+CardW-166,CardY+68,1.02f,150.f,Secondary,Mode->CaptionFont);
             FitField(StockName(Trip),CardX+20,CardY+46,1.42f,CardW-196,Paper,Mode->BodyFont);
             FitField(Facts,CardX+20,CardY+68,1.1f,CardW-196,Secondary,Mode->CaptionFont);
-            const int Calls=int(Trip.calls.size());
             const float TrackL=CardX+30,TrackR=CardX+CardW-30,TrackY=Y+Board.trackTop+Board.trackHeight*.5f;
             const auto Colour=Tinted(BoardType::info[RouteLine].rgb);
             // Where the player takes over: a row with arrows, and the line.
             const bool AtStations=Board.pane==BoardType::Pane::Stations;
-            const int From=FMath::Clamp(Board.from,0,FMath::Max(0,Calls-2));
             const float RowL=CardX+Board.stationLeft,RowR=CardX+CardW-20,RowY=Y+Board.stationTop,RowMid=RowY+Board.stationHeight*.5f;
             FitField(TEXT("開始駅"),CardX+20,RowMid,1.12f,60.f,AtStations?Sea:Secondary,Mode->CaptionFont);
             Box(RowL,RowY,RowR-RowL,Board.stationHeight,7,AtStations?Sea:Field);

@@ -321,7 +321,7 @@
     using ot::sim::RunPhase;
     FString Prompt;
     if(S.phase==RunPhase::Failed && S.failReason.rfind("overshoot:",0)!=0)Prompt=TEXT("運転中断    R で再試行");
-    else if (S.phase==RunPhase::Failed) Prompt=D.PadNow.connected?(D.PadNow.nintendo?TEXT("停止位置超過    A で修正"):TEXT("停止位置超過    × で修正")):TEXT("停止位置超過    R で修正");
+    else if (S.phase==RunPhase::Failed) Prompt=D.PadNow.connected?(D.PadNow.nintendo?TEXT("停止位置超過    A で修正"):TEXT("停止位置超過    × で修正")):TEXT("停止位置超過（停止中）  R で修正");
     else if (D.Run->coupling().score() && !S.joinPrompt &&
              (S.phase==RunPhase::Completed || S.phase==RunPhase::Stopped) &&
              !Sim.stopRecords().empty() && Sim.stopRecords().back().tick==D.Run->coupling().startTick) {
@@ -417,7 +417,7 @@
         if (Mean>=0) {
             Center(UTF8_TO_TCHAR(ot::game::DriveReview::grade(Mean)),X+448,Y+37,Mean>=80?Teal:Gold,2.7f);
             Center(FString::Printf(TEXT("平均 %d 点"),Mean),X+530,Y+37,Paper,1.3f);
-        } else Center(TEXT("自動運転のため採点なし"),X+470,Y+35,Muted,1.2f);
+        } else Center(TEXT("自動運転・位置補正のため採点なし"),X+470,Y+35,Muted,1.2f);
         const TCHAR* Heads[]={TEXT("停止位置"),TEXT("時刻"),TEXT("速度超過"),TEXT("点")};
         const float Cols[]={264,362,460,552};
         for (int I=0;I<4;++I) Center(Heads[I],X+Cols[I],Y+77,Muted,1.04f);

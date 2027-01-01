@@ -9,6 +9,7 @@
 #include "Drive/RouteSignals.h"
 #include "Drive/GraphicsFile.h"
 #include "Drive/DisplayProbe.h"
+#include "Drive/FrameIntervals.h"
 #include "Drive/Preparation.h"
 #include "Drive/MenuBenchmark.h"
 #include "ShaderPipelineCache.h"
@@ -517,7 +518,7 @@ struct FOTDrive {
     }
     void OpenTitle(bool CanResume) {
         Rate.reset();
-        Home.home(CanResume);
+        Home.home(CanResume && Run && Run->state().currentSnapshot().phase!=ot::sim::RunPhase::Completed);
         if (!ReadDepartures())Status=TEXT("運転データを読み込めません");
         else Status.Empty();
         SettingsOpen=PauseOpen=ShowHelp=ShowTelemetry=HideHud=false;
@@ -673,6 +674,34 @@ struct FOTDrive {
         if (!SaveGraphicsSettings()) Status=TEXT("設定の保存に失敗しました");
     }
 
+    ot::game::FrameIntervals Intervals;
+    FString IntervalRows;
+    void SaveIntervals(double Now,bool Finish=false){
+        if(!TestMode.IsEmpty() || GuardPlay || GIsEditor)return;
+        const auto Collect=[this](const ot::game::IntervalRow& Row){
+            static const TCHAR* Labels[]={TEXT("transition"),TEXT("title"),TEXT("timetable"),
+                TEXT("showroom"),TEXT("pause"),TEXT("drive"),TEXT("background")};
+            IntervalRows+=FString::Printf(TEXT("%s,%d,%d,%.6f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d\n"),
+                Labels[Row.screen+1],Row.slot,Row.count,Row.seconds,Row.fps,Row.lowFps,
+                Row.medianMs,Row.p95Ms,Row.maxMs,Row.over50,Row.over100);
+        };
+        if(Finish)Intervals.flush(Collect);
+        else {
+            const int Page=FSlateApplication::IsInitialized() && !FSlateApplication::Get().IsActive()?5:PauseOpen || SettingsOpen?3:Home.routes()?1:Home.showroom()?2:Home.active()?0:4;
+            Intervals.sample(Now,Page,Page==4?Index:-1,Collect);
+        }
+        if(IntervalRows.IsEmpty() || (!Finish && IntervalRows.Len()<4096))return;
+        const FString Folder=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Performance"));
+        const FString File=FPaths::Combine(Folder,TEXT("GameThread.csv"));
+        auto& Files=IFileManager::Get();
+        Files.MakeDirectory(*Folder,true);
+        const int64 Size=Files.FileSize(*File);
+        const bool Fresh=Size<=0 || Size>=4*1024*1024;
+        FString Buffer=Fresh?TEXT("screen,slot,n,seconds,mean_fps,slowest_1pct_fps,median_ms,p95_ms,max_ms,over50,over100\n"):TEXT("");
+        Buffer+=IntervalRows;
+        if(FFileHelper::SaveStringToFile(Buffer,*File,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
+            &Files,Fresh?0:FILEWRITE_Append) || IntervalRows.Len()>65536)IntervalRows.Empty();
+    }
     void SamplePerf(double Dt,double Now) {
         if (Dt<=0) return;
         FrameMs=Dt*1e3;
@@ -1500,6 +1529,7 @@ void AOTDriveMode::BeginPlay() {
 
 void AOTDriveMode::EndPlay(const EEndPlayReason::Type Reason) {
     if (Drive) {
+        Drive->SaveIntervals(FPlatformTime::Seconds(),true);
         if(Drive->GuardPlay)Drive->MarkFrame(FPlatformTime::Seconds(),true);
         if (Drive->TestCaptureArmed) {
             ot::present::CaptureStats Ignored;
@@ -1533,6 +1563,7 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
     const double Elapsed = Now - D.LastTime;
     D.LastTime = Now;
     D.SamplePerf(Elapsed,Now);
+    D.SaveIntervals(Now);
     if(D.Departure.pending() && D.TestMode==TEXT("maptest") && D.Run){
         D.EventLogJson.Add(FString::Printf(TEXT("{\"event\":\"cabEntry\",\"remaining\":%d,\"wallMS\":%.3f,\"tick\":%llu}"),
             D.Departure.pending(),Elapsed*1000.,static_cast<unsigned long long>(D.Run->state().currentSnapshot().tick)));
@@ -2186,7 +2217,8 @@ void AOTDriveMode::Tick(float DeltaSeconds) {
             CabPictures && CabSeconds>0.?10./60.:CabSeconds;
         if(!Check && (Press(EKeys::K) || Press(EKeys::Gamepad_DPad_Right)) && !D.Link.active() && ot::game::WaitSkip::offered(*D.Run))
             D.Skip.start(*D.Run);
-        if(D.Skip.on)D.Skip.advance(*D.Run);
+        if(D.Incidents.choosing() && D.Rate.factor>1)D.Rate.reset();
+        if(D.Skip.on && !D.Incidents.choosing())D.Skip.advance(*D.Run);
         else D.Rate.advance(*D.Run,DriveSeconds,Input,Joining);
         D.Incidents.update(*D.Run);
         D.ListenIn();
