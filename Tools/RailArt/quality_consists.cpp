@@ -65,7 +65,8 @@ int main() {
     for (int i = 0; i < train.cars(); i++) {
       auto part = train.part(i);
       const char *roles[] = {"End", "Mid",    "Pan",    "Rear", "Upper", "",
-                             "",    "Green4", "Green5", "",     "Idle"};
+                             "",    "Green4", "Green5", "",     "Idle", "PanSpare"};
+      static_assert(std::size(roles)==P::Pieces,"opposing body role count");
       if (train.model == ex::stock(data::TrainSeries::Odakyu3000)) {
         std::cout << "\tOd3000_" << roles[part];
         continue;

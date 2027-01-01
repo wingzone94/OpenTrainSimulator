@@ -7,7 +7,7 @@
     const bool PriorB3=Fleet.PriorContentProbe;
     const int ActiveRoute=bGallery || Link?0:int(Line.Branch.kind());
     auto ReferenceB3=[](const B3::Passing& Entry,int PartIndex) {
-        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(),"Green4","Green5","GreenDoor","Idle"};
+        const char* const Parts[]={"End","Mid","Pan","Rear","Upper","Leaf",Entry.board(),"Green4","Green5","GreenDoor","Idle","PanSpare"};
         static_assert(UE_ARRAY_COUNT(Parts)==int(B3::Passing::Pieces),"passing mesh names");
         const char* const MeshB3=PartIndex==5 && B3::visitor(Entry.model)?B3::visitor(Entry.model)->leaf:Entry.mesh(PartIndex);
         const bool PairB3=PartIndex>=int(B3::Passing::Green4) && PartIndex<=int(B3::Passing::GreenDoor);
@@ -27,11 +27,13 @@
         // lamps. The green-car slots are free for this model.
         if(JR521B3(Entry)){
             const TCHAR* Parts521[]={TEXT("R521_M"),nullptr,nullptr,TEXT("R521_T"),nullptr,
-                TEXT("R521_Door"),TEXT("JR521_Band"),TEXT("JR521_Leaf"),TEXT("HF_Head"),TEXT("HF_Tail"),nullptr};
+                TEXT("R521_Door"),TEXT("JR521_Band"),TEXT("JR521_Leaf"),TEXT("HF_Head"),TEXT("HF_Tail"),nullptr,nullptr};
+            static_assert(UE_ARRAY_COUNT(Parts521)==int(B3::Passing::Pieces),"521 passing slots");
             return Parts521[K]?Fleet.PrepareTrainPiece(Parts521[K]):nullptr;
         }
         const TCHAR* Roles[]={TEXT("End"),TEXT("Mid"),TEXT("Pan"),TEXT("Rear"),TEXT("Upper"),
-            TEXT("Leaf"),TEXT("Board"),TEXT("Green4"),TEXT("Green5"),TEXT("GreenDoor"),TEXT("Idle")};
+            TEXT("Leaf"),TEXT("Board"),TEXT("Green4"),TEXT("Green5"),TEXT("GreenDoor"),TEXT("Idle"),TEXT("PanSpare")};
+        static_assert(UE_ARRAY_COUNT(Roles)==int(B3::Passing::Pieces),"regional passing slots");
         const TCHAR* Name=Roles[K];
         if(Entry.model==B3::stock(ot::data::TrainSeries::SeriesE127_100) && K==3)Name=TEXT("RearPan");
         if(Entry.model==B3::stock(ot::data::TrainSeries::SeriesKiHa120) &&

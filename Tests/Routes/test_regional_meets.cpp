@@ -61,6 +61,38 @@ int main(){
             REQUIRE_MEET((opposing.part(10-n)==ex::Passing::Power)==raised);
         }
     }
+    // Exercise the real encounter list in both directions, including the
+    // Musashino through pair. A fixed set has no spare on car 9.
+    {
+        id="KE5 fixed";
+        using P=ex::Passing;
+        using R=ex::Route;
+        std::set<R> checked;
+        for(const auto& train:ex::Traffic){
+            if(train.model!=ex::stock(T::SeriesE233_5000))continue;
+            checked.insert(train.route);
+            const bool down=train.route==R::PilotZ1 || train.route==R::PilotZ3 ||
+                            train.route==R::PilotZ5 || train.route==R::PilotZ9;
+            REQUIRE_MEET(train.cars()==10);
+            for(int i=0;i<10;++i){
+                const int n=down?10-i:i+1;
+                const auto piece=train.part(i);
+                const auto expected=i==0?P::Front:i==9?P::Tail:n==5?P::SparePower:
+                                    (n==3 || n==9)?P::Power:P::Middle;
+                REQUIRE_MEET(piece==expected);
+                ot::data::PhysicalCar car{};
+                car.series=T::SeriesE233_5000;car.unitCars=10;car.unitNumber=n;
+                const auto layout=ot::game::carLayout(car);
+                REQUIRE_MEET(layout.reserve==(piece==P::SparePower));
+                REQUIRE_MEET(layout.collector==(piece==P::SparePower || piece==P::Power));
+                REQUIRE_MEET(train.part(i,true)!=P::SparePower);
+                REQUIRE_MEET((train.part(i,true)==P::Power)==(i==1 || i==5 || i==7));
+            }
+        }
+        const std::set<R> routes{R::PilotZ0,R::PilotZ1,R::PilotZ2,R::PilotZ3,
+                                 R::PilotZ4,R::PilotZ5,R::PilotZ8,R::PilotZ9};
+        REQUIRE_MEET(checked==routes);
+    }
     for(bool toNamba:{false,true}){
         id="ND620";
         const auto line=toNamba?ex::Route::PilotZI:ex::Route::PilotZJ;
