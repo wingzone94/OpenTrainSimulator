@@ -16,17 +16,25 @@ struct NewerStock {
 inline const NewerStock* newer(int family) {
     return family>=0 && family<Count && Newer[family].mesh[0]?&Newer[family]:nullptr;
 }
-enum Piece:int { PEnd,PRear,PIdle,PMid,PPan,PLeaf,PLeafEnd,PBoard,PGreen4,PGreen5,PGreenDoor,Pieces };
-inline constexpr const char* PieceNames[]={"End","Rear","Idle","Mid","Pan","Leaf","LeafEnd","Board","Green4","Green5","GreenDoor"};
+enum Piece:int { PEnd,PRear,PIdle,PMid,PPan,PLeaf,PLeafEnd,PBoard,PDeluxe,PNobi,PGreen4,PGreen5,PGreenDoor,Pieces };
+inline constexpr const char* PieceNames[]={"End","Rear","Idle","Mid","Pan","Leaf","LeafEnd","Board","Deluxe","Nobi","Green4","Green5","GreenDoor"};
 // Two sets coupled nose to nose show no lamps at the joint.
 inline bool joint(int family,int index) {
     const auto r=role(family,index);
     return (r==Rear && index+1<Types[family].count) || (r==Front && index>0);
 }
-inline Piece piece(int family,int index,bool down) {
+inline Piece piece(int family,int index,bool down,bool priorContent=false) {
     const auto& item=Newer[family];
     const auto r=role(family,index);
     if(r==Front || r==Rear)return item.idle && joint(family,index)?PIdle:r==Rear?PRear:PEnd;
+    if(family==Sunrise && !priorContent){
+        switch(shell(family,index,down)){
+        case Suite:return PDeluxe;
+        case Seats:return PNobi;
+        case Solo:return PPan;
+        default:return PMid;
+        }
+    }
     if(r==Double)return index+1==Types[family].alternate?PGreen4:PGreen5;
     int gear=0;
     visitRoof(family,index,down,[&](RoofPart){++gear;});

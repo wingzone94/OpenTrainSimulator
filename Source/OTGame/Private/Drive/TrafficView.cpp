@@ -1,5 +1,7 @@
 #include "TrafficView.h"
 #include "PassingStock.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "FleetView.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -26,6 +28,7 @@ FSoftObjectPath NewerAsset(const ot::traffic::NewerStock& Item,int Piece) {
 }
 
 void FOTTraffic::Init(AActor* Scene) {
+    PriorContent=FParse::Param(FCommandLine::Get(),TEXT("OTPriorContentProbe"));
     Root=NewObject<USceneComponent>(Scene);
     Root->SetupAttachment(Scene->GetRootComponent());
     Root->RegisterComponent();
@@ -101,7 +104,7 @@ bool FOTTraffic::BuildNewer(int Id) {
     bool Wanted[Pieces]={};
     Wanted[PLeaf]=true;Wanted[PLeafEnd]=Item.leadLeaf;Wanted[PBoard]=Item.board[0]!='\0';
     for(int I=0;I<Types[Id].count;++I)for(bool Down:{false,true}){
-        Wanted[piece(Id,I,Down)]=true;
+        Wanted[piece(Id,I,Down,PriorContent)]=true;
         if(role(Id,I)==Double)Wanted[PGreenDoor]=true;
     }
     if (Id!=Requested) {
@@ -149,7 +152,7 @@ void FOTTraffic::PlaceNewer(const ot::rail::Alignment& Line,const ot::rail::XY& 
             // 20 m pitch. Car 1 leads, so both are turned round.
             const auto& Deck=ot::game::TokaidoGreen;
             const FTransform Pair=FTransform(FRotator(0,180.f,0))*FTransform(Turn,At,FVector(float(carPitchM(Id,I))/Deck.pitch,1.f,1.f));
-            const auto Kind=piece(Id,I,Line.down);
+            const auto Kind=piece(Id,I,Line.down,PriorContent);
             Put(Fresh[Kind],Counts[Kind],Pair);
             for(int D=0;D<Deck.portals;++D)for(int Side:{-1,1})
                 Put(Fresh[PGreenDoor],Counts[PGreenDoor],FTransform(FRotator(0,Side>0?0.f:180.f,0),
@@ -158,7 +161,7 @@ void FOTTraffic::PlaceNewer(const ot::rail::Alignment& Line,const ot::rail::XY& 
         }
         // Every sculpted body is 20 m over the couplers.
         const FTransform Body(Turn,At,FVector(float(carPitchM(Id,I)/20.),1.f,1.f));
-        const auto Kind=piece(Id,I,Line.down);
+        const auto Kind=piece(Id,I,Line.down,PriorContent);
         Put(Fresh[Kind],Counts[Kind],Body);
         const bool Lead=Kind==PEnd || Kind==PRear || Kind==PIdle;
         if(Lead && Item.board[0])Put(Fresh[PBoard],Counts[PBoard],Body);

@@ -85,6 +85,17 @@ int main() {
         prototype=item && std::string(item->mesh)=="S2319" && std::string(item->board)=="Return";
     }
     check(prototype,"E231-900 uses prototype body and Chiba board");
+    for(bool down:{false,true}){
+        for(int i=0;i<14;++i){
+            const auto actual=piece(Sunrise,i,down);
+            const auto offset=i%7;
+            const Piece expected=i==0?PEnd:i==13?PRear:i==6 || i==7?PIdle:
+                offset==3?PDeluxe:offset==2?(down?PNobi:PPan):offset==4?(down?PPan:PNobi):PMid;
+            check(actual==expected,"285: 7+7 directional sleeper order and dark inner cabs");
+            const auto prior=piece(Sunrise,i,down,true);
+            check(prior!=PNobi && prior!=PDeluxe,"old package probe must not request new 285 assets");
+        }
+    }
     bool complete=true,lit=true;
     int sculpted=0;
     for(int id=0;id<Count;++id)if(const auto* item=newer(id)){
