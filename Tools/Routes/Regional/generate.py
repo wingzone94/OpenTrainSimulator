@@ -6,6 +6,7 @@ from pathlib import Path
 from bisect import bisect_right
 import itertools,math,sys
 from relief import profile
+from chainage import Chainages,rounded_distances
 import snow_routes
 import coast_routes
 import kansai_routes
@@ -112,7 +113,7 @@ def marks(points):
         angle=math.degrees(math.atan2((b[0]-a[0])*math.cos(math.radians(a[1])),b[1]-a[1]))
         if angles:angle+=360*round((angles[-1]-angle)/360)
         angles.append(angle)
-    return [round(x/25)*25 for x in d],[round(a*1000) for a in angles],[sample(25*i) for i in range(len(angles))]
+    return rounded_distances(d),[round(a*1000) for a in angles],[sample(25*i) for i in range(len(angles))]
 
 records=[]
 transfers={
@@ -141,11 +142,16 @@ transfers={
 '信濃大町':'扇沢方面バス（季節運行）','白馬':'八方方面バス（季節運行）','南小谷':'大糸線・松本方面 大糸線・糸魚川方面'}
 transfers.update(kansai_routes.TRANSFERS)
 codes={}
+# pair() emits the first direction followed by its exact reverse. Keep
+# terrain samples in driving order, but mirror the rounded station grid.
+# Independently rounded positions can differ by one 25 m cell.
+chainages=Chainages()
 for group,line,stops,models,only,skip,timed_pass in services:
     key=next(keys)
     tag='Pilot'+key.upper()
     route='Route::'+tag
     d,angles,coords=marks(line)
+    d=chainages.for_line(line,d)
     if key in coast_routes.ROUTES:
         stops,d=coast_routes.with_shikibu(stops,d)
         codes.setdefault('しきぶ',coast_routes.SHIKIBU_ID)

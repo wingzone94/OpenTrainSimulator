@@ -992,6 +992,14 @@ struct FOTDrive {
         const bool HondaRun=ot::game::honda::active(Pack->services[Slot]);
         if(const auto* run=ot::game::expansion::working(Pack->services[Slot].id))
             if(ot::game::expansion::revisedRegional(run->route) && !HondaRun)Json+="/regional-v1";
+        // Opposite directions whose path or timetable moved must not
+        // silently replay controls recorded on the old station grid.
+        if(const auto* run=ot::game::expansion::working(Pack->services[Slot].id)){
+            using R=ot::game::expansion::Route;
+            if(ot::game::expansion::pilot(run->route) && run->route!=R::PilotZB &&
+               run->route!=R::PilotZH && (int(run->route)-int(R::PilotZ0))%2==1)
+                Json+="/mirrored-grid-v1";
+        }
         if(HondaRun)Json+="/honda-6-4-v1";
         if (!Legacy && !PriorLimits) {
             if (!ot::game::applyRestrictions(*Pack,Pack->services[Slot]))return false;

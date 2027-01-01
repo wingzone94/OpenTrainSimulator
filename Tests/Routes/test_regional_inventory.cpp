@@ -267,7 +267,7 @@ int main(int argc,char** argv){
                     else expected.insert(expected.end(),{"福俵","東金","求名","成東"});
                     if(index%2)std::reverse(expected.begin(),expected.end());
                     CHECK(d.calls==expected && d.origin==expected.front() && d.end==expected.back());
-                    constexpr int duration[]={8665,8666,5904,5904};
+                    constexpr int duration[]={8665,8665,5904,5904};
                     // The source timetable includes spare time. RunningTime::fit
                     // can trim overlong legs after speed restrictions are applied.
                     CHECK(c->stops[c->count-1].arrive==duration[index]);

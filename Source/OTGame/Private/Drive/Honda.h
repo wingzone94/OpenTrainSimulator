@@ -70,7 +70,7 @@ inline bool install(data::ScenarioBundle& pack) {
     down.depS+=headway;shift(*legs[0],stop[0]+1,headway);
     shift(*legs[3],0,up.arrS+headway-legs[3]->calls[stop[3]].arrS);
     up.depS+=headway;shift(*legs[1],stop[1]+1,headway);
-    // Opposite approaches were sampled independently on the 25 m grid.
+    // The Katsuura and Naruto approaches share the same final stations.
     // Keep both choices on the same clock after coupling, without another
     // running-time fit trimming one of the shared legs later.
     auto& a=legs[1]->calls;
