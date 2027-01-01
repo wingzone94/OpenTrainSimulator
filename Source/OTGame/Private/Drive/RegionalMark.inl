@@ -33,13 +33,14 @@
                 }
                 Mark.Text->SetTextRenderColor(FColor(255,187,63));
                 Mark.Text->SetText(FText::FromString(Label));
-                Mark.Text->SetWorldSize(10.3f);
+                const bool HokuLocal=RegionalKind==ot::game::regional::Model::HokuLocal;
+                Mark.Text->SetWorldSize(HokuLocal?7.8f:10.3f);
                 Mark.Text->SetXScale(.78f);
                 Mark.Anchor=Attachments.Num()-1;
                 const bool West=ot::game::regional::jnr(RegionalKind) || RegionalKind==ot::game::regional::Model::Kasuga75;
                 // HK100 indicator sits beside its centre headlight pair.
-                const float MarkSide=RegionalKind==ot::game::regional::Model::HokuLocal?-84.f:0.f;
-                Mark.Offset=FTransform(FVector(Pitch*50.f-(West?12.7f:16.15f),MarkSide,West?310.8f:319.f));
+                const float MarkSide=HokuLocal?87.5f:0.f;
+                Mark.Offset=FTransform(FVector(Pitch*50.f-(HokuLocal?19.5f:West?12.7f:16.15f),MarkSide,HokuLocal?314.7f:West?310.8f:319.f));
                 Mark.Text->SetRelativeTransform(Mark.Offset*T);
                 Mark.Text->SetVisibility(true);
             }

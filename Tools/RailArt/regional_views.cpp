@@ -7,9 +7,10 @@ namespace art = ot::game::regional;
 namespace ex = ot::game::expansion;
 
 int main(int argc, char** argv) {
-    if (argc != 2) return 2;
+    if (argc < 2 || argc > 3) return 2;
     for (const char* key : {"HK100","HK681","HK683","OT120","OT52","OT127","KB75",
                             "HR413","HR415","HR475","HR485","HR489","HR81"}) {
+        if (argc == 3 && std::string_view(argv[2]) != key) continue;
         const auto model = art::identify(key);
         int index = 0;
         while (index < ex::StockCount && std::string_view(ex::Drivers[index].mesh) != key) ++index;
@@ -21,6 +22,30 @@ int main(int argc, char** argv) {
             const auto& geometry = ot::game::BranchGeometry[index][role == "Pan" || role == "Mid"];
             art::Car car(model, geometry);
             car.build(role);
+            if (model == art::Model::HokuLocal) {
+                // Preview all four closed passengers' doors in the same local
+                // transforms as FleetView. The runtime still animates each one.
+                art::Car leaf(model, geometry);
+                leaf.build("Leaf");
+                for (int door = 0; door < geometry.portals; ++door) {
+                    const int x = int(std::lround(geometry.doors[door] * 1000));
+                    const int width = int(std::lround(geometry.halfWidth * 1000));
+                    for (int side : {-1,1}) {
+                        for (size_t m = 0; m < leaf.triangles.size(); ++m) {
+                            auto& dest = car.triangles[m];
+                            const auto& part = leaf.triangles[m];
+                            for (size_t i = 0; i < part.size(); i += 6) {
+                                dest.push_back(int16_t(x - side * part[i]));
+                                dest.push_back(int16_t(side * (width - part[i+1])));
+                                dest.push_back(part[i+2]);
+                                dest.push_back(int16_t(-side * part[i+3]));
+                                dest.push_back(int16_t(-side * part[i+4]));
+                                dest.push_back(part[i+5]);
+                            }
+                        }
+                    }
+                }
+            }
             std::ofstream out(std::string(argv[1]) + "/" + key + "_" + std::string(role) + ".bin",
                               std::ios::binary);
             for (size_t m = 0; m < car.triangles.size(); ++m) {

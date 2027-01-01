@@ -11,7 +11,7 @@ for key,original in dict(K103='B103',K201='C201',K205='Y205',K209='S2095',U205='
     objects[key]=objects[original]
 def datum(length,half,leaf,bogies,doors,cab=2):
     return dict(length=length,half=half,leaf=leaf,bogies=bogies,doors=doors,midDoors=doors,cab=cab)
-objects.update(HK100=datum(20,1.4,1,13.8,[-6.55,6.55]),
+objects.update(HK100=datum(20.5,1.4,1,13.8,[-7.405,7.405]),
                HK681=datum(20,1.4575,.92,13.8,[-7.85]),HK683=datum(20,1.4575,.92,13.8,[-7.85]),
                OT120=datum(16,1.4,.90,11,[-5.35,5.35],0),OT52=datum(21.3,1.405,.90,14.4,[-7.83,7.83],0),
                OT127=datum(20,1.4,.65,13.8,[-6.85,-.15,6.55]))

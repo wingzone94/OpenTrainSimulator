@@ -55,6 +55,18 @@ int main(){
             CHECK_ART(std::abs(datum.pitch-(night?(loco?18.6:21.3):ex::Drivers[index].pitch))<.01);
             art::Car mesh(model,datum);
             mesh.build(role);
+            if(model==art::Model::HokuLocal && !door){
+                CHECK_ART(std::abs(datum.pitch-20.5)<.001 && std::abs(datum.bogieCentres-13.8)<.001);
+                CHECK_ART(std::abs(datum.doors[0]+7.405)<.001 && std::abs(datum.doors[1]-7.405)<.001);
+                CHECK_ART(mesh.paint[art::Body].rgb==0xf6f7f8 && mesh.paint[art::Accent].rgb==0xc93640);
+                // Count only full-height passenger panes on one side.
+                int panes=0;
+                const auto& glass=mesh.triangles[art::Pane];
+                for(size_t i=0;i<glass.size();i+=18){
+                    if(glass[i+1]==1388 && std::abs(glass[i])<6000)++panes;
+                }
+                CHECK_ART(panes==16);
+            }
             if(night){
                 art::Car green(model,datum,art::PaintScheme::Twilight);
                 green.build(role);
