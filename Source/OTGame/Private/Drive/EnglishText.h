@@ -9,7 +9,8 @@ struct NamePair {const char* ja;const char* en;};
 #include "EnglishNames.inl"
 inline std::string english(std::string_view ja){
     for(const auto& p:EnglishNames)if(ja==p.ja)return p.en;
-    static constexpr NamePair shonanNames[]={
+    static constexpr NamePair additionalNames[]={
+#include "RegionalStationNames.inl"
         {"湘南新宿ライン","Shōnan-Shinjuku Line"},
         {"宇都宮","Utsunomiya"},
         {"雀宮","Suzumenomiya"},
@@ -29,7 +30,7 @@ inline std::string english(std::string_view ja){
         {"東大宮","Higashi-Ōmiya"},
         {"土呂","Toro"},
     };
-    for(const auto& p:shonanNames)if(ja==p.ja)return p.en;
+    for(const auto& p:additionalNames)if(ja==p.ja)return p.en;
     struct Prefix {std::string_view ja;const char* en;};
     constexpr Prefix numbered[]={{"国道","Route "},{"県道","Pref. Route "},{"都道","Tokyo Route "}};
     for(const auto& p:numbered)if(ja.substr(0,p.ja.size())==p.ja){
