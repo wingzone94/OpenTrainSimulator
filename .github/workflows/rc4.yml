@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rc4-${{ github.ref }}
+  group: regional-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   cpp:
@@ -79,19 +79,94 @@ jobs:
           name: rc4-journeys
           path: audit
           retention-days: 5
-  fleet-index:
-    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet'
+  odakyu:
+    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet' && contains(github.event.head_commit.message, '[rc5-art]')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/Odakyu3000
+            Data/Od3000
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Regenerate all five OTM pieces in an empty Blender process
+        run: |
+          python -m pip install --only-binary=:all: 'bpy==4.5.3' 'numpy<2'
+          tool=Tools/Odakyu3000
+          python "$tool/build_3268.py" -- staging
+          python "$tool/obj_to_otm.py" staging/whole.obj candidate --report candidate/parts.json
+          python "$tool/check_otm.py" Data/Od3000 candidate > candidate/bounds.json
+          git rev-parse HEAD > candidate/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc5-odakyu
+          path: candidate
+          retention-days: 5
+  rc5-views:
+    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet' && contains(github.event.head_commit.message, '[rc5-art]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           sparse-checkout: |
             Tools/RailArt
-            Art
-            Source/OTGame/Private/Drive
-      - name: Check source datums and generate three shaded levels per mesh
+            Source
+      - uses: actions/checkout@v4
+        with:
+          ref: fb3091c04d2b030c0b8996569eaa16c9b0e38bef
+          path: previous
+          persist-credentials: false
+          sparse-checkout: |
+            Tools/RailArt
+            Source
+      - name: Compare RC5 geometry against the last RC4 development snapshot
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install numpy pillow
+          t=Tools/RailArt
+          c++ -O3 -shared -fPIC "$t/audit_raster.cpp" -o draw.so
+          for folder in previous .; do
+            (cd "$folder"
+              mkdir streams
+              c++ -std=c++17 -O1 -ISource/OTCore/Public -ISource/OTGame/Private/Drive "$t/regional_views.cpp" -o shapes
+              for car in HK681 HK683 OT120 OT127; do ./shapes streams "$car"; done
+              node "$t/quality_stream.cjs" "$t/PhotoFleet" streams RSO_B3{E127,B127,B131,G313,C313,C373,C85,W285,C353,D11}_End RSO_B3KE5_Pan
+            )
+          done
+          cp previous/streams/RSO_B3KE5_Pan.bin previous/streams/RSO_B3KE5_PanSpare.bin
+          node "$t/quality_stream.cjs" "$t/PhotoFleet" streams RSO_B3KE5_PanSpare
+          .venv/bin/python "$t/cloud_views.py" compare "$PWD/draw.so" 0 1 --regional previous/streams streams fb3091c RC5
+          git rev-parse HEAD > compare/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc5-views
+          path: compare
+          retention-days: 5
+  fleet-index:
+    if: github.ref == 'refs/heads/feature/rc5-scenery-fleet' && contains(github.event.head_commit.message, '[rc5-art]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Tools/RailArt/
+            /Art/Regional.json
+            /Art/Textures/Fleet_*.png
+            /Art/Textures/SkyClear.png
+            /Source/OTGame/Private/Drive/
+      - name: Check source datums and run the production FBX exporter
         env:
           OT_EXPORT_WORKERS: 2
           OT_EXPORT_ONLY: RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
@@ -101,29 +176,37 @@ jobs:
           python3 Tools/RailArt/emit_branch.py
           git diff --exit-code -- Source/OTGame/Private/Drive/BranchGeometry.inl
           node Tools/RailArt/PhotoFleet/check_rc4.cjs
-          node Tools/RailArt/PhotoFleet/export.cjs generated
+          cp Art/Regional.json before.json
+          archive=blender-4.5.3-linux-x64.tar.xz
+          curl -fLsS --retry 3 "https://download.blender.org/release/Blender4.5/$archive" -o "$archive"
+          echo "975c58fcb244273838534bba771e64ad87739216b0f9b39a888531a49a72d845  $archive" | sha256sum -c -
+          tar -xf "$archive"
+          blender-4.5.3-linux-x64/blender -b -t 2 --factory-startup --python-exit-code 1 --python Tools/RailArt/make.py -- regional
           python3 - <<'PYTHON'
-          import json,sys
+          import json,os
           from pathlib import Path
-          sys.path.insert(0,'Tools/RailArt')
-          from regional_index import merge_partial,write_index
-          base=json.loads(Path('Art/Regional.json').read_text())
-          batch=json.loads(Path('generated/assets.json').read_text())
-          assert 'RSO_B3KE5_PanSpare' in batch['meshes']
-          for name,levels in batch['meshes'].items():
+          base=json.loads(Path('before.json').read_text())
+          result=json.loads(Path('Art/Regional.json').read_text())
+          assert base['palette']==result['palette'] and base['meshes'].keys() <= result['meshes'].keys()
+          expected=tuple(os.environ['OT_EXPORT_ONLY'].split(','))
+          for key,records in base['meshes'].items():
+              if not key.startswith(expected): assert result['meshes'][key]==records
+          names={k for k in result['meshes'] if k.startswith(expected)}
+          assert 'RSO_B3KE5_PanSpare' in names
+          assert len(list(Path('Art/Export').glob('*.fbx')))==3*len(names)
+          for name in names:
+              levels=result['meshes'][name]
               assert len(levels)==3
               for i,level in enumerate(levels):
-                  assert Path(f'generated/{name}_L{i}.f32').stat().st_size==level['count']*132>0
-          result=merge_partial(base,batch)
-          assert base['meshes'].keys() <= result['meshes'].keys()
-          write_index(Path('generated/Regional.json'),result)
+                  assert level['vertices']>0 and level['exported']>0 and len(level['bounds_cm'])==2
+                  assert Path(f'Art/Export/{name}_L{i}.fbx').stat().st_size>1000
           PYTHON
+          mv Art/Regional.json Art/Export generated/
+          (cd generated && sha256sum Regional.json Export/*.fbx > checksums.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: rc5-index
-          path: |
-            generated/*.json
-            generated/commit.txt
+          path: generated
           retention-days: 5
   mac-update:
     if: github.ref == 'refs/heads/feature/rc5-scenery-fleet'
@@ -141,7 +224,7 @@ jobs:
           xcrun swiftc -DTESTING Update.swift App.swift Test.swift -o TestUpdate
           ./TestUpdate
   views:
-    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[cloud]')
+    if: github.ref != 'refs/heads/feature/rc5-scenery-fleet' && github.event_name == 'push' && contains(github.event.head_commit.message, '[cloud]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
