@@ -9,6 +9,7 @@ import plistlib
 import tempfile
 import unittest
 from rc5_windows import plan, validate
+from rc5_identity import identify, PAK
 
 class WindowTest(unittest.TestCase):
     def setUp(self):
@@ -18,7 +19,10 @@ class WindowTest(unittest.TestCase):
         contents=self.run/'Fixture.app/Contents'
         (contents/'MacOS').mkdir(parents=True)
         binary=contents/'MacOS/OpenTrainSimulator-Mac-Shipping'
-        binary.touch()
+        binary.write_bytes(b'fixture')
+        self.pak=contents/PAK
+        self.pak.parent.mkdir(parents=True)
+        self.pak.write_bytes(b'asset')
         self.info=contents/'Info.plist'
         self.meta=dict(OTReleaseTag='v0.9.0-rc.5',CFBundleVersion='0.9.9',CFBundleExecutable=binary.name)
         self.args=[str(binary),'-OTDriveTest=extension','-nosound','-OTRoute=126',
@@ -29,8 +33,20 @@ class WindowTest(unittest.TestCase):
 
     def read(self):
         self.info.write_bytes(plistlib.dumps(self.meta))
+        (self.run/'rc5-build.json').write_text(json.dumps(identify(self.info.parent)))
         (self.run/'command.json').write_text(json.dumps(self.args))
         return validate(self.run,self.report,self.events,self.end)
+
+    def test_build_changes(self):
+        record=self.read()
+        self.assertEqual(record['pak_sha256'],hashlib.sha256(b'asset').hexdigest())
+        self.pak.write_bytes(b'other')
+        with self.assertRaisesRegex(ValueError,'build changed'):
+            validate(self.run,self.report,self.events,self.end)
+        self.assertNotEqual(self.read()['build_sha256'],record['build_sha256'])
+        (self.run/'rc5-build.json').unlink()
+        with self.assertRaisesRegex(ValueError,'prelaunch'):
+            validate(self.run,self.report,self.events,self.end)
 
     def test_service_bounds(self):
         roster=plan()

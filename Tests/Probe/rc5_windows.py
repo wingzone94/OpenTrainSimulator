@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import plistlib
+from rc5_identity import BINARY, PAK, verify
 import sys
 
 REPORTS=Path(__file__).resolve().parents[2]/'Reports/RegionalExpansion'
@@ -54,6 +55,9 @@ def validate(run,report,frames,end):
     require(meta.get('OTReleaseTag')=='v0.9.0-rc.5' and meta.get('CFBundleVersion')=='0.9.9'
             and binary.name==meta['CFBundleExecutable']=='OpenTrainSimulator-Mac-Shipping','not packaged RC5')
     require(max(info.stat().st_mtime_ns,binary.stat().st_mtime_ns)<=args_path.stat().st_mtime_ns,'app changed after launch')
+    record=run/'rc5-build.json'
+    require(record.is_file() and record.stat().st_mtime_ns<=args_path.stat().st_mtime_ns,'missing prelaunch RC5 identity')
+    identity=verify(binary,record)
     slot=option('OTRoute')
     service,path,line,origin,destination,start,stop=plan()[slot]
     require(end['slot']==slot and end['id']==service==report['final_service'] and end['valid']==1,'wrong service')
@@ -71,7 +75,8 @@ def validate(run,report,frames,end):
                 max_step_m=round(max(b-a for a,b in zip(marks,marks[1:])),3),ticks=step,
                 time_id=option('OTTime'),weather_id=option('OTWeather'),order=['left','front','right'],
                 release=meta['OTReleaseTag'],build=meta['CFBundleVersion'],binary=str(binary),
-                frames=len(frames),review='未確認')
+                build_sha256=identity['build_sha256'],binary_sha256=identity['files'][BINARY]['sha256'],
+                pak_sha256=identity['files'][PAK]['sha256'],frames=len(frames),review='未確認')
 
 if __name__=='__main__':
     write_plan(sys.stdout)

@@ -69,6 +69,7 @@ def main():
     p.add_argument('--utility',action='store_true',
                    help='Reduce game scheduling priority for functional probes only. Never use for timing.')
     p.add_argument('--arg',action='append',default=[])
+    p.add_argument('--rc5-identity', type=Path, help='Verify the previously hashed RC5 app before launch')
     opt=p.parse_args()
     src=opt.archive.resolve()
     if src.is_dir():
@@ -87,7 +88,12 @@ def main():
                 not (old/'exit.json').is_file() or json.loads((old/'exit.json').read_text())['code']!=0 or
                 source.is_symlink() or not source.is_file() or not 0<source.stat().st_size<=16384):
             p.error('missing or incomplete wheel settings from previous run')
+    if opt.rc5_identity:
+        from rc5_identity import verify
+        identity=verify(src,opt.rc5_identity)
     dest.mkdir(parents=True,exist_ok=False)
+    if opt.rc5_identity:
+        (dest/'rc5-build.json').write_text(json.dumps(identity,sort_keys=True))
     if opt.previous_wheel:
         (dest/'OTGraphicsSettings.txt').write_bytes(source.read_bytes())
         opt.arg.append('-OTWheelRestart')

@@ -64,11 +64,12 @@ python3 Tests/Probe/cook_package_mac.py --mode stage --utility --config Shipping
 APP=$(find "$out/archive" -type d -name '*.app' -prune -print -quit)
 test -d "$APP"
 find "$APP" -type f \( -name '*.pak' -o -name '*.otm' -o -name '*-Shipping' \) -exec shasum -a 256 {} + > "$out/sha256.txt"
-python3 Tests/Probe/run_drive_mac.py "$APP" startup "$out/title" --arg=-OTTitleSeconds=10
+python3 Tests/Probe/rc5_identity.py "$APP" "$out/rc5-build.json"
+python3 Tests/Probe/run_drive_mac.py "$APP" startup "$out/title" --rc5-identity "$out/rc5-build.json" --arg=-OTTitleSeconds=10
 python3 Tests/Probe/title_intervals.py "$out/title"
 ```
 
-タイトルの表示時刻と状態を確認し、安定後に専用セーブで `python3 Tests/Probe/run_drive_mac.py "$APP" interactive "$out/first-drive"` を短時間だけ実行。画面記録は方向・天候・撮影位置・時刻・ビルドSHAで管理。RC4観察の17項目、東西線9列車、綾瀬、海老名、尻手〜浜川崎、大宮、誉田、山岳路線を先に確認。前面・左右の窓、橋脚、分岐器・対向、開扉、乗換表示、車両12視点、昼夜雨、近遠、Metalの中央値とp95を記録。全路線の動画照合が必要。Windows実機は別日。容量は [ASSET_BUDGET](ASSET_BUDGET.md) に従い展開後推奨12 GB、上限16 GB。旧アプリ、Cook済みContent/OT、実測ログ、空の監査先を対応付けて実行する。
+タイトルの表示時刻と状態を確認し、安定後に専用セーブで `python3 Tests/Probe/run_drive_mac.py "$APP" interactive "$out/first-drive" --rc5-identity "$out/rc5-build.json"` を短時間だけ実行。画面記録は方向・天候・撮影位置・時刻・ビルドSHAで管理。RC4観察の17項目、東西線9列車、綾瀬、海老名、尻手〜浜川崎、大宮、誉田、山岳路線を先に確認。前面・左右の窓、橋脚、分岐器・対向、開扉、乗換表示、車両12視点、昼夜雨、近遠、Metalの中央値とp95を記録。全路線の動画照合が必要。Windows実機は別日。容量は [ASSET_BUDGET](ASSET_BUDGET.md) に従い展開後推奨12 GB、上限16 GB。旧アプリ、Cook済みContent/OT、実測ログ、空の監査先を対応付けて実行する。
 
 ```sh
 python3 Tests/Packaging/asset_budget.py --scope extended --build "before=$OLD_APP" --build "after=$APP" --candidate --cooked "$COOKED_CONTENT_OT" --run "$GUARDED_RUN" --out "$AUDIT_DIR"
@@ -78,15 +79,15 @@ python3 Tests/Packaging/asset_budget.py --scope extended --build "before=$OLD_AP
 
 ## 三方向の短い動画
 
-上のタイトル確認と手動運転後、安定時のみ実施。MacUpdateの package.sh で版情報を付けた検査用アプリを使用する。Stage直後のアプリは版情報が未設定なので、この動画検査には使えない。アプリごとに実行ファイルとPAK等のSHAを記録して同じ出力先に保管する。既存アプリは入れ替えない。
+上のタイトル確認と手動運転後、安定時のみ実施。MacUpdateの package.sh で版情報を付けた検査用アプリを使用する。Stage直後のアプリは版情報が未設定なので、この動画検査には使えない。署名後に一度だけ rc5_identity.py で実行ファイル、Info.plist、Content/Paks、Data のSHA-256を記録する。各起動前と動画化前にファイル一覧、サイズ、種別、inode、更新・変更時刻を照合する。動画のJSONに実行ファイル、主PAK、全対象の集約SHAを残す。移動・変更後は再採取する。署名や全依存の検証は別途行う。既存アプリは入れ替えない。
 
 例は東西線のメニュー186番、三鷹発津田沼行きのうち南砂町の先500m、昼・晴。撮影中は保護機能を有効にしたまま1本ずつ実行し、異常時は停止する。出力名を再利用しない。OTVideoTicksは60Hzの運行時刻での撮影間隔で、15なら12fps再生時に3倍速となる。
 
 ```sh
 set -eu
-: "${RC5_APP:?Set path to the packaged RC5 app}"
+: "${APP:?Set path to the packaged RC5 app}"
 clip="$out/east186-$(date +%Y%m%d-%H%M%S)"
-python3 Tests/Probe/run_drive_mac.py "$RC5_APP" extension "$clip" --utility --width=640 --height=360 --arg=-OTRoute=186 --arg=-OTVideoFrom=26950 --arg=-OTLastM=27450 --arg=-OTVideoTicks=15 --arg=-OTTime=1 --arg=-OTWeather=0 --arg=-OTWithoutHud --arg=-OTSkipMeetPhotos
+python3 Tests/Probe/run_drive_mac.py "$APP" extension "$clip" --rc5-identity "$out/rc5-build.json" --utility --width=640 --height=360 --arg=-OTRoute=186 --arg=-OTVideoFrom=26950 --arg=-OTLastM=27450 --arg=-OTVideoTicks=15 --arg=-OTTime=1 --arg=-OTWeather=0 --arg=-OTWithoutHud --arg=-OTSkipMeetPhotos
 python3 Tests/Probe/window_video.py "$clip" "$clip.mp4" --rc5
 ```
 
