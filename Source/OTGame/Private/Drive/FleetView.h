@@ -124,6 +124,7 @@ private:
     void Assemble(const ot::sim::Simulation& Sim,int Gallery);
     UStaticMeshComponent *DemandPointer=nullptr,*RightController=nullptr;
     bool DualAxis=false;
+    float SpeedScaleKmh=140.f;
     float NeedleBase=0.f;
     bool Cast=false, LeadingOnly=false;
     uint64 LastSession=0,LastTick=0;

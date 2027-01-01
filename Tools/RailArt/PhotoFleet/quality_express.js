@@ -341,7 +341,19 @@ function sunriseCoach(m,s){
   for(const z of [1.125,2.29]){
    for(let i=0;i<14;i++){
     const x=-5.62+(i+.5)*11.24/14;
-    bed(x,.295,z,.766,1.918,true);
+    // Carpeted platform, no raised mattress or supplied pillow.
+    m.part='nobi-carpet';
+    m.box('sand',x,.295,z+.04,11.24/14-.001,1.918,.08);
+    m.box('liner',x,.295,z+.088,.796,1.918,.016);
+    if(m.mid){
+     m.part='nobi-bedding';
+     m.panel('ivory',2,x,-.294,z+.124,.68,.425,.029,.055,.006,1);
+     if(m.near){
+      m.box('sand',x,-.437,z+.154,.655,.056,.007);
+      m.box('edge',x,1.254,z+.398,.179,.048,.051);
+      m.box('ivory',x,1.23,z+.392,.15,.009,.023);
+     }
+    }
     if(i)wall(x-11.24/28,.963,z+.09,.57,.59);
     if(m.mid)m.box('steel',x,-.676,z+.044,.78,.025,.082);
    }
@@ -365,6 +377,18 @@ function sunriseCoach(m,s){
      bed(x+p*.5,.814,z,p-.073,.87);
      m.part='room-desk';m.box('sand',x+.411,-.199,z+.547,.73,.67,.05);
      m.box('liner',x+.98,-.199,z+.28,.38,.42,.46);
+     if(m.mid){
+      m.part='room-basin';
+      const pt=h=>[x+.289,-.21,z+h];
+      m.rod('ivory',pt(.57),pt(.657),.136,m.L(24,12,6),.156,false);
+      m.rod('ivory',pt(.657),pt(.579),.139,m.L(24,12,6),.114,false);
+      m.rod('ivory',pt(.579),pt(.58),.114,m.L(24,12,6));
+      m.rod('ivory',pt(.657),pt(.658),.156,m.L(24,12,6),.139,false);
+      if(m.near){
+       m.path('satin',[[x+.11,-.21,z+.57],[x+.11,-.21,z+.741],[x+.134,-.21,z+.767],[x+.221,-.21,z+.767],[x+.221,-.21,z+.741]],.015,8);
+       m.rod('steel',pt(.58),pt(.584),.017,10);
+      }
+     }
     }else for(const offset of [.54,p-.54])bed(x+offset,.296,z,.856,1.88,true);
    }
   }

@@ -5,25 +5,39 @@ function branchDesk(m,id){
  // A common instrument layout does not imply a common consist. Preserve
  // the actual catalogue count before resolving the donor console.
  const cars=localShapes[id].cars;
- id=kinOf(localShapes[id]);
+ const sunrise=id==='W285';
+ if(!sunrise)id=kinOf(localShapes[id]);
  const traditional=localShapes[id].jnr||id==='G211'||id==='Y205';
- const west=id==='U223'||id==='U227',gauges=traditional||id==='A131'||id==='G313'||id==='U223';
+ const west=sunrise||id==='U223'||id==='U227',gauges=sunrise||traditional||id==='A131'||id==='G313'||id==='U223';
  const wide=id==='N233'||id==='Y233'||id==='Y205',legacy=localShapes[id].jnr;
- const tint=paintB3({U115:'67927d',U113:'71978a',G211:'728b8c',Y205:'6e8491',G313:'55757b',G315:'434d51',U223:'555550',U227:'4e5359',A131:'58666d',N233:'4f6676',Y233:'4f6676'}[id]);
+ const tint=paintB3({W285:'555449',U115:'67927d',U113:'71978a',G211:'728b8c',Y205:'6e8491',G313:'55757b',G315:'434d51',U223:'555550',U227:'4e5359',A131:'58666d',N233:'4f6676',Y233:'4f6676'}[id]);
  const F=(u,z,d=0)=>[-1.018-d,-u,z],center=-.796,h=2.123;
  const key=traditional?'cast':'desk',face=legacy?'gunmetal':'liner',plate=traditional?'ivory':'rubber';
  m.part='desk';
- const cx=wide?-.724:-.799,w=wide?1.342:1.084;
+ const cx=sunrise?-.716:wide?-.724:-.799,w=sunrise?1.39:wide?1.342:1.084;
  const l=cx-w/2,r=cx+w/2;
  m.panel(key,2,-.869,-cx,1.518,.724,w-.169,.047,.817,.025,3);
- m.panel(key,2,-.935,-cx,1.916,.823,w,.061,.116,.026,4);
+ if(sunrise){
+  m.part='sunrise-console';
+  const start=m.faces.length;
+  m.panel('white',2,-.966,-cx,1.916,.9,w,.061,.116,.026,4);
+  m.panel('white',0,-1.38,-cx,1.846,w-.035,.12,.038,.085,.02,4);
+  tintFaces(m,start,paintB3('884f32'));
+  if(m.mid)for(let i=0;i<6;i++){
+   const x=-1.38+i*.057;
+   const first=m.faces.length;
+   m.box('white',x,-cx,1.9745,.002,w-.09,.001);
+   tintFaces(m,first,paintB3('613a26'));
+  }
+  m.part='desk';
+ }else m.panel(key,2,-.935,-cx,1.916,.823,w,.061,.116,.026,4);
  m.panel(key,0,-.89,-cx,2.109,w-.013,.362,.049,.244,.019);
  m.patch('white',F,l,r,1.921,2.302,.0,.037,4,2,false,tint);
  m.panel('rubber',2,-.927,-cx,2.311,.367,w+.009,.029,.031,.011,3);
  // Recessed gauge has one visible scale; the two pointers are separate
  // driven components on the lead car only.
  const dial=(u,z,r,limit,negative,caption)=>{
-  const active=limit===140,base=negative?'dial':legacy?'ivory':'frost';
+  const active=limit>=140,base=negative?'dial':legacy?'ivory':'frost';
   const ink=negative?'snow':'dial';
   m.part=active?'speedometer':'controller-indicator';
   const n=m.L(52,30,12);
@@ -39,7 +53,7 @@ function branchDesk(m,id){
   }
   m.rod(base,F(u,z,.015),F(u,z,.021),r,n);
   if(!m.mid)return;
-  const count=active?28:16;
+  const count=active?limit/5:16;
   for(let i=0;i<=count;i++){
    const mid=active?i%4===0:i%2===0;
    const a=-2.33+4.66*i/count;
@@ -95,7 +109,45 @@ function branchDesk(m,id){
    if(m.near)lettering(m,F,'SPEED',(a+b)*.5,d-.014,.064,.012,.016,'snow');
   }
  };
- if(!gauges){
+ if(sunrise){
+  // 285: raised two-handle cab. The two moving pointers still use the
+  // common pivots. The small auxiliary scale has no simulated reading.
+  m.part='sunrise-instruments';
+  m.patch('gunmetal',F,-1.301,-.441,1.992,2.257,.001,.016);
+  for(const u of [-1.261,-1.227]){
+   m.patch('tar',F,u-.016,u+.016,2.037,2.216,.006);
+   m.patch('ivory',F,u-.012,u+.012,2.044,2.209,.009);
+   if(m.near)for(let i=0;i<=12;i++)m.patch('dial',F,u-.011,u-(i%3?.005:0),2.05+i*.012,2.052+i*.012,.012);
+  }
+  const n=m.L(44,22,10);
+  m.rod('rubber',F(-1.115,h,.003),F(-1.115,h,.015),.084,n);
+  m.rod('frost',F(-1.115,h,.015),F(-1.115,h,.018),.074,n);
+  if(m.mid)for(let i=0;i<=24;i++){
+   const t=-2.2+4.4*i/24,P=r=>F(-1.115+sin(t)*r,h+cos(t)*r,.02);
+   m.rod('dial',P(i%4?.064:.055),P(.071),.0013,4);
+  }
+  m.part='sunrise-watch';
+  m.rod('tar',F(-.98,h,.006),F(-.98,h,.009),.047,n);
+  m.rod('satin',F(-.98,h,.009),F(-.98,h,.027),.05,n,.046,false);
+  m.rod('rubber',F(-.98,h,.027),F(-.98,h,.01),.046,n,.041,false);
+  m.part='sunrise-monitor';
+  const G=(u,z,d=0)=>F(u,z,.012+.30*(u+.419)+d);
+  m.patch('rubber',G,-.419,-.15,1.995,2.258,0,.019,4,2);
+  m.patch('edge',G,-.404,-.165,2.016,2.243,.004,.015);
+  m.patch('panel',G,-.394,-.175,2.027,2.232,.007,.012);
+  m.patch('gunmetal',G,-.145,-.038,1.995,2.258,0,.009);
+  if(m.mid){
+   m.patch('screen',G,-.135,-.048,2.174,2.237,.004);
+   for(let i=0;i<3;i++)for(let j=0;j<5;j++){
+    const u=-.13+.028*i,z=2.017+.03*j;
+    m.patch(j===0&&i===2?'jade':'gray',G,u,u+.021,z,z+.022,.007,.003);
+   }
+  }
+  for(const [l0,r0] of [[-.419,-.15],[-.145,-.038]])for(const z of [1.995,2.258])
+   m.surface('rubber',(u,t)=>F(u,z,.001+t*(.011+.3*(u+.419))),[l0,r0],[0,1],z>2,true);
+  for(const u of [-.419,-.15,-.145,-.038])
+   m.surface('rubber',(z,t)=>F(u,z,.001+t*(.011+.3*(u+.419))),[1.995,2.258],[0,1],u===-.419||u===-.145,true);
+ }else if(!gauges){
   if(wide){
    screen(-1.351,-.99,2.,2.249);
    screen(-.932,-.466,1.992,2.265,true);
@@ -134,10 +186,10 @@ function branchDesk(m,id){
    }
   }
  }
- dial(center,h,.108,140,!gauges||id==='G313'||id==='A131','KM/H');
+ dial(center,h,.108,sunrise?160:140,!gauges||id==='G313'||id==='A131','KM/H');
  dial(-.561,h,.078,8,!gauges,'P  B');
  m.part='annunciators';
- const lamps=legacy?8:traditional?12:wide?20:13;
+ const lamps=sunrise?15:legacy?8:traditional?12:wide?20:13;
  const sx=(w-.133)/lamps;
  for(let i=0;i<lamps;i++){
   const u=l+.064+(i+.5)*sx;
@@ -182,7 +234,7 @@ function branchDesk(m,id){
    m.rod('satin',[-1.298,y,1.97],[-1.298,y,1.993],.029,m.sides);
    m.rod('rubber',[-1.298,y,1.993],[-1.279,y,2.037],.011,m.sides);
   }
-  const radio=wide?.048:1.305;
+  const radio=sunrise?1.355:wide?.048:1.305;
   m.panel('gunmetal',0,-1.046,radio,2.254,.081,.344,.016,.068,.009);
   m.panel(legacy?'ivory':'tar',0,-1.112,radio,2.275,.059,.257,.023,.051,.012);
   for(const z of [2.181,2.377]){
@@ -197,7 +249,7 @@ function branchDesk(m,id){
  }
  // Alarm confirmation unit and timetable stand on the hood, kept low so that
  // the line ahead stays visible. Placing is composed, not measured.
- if(m.mid){
+ if(m.mid&&!sunrise){
   m.part='ats-unit';
   const A=(u,z,d=0)=>[-1.062-d,-u,z],au=r-.115;
   m.panel('gunmetal',0,-1.02,-au,2.368,.158,.088,.012,.084,.009);
@@ -242,13 +294,22 @@ function branchDesk(m,id){
   if(m.mid)for(let i=0;i<7;i++)m.box('edge',-1.45+.042*i,y,1.187,.008,.214,.01);
  }
  m.part='cab-seat';
- const chair=legacy?'upholstery':west?'factory':id==='A131'?'seat':'navseat';
+ const chair=sunrise?'white':legacy?'upholstery':west?'factory':id==='A131'?'seat':'navseat';
  m.rod('cast',[-2.216,.81,1.111],[-2.216,.81,1.735],.116,m.sides);
+ const fabric=m.faces.length;
  m.panel(chair,2,-2.193,.81,1.738,.585,.502,.069,.154,.032);
  m.panel(chair,0,-2.464,.81,2.084,.5,.691,.084,.136,.028);
  if(m.mid){
   m.panel(chair,0,-2.516,.81,2.537,.341,.19,.054,.156,.018);
   for(const a of both)m.panel('rubber',2,-2.284,.81+.276*a,1.979,.352,.063,.027,.051);
+ }
+ if(sunrise){
+  for(const a of both){
+   m.panel(chair,0,-2.406,.81+a*.211,2.099,.091,.59,.041,.157,.034);
+   if(m.mid)m.panel(chair,2,-2.28,.81+a*.276,2.018,.348,.073,.028,.052,.011);
+  }
+  tintFaces(m,fabric,paintB3('9ea473'),'white');
+  return;
  }
  m.part='assistant-desk';
  m.panel(key,2,-.807,-.887,1.948,.545,.844,.061,.079,.016);

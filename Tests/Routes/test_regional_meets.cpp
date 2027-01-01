@@ -187,6 +187,12 @@ int main(){
     }
     {
         id="W285";
+        const float scale=ex::cabSpeedScale(T::Series285,false);
+        REQUIRE_MEET(scale==160.f && ex::cabSpeedScale(T::Series285,true)==140.f);
+        REQUIRE_MEET(ex::cabSpeedScale(T::Series321,false)==140.f);
+        for(int tick=0;tick<=32;++tick)
+            REQUIRE_MEET(std::abs(ex::speedNeedleRadians(tick*5.f,scale)-(-2.33+4.66*tick/32.))<1e-6);
+        REQUIRE_MEET(ex::speedNeedleRadians(-1.f,scale)==-2.33f && ex::speedNeedleRadians(170.f,scale)==2.33f);
         const ex::Passing visitor{ex::Route::TokaidoEast,-1,ex::stock(T::Series285),94500};
         REQUIRE_MEET(visitor.cars()==7 && std::abs(visitor.length()-149.84)<.0001);
         const char* west[]={"Mid","Pan","Deluxe","Nobi","Mid"};

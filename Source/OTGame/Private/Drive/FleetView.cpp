@@ -414,7 +414,9 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             if(First){
                 Series=P.series;
                 using St=ot::data::TrainSeries;
-                DualAxis=P.branch==ot::game::expansion::Uno223 || P.branch==ot::game::expansion::Uno227 ||
+                const bool SunriseCab=!PriorContentProbe && Type.series==St::Series285;
+                SpeedScaleKmh=ex::cabSpeedScale(Type.series,PriorContentProbe);
+                DualAxis=SunriseCab || P.branch==ot::game::expansion::Uno223 || P.branch==ot::game::expansion::Uno227 ||
                     Type.series==St::Series221 || Type.series==St::Series223_2000 || Type.series==St::Series225_0;
                 const bool Rotary=Series==0;
                 Needle->SetRelativeLocation(Face+FVector(-105.6f,-79.6f,212.3f));
@@ -597,6 +599,7 @@ void FOTFleet::ClearStock() {
         Pair.Value->ClearInstances();
     }
     DualAxis=false;
+    SpeedScaleKmh=140.f;
     for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle,DemandPointer,RightController}) Part->SetVisibility(false);
     Green4M=Green5M=DoorOpen=0.f;
     CutCar=-1;
@@ -639,7 +642,7 @@ void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FR
         }
     }
     Root->SetRelativeLocationAndRotation(Face+FVector(0,0,RailZ),Rotation);
-    Needle->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(-2.33f+4.66f*Kmh/140.f)));
+    Needle->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(ot::game::expansion::speedNeedleRadians(Kmh,SpeedScaleKmh))));
     PowerHandle->SetRelativeRotation(FRotator(0,Power*74.f-15.f,0));
     BrakeHandle->SetRelativeRotation(FRotator(0,18.f-Brake*83.f,0));
     Main->SetRelativeRotation(FRotator(35.f*Power,0,0));
@@ -949,7 +952,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     Bounce=Running*(.181f*FMath::Sin(M*.644f)+.077f*FMath::Cos(M*1.307f));
     Root->SetRelativeLocationAndRotation(Front+FVector(0,0,RailZ+Bounce),FRotator(float(Line.carPitch(S.pathM-10.)),float(CabPose.axis.degrees()),Roll));
     Needle->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(
-        -2.33f+4.66f*FMath::Clamp(float(S.speedMps)*3.6f/140.f,0.f,1.f))));
+        ot::game::expansion::speedNeedleRadians(float(S.speedMps)*3.6f,SpeedScaleKmh))));
     PowerHandle->SetRelativeRotation(FRotator(0,Power*74.f-15.f,0));
     BrakeHandle->SetRelativeRotation(FRotator(0,18.f-Brake*83.f,0));
     Main->SetRelativeRotation(FRotator(35.f*Power-(DualAxis?0.f:Brake*45.f),0,0));

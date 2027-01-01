@@ -184,6 +184,13 @@ constexpr double cabBack(int model){
 constexpr double cabRise(int model){return model==stock(data::TrainSeries::Series285)?.83: model==stock(data::TrainSeries::Series485) || model==stock(data::TrainSeries::Series489)?.76: hakutaka(model)?.60: model==stock(data::TrainSeries::Series189) || model==stock(data::TrainSeries::Series183)?.76:model==stock(data::TrainSeries::Series251)?.30:model==stock(data::TrainSeries::SeriesE353)?.85:0.;}
 // Its centre pane is narrow, so the desk and the driver sit nearer the middle.
 constexpr double cabSide(int model){return model==stock(data::TrainSeries::Series285)?.22: hakutaka(model)?.36: model==stock(data::TrainSeries::SeriesE353)?.36:0.;}
+// Artwork calibration only. Does not change the train speed limit.
+constexpr float cabSpeedScale(data::TrainSeries series,bool priorContent){
+    return series==data::TrainSeries::Series285 && !priorContent?160.f:140.f;
+}
+constexpr float speedNeedleRadians(float kmh,float fullScale){
+    return -2.33f+4.66f*std::clamp(kmh/fullScale,0.f,1.f);
+}
 // Zero-based from the leading end of a seven-car Sunrise unit.
 // A westbound train starts at car 1 (or 8). At Okayama Izumo approaches
 // with car 7, while the waiting Seto faces it with car 8.

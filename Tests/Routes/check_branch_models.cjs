@@ -118,6 +118,37 @@ function checkCalibration(faces,name,id,role,lod){
  if(id==='U115'&&role==='Pan')assert(has('diamond-collector'),name);
  if(id==='G315'&&role==='Leaf')assert(!has('window-band'),name);
  if(role==='Leaf' && lod<2)assert(has('door-reveal')&&has('door-lining'),name);
+ if(id==='W285'&&role==='Desk'){
+  for(const part of ['sunrise-console','sunrise-watch','sunrise-monitor','sunrise-instruments'])
+   assert(has(part),name+' '+part);
+  assert(!has('assistant-desk')&&!has('screen'),name+' donor cab');
+  if(lod<2){
+   // Check all 33 marks including the red major ticks from 120. Use
+   // end rings rather than relying on the text labels.
+   const pts=faces.filter(f=>f[4]==='speedometer'&&['tky','dial'].includes(f[0])).flatMap(f=>f.slice(1,4));
+   for(let tick=0;tick<=32;tick++){
+    const a=-2.33+4.66*tick/32;
+    assert(pts.some(v=>Math.hypot(v[1]-.796+.108*.985*Math.sin(a),v[2]-2.123-.108*.985*Math.cos(a))<.0021),name+' '+5*tick);
+   }
+  }
+ }
+ if(id==='W285'&&['End','Rear','Idle','Mid','Deluxe','Pan','Nobi'].includes(role)){
+  const scale=['End','Rear','Idle'].includes(role)?21.67/20:21.30/20;
+  const wheels=new Set();
+  for(const f of faces)if(f[4]==='wheels'&&f[0]==='wheel')for(const v of f.slice(1,4)){
+   if(Math.abs(Math.abs(v[1])-.61)>1e-6)continue;
+   const x=v[0]*scale,axle=Math.sign(x)*(Math.abs(x)<6.9?5.85:7.95);
+   const radius=Math.hypot(x-axle,v[2]-.43);
+   if(radius<1e-6)continue;
+   assert(Math.abs(radius-.43)<1e-6,name+' out of round');
+   wheels.add([axle,Math.sign(v[1])].join('/'));
+  }
+  assert.equal(wheels.size,8,name+' missing wheel');
+  assert.equal(has('sunrise-yaw'),lod<2,name);
+  if(!lod)assert(has(['Pan','Nobi'].includes(role)?'sunrise-drive':'sunrise-trailer'),name);
+  if(role==='Nobi')assert.equal(faces.filter(f=>f[4]==='nobi-carpet'&&f[0]==='liner').length,lod<2?28*12:0,name);
+  assert.equal(has('room-basin'),role==='Deluxe'&&lod<2,name);
+ }
  if(!body)return;
  if(lod<2)assert(has('inside-wall')&&has('inside-sill')&&has('inner-window'),name);
  if(id==='G313' && lod<2)assert(has('tokai-box')&&has('tokai-bench'),name);
@@ -219,6 +250,10 @@ for(const name of all){
    const high=local.id==='C353'&&role!=='Desk';
    // Convert from the elevated eye to the 20 m unscaled body.
    const origin=local.id==='W285'?(role==='Desk'?[-2.15,.82,2.655]:[10-2.15/1.0835,.60,3.485]):[role==='Desk'?-2.15:high?7.35:7.85,high?.46:.82,high?3.505:2.655];
+   if(local.id==='W285' && role==='Desk'){
+    pathTest(faces,name+' Okayama',[-1.68,.82,2.61],rays);
+    checked+=rays.length;
+   }
    if(local.id==='W285' && role==='End'){
     const eye=[10-1.68/1.0835,.60,3.44];
     assert.equal(pathTest(faces,name+' Okayama',eye,rays),rays.length);

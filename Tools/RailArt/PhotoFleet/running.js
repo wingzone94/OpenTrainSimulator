@@ -201,7 +201,7 @@ function truck(m,s,x,motor,isFront=false){
   }
   if(motor)m.rod('gunmetal',[ax-sign*.34,-.461,.547],[ax-sign*.34,.461,.547],.222,10);
  }
- const yaw=s.yawDamper!==undefined?s.yawDamper:gen!=='cone';
+ const yaw=s.id==='W285'?false:s.yawDamper!==undefined?s.yawDamper:gen!=='cone';
  const yawTint=s.yawDamperTint?toTint(s.yawDamperTint===true?'b0aea8':s.yawDamperTint,'frost'):null;
  for(const a of both){
   m.part='suspension';
@@ -210,6 +210,7 @@ function truck(m,s,x,motor,isFront=false){
    m.box('tar',x,a*1.021,.798,2.038,.323,.204);
   }else if(gen==='coil')coilTruck(m,x,a,pitch,base);
   else plainTruck(m,x,a,pitch,base,gen==='cone',motor,yaw,yawTint);
+  if(s.id==='W285'&&m.mid)sunriseSuspension(m,x,a,motor);
  }
  if(isFront&&s.railGuard&&m.mid){
   m.part='rail-guard';
@@ -360,6 +361,32 @@ function equipment(m,a,x,l,kind,old,toneOverride=null,hiU=null,idx=0){
   }
  }
 }
+// W-DT58 / W-TR242. The low damper is handed across the car. Dimensions
+// and the run of the flexible lead are approximate fits to side photographs.
+function sunriseSuspension(m,x,a,motor){
+ m.part='sunrise-yaw';
+ const X=u=>x-a*u,y=a*1.286,n=m.L(14,8,5);
+ const start=m.faces.length;
+ sidePlate(m,'frost',[[X(1.13),.97],[X(.76),.97]],[[X(1.018),.42],[X(.875),.42]],a*1.225,a*1.31);
+ m.box('frost',X(.945),y,.953,.438,.137,.062);
+ m.rod('frost',[X(.04),y,.432],[X(.61),y,.432],.057,n);
+ m.rod('polish',[X(.61),y,.432],[X(.948),y,.432],.029,n);
+ m.rod('frost',[X(-.11),y,.432],[X(.04),y,.432],.032,n);
+ m.rod('cast',[X(-.11),a*1.07,.432],[X(-.11),y,.432],.074,n);
+ for(const u of [-.11,.948]){
+  m.rod('frost',[X(u),a*1.25,.432],[X(u),a*1.338,.432],.073,n);
+  m.rod('hub',[X(u),a*1.338,.432],[X(u),a*1.362,.432],.039,6);
+ }
+ if(m.near){
+  for(const u of [.06,.57])m.rod('frost',[X(u),y,.432],[X(u+.028),y,.432],.065,n);
+  for(const u of [.81,1.08])m.rod('hub',[X(u),a*1.31,.92],[X(u),a*1.33,.92],.02,6);
+  m.part=motor?'sunrise-drive':'sunrise-trailer';
+  if(!motor)m.path('rubber',[[X(-1.05),a*1.24,.42],[X(-1.02),y,.267],[X(-.87),y,.207],
+   [X(-.723),y,.24],[X(-.65),a*1.22,.43],[X(-.53),a*1.12,.63]],.014,6);
+  else m.path('tar',[[X(-.53),a*1.1,.74],[X(-.71),a*1.14,.689],[X(-.72),a*.79,.518],[X(-.72),a*.44,.518]],.025,6);
+ }
+ tintFaces(m,start,toTint('bcb8a9','frost'),'frost');
+}
 function running(m,s,lead,motor,back){
  const hf=s.design==='hokuriku';
  m.part='underframe';
@@ -367,7 +394,16 @@ function running(m,s,lead,motor,back){
  for(const a of both){
   // The leading truck sits 2.85 m behind the JR fronts in side elevations.
   const pivot=hf||s.localStock&&!s.jnr?6.9:lead?(a>0?(s.pivot||(s.longCab?6.4:6.58)):7.088):6.9;
-  truck(m,s,a*pivot,motor,lead&&a>0);
+  if(s.id==='W285'){
+   // FleetView stretches the 20 m source to the car pitch. Undo that
+   // transform for the rigid truck, including the inverse transpose for
+   // normals, so the wheels stay round at the 13.8 m simulation centres.
+   const scale=(lead?21.67:21.30)/20;
+   const rigid=v=>[v[0]/scale,v[1],v[2],...unit([scale*v[3],v[4],v[5]]),...v.slice(6)];
+   const bogie=new Mesh(m.lod);
+   truck(bogie,s,a*pivot,motor,lead&&a>0);
+   for(const [mat,u,v,w,part] of bogie.faces)m.faces.push([mat,rigid(u),rigid(v),rigid(w),part]);
+  }else truck(m,s,a*pivot,motor,lead&&a>0);
   m.part='floor-equipment';
   const shift=lead?-.27:0;
   const gt=s.gearTint?toTint(s.gearTint,'ivory'):null,gFrom=m.faces.length;
