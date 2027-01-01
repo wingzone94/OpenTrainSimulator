@@ -5,12 +5,16 @@ p=argparse.ArgumentParser()
 p.add_argument('run',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('--fps',type=int,default=12)
+p.add_argument('--rc5',action='store_true',help='Check packaged RC5 service, build and capture limits')
 a=p.parse_args()
 def require(ok,why):
     if not ok:raise SystemExit(why)
 require(1<=a.fps<=60 and not a.output.exists(),'choose a fresh output file and 1–60 fps')
-require(not (a.run/'drive_stop.json').exists() and json.loads((a.run/'exit.json').read_text())['code']==0,'guard or process failed')
-events=json.loads((a.run/'extension_report.json').read_text())['events']
+require(not a.output.with_suffix('.csv').exists(),'existing timing table')
+status=json.loads((a.run/'exit.json').read_text())
+require(not (a.run/'drive_stop.json').exists() and status['code']==0 and 'stop' not in status,'guard or process failed')
+report=json.loads((a.run/'extension_report.json').read_text(encoding='utf-8-sig'))
+events=report['events']
 end,=[e for e in events if e['event']=='extension']
 frames=[e for e in events if e['event']=='ride_frame']
 require(end['valid'] and len(frames)>=2,'incomplete run')
@@ -22,6 +26,10 @@ for i,r in enumerate(frames):
     for view in range(3):
         expected.add(a.run/f'Ride_{view}_{i:06}.png')
 require(set(a.run.glob('Ride_*.png'))==expected and all(f.stat().st_size>64 for f in expected),'incomplete frame set')
+if a.rc5:
+    from rc5_windows import validate
+    require(not a.output.with_suffix('.json').exists(),'existing clip record')
+    metadata=validate(a.run,report,frames,end)
 # The outside cameras are yaw -82 and +82. Preserve the centre frame's aspect ratio.
 cmd=['ffmpeg','-nostdin','-v','error','-n','-xerror','-filter_complex_threads','1']
 for v in [1,0,2]:
@@ -36,4 +44,12 @@ with a.output.with_suffix('.csv').open('x') as file:
     writer=csv.writer(file,lineterminator='\n')
     writer.writerow(['service','slot','seconds','frame','tick','metres','sim_seconds_per_second'])
     for r in frames:writer.writerow([end['id'],end['slot'],round(r['frame']/a.fps,4),r['frame'],r['tick'],r['m'],step*a.fps/60])
-print(end['id'],len(frames),frames[0]['m'],frames[-1]['m'],'speed factor',step*a.fps/60,hashlib.sha256(a.output.read_bytes()).hexdigest())
+digest=hashlib.sha256()
+with a.output.open('rb') as stream:
+    for block in iter(lambda:stream.read(1024*1024),b''):
+        digest.update(block)
+if a.rc5:
+    with a.output.with_suffix('.json').open('x',encoding='utf-8') as stream:
+        json.dump(dict(metadata,video_sha256=digest.hexdigest(),playback_fps=a.fps),stream,
+                  ensure_ascii=False,indent=2,allow_nan=False)
+print(end['id'],len(frames),frames[0]['m'],frames[-1]['m'],'speed factor',step*a.fps/60,digest.hexdigest())
