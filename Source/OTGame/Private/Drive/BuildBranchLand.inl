@@ -136,8 +136,9 @@
             const float LowBefore=Negishi?Low:LowAt(M-25.),LowAfter=Negishi?Low:LowAt(M+25.);
             const bool Banked=LowBefore>Low+.5f || LowAfter>Low+.5f;
             // The outer skirts absorb the angular mismatch of wide plains.
-            auto Floor=[&](int Channel,float Lateral,float Z,float W,float H,float Extra){
-                const auto U=Line.point(A,Lateral),V=Line.point(B,Lateral);
+            auto Floor=[&](int Channel,float Lateral,float Z,float W,float H,float Extra,
+                           double ShiftA=0.,double ShiftB=0.){
+                const auto U=Line.point(A,Lateral+ShiftA),V=Line.point(B,Lateral+ShiftB);
                 const auto Axis=V-U,OriginXY=(U+V)*.5-TileOrigin;
                 const double Rise=Line.height(B)-Line.height(A);
                 const float Pitch=float(std::atan2(Rise,Axis.length())/ot::rail::Rad);
@@ -286,28 +287,43 @@
                     }
                 }
             }else if(Elevated && !TokyoJC.separate(M)) {
-                Floor(TC_Viaduct,Centre,-.72f,Span,1.28f,1.37f);
-                if(!Water)Floor(TC_Gravel,Centre,-.105f,Span-.62f,.1f,.3f);
+                // Follow the same centre chord as the two parapets. Cover
+                // the wider end of the slab even on a station approach.
+                const auto RimAt=[&](bool RHS,float Mid){
+                    const double Custom=Mid-BranchLine.edge(M,RHS);
+                    return ot::rail::wayside::rim(Mid,BranchLine.edge(A,RHS)+Custom,BranchLine.edge(B,RHS)+Custom);
+                };
+                const auto RimL=RimAt(false,LeftSide),RimR=RimAt(true,RightSide);
+                const double OffsetA=(RimL.a+RimR.a)*.5-Centre,OffsetB=(RimL.b+RimR.b)*.5-Centre;
+                const float SlabWidth=FMath::Max(Span,float(2.12+std::max(RimR.a-RimL.a,RimR.b-RimL.b)));
+                Floor(TC_Viaduct,Centre,-.72f,SlabWidth,1.28f,1.37f,OffsetA,OffsetB);
+                if(!Water)Floor(TC_Gravel,Centre,-.105f,SlabWidth-.62f,.1f,.3f,OffsetA,OffsetB);
                 for(float Face:{-1.f,1.f}){
                     const float EdgeY=Centre+Face*(Span*.5f-.203f);
-                    Floor(TC_Viaduct,EdgeY,-1.04f,.543f,.82f,.22f);
+                    const double MidEdge=Face<0.f?LeftSide:RightSide;
+                    const auto& Lip=Face<0.f?RimL:RimR;
+                    const auto RimPanel=[&](float Z,float Width,float Height,float Extra){
+                        Floor(TC_Viaduct,EdgeY,Z,Width,Height,Extra,Lip.a-MidEdge,Lip.b-MidEdge);
+                    };
+                    RimPanel(-1.04f,.543f,.82f,.22f);
                     // The exercise owns these short spans. A low kerb marks
                     // the edge without occluding either drawbar from the side.
                     if(LinkScene && Uno && !UnoUp && Face<0.f && std::abs(M-ot::game::UnoCoupling::stationM)<33.){
-                        Floor(TC_Viaduct,EdgeY,.135f,.25f,.486f,.41f);
-                        Floor(TC_Viaduct,EdgeY,.391f,.302f,.032f,.43f);
+                        RimPanel(.135f,.25f,.486f,.41f);
+                        RimPanel(.391f,.302f,.032f,.43f);
                         continue;
                     }
                     if(Negishi && ot::rail::town::within(ot::rail::town::Plate,Along)){
                         Place(TC_TownGirder,X-12.5f,EdgeY,0.f);
                         continue;
                     }
-                    Floor(TC_Viaduct,EdgeY,.32f,.25f,.905f,.41f);
-                    if(NearPlatform && !TsurumiEntry)Floor(TC_Viaduct,EdgeY,1.82f,.16f,2.21f,.31f);
+                    RimPanel(.32f,.25f,.905f,.41f);
+                    if(NearPlatform && !TsurumiEntry)RimPanel(1.82f,.16f,2.21f,.31f);
                 }
                 // TamaTruss is modelled from its near running rail (local Y=0),
                 // with the twin-track span midpoint at +2, not the origin.
-                if(TsurumiRiver || SpanJM.truss || ot::rail::kansai::largeSpan(FromNagoyaCJ))
+                if(TsurumiRiver || SpanJM.truss || ot::rail::kansai::largeSpan(FromNagoyaCJ) ||
+                   ot::rail::mountain_sites::truss(*BranchLine.info,Along))
                     Chord(TC_TamaTruss,A,B,Centre-2.,Centre-2.,25.,.112);
                 else if(ot::rail::throughTruss(BranchLine.info->key,Along))Chord(TC_TamaTruss,A,B,Centre,Centre,25.,.112);
                 if(KatsuraSpan){
@@ -352,7 +368,7 @@
             }
             if(IsBore)continue;
 #include "BuildKansaiLand.inl"
-            if(SpanJM.bridge){
+            if(SpanJM.bridge && !SpanJM.urban){
                 // Do not fill the floodplain with generic houses. Grass
                 // and riverside scrub sit on the same datum as the banks.
                 if(!Water && Strip%2)for(float BankJM:{-1.f,1.f})
@@ -737,32 +753,26 @@
                         ? ot::scenery::review::detail(Plot,Side,Channel) : Vary(Channel);
                 };
                 if(NgDeck || ot::scenery::review::showDeck(VisualScope,WideOwn,HasDecor,Side*Beside>=Side*Edge+6.f)){
-                    if(NgDeck){
-                        Beside=-36.f;
-                        ot::rail::besideDeck(BranchLine.info->key,Along-12.5,Side,Beside);
-                    }
-                    // Keep the girders clear of our own outermost track.
-                    const auto Clear=[&](float V){return Side*FMath::Max(Side*V,Side*Edge+6.f);};
-                    Beside=Clear(Beside);
-                    // The Shinkansen keeps its own level: beside an elevated line it is
-                    // at the same height, elsewhere it stands above the roofs.
-                    if(!ot::rail::besideDeck(BranchLine.info->key,Along+25.,Side,BesideEnd) || FMath::Abs(BesideEnd-Beside)>6.f)BesideEnd=Beside;
-                    if(NgDeck){
-                        BesideEnd=-36.f;
-                        ot::rail::besideDeck(BranchLine.info->key,Along+12.5,Side,BesideEnd);
-                    }
-                    BesideEnd=Clear(BesideEnd);
+                    // Share endpoints even across 500 m tile boundaries.
+                    // Preserve the dedicated Nagano alignment outside the survey.
+                    const float Fallback=NgDeck?-36.f:Beside;
+                    const double AddedEdge=Edge-BranchLine.edge(M,Side>0);
+                    const auto YDeck=[&](double At){
+                        return ot::rail::wayside::deckY(BranchLine.info->key,BranchLine.local(At),Side,Fallback,BranchLine.edge(At,Side>0)+AddedEdge);
+                    };
+                    Beside=YDeck(A);
+                    BesideEnd=YDeck(B);
                     if(Johoku){
                         // Nagoya Second Ring Expressway, a little above the rails.
                         Chord(TC_TownHighway,A,B,Beside,BesideEnd,25.,.1,Low,false,false,(1.4f-Low)/9.6f);
                         Push=FMath::Clamp(Side*(Beside-Edge)+11.5f,0.f,62.f);
                     }else{
-                    const bool Level=Land.raised(Along);
-                    const float Deck=Level && !NgDeck?1.1f:11.38f;
-                    Chord(TC_TokyoDeck,A,B,Beside,BesideEnd,25.,.172,Deck);
+                    const double ZA=NgDeck?11.38:ot::rail::wayside::deckZ(Land,BranchLine.local(A));
+                    const double ZB=NgDeck?11.38:ot::rail::wayside::deckZ(Land,BranchLine.local(B));
+                    Chord(TC_TokyoDeck,A,B,Beside,BesideEnd,25.,.172,float(ZA),false,false,1.f,ZB-ZA);
                     if(!Water && !AtGradePoint){
-                        Place(TC_TokyoPier,X,.5f*(Beside+BesideEnd),Deck);
-                        Place(TC_Viaduct,X,.5f*(Beside+BesideEnd),.5f*(Low+Deck-7.6f),0,1.58f,1.04f,FMath::Max(.4f,Deck-7.6f-Low));
+                        const float Deck=float(.5*(ZA+ZB+Line.height(A)+Line.height(B))-Line.height(M));
+                        Place(TC_TokyoPier,X,.5f*(Beside+BesideEnd),Deck,0,1.f,1.f,(Deck-Low)/7.6f);
                     }
                     Push=FMath::Clamp(Side*(Beside-Edge)+2.f,0.f,62.f);
                     }

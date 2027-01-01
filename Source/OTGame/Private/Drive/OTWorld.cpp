@@ -18,6 +18,7 @@
 #include "StationNames.h"
 #include "PlatformSigns.h"
 #include "BranchLand.h"
+#include "WaysideJoin.h"
 #include "VisualReviewPolicy.h"
 #include "SummerSky.h"
 #include "FictionalBackdropPolicy.h"
