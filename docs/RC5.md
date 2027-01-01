@@ -46,7 +46,7 @@ mkdir "$out"
 git rev-parse HEAD > "$out/commit.txt"
 python3 Tests/Packaging/check_rc5.py --source-only
 python3 Tests/Probe/build_mac.py --timeout 3600 --utility --out-dir "$out/editor"
-filters=RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
+filters=RSO_B3W321_,RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
 python3 Tools/RailArt/pipeline_mac.py import "$out/import" --mesh-only --utility --filter "$filters"
 python3 Tests/Packaging/check_rc5.py --import-dir "$out/import"
 python3 Tools/RailArt/inventory.py
@@ -56,7 +56,7 @@ python3 Tests/Packaging/check_assets.py --inventory-only --ue-root '/Users/Share
 
 直列ビルドに限り上記の手順では上限を1時間に指定する（省略時15分）。温度・CPU・メモリ等の監視条件や試走時間は変わらない。時間満了でも終了記録と負荷を確認し、異常がある場合は連続再実行しない。
 
-作業ツリー、コマンド記録から終了までのuasset更新時刻、FBX更新時刻を照合するため、同じMacの同じ作業先で直後に検査する。取込ログの82部品と各3 LOD、ファイル差分、ハッシュ、ガラス、車体幅と扉位置を照合する。素材の権利審査と配布可否は別途確認する。Cook先に旧データが残っていないことを確認してから以下を実施する。
+作業ツリー、コマンド記録から終了までのuasset更新時刻、FBX更新時刻を照合するため、同じMacの同じ作業先で直後に検査する。取込ログの92部品と各3 LOD、ファイル差分、ハッシュ、ガラス、車体幅と扉位置を照合する。素材の権利審査と配布可否は別途確認する。Cook先に旧データが残っていないことを確認してから以下を実施する。
 
 ```sh
 set -eu
@@ -116,3 +116,8 @@ FFmpegとffprobeが必要。最大2,500コマ。左・前・右の画像と時�
 - 併結中の6・7号車には消灯車体を使用。前後端の灯具と通常車の側面表示を維持する。旧Content比較モードだけは既存のRearを使う。分割後の先頭・最後尾は通常のEnd・Rear。
 - 生成元 bb74713 の[Blender出力](https://github.com/wingzone94/OpenTrainSimulator/actions/runs/53122157870)から消灯車体の3段階のみを追加。既存978項目は維持。通常車に消灯指定が広がらないよう生成条件を分離した。
 - 京葉・武蔵野の14経路で対向車用の行先部品を路線選択時に読み込む。むさしの号の共用区間ですれ違う普通列車は府中本町・西船橋方面を表示。出会い時刻と列車設定はシミュレーション用。対向の発光・表示位置・切替は実機確認待ち。
+
+### 321系と285系
+
+- [321系D1編成](https://4gousya.net/jr_w/6416.php?f=D1)に合わせ、集電車を2・5・7号車に変更。米原から姫路の自車は1号車先頭、対向は7号車先頭。東海道線では各車に上昇・折畳み各1基を表現する。[副パンタ使用例](https://ntmuseum.blog.fc2.com/blog-entry-599.html)。屋根上の取付位置は推定。生成した3 LODで空調機との前後の離隔と集電部の高さを検査。UE実機での向きと架線接触は未確認。
+- [285系諸元](https://iamreck.g2.xrea.com/ec285/shogen.html)に合わせて、先頭車21.67 m、中間車21.30 m、7両149.84 m。14両対向描画で使っていた20 mの原形からの長手方向の補正を7両でも適用。扉は各車片側1か所。車体に合わせた扉位置・移動量はモデル上の値。台車中心間距離は図面未照合で従来の13.8 mを計算に使用。号車固有の窓と寝台設備、車輪位置、停車時の実景は未完。

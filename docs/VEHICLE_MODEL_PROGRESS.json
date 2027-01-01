@@ -4601,7 +4601,7 @@
         "RSO_B3W321_Mid",
         "RSO_B3W321_Pan",
         "RSO_B3W321_Mid",
-        "RSO_B3W321_Rear"
+        "RSO_B3W321_RearPan"
       ],
       "overlay": null,
       "initial": 3,
@@ -20846,7 +20846,7 @@
       ],
       "focus": "",
       "bodies": [
-        "RSO_B3W321_End",
+        "RSO_B3W321_EndPan",
         "RSO_B3W321_Mid",
         "RSO_B3W321_Pan",
         "RSO_B3W321_Mid",
