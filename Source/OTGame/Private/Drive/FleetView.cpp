@@ -230,7 +230,7 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
         // The two cabs that face each other inside a coupled Shonan are dark.
         const bool Joint=!First && !Last && P.kind==CarKind::Front;
         const TCHAR* Role=First?TEXT("End"):Last?TEXT("Rear"):Joint?
-            (Type.series==ot::data::TrainSeries::SeriesE233_5000?TEXT("Rear"):TEXT("Idle")):P.collector?(P.reserve?TEXT("PanSpare"):TEXT("Pan")):TEXT("Mid");
+            (PriorContentProbe && Type.series==ot::data::TrainSeries::SeriesE233_5000?TEXT("Rear"):TEXT("Idle")):P.collector?(P.reserve?TEXT("PanSpare"):TEXT("Pan")):TEXT("Mid");
         const bool Is3268=Type.series==ot::data::TrainSeries::Odakyu3000;
         const bool NightGreen=Sleeper && std::string_view(RunNote).find("トワイライト")!=std::string_view::npos;
         const bool Kameyama=Type.series==ot::data::TrainSeries::SeriesKiHa120 &&

@@ -26,6 +26,7 @@ console.log('PASS coastal car counts and collector masks',Object.keys(coastal).l
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
 // Keiyo E233-5000: collectors on cars 3, 5 and 9, spare on 5 and on split-set 9.
 assert.equal(localShapes.KE5.pan,(1<<2)|(1<<4)|(1<<8));
+assert(!localShapes.KE5.idle,'KE5 side signs must stay lit outside the coupled ends');
 assert(assets['RSO_B3KE5_Idle'],'KE5 unlit cab for joined cars 6 and 7');
 assert(assets['RSO_B3KE5_PanSpare'],'KE5 PanSpare role');
 {

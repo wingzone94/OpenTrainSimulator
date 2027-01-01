@@ -25,6 +25,8 @@ function localCar(m,id,role){
  // Both services run towards Uno. KuHa 111-2071 and KuHa 115-348 are
  // the leading cars, with the toilet on local -Y at the gangway end.
  const s={...localShapes[id],back,jnrWC:role==='End'&&!!localShapes[id].jnr};
+ // Keep the normal side displays on all other KE5 roles.
+ if(id==='KE5'&&role==='Idle')s.idle=true;
  if(id==='C373'&&!m.mid){
   // Base silver on the distant moving leaf, without a duplicate full-height layer.
   s.leafZones=s.leafZones.slice(1);
