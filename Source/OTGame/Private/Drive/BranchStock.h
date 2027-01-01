@@ -197,6 +197,12 @@ constexpr float speedNeedleRadians(float kmh,float fullScale){
 constexpr int sunriseNumber(int index,bool tokyoFirst){
     return tokyoFirst?7-index:index+1;
 }
+// The intermediate meshes point +X towards Tokyo (lounge on car 3,
+// single rooms on car 5). Cab cars already face outwards at both ends.
+// Reverse the entire car including the door pocket, never just the shell.
+constexpr bool sunriseCoachReversed(int index,bool tokyoFirst){
+    return index>0 && index<6 && !tokyoFirst;
+}
 constexpr const char* sunriseCoach(int index,bool tokyoFirst){
     switch(sunriseNumber(index,tokyoFirst)){
     case 3:return "Pan";       // MoHaNe 285, Solo and lounge

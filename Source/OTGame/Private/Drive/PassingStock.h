@@ -23,6 +23,11 @@ inline bool joint(int family,int index) {
     const auto r=role(family,index);
     return (r==Rear && index+1<Types[family].count) || (r==Front && index>0);
 }
+// The oncoming Sunrise heads for Tokyo when the player's train is down.
+// carPose already turns rear cabs, including the inward-facing dark cab.
+inline bool reverseSleeperCoach(int family,int index,bool down,bool priorContent=false){
+    return !priorContent && family==Sunrise && game::expansion::sunriseCoachReversed(index%7,down);
+}
 inline Piece piece(int family,int index,bool down,bool priorContent=false) {
     const auto& item=Newer[family];
     const auto r=role(family,index);

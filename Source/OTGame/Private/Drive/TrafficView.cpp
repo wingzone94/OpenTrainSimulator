@@ -160,7 +160,9 @@ void FOTTraffic::PlaceNewer(const ot::rail::Alignment& Line,const ot::rail::XY& 
             continue;
         }
         // Every sculpted body is 20 m over the couplers.
-        const FTransform Body(Turn,At,FVector(float(carPitchM(Id,I)/20.),1.f,1.f));
+        FTransform Body(Turn,At,FVector(float(carPitchM(Id,I)/20.),1.f,1.f));
+        if(reverseSleeperCoach(Id,I,Line.down,PriorContent))
+            Body=FTransform(FRotator(0,180.f,0))*Body;
         const auto Kind=piece(Id,I,Line.down,PriorContent);
         Put(Fresh[Kind],Counts[Kind],Body);
         const bool Lead=Kind==PEnd || Kind==PRear || Kind==PIdle;

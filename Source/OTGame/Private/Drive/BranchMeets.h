@@ -91,6 +91,9 @@ struct Passing {
     // seven-car 285. No extra components are allocated on any other route.
     const char* doubleDeckRole()const{return sunrise()?"Deluxe":"Upper";}
     const char* extraPowerRole()const{return sunrise()?"Nobi":"PanSpare";}
+    bool reverseSleeperCoach(int i,bool priorContent=false)const{
+        return !priorContent && sunrise() && sunriseCoachReversed(i,route==Route::TokaidoEast);
+    }
     bool m600()const{return model==stock(data::TrainSeries::Odakyu60000);}
     // Opposing traffic runs towards Odawara on the player's up route.
     M600Body opposingM600(int i)const{return m600Body(i,route==Route::OdakyuUp);}

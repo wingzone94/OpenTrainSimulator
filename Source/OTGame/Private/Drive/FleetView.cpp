@@ -183,6 +183,9 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
        (RunRoute==ex::Route::PilotZI || RunRoute==ex::Route::PilotZJ))
         P.collector=ex::yamatojiCollector(I,RunRoute==ex::Route::PilotZI);
     const bool Sleeper=P.branch==ex::stock(ot::data::TrainSeries::SeriesEF81_24);
+    // Before the RC5 sleeper pass all intermediate meshes faced the head.
+    if(PriorContentProbe && P.branch==ex::stock(ot::data::TrainSeries::Series285) &&
+       I>0 && I<6)P.reverse=false;
     const bool Native521=P.branch==ex::stock(ot::data::TrainSeries::Series521_Hokuriku);
     if(Sleeper){
         // A service always starts with a locomotive and ends with a coach.
@@ -642,6 +645,12 @@ void FOTFleet::PoseCoupling(AActor* Owner,int Model,const FVector& Face,const FR
         for(int I=0;Model!=UnoCoupling::Banker && I<Spec.cars;++I){
             ot::data::PhysicalCar Car{};
             Car.series=Spec.series;Car.unitNumber=Spec.cars-I;
+            if(Spec.series==ot::data::TrainSeries::Series285 && TokyoFirst){
+                // Approaching Izumo leads with 7. Keep the original unit
+                // numbers so carLayout flips the cabs and door axes together.
+                Car.unitNumber=I+1;
+                Car.reversed=true;
+            }
             const auto Layout=carLayout(Car);
             const float Pitch=Layout.geometry().pitch;
             AddCar(Layout,-Distance-.5f*Pitch,Pitch,I,I==0 && !DarkEnd,I+1==Spec.cars,TokyoFirst);

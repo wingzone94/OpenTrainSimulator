@@ -164,7 +164,8 @@
                 const bool FlipJoint=!PriorB3 && Entry.m600() && Entry.opposingM600(K).joint && Entry.opposingM600(K).reverse;
                 const int JointEnd=JointB3(Entry,K);
                 const bool RearPose=IsRear && (!RuntimeB3(Entry) || K!=0);
-                const FTransform Facing(FRotator(0,RearPose || FlipPower || FlipJoint || JointEnd<0?0.f:180.f,0),FVector::ZeroVector);
+                const bool FlipCoach=Entry.reverseSleeperCoach(K,PriorB3);
+                const FTransform Facing(FRotator(0,RearPose || FlipPower || FlipJoint || FlipCoach || JointEnd<0?0.f:180.f,0),FVector::ZeroVector);
                 const auto BodyPose=Facing*TrackFrame;
                 auto ShellPose=BodyPose;
                 if(Entry.model==B3::stock(ot::data::TrainSeries::Series285))
