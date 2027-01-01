@@ -71,5 +71,6 @@ def emit_route(emit,key,tag,p):
         dep = arr + (wait if 0<m<max(p.values()) else 0)
         stops[name] = arr,dep
         previous,elapsed = m,dep
-    assert list(stops)==(EXPRESS if key=='zy' else EXPRESS[::-1]) if express else list(stops)==list(p)
+    expected = EXPRESS if key=='zy' else EXPRESS[::-1] if key=='zz' else list(p)
+    assert list(stops)==expected
     return stops

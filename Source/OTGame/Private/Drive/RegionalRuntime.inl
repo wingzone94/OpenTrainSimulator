@@ -25,7 +25,9 @@ UStaticMesh* RegionalPiece(int index,const FString& Id){
     const std::string key(TCHAR_TO_UTF8(*Id));
     auto role=std::string_view(key).substr(key.find('_',6)+1);
     const bool twilight=kind==art::Model::Sleeper81 && role.substr(0,8)=="Twilight";
-    if(twilight)role.remove_prefix(8);
+    const bool kame=kind==art::Model::Diesel120 && role.substr(0,8)=="Kameyama";
+    if(twilight || kame)role.remove_prefix(8);
+    const auto scheme=twilight?art::PaintScheme::Twilight:kame?art::PaintScheme::Kameyama:art::PaintScheme::Standard;
     if(role=="Desk"){
         // Use a cooked instrument board with matching driver datums.
         const TCHAR* desk=art::express(kind)?TEXT("C383"):art::diesel(kind)?TEXT("D11"):
@@ -36,7 +38,7 @@ UStaticMesh* RegionalPiece(int index,const FString& Id){
     const bool cab=role=="End" || role=="Rear" || role=="EndPan" || role=="RearPan";
     if(!cab && role!="Leaf" && role!="Fold" && role!="Mid" && role!="Pan" &&
        role!="Idle" && role!="IdleBack")return nullptr;
-    art::Car car(kind,ot::game::BranchGeometry[index][(kind==art::Model::Sleeper81?role=="End":cab)?0:1],twilight);
+    art::Car car(kind,ot::game::BranchGeometry[index][(kind==art::Model::Sleeper81?role=="End":cab)?0:1],scheme);
     car.build(role);
     const auto raw=car.bytes();
     if(raw.empty() || raw.size()>10000000u)return nullptr;

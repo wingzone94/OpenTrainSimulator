@@ -56,10 +56,17 @@ int main(){
             art::Car mesh(model,datum);
             mesh.build(role);
             if(night){
-                art::Car green(model,datum,true);
+                art::Car green(model,datum,art::PaintScheme::Twilight);
                 green.build(role);
                 CHECK_ART(green.paint[art::Body].rgb!=mesh.paint[art::Body].rgb);
                 CHECK_ART(green.triangles==mesh.triangles);
+            }
+            if(model==art::Model::Diesel120){
+                art::Car west(model,datum,art::PaintScheme::Kameyama);
+                west.build(role);
+                CHECK_ART(west.paint[art::Stripe].rgb!=mesh.paint[art::Stripe].rgb);
+                CHECK_ART(west.triangles[art::Pane]==mesh.triangles[art::Pane]);
+                CHECK_ART(!west.bytes().empty());
             }
             const auto bytes=mesh.bytes();
             CHECK_ART(bytes.size()>80 && bytes.size()<10000000);

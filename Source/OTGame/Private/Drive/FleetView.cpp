@@ -230,7 +230,10 @@ void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool 
             (Type.series==ot::data::TrainSeries::SeriesE233_5000?TEXT("Rear"):TEXT("Idle")):P.collector?TEXT("Pan"):TEXT("Mid");
         const bool Is3268=Type.series==ot::data::TrainSeries::Odakyu3000;
         const bool NightGreen=Sleeper && std::string_view(RunNote).find("トワイライト")!=std::string_view::npos;
-        const FString Shell=Is3268?FString(TEXT("O3_")):NightGreen?Code+TEXT("Twilight"):Code;
+        const bool Kameyama=Type.series==ot::data::TrainSeries::SeriesKiHa120 &&
+            (RunRoute==ex::Route::PilotZG || RunRoute==ex::Route::PilotZH);
+        const FString Shell=Is3268?FString(TEXT("O3_")):NightGreen?Code+TEXT("Twilight"):
+            Kameyama?Code+TEXT("Kameyama"):Code;
         const auto RegionalKind=ot::game::regional::identify(Type.mesh);
         if(RegionalKind==ot::game::regional::Model::Alpine127 && P.collector)
             Role=First?TEXT("EndPan"):TEXT("RearPan");

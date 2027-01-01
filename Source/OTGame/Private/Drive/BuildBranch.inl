@@ -688,7 +688,11 @@
             // wider than a two-road bore. Form a covered box around the
             // measured platform envelope instead of intersecting the rails.
             const bool TozaiBox=(BranchLine.kind()==BranchKind::TozaiThrough || BranchLine.kind()==BranchKind::ToyoThrough) && Mid<27000.;
-            bool Wide=TozaiBox;
+            // Underground terminals need the full platform envelope.
+            // Keep the urban ramp clear of generic hillside portals.
+            const bool CityTerminalBox=NambaEnd || (BranchLine.keiyoTokyo() &&
+                TunnelPiece.contains(BranchLine.keiyoInbound()?BranchLine.info->length():0.));
+            bool Wide=TozaiBox || CityTerminalBox;
             if(ot::game::expansion::hokuhoku(BranchLine.kind()))
                 for(const auto& LoopHH:ot::rail::hokuhoku::loops)
                     if(LoopHH.route==BranchLine.kind() && TunnelPiece.contains(LoopHH.centre))Wide=true;
@@ -786,7 +790,7 @@
                     for(float Side:{-1.f,1.f}){
                         const float Y=Reach(PortalM,Side);
                         Place(TC_Viaduct,X-float(Out)*.4f,Y+Side*7.2f,3.4f,0,.8f,15.4f,8.2f);
-                        if(TozaiBox)continue;
+                        if(TozaiBox || CityTerminalBox)continue;
                         for(int n=0;n<3;++n){
                             // The ridge is 148 by 82 m: keep its foot off the track and behind the face.
                             Place(TC_Hill,X-float(Out)*(30.f+17.f*n),Y+Side*(33.f+8.f*n),-1.3f,Side>0?0.f:180.f,.36f,.70f,1.35f);

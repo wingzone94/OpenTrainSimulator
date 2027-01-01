@@ -119,6 +119,7 @@ if(D.TestMode==TEXT("extension")){
         bool AllPassesSeen=true;
         for(const auto& Opposing:B3Check::Traffic){
             if(Opposing.route!=LineCheck.Branch.kind() || Opposing.at(LineCheck.Branch)<OriginM)continue;
+            if(Opposing.era!=B3Check::MeetEra::Any && Opposing.era!=B3Check::regionalEra(B3Check::working(ServiceCheck.id)))continue;
             ++ExpectedPasses;
             if(!D.ProbePasses.Contains(int32(&Opposing-B3Check::Traffic)))AllPassesSeen=false;
         }

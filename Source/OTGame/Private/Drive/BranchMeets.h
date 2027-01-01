@@ -27,12 +27,14 @@ inline constexpr Freight Freights[]={
 };
 constexpr int Boxes210=V5080+1,Tanks210=Boxes210+1,Boxes510=Boxes210+2,Tanks200=Boxes210+3,Boxes200=Boxes210+4,Boxes64=Boxes210+5;
 inline const Freight* goods(int model){return model>=Boxes210 && model<Boxes210+int(std::size(Freights))?&Freights[model-Boxes210]:nullptr;}
+enum class MeetEra {Any,Current,Earlier};
 struct Passing {
     Route route;
     int station;
     int model;
     int trackM; // on a continuous double line: centre of encounter, local m
-    bool loop()const{return trackM==0;}
+    MeetEra era=MeetEra::Any;
+    constexpr bool loop()const{return trackM==0;}
     int cars()const{if(const auto* g=goods(model))return 1+g->wagons;if(const auto* v=visitor(model))return v->cars;return model==MSE?6:model==RSE?7:Drivers[model].cars;}
     double pitch(int i)const{
         if(greens(i))return TokaidoGreen.pitch;
@@ -52,7 +54,7 @@ struct Passing {
     const char* mesh(int piece=0)const{if(const auto* g=goods(model))return piece==Front?g->engine:g->wagon;if(const auto* v=visitor(model))return v->mesh;return model==MSE?"MSE":model==RSE?"RSE":Drivers[model].mesh;}
     const char* board()const {
         if(visitor(model))return route==Route::ToyokoDown?"Shibuya":route==Route::ToyokoUp?"Motomachi":route==Route::MeguroDown?"Meguro":route==Route::MeguroUp?"Hiyoshi":"Inland";
-        if(model>=StockCount || fixedBoard(model))return "";
+        if(model>=StockCount || pilot(route) || fixedBoard(model))return "";
         if(route==Route::TokaidoEast)return "Tokyo";
         if(const char* sign=citySign(route,"",Drivers[model].series,true);*sign)return sign;
         return route==Route::Airport?"Chiba":route==Route::UnoUp?"Board":"Return";
@@ -87,6 +89,31 @@ struct Passing {
         return loop()?line.mark(station)-10.*line.cars():line.inherited+trackM;
     }
 };
+// Store each pair against the actual corridor, including the reversed
+// station list. Invalid references fail at compile time in the table below.
+constexpr Passing regionalMeet(Route r,data::TrainSeries series,std::string_view a,std::string_view b,MeetEra era){
+    const auto& c=Pilots[int(r)-int(Route::PilotZ0)];
+    for(int i=0;i+1<c.count;++i){
+        if(b.empty()){
+            if(i && a==c.stops[i].name)return {r,i,stock(series),0,era};
+        }else if((a==c.stops[i].name && b==c.stops[i+1].name) ||
+                 (b==c.stops[i].name && a==c.stops[i+1].name)){
+            return {r,i,stock(series),(c.stops[i].m+c.stops[i+1].m)/2,era};
+        }
+    }
+    return {r,-1,-1,-1,era};
+}
+inline MeetEra regionalEra(const Working* w){
+    if(!w || w->model<0 || w->model>=StockCount)return MeetEra::Any;
+    using T=data::TrainSeries;
+    switch(Drivers[w->model].series){
+        case T::Series103_Keiyo:case T::Series201_Keiyo:case T::Series205_Keiyo:
+        case T::Series205_Musashino:case T::Series201_Yamatoji:case T::SeriesKiHa52:
+        case T::Series475:case T::Series413:case T::Series415_800:case T::Series485:
+        case T::Series489:case T::SeriesEF81_24:return MeetEra::Earlier;
+        default:return MeetEra::Current;
+    }
+}
 // These are encounter points, not a claim that this rolling stock shares
 // today's timetable. Each passing track remains clear of the player's path.
 // The two Odakyu trains are absent from Drivers and all selectable services.
@@ -356,7 +383,14 @@ inline constexpr Passing Traffic[]={
     {Route::Airport,-1,Boxes210,10300},{Route::Airport,-1,Boxes210,20000},
     {Route::OgakiUp,-1,Boxes510,13500},{Route::OgakiUp,-1,Boxes210,31000},
 #include "ThroughMeets.inl"
+#include "RegionalMeets.inl"
 };
+static_assert([]{
+    for(const auto& e:Traffic)if(pilot(e.route) &&
+        (e.station<0 || e.model<0 || e.model>=StockCount || e.trackM<0 ||
+         (!e.loop() && pilotLeg(e.route,e.trackM).single)))return false;
+    return true;
+}(),"regional meet outside station loop or double track");
 struct Meeting {
     const Passing* train=nullptr;
     double front=0.,speedKmh=0.;
@@ -386,7 +420,8 @@ inline Meeting position(const rail::BranchTrack& line,const Passing& e,double se
         // Even at the ends of the approach, keep the entire consist clear
         // of the single line. The braking curve reaches zero speed smoothly.
         const double slack=20.*line.cars()-e.length();
-        const double shift=slack*.5+(plan.tracks[plan.other]>8.?66.:37.);
+        // Keep the whole train on the straight, parallel platform road.
+        const double shift=pilot(e.route)?std::min(24.,.5*slack):slack*.5+(plan.tracks[plan.other]>8.?66.:37.);
         const double duration=std::max(22.,3.*shift/11.);
         const double p=std::clamp((seconds+duration*.79)/duration,0.,1.);
         const double nose=m-.5*e.length()+shift*(1.-2.*p*p*(3.-2.*p));
@@ -398,8 +433,9 @@ inline Meeting position(const rail::BranchTrack& line,const Passing& e,double se
 inline Meeting encounter(const rail::BranchTrack& line,const data::ResolvedPath& path,
                          const data::Service& service,double head,uint64_t tick){
     if(!line.at(head) || service.calls.size()<2)return {};
+    const MeetEra era=pilot(line.kind())?regionalEra(working(service.id)):MeetEra::Any;
     for(const auto& e:Traffic){
-        if(e.route!=line.kind())continue;
+        if(e.route!=line.kind() || (e.era!=MeetEra::Any && e.era!=era))continue;
         const double m=e.at(line);
         if(e.loop() && std::abs(m-head)>1470.)continue;
         const auto hit=position(line,e,tick/60.-meetingTime(path,service,m));
@@ -407,6 +443,10 @@ inline Meeting encounter(const rail::BranchTrack& line,const data::ResolvedPath&
         if(!e.loop() && (hit.front<line.inherited ||
            hit.front+e.length()>path.totalLengthM ||
            (e.route==Route::Airport && hit.front+e.length()>30850.+line.inherited)))continue;
+        // If the player is late or early the clock-based meeting can
+        // drift. Never let either end cross a junction or a single throat.
+        if(pilot(e.route) && !e.loop() && (hit.front<line.mark(e.station)+300. ||
+           hit.front+e.length()>line.mark(e.station+1)-500.))continue;
         // The generated opposing road does not run through the Fujisawa
         // buffer stops. A complete approaching set must fit on its own leg.
         if(e.route==Route::ShinjukuSea || e.route==Route::SeaShinjuku || fujisawaRapid(e.route)){

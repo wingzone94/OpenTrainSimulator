@@ -234,7 +234,10 @@
                 const float BoardX=EndX-BayDir*13.f;
                 Place(TC_Board,BoardX,F*5.95f,0,F>0?180.f:0.f);
                 Sign(BoardX,FujiRoad==0?TEXT("1   |   2"):TEXT("3   |   4"),F);
-            }else if(!LocalOnlyJB && BranchLine.info->stops[StationNo].arrive>=0)Place(TC_Target,StopX+1.64f,F*1.912f);
+            }else if(!LocalOnlyJB && (BranchLine.info->stops[StationNo].arrive>=0 ||
+                    ((BranchLine.kind()==BranchKind::PilotZ8 || BranchLine.kind()==BranchKind::PilotZ9) &&
+                     Sim.service().calls.size()==size_t(BranchLine.info->count))))
+                Place(TC_Target,StopX+1.64f,F*1.912f);
             if(ToyosunaStop){
                 // The concourse is under the up line, at the level of the down platform.
                 const float ZJE=ToyosunaJE.up?-float(ot::rail::KeiyoLevel::Difference):0.f;

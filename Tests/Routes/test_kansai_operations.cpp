@@ -14,8 +14,8 @@ using R=ex::Route;
 using Name=std::string_view;
 #define CHECK_KS(test) do { if(!(test)){std::cerr<<key<<" "<<station<<" line "<<__LINE__<<" "<<#test<<'\n';return 1;} }while(false)
 
-static bool changes(Name at,Name line){
-    const auto links=ot::game::connections(at,"");
+static bool changes(Name at,Name line,Name service={}){
+    const auto links=ot::game::connections(at,"",service);
     for(int i=0;i<links.count;++i)if(line==links.lines[i].name)return true;
     return false;
 }
@@ -119,6 +119,10 @@ int main(){
     }
     CHECK_KS(routes==14 && Name(rail::regionalBoardName("三郷","rc4_z6_585"))=="Misato");
     CHECK_KS(changes("rc4_ze_908","関西本線・加茂方面") && changes("rc4_zg_1285","関西本線・亀山方面"));
+    CHECK_KS(changes("rc4_ze_908","関西本線・加茂方面","svc_b3_zk_0") && !changes("rc4_ze_908","関西本線・名古屋方面","svc_b3_zk_0"));
+    CHECK_KS(changes("rc4_ze_908","関西本線・名古屋方面","svc_b3_zh_0") && !changes("rc4_ze_908","関西本線・加茂方面","svc_b3_zh_0"));
+    CHECK_KS(changes("rc4_zg_1285","大和路線（関西本線）","svc_b3_zg_0") && !changes("rc4_zg_1285","関西本線・亀山方面","svc_b3_zg_0"));
+    CHECK_KS(changes("rc4_zg_1285","関西本線・亀山方面","svc_b3_zr_0") && !changes("rc4_zg_1285","大和路線（関西本線）","svc_b3_zr_0"));
     CHECK_KS(changes("rc4_zi_740","地下鉄四つ橋線") && changes("rc4_zi_532","近鉄道明寺線"));
     CHECK_KS(changes("rc4_ze_288","名鉄尾西線") && changes("rc4_ze_0","あおなみ線"));
     std::cout<<routes<<" Kansai paths checked\n";

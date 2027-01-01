@@ -11,6 +11,8 @@
             case ex::Route::PilotQ6:case ex::Route::PilotQ9:Label=TEXT("MINAMI-OTARI");break;
             case ex::Route::PilotQ7:Label=TEXT("MATSUMOTO");break;
             case ex::Route::PilotQ8:Label=TEXT("ITOIGAWA");break;
+            case ex::Route::PilotZG:Label=TEXT("KAMO");break;
+            case ex::Route::PilotZH:Label=TEXT("KAMEYAMA");break;
             case ex::Route::PilotZM:Label=TEXT("NARA");break;
             case ex::Route::PilotZN:Label=TEXT("NAGOYA");break;
             case ex::Route::PilotZW:Label=TEXT("NAOETSU");break;

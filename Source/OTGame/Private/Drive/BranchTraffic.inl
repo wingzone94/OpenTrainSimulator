@@ -34,6 +34,9 @@
             TEXT("Leaf"),TEXT("Board"),TEXT("Green4"),TEXT("Green5"),TEXT("GreenDoor"),TEXT("Idle")};
         const TCHAR* Name=Roles[K];
         if(Entry.model==B3::stock(ot::data::TrainSeries::SeriesE127_100) && K==3)Name=TEXT("RearPan");
+        if(Entry.model==B3::stock(ot::data::TrainSeries::SeriesKiHa120) &&
+           Entry.route>=B3::Route::PilotZE && Entry.route<=B3::Route::PilotZR)
+            return Fleet.PrepareTrainPiece(FString::Printf(TEXT("RSO_B3OT120_Kameyama%s"),Name));
         return Fleet.PrepareTrainPiece(FString::Printf(TEXT("RSO_B3%s_%s"),UTF8_TO_TCHAR(Entry.mesh()),Name));
     };
     const auto JointB3=[](const B3::Passing& Entry,int K){

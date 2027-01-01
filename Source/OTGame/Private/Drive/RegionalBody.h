@@ -120,15 +120,18 @@ struct Builder {
     }
 };
 
+enum class PaintScheme {Standard,Twilight,Kameyama};
 struct Car:Builder {
     const Model model;
     const CarGeometry& geometry;
     const double half,width;
-    const bool fast,classic,hk,alpine,night;
-    Car(Model type,const CarGeometry& g,bool twilight=false):Builder(type),model(type),geometry(g),
+    const bool fast,classic,hk,alpine,night,kame;
+    Car(Model type,const CarGeometry& g,PaintScheme scheme=PaintScheme::Standard):Builder(type),model(type),geometry(g),
         half(g.pitch*.5),width(g.halfWidth),fast(express(type)),classic(type==Model::Diesel52),
-        hk(type==Model::HokuLocal),alpine(type==Model::Alpine127),night(type==Model::Sleeper81){
-        if(night && twilight){paint[Body].rgb=0x174135;paint[Stripe].rgb=0xe6bd56;paint[Accent].rgb=0x174135;}
+        hk(type==Model::HokuLocal),alpine(type==Model::Alpine127),night(type==Model::Sleeper81),
+        kame(type==Model::Diesel120 && scheme==PaintScheme::Kameyama){
+        if(kame){paint[Stripe].rgb=0x67478e;paint[Accent].rgb=0x795798;}
+        if(night && scheme==PaintScheme::Twilight){paint[Body].rgb=0x174135;paint[Stripe].rgb=0xe6bd56;paint[Accent].rgb=0x174135;}
     }
     // Livery follows the real apertures; none of these stripes crosses an
     // opening. Single sliding doors carry the same colours in local space.
@@ -137,6 +140,7 @@ struct Car:Builder {
             a=std::max(z0,a);b=std::min(z1,b);
             if(b>a)plane(mat,{(x0+x1)*.5,y+side*.004,(a+b)*.5},Ax*((x1-x0)*.5),Az*((b-a)*.5),Ay*side);
         };
+        if(kame){stripe(Stripe,1.045,1.232);stripe(Stripe,3.123,3.34);return;}
         if(model==Model::Kasuga75){stripe(Stripe,1.635,1.794);stripe(Stripe,3.12,3.23);return;}
         if(model==Model::Hok413){stripe(Stripe,1.375,1.725);return;}
         if(model==Model::Nanao415)return;
@@ -393,8 +397,8 @@ struct Car:Builder {
         auto panel=[&](Finish mat,double lo,double hi,double base,double cap){
             quad(mat,path(lo,base),path(hi,base),path(hi,cap),path(lo,cap),normal,mat!=Pane);
         };
-        const Finish mask=classic?Body:hk?Stripe:Seal;
-        const Finish front=classic?Stripe:hk?Stripe:alpine?Body:Metal;
+        const Finish mask=classic?Body:hk || kame?Stripe:Seal;
+        const Finish front=classic || hk || kame?Stripe:alpine?Body:Metal;
         for(double side:{-1.,1.}){
             const double lip=width*side;
             const double y[]={0.,.31,.387,.465,.86,wide-.01,width-.057,width};
@@ -402,18 +406,18 @@ struct Car:Builder {
                 const double l=y[i]*side,r=y[i+1]*side;
                 panel(front,l,r,1.02,1.443);
                 panel(classic?Stripe:alpine?Stripe:hk?Body:Stripe,l,r,1.443,1.65);
-                panel(classic?Stripe:Accent,l,r,1.65,1.813);
+                panel(classic || kame?Stripe:Accent,l,r,1.65,1.813);
                 panel(mask,l,r,1.813,bottom);
                 panel(i==0 || i==3 || i==4?Pane:mask,l,r,bottom,top);
                 panel(mask,l,r,top,3.109);
-                panel(classic?Body:hk?Stripe:Seal,l,r,3.109,3.34);
+                panel(classic?Body:hk || kame?Stripe:Seal,l,r,3.109,3.34);
             }
             quad(front,path(lip,1.02),{x,lip,1.02},{x,lip,3.34},path(lip,3.34),Ay*side,true);
             for(int i=0;i<6;++i){
                 const Pt a=shoulder(x,side,i),b=shoulder(x,side,i+1);
                 const Pt c={path(a.y,3.34).x,a.y,a.z},e={path(b.y,3.34).x,b.y,b.z};
                 quad(Body,a,b,e,c,Az);
-                quad(classic?Body:hk?Stripe:Metal,c,e,path(b.y,3.34),path(a.y,3.34),normal,true);
+                quad(classic?Body:hk || kame?Stripe:Metal,c,e,path(b.y,3.34),path(a.y,3.34),normal,true);
             }
             // Perimeter seals, wiper and grab rail.
             auto detail=[&](Finish mat,Pt a,Pt b,double depth,double radius){

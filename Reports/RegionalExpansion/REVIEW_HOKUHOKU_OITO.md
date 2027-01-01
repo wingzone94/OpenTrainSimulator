@@ -29,3 +29,5 @@
 ## 検査
 
 Tools/Routes/Regional/snow_routes.py から一時領域に限定再生成。12経路の既存駅間データと停止座標に欠落なし、6経路×3信号場が前後410 mを含め既存トンネル内に収まることをPythonで確認。C++の独立検査は test_hokuhoku_oito をビルドし、ctest -R '^RC4_HokuhokuOito$' --output-on-failure で実行できる。描画、信号間隔、車窓動画、実時分、連続走行、高速時の読込みと性能はここでは合格にしていない。
+
+初回の独立テスト通過後、旧北陸本線の運転条件との整合のため、q4・q5の小杉〜東富山にも暫定120 km/hを適用。根拠と切替位置の留保は [旧北陸本線の記録](REVIEW_HOKURIKU_COAST.md) に記載した。

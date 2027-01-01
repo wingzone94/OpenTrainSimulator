@@ -161,6 +161,15 @@ inline constexpr Interchange connections(std::string_view call,std::string_view 
             // direction relative to the JM pair, not its passenger identity.
             if(k>='0' && k<='5' && std::string_view(item.name)=="京葉線")continue;
             if(((k>='6' && k<='9') || k=='c' || k=='d') && std::string_view(item.name)=="武蔵野線")continue;
+            // At the two traction breaks omit the section already served.
+            if(call=="rc4_ze_908"){
+                if((k=='e' || k=='f' || k=='k' || k=='l') && std::string_view(item.name)=="関西本線・名古屋方面")continue;
+                if((k=='g' || k=='h') && std::string_view(item.name)=="関西本線・加茂方面")continue;
+            }
+            if(call=="rc4_zg_1285"){
+                if((k=='g' || k=='h') && std::string_view(item.name)=="関西本線・亀山方面")continue;
+                if((k=='i' || k=='j' || (k>='o' && k<='r')) && std::string_view(item.name)=="大和路線（関西本線）")continue;
+            }
         }
         if(call=="rc4_q6_915" && service.substr(0,8)=="svc_b3_q"){
             // Minami-Otari is the change of traction. Show only the
