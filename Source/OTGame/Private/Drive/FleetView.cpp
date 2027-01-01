@@ -172,6 +172,7 @@ const TCHAR* FOTFleet::BoardRole(int Model) const {
 void FOTFleet::AddCar(ot::game::CarLayout P,float Centre,float Pitch,int I,bool First,bool Last) {
     using ot::game::CarKind;
     namespace ex=ot::game::expansion;
+    if(DetailPreview && First)PreviewNoseCm=(Centre+.5f*Pitch)*100.f;
     if(!PriorContentProbe && P.branch==ex::stock(ot::data::TrainSeries::Odakyu60000) &&
        !First && !Last && (RunRoute==ex::Route::OdakyuDown || RunRoute==ex::Route::OdakyuUp)){
         const auto Body=ex::m600Body(I,RunRoute==ex::Route::OdakyuDown);
@@ -586,7 +587,10 @@ void FOTFleet::ClearStock() {
         Panel.Anchor=-1;
         if(Panel.Plate)Panel.Plate->SetVisibility(false,true);
     }
-    for (auto& Pair:Groups) Pair.Value->ClearInstances();
+    for(auto& Pair:Groups){
+        if(LastDetailPreview && Pair.Value->GetInstanceCount())Pair.Value->SetForcedLodModel(0);
+        Pair.Value->ClearInstances();
+    }
     DualAxis=false;
     for (auto* Part:{Needle,Main,PowerHandle,BrakeHandle,DemandPointer,RightController}) Part->SetVisibility(false);
     Green4M=Green5M=DoorOpen=0.f;
@@ -686,7 +690,12 @@ void FOTFleet::Assemble(const ot::sim::Simulation& Sim,int Gallery) {
         ot::data::PhysicalCar PreviewCar{};
         PreviewCar.series=Vehicle.series;
         PreviewCar.unitNumber=Vehicle.cars;
-        AddCar(carLayout(PreviewCar),0.f,float(expansion::carPitch(Vehicle,0)),0,true,false);
+        PreviewCar.unitCars=Vehicle.cars;
+        const bool Flip=expansion::reverse321View(RunRoute,Vehicle.series,Vehicle.cars,Vehicle.cars) ||
+            expansion::reverseCoastalView(RunRoute,Vehicle.series,Vehicle.cars,Vehicle.cars);
+        if(Flip){PreviewCar.unitNumber=1;PreviewCar.reversed=true;}
+        const auto PreviewLayout=carLayout(PreviewCar);
+        AddCar(PreviewLayout,0.f,PreviewLayout.geometry().pitch,0,true,false);
         return;
     }
     if(Gallery>=0 && (AwaySO || sotetsu::through(SlotSO)) && Commuter>=4 && Commuter<4+sotetsu::ThroughTypes){
@@ -886,7 +895,7 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
     const int NextLead=Gallery>=0 || !Lead.here?0:Lead.coupled && View==0?2:1;
     const bool Use233=NextStock==0 && (Gallery>=0 || View==1);
     const bool OtherEnd=Gallery<0 && Line.fuji.active && Line.fuji.outbound;
-    if (OtherEnd!=FujiCabChanged || (Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastPreviewTrain!=PreviewTrain || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LeadShown!=NextLead || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
+    if (LastDetailPreview!=DetailPreview || OtherEnd!=FujiCabChanged || (Gallery>=0 && (LastPreviewSlot!=PreviewSlot || LastPreviewTrain!=PreviewTrain || LastReviewRow!=ReviewRow)) || Use233!=Exterior233 || Commuter!=NextStock || Bankers!=NeedBank || LeadShown!=NextLead || LastSession!=Session || LastGeneration!=S.generation || LastGallery!=Gallery || S.tick<LastTick || Only!=LeadingOnly) {
         const float PriorOpen=LastSession==Session && LastGeneration==S.generation && LastGallery==Gallery?DoorOpen:0.f;
         Exterior233=Use233;
         if(Use233)Series=2;
@@ -898,7 +907,11 @@ void FOTFleet::Update(const ot::sim::Simulation& Sim,uint64 Session,int View,int
         FujiCabChanged=OtherEnd;
         LeadShown=NextLead;
         LeadingOnly=Only;
+        PreviewNoseCm=1000.f;
         Assemble(Sim,Gallery);
+        LastDetailPreview=DetailPreview;
+        if(DetailPreview)for(auto& Pair:Groups)
+            if(Pair.Value->GetInstanceCount())Pair.Value->SetForcedLodModel(1);
         const auto& Calls=Sim.service().calls;
         SetHeadboard(ot::game::headboardPage(Calls.empty()?std::string_view{}:
                                                 std::string_view(Calls.back().nodeId),Gallery>=0),true);

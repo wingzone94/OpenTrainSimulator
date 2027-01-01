@@ -1,4 +1,5 @@
 #include "OTWorld.h"
+#include "DeparturePreview.h"
 #include "DoorCycle.h"
 #include "Crowd.h"
 #include "Disruption.h"
@@ -1112,6 +1113,8 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     const double WeatherSeconds=bGallery?FPlatformTime::Seconds():double(S.tick)/60.;
     const auto Storm=ot::weather::stormAt(ActiveWeather,WeatherSeconds,Tunnel || bGallery);
     SetTunnelLight(Depth,Station,Storm.light);
+    const bool RoutePreview=TitleCamera && bGallery && TitleShift>0.f && !Link && BoardCamera<0;
+    Fleet.DetailPreview=RoutePreview;
     if(Link){
         // Engines for an up train come towards its cab, against the line.
         const bool Facing=Link->fromAhead();
@@ -1300,8 +1303,12 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
         Eye=FVector(2086.f,702.f,192.f);
         Aim=FVector(584.f-.423f*TitleShift,.906f*TitleShift,230.f);
         Fov=41.f;
-        // Smaller and higher, above the departure card.
-        if(TitleShift>0.f){Aim.Z=14.f;Fov=62.f;}
+        if(RoutePreview){
+            const auto Frame=ot::game::DeparturePreview::frame(PreviewPractice);
+            Eye=FVector(Fleet.PreviewNoseCm+Frame.back,Frame.side,Frame.height);
+            Aim=Eye+FRotator(-Frame.pitch,180.f+Frame.yaw,0.f).Vector()*2000.f;
+            Fov=Frame.fov;
+        }
     }
     if (BoardCamera>=0) {
         const float Nose=bGallery?1000.f:0.f;
@@ -1447,18 +1454,20 @@ void FOTWorld::Update(ACameraActor* Camera, const ot::sim::Simulation& Sim, cons
     Grade.bOverride_FilmShoulder=true;Grade.FilmShoulder=.29f;
     Grade.bOverride_GrainIntensity=true;Grade.GrainIntensity=bGallery?.09f:.022f;
     // Radius in world units keeps the scale of contact shade independent of FOV.
-    const bool LocalShade=!bGallery && ActiveQuality.Preset!=EOTQualityPreset::Low;
+    const bool PreviewShade=RoutePreview && (ActiveQuality.Preset==EOTQualityPreset::High ||
+                                              ActiveQuality.Preset==EOTQualityPreset::Ultra);
+    const bool LocalShade=PreviewShade || (!bGallery && ActiveQuality.Preset!=EOTQualityPreset::Low);
     Grade.bOverride_AmbientOcclusionIntensity=LocalShade;
     Grade.bOverride_AmbientOcclusionRadius=LocalShade;
     Grade.bOverride_AmbientOcclusionRadiusInWS=LocalShade;
     Grade.AmbientOcclusionRadiusInWS=true;
-    Grade.AmbientOcclusionRadius=115.f;
+    Grade.AmbientOcclusionRadius=PreviewShade?45.f:115.f;
     Grade.AmbientOcclusionIntensity=FMath::Lerp(Dark?.50f:.78f,.40f,Depth);
     Grade.bOverride_BloomThreshold=true;Grade.BloomThreshold=.85f;
     Grade.bOverride_VignetteIntensity=true;
-    Grade.VignetteIntensity=bDriver?.28f:.40f;
+    Grade.VignetteIntensity=RoutePreview?.10f:bDriver?.28f:.40f;
     Grade.bOverride_BloomIntensity=true;
-    Grade.BloomIntensity=Dark?.72f:.38f;
+    Grade.BloomIntensity=RoutePreview?.22f:Dark?.72f:.38f;
     Lens->SetFieldOfView(Fov);
     // Interior sight lines stay rigidly attached to the occupied car.
     auto ViewPose=CabPose;

@@ -566,6 +566,7 @@ struct FOTDrive {
         World.Fleet.PreviewSlot=World.Fleet.PreviewStock>=0?PreviewTrip->slot:-1;
         const int Preview=PreviewTrip?std::min(2,PreviewTrip->series):2;
         World.TitleCamera=true;World.TitleShift=Home.routes()?296.f:0.f;
+        World.PreviewPractice=Home.routes() && PreviewTrip && ot::game::UnoCoupling::task(PreviewTrip->serviceId)>=0;
         World.Update(Camera,Run->state(),Run->pack().get(),Generation,1,Preview,.58f,2140.f);
         World.Fleet.PreviewStock=-1;
         World.Fleet.PreviewSlot=-1;

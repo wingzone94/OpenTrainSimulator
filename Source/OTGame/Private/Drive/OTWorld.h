@@ -58,6 +58,7 @@ public:
     bool TitleCamera=false;
     // Turns the title view so that the train clears the selection columns.
     float TitleShift=0.f;
+    bool PreviewPractice=false;
     // Sets the train beside the list of the vehicle hall, as part of the
     // viewing distance. Zero everywhere else.
     float ShowShift=0.f;

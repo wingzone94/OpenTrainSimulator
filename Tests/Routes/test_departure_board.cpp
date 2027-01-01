@@ -1,4 +1,6 @@
 #include "Showroom.h"
+#include "DeparturePreview.h"
+#include <cmath>
 #include "PauseMenu.h"
 #include "Data/OTDataValidator.h"
 #include <fstream>
@@ -15,6 +17,25 @@ int main() {
         std::cout<<(ok?"PASS ":"FAIL ")<<name<<'\n';
         (ok?pass:fail)++;
     };
+    // Project the front 1.5 m of the vehicle onto the 1280 x 720 board.
+    // A short cab and a long sleeper use the same coupler-relative frame.
+    for(bool practice:{false,true}){
+        const auto f=DeparturePreview::frame(practice);
+        const double rad=std::acos(-1.)/180.,a=f.yaw*rad,b=f.pitch*rad;
+        const double lens=640./std::tan(f.fov*rad*.5);
+        bool clear=true;
+        for(double nose:{815.,1000.,1083.5})for(double x:{nose-150.,nose+12.})
+            for(double y:{-160.,160.})for(double z:{22.,455.}){
+                const double dx=nose+f.back-x,dy=f.side-y,dz=z-f.height;
+                const double forward=dx*std::cos(a)+dy*std::sin(a);
+                const double depth=forward*std::cos(b)-dz*std::sin(b);
+                const double u=640.+lens*(dy*std::cos(a)-dx*std::sin(a))/depth;
+                const double v=360.-lens*(dz*std::cos(b)+forward*std::sin(b))/depth;
+                clear=clear && depth>0 && u>710 && u<1240 && v>8 &&
+                    v<(practice?DepartureBoard::taskTop:DepartureBoard::cardTop)-8;
+            }
+        check(clear,practice?"preview clears coupling shortcut":"preview clears settings card");
+    }
     auto load=[](const char* path,ScenarioBundle& bundle) {
         std::ifstream f(path);
         std::ostringstream raw;

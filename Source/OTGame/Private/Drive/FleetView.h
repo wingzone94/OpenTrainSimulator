@@ -28,6 +28,8 @@ public:
     void Close();
     float Green4M=0, Green5M=0;
     int Series=1;
+    bool DetailPreview=false;
+    float PreviewNoseCm=1000.f;
     int PreviewStock=-1;
     int PreviewSlot=-1;
     // The vehicle hall shows a whole formation. The number tells one from the next.
@@ -127,6 +129,7 @@ private:
     uint64 LastSession=0,LastTick=0;
     uint32 LastGeneration=0;
     int LastGallery=-2;
+    bool LastDetailPreview=false;
     int Commuter=-1;
     bool Rapid521=false;
     bool WestSO=false;
