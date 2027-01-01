@@ -21,7 +21,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 1,p_narita_airport,svc_narita_airport_e217_local,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 1,p_narita_airport,svc_narita_airport_e217_local,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 1,p_narita_airport,svc_narita_airport_e217_local,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-1,p_narita_airport,svc_narita_airport_e217_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+1,p_narita_airport,svc_narita_airport_e217_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 1,p_narita_airport,svc_narita_airport_e217_local,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 1,p_narita_airport,svc_narita_airport_e217_local,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0.188662963,720,抽出条件内
 1,p_narita_airport,svc_narita_airport_e217_local,19,kinshicho,錦糸町,0,47810,47810,surface,4,2,R,1,9.68,4,6.25,0.190143196,1120,抽出条件内
@@ -47,7 +47,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 2,p_kashima_jingu,svc_kashima_jingu_113mix_local,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 2,p_kashima_jingu,svc_kashima_jingu_113mix_local,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 2,p_kashima_jingu,svc_kashima_jingu_113mix_local,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-2,p_kashima_jingu,svc_kashima_jingu_113mix_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+2,p_kashima_jingu,svc_kashima_jingu_113mix_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 2,p_kashima_jingu,svc_kashima_jingu_113mix_local,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 2,p_kashima_jingu,svc_kashima_jingu_113mix_local,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0.188662963,720,抽出条件内
 2,p_kashima_jingu,svc_kashima_jingu_113mix_local,19,kinshicho,錦糸町,0,47810,47810,surface,4,2,R,1,9.68,4,6.25,0.190143196,1120,抽出条件内
@@ -75,7 +75,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 3,p_kimitsu,svc_kimitsu_e235_local,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 3,p_kimitsu,svc_kimitsu_e235_local,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 3,p_kimitsu,svc_kimitsu_e235_local,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-3,p_kimitsu,svc_kimitsu_e235_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+3,p_kimitsu,svc_kimitsu_e235_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 3,p_kimitsu,svc_kimitsu_e235_local,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 3,p_kimitsu,svc_kimitsu_e235_local,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0.188662963,720,抽出条件内
 3,p_kimitsu,svc_kimitsu_e235_local,19,kinshicho,錦糸町,0,47810,47810,surface,4,2,R,1,9.68,4,6.25,0.190143196,1120,抽出条件内
@@ -102,7 +102,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 4,p_tateyama,svc_tateyama_113_classic_local,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 4,p_tateyama,svc_tateyama_113_classic_local,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 4,p_tateyama,svc_tateyama_113_classic_local,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-4,p_tateyama,svc_tateyama_113_classic_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+4,p_tateyama,svc_tateyama_113_classic_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 4,p_tateyama,svc_tateyama_113_classic_local,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 4,p_tateyama,svc_tateyama_113_classic_local,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0.188662963,720,抽出条件内
 4,p_tateyama,svc_tateyama_113_classic_local,19,kinshicho,錦糸町,0,47810,47810,surface,4,2,R,1,9.68,4,6.25,0.190143196,1120,抽出条件内
@@ -131,7 +131,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0.188662963,720,抽出条件内
 5,p_kazusa_ichinomiya,svc_kazusa_ichinomiya_e217_local,19,kinshicho,錦糸町,0,47810,47810,surface,4,2,R,1,9.68,4,6.25,0.190143196,1120,抽出条件内
@@ -157,7 +157,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 6,p_ohara,svc_ohara_e235_local,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 6,p_ohara,svc_ohara_e235_local,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 6,p_ohara,svc_ohara_e235_local,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-6,p_ohara,svc_ohara_e235_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+6,p_ohara,svc_ohara_e235_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 6,p_ohara,svc_ohara_e235_local,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 6,p_ohara,svc_ohara_e235_local,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0.188662963,720,抽出条件内
 6,p_ohara,svc_ohara_e235_local,19,kinshicho,錦糸町,0,47810,47810,surface,4,2,R,1,9.68,4,6.25,0.190143196,1120,抽出条件内
@@ -184,7 +184,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 7,p_katsuura,svc_katsuura_113_local,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 7,p_katsuura,svc_katsuura_113_local,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 7,p_katsuura,svc_katsuura_113_local,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-7,p_katsuura,svc_katsuura_113_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+7,p_katsuura,svc_katsuura_113_local,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 7,p_katsuura,svc_katsuura_113_local,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 7,p_katsuura,svc_katsuura_113_local,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0.188662963,720,抽出条件内
 7,p_katsuura,svc_katsuura_113_local,19,kinshicho,錦糸町,0,47810,47810,surface,4,2,R,1,9.68,4,6.25,0.190143196,1120,抽出条件内
@@ -216,7 +216,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 9,p_zushi_tokyo,svc_zushi_tokyo_e235,8,shin_kawasaki,新川崎,1,17250,17250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 9,p_zushi_tokyo,svc_zushi_tokyo_e235,9,musashi_kosugi,武蔵小杉,1,18460,18460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 9,p_zushi_tokyo,svc_zushi_tokyo_e235,10,nishi_oi,西大井,1,24860,24860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-9,p_zushi_tokyo,svc_zushi_tokyo_e235,11,shinagawa,品川,1,26310,26310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+9,p_zushi_tokyo,svc_zushi_tokyo_e235,11,shinagawa,品川,1,26310,26310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 9,p_zushi_tokyo,svc_zushi_tokyo_e235,12,shimbashi,新橋,1,29450,29450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 9,p_zushi_tokyo,svc_zushi_tokyo_e235,13,tokyo,東京,1,31310,31310,metro,4,2,R,1,11.6,-1,0,0,0,抽出条件内
 10,p_kurihama_chiba,svc_chiba_e235,0,kurihama,久里浜,1,0,0,peninsula,4,1,L,1,4,4.4,6.25,0,480,抽出条件内
@@ -235,7 +235,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 10,p_kurihama_chiba,svc_chiba_e235,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 10,p_kurihama_chiba,svc_chiba_e235,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 10,p_kurihama_chiba,svc_chiba_e235,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-10,p_kurihama_chiba,svc_chiba_e235,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+10,p_kurihama_chiba,svc_chiba_e235,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 10,p_kurihama_chiba,svc_chiba_e235,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 10,p_kurihama_chiba,svc_chiba_e235,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0,173,抽出条件内
 10,p_kurihama_chiba,svc_chiba_e235,19,shin_nihombashi,新日本橋,1,44390,44390,metro,2,1,R,1,11.6,-1,6.25,0,156,抽出条件内
@@ -263,7 +263,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 11,p_kurihama_chiba,svc_chiba_e217,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 11,p_kurihama_chiba,svc_chiba_e217,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 11,p_kurihama_chiba,svc_chiba_e217,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-11,p_kurihama_chiba,svc_chiba_e217,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+11,p_kurihama_chiba,svc_chiba_e217,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 11,p_kurihama_chiba,svc_chiba_e217,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 11,p_kurihama_chiba,svc_chiba_e217,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0,173,抽出条件内
 11,p_kurihama_chiba,svc_chiba_e217,19,shin_nihombashi,新日本橋,1,44390,44390,metro,2,1,R,1,11.6,-1,6.25,0,156,抽出条件内
@@ -291,7 +291,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 12,p_kurihama_chiba,svc_chiba_113,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 12,p_kurihama_chiba,svc_chiba_113,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 12,p_kurihama_chiba,svc_chiba_113,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-12,p_kurihama_chiba,svc_chiba_113,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+12,p_kurihama_chiba,svc_chiba_113,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 12,p_kurihama_chiba,svc_chiba_113,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 12,p_kurihama_chiba,svc_chiba_113,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0,173,抽出条件内
 12,p_kurihama_chiba,svc_chiba_113,19,shin_nihombashi,新日本橋,1,44390,44390,metro,2,1,R,1,11.6,-1,6.25,0,156,抽出条件内
@@ -314,7 +314,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 13,p_chiba_kurihama,svc_down_e235,8,shin_nihombashi,新日本橋,1,20420,44145,metro,2,1,R,1,11.6,-1,6.25,0,173,抽出条件内
 13,p_chiba_kurihama,svc_down_e235,9,tokyo,東京,1,21500,43065,metro,4,2,R,1,11.6,-1,6.25,0,298,抽出条件内
 13,p_chiba_kurihama,svc_down_e235,10,shimbashi,新橋,1,23360,41205,metro,2,1,R,1,11.6,-1,6.25,0.1899634074,503,抽出条件内
-13,p_chiba_kurihama,svc_down_e235,11,shinagawa,品川,1,26500,38065,surface,9,4,L,1,4,-1,6.25,0,232,抽出条件内
+13,p_chiba_kurihama,svc_down_e235,11,shinagawa,品川,1,26500,38065,surface,9,4,L,1,4,-1,6.25,0,232,並行線の実描画位置要確認
 13,p_chiba_kurihama,svc_down_e235,12,nishi_oi,西大井,1,27950,36615,surface,2,2,L,1,4,-1,6.25,0.4239669221,1024,抽出条件内
 13,p_chiba_kurihama,svc_down_e235,13,musashi_kosugi,武蔵小杉,1,34350,30215,JR-gate,2,2,L,1,10.34,10.34,6.25,0.1980653791,194,抽出条件内
 13,p_chiba_kurihama,svc_down_e235,14,shin_kawasaki,新川崎,1,35560,29005,surface,8,1,R,1,9.68,4,6.25,0.190143196,600,抽出条件内
@@ -342,7 +342,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 14,p_chiba_kurihama,svc_down_e217,8,shin_nihombashi,新日本橋,1,20420,44145,metro,2,1,R,1,11.6,-1,6.25,0,173,抽出条件内
 14,p_chiba_kurihama,svc_down_e217,9,tokyo,東京,1,21500,43065,metro,4,2,R,1,11.6,-1,6.25,0,298,抽出条件内
 14,p_chiba_kurihama,svc_down_e217,10,shimbashi,新橋,1,23360,41205,metro,2,1,R,1,11.6,-1,6.25,0.1899634074,503,抽出条件内
-14,p_chiba_kurihama,svc_down_e217,11,shinagawa,品川,1,26500,38065,surface,9,4,L,1,4,-1,6.25,0,232,抽出条件内
+14,p_chiba_kurihama,svc_down_e217,11,shinagawa,品川,1,26500,38065,surface,9,4,L,1,4,-1,6.25,0,232,並行線の実描画位置要確認
 14,p_chiba_kurihama,svc_down_e217,12,nishi_oi,西大井,1,27950,36615,surface,2,2,L,1,4,-1,6.25,0.4239669221,1024,抽出条件内
 14,p_chiba_kurihama,svc_down_e217,13,musashi_kosugi,武蔵小杉,1,34350,30215,JR-gate,2,2,L,1,10.34,10.34,6.25,0.1980653791,194,抽出条件内
 14,p_chiba_kurihama,svc_down_e217,14,shin_kawasaki,新川崎,1,35560,29005,surface,8,1,R,1,9.68,4,6.25,0.190143196,600,抽出条件内
@@ -370,7 +370,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 15,p_chiba_kurihama,svc_down_113,8,shin_nihombashi,新日本橋,1,20420,44145,metro,2,1,R,1,11.6,-1,6.25,0,173,抽出条件内
 15,p_chiba_kurihama,svc_down_113,9,tokyo,東京,1,21500,43065,metro,4,2,R,1,11.6,-1,6.25,0,298,抽出条件内
 15,p_chiba_kurihama,svc_down_113,10,shimbashi,新橋,1,23360,41205,metro,2,1,R,1,11.6,-1,6.25,0.1899634074,503,抽出条件内
-15,p_chiba_kurihama,svc_down_113,11,shinagawa,品川,1,26500,38065,surface,9,4,L,1,4,-1,6.25,0,232,抽出条件内
+15,p_chiba_kurihama,svc_down_113,11,shinagawa,品川,1,26500,38065,surface,9,4,L,1,4,-1,6.25,0,232,並行線の実描画位置要確認
 15,p_chiba_kurihama,svc_down_113,12,nishi_oi,西大井,1,27950,36615,surface,2,2,L,1,4,-1,6.25,0.4239669221,1024,抽出条件内
 15,p_chiba_kurihama,svc_down_113,13,musashi_kosugi,武蔵小杉,1,34350,30215,JR-gate,2,2,L,1,10.34,10.34,6.25,0.1980653791,194,抽出条件内
 15,p_chiba_kurihama,svc_down_113,14,shin_kawasaki,新川崎,1,35560,29005,surface,8,1,R,1,9.68,4,6.25,0.190143196,600,抽出条件内
@@ -1198,7 +1198,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 62,p_b3_na,svc_b3_na_airport,13,shin_kawasaki,新川崎,1,29250,29250,surface,8,1,R,1,9.68,4,6.25,0.1980653791,194,抽出条件内
 62,p_b3_na,svc_b3_na_airport,14,musashi_kosugi,武蔵小杉,1,30460,30460,JR-gate,2,2,R,1,10.34,10.34,6.25,0.4234253997,1024,抽出条件内
 62,p_b3_na,svc_b3_na_airport,15,nishi_oi,西大井,1,36860,36860,surface,2,2,L,1,4,-1,6.25,0,232,抽出条件内
-62,p_b3_na,svc_b3_na_airport,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,抽出条件内
+62,p_b3_na,svc_b3_na_airport,16,shinagawa,品川,1,38310,38310,surface,9,4,L,1,4,-1,6.25,0.1899296296,503,並行線の実描画位置要確認
 62,p_b3_na,svc_b3_na_airport,17,shimbashi,新橋,1,41450,41450,metro,2,1,R,1,11.6,-1,6.25,0,298,抽出条件内
 62,p_b3_na,svc_b3_na_airport,18,tokyo,東京,1,43310,43310,metro,4,2,R,1,11.6,-1,6.25,0,173,抽出条件内
 62,p_b3_na,svc_b3_na_airport,19,shin_nihombashi,新日本橋,1,44390,44390,metro,2,1,R,1,11.6,-1,6.25,0,156,抽出条件内
@@ -9339,7 +9339,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 341,p_b3_za,svc_b3_za_0,9,rc4_z6_246,北朝霞,1,33225,33225,branch,2,1,R,1,9.68,9.68,6.25,0.4838514243,788,抽出条件内
 341,p_b3_za,svc_b3_za_0,10,rc4_z6_279,西浦和,0,38150,38150,branch,4,1,L,0,17.68,4,6.25,0.4838514243,804,抽出条件内
 341,p_b3_za,svc_b3_za_0,11,rc4_za_398,与野,0,43175,43175,branch,8,1,L,0,4,4,6.249999999,0,188,抽出条件内
-341,p_b3_za,svc_b3_za_0,12,rc4_za_411,さいたま新都心,0,44350,44350,branch,8,2,L,0,4,4,6.25,0.3423743997,216,抽出条件内
+341,p_b3_za,svc_b3_za_0,12,rc4_za_411,さいたま新都心,0,44350,44350,branch,8,2,L,0,4,4,6.25,0.3023249421,216,抽出条件内
 341,p_b3_za,svc_b3_za_0,13,rc4_za_430,大宮,1,45700,45700,branch,3,2,L,1,13.68,4,0,0,0,抽出条件内
 342,p_b3_za,svc_b3_za_1,0,rc4_za_0,八王子,1,0,0,branch,6,3,R,1,9.68,4,6.25,0.3423743997,692,抽出条件内
 342,p_b3_za,svc_b3_za_1,1,rc4_za_74,豊田,1,4325,4325,branch,4,2,R,1,13.68,4,6.25,0.3423743997,392,抽出条件内
@@ -9353,9 +9353,9 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 342,p_b3_za,svc_b3_za_1,9,rc4_z6_246,北朝霞,1,33225,33225,branch,2,1,R,1,9.68,9.68,6.25,0.4838514243,788,抽出条件内
 342,p_b3_za,svc_b3_za_1,10,rc4_z6_279,西浦和,0,38150,38150,branch,4,1,L,0,17.68,4,6.25,0.4838514243,804,抽出条件内
 342,p_b3_za,svc_b3_za_1,11,rc4_za_398,与野,0,43175,43175,branch,8,1,L,0,4,4,6.249999999,0,188,抽出条件内
-342,p_b3_za,svc_b3_za_1,12,rc4_za_411,さいたま新都心,0,44350,44350,branch,8,2,L,0,4,4,6.25,0.3423743997,216,抽出条件内
+342,p_b3_za,svc_b3_za_1,12,rc4_za_411,さいたま新都心,0,44350,44350,branch,8,2,L,0,4,4,6.25,0.3023249421,216,抽出条件内
 342,p_b3_za,svc_b3_za_1,13,rc4_za_430,大宮,1,45700,45700,branch,3,2,L,1,13.68,4,0,0,0,抽出条件内
-343,p_b3_zb,svc_b3_zb_0,0,rc4_za_430,大宮,1,0,0,branch,3,2,R,1,13.68,4,6.249999996,0.3423743997,216,抽出条件内
+343,p_b3_zb,svc_b3_zb_0,0,rc4_za_430,大宮,1,0,0,branch,3,2,R,1,13.68,4,6.249999996,0.3023249421,216,抽出条件内
 343,p_b3_zb,svc_b3_zb_0,1,rc4_za_411,さいたま新都心,0,1350,1350,branch,8,2,L,0,4,4,6.249999999,0,188,抽出条件内
 343,p_b3_zb,svc_b3_zb_0,2,rc4_za_398,与野,0,2525,2525,branch,8,1,L,0,4,4,6.25,0.4838514243,804,抽出条件内
 343,p_b3_zb,svc_b3_zb_0,3,rc4_z6_279,西浦和,0,7550,7550,branch,4,1,L,0,17.68,4,6.25,0.4838514243,788,抽出条件内
@@ -9369,7 +9369,7 @@ slot,path,service,index,station_id,station,stop,metres,ref_m,geometry,roads,plat
 343,p_b3_zb,svc_b3_zb_0,11,rc4_za_99,日野,1,38925,38925,branch,2,1,R,1,9.68,9.68,6.25,0.3423743997,392,抽出条件内
 343,p_b3_zb,svc_b3_zb_0,12,rc4_za_74,豊田,1,41375,41375,branch,4,2,L,1,13.68,4,6.25,0.3423743997,692,抽出条件内
 343,p_b3_zb,svc_b3_zb_0,13,rc4_za_0,八王子,1,45700,45700,branch,6,3,L,1,13.68,4,0,0,0,抽出条件内
-344,p_b3_zb,svc_b3_zb_1,0,rc4_za_430,大宮,1,0,0,branch,3,2,R,1,13.68,4,6.249999996,0.3423743997,216,抽出条件内
+344,p_b3_zb,svc_b3_zb_1,0,rc4_za_430,大宮,1,0,0,branch,3,2,R,1,13.68,4,6.249999996,0.3023249421,216,抽出条件内
 344,p_b3_zb,svc_b3_zb_1,1,rc4_za_411,さいたま新都心,0,1350,1350,branch,8,2,L,0,4,4,6.249999999,0,188,抽出条件内
 344,p_b3_zb,svc_b3_zb_1,2,rc4_za_398,与野,0,2525,2525,branch,8,1,L,0,4,4,6.25,0.4838514243,804,抽出条件内
 344,p_b3_zb,svc_b3_zb_1,3,rc4_z6_279,西浦和,0,7550,7550,branch,4,1,L,0,17.68,4,6.25,0.4838514243,788,抽出条件内

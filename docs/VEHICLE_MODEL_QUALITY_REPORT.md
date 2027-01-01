@@ -1,3 +1,11 @@
+# RC5 車両検証　2027年1月1日
+
+**認定0件、保留275件。** Museとの[照合53項目](../Reports/RegionalExpansion/RC5_FLEET_CASES.csv)には番台確認、重複する課題と未割当も含む。パッチの採否と保留理由は[統合記録](../Reports/RegionalExpansion/RC5_INTEGRATION.md)を参照。
+
+[19モデル×12視点](../Reports/RegionalExpansion/RC5_VIEWS.csv)の簡易画像比較、変更対象81部品×3 LODのFBX照合、小田急5 OTMの検査を実施。UE取込と実機検証は未了。台帳の画像欄には過去の相対パスも含まれる。RC5版の実機証拠はまだない。
+
+---
+
 # RC4 車両検証
 
 **再点検ブランチで合格0件、保留272件。** 新たな運転車両22枠を初期・最新・最高とA〜Gすべて未加点で追加。今回の実行時生成車両には下記の公開版のLOD検査結果を適用しない。

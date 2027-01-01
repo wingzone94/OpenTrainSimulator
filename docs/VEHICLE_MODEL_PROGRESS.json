@@ -40450,16 +40450,18 @@
       "variant": "ケヨ501参考 10両",
       "sources": [
         "https://tochiyo-shiryo.hatenablog.com/entry/TcE233-5001",
-        "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"
+        "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html",
+        "https://4gousya.net/jr_e/4016.php",
+        "https://4gousya.net/jr_e/4016.php?class=56"
       ],
-      "focus": "3・5・9号車の集電装置位置、5号車の予備パンタ、行先窓と帯色。6＋4両は別途照合",
+      "focus": "固定10両の3・5・9号車は集電、予備は5号車のみ。9号車はモハE233-5400。",
       "bodies": [
         "RSO_B3KE5_End",
-        "RSO_B3KE5_Mid",
         "RSO_B3KE5_Pan",
         "RSO_B3KE5_Mid",
-        "RSO_B3KE5_Pan",
         "RSO_B3KE5_Mid",
+        "RSO_B3KE5_Mid",
+        "RSO_B3KE5_PanSpare",
         "RSO_B3KE5_Mid",
         "RSO_B3KE5_Pan",
         "RSO_B3KE5_Mid",
@@ -40528,6 +40530,14 @@
         "conditions": "intel_rc4",
         "verified_in_motion": false,
         "individual_review_complete": false
+      },
+      "rc5": {
+        "formation": "固定10両",
+        "expected": "5号車だけ予備パンタ。9号車は通常パンタ。",
+        "evidence": "Reports/RegionalExpansion/RC5_FLEET_CASES.csv",
+        "verified_in_motion": false,
+        "next": "9号車の屋根と5号車の折畳位置を比較",
+        "source": "https://4gousya.net/jr_e/4016.php?class=56"
       }
     },
     "drive-hk100": {
@@ -41204,9 +41214,11 @@
       }
     },
     "drive-205_musashino": {
-      "name": "205系 武蔵野線",
+      "name": "205系5000番台 武蔵野線",
       "variant": "205_Musashino",
-      "sources": [],
+      "sources": [
+        "https://4gousya.net/jr_e/4407.php"
+      ],
       "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
       "bodies": [
         "Data/Coastal/U205_End.otm",
@@ -41267,12 +41279,22 @@
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
         "individual_review_complete": false
+      },
+      "rc5": {
+        "formation": "4M4T",
+        "expected": "2・6号車のパンタグラフ位置を修正。進行方向に対する号車順は要実機確認。",
+        "source": "https://4gousya.net/jr_e/4407.php",
+        "evidence": "Reports/RegionalExpansion/RC5_FLEET_CASES.csv",
+        "verified_in_motion": false,
+        "next": "上り下りでパンタ位置とサハ5号車にパンタがないことを確認"
       }
     },
     "drive-209_musashino": {
       "name": "209系500番台 武蔵野線",
       "variant": "209_Musashino",
-      "sources": [],
+      "sources": [
+        "https://4gousya.net/jr_e/line/8112.php"
+      ],
       "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
       "bodies": [
         "Data/Coastal/U209_End.otm",
@@ -41333,12 +41355,22 @@
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
         "individual_review_complete": false
+      },
+      "rc5": {
+        "formation": "4M4T",
+        "expected": "2・6号車のパンタグラフ位置を修正。進行方向に対する号車順は要実機確認。",
+        "source": "https://4gousya.net/jr_e/line/8112.php",
+        "evidence": "Reports/RegionalExpansion/RC5_FLEET_CASES.csv",
+        "verified_in_motion": false,
+        "next": "上り下りでパンタ位置を確認"
       }
     },
     "drive-e231_musashino": {
       "name": "E231系0番台 武蔵野線",
       "variant": "E231_Musashino",
-      "sources": [],
+      "sources": [
+        "https://4gousya.net/jr_e/line/8112.php"
+      ],
       "focus": "車体色、行先、共用運転台と実車の差、戸袋と扉の位置、点灯色を確認",
       "bodies": [
         "Data/Coastal/U231_End.otm",
@@ -41399,6 +41431,14 @@
         "conditions": "rc4_regional_review",
         "verified_in_motion": false,
         "individual_review_complete": false
+      },
+      "rc5": {
+        "formation": "4M4T",
+        "expected": "2・6号車のパンタグラフ位置を修正。進行方向に対する号車順は要実機確認。",
+        "source": "https://4gousya.net/jr_e/line/8112.php",
+        "evidence": "Reports/RegionalExpansion/RC5_FLEET_CASES.csv",
+        "verified_in_motion": false,
+        "next": "上り下りでパンタ位置を確認"
       }
     },
     "drive-kiha75": {
@@ -58127,5 +58167,151 @@
     "runtime_evidence": null,
     "windows": null,
     "apple_silicon": null
+  },
+  "rc5_portions": {
+    "drive-keiyo_4": {
+      "name": "E233系5000番台",
+      "variant": "4両単独",
+      "formation": "f_keiyo_4",
+      "cars": 4,
+      "role": "drive",
+      "sources": [
+        "https://4gousya.net/jr_e/4016.php",
+        "https://4gousya.net/jr_e/4016.php?class=56",
+        "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"
+      ],
+      "bodies": [
+        "RSO_B3KE5_End",
+        "RSO_B3KE5_PanSpare",
+        "RSO_B3KE5_Mid",
+        "RSO_B3KE5_Rear"
+      ],
+      "desks": [
+        "RSO_B3KE5_Desk"
+      ],
+      "order": "蘇我方先頭を基準。上りは反転",
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "approved": false,
+      "status": "未認定",
+      "evidence": "Reports/RegionalExpansion/RC5_FLEET_CASES.csv",
+      "images": [],
+      "issue": "成東側7〜10号車。9号車のモハE233-5600に予備パンタ。",
+      "next": "誉田で前4両を切離し、前後の行先と残留車体を撮影",
+      "conditions": "Intel Mac・Metalの昼夜雨、12視点、近遠、LOD境界。未実走",
+      "verified_in_motion": false
+    },
+    "drive-keiyo_6": {
+      "name": "E233系5000番台",
+      "variant": "6両単独",
+      "formation": "f_keiyo_6",
+      "cars": 6,
+      "role": "drive",
+      "sources": [
+        "https://4gousya.net/jr_e/4016.php",
+        "https://4gousya.net/jr_e/4016.php?class=56",
+        "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"
+      ],
+      "bodies": [
+        "RSO_B3KE5_End",
+        "RSO_B3KE5_PanSpare",
+        "RSO_B3KE5_Mid",
+        "RSO_B3KE5_Pan",
+        "RSO_B3KE5_Mid",
+        "RSO_B3KE5_Rear"
+      ],
+      "desks": [
+        "RSO_B3KE5_Desk"
+      ],
+      "order": "蘇我方先頭を基準。上りは反転",
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "approved": false,
+      "status": "未認定",
+      "evidence": "Reports/RegionalExpansion/RC5_FLEET_CASES.csv",
+      "images": [],
+      "issue": "勝浦側1〜6号車。3・5号車が集電、5号車に予備パンタ。",
+      "next": "分割後の6号車先頭表示と開扉位置を撮影",
+      "conditions": "Intel Mac・Metalの昼夜雨、12視点、近遠、LOD境界。未実走",
+      "verified_in_motion": false
+    },
+    "drive-keiyo_4_6": {
+      "name": "E233系5000番台",
+      "variant": "6＋4両併結",
+      "formation": "f_keiyo_4_6",
+      "cars": 10,
+      "role": "drive",
+      "sources": [
+        "https://4gousya.net/jr_e/4016.php",
+        "https://4gousya.net/jr_e/4016.php?class=56",
+        "https://www.itreni.net/jnrkeishikipage/ec/ece233/jrece233_5000.html"
+      ],
+      "bodies": [
+        "RSO_B3KE5_End",
+        "RSO_B3KE5_PanSpare",
+        "RSO_B3KE5_Mid",
+        "RSO_B3KE5_Rear",
+        "RSO_B3KE5_Rear",
+        "RSO_B3KE5_PanSpare",
+        "RSO_B3KE5_Mid",
+        "RSO_B3KE5_Pan",
+        "RSO_B3KE5_Mid",
+        "RSO_B3KE5_Rear"
+      ],
+      "desks": [
+        "RSO_B3KE5_Desk"
+      ],
+      "order": "蘇我方先頭を基準。上りは反転",
+      "initial": 0,
+      "latest": 0,
+      "best": 0,
+      "breakdown": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0,
+        "F": 0,
+        "G": 0
+      },
+      "approved": false,
+      "status": "未認定",
+      "evidence": "Reports/RegionalExpansion/RC5_FLEET_CASES.csv",
+      "images": [],
+      "issue": "分割対応6＋4両。6・7号車の中間運転台と全自動連結器は未検証。",
+      "next": "上下の併結位置と消灯、セーブ復元、5・9号車の予備パンタを撮影",
+      "conditions": "Intel Mac・Metalの昼夜雨、12視点、近遠、LOD境界。未実走",
+      "verified_in_motion": false
+    }
+  },
+  "rc5_review": {
+    "base": "fb3091c",
+    "historical": 272,
+    "added": 3,
+    "open": 275,
+    "accepted": 0,
+    "conditions": "RC4の得点履歴は保持。RC5実機確認が済むまで各枠未認定。",
+    "source_comparisons": "Reports/RegionalExpansion/RC5_VIEWS.csv",
+    "runtime_evidence": null
   }
 }
