@@ -435,6 +435,26 @@ function foldedCollector(m,s,x){
   m.box('gunmetal',x,a*.481,h,1.803,.075,.066);
  }
  for(const a of both)m.rod('steel',[x+a*.685,-.553,h+.036],[x+a*.685,.553,h+.036],.041,m.L(10,6,4));
+ // WPS27D auxiliary unit stowed on the Tokaido service. The two
+ // crossed lower frames nest between, rather than through, the rails.
+ if(s.pantograph?.style==='cross'){
+  m.part='folded-cross';
+  for(const sign of both){
+   const elbow=x+sign*.62;
+   m.rod('steel',[elbow,-.32,h+.133],[elbow,.32,h+.133],.032,m.sides);
+   for(const a of both){
+    const y=a*(sign>0?.32:.23);
+    m.rod('gunmetal',[x-sign*.48,y,h+.062],[elbow,y,h+.133],.028,m.sides);
+    m.rod('steel',[elbow,y,h+.133],[x+sign*.09,a*.20,h+.221],.021,m.sides);
+   }
+   const q=x+sign*.11;
+   m.box('steel',q,0,h+.242,.068,1.28,.044);
+   m.box('tar',q,0,h+.286,.076,1.25,.052);
+   for(const a of both)m.path('gunmetal',[[q,a*.60,h+.262],[q,a*.77,h+.236],[q,a*.90,h+.105]],.021);
+  }
+  m.part=originalPart;
+  return;
+ }
  // Lower arm lying along the roof, upper frame folded back over it.
  m.rod('steel',[x-.681,0,h+.073],[x+.488,0,h+.150],.058);
  m.rod('gunmetal',[x+.488,-.228,h+.150],[x+.488,.228,h+.150],.058);
@@ -469,6 +489,7 @@ function overhead(m,s,lead,pan,back=false){
   const rev=P.reverse!==undefined?P.reverse:false;
   raiseCollector(m,s,px,rev,hf,lead);
   if(P.rearX!==undefined)raiseCollector(m,s,P.rearX,P.rearReverse??!rev,hf,lead);
+  if(P.foldedX!==undefined){foldedCollector(m,s,P.foldedX);m.part='roof';}
   if(s.spareCollector)foldedCollector(m,s,-px);
  }
  const trimEnd=lead&&s.roofTrimEnd!==undefined?Math.min(s.join,s.roofTrimEnd):(lead?s.join:9.4);

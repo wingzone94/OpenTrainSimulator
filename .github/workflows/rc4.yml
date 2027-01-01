@@ -170,7 +170,7 @@ jobs:
       - name: Check source datums and run the production FBX exporter
         env:
           OT_EXPORT_WORKERS: 2
-          OT_EXPORT_ONLY: RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
+          OT_EXPORT_ONLY: RSO_B3W321_,RSO_B3KE5_,RSO_B3B127_,RSO_B3E127_,RSO_B3B131_,RSO_B3G313_,RSO_B3C313_,RSO_B3C373_,RSO_B3C85_,RSO_B3W285_,RSO_B3C353_,RSO_B3D11_
         run: |
           mkdir generated
           git rev-parse HEAD > generated/commit.txt
@@ -193,7 +193,9 @@ jobs:
           for key,records in base['meshes'].items():
               if not key.startswith(expected): assert result['meshes'][key]==records
           names={k for k in result['meshes'] if k.startswith(expected)}
-          assert 'RSO_B3KE5_PanSpare' in names
+          assert {'RSO_B3KE5_PanSpare','RSO_B3KE5_Idle','RSO_B3W321_EndPan','RSO_B3W321_RearPan'}<=names
+          for key in names:
+              if key.startswith('RSO_B3KE5_'): assert result['meshes'][key]==base['meshes'][key],key
           assert len(list(Path('Art/Export').glob('*.fbx')))==3*len(names)
           for name in names:
               levels=result['meshes'][name]

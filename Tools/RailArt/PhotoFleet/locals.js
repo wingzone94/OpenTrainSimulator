@@ -153,7 +153,7 @@ localShapes.W207={...localShapes.N233,kin:'N233',front:'f207',name:'207系1000�
  profile:{knots:[.99,9.69,1.05,9.735,1.30,9.76,1.62,9.775,1.88,9.77,2.4,9.72,3.0,9.655,3.35,9.61,3.46,9.575,3.54,9.51,3.60,9.41,3.64,9.27],curve:.075,rad:.20,cap:.18},
  frontWindows:wide3(2.02,3.13,2.03,2.98,.46,1.29,.215),windowBand:[1.925,2.99,'233463'],scheme:[],zones:[[1.47,1.68,'233463'],[1.68,1.75,'e4893a'],[1.75,1.82,'e9e6dc']],
  signs:{Board:['普通','姫路','HIMEJI'],Return:['普通','京都','KYOTO']},signAt:{...westSign,d:.070},skirt:{mat:'satin',x:9.69,b:.29,t:.985,hole:.54,cut:.58},capTint:'c9cbca'};
-localShapes.W321={...localShapes.N233,kin:'N233',front:'f321',name:'321系',cars:7,pan:18,windows:2,passage:true,body:'inox',flare:0,lean:0,ac:[[-3.4,3.3],[3.4,3.3]],midAc:[[-3.4,3.3],[3.4,3.3]],acStyle:'wau705',noCabBay:true,
+localShapes.W321={...localShapes.N233,kin:'N233',front:'f321',name:'321系',cars:7,pan:82,pantograph:{style:'cross',x:-6.46,foldedX:6.46},windows:2,passage:true,body:'inox',flare:0,lean:0,ac:[[-3.4,3.3],[3.4,3.3]],midAc:[[-3.4,3.3],[3.4,3.3]],acStyle:'wau705',noCabBay:true,
  hiDetail:{wipers:true,lamps:true,glass:true,door:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},roof:true,under:true},
  sideSign:{bay:2,w:1.1,b:3.10,t:3.28,split:{kindW:.38,ledW:.60,gap:.08,kindColor:'2e4975'}},base:.985,join:9.02,crew:7.95,roof:3.65,
  profile:{knots:[.985,9.66,1.05,9.71,1.16,9.75,1.30,9.785,1.60,9.79,2.0,9.765,2.6,9.69,3.1,9.61,3.35,9.56,3.47,9.52,3.55,9.45,3.61,9.35,3.65,9.21],curve:.105,rad:.22,cap:.18},

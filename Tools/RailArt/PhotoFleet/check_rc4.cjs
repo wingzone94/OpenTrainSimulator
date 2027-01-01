@@ -24,6 +24,23 @@ for(const [key,{shape,cars,pan}] of Object.entries(coastal)){
 }
 console.log('PASS coastal car counts and collector masks',Object.keys(coastal).length);
 assert.equal(localShapes.W285.pan,(1<<2)|(1<<4));
+assert.equal(localShapes.W321.pan,(1<<1)|(1<<4)|(1<<6));
+assert(stock.includes('"W321",82}'));
+for(const role of ['End','Rear','Mid','EndPan','RearPan','Pan'])for(let level=0;level<3;++level){
+ const faces=buildMesh('RSO_B3W321_'+role,level).faces;
+ const powered=role.endsWith('Pan');
+ for(const part of ['cross-collector','folded-cross']){
+  const vertices=faces.filter(f=>f[4]===part).flatMap(f=>f.slice(1,4)).filter(v=>v[2]>3.90);
+  assert.equal(vertices.length>0,powered,role+' '+part+' L'+level);
+  if(!powered)continue;
+  // The two air conditioners end at x = ±5.05 m.
+  const raised=part==='cross-collector';
+  assert(vertices.every(v=>raised?v[0]<-5.05:v[0]>5.05),role+' AC clearance');
+  const peak=vertices.reduce((z,v)=>Math.max(z,v[2]),0);
+  assert(raised?peak>4.95&&peak<5.05:peak>4.15&&peak<4.40,role+' collector height '+peak);
+ }
+}
+console.log('PASS W321 raised and parked collectors, both cab directions and three levels');
 // Keiyo E233-5000: collectors on cars 3, 5 and 9, spare on 5 and on split-set 9.
 assert.equal(localShapes.KE5.pan,(1<<2)|(1<<4)|(1<<8));
 assert(!localShapes.KE5.idle,'KE5 side signs must stay lit outside the coupled ends');
