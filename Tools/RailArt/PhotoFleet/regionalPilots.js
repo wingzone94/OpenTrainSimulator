@@ -425,6 +425,7 @@ function e131Face(m,s,F){
   lens(m,F,a*lamp,3.290,.046,.072,s.back?'marker':'beam');
   m.patch('panel',F,a*(lamp-.185)-.066,a*(lamp-.185)+.066,3.235,3.350,.062,.020,3,2);
   if(m.mid)for(const [x,z] of [[-.024,3.274],[.024,3.274],[0,3.314]])lens(m,F,a*(lamp-.185)+x,z,.016,.068,s.back?'tail':'marker');
+  else if(s.back){const u=a*(lamp-.185);m.patch('tail',F,u-.045,u+.045,3.25,3.34,.070,0,1,1)} // one red mark in the distance
   m.part='dot-pattern';
   const [pitch,drop,top]=s.dotGrid,inks={y:'ffd92a',b:'3aa6ea',w:'eef4f8',c:'45b4f0',r:'93203c',...s.dotInks};
   s.dotRows.forEach(([o,row],j)=>[...row].forEach((k,i)=>{
