@@ -5,8 +5,8 @@
 Object.assign(stock,{
  F210:{name:'EF210形',variant:'コキ20両',cars:21,half:1.4435,roof:3.30,base:1.05,design:'loco',wheelR:.56,truckPitch:1.25,yawDamper:true}
 });
-const freightPaint={blue:paintB3('2346a0'),grey:paintB3('8b8d96'),dark:paintB3('34363d'),white:paintB3('f0f1f1'),skirt:paintB3('b9bcc0'),
- red:paintB3('7a2347'),lilac:paintB3('8182ad'),frame:paintB3('8f989b'),cream:paintB3('e9e2cb'),red510:paintB3('b81e30'),low:paintB3('8d9092'),sky:paintB3('5a9be0'),deep:paintB3('1f45b5'),coal:paintB3('55585e'),tank:paintB3('12806b'),tankLow:paintB3('8f9291'),ink:paintB3('2b4a78'),door:paintB3('e3cf62')};
+const freightPaint={brow:paintB3('1f569c'),blue:paintB3('1d3b8c'),grey:paintB3('70717a'),dark:paintB3('34363d'),white:paintB3('f0f1f1'),skirt:paintB3('9a9ea6'),
+ red:paintB3('7a2347'),lilac:paintB3('8182ad'),frame:paintB3('8f989b'),cream:paintB3('e9e2cb'),red510:paintB3('a51b2b'),low:paintB3('8d9092'),sky:paintB3('2c78bd'),deep:paintB3('1a3290'),coal:paintB3('484d60'),tank:paintB3('12806b'),tankLow:paintB3('8f9291'),ink:paintB3('2b4a78'),door:paintB3('cfc48c')};
 // The EF510 keeps the outline of the EF210 on a longer frame.
 function ef210(m,red=false){
  const s=stock.F210,W=s.half,C=freightPaint,T=3.15,B=1.05,G=red?.80:0,J=6.15+G,name=red?'EF510-12':'EF210-117',main=red?C.red510:C.blue;
@@ -17,7 +17,7 @@ function ef210(m,red=false){
   const lit=e>0;
   m.part='cab-end';
   const U=samples(-pi/2,pi/2,m.L(28,16,8)).map(v=>W*sin(v));
-  const Z=[B,1.1995,1.2005,1.3,1.5995,1.6005,1.8,1.9995,2.0005,2.12,2.45,2.8,T],tone=z=>z<1.6?main:z<2?C.white:red&&z<2.1?main:C.dark;
+  const Z=[B,1.1995,1.2005,1.3,1.5995,1.6005,1.8,1.9995,2.0005,2.12,2.45,2.8,T],tone=z=>z<1.2?(red?C.low:C.grey):z<1.6?main:z<2?C.white:red&&z<2.1?main:C.dark;
   m.surface('white',(u,z)=>F(u,z),U,Z,false,true,(p,k)=>tone(Z[k]));
   // Rounded blue hood over the cab, closed towards the machine room.
   const hood=(u,v)=>{const p=F(u,T),q=abs(u)/W;
@@ -29,7 +29,7 @@ function ef210(m,red=false){
   for(const a of both){
    const S=(x,z,d=0)=>[e*(x+G),e*a*(W+d),z],rev=a>0;
    m.part='cab-side';
-   m.surface('white',(v,z)=>{const p=F(a*W,z);return [mix(e*J,p[0],v),p[1],z]},[0,1],Z,rev,true,(p,k)=>red&&Z[k]<1.2?C.low:main);
+   m.surface('white',(v,z)=>{const p=F(a*W,z);return [mix(e*J,p[0],v),p[1],z]},[0,1],Z,rev,true,(p,k)=>Z[k]<1.2?(red?C.low:C.grey):main);
    // Dark corner glazing continues from the windscreen to the door.
    m.patch('white',S,7.42,z=>abs(F(W,z)[0])-G-.03,2.12,3.08,.006,.05,2,4,rev,C.dark);
    m.patch('glass',S,7.50,z=>abs(F(W,z)[0])-G-.10,2.22,3.0,.012,.05,2,4,rev);
@@ -57,7 +57,7 @@ function ef210(m,red=false){
    lens(m,F,c-a*.175,1.78,.060,.03,lit?'led':'unlit');
    lens(m,F,c+a*.155,1.78,.070,.03,'marker');
   }
-  if(m.mid)lettering(m,F,name,.72,2.065,.66,.095,.012,'frost');
+  if(m.mid)lettering(m,F,name,.66,2.065,.66,.095,.012,'frost');
   m.part='hand-rails';
   for(const a of both)m.path('frost',[F(a*1.22,1.55,.0),F(a*1.22,1.55,.07),F(a*1.22,1.18,.07),F(a*1.22,1.18,.0)],.016,6);
   // Pale skirt narrowing downwards, coupler, hoses and the dark plough.
@@ -219,7 +219,7 @@ function eh200(m){
  for(const e of both){
   // Height, distance behind the nose, colour of the middle and the corners.
   const P=[[B,.10,C.coal,C.coal],[1.38,.03,C.coal,C.coal],[1.3801,.03,C.white,C.sky],[1.76,0,C.white,C.sky],[1.7601,0,C.deep,C.sky],[2.24,.42,C.deep,C.sky],
-   [2.2401,.42,C.dark,C.dark],[2.32,.47,C.dark,C.dark],[3.06,.86,C.dark,C.dark],[3.0601,.86,C.deep,C.deep],[3.24,.98,C.deep,C.sky],[3.58,1.42,C.deep,C.sky]];
+   [2.2401,.42,C.dark,C.dark],[2.32,.47,C.dark,C.dark],[3.06,.86,C.dark,C.dark],[3.0601,.86,C.brow,C.brow],[3.24,.98,C.brow,C.brow],[3.58,1.42,C.brow,C.brow]];
   const back=z=>{for(let i=1;i<P.length;i++)if(z<=P[i][0])return mix(P[i-1][1],P[i][1],(z-P[i-1][0])/(P[i][0]-P[i-1][0]));return P[P.length-1][1]};
   const edge=z=>W-.30*map(z,3.10,3.58);
   const F=(u,z,d=0)=>[e*(L-back(z)-.55*Math.max(0,abs(u)-.98)-.03*abs(u)+d),e*u,z];
@@ -232,8 +232,8 @@ function eh200(m){
   // Hood from the raised brow back to the roof behind the collector.
   for(let i=0;i<1;i++){
    const top=[-1.104,-.98,0,.98,1.104];
-   m.surface('white',(u,v)=>{const p=F(u,3.58);return [mix(p[0],e*9.6,v),p[1],3.58+.02*sin(v*pi)]},top,[0,.5,1],false,true,C.deep);
-   for(const a of both)m.surface('white',(v,z)=>{const p=F(a*edge(z),z);return [mix(e*9.6,p[0],v),p[1],p[2]]},[0,1],[3.10,3.24,3.58],a>0,true,C.sky);
+   m.surface('white',(u,v)=>{const p=F(u,3.58);return [mix(p[0],e*9.6,v),p[1],3.58+.02*sin(v*pi)]},top,[0,.5,1],false,true,C.brow);
+   for(const a of both)m.surface('white',(v,z)=>{const p=F(a*edge(z),z);return [mix(e*9.6,p[0],v),p[1],p[2]]},[0,1],[3.10,3.24,3.58],a>0,true,C.brow);
    m.surface('white',(u,z)=>[e*9.6,e*u*edge(z)/W,z],[-W,0,W],[3.10,3.58],true,true,C.deep);
   }
   m.part='windscreen';
@@ -246,7 +246,7 @@ function eh200(m){
   }
   m.patch('edge',F,-.30,.30,3.27,3.49,.014,.03,3,2);m.patch('tar',F,-.27,.27,3.295,3.465,.02,.02,3,2);
   for(const a of both)lens(m,F,a*.13,3.38,.075,.03,e>0?'warm':'unlit');
-  if(m.mid)lettering(m,F,'EH200-14',.62,1.98,.72,.14,.014,'frost');
+  if(m.mid)lettering(m,F,'EH200-14',.55,1.98,.72,.14,.014,'frost');
   for(const a of both)m.path('indigo',[F(a*1.02,1.86,0),F(a*1.02,1.86,.08),F(a*1.02,1.30,.08),F(a*1.02,1.30,0)],.016,6);
   // Skirt, coupler and plough.
   m.part='pilot';
@@ -262,15 +262,15 @@ function eh200(m){
    const S=(x,z,d=0)=>[e*x,e*a*(W+d),z],rev=a>0,X=10.5;
    m.part='body';
    m.surface('white',(v,z)=>{const p=F(a*edge(z),z);return [mix(e*.16,p[0],v),e*a*W,z]},[0,1],[B,1.18,1.1801,1.8,2.4,3.10],rev,true,(p,k)=>k<2?C.coal:C.deep);
-   m.surface('white',(x,z)=>[e*x,e*a*mix(W,W-.30,map(z,3.10,3.36)),z],[.16,9.6],[3.10,3.36],rev,true,C.sky);
-   m.patch('white',S,.30,9.05,2.02,3.10,.006,.02,2,2,rev,C.sky);
+   m.surface('white',(x,z)=>[e*x,e*a*mix(W,W-.30,map(z,3.10,3.36)),z],[.16,9.6],[3.10,3.36],rev,true,C.white);
+   m.surface('white',(k,z)=>S(mix(.20,8.55+.62*map(z,2.02,3.08),k),z,.006),[0,1],[2.02,3.08],rev,true,C.sky);
    m.patch('white',S,9.55,10.25,1.12,3.06,.010,.03,2,3,rev,C.door);
    m.patch('seal',S,9.70,10.10,2.24,2.96,.016,.06,2,2,rev);m.patch('glass',S,9.73,10.07,2.27,2.93,.022,.05,2,2,rev);
    m.patch('seal',S,10.42,11.02,2.30,3.0,.010,.05,2,2,rev);m.patch('glass',S,10.45,10.99,2.33,2.97,.016,.04,2,2,rev);
    for(const x of [9.47,10.33])m.rod('indigo',S(x,1.2,.05),S(x,2.6,.05),.016,6);
    for(const [l,r] of [[8.0,8.85],[.45,1.05]]){
     m.patch('well',S,l,r,2.08,3.0,.012,.02,1,1,rev);
-    const n=m.L(14,7,3);for(let k=0;k<n;k++){const z=2.08+(k+.5)*.92/n;m.surface('white',(x,v)=>S(x,z-.02+.04*v,.016+.02*(1-v)),[l,r],[0,1],rev,true,C.sky)}
+    const n=m.L(14,7,3);for(let k=0;k<n;k++){const z=2.08+(k+.5)*.92/n;m.surface('white',(x,v)=>S(x,z-.02+.04*v,.016+.02*(1-v)),[l,r],[0,1],rev,true,C.skirt)}
    }
    for(const x of [7.0,5.6,4.2]){m.patch('tin',S,x-.36,x+.36,2.70,2.98,.010,.07,3,3,rev);m.patch('glass',S,x-.33,x+.33,2.73,2.95,.016,.06,3,3,rev)}
    if(m.mid){
