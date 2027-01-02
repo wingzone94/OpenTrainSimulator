@@ -162,7 +162,7 @@ localShapes.W321={...localShapes.N233,kin:'N233',front:'f321',name:'321系',cars
  frontWindows:wide3(2.09,3.14,2.06,2.98,.45,1.27,.215),windowBand:[1.925,2.99,'1d2846'],scheme:[],zones:[[1.50,1.72,'1d2846'],[1.72,1.80,'e58a3c'],[1.80,1.83,'eeeae0']],
  signs:{Board:['普通','姫路','HIMEJI'],Return:['普通','京都','KYOTO']},signAt:{...westSign,d:.070},skirt:{mat:'tin',x:9.68,b:.25,t:.98,hole:.50,cut:.50},capTint:'c9cbca'};
 localShapes.E185={...localShapes.N233,kin:'N233',front:'f185',name:'185系',cars:10,pan:292,layout:'cross',windows:8,split:.30,sash:[1.92,2.82],solo:{leadRects:[[4.52,5.25],[3.51,4.22],...[ [1.61,3.11],[-.44,1.08],[-2.43,-.85],[-4.55,-2.96],[-6.70,-5.07] ].map(r=>[...r,1.92,2.82,true])],mid:[7.45,-7.45,8],post:.26},gate:.51,leafHalf:.50,leafPane:.330,leafSill:1.980,legacy:true,paint:'efeadb',flare:.060,flareZ:1.58,lean:0,base:1.0,join:8.85,crew:8.00,roof:3.62,
- profile:{knots:[1.,9.620,1.05,9.668,1.14,9.715,1.52,9.767,1.9,9.770,2.17,9.765,2.31,9.737,2.69,9.634,3.11,9.557,3.44,9.455,3.51,9.370,3.57,9.200,3.62,9.000],curve:.09,rad:.20,cap:.17},
+ profile:{knots:[1.,9.620,1.14,9.715,1.52,9.767,1.9,9.770,2.17,9.765,2.31,9.737,2.69,9.634,3.11,9.557,3.44,9.455,3.51,9.370,3.57,9.200,3.62,9.000],curve:.09,rad:.20,cap:.17},
  frontWindows:[[-1.30,-.085,2.43,3.30],[.085,1.30,2.43,3.30]],zones:[],scheme:[],slant:[-.35,'23643c'],
  plain:true,ac:[[.3,4.25]],midAc:[[0,4.25]],noWindowStickers:true,
  sideMarks:[{x:-9.15,z:2.25,jr:true,size:.48,mat:'shade',leadOnly:true}],
@@ -178,7 +178,7 @@ localShapes.E257T={...localShapes.N233,kin:'N233',front:'e257',name:'E257系2000
  flushGlass:true,glassTint:'6c928c',noWindowStickers:true,windowCorner:.038,
  paint:'f4f5f5',flare:.095,flareZ:1.48,lean:0,base:.98,join:8.55,roof:3.56,
  crew:7.82,crewHalf:.245,crewBase:1.13,crewTop:2.98,crewWin:[.15,1.95,2.80],crewNoRails:true,
- profile:{knots:[.98,9.744,1.03,9.781,1.14,9.822,1.37,9.850,1.7,9.873,1.93,9.845,2.16,9.813,2.41,9.758,2.66,9.698,2.89,9.652,3.26,9.560,3.4,9.491,3.49,9.431,3.56,9.345],curve:.180,rad:.235,cap:.17},
+ profile:{knots:[.98,9.744,1.03,9.781,1.14,9.822,1.37,9.850,1.7,9.873,2.16,9.813,2.41,9.758,2.66,9.698,2.89,9.652,3.26,9.560,3.49,9.431,3.56,9.345],curve:.180,rad:.235,cap:.17},
  frontWindows:[[-1.27,1.27,2.48,3.16]],
  wipers:[[[-.60,2.45],[-.78,2.56],[-1.12,2.67],.056,true],[[.05,2.45],[-.13,2.56],[-.47,2.67],.056,true],[[.70,2.45],[.52,2.56],[.18,2.67],.056,true]],
  zones:[[0,9,'0e76a8','odoriko'],[1.915,2.855,'23262c','strip']],scheme:[],leafZones:[[1.50,9,'0e76a8']],
@@ -325,14 +325,14 @@ localShapes.P257={...localShapes.N233,kin:'N233',layout:'cross',windows:7,sash:[
  sideSign:{x:4.85,midX:-6.58,w:.72,b:2.96,t:3.13,style:'express'},
  truckType:'beam',gearTint:'46484b',noWindowStickers:true,
  hiDetail:{...localShapes.E257T.hiDetail,coupler:{rust:true,pipes:true,electric:true}},
- profile:{knots:[.98,9.700,1.18,9.775,1.35,9.793,1.65,9.800,1.95,9.792,2.35,9.743,2.79,9.660,3.05,9.638,3.38,9.572,3.46,9.522,3.53,9.440,3.56,9.370],curve:.145,rad:.235,cap:.17},
+ profile:{knots:[.98,9.700,1.18,9.775,1.65,9.800,1.95,9.792,2.35,9.743,2.79,9.660,3.05,9.638,3.38,9.572,3.53,9.440,3.56,9.370],curve:.145,rad:.235,cap:.17},
  frontWindows:wide3(2.39,3.20,2.20,3.07,.49,1.28,.175),zones:[[0,9,'f1b51f','nose'],[0,1.925,'4e70b8','panes'],[1.925,2.870,'2c2f36','panes']],
  skirt:{mat:'white',x:9.71,b:.25,t:.98,hole:.52,cut:.52,tint:'f1b51f'},capTint:'f1b51f'};
 localShapes.P259={...expressBase,flare:.07,flareZ:1.48,beacons:[{x:-5.5,r:.14,h:.075,mat:'satin',onMid:true},{x:4.85,r:.04,h:.19,mat:'white'}],noseFrom:7.05,ac:[],midAc:[],underfloorAc:true,smoothRoof:true,roofBeads:[],skirt:{mat:'white',x:9.72,b:.25,t:.98,hole:.50,cut:.50},passing:true,dome:true,front:'e259',name:'E259系',datum:{half:1.473,doors:[-8.90,5.45],midDoors:[-8.95,8.95],cab:2},cars:6,pan:20,windows:5,body:'white',steelTint:null,base:.98,split:.06,sash:[1.83,2.57],solo:{lead:[3.50,-6.60,5],mid:[6.95,-6.60,6],post:.014,mull:false},gate:.480,leafHalf:.470,leafPane:.225,leafSill:1.960,leafZones:null,
  paint:'eceeef',noseTint:'eff1f2',lean:0,join:8.30,crew:6.60,crewHalf:.26,crewWin:[.155,2.10,2.78],roof:3.655,
  flushGlass:true,noWindowStickers:true,gearTint:'3a3c40',truckType:'beam',
  hiDetail:{...localShapes.E257T.hiDetail,door:false,glass:false,side:{sill:true,pocket:false,beads:false,prioritySeat:false,wear:true}},
- profile:{knots:[.98,9.815,1.1,9.840,1.9,9.870,2.29,9.862,2.675,9.830,3.,9.780,3.225,9.700,3.35,9.580,3.42,9.470,3.48,9.330,3.56,9.100,3.655,8.700],curve:.10,rad:.44,cap:.16},
+ profile:{knots:[.98,9.815,1.1,9.840,1.9,9.870,2.29,9.862,2.675,9.830,3.,9.780,3.225,9.700,3.35,9.580,3.42,9.470,3.56,9.100,3.655,8.700],curve:.10,rad:.44,cap:.16},
  zones:[[1.81,3.13,'1c1f24','panes'],[3.13,9,'d42838','narita'],[0,1.12,'c9cdd1','tail']],frontWindows:[[-.70,.70,2.60,3.10]],capTint:'eff1f2'};
 // 209 series: the narrow straight body and the wide one of the 500 subclass.
 const narrow209={...metroStock,front:'k209',layout:'bench',skin:'porcelain',body:'bright',join:9.20,crew:7.95,roof:3.645,
@@ -462,7 +462,7 @@ localShapes.V251={...expressBase,front:'x251',name:'251系 スーパービュー
 // has a wider shoulder and a continuous curved transition to the roof.
 localShapes.E257T={...localShapes.E257T,
  glassTint:'395468',frontWindows:[[-1.252,1.252,2.465,3.181]],
- profile:{knots:[.98,9.744,1.03,9.781,1.14,9.822,1.37,9.850,1.7,9.873,1.93,9.845,2.16,9.813,2.41,9.758,2.66,9.698,2.89,9.652,3.08,9.606,3.26,9.560,3.4,9.491,3.49,9.431,3.56,9.345],curve:.180,rad:.235,cap:.17},
+ profile:{knots:[.98,9.744,1.03,9.781,1.14,9.822,1.37,9.850,1.7,9.873,2.16,9.813,2.41,9.758,2.66,9.698,2.89,9.652,3.26,9.560,3.49,9.431,3.56,9.345],curve:.180,rad:.235,cap:.17},
  wipers:[[[-.52,2.416],[-.69,2.516],[-1.035,2.539],.088,true],[[.74,2.416],[.53,2.542],[.094,2.572],.088,true]]};
 // Approximate equipment centres in metres, not measured diagrams.
 // Keep the low saloon of the observation car clear between the trucks.

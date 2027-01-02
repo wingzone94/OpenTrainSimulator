@@ -447,7 +447,7 @@ function running(m,s,lead,motor,back){
     m.box('under',9.103*sign,a*.876,.298,.214,.135,.042);
    }
   }
-  if(lead){
+  if(lead&&!s.prow){ // the cheeks of the E353 close over this space
    const g=hf||s.localStock&&!s.jnr?.38:0;
    m.box('tar',8.331+g*.5,.686*a,.79,1.101-g*.6,.575,.243);
    if(m.mid)for(const q of [8.063,8.576]){
