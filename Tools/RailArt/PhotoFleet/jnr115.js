@@ -88,7 +88,7 @@ function jnr115Front(m,s,F){
  dyed(()=>cabRim(m,G,.425,3.200,3.560,.075,[['white',0,-.42,0,.046],['white',0,.046,.012,.060],['white',.012,.060,.090,.060]]),top);
  m.patch('rubber',G,-.346,.346,3.238,3.494,.0605,.050,8,5);
  m.patch('white',G,-.324,.324,3.258,3.474,.064,.036,8,4,false,paintB3(s.blind?s.blind[0]:'d9d2bd'));
- if(m.mid)lettering(m,G,s.noBellows?'岡山':'普通',0,3.366,.44,.150,.068,s.blind?(s.blind[1]==='led'?'orange':'snow'):'gunmetal');
+ if(m.mid)lettering(m,G,s.noBellows?'岡山':'普通',0,3.366,.44,.150,.068,s.blind?(s.blind[1]==='led'?'amber':'snow'):'gunmetal');
  m.part='cab-placard';
  if(s.number!==''){
   m.patch('ivory',F,-1.415,-1.290,2.945,3.030,.052,.006,2,1);
