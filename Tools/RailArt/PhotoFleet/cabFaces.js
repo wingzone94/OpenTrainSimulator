@@ -264,40 +264,41 @@ function face223(m,s,F){
   wingGlass(m,F,a,.399,1.366,1.968,3.448,'seal',.076,.162);
   m.patch('panel',F,.873*a-.453,.873*a+.453,1.912,2.045,.055,.033,11,2);
   m.patch('shade',F,.842*a-.432,.842*a+.432,3.104,3.422,.06,.041,11,2);
-  // Original Hineno cars have the faded blue stripe only along the body.
-  // The front is continuous silver below the glass, with a narrow sill.
+  // The faded blue stripe runs along the body only. Lamps, shelf and guards are
+  // read from Commons Series223-102.jpg.
   wrapPane(m,s,F,a,1.245,1.972,3.437,z=>9.193+.083*(1-smooth(map(z,1.99,2.265))),.042,.016);
-  m.surface('satin',(u,z)=>F(a*u,z,.028),[.36,.94,1.218,1.381],[1.061,1.087],a<0);
   m.part='lamps';
-  const u=a*.941;
-  const discs=(d0,d1,r,k)=>m.rod(k,F(u,1.434,d0),F(u,1.434,d1),r,m.L(32,18,9));
-  discs(.021,.052,.184,'edge');
-  discs(.052,.066,.167,'bright');
-  discs(.066,.082,.138,'rubber');
-  lens(m,F,u,1.434,.104,.094,s.back?'marker':'warm');
-  const x=.924*a;
-  m.patch('edge',F,x-.247,x+.247,1.119,1.229,.058,.029,9,3);
-  m.patch('polish',F,x-.256,x+.256,1.207,1.241,.084,.011,9,2);
-  m.patch('rubber',F,x-.209,x+.209,1.143,1.205,.074,.015,9,2);
-  m.patch(s.back?'tail':'redglass',F,x-.162,x+.162,1.151,1.194,.085,.013,7,2);
-  if(m.near){
-   for(const v of both)washer(m,F,x+.221*v,1.164,.073,.012);
-   m.rod('polish',F(u-.134,1.938,.072),F(u+.147,1.938,.072),.009,6);
-  }
+  const u=a*1.055,z=1.480,disc=(d0,d1,r,k)=>m.rod(k,F(u,z,d0),F(u,z,d1),r,m.L(32,18,9));
+  disc(.006,.022,.147,'gunmetal');
+  disc(.022,.028,.136,'rubber');
+  lens(m,F,u-a*.030,z,.082,.036,s.back?'marker':'warm');
+  if(m.near)m.rod('polish',F(a*.941-.134,1.938,.072),F(a*.941+.147,1.938,.072),.009,6);
+  m.part='deflector';
+  const p=F(a*1.39,1.90,0),y=a*1.415;
+  m.panel('edge',1,p[0]+.09,y,1.92,.170,1.08,.040,.070,.015,m.L(3,2,1));
+  m.panel('rubber',1,p[0]+.205,y,1.92,.080,1.06,.035,.060,.016,m.L(3,2,1));
+  fallStay(m,F,a,p[0]);
+ }
+ // The tail lamps lie in the shelf, which opens over the coupler.
+ m.part='step-ledges';
+ flange(m,F,1.17,1.040,1.190,'satin',.062,.014);
+ if(m.mid)m.patch('well',F,-.345,.345,1.036,1.110,.066,.012,8,2);
+ m.part='lamps';
+ for(const a of both){
+  m.patch('edge',F,a*.900-.150,a*.900+.150,1.066,1.156,.064,.030,8,3);
+  m.patch(s.back?'tail':'redglass',F,a*.900-.118,a*.900+.118,1.082,1.140,.069,.022,7,2);
  }
  m.part='gangway-surround';
- m.patch('gunmetal',F,-.388,.388,1.048,3.148,.053,.063,9,8);
- m.patch('bright',F,-.354,.354,1.092,3.112,.07,.049,9,7);
- m.patch('seal',F,-.332,.332,1.907,3.115,.082,.044,9,6);
+ m.patch('seal',F,-.388,.388,1.200,3.148,.053,.020,9,8);
+ m.patch('white',F,-.374,.374,1.900,3.134,.070,.018,9,7,false,paintB3('5b626b'));
+ m.patch('seal',F,-.300,.300,1.975,3.060,.082,.030,9,6);
  m.patch('windscreen',F,-.269,.269,2.056,2.992,.091,.035,9,5);
- m.patch('tin',F,-.352,.352,1.104,1.918,.073,.02,8,4);
+ m.patch('tin',F,-.374,.374,1.212,1.905,.072,.01,8,4);
  m.rod('polish',F(-.238,1.841,.099),F(.238,1.841,.099),.012,7);
  if(m.mid){
   noseSeam(m,F,-.369,1.14,3.014,.084,'steel',.011);
   noseSeam(m,F,.369,1.14,3.014,.084,'steel',.011);
   m.patch('steel',F,-.326,-.249,1.776,1.878,.108,.015,3,2);
   m.rod('polish',F(-.292,1.831,.119),F(-.169,1.831,.119),.011,6);
-  m.patch('satin',F,-.303,.303,1.151,1.425,.108,.034,7,4);
-  m.patch('edge',F,-.226,.226,1.218,1.302,.118,.017,7,2);
  }
 }

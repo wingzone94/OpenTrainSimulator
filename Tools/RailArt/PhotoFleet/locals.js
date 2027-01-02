@@ -598,6 +598,11 @@ for(const [name,item] of Object.entries(localShapes)){
  if(id==='P15')Object.assign(item,{flare:0,lean:0,zones:undefined,scheme:[[1.70,1.862,'3fa3dc'],[3.31,3.46,'3fa3dc']],sideSign:{bay:2,w:.94,b:3.06,t:3.29},blindDetail:['中野','NAKANO','','led'],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='PKQ')Object.assign(item,{flare:0,lean:0,sideSign:{bay:1,w:.94,b:3.06,t:3.29},blindDetail:['横浜','YOKOHAMA','','film'],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='K231')Object.assign(item,{blindDetail:['東京','TOKYO','','orange']});
+ if(id==='W207')Object.assign(item,{capTint:'18244a',windowBand:[1.925,2.99,'3a4050'],zones:[[1.46,1.71,'222c48'],[1.71,1.73,'e9e6dc'],[1.73,1.81,'e4793a']]});
+ if(id==='W321')Object.assign(item,{windowBand:[1.925,2.99,'353d52'],zones:[[1.50,1.72,'1a2442'],[1.72,1.74,'eeeae0'],[1.74,1.82,'e57c3c']]});
+ if(id==='W221')Object.assign(item,{zones:[[1.332,1.618,'9c9070'],[1.618,1.663,'2857bd'],[1.663,1.716,'7c634c']]});
+ if(id==='H7000')Object.assign(item,{cabHalf:1.118,cabCeiling:3.07,roofTint:'4c4c4e',capTint:'2450b4'});
+ if(id==='KSR1')Object.assign(item,{windows:2,split:.48,zones:[],scheme:[[1.615,1.655,'c9202c'],[1.700,1.775,'c9202c'],[3.118,3.4,'c9202c']],leafBelt:[[1.615,1.655,'c9202c'],[1.700,1.775,'c9202c']]});
  if(id==='W223')Object.assign(item,{blindDetail:['京都','KYOTO','','orange'],blindKind:'新快速'});
  if(id==='C383')Object.assign(item,{blindDetail:['長野','NAGANO','','film']});
  // B901 in Sobu yellow. Fit the coupler cutout after the S231 family defaults.
