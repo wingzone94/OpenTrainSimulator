@@ -234,17 +234,40 @@ function e257Skirt(m,s){
  m.surface('white',(q,z)=>F(q*mix(izu?.806:.890,izu?.585:.700,map(z,.245,.405)),z,.010),samples(-1,1,m.L(16,8,5)),[.245,.32,.405],false,true,s.tone);
  if(m.mid)for(let i=0;i<3;i++)for(let j=0;j<2;j++){const p=F(1.040+i*.095,.535+j*.115,.012);m.rod('well',[p[0]-.02,p[1],p[2]],[p[0]+.003,p[1],p[2]],.033,10)}
 }
-// E259: white cheeks about a deep coupler gap and a grey lip that sweeps up.
+// E259: white cheeks sweep up from a toe beside the coupler; a separate slate
+// lip with white ends stands in front of them, Commons JRE_Series-E259R-Ne003.jpg.
 function e259Skirt(m,s){
- const F=frameSkirt(m,s,{t:.985,b:.300,W:1.385,low:1.13,knee:.66,x:9.745,gap:0,bar:.500,post:.60,slant:.03,tone:'eff0f1',rake:.09,box:true});
- m.surface('white',(u,k)=>{const f=abs(u)/1.37,lo=.300+.40*Math.pow(f,2.3);return F(u*Math.min(1,mix(1.13,1.385,map(lo,.300,.66))/1.385+.02),lo+k*mix(.200,.115,f),.014)},samples(-1.36,1.36,m.L(26,14,8)),[0,.5,1],false,true,paintB3('4b5259'));
+ const W=1.39,white=paintB3('eff0f1'),slate=paintB3('3f464c');
+ const F=(u,z,d=0)=>[9.745-.09*(1-map(z,.265,.985))-.085*(u/W)**2-cornerOffset(W,.11,u)+d,u,z];
+ const line=(rows,u)=>{for(let i=1;i<rows.length;i++)if(u<=rows[i][0])return mix(rows[i-1][1],rows[i][1],map(u,rows[i-1][0],rows[i][0]));return rows[rows.length-1][1]};
+ const foot=[[.66,.455],[.80,.480],[1.00,.590],[1.15,.700],[1.30,.850],[1.385,.940]];
+ const crown=[[0,.455],[.70,.455],[.90,.500],[1.10,.590],[1.25,.655],[1.35,.700]],sole=[[0,.265],[.84,.265],[1.35,.697]],heel=[[.84,.265],[1.10,.265],[1.35,.697]];
+ const toe=(u,z)=>u-.10*Math.max(0,1-(u-.66)/.12)*(1-smooth(map(z,.455,.60)));
+ m.part='pilot';
+ for(const a of both){
+  const U=m.near?[.66,.72,.80,.90,1.00,1.15,1.30,1.385]:m.mid?[.66,.80,1.00,1.15,1.385]:[.66,1.00,1.385],V=m.mid?[0,.25,.5,1]:[0,1];
+  m.surface('white',(u,v)=>{const z=mix(line(foot,u),.968,v);return F(a*toe(u,z),z)},U,V,a<0,true,white);
+  m.surface('white',(d,v)=>{const z=mix(.455,.968,v);return F(a*toe(.66,z),z,-d)},[0,.13],V,a>0,true,white.map(v=>v*.6));
+  m.surface('white',(u,k)=>{const z=line(foot,u),p=F(a*toe(u,z),z,-.16*k);return p},U,[0,1],a>0,true,white.map(v=>v*.6));
+  const E=m.mid?[.84,1.00,1.10,1.22,1.35]:[.84,1.10,1.35];
+  m.surface('white',(u,v)=>F(a*u,mix(line(heel,u),line(sole,u),v),.055),E,[0,1],a<0,true,white);
+  if(m.near)m.patch('seam',(u,z,d)=>F(a*u,z,d),1.20,1.206,.765,.96,.003,0,1,1,a<0);
+ }
+ const L=m.near?[0,.40,.70,.84,.90,1.00,1.10,1.18,1.25,1.35]:m.mid?[0,.70,.84,1.10,1.35]:[0,.84,1.35],Q=[...L.slice(1).reverse().map(u=>-u),...L];
+ m.surface('white',(u,v)=>F(u,mix(line(sole,abs(u)),line(crown,abs(u)),v),.055+.012*sin(pi*v)),Q,m.mid?[0,.5,1]:[0,1],false,true,slate);
+ m.surface('white',(u,k)=>F(u,line(crown,abs(u)),.055-.17*k),Q,[0,1],false,true,slate);
+ m.box('well',9.235,0,.700,.231,2*(W-.13),.62);
+ m.box('under',9.29,0,.942,.46,2*W-.22,.102);
+ const hi=m.near?hiCfg(s,'coupler'):null;
+ coupling(m,9.964,.843,false,s.back,hi&&typeof hi==='object'?{...hi,pipes:false}:hi);
+ socketBox(m,{x:9.79,z:.630,w:.48,h:.22,d:.24});
 }
 // E353: the white cheeks go on into the skirt with their violet edge, about a
 // dark recess for the coupler closed by a grey bar.
 function e353Skirt(m,s){
  const F=frameSkirt(m,s,{noJumpers:true,t:.972,b:.230,W:1.395,low:1.15,knee:.60,x:9.845,gap:0,bar:.425,post:.80,slant:.055,tone:'f1f1f4',rake:.10,box:true});
- for(const a of both)m.surface('white',(q,z)=>F(a*(mix(.735,.800,map(z,.23,.972))+q*.095),z,.010),[0,1],[.232,.40,.60,.80,.970],a<0,true,paintB3('4b46c8'));
- m.surface('white',(q,z)=>F(q*mix(.735,.752,map(z,.23,.43)),z,.012),samples(-1,1,m.L(16,8,5)),[.232,.33,.428],false,true,paintB3('6d7480'));
+ for(const a of both)m.surface('white',(q,z)=>F(a*(mix(.735,.800,map(z,.23,.972))+q*.095),z,.010),[0,1],[.232,.40,.60,.80,.970],a<0,true,paintB3('4546bd'));
+ m.surface('white',(q,z)=>F(q*mix(.735,.752,map(z,.23,.43)),z,.012),samples(-1,1,m.L(16,8,5)),[.232,.33,.428],false,true,paintB3('4d5870'));
 }
 function pilot3(m,s){
  if(jnr115(s.id))return jnr115Pilot(m,s);
