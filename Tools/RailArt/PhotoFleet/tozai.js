@@ -158,7 +158,7 @@ function metroSwoosh(m,s){
 }
 // The new fronts keep their full mesh for LOD0. Farther levels take fewer divisions,
 // so that they stay within the budget of the fronts they replace.
-for(const name of ['e209','e257u','m07','m05n','m05','s600','t507','t900']){
+for(const name of ['e209','e257u','m07','m05n','m05','s600','t507','t900','m50']){
  const draw=trunkFronts[name];
  trunkFronts[name]=(m,s,F)=>{
   if(m.near)return draw(m,s,F);

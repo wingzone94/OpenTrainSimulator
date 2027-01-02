@@ -77,39 +77,59 @@ Object.assign(trunkFronts,{
   }
   trunkFronts.metroSigns(m,s,F,3.205,'57S','三鷹','MITAKA',{u0:-.965,u1:.605,w0:.335,w1:.92,h:.175});
  },
- // 5000: flat stainless end, folding door and four round lamps on a blue field.
+ // 5000: flat stainless end, folding door and four round lamps on a blue field,
+ // read from Model_5000-Stainless_Steel_of_Teito_Rapid_Transit_Authority.JPG (Commons).
  m50(m,s,F){
+  const blue=paintB3('4a9fd4');
   m.part='front-livery';
-  beltAll(m,s,F,1.560,1.985,'4a9fd4',.012);
+  beltAll(m,s,F,1.445,1.978,'4a9fd4',.012);
   m.part='screen-frame';
-  for(const a of both){
-   const c=a*.895;
-   m.patch('gunmetal',F,c-.330,c+.330,2.225,2.945,.022,.11,10,8);
-   m.patch('seal',F,c-.305,c+.305,2.250,2.920,.032,.095,10,8);
-   m.patch('windscreen',F,c-.285,c+.285,2.270,2.900,.038,.085,10,8);
+  for(const [l,r,b,t] of [s.frontWindows[0],s.frontWindows[2]]){
+   m.patch('gunmetal',F,l-.040,r+.040,b-.040,t+.040,.018,.10,10,8);
+   m.patch('seal',F,l-.022,r+.022,b-.022,t+.022,.028,.085,10,8);
+   m.patch('windscreen',F,l,r,b,t,.034,.075,10,8);
   }
-  trunkDoor(m,F,{w:.375,b:1.13,t:3.13,d:.040,mat:'aluminium',rim:'gunmetal',win:[.235,2.275,2.895],trim:'gunmetal'});
+  trunkDoor(m,F,{w:.345,b:1.225,t:3.015,d:.016,mat:'inox',rim:'gunmetal',win:[.205,2.165,2.805],trim:'cast',handle:0});
   m.part='front-livery';
-  m.patch('white',F,-.375,.375,1.560,1.985,.053,0,8,2,false,paintB3('4a9fd4'));
-  if(m.mid){m.part='front-lettering';m.patch('panel',F,-.17,.17,1.735,1.845,.058,.01,4,1);lettering(m,F,'5817',0,1.79,.26,.075,.064,'snow')}
+  m.patch('white',F,-.340,.340,1.445,1.978,.030,0,8,2,false,blue);
+  if(m.near){
+   // Corrugated sheets under the blue field.
+   m.part='front-ribs';
+   for(let k=0;k<6;k++){const z=1.060+k*.066;
+    for(const a of both)m.patch('gunmetal',F,a*.845-.415,a*.845+.415,z,z+.010,.010,0,8,1);
+    if(z>1.25)m.patch('gunmetal',F,-.325,.325,z,z+.010,.032,0,4,1);
+   }
+  }
+  m.part='chin';
+  m.patch('well',F,-.385,.385,1.002,1.105,.012,[.004,.05],8,2);
+  m.patch('gunmetal',F,-.360,.360,1.190,1.218,.040,.004,6,1);
+  if(m.mid){m.part='front-lettering';m.patch('panel',F,-.24,.24,1.755,1.910,.036,.02,4,1);lettering(m,F,'5817',0,1.832,.40,.105,.042,'snow')}
   m.part='lamps';
   for(const a of both){
-   for(const [u,lit] of [[1.075,s.back?'tail':'redglass'],[.845,s.back?'marker':'warm']]){
-    m.rod('polish',F(a*u,1.735,.0),F(a*u,1.735,.040),.108,m.L(20,12,7),.100);
-    lens(m,F,a*u,1.735,.075,.040,lit);
+   for(const [u,r,lit] of [[1.110,.092,s.back?'tail':'redglass'],[.830,.125,s.back?'marker':'warm']]){
+    m.rod('polish',F(a*u,1.600,.0),F(a*u,1.600,.040),r,m.L(20,12,7),r-.010);
+    lens(m,F,a*u,1.600,r-.032,.040,lit);
    }
   }
   m.part='destination';
-  m.patch('polish',F,-.345,.345,3.205,3.435,.018,.05,8,3);
-  m.patch('seal',F,-.320,.320,3.228,3.412,.026,.04,8,3);
-  m.patch('ivory',F,-.300,.300,3.246,3.394,.032,.03,8,3);
-  if(m.mid)lettering(m,F,'三鷹',0,3.32,.36,.105,.038,'panel',false,m.near);
-  m.patch('seal',F,-1.02,-.72,3.085,3.225,.022,.03,5,2);
-  if(m.mid)lettering(m,F,'97S',-.87,3.155,.22,.085,.030,'snow');
+  m.patch('gunmetal',F,-.368,.368,3.258,3.492,.014,.05,8,3);
+  m.patch('seal',F,-.345,.345,3.280,3.470,.022,.04,8,3);
+  m.patch('ivory',F,-.320,.320,3.298,3.452,.028,.03,8,3);
+  if(m.mid)lettering(m,F,'三鷹',0,3.375,.36,.105,.034,'panel',false,m.near);
+  m.patch('gunmetal',F,-1.045,-.640,2.915,3.130,.012,.05,5,2);
+  m.patch('seal',F,-1.025,-.660,2.935,3.110,.018,.04,5,2);
+  if(m.mid)lettering(m,F,'97S',-.842,3.022,.29,.120,.026,'snow');
   if(m.mid){
    m.part='step-ledges';
-   for(const a of both)m.rod('polish',F(a*.50,2.02,.050),F(a*.62,2.02,.050),.011,6);
-   for(const a of both)m.rod('polish',F(a*1.18,1.62,.050),F(a*1.18,2.05,.050),.011,6);
+   for(const a of both)m.rod('polish',F(a*.405,1.985,.040),F(a*.405,2.310,.040),.012,6);
+   m.rod('brass',F(.17,2.075,.050),F(.27,2.075,.050),.011,6);
+   // One rain pipe comes down the corner post on the driver's side.
+   m.rod('satin',F(1.335,1.890,.030),F(1.335,3.280,.030),.024,8);
+   // Without a skirt the cross beam and the boxes behind it lie open.
+   m.part='pilot';
+   m.box('gunmetal',9.48,0,.625,.08,1.20,.075);
+   for(const a of both)m.box('gunmetal',9.44,a*.50,.80,.08,.11,.34);
+   m.box('cast',9.44,-1.04,.790,.16,.17,.28);m.box('cast',9.44,1.03,.750,.16,.23,.26);
   }
  },
  // Keikyu 1000: scarlet shell, cream panel and the slanted class number.

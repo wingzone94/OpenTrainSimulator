@@ -313,9 +313,10 @@ localShapes.P07={...metroStock,front:'m07',name:'東京メトロ07系',datum:und
 localShapes.P15={...metroStock,front:'m15',name:'東京メトロ15000系',datum:undefined,body:'bright',skin:'white',noseTint:'3fa3dc',triple:true,wideDoor:.905,gate:.911,leafHalf:.4525,leafPane:.330,leafBelt:[[1.700,1.862,'22306f']],flushGlass:true,frontWindows:[[-1.165,-.768,2.195,3.030],[-.672,-.050,1.945,3.030],[.046,1.165,2.195,3.030]],sash:[1.915,2.925],windows:3,split:.20,capTint:'1b1d21',capEdge:[1.165,'3fa3dc'],
  scheme:[],lean:0,
  profile:{knots:[1.0,9.72,1.06,9.755,1.40,9.79,1.80,9.785,2.3,9.71,2.9,9.575,3.2,9.49,3.42,9.40,3.54,9.31,3.61,9.20,3.65,9.05],curve:.11,rad:.27,cap:.17}};
-localShapes.P50={...metroStock,front:'m50',name:'営団5000系',legacy:true,body:'inox',skin:'inox',join:9.36,crew:8.55,scheme:[[1.560,1.985,'4a9fd4']],
+localShapes.P50={...metroStock,front:'m50',name:'営団5000系',legacy:true,body:'inox',skin:'inox',join:9.36,crew:8.55,scheme:[[1.825,1.965,'4a9fd4']],bareFoot:true,wipers:[[[.86,2.085],[.97,2.190],[1.14,2.350],.062,true]],
  profile:{knots:[1.0,9.735,1.06,9.755,1.40,9.765,1.90,9.765,2.4,9.755,3.0,9.735,3.3,9.720,3.45,9.700,3.55,9.65,3.61,9.57,3.65,9.45],curve:.055,rad:.17,cap:.20},
- frontWindows:wide3(2.27,2.90,2.275,2.895,.61,1.18,.235),skirt:{mat:'gunmetal',x:9.60,b:.42,t:.98,hole:.60,cut:.50}};
+ frontWindows:wide3(2.165,2.805,2.165,2.805,.505,1.190,.205),
+ hiDetail:{glass:true,side:{beads:{zs:[1.10,1.17,1.24,1.31,1.38,1.45,1.52,1.59,1.66,1.73],mat:'satin'},prioritySeat:false}}};
 localShapes.PKQ={...metroStock,front:'kq',name:'京急1000形',layout:'cross',windows:3,cars:8,paint:'c8202f',skin:'white',plain:true,
  datum:{half:1.40,doors:[-7.0,-.35,6.30],midDoors:[-7.0,0,7.0],cab:2},zones:[[2.02,2.98,'f0ead6']],scheme:[],crew:8.15,capTint:'b9bcbf',skirt:{mat:'satin',x:9.69,b:.28,t:.98,hole:.50,cut:.56}};
 localShapes.P257={...localShapes.N233,kin:'N233',layout:'cross',windows:7,sash:[1.94,2.800],solo:{lead:[5.55,-6.65,7],mid:[8.75,-7.10,8],post:.14,mull:true},gate:.480,leafHalf:.470,leafPane:.180,leafSill:1.72,leafHead:2.86,flushGlass:true,flare:.095,flareZ:1.48,base:.98,roof:3.56,scheme:[],plain:true,ac:[],midAc:[],underfloorAc:true,smoothRoof:true,roofBeads:[],roofTint:"eef0ef",leafZones:null,split:.20,passing:true,front:'e2575',name:'E257系500番台',datum:{half:1.473,doors:[-8.7,6.95],midDoors:[-8.8],cab:2},cars:5,pan:10,paint:'f3f3ef',noseTint:'f1b51f',noseFrom:8.95,leafTint:'f0b818',lean:0,leanZ:2.80,join:8.70,crew:7.80,crewHalf:.245,crewWin:[.15,1.95,2.80],
