@@ -342,15 +342,19 @@ const narrow209={...metroStock,front:'k209',layout:'bench',skin:'porcelain',body
 const sky209=[[1.485,1.745,'45aede']],skyBand=[[1.465,1.785,'45aede'],[3.10,3.20,'45aede']];
 // Doors, crew door, windows, roof unit and bands were scaled from a side
 // elevation (RailFile, KuHa 209-2107) by its 4.94 m door pitch, 28 Dec 2026.
-localShapes.P209={...narrow209,name:'京浜東北線 209系0番台',sash209:[[1.525,1.800,'45aede']],unit209:'71',scheme:[[1.520,1.830,'4fb0dc'],[3.055,3.200,'4fb0dc']],
+// The crew door stands against the front, the last passenger door close behind it, on
+// every narrow 209: 2100s photographed at Chiba, 0s at Saitama-Shintoshin.
+const narrowFlank={datum:{half:1.40,doors:[-7.72,-2.80,2.12,7.02],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},crew:8.79,crewHalf:.285,windows:1,paneWidth:2.10,sash:[1.97,2.93],
+ sideJR:5.93,sideInk:'gunmetal',hiBandStop:9.165,bandToFace:true};
+localShapes.P209={...narrow209,...narrowFlank,name:'京浜東北線 209系0番台',sash209:[[1.525,1.800,'45aede']],unit209:'71',scheme:[[1.520,1.830,'4fb0dc'],[3.055,3.200,'4fb0dc']],
  datum:{half:1.40,doors:[-7.72,-2.80,2.12,7.02],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},crew:8.79,crewHalf:.285,body:'roof',windows:1,paneWidth:2.10,sash:[1.97,2.93],
  ac:[[-.55,3.9]],midAc:[[0,3.9]],bogieTint:'7d766c',gearTint:'8d867b',smoothRoof:true,sideJR:5.93,sideInk:'gunmetal',noseTint:'f1f2f1',
  beacons:[{x:8.35,mat:'steel',h:.24},{x:-7.5,style:'fin',onMid:false}],
- guard:{tone:'9da3a8',gap:0,bar:.375,post:1.17,slant:.10,W:1.300,low:1.23,knee:.36,b:.215,t:.965,x:9.700},
+ guard:{tone:'596069',gap:0,bar:.375,post:1.17,slant:.10,W:1.300,low:1.23,knee:.36,b:.215,t:.965,x:9.700},
  signs:{Board:['快速','大船','OFUNA'],Return:['快速','大宮','OMIYA']},
  signAt:{run:[-.86,3.335,.34,.150,'07A','jade'],kind:[-.36,3.335,.24,.185],to:[.03,3.335,.50,.185],line:[.78,3.335,.46,.150,'京浜東北線','KEIHIN-TOHOKU LINE'],tint:{各停:'2b7fc0',快速:'d8432b'},d:.040,ink:'snow'}};
-localShapes.P2099={...narrow209,name:'209系900番台',sash209:sky209,unit209:'90',scheme:skyBand,signs:{Board:['','大船','OFUNA']}};
-localShapes.P2092={...narrow209,name:'209系2000番台',cars:4,pan:2,sash209:[[1.625,1.755,'f5d23c'],[1.485,1.622,'2a6fc0']],unit209:'03',
+localShapes.P2099={...narrow209,...narrowFlank,name:'209系900番台',sash209:sky209,unit209:'90',scheme:skyBand,signs:{Board:['','大船','OFUNA']}};
+localShapes.P2092={...narrow209,...narrowFlank,name:'209系2000番台',cars:4,pan:2,sash209:[[1.625,1.755,'f5d23c'],[1.485,1.622,'2a6fc0']],unit209:'03',
  scheme:[[1.465,1.620,'2a6fc0'],[1.625,1.785,'f5d23c'],[3.10,3.20,'2a6fc0']],signs:{Board:['','千葉','CHIBA']},signAt:{...narrow209.signAt,ink:'sorange'}};
 localShapes.S2095={...localShapes.S231,name:'209系500番台',signs:{Board:['','三鷹','MITAKA']}};
 localShapes.K2095={...localShapes.S231,name:'京浜東北線 209系500番台',canary:'45aede',scheme:[[1.462,1.782,'45aede'],[3.090,3.232,'45aede']],signs:{Board:['','大宮','OMIYA']}};
@@ -408,7 +412,7 @@ localShapes.C233={...localShapes.N233,kin:'N233',like:'N233',name:'E233系0番�
  own:{leafBelt:undefined,corner:true,pan:146,scheme:[[1.47,1.80,'f07f1e'],[3.09,3.24,'f07f1e']]}};
 localShapes.M235={...localShapes.Y235,kin:'N233',like:'Y235',name:'E235系0番台',cars:11,datum:undefined,bandStop:undefined,hoop:'78bb2c',sheet:'0c1013',leafTint:'78bb2c',idle:undefined,signs:{Board:['','山手線','YAMANOTE LINE']},signAt:{to:[0,3.336,1.30,.19],d:.036,ink:'snow'},
  own:{scheme:[]}};
-localShapes.S235={...localShapes.M235,name:'E235系 中央・総武線各駅停車',cars:10,hoop:'f3cf12',leafTint:'f3cf12',signs:{Board:['','三鷹','MITAKA'],Return:['','千葉','CHIBA']},own:{pan:146,scheme:[]}};
+localShapes.S235={...localShapes.M235,name:'E235系 中央・総武線各駅停車',cars:10,hoop:'e2a516',leafTint:'e2a516',signs:{Board:['','三鷹','MITAKA'],Return:['','千葉','CHIBA']},own:{pan:146,scheme:[]}};
 localShapes.C257={...localShapes.E257T,kin:'N233',like:'E257T',azusa:true,name:'E257系0番台',zones:[[1.0,3.25,'f0b71c','azusa']],leafZones:null,own:{}};
 localShapes.C353={...localShapes.P259,prow:true,wipers:undefined,dome:false,passing:undefined,front:'e353',name:'E353系',cars:9,pan:0,windows:6,split:.10,sash:[1.93,2.72],
  datum:{half:1.46,doors:[-8.90,6.38],midDoors:[-8.95,8.95],cab:2},noseFrom:7.88,join:7.90,crew:7.38,crewWin:[.155,1.98,2.76],roof:3.60,paint:'f3f4f9',noseTint:'f3f4f9',
@@ -572,7 +576,7 @@ for(const [name,item] of Object.entries(localShapes)){
  if(id==='K233')Object.assign(item,{crewBandSkip:false,flare:0,lean:0,scheme:[[1.47,1.69,'1f9a5c'],[1.69,1.80,'ee7f2a'],[3.09,3.25,'1f9a5c']]});
  if(id==='S233')Object.assign(item,{flare:0,lean:0,scheme:[[1.47,1.80,'00a48c'],[3.09,3.25,'00a48c']],sideSign:{bay:2,midBay:2,w:.72,b:3.08,t:3.27,lamps:true}});
  if(id==='H233')Object.assign(item,{flare:0,lean:0,scheme:[[1.47,1.715,'8acbee'],[1.715,1.80,'f3e236'],[3.085,3.16,'f3e236'],[3.16,3.25,'8acbee']]});
- if(id==='P2092')Object.assign(item,{flare:0,lean:0,signAt:{...item.signAt,to:[0,3.335,.58,.165]},zones:[],ac:[[0,5.1]],midAc:[[0,5.1]],acStyle:undefined,sideSign:{bay:2,w:.72,b:3.10,t:3.26},skirt:{...item.skirt,mat:'white',hole:.77},mullions:[.5],scheme:[[1.465,1.57,'487cce'],[1.57,1.785,'f5d23c'],[3.10,3.22,'f5d23c'],[3.22,3.28,'487cce']],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
+ if(id==='P2092')Object.assign(item,{flare:0,lean:0,signAt:{...item.signAt,to:[0,3.335,.58,.165]},zones:[],ac:[[0,5.1]],midAc:[[0,5.1]],acStyle:undefined,sideSign:{bay:2,w:.72,b:3.10,t:3.26},skirt:{...item.skirt,mat:'white',hole:.77},mullions:[.5],scheme:[[1.465,1.57,'487cce'],[1.57,1.785,'e9b93a'],[3.10,3.22,'e9b93a'],[3.22,3.28,'487cce']],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='S2095')Object.assign(item,{flare:0,lean:0,signAt:{...item.signAt,to:[0,3.335,.65,.19]},datum:{half:1.475,doors:[-7.41,-2.47,2.47,6.92],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},quarter:null,crew:8.82,crewHalf:.265,crewBase:1.13,crewTop:3.02,crewWin:[.175,1.98,2.91],crewBandSkip:true,hiBandStop:9.24,sash:[1.93,2.90],mullions:[.5],eastWidth:[.74,1.65,2.02],leafHead:2.84,guard:{bar:.48,post:.81,box:false},railGuard:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='K2095')Object.assign(item,{flare:0,lean:0,signAt:{...item.signAt,to:[0,3.335,.65,.19]},datum:{half:1.475,doors:[-7.41,-2.47,2.47,6.92],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},quarter:null,crew:8.82,crewHalf:.265,crewBase:1.13,crewTop:3.02,crewWin:[.175,1.98,2.91],crewBandSkip:true,hiBandStop:9.24,sash:[1.93,2.90],mullions:[.5],eastWidth:[.74,1.65,2.02],leafHead:2.84,guard:{bar:.48,post:.81,box:false},railGuard:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='Y217')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,quarterSplit:.5,mullions:[.2,.8],sash:[1.93,2.90],sideSign:{bay:2,midBay:2,w:.72,b:3.07,t:3.29,lamps:true},railGuard:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});

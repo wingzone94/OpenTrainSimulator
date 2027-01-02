@@ -19,14 +19,15 @@ function qualityEast(s){
   s.zones=[[1.775,1.910,paintB3('3560cf')],[1.910,3.120,paintB3('6e5a50')]];
  }
  if(s.id==='H233'){
-  s.scheme=[[1.47,1.695,'34c0db'],[1.695,1.815,'f6dc49'],[3.085,3.155,'f6dc49'],[3.155,3.235,'34c0db']]
+  s.scheme=[[1.47,1.695,'1e98b6'],[1.695,1.815,'e4c22c'],[3.085,3.155,'e4c22c'],[3.155,3.235,'1e98b6']]
    .map(([a,b,c])=>[a,b,paintB3(c)]);
   s.eastWidth=[.73,.72,2.05];
  }
  if(s.id==='S235'){
   s.doorHead=[.625,3.355];
-  s.leafTint=paintB3('f9d42b');
-  s.hoopTone=paintB3('f9d42b');
+  // B31 at Tsudanuma, July 2026: a golden yellow, not lemon.
+  s.leafTint=paintB3('e2a516');
+  s.hoopTone=paintB3('e2a516');
   s.eastWidth=[.74,.72,2.06];
  }
  if(s.id==='P2092'){
