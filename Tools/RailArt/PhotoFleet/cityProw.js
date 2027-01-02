@@ -44,7 +44,7 @@ function e353Mark(m,G,z,w,d,mat,lead,rev=false){
 }
 function prowFace(m,s){
  const F=prowMap(s),W=s.half,J=s.join,back=s.back,near=m.near;
- const white=paintB3('f3f4f9'),violet=paintB3('5558cc'),grey=paintB3('343841'),grey2=paintB3('454a55'),canopy=paintB3('3a3d44');
+ const white=paintB3('f3f4f9'),violet=paintB3('4546bd'),grey=paintB3('2b313d'),grey2=paintB3('3d4453'),canopy=paintB3('343a46');
  const table=T=>{const f=forebody(T.flat()),n=T.length;return z=>z>=T[n-1][0]?T[n-1][1]:f(z)};
  const shield=table([[.98,.835],[1.20,.875],[1.60,.965],[2.00,1.070],[2.40,1.180],[2.70,1.265],[2.95,1.330],[3.12,1.368],[3.27,1.380]]);
  const reach=p=>F(W,p)[0]-J;

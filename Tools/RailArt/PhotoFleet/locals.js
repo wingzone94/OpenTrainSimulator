@@ -411,7 +411,7 @@ localShapes.C257={...localShapes.E257T,kin:'N233',like:'E257T',azusa:true,name:'
 localShapes.C353={...localShapes.P259,prow:true,wipers:undefined,dome:false,passing:undefined,front:'e353',name:'E353系',cars:9,pan:0,windows:6,split:.10,sash:[1.93,2.72],
  datum:{half:1.46,doors:[-8.90,6.38],midDoors:[-8.95,8.95],cab:2},noseFrom:7.88,join:7.90,crew:7.38,crewWin:[.155,1.98,2.76],roof:3.60,paint:'f3f4f9',noseTint:'f3f4f9',
  solo:{lead:[4.20,-6.95,6],mid:[6.95,-6.95,7],post:.045,mull:false},hexBand:{lead:[-7.38,4.63],mid:[-7.38,7.38],b:1.855,t:2.795,tip:.37},beacons:[],roofTint:'54565c',
- zones:[[3.065,3.30,'5f60cc']],cabHalf:1.10,frontWindows:[[-.60,.60,3.295,3.745]],capTint:'3a3d44',sideName:'E353',
+ zones:[[3.065,3.30,'4b50ba']],cabHalf:1.10,frontWindows:[[-.60,.60,3.295,3.745]],capTint:'3a3d44',sideName:'E353',
  sideSign:{x:-6.55,midX:-7.7,w:.62,b:2.90,t:3.015,style:'express'},own:{pan:292}};
 // 29 December 2026: Odakyu, Chiyoda and Joban sets driven by the player. The
 // cabs are those of the neighbours in odawara.js, bodies follow the same sides.
