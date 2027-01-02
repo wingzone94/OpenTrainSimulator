@@ -292,7 +292,7 @@ localShapes.H7000={...expressBase,front:'x7000',name:'HOT7000系 スーパーは
  ac:[],midAc:[],smoothRoof:true,skirt:{mat:'gunmetal',x:9.70,b:.25,t:.98,hole:.50,cut:.50},capTint:'c5c8ca'};
 localShapes.W285={...expressBase,front:'x285',name:'285系 サンライズエクスプレス',cars:7,pan:20,windows:6,decks:true,split:.24,deckHead:3.717,sash:[2.724,3.681],solo:{lead:[5.60,-1.80,4],mid:[6.00,-6.00,6],post:.36,mull:false,low:{lead:[5.60,-1.80,4],mid:[3.60,-4.80,4],z:[1.32,1.98],post:.42}},gate:.480,leafHalf:.470,leafPane:.170,leafSill:1.985,paint:'eedfbc',flare:0,lean:0,base:.98,join:8.70,crew:7.95,roof:4.09,
  // Nearly vertical gangway doors, rolled shoulders above the door heads.
- profile:{knots:[.98,9.742,1.09,9.798,1.33,9.818,1.53,9.813,1.77,9.789,2.18,9.786,2.62,9.785,2.85,9.782,2.935,9.776,3.065,9.730,3.19,9.655,3.31,9.544,3.505,9.370,3.715,9.176,3.85,9.019,3.98,8.886,4.053,8.785,4.09,8.710],curve:.169,rad:.389,cap:.260,cheeks:true},
+ profile:{knots:[.98,9.742,1.09,9.798,1.33,9.818,1.53,9.813,1.77,9.789,2.18,9.786,2.62,9.785,2.85,9.784,2.935,9.783,3.065,9.780,3.19,9.760,3.31,9.700,3.505,9.500,3.715,9.240,3.85,9.055,3.98,8.886,4.053,8.785,4.09,8.710],curve:.169,rad:.389,cap:.260,cheeks:true},
  frontWindows:[[-.944,-.016,3.24,3.735],[.016,.944,3.24,3.735]],cabHalf:.994,cabCeiling:3.781,
  flushGlass:true,roofTint:'ede0c2',roofTrimEnd:5.945,
  section:{smooth:true,knots:[[.98,.066],[1.32,.008],[1.55,0],[2.78,0],[3.13,.025],[3.38,.067],[3.58,.114],[3.68,.151],[3.91,.214],[4.09,.28]]},
