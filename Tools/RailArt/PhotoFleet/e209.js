@@ -105,3 +105,6 @@ Object.assign(localShapes.M231,{wipers:localShapes.S2095.wipers,
  hiDetail:{...localShapes.M231.hiDetail,skirt:{hatches:false,bolts:false,wear:false}}});
 for(const id of ['T231','K231'])Object.assign(localShapes[id],{guard:{...guards.e209,W:id==='T231'?1.260:1.300},
  hiDetail:{...localShapes[id].hiDetail,skirt:{hatches:false,bolts:false,wear:false}},crewRail:.030});
+// Pocket doors lie well inside the flank on every class. 62 mm was measured on the
+// 209-500 alone; 50 mm elsewhere and the closer cab rails are estimates.
+for(const s of Object.values(localShapes))if(s.localStock&&!s.solo&&!s.flushDoor){s.leafDepth??=.050;s.crewRail??=.036}

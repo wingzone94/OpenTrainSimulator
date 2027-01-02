@@ -176,7 +176,7 @@ function e233Face(m,s,F){
  }
  for(const a of both){
   m.part='frp-cheek';
-  const U=[0,.05,.2,.5,.78,.92,1],Z=Array.from(new Set([1.392,1.45,1.62,1.9,2.2,2.55,2.9,3.2,3.36,3.47,3.545,...sectionKnees(s).filter(z=>z>1.392&&z<3.545)])).sort((x,y)=>x-y);
+  const U=[0,.05,.2,.5,.78,.92,1],Z=Array.from(new Set([1.446,1.50,1.62,1.9,2.2,2.55,2.9,3.2,3.36,3.47,3.545,...sectionKnees(s).filter(z=>z>1.47&&z<3.545)])).sort((x,y)=>x-y);
   // The frame stands proud of the glass and rolls over at its inner edge.
   m.surface('porcelain',(u,z)=>F(a*mix(w(z)-.004,W-.003,u),z,.012+.032*sin(pi*Math.min(1,.16+.84*u))),U,Z,a<0);
   m.surface('frost',(v,z)=>{
