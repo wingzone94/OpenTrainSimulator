@@ -203,7 +203,7 @@ const guards={
  x85:{tone:'b0b4b6',gap:.40,bar:.60,post:.62,slant:.20,W:1.300,low:1.18,box:true},
  x7000:{tone:'1e4bb8',gap:0,bar:.66,post:1.27,W:1.300,low:1.10,t:.675,rake:.14},
  x285:{tone:'9f1f30',gap:.36,bar:.44,post:.44,W:1.335,low:1.23,box:true},
- m15:{tone:'dfe2e5',gap:0,bar:.510,post:.920,slant:.28,W:1.320,low:1.10,knee:.80,b:.250,x:9.690},
+ m15:{tone:'dfe2e5',gap:0,bar:.510,post:.920,slant:.28,W:1.320,low:1.10,knee:.68,b:.250,x:9.690},
  e2575:{tone:'eeb01e',gap:0,bar:.500,post:.780,slant:.06,W:1.345,low:1.14,knee:.46,b:.240,t:.965,x:9.715,rake:.10,box:true},
  e231:{tone:'eceded',gap:0,bar:.350,post:.92,slant:.56,W:1.375,low:1.31,knee:.36,b:.235,t:.655,x:9.720}
 };

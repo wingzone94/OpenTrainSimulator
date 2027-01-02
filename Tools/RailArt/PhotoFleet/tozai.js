@@ -171,5 +171,5 @@ for(const name of ['e209','m07','m05n','m05']){
 localShapes.P15.hiDetail={...localShapes.P15.hiDetail,skirt:{hatches:false,bolts:false}};
 // 10000 (Commons thumbnails only: Front_of_Tokyo_Metro_10000.jpg, ..._2.jpg): deeper bar,
 // narrower mouth, tapering cheeks and no electric coupler. Good to about 3 cm.
-localShapes.M100.guard={...localShapes.M100.guard,bar:.460,post:.965,slant:.32,W:1.310,low:1.03,knee:.80,box:false};
+localShapes.M100.guard={...localShapes.M100.guard,bar:.460,post:.965,slant:.32,W:1.310,low:1.05,knee:.64,box:false};
 localShapes.M100.hiDetail={...localShapes.M100.hiDetail,skirt:{hatches:false,bolts:false}};
