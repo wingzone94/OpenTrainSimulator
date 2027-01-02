@@ -169,21 +169,22 @@ function railMark(m,F,u0,z0,k,d,r,mat='frost'){
 }
 // E233 front, fitted to front elevations and photographs: a black sheet that
 // widens to the roof corners, line colour under it, a ledged metal chin.
-const e233Half=z=>1.193+.194*map(z,1.45,3.36);
+// The cheeks narrow to 1.18 m at the apron, Commons JRE_Series-E233-5000_F54.jpg.
+const e233Half=z=>1.175+.165*map(z,1.45,3.36);
 function e233Face(m,s,F){
  const W=s.half,T=kinOf(s),back=s.back,w=e233Half,ns=z=>-w(z);
  m.patch('obsidian',F,ns,w,1.44,3.618,.026,[.012,.105],33,13);
  // The glass proper stops at a slim sill; the dark apron below carries text.
  m.patch('panel',F,z=>ns(z)+.012,z=>w(z)-.012,1.866,2.008,.040,.006,26,2);
  if(m.mid){
-  m.surface('gunmetal',(u,v)=>F(u,2.016,.034+.03*v),samples(-1.235,1.235,m.L(24,12,6)),[0,1]);
-  m.patch('steel',F,-1.232,1.232,2.012,2.027,.062,.004,24,1);
+  m.surface('gunmetal',(u,v)=>F(u,2.016,.034+.03*v),samples(-1.216,1.216,m.L(24,12,6)),[0,1]);
+  m.patch('steel',F,-1.214,1.214,2.012,2.027,.062,.004,24,1);
   // Hairline between the glass and the sign above it.
-  m.patch('seal',F,-1.30,1.30,3.172,3.180,.034,0,24,1);
+  m.patch('seal',F,-1.28,1.28,3.172,3.180,.034,0,24,1);
  }
  for(const a of both){
   m.part='frp-cheek';
-  const U=[0,.05,.2,.5,.78,.92,1],Z=Array.from(new Set([1.446,1.50,1.62,1.9,2.2,2.55,2.9,3.2,3.36,3.47,3.545,...sectionKnees(s).filter(z=>z>1.47&&z<3.545)])).sort((x,y)=>x-y);
+  const U=[0,.05,.2,.5,.78,.92,1],Z=Array.from(new Set([1.446,1.50,1.62,1.9,2.2,2.55,2.9,3.2,3.36,3.47,3.545,...sectionKnees(s).filter(z=>z>1.47&&z<3.545)])).sort((x,y)=>x-y).filter(z=>!s.corner||z>1.9);if(s.corner)Z.unshift(1.858);
   // The frame stands proud of the glass and rolls over at its inner edge.
   m.surface('porcelain',(u,z)=>F(a*mix(w(z)-.004,W-.003,u),z,.012+.032*sin(pi*Math.min(1,.16+.84*u))),U,Z,a<0);
   m.surface('frost',(v,z)=>{
@@ -193,9 +194,10 @@ function e233Face(m,s,F){
   if(m.mid)m.path('seal',Z.map(z=>F(a*(w(z)-.001),z,.034)),.0065,5);
   // Lamps behind the glass, level with the sign.
   m.part='lamps';
-  m.patch('shade',F,a*1.02-.095,a*1.02+.095,3.222,3.408,.036,.07,5,3);
+  m.patch('shade',F,a*.960-.090,a*.960+.090,3.262,3.440,.036,.06,5,3);
   // Round lamp outside, square red marker at each end of the sign.
-  lens(m,F,a*1.02,3.315,.066,.050,back?'marker':'beam');
+  if(s.corner&&m.mid)for(let i=0;i<3;i++)for(let j=0;j<2;j++){const u=a*.960+(i-1)*.046,z=3.352+(j-.5)*.056;m.patch(back?'marker':'beam',F,u-.019,u+.019,z-.023,z+.023,.050,.007,2,1)}
+  else lens(m,F,a*.960,3.352,.056,.050,back?'marker':'beam');
   m.patch('seal',F,a*.805-.058,a*.805+.058,3.258,3.372,.050,.012,2,2);
   m.patch(back?'tail':'unlit',F,a*.805-.047,a*.805+.047,3.269,3.361,.053,.009,2,2);
  }
@@ -205,8 +207,13 @@ function e233Face(m,s,F){
   const lo=b===low?1.448:b,hi=t===high?1.858:t;
   if(s.corner){
    // E233-0: a white apron, the orange only turns the corners.
-   m.patch('porcelain',F,-1.02,1.02,lo,hi,.042,0,m.L(22,12,6),3);
-   for(const a of both)m.patch('white',F,a>0?1.02:z=>ns(z)+.008,a>0?z=>w(z)-.008:-1.02,lo,hi,.042,0,m.L(6,4,2),3,false,typeof tint==="string"?paintB3(tint):tint);
+   // and runs over the cheeks from the apron to the side band, Commons JRE_Series-E233-T4.jpg.
+   const c=typeof tint==="string"?paintB3(tint):tint,Z=m.mid?[lo,1.50,1.62,1.74,hi]:[lo,1.62,hi];
+   m.patch('porcelain',F,z=>ns(z)+.004,z=>w(z)-.004,lo,hi,.042,0,m.L(22,12,6),3);
+   for(const a of both){
+    m.surface('white',(u,z)=>{const p=F(a*mix(w(z)-.006,W,u),z,.012+.032*sin(pi*Math.min(1,.16+.84*u)));return [p[0],p[1]+a*.005*map(u,.7,1),p[2]]},m.mid?[0,.05,.2,.5,.70,.82,.91,.96,1]:[0,.2,.5,.78,1],Z,a<0,true,c);
+    m.surface('white',(v,z)=>{const p=F(a*W,z,.012),y=radiusAt(s,z);return [mix(p[0],s.join,v),a*(y+.005*(1-v)+.006*sin(v*pi)),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)]},[0,.19,.61,1],Z,a>0,true,c);
+   }
    continue;
   }
   m.patch('white',F,z=>ns(z)+.008,z=>w(z)-.008,lo,hi,.042,0,m.L(30,18,8),3,false,typeof tint==="string"?paintB3(tint):tint);
@@ -222,15 +229,17 @@ function e233Face(m,s,F){
  // Metal chin: a sloping apron, the projecting ledge, then a recessed skirt
  // of the body with a wide notch for the coupler.
  m.part='chin';
- const V=samples(-pi/2,pi/2,m.L(44,22,12)).map(t=>(W-.004)*sin(t));
+ const V=samples(-pi/2,pi/2,m.L(44,21,12)).map(t=>(W-.004)*sin(t));
  const rows=[[1.452,.030],[1.440,.044],[1.33,.062],[1.262,.082],[1.232,.128],[1.206,.140],[1.172,.136],[1.152,.112],[1.128,.060],[1.03,.044],[.985,.036]];
  const place=(u,[z,d])=>F(u,z,d*(1-.45*abs(u/W)**6));
  m.grid('satin',rows.slice(0,5).map(r=>V.map(u=>place(u,r))),true,true,[.56,.56,.57]);
  m.grid('satin',rows.slice(4,8).map(r=>V.map(u=>place(u,r))),true,true,[.86,.86,.87]);
- m.grid('satin',rows.slice(7).map(r=>V.map(u=>place(u,r))),true,true,[.5,.5,.51]);
+ m.grid('satin',rows.slice(7).map(r=>V.map(u=>place(u,r))),true,true,[.64,.64,.65]);
+ // The metal goes on round the corner to the body side.
+ if(m.mid)for(const a of both)m.surface('satin',(v,i)=>{const [z,d]=rows[i],p=place(a*(W-.004),rows[i]),y=radiusAt(s,z);return [mix(p[0],s.join,v),mix(p[1],a*(y+.004),Math.min(1,v*12)),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)]},m.near?[0,.08,.5,1]:[0,.08,1],m.near?rows.map((r,i)=>i):[0,4,7,10],a<0,true,[.56,.56,.57]);
  if(m.mid){
   m.patch('well',F,-.075,.075,1.176,1.196,.146,.006,3,1);
-  m.surface('well',(q,z)=>F(q*(.36+.30*map(1.115-z,0,.13)),z,.062),samples(-1,1,m.L(16,8,4)),[.985,1.03,1.115]);
+  m.surface('well',(q,z)=>F(q*(.355+.045*map(1.115-z,0,.13)),z,.062),samples(-1,1,m.L(16,8,4)),[.985,1.03,1.115]);
  }
  // Lettering on the apron, right of centre.
  if(m.near){
@@ -240,25 +249,26 @@ function e233Face(m,s,F){
   if(T==='Y233')lettering(m,F,'YOKOHAMA LINE',-.80,1.92,.62,.042,.052,'frost');
  }
 }
+// Side plates and the dark bar between them, scaled on Commons JRE_Series-E233-5000_F54.jpg.
 function e233Skirt(m,s){
- plough(m,s,{mat:'gunmetal',b:.205,t:.80,cut:.43,hole:.80,taper:.047,rad:.05,access:false,sweep:.018});
+ plough(m,s,{mat:'gunmetal',width:1.340,b:.205,t:.660,cut:.490,hole:.76,taper:.13,rad:.05,access:false,sweep:.018});
  m.part='pilot';
- const b=.17,t=.735;
+ const b=.190,t=.695;
  const G=(u,z,d=0)=>{
   const q=abs(u)/1.421,h=map(z,b,t);
   return [9.826-.045*(1-h)-.085*q*q-cornerOffset(1.412,.10,u)+d,u*(1-.02*(1-h)**2),z];
  };
  for(const a of both){
-  const row=z=>.385+.375*map(z,.27,t),tip=z=>1.412-.15*map(.30-z,0,.13);
-  m.patch('white',G,a>0?row:z=>-tip(z),a>0?tip:z=>-row(z),b,t,.012,.008,m.L(18,10,5),5);
+  const row=z=>.370+.330*map(z,.345,t),tip=z=>1.412-.250*map(.430-z,0,.240);
+  m.patch('white',G,a>0?row:z=>-tip(z),a>0?tip:z=>-row(z),b,t,.012,.008,m.L(18,10,5),m.L(8,5,5));
   // Turned edges make the plate read as thick steel, not paint.
-  m.surface('white',(v,z)=>G(a*row(z),z,v),[-.05,.012],[b,.27,.5,t],a<0);
-  m.surface('white',(v,z)=>G(a*tip(z),z,v),[-.05,.012],[b,.30,.5,t],a>0);
-  m.surface('satin',(u,v)=>G(a*u,t,v),samples(.76,1.405,m.L(12,6,3)),[-.05,.012],a<0);
-  m.surface('edge',(u,v)=>G(a*u,b,v),samples(.386,1.26,m.L(12,6,3)),[-.05,.012],a>0);
+  m.surface('white',(v,z)=>G(a*row(z),z,v),[-.05,.012],[b,.345,.5,t],a<0);
+  m.surface('white',(v,z)=>G(a*tip(z),z,v),[-.05,.012],[b,.430,.5,t],a>0);
+  m.surface('satin',(u,v)=>G(a*u,t,v),samples(.70,1.405,m.L(12,6,3)),[-.05,.012],a<0);
+  m.surface('edge',(u,v)=>G(a*u,b,v),samples(.370,1.160,m.L(12,6,3)),[-.05,.012],a>0);
   // The return along the side of the car.
-  m.surface('white',(v,z)=>{const p=G(a*tip(z),z);return [p[0]-.46*v,p[1]+a*.004*v,z+.05*v*(1-map(z,b,t))]},[0,.4,1],[b,.30,.5,t],a<0);
-  if(a>0&&m.mid)for(const z of [.515,.605])m.patch('well',G,.965,1.225,z,z+.044,.020,.016,6,2);
+  m.surface('white',(v,z)=>{const p=G(a*tip(z),z);return [p[0]-.40*v,p[1]+a*.004*v,z]},[0,.4,1],[b,.430,.5,t],a<0);
+  if(a>0&&m.mid)for(const z of [.512,.570])m.patch('well',G,.760,1.000,z,z+.034,.020,.016,6,2);
   // Air hose cocks and brackets in the gap above the plates.
   if(m.mid){
    m.panel('bogie',0,9.70,a*.60,.80,.13,.24,.10,.03);

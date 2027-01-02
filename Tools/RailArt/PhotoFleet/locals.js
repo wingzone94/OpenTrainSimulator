@@ -569,7 +569,7 @@ for(const [name,item] of Object.entries(localShapes)){
  if(id==='N233')Object.assign(item,{scheme:[[1.47,1.80,'009ad4'],[3.09,3.24,'009ad4']],leafBelt:[[1.47,1.80,'009ad4']]});
  if(id==='K233')Object.assign(item,{crewBandSkip:false,flare:0,lean:0,scheme:[[1.47,1.69,'1f9a5c'],[1.69,1.80,'ee7f2a'],[3.09,3.25,'1f9a5c']]});
  if(id==='S233')Object.assign(item,{flare:0,lean:0,scheme:[[1.47,1.80,'00a48c'],[3.09,3.25,'00a48c']],sideSign:{bay:2,midBay:2,w:.72,b:3.08,t:3.27,lamps:true}});
- if(id==='H233')Object.assign(item,{flare:0,lean:0,scheme:[[1.47,1.69,'59bce0'],[1.69,1.80,'f7e43b'],[3.085,3.16,'f7e43b'],[3.16,3.25,'59bce0']]});
+ if(id==='H233')Object.assign(item,{flare:0,lean:0,scheme:[[1.47,1.715,'8acbee'],[1.715,1.80,'f3e236'],[3.085,3.16,'f3e236'],[3.16,3.25,'8acbee']]});
  if(id==='P2092')Object.assign(item,{flare:0,lean:0,signAt:{...item.signAt,to:[0,3.335,.58,.165]},zones:[],ac:[[0,5.1]],midAc:[[0,5.1]],acStyle:undefined,sideSign:{bay:2,w:.72,b:3.10,t:3.26},skirt:{...item.skirt,mat:'white',hole:.77},mullions:[.5],scheme:[[1.465,1.57,'487cce'],[1.57,1.785,'f5d23c'],[3.10,3.22,'f5d23c'],[3.22,3.28,'487cce']],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='S2095')Object.assign(item,{flare:0,lean:0,signAt:{...item.signAt,to:[0,3.335,.65,.19]},datum:{half:1.475,doors:[-7.41,-2.47,2.47,6.92],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},quarter:null,crew:8.82,crewHalf:.265,crewBase:1.13,crewTop:3.02,crewWin:[.175,1.98,2.91],crewBandSkip:true,hiBandStop:9.24,sash:[1.93,2.90],mullions:[.5],eastWidth:[.74,1.65,2.02],leafHead:2.84,guard:{bar:.48,post:.81,box:false},railGuard:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='K2095')Object.assign(item,{flare:0,lean:0,signAt:{...item.signAt,to:[0,3.335,.65,.19]},datum:{half:1.475,doors:[-7.41,-2.47,2.47,6.92],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},quarter:null,crew:8.82,crewHalf:.265,crewBase:1.13,crewTop:3.02,crewWin:[.175,1.98,2.91],crewBandSkip:true,hiBandStop:9.24,sash:[1.93,2.90],mullions:[.5],eastWidth:[.74,1.65,2.02],leafHead:2.84,guard:{bar:.48,post:.81,box:false},railGuard:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
@@ -637,6 +637,8 @@ for(const [name,item] of Object.entries(localShapes)){
  spec.scheme=spec.scheme.map(([a,b,c])=>[a,b,paintB3(c)]);
  localShapes[name]=spec;
 }
+// No hoses hang beside these couplers in the photographs.
+for(const id of ['C233','KE5','H233','Y235'])localShapes[id].hiDetail={...localShapes[id].hiDetail,coupler:{pipes:false}};
 // Destinations asked for with the lines of 28 December 2026. A role without words
 // keeps the sign that localSign gives the class.
 {
