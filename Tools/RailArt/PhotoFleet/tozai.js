@@ -174,5 +174,5 @@ localShapes.P15.hiDetail={...localShapes.P15.hiDetail,skirt:{hatches:false,bolts
 localShapes.M100.guard={...localShapes.M100.guard,bar:.460,post:.965,slant:.32,W:1.310,low:1.05,knee:.64,box:false};
 localShapes.M100.hiDetail={...localShapes.M100.hiDetail,skirt:{hatches:false,bolts:false}};
 
-// 17000 and Seibu 6000: plain skirts on the photographs named in fukutoshin.js.
-for(const id of ['M170','M17T','S600'])localShapes[id].hiDetail={...localShapes[id].hiDetail,skirt:{hatches:false,bolts:false}};
+// 17000, Seibu 6000 and 40000: plain skirts on the photographs named in fukutoshin.js.
+for(const id of ['M170','M17T','S600','S400'])localShapes[id].hiDetail={...localShapes[id].hiDetail,skirt:{hatches:false,bolts:false}};

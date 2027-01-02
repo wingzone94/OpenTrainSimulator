@@ -145,36 +145,46 @@ Object.assign(trunkFronts,{
   }
   if(m.mid){m.part='front-lettering';number(m,F,s.back?'6154':'6054',-.870,1.711,.37,.100,.028,'snow',false,0,.150)}
  },
+ // Read from Seibu40050.jpg (Commons, set 40153), scaled on the coupler and the width.
  s400(m,s,F){
   const T=trunkFronts;
-  const w=z=>z>2.05?1.245-.030*map(z,2.6,3.4)-.13*map(z,3.35,3.62)**1.4:1.245-.42*Math.max(0,(2.05-z)/.80)**1.55;
-  const bottom=u=>1.255+.030*u*u,sill=u=>1.955+.115*u*u;
+  const w=z=>1.225-.325*Math.max(0,(2.0-z)/.87)**1.7-.06*map(z,3.35,3.64)**1.4;
+  const bottom=()=>1.122,sill=q=>1.795+.190*q*q;
   m.part='upper-mask';
-  m.surface('panel',(q,z)=>F(q*w(z),z,.020),samples(-1,1,m.L(36,20,10)),samples(1.24,3.60,m.L(34,18,9)));
+  m.surface('panel',(q,z)=>F(q*w(z),z,.020),samples(-1,1,m.L(36,20,10)),samples(1.115,3.60,m.L(34,18,9)));
+  m.surface('panel',(q,z)=>F(q*w(z),z,.032),samples(-1,1,m.L(28,12,4)),samples(3.48,3.649,m.L(12,4,2)));
   T.panes(m,F,s.frontWindows,.040);
-  // Shield below the glass: blue at both sides, green in the middle.
+  // Shield below the glass: light blue, green beside the door, then deep blue.
   m.part='front-livery';
-  const blue=paintB3('1b9fe4'),deep=paintB3('2a78dc'),green=paintB3('62d844');
-  const hue=u=>mix3(mix3(green,blue,smooth(map(abs(u-.06),.03,.52))),deep,.8*map(u,.75,1.2));
-  const U=samples(-1,1,m.L(40,24,12));
-  m.surface('white',(q,k)=>{const z=mix(bottom(q),sill(q),k),h=w(z)-.075;return F(q*h,z,.030)},U,samples(0,1,m.L(12,7,4)),false,true,p=>hue(p[1]));
-  if(m.mid)for(let i=0;i<4;i++){const z=1.345+i*.052;m.patch('white',F,-w(z)+.10,w(z)-.10,z,z+.006,.034,0,24,1,false,paintB3('bfe9ee'))}
-  // Tail lamps run along the slanted edges of the shield.
+  const blue=paintB3('1b9fe4'),deep=paintB3('1f62d6'),green=paintB3('4fd23e');
+  const hue=u=>mix3(mix3(green,blue,smooth(map(abs(u-.10),.04,.40))),deep,.95*smooth(map(u,.30,1.0)));
+  const U=samples(-1,1,m.L(48,24,12));
+  m.surface('white',(q,k)=>{const z=mix(bottom(),sill(q),k),h=w(z)-.110;return F(q*h,z,.030)},U,samples(0,1,m.L(12,7,4)),false,true,p=>hue(p[1]));
+  if(m.mid)for(let i=0;i<5;i++){const z=1.172+i*.050;m.patch('white',F,-w(z)+.115,w(z)-.115,z,z+.006,.034,0,24,1,false,paintB3('bfe9ee'))}
+  // Tail lamps run along the slanted edges of the shield, nearly black when dark.
   m.part='lamps';
   for(const a of both){
-   m.surface(s.back?'tail':'redglass',(q,z)=>F(a*mix(w(z)-.070,w(z)-.014,q),z,.034),[0,1],samples(1.36,2.03,m.L(12,8,4)),a<0);
-   m.patch('obsidian',F,a*.735-.10,a*.735+.10,3.225,3.375,.036,.06,8,4);
-   lens(m,F,a*.735,3.300,.052,.044,s.back?'marker':'beam');
+   m.surface(s.back?'tail':'white',(q,z)=>F(a*mix(w(z)-.100,w(z)-.022,q),z,.034),[0,1],samples(1.160,1.930,m.L(14,8,4)),a<0,!s.back,s.back?null:paintB3('33191f'));
+   m.patch('seal',F,a*.677-.050,a*.677+.050,3.190,3.335,.036,.045,5,4);
+   m.patch(s.back?'marker':'beam',F,a*.677-.026,a*.677+.026,3.212,3.313,.044,.024,4,4);
   }
+  // Raised frame round the destination sign.
   m.part='sign-arch';
-  if(m.mid)m.path('steel',samples(-1,1,m.L(30,18,10)).map(q=>F(q*1.02,3.185+.325*Math.sqrt(Math.max(0,1-q**4*.98)),.030)),.010,6);
-  if(m.mid)m.rod('steel',F(-1.02,3.185,.030),F(1.02,3.185,.030),.008,6);
+  if(m.mid){
+   m.path('satin',samples(-pi/2,pi/2,m.L(36,18,10)).map(v=>F(.965*sin(v),3.150+.345*cos(v)**.85,.030)),.015,6);
+   lineOn(m,F,samples(-.965,.965,m.L(20,10,6)).map(u=>[u,3.150]),.030,.013,'satin',6);
+  }
   if(m.mid){
    m.part='gangway-surround';
-   for(const u of [-.600,.075])noseSeam(m,F,u,1.27,3.15,.040,'edge',.008);
-   for(const [u,z] of [[-.86,1.915],[.38,1.795],[.86,1.855]])m.path('polish',[F(u-.12,z-.010,.036),F(u-.09,z,.075),F(u+.09,z,.075),F(u+.12,z-.010,.036)],.011,6);
-   m.part='front-lettering';number(m,F,s.back?'40155':'40055',-.80,1.690,.26,.068,.040,'snow',false,0,.150);
+   for(const u of [-.637,.075])noseSeam(m,F,u,1.125,3.11,.040,'edge',.008);
+   for(const [u,z,k] of [[-.855,1.830,-.10],[.365,1.725,.06],[.830,1.800,.10]])m.path('polish',[F(u-.120,z-.010-k*.12,.036),F(u-.09,z-k*.09,.075),F(u+.09,z+k*.09,.075),F(u+.120,z-.010+k*.12,.036)],.011,6);
+   m.part='front-lettering';number(m,F,s.back?'40155':'40055',-.855,1.600,.26,.068,.040,'snow',false,0,.150);
   }
+  // Dark pocket for the coupler between the silver corners with their steps.
+  m.part='chin';
+  m.surface('gunmetal',(q,z)=>F(q*mix(.800,.560,map(z,1.002,1.112)),z,.018),samples(-1,1,m.L(18,8,4)),[1.002,1.055,1.112]);
+  m.patch('well',F,-.340,.340,1.002,1.095,.026,0,8,1);
+  if(m.mid)for(const a of both)m.patch('satin',F,a*.985-.205,a*.985+.205,1.006,1.034,.050,.006,8,1);
  },
  t507(m,s,F){
   const T=trunkFronts,orange='f07d14',w=z=>1.315-.10*map(z,3.35,3.62)**1.5;
