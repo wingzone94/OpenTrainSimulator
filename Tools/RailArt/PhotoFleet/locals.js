@@ -443,13 +443,13 @@ localShapes.E257U={...localShapes.P257,izu:true,guard:{tone:'e6e8e9'},passing:un
  roofTint:'eef0ef',skirt:{mat:'white',x:9.71,b:.25,t:.98,hole:.52,cut:.52}};
 // 251 series: high floor, windows that climb into the roof, two decks at the ends.
 localShapes.V251={...expressBase,front:'x251',name:'251系 スーパービュー踊り子',cars:10,pan:292,windows:7,decks:true,split:.10,sash:[2.36,3.34],
- solo:{lead:[4.55,-6.55,6],mid:[7.45,-7.45,8],post:.055,mull:false,low:{lead:[2.95,-6.10,5],mid:[0,0,0],z:[1.24,1.74],post:.06}},
+ solo:{lead:[3.50,-5.90,5],mid:[7.45,-7.45,8],post:.055,mull:false,extra:{lead:[[-7.05,-6.35,1.98,3.34],[2.50,2.84,1.19,1.84],[.25,2.17,1.19,1.84],[-1.80,.12,1.19,1.84],[-3.85,-1.93,1.19,1.84],[-5.86,-3.98,1.19,1.84]]}},
  gate:.520,leafHalf:.510,leafPane:.200,leafSill:1.90,datum:{half:1.475,doors:[-8.45],midDoors:[-8.75],cab:2},flushGlass:true,glassTint:'2a3646',noWindowStickers:true,
  paint:'eef1f1',noseTint:'eef1f1',flare:0,lean:0,base:.98,join:7.05,crew:6.20,crewHalf:.29,crewBase:1.15,crewTop:3.02,crewWin:[.17,2.05,2.86],roof:3.80,
  profile:{knots:[.98,9.83,1.10,9.93,1.35,9.985,1.62,9.96,1.84,9.86,2.05,9.77,2.40,9.58,2.80,9.28,3.10,8.98,3.35,8.59,3.55,8.11,3.70,7.57,3.80,7.10],curve:.39,rad:.44,cap:.24},
- frontWindows:[[-1.199,1.199,2.015,3.088]],zones:[[0,1.80,'49b4be'],[1.80,1.86,'5863a3'],[1.90,3.42,'35404f','panes'],[1.16,1.80,'35404f','low251']],leafZones:[[0,1.80,'49b4be'],[1.80,1.86,'5863a3']],
- ac:[[.2,3.6]],midAc:[[0,4.4]],smoothRoof:true,roofBeads:[],yawDamper:true,truckType:'beam',skirt:{mat:'white',x:9.80,b:.24,t:.98,hole:.50,cut:.50,tint:'49b4be'},capTint:'d5d9da',
- sideSign:{x:5.25,midX:-7.95,w:.66,b:2.95,t:3.10,style:'express'},beacons:[{x:3.6,h:.20}],wipers:[],
+ frontWindows:[[-1.199,1.199,2.015,3.088]],zones:[[0,1.80,'23968f'],[1.80,1.86,'5863a3'],[2.29,3.40,'2d3548','panes']],leafZones:[[0,1.80,'23968f'],[1.80,1.86,'5863a3']],
+ ac:[],midAc:[],roofTint:'8d8480',crewNoRails:true,smoothRoof:true,roofBeads:[],yawDamper:true,truckType:'beam',skirt:{mat:'white',x:9.80,b:.24,t:.98,hole:.50,cut:.50,tint:'23968f'},capTint:'d5d9da',
+ sideSign:{x:-7.49,midX:-7.95,w:.66,b:2.95,t:3.10,style:'express'},beacons:[{x:3.6,h:.20}],wipers:[],
  hiDetail:{wipers:true,glass:true,lamps:true,side:{sill:true,beads:false,prioritySeat:false},roof:true,under:true}};
 // Classes that carry their name on the nose and need no separate blind.
 // Keep the original 0-series profile. On the 2000 the black cab
