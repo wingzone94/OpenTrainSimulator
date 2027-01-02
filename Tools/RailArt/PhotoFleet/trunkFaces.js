@@ -379,27 +379,34 @@ const trunkFronts={
   if(m.mid){m.rod('polish',F(-.25,1.885,.066),F(.25,1.885,.066),.013,6);m.part='front-mark';railMark(m,F,.98,2.12,.42,.066,.012);}
   flange(m,F,s.half-.04,1.02,1.180,'satin',.034,.014);
  },
- // 321: the dark sheet runs from the eaves to the lamps, set in a metal frame.
+ // 321, read from Commons Series-321-D17_(2021-11-25).jpg: the navy sheet ends in
+ // cut corners above a deep lip that opens over the coupler.
  f321(m,s,F){
+  const navy=paintB3('16213f'),cut=z=>mix(1.10,1.375,map(z,1.155,1.510));
   m.part='upper-mask';
   const w=z=>1.31+.045*map(z,1.3,3.3);
-  m.patch('steel',F,z=>-w(z)-.02,z=>w(z)+.02,1.262,3.530,.012,[.03,.15],m.L(30,22,16),m.L(13,9,7));
-  m.patch('white',F,z=>-w(z),w,1.280,2.03,.020,[.02,0],28,6,false,paintB3('1d2846'));
+  m.patch('steel',F,z=>-w(z)-.02,z=>w(z)+.02,1.510,3.530,.012,[0,.15],m.L(30,22,16),m.L(13,9,7));
+  m.surface('white',(q,z)=>F(q*Math.min(cut(z),w(z)),z,.020),samples(-1,1,m.L(28,18,10)),[1.155,1.34,1.510,1.77,2.03],false,true,navy);
   m.patch('obsidian',F,z=>-w(z),w,2.02,3.512,.020,[0,.14],28,8);
-  cornerWindows(m,s,F,.405,1.325,2.03,3.480,{rt:.13,rb:.05,head:3.18});
+  cornerWindows(m,s,F,.405,1.325,1.965,3.480,{rt:.13,rb:.05,head:3.18});
   m.part='front-livery';
-  m.patch('white',F,z=>-w(z)+.01,z=>w(z)-.01,1.338,1.366,.030,0,28,1,false,paintB3('e58a3c'));
+  for(const [b,t,c] of [[1.238,1.252,'f0eee8'],[1.252,1.292,'f08a34']])
+   m.surface('white',(q,z)=>F(q*(cut(z)-.006),z,.030),samples(-1,1,m.L(28,18,10)),[b,t],false,true,paintB3(c));
   m.part='lamps';
   for(const a of both){
-   m.patch('panel',F,a*.90-.32,a*.90+.32,1.425,1.625,.030,.03,10,3);
-   rectangularLight(m,F,a*1.02,1.525,.215,.135,.036,s.back?'tail':'led');
-   rectangularLight(m,F,a*.80,1.525,.195,.125,.036,s.back?'marker':'warm');
+   const c=a*.905;
+   m.patch('seal',F,c-.332,c+.332,1.302,1.474,.028,.022,10,3);
+   m.patch('obsidian',F,c-.322,c+.322,1.311,1.465,.034,.018,10,3);
+   fogLamp(m,F,a*.675,1.388,.195,.130,.038,s.back);
+   rectangularLight(m,F,a*.910,1.388,.205,.142,.038,s.back?'marker':'warm');
+   lens(m,F,a*1.130,1.388,.046,.038,s.back?'tail':'unlit');
   }
-  trunkDoor(m,F,{w:.375,b:1.30,t:3.17,d:.032,mat:'white',tint:'1d2846',win:[.255,2.02,3.02],handle:1.86});
-  if(m.mid){m.rod('polish',F(-.23,1.76,.062),F(.23,1.76,.062),.011,6);m.part='front-mark';railMark(m,F,.96,2.16,.44,.066,.012)}
-  frontStripe(m,F,-.38,.38,1.338,1.366,'e58a3c',.060);
+  trunkDoor(m,F,{w:.380,b:1.165,t:3.12,d:.032,mat:'white',tint:'16213f',win:[.275,1.965,3.03],handle:0});
+  if(m.mid){m.rod('gunmetal',F(-.25,1.845,.066),F(.25,1.845,.066),.013,6);m.part='front-mark';railMark(m,F,.96,2.16,.44,.066,.012)}
+  for(const [b,t,c] of [[1.238,1.252,'f0eee8'],[1.252,1.292,'f08a34']])frontStripe(m,F,-.376,.376,b,t,c,.060);
   // Projecting lip under the face.
-  flange(m,F,s.half-.03,1.075,1.215,'tin',.075,.018);
+  flange(m,F,s.half-.03,.990,1.145,'tin',.075,.018);
+  if(m.mid){m.part='lip-gap';m.patch('well',F,-.345,.345,.985,1.120,.080,.012,8,2)}
  },
  // 311: ivory face, separate wrap-round panes and a hooded door.
  f311(m,s,F){
@@ -745,7 +752,7 @@ const trunkFronts={
 };
 const trunkWipers={
  f221:[[.95,2.02],[.66,2.18],[.58,2.74]],f223:[[.93,2.04],[.68,2.20],[.60,2.74]],f225:[[.76,2.06],[.62,2.24],[.58,2.78]],
- f207:[[.97,1.895],[1.15,2.16],[1.285,2.60]],f321:[[.93,1.98],[.70,2.20],[.58,2.62]],f311:[[.88,2.10],[.64,2.24],[.57,2.72]],
+ f207:[[.97,1.895],[1.15,2.16],[1.285,2.60]],f321:[[.98,1.845],[.70,2.20],[.56,2.66]],f311:[[.88,2.10],[.64,2.24],[.57,2.72]],
  f215:[[1.02,2.33],[.88,2.45],[.74,2.70]],e2575:[[.78,2.36],[.92,2.52],[1.12,3.02]],m50:[[.62,2.22],[.72,2.40],[.88,2.78]]};
 function trunkFace(m,s,F){
  trunkFronts[s.front](m,s,F);

@@ -51,7 +51,7 @@ function qualityEast(s){
  const guards={
   B205:{bar:.43,post:1.16,tone:'d4d9dc'},
   J205:{bar:.425,post:1.17,tone:'d7dada'},
-  W321:{tone:'878786',bar:.427,post:.82,slant:.11,lipTone:'9b9c99'},
+  W321:{tone:'868686',bar:.545,post:.660,slant:0,low:1.080,knee:.50,lipTone:'a6a5a2',lipZ:[.262,.455]},
   W225:{bar:.432,post:.545,tone:'a3a4a4'},
   W207:{tone:'999da3',gap:.27,bar:.62,post:.675,slant:0,low:1.150,knee:.46},
   W221:{bar:.475,post:.93,tone:'85878a'},

@@ -213,7 +213,10 @@ guards.f205n={tone:'e9ebec',gap:0,bar:.455,post:1.20,slant:.05,W:1.330,low:1.23,
 function guardOf(m,s,o){
  const F=frameSkirt(m,s,o);
  if(o.box)socketBox(m,typeof o.box==='object'?o.box:'steel');
- if(o.lipTone)m.surface('white',(q,z)=>F(q*mix(1.225,1.262,map(z,.262,.355)),z,.006),samples(-1,1,m.L(20,10,6)),[.264,.31,.355],false,true,paintB3(o.lipTone));
+ if(o.lipZ){
+  const [b,t]=o.lipZ,w=z=>mix(o.low,o.W,map(z,b,o.knee))-.004;
+  m.surface('white',(q,z)=>F(q*w(z),z,.006),samples(-1,1,m.L(20,10,6)),[b,(b+t)/2,t],false,true,paintB3(o.lipTone));
+ }else if(o.lipTone)m.surface('white',(q,z)=>F(q*mix(1.225,1.262,map(z,.262,.355)),z,.006),samples(-1,1,m.L(20,10,6)),[.264,.31,.355],false,true,paintB3(o.lipTone));
  if(o.number&&m.near){
   const n=typeof o.number==='string'?{text:o.number}:o.number;
   lettering(m,F,n.text,n.u??1.20,n.z??.66,n.w??.22,n.h??.075,.010,n.mat||'frost');
