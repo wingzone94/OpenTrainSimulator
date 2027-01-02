@@ -2,6 +2,8 @@
 // (Commons: Tokyo-Metro_Series07R-76.jpg, Toyo-Rapid-Railway_Series2000-2009.jpg)
 // scaled on the body width. TokyoMetro-07-102F-20220712-111841.jpg gave the curved
 // belt beside the cab door. The slope of the 07 screen is an estimate.
+// The signs hang behind the head of the screen, so the driver sees 10 degrees upwards
+// through the 07 and 12 through the 2000. The former window gave 16 degrees.
 // Panes behind one dark sheet; l(z) and r(z) give the cut corners of each.
 function metroPanes(m,F,list,d=.026){
  m.part='screen-frame';
@@ -12,18 +14,18 @@ function metroPanes(m,F,list,d=.026){
  }
 }
 trunkFronts.m07=(m,s,F)=>{
- const sky='58aee2',navy='2b3f8f',back=s.back,w=z=>1.335-.055*map(z,1.9,3.15);
+ const sky='58aee2',navy='2b3f8f',back=s.back,w=z=>1.335-.055*map(z,1.9,3.20);
  m.part='upper-mask';
- m.patch('gunmetal',F,z=>-w(z)-.018,z=>w(z)+.018,1.690,3.170,.012,[.215,.135],32,14);
- m.patch('obsidian',F,z=>-w(z),w,1.708,3.152,.020,[.200,.120],32,14);
- metroPanes(m,F,[[z=>-w(z)+.030,-.735,1.745,3.105,[.16,.09]],[-.600,-.045,1.745,3.105,.02],[.095,z=>w(z)-.030,1.745,3.105,[.16,.09]]]);
+ m.patch('gunmetal',F,z=>-w(z)-.018,z=>w(z)+.018,1.715,3.225,.012,[.215,.135],32,14);
+ m.patch('obsidian',F,z=>-w(z),w,1.733,3.207,.020,[.200,.120],32,14);
+ metroPanes(m,F,[[z=>-w(z)+.030,-.735,1.770,3.160,[.16,.09]],[-.600,-.045,1.770,3.160,.02],[.095,z=>w(z)-.030,1.770,3.160,[.16,.09]]]);
  if(m.mid){
-  for(const u of [-.668,.025])noseSeam(m,F,u,1.72,3.14,.028,'gunmetal',.012);
-  m.part='front-lettering';lettering(m,F,'07 103',-.325,2.975,.43,.105,.040,'frost');
-  m.part='gangway-surround';for(const u of [-.668,.035])noseSeam(m,F,u,1.055,1.690,.014,'seam',.006);
+  for(const u of [-.668,.025])noseSeam(m,F,u,1.745,3.195,.028,'gunmetal',.012);
+  m.part='front-lettering';lettering(m,F,'07 103',-.325,3.050,.43,.100,.040,'frost');
+  m.part='gangway-surround';for(const u of [-.668,.035])noseSeam(m,F,u,1.055,1.715,.014,'seam',.006);
   m.patch('seam',F,-.668,.035,1.050,1.058,.014,.001,6,1);
   m.part='step-ledges';
-  for(const a of both){m.patch('satin',F,a*.975-.205,a*.975+.205,1.632,1.664,.040,.010,8,2);for(const q of both)m.rod('satin',F(a*.975+q*.15,1.644,.0),F(a*.975+q*.15,1.644,.038),.011,8)}
+  for(const a of both){m.patch('satin',F,a*.975-.205,a*.975+.205,1.652,1.684,.040,.010,8,2);for(const q of both)m.rod('satin',F(a*.975+q*.15,1.664,.0),F(a*.975+q*.15,1.664,.038),.011,8)}
  }
  m.part='front-livery';
  beltAll(m,s,F,1.172,1.397,sky,.012);
@@ -78,11 +80,11 @@ trunkFronts.m05n=(m,s,F)=>{
  m.surface('tin',(q,z)=>F(mix(-.41,.41,q),z,.040),samples(0,1,m.L(10,6,4)),[1.105,1.148]);
 };
 Object.assign(localShapes.P07,{scheme:[[1.600,1.850,localShapes.P07.scheme[0][2]],[1.866,1.918,localShapes.P07.scheme[1][2]]],bandStopX:7.50,
- frontWindows:[[-1.19,-.755,1.90,2.885],[-.58,-.065,1.80,2.885],[.115,1.19,1.90,2.885]],flushGlass:true,
+ frontWindows:[[-1.19,-.755,1.92,2.965],[-.58,-.065,1.82,2.965],[.115,1.19,1.92,2.965]],flushGlass:true,
  profile:{...localShapes.P07.profile,knots:[1,9.720,1.06,9.745,1.4,9.765,1.85,9.755,2.4,9.690,3.0,9.580,3.20,9.535,3.35,9.485,3.48,9.415,3.57,9.335,3.62,9.265,3.65,9.18]},
- signAt:{run:[-.965,2.985,.36,.165,'97S','snow'],to:[.64,2.985,.95,.185],d:.040,ink:'snow'},
+ signAt:{run:[-.965,3.060,.36,.155,'97S','snow'],to:[.64,3.060,.95,.165],d:.040,ink:'snow'},
  guard:{...localShapes.P07.guard,tone:'e9ecee',bar:.367,post:.925,slant:.01,W:1.360,low:1.300,b:.230},
- wipers:[[[.667,1.597],[.86,1.84],[1.075,2.055],.05,true]]});
+ wipers:[[[.667,1.617],[.86,1.86],[1.075,2.075],.05,true]]});
 Object.assign(localShapes.P20,{scheme:[[1.490,1.578,localShapes.P20.scheme[0][2]],[1.578,1.604,localShapes.P20.scheme[1][2]],[1.604,1.664,localShapes.P20.scheme[2][2]],localShapes.P20.scheme[3]],
  frontWindows:[[-1.21,-.805,2.15,3.02],[-.63,-.07,1.89,3.02],[.075,1.21,2.20,3.02]],flushGlass:true,
  signAt:{run:[-1.010,3.130,.34,.190,'02T','snow'],to:[.620,3.130,1.00,.195],d:.034,ink:'snow'},
