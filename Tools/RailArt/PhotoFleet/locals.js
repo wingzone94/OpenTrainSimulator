@@ -337,7 +337,7 @@ localShapes.P259={...expressBase,flare:.07,flareZ:1.48,beacons:[{x:-5.5,r:.14,h:
 // 209 series: the narrow straight body and the wide one of the 500 subclass.
 const narrow209={...metroStock,front:'k209',layout:'bench',skin:'porcelain',body:'bright',join:9.20,crew:7.95,roof:3.645,
  datum:{half:1.40,doors:[-7.41,-2.47,2.47,6.35],midDoors:[-7.41,-2.47,2.47,7.41],cab:2},
- profile:{knots:[1.0,9.735,1.06,9.765,1.35,9.785,1.80,9.780,2.3,9.745,2.9,9.675,3.2,9.625,3.42,9.570,3.54,9.50,3.61,9.40,3.645,9.26],curve:.075,rad:.18,cap:.17},
+ profile:{knots:[1.0,9.738,1.06,9.757,1.25,9.776,1.70,9.785,2.11,9.781,2.55,9.768,2.98,9.746,3.20,9.726,3.41,9.694,3.50,9.663,3.57,9.620,3.62,9.545,3.645,9.440],curve:.075,rad:.18,cap:.17},
  frontWindows:[[-1.16,1.16,2.02,3.16]],capTint:'eceded',skirt:{mat:'gunmetal',x:9.68,b:.30,t:.98,hole:.62,cut:.52},signAt:{to:[0,3.335,.74,.180],run:[-.80,3.335,.36,.150,'07A','snow'],d:.040,ink:'snow'}};
 const sky209=[[1.485,1.745,'45aede']],skyBand=[[1.465,1.785,'45aede'],[3.10,3.20,'45aede']];
 // Doors, crew door, windows, roof unit and bands were scaled from a side
