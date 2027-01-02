@@ -31,6 +31,8 @@ Object.assign(trunkFronts,{
   m.part='upper-mask';
   const w=z=>1.318-.10*map(z,3.28,3.64)**1.6;
   m.patch('obsidian',F,z=>-w(z),w,1.525,3.646,.014,[.02,.02],36,18);
+  // The black runs on into the roof; finer rows keep it clear of the rolled edge.
+  m.surface('obsidian',(q,z)=>F(q*Math.min(w(z),1.290-.120*map(z,3.50,3.64)),z,.032),samples(-1,1,m.L(28,14,8)),samples(3.42,3.649,m.L(14,5,2)),false);
   m.part='front-livery';
   beltAll(m,s,F,.985,1.345,'c3c6c8',.010,1.24);
   for(const a of both)m.surface('white',(v,z)=>{const p=F(a*1.21,z,.012);return [mix(p[0],s.join,v),a*mix(abs(p[1]),radiusAt(s,z)+.010,Math.min(1,v*3.2)**.5),z]},samples(0,1,m.L(12,7,4)),[.985,1.10,1.22,1.345],a<0,true,paintB3('c3c6c8'));
@@ -44,29 +46,32 @@ Object.assign(trunkFronts,{
    [()=>-.688,()=>-.034,1.925,3.520],
    [()=>.030,z=>1.228-top(z)-.52*(1-map(z,1.925,2.19)),1.925,3.500]];
   for(const [l,r,b,t] of panes){
-   m.patch('gunmetal',F,z=>l(z)-.007,z=>r(z)+.007,b-.007,t+.007,.022,[.035,.05],14,14);
+   m.patch('gunmetal',F,z=>l(z)-.024,z=>r(z)+.024,b-.024,t+.024,.022,[.035,.05],14,14);
    m.patch('seal',F,l,r,b,t,.027,[.03,.045],14,14);
    m.patch('windscreen',F,z=>l(z)+.016,z=>r(z)-.016,b+.016,Math.min(t-.016,3.045),.033,[.022,.01],14,12);
   }
   if(m.mid)for(const u of [-.720,-.002])noseSeam(m,F,u,1.03,3.60,.024,'gunmetal',.006);
   // Bumper: two bright bars that leave the coupler free.
   m.part='bumper';
-  m.patch('seal',F,-.52,.52,.985,1.185,.024,[.05,.01],8,2);
+  m.patch('seal',F,-.44,.44,.985,1.185,.024,[.05,.01],8,2);
   for(const a of both){
-   m.surface('satin',(q,z)=>F(a*mix(.50+.10*map(z,1.18,.99),1.335,q),z,.046),samples(0,1,m.L(18,10,6)),[.990,1.085,1.180],a<0);
-   m.surface('polish',(q,d)=>F(a*mix(.50,1.335,q),1.180,d),samples(0,1,m.L(18,10,6)),[.012,.046],a>0);
+   m.surface('tin',(q,z)=>F(a*mix(.400+.03*map(z,1.18,.99),1.335,q),z,.046),samples(0,1,m.L(18,10,6)),[.990,1.085,1.180],a<0);
+   m.surface('polish',(q,d)=>F(a*mix(.400,1.335,q),1.180,d),samples(0,1,m.L(18,10,6)),[.012,.046],a>0);
   }
   m.part='lamps';
   for(const a of both){
    const c=a*1.035;
-   m.patch('porcelain',F,c-.192,c+.192,1.632,1.842,.024,.100,10,6);
-   m.patch('obsidian',F,c-.168,c+.168,1.656,1.818,.030,.078,10,6);
+   // White keyhole rim: a round head lamp with a lower tube out to the tail lamp.
+   for(const [mat,g,d] of [['porcelain',0,.024],['obsidian',.022,.030]]){
+    m.patch(mat,F,a*.958-.124+g,a*.958+.124-g,1.737-.124+g,1.737+.124-g,d,.122-g,m.L(10,5,3),m.L(8,4,3));
+    m.patch(mat,F,c-.192+g,c+.192-g,1.737-.088+g,1.737+.088-g,d+.001,.086-g,m.L(10,5,3),m.L(6,4,2));
+   }
    lens(m,F,a*.958,1.737,.062,.036,s.back?'marker':'beam');
    lens(m,F,a*1.112,1.737,.050,.036,s.back?'tail':'unlit');
   }
   if(m.mid){
    m.part='front-lettering';
-   lettering(m,F,'15101',-.362,1.690,.42,.118,.028,'tin');
+   lettering(m,F,'15101',-.325,1.690,.42,.125,.028,'tin');
    m.patch('porcelain',F,-.545,-.395,1.985,2.085,.038,.01,2,2);lettering(m,F,'51',-.470,2.035,.105,.066,.042,'rubber');
    m.rod('gunmetal',F(.10,1.880,.03),F(.52,1.880,.03),.009,6);
   }

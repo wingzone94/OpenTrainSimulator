@@ -167,3 +167,5 @@ for(const name of ['e209','m07','m05n','m05']){
   try{draw(m,s,F)}finally{delete m.patch}
  };
 }
+// 15000 (Commons: Tokyo-Metro_Series15000-15013.jpg): plain skirt, no electric coupler.
+localShapes.P15.hiDetail={...localShapes.P15.hiDetail,skirt:{hatches:false,bolts:false}};
