@@ -78,18 +78,19 @@ for(const id of ['S2095','K2095','S231','J231','S2319','M231']){
 }
 // Mirror-like sheet outside the window zone, dull finish within it. Triangles of
 // the flank that cross a limit are cut there, in every level of detail alike.
-function twoFinish(m,s){
- const out=[],cut=(f,z)=>{
+function cutAt(f,z){
   const [mat,...v]=f,part=v.pop(),up=v.map(p=>p[2]>z);
   if(up.every(k=>k)||!up.some(k=>k))return [f];
   const i=[0,1,2].find(k=>up[k]!==up[(k+1)%3]&&up[k]!==up[(k+2)%3]),[a,b,c]=[v[i],v[(i+1)%3],v[(i+2)%3]];
   const at=(p,q)=>{const t=(z-p[2])/(q[2]-p[2]);return p.map((x,j)=>mix(x,q[j],t))},ab=at(a,b),ac=at(a,c);
-  return [[mat,a,ab,ac,part],[mat,ab,b,c,part],[mat,ab,c,ac,part]];
- };
+ return [[mat,a,ab,ac,part],[mat,ab,b,c,part],[mat,ab,c,ac,part]];
+}
+function twoFinish(m,s){
+ const out=[];
  for(const f of m.faces){
   const flat=f[0]===s.body&&(f[4]==='coachwork')&&abs(f[1][4])>.5;
   if(!flat){out.push(f);continue}
-  for(const g of s.finish.reduce((l,z)=>l.flatMap(t=>cut(t,z)),[f])){
+  for(const g of s.finish.reduce((l,z)=>l.flatMap(t=>cutAt(t,z)),[f])){
    const z=(g[1][2]+g[2][2]+g[3][2])/3;
    out.push(z>s.finish[0]&&z<s.finish[1]?g:['mirror',...g.slice(1)]);
   }

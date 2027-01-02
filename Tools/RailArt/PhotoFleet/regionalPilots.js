@@ -213,7 +213,10 @@ guards.f205n={tone:'e9ebec',gap:0,bar:.455,post:1.20,slant:.05,W:1.330,low:1.23,
 function guardOf(m,s,o){
  const F=frameSkirt(m,s,o);
  if(o.box)socketBox(m,typeof o.box==='object'?o.box:'steel');
- if(o.lipTone)m.surface('white',(q,z)=>F(q*mix(1.225,1.262,map(z,.262,.355)),z,.006),samples(-1,1,m.L(20,10,6)),[.264,.31,.355],false,true,paintB3(o.lipTone));
+ if(o.lipZ){
+  const [b,t]=o.lipZ,w=z=>mix(o.low,o.W,map(z,b,o.knee))-.004;
+  m.surface('white',(q,z)=>F(q*w(z),z,.006),samples(-1,1,m.L(20,10,6)),[b,(b+t)/2,t],false,true,paintB3(o.lipTone));
+ }else if(o.lipTone)m.surface('white',(q,z)=>F(q*mix(1.225,1.262,map(z,.262,.355)),z,.006),samples(-1,1,m.L(20,10,6)),[.264,.31,.355],false,true,paintB3(o.lipTone));
  if(o.number&&m.near){
   const n=typeof o.number==='string'?{text:o.number}:o.number;
   lettering(m,F,n.text,n.u??1.20,n.z??.66,n.w??.22,n.h??.075,.010,n.mat||'frost');
@@ -222,7 +225,7 @@ function guardOf(m,s,o){
 // E257: black centre, white corners stepped in below the coupler gap and a
 // white lip along the foot.
 function e257Skirt(m,s){
- const izu=s.id==='E257T';
+ const izu=s.id==='E257T'||s.id==='E257U';
  const F=frameSkirt(m,s,{noJumpers:true,t:izu?.868:.790,b:.240,W:1.350,low:1.15,knee:.44,x:9.735,gap:0,bar:.440,post:.92,slant:.02,tone:'25282d',rake:.10});
  const outer=z=>mix(1.15,1.350,map(z,.240,.44));
  const cheek=(b,t,inner)=>{for(const a of both)m.surface('white',(q,z)=>F(a*mix(inner(z),outer(z)-.003,q),z,.010),samples(0,1,m.L(10,6,4)),[b,(b+t)/2,t],a<0,true,s.tone)};
@@ -244,8 +247,11 @@ function e353Skirt(m,s){
  m.surface('white',(q,z)=>F(q*mix(.735,.752,map(z,.23,.43)),z,.012),samples(-1,1,m.L(16,8,5)),[.232,.33,.428],false,true,paintB3('6d7480'));
 }
 function pilot3(m,s){
+ if(jnr115(s.id))return jnr115Pilot(m,s);
  if(kinOf(s)==='U223')return hinenoSkirt(m,s);
  if(kinOf(s)==='G211')return s.guard?guardOf(m,s,s.guard):frameSkirt(m,s);
+ // SR1: slate plough whose lower blade is joined below the coupler, Commons Series-SR1-200_S204.jpg.
+ if(s.id==='KSR1')return guardOf(m,s,{tone:'41464d',gap:0,bar:.570,post:.650,slant:.02,b:.235,x:9.715,W:1.345,low:1.200,knee:.46,lip:.12,rake:.09,bottomLip:.07,noJumpers:true,box:true});
  // E131: one black plough, joined below the coupler.
  if(kinOf(s)==='A131'&&!s.face)return guardOf(m,s,{tone:s.skirtTone||s.ridge||'24272b',gap:0,bar:.485,post:1.10,slant:.42,t:.86,b:.235,x:9.725,lip:.12,rake:.09,W:1.345*Math.min(1,s.half/1.475),low:1.27*Math.min(1,s.half/1.475)});
  const T=kinOf(s),old=s.jnr,flat=T==='G211',peach=T==='U227',boso=T==='A131';
@@ -299,7 +305,7 @@ function pilot3(m,s){
   // Leave the rubber housing clear of the working contact plane.
   const shift=peach?-.044:0;
   m.part='socket';
-  m.panel('gunmetal',0,9.692+shift,0,.549,.481,.254,.037,.527);
+  m.panel(peach?'satin':'gunmetal',0,9.692+shift,0,.549,.481,.254,.037,.527);
   m.panel('steel',0,9.953+shift,0,.568,.401,.181,.03,.046);
   if(m.mid)for(const z of [.486,.618])m.box('satin',9.977+shift,0,z,.041,.383,.013);
  }
@@ -401,6 +407,8 @@ function shinanoFront(m,s,F){
  m.part='gangway-surround';
  cabRim(m,F,.476,1.06,3.225,.11,[['steel',0,.07,.018,.125],['tin',.018,.125,.06,.13],['steel',.06,.13,.075,.09]]);
  if(m.mid){
+  m.part='bridge-plate';
+  m.patch('tin',F,-.250,.250,1.120,1.350,.126,[.02,.10],8,4);
   // Company mark: two interlocked hooks.
   m.part='front-mark';
   for(const [sy,col,off] of [[1,'2d6fc4',.055],[-1,'f0a72c',-.05]]){
@@ -447,6 +455,7 @@ function localToki(m,s,F){
 }
 function localOkayama(m,s,F){
  if(kinOf(s)==='U223')return face223(m,s,F);
+ if(jnr115(s.id))return jnr115Front(m,s,F);
  if(s.jnr)return okayamaSteel(m,s,F);
  if(kinOf(s)==='U227')return uraraFront(m,s,F);
  throw Error('unknown cab '+kinOf(s));
