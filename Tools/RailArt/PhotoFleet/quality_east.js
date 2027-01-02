@@ -54,6 +54,7 @@ function qualityEast(s){
   W321:{tone:'868686',bar:.545,post:.660,slant:0,low:1.080,knee:.50,lipTone:'a6a5a2',lipZ:[.262,.455]},
   W225:{bar:.432,post:.545,tone:'a3a4a4'},
   W207:{tone:'999da3',gap:.27,bar:.62,post:.675,slant:0,low:1.150,knee:.46},
+  W223:{bar:.520},
   W221:{tone:'707275',gap:.28,bar:.64,post:.720,low:1.130,knee:.48},
   C311:{bar:.405,post:.89,slant:.13,tone:'95989b'},
   G211:{bar:.414,post:.96,tone:'717b88'},

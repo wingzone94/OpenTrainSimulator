@@ -63,6 +63,17 @@ function trunkLamps(m,s,F,a,o){
   lens(m,F,c-g,z,r,d+.030,back?'tail':o.fog||'unlit');
  }
 }
+// Broad rounded stay that carries the guard of the 223 down to the shelf, with the
+// rubber bracket at the sill, from Commons Series223-2000-V7.jpg.
+function fallStay(m,F,a,x){
+ const shelf=Math.max(...[1.02,1.06,1.10,1.14].map(z=>F(a*1.18,z)[0]))+.066,hi=x+.10,n=m.near?8:4;
+ const ring=(c,y,z,rx,ry)=>samples(0,tau,n).slice(0,-1).map(v=>{
+  const k=m.near?1.08:1.414,f=v+pi/n;return [c+rx*k*cos(f),y+ry*k*sin(f),z]});
+ const mid=Math.max(mix(shelf,hi,.35),F(a*1.255,1.25)[0]+.045);
+ m.loft('tin',[ring(shelf,a*1.18,1.01,.030,.036),ring(shelf+.004,a*1.19,1.05,.036,.060),ring(shelf-.006,a*1.215,1.14,.040,.064),
+  ring(mid,a*1.265,1.26,.046,.060),ring(hi,a*1.375,1.43,.052,.044)].filter((_,i)=>m.mid||i!==1),true,false,m.near);
+ if(m.near)m.patch('rubber',F,a*1.285-.105,a*1.285+.105,1.765,1.885,.046,.030,5,3);
+}
 // Yellow fog lamp, rounded, with the clear cover of the head lamp beside it.
 function fogLamp(m,F,u,z,w,h,d,back,tint='f0b41c'){
  m.patch('seal',F,u-w/2-.010,u+w/2+.010,z-h/2-.010,z+h/2+.010,d,h*.36,5,3);
@@ -298,13 +309,7 @@ const trunkFronts={
    const p=F(a*1.39,1.90,0),y=a*1.415;
    m.panel('tin',1,p[0]+.09,y,1.915,.170,1.07,.040,.088,.015,m.L(3,2,1));
    m.panel('rubber',1,p[0]+.215,y,1.915,.100,1.05,.040,.076,.016,m.L(3,2,1));
-   const pLo=F(a*1.31,1.09,.042),pHi=[p[0]+.10,y,1.40];
-   const staySec=(c,rx,ry)=>[[c[0]-rx,c[1]-ry,c[2]],[c[0]+rx,c[1]-ry,c[2]],[c[0]+rx,c[1]+ry,c[2]],[c[0]-rx,c[1]+ry,c[2]]];
-   m.loft('tin',[
-    staySec([pLo[0],a*1.31,1.06],.042,.038),
-    staySec([mix(pLo[0],pHi[0],.52)+.01,a*1.37,1.22],.052,.040),
-    staySec([pHi[0],y,1.40],.058,.042)
-   ],true,false,false);
+   fallStay(m,F,a,p[0]);
   }
   // Sturdy satin-metallic horizontal bumper shelf (Z=1.055..1.125).
   m.part='step-ledges';
