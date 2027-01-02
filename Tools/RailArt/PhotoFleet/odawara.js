@@ -265,7 +265,7 @@ function metro16117(m,s,F){
  }
  m.part='wipers';
  if(m.mid){
-  wiper(m,F,[.68,1.800],[.47,2.02],[.10,2.42],.114,true,true);
+  wiper(m,F,[.68,1.800],[.47,2.02],[.10,2.42],.060,true,true);
  }
  m.patch('well',F,-.367,.367,.936,1.060,.044,.031,12,4);
  m.patch('white',F,-.387,.387,1.058,1.138,.022,0,12,1,false,paintB3('c4c6c9'));

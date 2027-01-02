@@ -186,25 +186,44 @@ Object.assign(trunkFronts,{
   m.patch('well',F,-.340,.340,1.002,1.095,.026,0,8,1);
   if(m.mid)for(const a of both)m.patch('satin',F,a*.985-.205,a*.985+.205,1.006,1.034,.050,.006,8,1);
  },
+ // Read from Tobu-51076_Toyoko-Line.jpg (Commons), scaled on the roof and the skirt.
  t507(m,s,F){
-  const T=trunkFronts,orange='f07d14',w=z=>1.315-.10*map(z,3.35,3.62)**1.5;
+  const T=trunkFronts,orange=paintB3('f58212'),w=z=>1.315-.10*map(z,3.35,3.62)**1.5;
+  const foot=z=>1.300-.12*(1-map(z,1.035,1.155))**2;
   m.part='front-livery';
-  m.patch('tin',F,z=>-w(z)-.030,z=>w(z)+.030,1.215,3.625,.010,[.10,.17],34,18);
-  m.patch('white',F,-1.300,1.300,1.245,2.035,.020,[.09,.005],32,6,false,paintB3(orange));
+  m.patch('tin',F,z=>-w(z)-.030,z=>w(z)+.030,1.180,3.625,.010,[.01,.17],34,18);
+  m.patch('white',F,-1.300,1.300,1.170,1.900,.020,0,32,5,false,orange);
+  for(const a of both)m.surface('white',(q,z)=>F(a*mix(.515,foot(z),q),z,.020),samples(0,1,m.L(14,8,4)),samples(1.035,1.170,m.L(7,4,2)),a<0,true,orange);
+  m.patch('well',F,-.485,.485,1.002,1.130,.016,[.004,.04],10,3);
   m.part='upper-mask';
-  m.patch('obsidian',F,z=>-w(z),w,2.020,3.595,.024,[.01,.15],32,16);
+  m.patch('obsidian',F,z=>-w(z),w,1.890,3.595,.024,[.01,.15],32,16);
   T.panes(m,F,s.frontWindows,.040);
   m.patch('panel',F,-.43,1.19,3.150,3.440,.036,[.02,.08],18,3);
-  if(m.mid){m.part='gangway-surround';noseSeam(m,F,-.535,1.27,3.56,.036,'edge',.009)}
+  if(m.mid){
+   m.part='gangway-surround';noseSeam(m,F,-.625,1.135,3.56,.036,'edge',.007);
+   m.patch('seam',F,-1.270,-.625,1.130,1.138,.024,.001,8,1);
+   m.part='step-ledges';
+   for(const [u,z] of [[-.935,1.930],[.020,1.925],[.975,1.930]]){
+    m.rod('tar',F(u-.165,z,.060),F(u+.165,z,.060),.010,6);
+    for(const q of both)m.rod('tar',F(u+q*.155,z,.022),F(u+q*.155,z,.060),.008,5);
+   }
+  }
+  // Large dark cases: head lamps inside, tail lamps outside.
   m.part='lamps';
   for(const a of both){
-   const c=a*.985;
-   m.patch('edge',F,c-.262,c+.262,1.440,1.730,.026,.040,10,4);
-   m.patch('obsidian',F,c-.245,c+.245,1.457,1.713,.032,.034,10,4);
-   lens(m,F,c+a*.060,1.590,.062,.042,s.back?'marker':'beam');
-   rectangularLight(m,F,c-a*.135,1.590,.100,.110,.040,s.back?'tail':'redglass');
+   const c=a*.940;
+   m.patch('edge',F,c-.295,c+.295,1.205,1.545,.026,.070,10,5);
+   m.patch('obsidian',F,c-.255,c+.255,1.242,1.508,.032,.050,10,5);
+   lens(m,F,a*.835,1.385,.056,.042,s.back?'marker':'beam');
+   rectangularLight(m,F,a*1.060,1.385,.175,.120,.040,s.back?'tail':'redglass');
   }
-  if(m.mid){m.part='front-lettering';number(m,F,s.back?'50072':'51072',-.985,1.925,.36,.092,.028,'rubber',false,0,.105)}
+  if(m.mid){m.part='front-lettering';number(m,F,s.back?'50072':'51072',-.970,1.800,.37,.098,.028,'rubber',false,0,.105)}
+  // The low skirt rises in the middle and hangs on two slim straps.
+  m.part='pilot';
+  const grey=paintB3('777d82'),S=(u,z,d=0)=>[9.700-.085*(u/1.20)**2+d,u,z];
+  m.surface('white',(q,z)=>S(q*mix(.560,.420,map(z,.385,.500)),z,.006),samples(-1,1,m.L(14,6,4)),[.385,.500],false,true,grey);
+  for(const a of both)m.surface('white',(q,z)=>[9.60,a*(mix(1.175,1.270,map(z,.385,.99))-.045*q),z],[0,1],[.385,.99],a>0,true,grey);
+  if(m.mid){m.box('gunmetal',9.50,-.890,.630,.16,.44,.42);m.patch('frost',(u,z,d=0)=>[9.582+d,u,z],-1.02,-.80,.610,.650,.001,0,2,1)}
  },
  t900(m,s,F){
   trunkFronts.foreBands(m,s,true);
