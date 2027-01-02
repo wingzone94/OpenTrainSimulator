@@ -158,7 +158,7 @@ function qualityPrivateCar(m,id,role){
   if(role==='Desk')cabInside(m,F,10,['desk','assistant-desk']);
   if(role==='End'||role==='Rear')cabInside(m,F,0,['cab-interior','cab-lining']);
  }
- if(role==='Desk'&&id==='C383')deskUnderRake(m,faceMap(localShapes[id]));
+ if(role==='Desk'&&(id==='C383'||id==='C353'))deskUnderRake(m,faceMap(localShapes[id]));
  if(!m.near)return;
  if(role==='Desk'&&['P07','P15','C160'].includes(id))metroDeskTrim(m,id);
  if((id==='P15'||id==='C160')&&['End','Rear','Mid','Pan'].includes(role))

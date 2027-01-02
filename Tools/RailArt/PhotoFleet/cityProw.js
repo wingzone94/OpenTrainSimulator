@@ -166,7 +166,7 @@ function prowSkirt(m,s,F,{white,violet}){
  m.surface('white',(q,z)=>{const p=G(1,abs(q)*.76,z);return [p[0]-.02,Math.sign(q)*p[1],z]},samples(-1,1,m.L(16,9,5)),[.232,.33,.425],false,true,paintB3('5d6674'));
  m.surface('edge',(q,d)=>{const p=G(1,abs(q)*.76,.425);return [p[0]-.02-d*.22,Math.sign(q)*p[1],.425]},samples(-1,1,m.L(10,6,4)),[0,1],false);
  m.surface('seal',(q,z)=>{const p=F(q*W,1.0);return [p[0]-.05,p[1]*.985,z]},samples(-1,1,m.L(20,12,6)),[.94,.985]);
- m.box('well',9.02,0,.46,.40,1.75,.52);m.box('under',9.05,0,.90,.62,2.45,.10);
+ m.box('well',9.02,0,.46,.40,1.75,.52);m.box('under',9.05,0,.90,.62,1.75,.10);
  if(m.mid){
   m.box('gunmetal',9.52,0,.67,.10,1.34,.075);
   for(const a of both){m.box('gunmetal',9.50,a*.53,.72,.12,.13,.20);m.box('edge',9.57,a*.53,.77,.02,.07,.10)}
@@ -187,7 +187,7 @@ function prowCab(m,s){
   m.surface('desk',(k,z)=>{const p=inside(a*W,z);return [mix(p[0],6.9,k),p[1],p[2]]},[0,1],[2.30,3.0,3.30,3.50,3.70,3.84,3.90],a>0);
  }
  m.surface('ivory',(q,k)=>{const p=inside(q*W,3.90);return [mix(p[0],6.9,k),p[1],p[2]]},U,[0,1],true);
- m.surface('darkfloor',(q,k)=>[mix(6.9,9.2,k),q*1.30,2.30],[-1,1],[0,1],true);
+ m.surface('darkfloor',(q,k)=>[mix(6.9,9.2,k),q*mix(1.30,.92,k),2.30],[-1,1],[0,1],true);
  m.surface('desk',(q,v)=>{const z=mix(2.30,3.86,v);return [6.9,q*F.R(z)*.95,z]},samples(-1,1,8),samples(0,1,6));
  if(m.near){
   // What a passer-by sees through the glass: the desk top, two screens, a seat.
