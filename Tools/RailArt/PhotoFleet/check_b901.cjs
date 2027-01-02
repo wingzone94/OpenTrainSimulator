@@ -8,16 +8,17 @@ const src = require('./order.json').map(
 const {localShapes, buildMesh, paintB3} = new Function(
   src + '\nreturn {localShapes, buildMesh, paintB3};'
 )();
-assert.equal(localShapes.S231.guard.bar, .373);
+// The E231-0 and the 209-500 share the front measured in e209.js.
+assert.equal(localShapes.S231.front, 'e209');
 assert.equal(localShapes.S2319.guard.bar, .565);
 assert.deepEqual(localShapes.S2319.doors, localShapes.S231.doors);
 for (const id of ['S231', 'S2319', 'S2095', 'K2095', 'J231']) {
   const stock = localShapes[id];
   const mesh = buildMesh('RSO_B3' + id + '_End', 0);
   const strip = mesh.faces.filter(f => f[4] === 'front-livery');
-  const has = hex => strip.some(f => paintB3(hex).every((c, i) => Math.abs(f[1][6+i]-c) < 1e-5));
-  assert(has(stock.canary === true ? 'f6cf1f' : stock.canary), id);
-  if (stock.lime) assert(has(stock.lime));
+  const has = c => strip.some(f => (typeof c === 'string' ? paintB3(c) : c).every((v, i) => Math.abs(f[1][6+i]-v) < 1e-5));
+  if (stock.faceBelt) for (const [,, c] of stock.faceBelt) assert(has(c), id);
+  else assert(has(stock.canary === true ? 'f6cf1f' : stock.canary), id);
   assert(!has('ee7f2a') && !has('1f9a5c'), id);
   console.log('PASS', id, strip.length);
 }

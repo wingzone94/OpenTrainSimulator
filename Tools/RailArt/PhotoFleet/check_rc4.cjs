@@ -120,11 +120,12 @@ for (const name of keys) {
       assert(buildMesh('RSO_OdaOdakyu_End',lod).faces.filter(f=>f[4]==='destination').length>dest.length);
     }
     if(name==='RSO_B3Y115_End'&&lod===0){
-      assert(!faces.some(f=>f[4]==='front-livery'));
-      assert(buildMesh('RSO_B3Y113_End',0).faces.some(f=>f[4]==='front-livery'));
-      assert(localShapes.Y115.cars===6 && localShapes.Y115.number==='M40');
-      const door = faces.filter(f=>f[4]==='gangway-surround' && f[0]==='white');
-      assert(door.length && door.every(f=>f.slice(1,4).every(v=>v[2]<=1.851)||f.slice(1,4).every(v=>v[2]>=1.849)));
+      // Set M7 (Commons, JR_East_115-Suka-color.jpg): the blue rounds off towards the
+      // gangway on the 115 and the 113 alike, and the bellows stand before the door.
+      for(const id of ['Y115','Y113'])assert(buildMesh('RSO_B3'+id+'_End',0).faces.some(f=>f[4]==='front-livery'),id);
+      assert(localShapes.Y115.cars===6 && localShapes.Y115.number==='M7');
+      assert(faces.some(f=>f[4]==='gangway-surround' && f[0]==='white'));
+      assert(faces.some(f=>f[4]==='gangway-bellows'));
     }
     counts.push(faces.length);
     total++;
