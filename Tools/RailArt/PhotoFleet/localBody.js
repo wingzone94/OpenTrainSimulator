@@ -101,7 +101,7 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
   const tint=band?paintB3('f4683a'):s.tone;
   // The sashes of the 115 stand inside a painted reveal. Only the fixed panes
   // beside the doors have a bright frame.
-  const painted=jnr115(s.id)&&!crew&&!leaf&&!quarter,own=([,,z])=>{const c=s.zones.filter(c=>!c[3]).findLast(([lo,hi])=>z>=lo&&z<=hi);return c?c[2]:s.tone};
+  const painted=jnr115(s.id)&&!crew&&!leaf&&!quarter,own=([,,z])=>{const c=(s.zones||[]).filter(c=>!c[3]).findLast(([lo,hi])=>z>=lo&&z<=hi);return c?c[2]:s.tone};
   paneReturn(m,F,l,r,b,t,radius,m.near?painted&&r-l>.61?[
    ['',-.018,depth+.003,.001],[skin,-.004,depth+.003,radius,own],[skin,.002,depth-.002,radius,own],[skin,.004,-.030,radius,own],['polish',.018,-.029],['seal',.022,-.032]
   ]:painted?[
