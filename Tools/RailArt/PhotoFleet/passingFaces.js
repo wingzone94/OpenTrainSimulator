@@ -30,7 +30,7 @@ Object.assign(trunkFronts,{
   const sky='3fa3dc',navy='22306f',W=s.half;
   m.part='upper-mask';
   const w=z=>1.318-.10*map(z,3.28,3.64)**1.6;
-  m.patch('obsidian',F,z=>-w(z),w,1.525,3.646,.014,[.02,.02],36,18);
+  m.patch('obsidian',F,z=>-w(z),w,1.525,3.646,.014,[.02,.02],m.near?36:30,m.near?18:16);
   // The black runs on into the roof; finer rows keep it clear of the rolled edge.
   m.surface('obsidian',(q,z)=>F(q*Math.min(w(z),1.290-.120*map(z,3.50,3.64)),z,.032),samples(-1,1,m.L(28,14,8)),samples(3.42,3.649,m.L(14,5,2)),false);
   m.part='front-livery';
@@ -138,14 +138,15 @@ Object.assign(trunkFronts,{
  kq(m,s,F){
   const cream='f0ead6',slant=z0=>(u,z,d)=>F(u+(z-z0)*.24,z,d);
   m.part='front-livery';
-  m.patch('white',F,-1.345,1.345,1.685,2.100,.010,[.05,.01],30,4,false,paintB3(cream));
+  m.patch('white',F,-1.345,1.345,1.685,2.033,.013,[.05,.01],30,3,false,paintB3(cream));
   m.part='upper-mask';
-  m.patch('edge',F,-1.345,1.345,2.045,3.512,.014,[.02,.30],32,12);
-  m.patch('obsidian',F,-1.325,1.325,2.060,3.490,.022,[.02,.28],32,12);
+  m.patch('edge',F,-1.345,1.345,2.090,3.512,.014,[.02,.30],32,8);
+  m.surface('obsidian',(u,z)=>F(u,z,.0145),samples(-1.345,1.345,m.L(32,16,8)),[2.031,2.094]);
+  m.patch('obsidian',F,-1.325,1.325,2.100,3.490,.022,[.02,.28],32,9);
   m.part='screen-frame';
   for(const [u0,u1,c] of [[-1.250,-.560,.12],[-.425,1.270,.20]]){
-   m.patch('seal',F,u0-.012,u1+.012,2.083,3.452,.028,[.03,c],12,8);
-   m.patch('windscreen',F,u0,u1,2.095,3.440,.034,[.02,c],12,8);
+   m.patch('seal',F,u0-.012,u1+.012,2.103,3.452,.028,[.03,c],12,8);
+   m.patch('windscreen',F,u0,u1,2.113,3.440,.034,[.02,c],12,8);
   }
   if(m.mid){
    m.part='gangway-surround';

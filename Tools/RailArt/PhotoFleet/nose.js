@@ -94,14 +94,16 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  Z.sort((a,b)=>a-b);
  for(let n=Z.length-1;n>=1;n--)if(abs(Z[n]-Z[n-1])<.0004)Z.splice(n,1);
  if(s.faceRows)tint=(p,j)=>faceTone(s,Z[j]);
- const dye=edge=>(p,i,j)=>mouldTone(s,p,typeof tint==='function'?tint(p,i,j):tint,edge);
+ // 15113: only the rolled corner is sky blue, the cheek behind it is bare metal.
+ const cheek=s.cheekTint?paintB3(s.cheekTint):null,ks=cheek?[0,.50,.85,.90,1]:s.lightSeam&&!m.near?[0,.27,.64,1]:[0,.041,.27,.64,1];
+ const dye=edge=>(p,i,j)=>mouldTone(s,p,edge&&cheek&&j<3&&Z[i]<3.26?cheek:typeof tint==='function'?tint(p,i,j):tint,edge);
  m.surface(paint,(u,z)=>F(u,z),U,Z,false,true,dye(false));
  for(const a of both){
   m.surface(edgePaint,(k,z)=>{
    const p=F(a*W,z);
    const height=mix(z-crown(1)*map(z,2.57,H)**2,p[2],k);
    return [mix(J,p[0],k),shoulder?a*radiusAt(s,height):p[1],height];
-  },[0,.041,.27,.64,1],Z,a>0,true,dye(true));
+  },ks,Z,a>0,true,dye(true));
   if(m.mid&&!s.jnr&&kinOf(s)!=='U227')m.path('edge',Z.map(z=>{
    const height=z-crown(1)*map(z,2.57,H)**2;
    return [J,a*radiusAt(s,shoulder?height:z),height];

@@ -318,7 +318,8 @@ localShapes.P50={...metroStock,front:'m50',name:'営団5000系',legacy:true,body
  frontWindows:wide3(2.165,2.805,2.165,2.805,.505,1.190,.205),
  hiDetail:{glass:true,side:{beads:{zs:[1.10,1.17,1.24,1.31,1.38,1.45,1.52,1.59,1.66,1.73],mat:'satin'},prioritySeat:false}}};
 localShapes.PKQ={...metroStock,front:'kq',name:'京急1000形',layout:'cross',windows:3,cars:8,paint:'c8202f',skin:'white',plain:true,
- datum:{half:1.40,doors:[-7.0,-.35,6.30],midDoors:[-7.0,0,7.0],cab:2},zones:[[2.02,2.98,'f0ead6']],scheme:[],crew:8.15,capTint:'b9bcbf',frontWindows:[[-1.235,-.575,2.105,3.050],[-.410,1.235,2.105,3.050]],
+ datum:{half:1.40,doors:[-7.0,-.35,6.30],midDoors:[-7.0,0,7.0],cab:2},body:'white',zones:[[2.02,2.98,'f0ead6','keikyu']],scheme:[],crew:8.70,
+ profile:{knots:[1.0,9.665,1.06,9.690,1.40,9.745,1.95,9.755,2.035,9.742,2.092,9.615,3.0,9.475,3.3,9.413,3.50,9.352,3.595,9.265,3.65,9.170],curve:.085,rad:.20,cap:.17},capTint:'b9bcbf',frontWindows:[[-1.235,-.575,2.105,3.050],[-.410,1.235,2.105,3.050]],
  guard:{tone:'dfe2e4',gap:0,bar:.385,post:.645,slant:.01,W:1.300,low:1.060,knee:.37,b:.255,t:.985,x:9.690,noJumpers:true}};
 localShapes.P257={...localShapes.N233,kin:'N233',layout:'cross',windows:7,sash:[1.94,2.800],solo:{lead:[5.55,-6.65,7],mid:[8.75,-7.10,8],post:.14,mull:true},gate:.480,leafHalf:.470,leafPane:.180,leafSill:1.72,leafHead:2.86,flushGlass:true,flare:.095,flareZ:1.48,base:.98,roof:3.56,scheme:[],plain:true,ac:[],midAc:[],underfloorAc:true,smoothRoof:true,roofBeads:[],roofTint:"eef0ef",leafZones:null,split:.20,passing:true,front:'e2575',name:'E257系500番台',datum:{half:1.473,doors:[-8.7,6.95],midDoors:[-8.8],cab:2},cars:5,pan:10,paint:'f3f3ef',noseTint:'f1b51f',noseFrom:8.95,leafTint:'f0b818',lean:0,leanZ:2.80,join:8.70,crew:7.80,crewHalf:.245,crewWin:[.15,1.95,2.80],
  wipers:{sym:[[.99,2.31],[.86,2.49],[.54,3.06]],pair:true},

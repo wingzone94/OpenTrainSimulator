@@ -81,11 +81,14 @@ trunkFronts.m05n=(m,s,F)=>{
 };
 Object.assign(localShapes.P07,{scheme:[[1.600,1.850,localShapes.P07.scheme[0][2]],[1.866,1.918,localShapes.P07.scheme[1][2]]],bandStopX:7.50,
  frontWindows:[[-1.19,-.755,1.92,2.965],[-.58,-.065,1.82,2.965],[.115,1.19,1.92,2.965]],flushGlass:true,
- profile:{...localShapes.P07.profile,knots:[1,9.720,1.06,9.745,1.4,9.765,1.85,9.755,2.4,9.690,3.0,9.580,3.20,9.535,3.35,9.485,3.48,9.415,3.57,9.335,3.62,9.265,3.65,9.18]},
+ profile:{...localShapes.P07.profile,knots:[1,9.60,1.12,9.68,1.4,9.765,1.68,9.762,2.12,9.68,2.56,9.58,3.0,9.47,3.21,9.402,3.35,9.345,3.48,9.27,3.58,9.18,3.65,9.06],curve:.04,rad:.12,fold:[.70,.72,.16]},join:9.00,
  signAt:{run:[-.965,3.060,.36,.155,'97S','snow'],to:[.64,3.060,.95,.165],d:.040,ink:'snow'},
- guard:{...localShapes.P07.guard,tone:'e9ecee',bar:.367,post:.925,slant:.01,W:1.360,low:1.300,b:.230},
+ guard:{...localShapes.P07.guard,tone:'e9ecee',bar:.367,post:.925,slant:.01,W:1.360,low:1.300,b:.230,lip:.05,fold:[.86,.36,.12]},
  wipers:[[[.667,1.617],[.86,1.86],[1.075,2.075],.05,true]]});
-Object.assign(localShapes.P20,{scheme:[[1.490,1.578,localShapes.P20.scheme[0][2]],[1.578,1.604,localShapes.P20.scheme[1][2]],[1.604,1.664,localShapes.P20.scheme[2][2]],localShapes.P20.scheme[3]],
+Object.assign(localShapes.P20,{join:9.02,crew:8.62,
+ // The renewed front of 05-143 in side view; the 2000 shares it.
+ profile:{...localShapes.P20.profile,knots:[1.0,9.730,1.06,9.745,1.40,9.752,1.95,9.745,2.40,9.690,2.85,9.605,3.08,9.535,3.31,9.425,3.45,9.335,3.56,9.180,3.65,9.030]},
+ scheme:[[1.490,1.578,localShapes.P20.scheme[0][2]],[1.578,1.604,localShapes.P20.scheme[1][2]],[1.604,1.664,localShapes.P20.scheme[2][2]],localShapes.P20.scheme[3]],
  frontWindows:[[-1.21,-.805,2.15,3.02],[-.63,-.07,1.89,3.02],[.075,1.21,2.20,3.02]],flushGlass:true,
  signAt:{run:[-1.010,3.130,.34,.190,'02T','snow'],to:[.620,3.130,1.00,.195],d:.034,ink:'snow'},
  guard:{...localShapes.P20.guard,tone:'eceef0',bar:.450,post:.800,slant:.10,W:1.350,low:1.170,knee:.55,b:.215},
@@ -130,11 +133,14 @@ trunkFronts.m05=(m,s,F)=>{
  m.part='bumper';
  m.patch('gunmetal',F,-1.270,1.270,.990,1.185,.010,.01,26,2);
  for(const a of both){
-  m.surface('tin',(q,z)=>F(a*mix(.40,1.255,q),z,.050-.030*map(z,1.08,1.035)),samples(0,1,m.L(18,10,6)),[1.035,1.080,1.150],a<0);
-  m.surface('satin',(q,d)=>F(a*mix(.40,1.255,q),1.150,d),samples(0,1,m.L(18,10,6)),[.006,.050],a>0);
+  m.surface('tin',(q,z)=>F(a*mix(.40,1.255,q),z,.300-.030*map(z,1.08,1.035)),samples(0,1,m.L(18,10,5)),[1.035,1.080,1.150],a<0);
+  m.surface('satin',(q,d)=>F(a*mix(.40,1.255,q),1.150,d),samples(0,1,m.L(18,10,6)),[.006,.300],a>0);
  }
 };
-Object.assign(localShapes.P05,{scheme:[[1.573,1.729,'3aa5d3'],[1.729,1.766,'f2f4f4'],[1.766,1.854,'2b3aa4']],
+Object.assign(localShapes.P05,{join:9.02,crew:8.58,
+ // 05-015 in side view: glass behind the belt, a nose cut back above the step.
+ profile:{...localShapes.P05.profile,knots:[1,9.57,1.17,9.60,1.45,9.67,1.65,9.735,1.92,9.755,2.05,9.675,3.03,9.505,3.35,9.412,3.48,9.335,3.59,9.210,3.65,9.060]},
+ scheme:[[1.573,1.729,'3aa5d3'],[1.729,1.766,'f2f4f4'],[1.766,1.854,'2b3aa4']],
  frontWindows:[[-1.18,-.775,2.15,3.20],[-.64,-.025,2.20,3.28],[.105,1.18,2.15,3.20]],flushGlass:true,
  signAt:{run:[-1.000,3.300,.33,.160,'55S','snow'],to:[.600,3.300,.94,.160],d:.040,ink:'snow'},
  guard:{...localShapes.P05.guard,bar:.485,post:.970,slant:.33,low:1.09,knee:.60,box:false},
@@ -168,6 +174,8 @@ for(const name of ['e209','e257u','m07','m05n','m05','s600','t507','t900','m50',
  };
 }
 // 15000 (Commons: Tokyo-Metro_Series15000-15013.jpg): plain skirt, no electric coupler.
+Object.assign(localShapes.P15,{join:9.02,crew:8.66,cheekTint:'c6c8c9',
+ profile:{...localShapes.P15.profile,knots:[1,9.68,1.06,9.72,1.4,9.785,1.8,9.785,2.35,9.755,2.9,9.620,3.2,9.495,3.42,9.335,3.54,9.20,3.61,9.11,3.65,9.04],curve:.05,rad:.13}});
 localShapes.P15.hiDetail={...localShapes.P15.hiDetail,skirt:{hatches:false,bolts:false}};
 // 10000 (Commons: Front_of_Tokyo_Metro_10000_2.jpg): deeper bar,
 // narrower mouth, tapering cheeks and no electric coupler.
@@ -176,3 +184,14 @@ localShapes.M100.hiDetail={...localShapes.M100.hiDetail,skirt:{hatches:false,bol
 
 // 17000, Seibu 6000 and 40000: plain skirts on the photographs named in fukutoshin.js.
 for(const id of ['M170','M17T','S600','S400','T507','T900'])localShapes[id].hiDetail={...localShapes[id].hiDetail,skirt:{hatches:false,bolts:false}};
+// Side views of 10105, 17103, 16117, 6154, 40101, 9108 and 51071: where the nose
+// falls back, where it joins the body and where the crew door stands.
+for(const [ids,join,crew,knots] of [
+ [['M100'],8.84,8.46,[1,9.62,1.2,9.66,1.45,9.745,1.75,9.775,2.10,9.775,2.58,9.70,2.90,9.585,3.16,9.43,3.33,9.28,3.50,9.04,3.65,8.90]],
+ [['M170','M17T'],8.90,8.53,[1,9.75,1.06,9.78,1.35,9.815,1.58,9.812,1.80,9.765,2.11,9.625,3.06,9.372,3.24,9.297,3.38,9.185,3.53,9.02,3.65,8.92]],
+ [['C160'],8.934,8.56,[1.012,9.64,1.09,9.685,1.138,9.701,1.215,9.68,1.44,9.803,1.76,9.816,2.166,9.752,2.652,9.650,3.19,9.515,3.33,9.400,3.46,9.190,3.58,9.03,3.651,8.937]],
+ [['S600'],9.28,8.86,[1,9.68,1.1,9.71,1.31,9.745,1.53,9.775,1.75,9.77,2.24,9.72,2.95,9.65,3.31,9.60,3.50,9.573,3.61,9.50,3.65,9.35]],
+ [['S400'],8.86,8.46,[1,9.70,1.06,9.745,1.4,9.79,1.9,9.785,2.4,9.725,3.0,9.585,3.27,9.45,3.44,9.28,3.54,9.14,3.61,9.02,3.65,8.93]],
+ [['T900'],9.50,8.78,[1,9.735,1.06,9.755,1.4,9.765,1.9,9.765,2.1,9.752,3.30,9.752,3.44,9.80,3.53,9.825,3.59,9.80,3.63,9.72,3.65,9.60]],
+ [['T507'],9.36,8.66,[1,9.755,1.06,9.77,1.40,9.775,1.95,9.772,2.08,9.745,3.0,9.74,3.30,9.74,3.45,9.74,3.55,9.715,3.61,9.66,3.65,9.56]]])
+ for(const id of ids)Object.assign(localShapes[id],{join,crew,lightSeam:true,profile:{...localShapes[id].profile,knots}});

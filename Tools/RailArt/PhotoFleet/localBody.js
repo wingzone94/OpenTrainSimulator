@@ -620,6 +620,11 @@ function branchSide(m,s,a,x0,x1,lead){
    }else if(where==='bay'){put(Math.max(l,-7.25),Math.min(r,lead?5.12:7.25),at);
    }else if(where==='low251'){if(lead)put(Math.max(l,-6.20),Math.min(r,3.05),at);
    }else if(where==='strip85'){put(l,lead?Math.min(r,4.35):r,at);
+   }else if(where==='keikyu'){
+    // 1065: the cream field ends on a lean between the first door and the red cab.
+    const lim=z=>lead?8.27-.065*(z-1.95)-.05*smooth(map(z,hi-.10,hi))-.05*(1-smooth(map(z,lo,lo+.10))):99;
+    if(!lead||r<8.1)put(l,r,at);
+    else if(l<8.17)m.surface('white',(k,z)=>F(mix(l,clampTo(lim(z),l,r),k),z,at),[0,1],m.near?mergeKnees(samples(p,q,16)):rows,reverse,true,toTint(tint));
    }else if(where==='nose'){if(lead)put(Math.max(l,s.noseFrom),r,at);
    }else if(where==='tail'){put(l,lead?Math.min(r,s.noseFrom):r,at);
    }else if(where==='end'){put(l,Math.min(r,x0+.62),at);put(Math.max(l,lead?s.noseFrom?s.noseFrom-.42:s.crew+.36:x1-.62),lead&&s.noseFrom?Math.min(r,s.noseFrom):r,at)}

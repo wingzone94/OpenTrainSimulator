@@ -4,10 +4,11 @@
 Object.assign(trunkFronts,{
  // Wraps the corner post in the line colour, from the face back to the joint.
  cornerPost(m,s,F,from,b,t,tint,d=.022){
-  const c=paintB3(tint),Z=samples(b,t,m.L(30,16,8));
+  // The colour covers the post only. It widens under the eaves into the upper belt.
+  const c=paintB3(tint),Z=samples(b,t,m.L(30,16,8)),back=(x,z)=>Math.max(s.join,x-.24-smooth(map(z,2.95,3.30)));
   for(const a of both){
-   m.surface('white',(q,z)=>F(a*mix(from(z),s.half,q),z,d),samples(0,1,m.L(8,5,3)),Z,a<0,true,c);
-   m.surface('white',(v,z)=>{const p=F(a*s.half,z,d);return [mix(p[0],s.join,v),a*mix(abs(p[1])+.010,radiusAt(s,z)+.016,v),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)]},[0,.12,.25,.4,.6,.8,1],Z,a>0,true,c);
+   m.surface('white',(q,z)=>{const p=F(a*mix(from(z),s.half,sin(q*pi/2)),z,d);return [p[0],p[1]+a*.010*q**3,p[2]]},samples(0,1,m.L(8,5,3)),Z,a<0,true,c);
+   m.surface('white',(v,z)=>{const p=F(a*s.half,z,d);return [mix(p[0],back(p[0],z),v),a*(mix(abs(p[1])+.010,radiusAt(s,z)+.016,v)+.014*map(z,3.1,3.35)),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)]},[0,.12,.25,.4,.6,.8,1],Z,a>0,true,c);
   }
  },
  // The belts go on past the crew door as far as the cab.
