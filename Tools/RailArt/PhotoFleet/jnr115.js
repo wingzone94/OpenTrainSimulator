@@ -175,7 +175,7 @@ function gangwayFrame(m,F,o={}){
  if(!m.mid)return;
  if(lugs)for(const a of both){
   // Upright eyes that hang the frame from hooks on the body.
-  const c=a*.232,zz=[t-.012,t+.050,t+.083,t+.100,t+.106],hw=[.046,.046,.036,.020,.002];
+  const c=a*(o.lugAt||.232),zz=[t-.012,t+.050,t+.083,t+.100,t+.106],hw=[.046,.046,.036,.020,.002];
   bits(()=>{m.surface('white',(q,k)=>at(c+q*hw[k],d+.001,zz[k]),[-1,0,1],[0,1,2,3,4],false,true);
    m.surface('white',(q,k)=>at(c+q*hw[k],d-.009,zz[k]),[-1,0,1],[0,1,2,3,4],true,true);
    for(const e of both)m.surface('white',(q,k)=>at(c+e*hw[k],d-.009+.010*q,zz[k]),[0,1],[0,1,2,3,4],e>0,true)});

@@ -4,7 +4,7 @@
 const hfZ=[1.019,1.111,1.19,1.339,1.461,1.525,1.623,1.714,1.861,1.995,2.41,2.788,3.239,3.377,3.482,3.559,3.639,3.69];
 const hfCorner=.42,hfFlat=1.475-hfCorner;
 const hfU=[.464,.502,.601,.707,.863,1.0,...samples(0,pi/2,9).map(q=>hfFlat+hfCorner*sin(q))];
-const hfTone=[.8,.8,.82];
+const hfTone=[.50,.50,.525];
 const hfEdge=forebody([1.019,9.764,1.111,9.81,1.339,9.835,1.623,9.837,1.861,9.829,1.995,9.822,2.41,9.801,2.788,9.78,3.239,9.747,3.377,9.733,3.482,9.712,3.559,9.664,3.639,9.553,3.69,9.384]);
 function hfF(u,z,d=0){
  const t=clamp((z-2.872)/.818),q=abs(u)/1.475;
@@ -33,7 +33,7 @@ function hfLoop(l,r,b,t,R,n,k){
  return out;
 }
 function hokuScreens(m){
- const n=m.L(6,3,2),k=m.L(9,5,3);
+ const n=m.L(6,3,1),k=m.L(9,4,2);
  for(const a of both){
   const rev=a<0,G=(w,z,d=0)=>hfW(a*w,z,d);
   const L=(l,r,b,t,R)=>hfLoop(l,r,b,t,R,n,k);
@@ -84,9 +84,11 @@ function hokuShell(m,s){
   if(m.mid)for(const u of [.769,.969])lens(m,F,u*a,1.514,.078,.064,'shade');
   m.part='guard';
   // Anti-fall hood: a pressed outer shell carrying a deep rubber cushion.
-  m.panel('satin',1,9.73,a*1.497,1.925,.33,1.07,.07,.05,.014);
-  m.panel('rubber',1,9.775,a*1.437,1.925,.4,1.05,.075,.075,.018);
-  if(m.near)for(const z of [1.58,2.27])m.rod('steel',[9.56,a*1.3,z],[9.7,a*1.45,z],.026,7);
+  // Colours and heights from Commons, set HF05 at Kaga: dark moulding on a grey bracket,
+  // with a grey foot that turns in towards the chin.
+  m.panel('rubber',1,9.73,a*1.497,1.915,.30,1.085,.07,.05,.014);
+  m.panel('tar',1,9.765,a*1.437,1.915,.34,1.065,.075,.060,.018);
+  if(m.mid)m.box('satin',9.66,a*1.385,1.880,.13,.20,.115);
  }
  m.part='gangway';
  // Dark surround standing a little proud, with the silver through-door in it.
@@ -100,7 +102,7 @@ function hokuShell(m,s){
  }
  m.surface('gunmetal',(u,d)=>D(u,3.555,d),[-.41,.41],[-.24,.01],true);
  m.patch('seam',D,-.362,.362,1.2,3.205,.014,[.03,.06],5,6);
- m.patch('satin',D,-.346,.346,1.216,3.19,.02,[.03,.055],5,6,false,[.72,.72,.74]);
+ m.patch('satin',D,-.346,.346,1.216,3.19,.02,[.03,.055],5,6,false,[.48,.48,.50]);
  ringPanel(m,D,0,2.46,.6,1.18,.07,.026,'glass',.036,false,6,5);
  m.patch('screen',D,-.335,.335,3.235,3.47,.016,.024,6,3);
  if(m.mid){
@@ -110,6 +112,10 @@ function hokuShell(m,s){
   m.panel('steel',0,D(0,1.27)[0]+.03,0,1.27,.6,.13,.03,.03,.008);
   for(const u of [-.21,-.07,.07,.21])m.rod('cast',D(u,1.29,.03),D(u,1.29,.075),.02,7);
  }
+ // Steel frame for the gangway bellows, hung from two eyes beside the blind.
+ // Farther away a plain dark rim is enough.
+ if(!m.near)cabRim(m,D,.488,1.120,3.225,.085,[['rubber',0,0,0,.098]]);
+ else gangwayFrame(m,D,{w:.488,b:1.120,t:3.225,r:.085,d:.098,rubber:true,metal:[.17,.165,.155],cloth:[.035,.035,.036],lugAt:.405,tieAt:2.1});
  m.part='pilot';
  for(const a of both){
   const P=(u,z,d=0)=>[9.791-.174*clamp((.99-z)/.75)-.283*(u/1.313)**3+d,
@@ -132,11 +138,10 @@ function hokuShell(m,s){
  }
  if(m.near){
   const P=(u,z,d=0)=>[9.791-.174*clamp((.99-z)/.75)-.283*(-u/1.313)**3+d,u*(1-.13*map(1.019-z,0,.748)),z];
-  lettering(m,P,'HF01',-.93,.83,.27,.105,.006,'frost');
   lettering(m,P,'25',-1.2,.95,.075,.05,.006,'frost');
  }
  coupling(m,9.971,.731,true);
- m.panel('frost',0,9.932,0,.893,.33,.286,.03,.166,.023);
+ m.panel('tin',0,9.932,0,.893,.33,.286,.03,.166,.023);
  m.panel('satin',0,9.952,0,.576,.456,.324,.047,.138,.021);
  for(const z of [.505,.651]){
   m.panel('edge',0,10.018,0,z,.392,.123,.026,.031);
@@ -160,6 +165,6 @@ function hokuLights(m,back){
    m.patch('tail',G,.651,1.093,1.353,1.4,.091,.016,6,2,a<0);
    continue;
   }
-  for(const u of [.769,.969])lens(m,hfF,u*a,1.514,.067,.09,u>.9?'warm':'led');
+  for(const u of [.769,.969])lens(m,hfF,u*a,1.514,.067,.09,u>.9?'warm':'amber');
  }
 }

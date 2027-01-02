@@ -61,10 +61,11 @@ function hfPaint(m,paint,leaf){
    if(m.mid)lettering(m,(x,z,d)=>F(-a*x,z,d),hapi?'HAPI-LINE FUKUI':'IR',-a*(hapi?5.06:3.9),hapi?1.42:1.788,hapi?1.82:.39,hapi?.1:.135,.025,hapi?'white':'frost');
   }
   // Moulded horn in the body colour, rising into the anti-fall hood.
-  const col=hapi?'hapi':IR?'irblue':'satin';
-  const horn=[[1.09,1.13,.15,.05],[1.2,1.17,.18,.09],[1.36,1.235,.19,.13],[1.5,1.29,.18,.145],[1.575,1.32,.15,.12]];
+  const col=hapi?'satin':IR?'irblue':'satin';
+  // Grey foot of the hood on the Hapi-Line cars, leaning out from the chin.
+  const horn=hapi?[[1.075,1.245,.125,.06],[1.2,1.300,.135,.085],[1.36,1.372,.14,.10],[1.50,1.434,.13,.10],[1.590,1.470,.10,.075]]:[[1.09,1.13,.15,.05],[1.2,1.17,.18,.09],[1.36,1.235,.19,.13],[1.5,1.29,.18,.145],[1.575,1.32,.15,.12]];
   m.loft(col,horn.map(([z,u,w,d])=>{
-   const x=hfF(u,z)[0]+.02;
+   const x=hapi?mix(9.735,9.700,map(z,1.075,1.59)):hfF(u,z)[0]+.02;
    return profile(w,d+.1,.045,m.round).map(([i,j])=>[x+j+d*.5-.05,a*(u+i),z]);
   }),true,a>0,true);
   if(IR)m.panel('grassIR',1,9.871,a*1.494,1.91,.126,1.013,.051,.029,.006);
