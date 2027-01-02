@@ -44,7 +44,7 @@ function e353Mark(m,G,z,w,d,mat,lead,rev=false){
 }
 function prowFace(m,s){
  const F=prowMap(s),W=s.half,J=s.join,back=s.back,near=m.near;
- const white=paintB3('f3f4f9'),violet=paintB3('5558cc'),grey=paintB3('343841'),grey2=paintB3('454a55'),canopy=paintB3('3a3d44');
+ const white=paintB3('f3f4f9'),violet=paintB3('4546bd'),grey=paintB3('2b313d'),grey2=paintB3('3d4453'),canopy=paintB3('343a46');
  const table=T=>{const f=forebody(T.flat()),n=T.length;return z=>z>=T[n-1][0]?T[n-1][1]:f(z)};
  const shield=table([[.98,.835],[1.20,.875],[1.60,.965],[2.00,1.070],[2.40,1.180],[2.70,1.265],[2.95,1.330],[3.12,1.368],[3.27,1.380]]);
  const reach=p=>F(W,p)[0]-J;
@@ -102,13 +102,12 @@ function prowFace(m,s){
   const side=(x,z,d)=>[x,a*(F.R(z)+d),z];
   m.patch('seal',side,7.32,7.96,3.440,3.690,.004,.02,3,4,a>0);m.patch('obsidian',side,7.35,7.93,3.462,3.668,.008,.02,3,4,a>0);
  }
- // Seams of the end door, its two service covers and the coupler notch.
+ // Seams of the end door and the coupler notch.
  if(m.mid){
   m.part='gangway-surround';
   for(const u of [-.64,.64])noseSeam(m,F,u,1.02,3.215,.007,'seal',.006);
   noseSeam(m,F,0,1.10,3.215,.007,'seal',.0035);
   rim(samples(-.64,.64,12).map(u=>F(u,3.215,.007)),.006,'seal');
-  for(const [l,r,b,t] of [[-.475,-.010,1.235,1.640],[.010,.290,2.035,2.300]])m.patch('panel',F,l,r,b,t,.010,.004,4,3);
   m.patch('gunmetal',F,-.36,.16,3.232,3.262,.030,.008,8,2);
  }
  m.part='chin';
@@ -117,7 +116,7 @@ function prowFace(m,s){
  // edge, and a slanted unit across the top that carries the tail lamp.
  m.part='lamps';
  for(const a of both){
-  const inn=z=>mix(.815,.800,map(z,1.42,2.9)),out=z=>shield(z)-.040;
+  const inn=z=>mix(.815,.800,map(z,1.42,2.9)),out=z=>Math.min(shield(z)-.040,inn(z)+.135); // the cheek beside the slot is painted, Commons SeriesE353-S108.jpg
   const top=q=>2.800+.115*q,V=samples(0,1,m.L(12,7,4));
   const pt=(q,v,d)=>{const z=mix(1.40,top(q),v);return F(a*mix(inn(z),Math.max(inn(z)+.006,out(z)),q),z,d)};
   m.surface('gunmetal',(q,v)=>pt(q,v,.008),[0,.25,.5,.75,1],V,a<0);

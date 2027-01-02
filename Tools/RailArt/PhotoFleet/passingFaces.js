@@ -264,38 +264,58 @@ Object.assign(trunkFronts,{
    const foot=crest(x,p[1])||p[2],lift=Math.max(0,p[2]-foot);
    return ks.map(k=>{const y=mix(out,p[1],k);return [x,y,(crest(x,y)||foot)-.012+(lift+.022)*smooth(k)]});
   });
-  for(const a of both)m.grid('white',fair.map(r=>r.map(p=>[p[0],a*p[1],p[2]])),a>0,true,paintB3('eff1f2'));
+  for(const a of both)m.grid('white',fair.map(r=>r.map(p=>[p[0],a*p[1],p[2]])),a>0,true,paintB3('737c86'));
   // Behind the joint the fairing follows the car roof.
   for(const a of both)m.surface('white',(k,x)=>{
    const r=fair[0][Math.round(k*(ks.length-1))],p=D(x,1.30,.030),e=fair[0][fair[0].length-1],q=map(x,6.55,s.join);
    return [x,a*mix(r[1],p[1],k*k),mix(3.40,r[2]+(p[2]-e[2])*k*k,smooth(q))];
-  },ks,X(6.55,s.join+.02,14),a<0,true,paintB3('eff1f2'));
+  },ks,X(6.55,s.join+.02,14),a<0,true,paintB3('737c86'));
+  // Steel grey from the eaves up, as on the car roof, Commons JRE_Series-E259R-Ne003.jpg.
+  const slate=paintB3('737c86');
+  const cut=(list,g)=>{
+   const yes=[],no=[];
+   for(const f of list){
+    const P=f.slice(1,4),G=P.map(g),n=G.filter(v=>v>0).length;
+    if(n===3||!n){(n?yes:no).push(f);continue}
+    const k=G.findIndex(v=>(v>0)===(n===1)),[a,b,c]=[P[k],P[(k+1)%3],P[(k+2)%3]],at=(q,h)=>a.map((v,i)=>mix(v,q[i],G[k]/(G[k]-h)));
+    const p=at(b,G[(k+1)%3]),q=at(c,G[(k+2)%3]),tri=(...v)=>[f[0],...v,f[4]];
+    (n===1?yes:no).push(tri(a,p,q));(n===1?no:yes).push(tri(p,b,c),tri(p,c,q));
+   }
+   return [yes,no];
+  };
+  const own=m.faces.filter(f=>f[4]==='moulding'&&f[0]==='white'),[high,below]=cut(own,p=>p[2]-3.13),[out,inside]=cut(high,p=>abs(p[1])-.835);
+  m.faces=[...m.faces.filter(f=>!own.includes(f)),...below,...inside,...out.map(f=>[f[0],...f.slice(1,4).map(p=>[...p.slice(0,6),...slate]),f[4]])];
   // The white arches run up beside the glass and back over the side lights.
   dome('white',7.35,9.46,arch,x=>arch(x)+.135,.026,32,3,paintB3('eef0f1'));
   if(m.mid)for(const f of [.30,-.34])m.path('gunmetal',[D(9.36,f+.26,.030),D(9.30,f,.040),D(9.24,f-.40,.034)],.012,5);
   m.part='front-livery';
-  const g=z=>.612+.115*smooth(map(z,1.55,3.30)),Z=[1.115,1.30,1.60,1.8849,2.2,2.5,2.8,3.05,3.20,3.30,3.335];
+  const g=z=>.655+.070*smooth(map(z,1.55,3.30)),Z=m.near?[1.042,1.09,1.14,1.20,1.30,1.60,1.8849,2.2,2.5,2.8,3.05,3.20,3.30,3.335]:m.mid?[1.042,1.15,1.30,1.60,1.8849,2.5,3.05,3.25,3.335]:[1.042,1.30,1.8849,2.5,3.05,3.335];
   m.surface('seam',(q,z)=>F(q*(g(z)+.012),z,.006),samples(-1,1,m.L(18,10,6)),Z);
-  m.surface('white',(q,z)=>F(q*g(z),z,.014),samples(-1,1,m.L(18,10,6)),Z,false,true,([,,z])=>mix3(paintB3('8a9197'),paintB3('c3c8cc'),map(z,1.1,3.2)));
+  m.surface('white',(q,z)=>F(q*g(z),z,.014),samples(-1,1,m.L(18,10,6)),Z,false,true,([,,z])=>mix3(paintB3('666b70'),paintB3('a3abb2'),map(z,1.1,3.2)));
   if(m.mid)noseSeam(m,F,0,1.13,3.31,.018,'seam',.004);
   m.part='front-lettering';
   if(m.mid){
-   lettering(m,F,'SERIES',-.345,2.905,.50,.092,.022,'shade');
-   lettering(m,F,'E259',.0,2.655,1.16,.290,.022,'shade');
+   // Square numerals: [left,right,bottom,top] on a unit cell, one heavy stroke.
+   const t=.235,l=.27,r=.73,mid=[0,1,.3825,.6175],top=[0,1,1-t,1],low=[0,1,0,t];
+   const cell={E:[top,mid,low,[0,l,t,.3825],[0,l,.6175,1-t]],2:[top,mid,low,[0,l,t,.3825],[r,1,.6175,1-t]],S:[top,mid,low,[r,1,t,.3825],[0,l,.6175,1-t]],
+    9:[top,mid,low,[r,1,t,.3825],[0,l,.6175,1-t],[r,1,.6175,1-t]],R:[top,mid,[0,l,0,.3825],[r,1,0,.3825],[0,l,.6175,1-t],[r,1,.6175,1-t]],I:[[0,1,0,1]]};
+   const ink=paintB3('27485a'),write=(str,u,b,w,h,gap)=>{for(const c of str){const k=c==='I'?w*.28:w;for(const [p,q,y,z] of cell[c==='5'?'S':c])m.patch('white',F,u+p*k,u+q*k,b+y*h,b+z*h,.022,0,1,1,false,ink);u+=k+gap}};
+   write('SERIES',-.585,2.865,.085,.096,.015);write('E259',-.585,2.540,.250,.272,.0567);
+   m.patch('well',F,-.40,.40,1.030,1.158,.020,[0,.035],6,3);
   }
   if(m.near){railMark(m,F,.36,1.52,.34,.022,.0085,'shade');lettering(m,F,'EAST JAPAN RAILWAY COMPANY',.24,1.455,.60,.022,.022,'shade')}
   m.part='lamps';
-  const rows=[[2.13,.865,.925],[2.20,.835,.955],[2.28,.812,.985],[2.42,.792,1.030],[2.58,.796,1.024],[2.72,.815,1.010],[2.80,.842,.990]];
+  const rows=[[2.17,.835,.900],[2.20,.820,.925],[2.30,.815,.985],[2.39,.815,1.040],[2.58,.815,1.005],[2.76,.815,.962],[2.80,.830,.945]];
   const at=(z,k)=>{for(let i=1;i<rows.length;i++)if(z<=rows[i][0])return mix(rows[i-1][k],rows[i][k],map(z,rows[i-1][0],rows[i][0]));return rows[6][k]};
   for(const a of both){
    for(const [mat,n,d] of [['edge',.014,.010],['obsidian',0,.018]])
-    m.surface(mat,(k,z)=>F(a*mix(at(z,1)-n,at(z,2)+n,k),z+(z>2.79?n:z<2.14?-n:0),d),[0,.5,1],rows.map(r=>r[0]),a<0);
-   lens(m,F,a*.915,2.620,.078,.026,s.back?'marker':'beam');
-   lens(m,F,a*.912,2.420,.078,.026,s.back?'marker':'beam');
-   rectangularLight(m,F,a*.895,2.245,.085,.095,.024,s.back?'tail':'redglass');
+    m.surface(mat,(k,z)=>F(a*mix(at(z,1)-n,at(z,2)+n,k),z+(z>2.79?n:z<2.18?-n:0),d),[0,.5,1],rows.map(r=>r[0]),a<0);
+   lens(m,F,a*.890,2.690,.055,.026,s.back?'marker':'beam');
+   lens(m,F,a*.920,2.465,.076,.026,s.back?'marker':'beam');
+   if(s.back)rectangularLight(m,F,a*.880,2.290,.085,.095,.024,'tail');
   }
   m.part='chin';
-  m.patch('seam',F,-1.40,1.40,1.018,1.040,.010,.004,28,1);
+  m.patch('seam',F,-1.40,1.40,1.000,1.040,.010,.004,28,1);
  }
 });
 Object.assign(trunkFronts,{

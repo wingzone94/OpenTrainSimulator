@@ -806,12 +806,12 @@ function trunkFace(m,s,F){
  }
  if(s.front==='e217')return e217Skirt(m,s);
  if(s.front==='x251'){
-  const P=frameSkirt(m,s,{t:.99,b:.245,W:1.397,low:1.196,knee:.93,x:9.844,gap:0,bar:.594,post:.41,slant:.012,tone:'49b4be',rake:.14,lip:.26,noJumpers:true});
+  const P=frameSkirt(m,s,{t:.99,b:.245,W:1.397,low:1.196,knee:.93,x:9.844,gap:0,bar:.594,post:.41,slant:.012,tone:'23968f',rake:.14,lip:.26,noJumpers:true});
   if(m.mid){
    m.patch('seam',P,-.006,.006,.25,.59,.006,0,1,3);
    for(const a of both){
     m.patch('seam',P,a*.89-.20,a*.89+.20,.57,.834,.009,.022,8,3);
-    m.patch('white',P,a*.89-.19,a*.89+.19,.58,.824,.013,.016,8,3,false,paintB3('49b4be'));
+    m.patch('white',P,a*.89-.19,a*.89+.19,.58,.824,.013,.016,8,3,false,paintB3('23968f'));
    }
   }
   return;

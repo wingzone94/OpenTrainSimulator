@@ -263,17 +263,40 @@ function e257Skirt(m,s){
  m.surface('white',(q,z)=>F(q*mix(izu?.806:.890,izu?.585:.700,map(z,.245,.405)),z,.010),samples(-1,1,m.L(16,8,5)),[.245,.32,.405],false,true,s.tone);
  if(m.mid)for(let i=0;i<3;i++)for(let j=0;j<2;j++){const p=F(1.040+i*.095,.535+j*.115,.012);m.rod('well',[p[0]-.02,p[1],p[2]],[p[0]+.003,p[1],p[2]],.033,10)}
 }
-// E259: white cheeks about a deep coupler gap and a grey lip that sweeps up.
+// E259: white cheeks sweep up from a toe beside the coupler; a separate slate
+// lip with white ends stands in front of them, Commons JRE_Series-E259R-Ne003.jpg.
 function e259Skirt(m,s){
- const F=frameSkirt(m,s,{t:.985,b:.300,W:1.385,low:1.13,knee:.66,x:9.745,gap:0,bar:.500,post:.60,slant:.03,tone:'eff0f1',rake:.09,box:true});
- m.surface('white',(u,k)=>{const f=abs(u)/1.37,lo=.300+.40*Math.pow(f,2.3);return F(u*Math.min(1,mix(1.13,1.385,map(lo,.300,.66))/1.385+.02),lo+k*mix(.200,.115,f),.014)},samples(-1.36,1.36,m.L(26,14,8)),[0,.5,1],false,true,paintB3('4b5259'));
+ const W=1.39,white=paintB3('eff0f1'),slate=paintB3('3f464c');
+ const F=(u,z,d=0)=>[9.745-.09*(1-map(z,.265,.985))-.085*(u/W)**2-cornerOffset(W,.11,u)+d,u,z];
+ const line=(rows,u)=>{for(let i=1;i<rows.length;i++)if(u<=rows[i][0])return mix(rows[i-1][1],rows[i][1],map(u,rows[i-1][0],rows[i][0]));return rows[rows.length-1][1]};
+ const foot=[[.66,.455],[.80,.480],[1.00,.590],[1.15,.700],[1.30,.850],[1.385,.940]];
+ const crown=[[0,.455],[.70,.455],[.90,.500],[1.10,.590],[1.25,.655],[1.35,.700]],sole=[[0,.265],[.84,.265],[1.35,.697]],heel=[[.84,.265],[1.10,.265],[1.35,.697]];
+ const toe=(u,z)=>u-.10*Math.max(0,1-(u-.66)/.12)*(1-smooth(map(z,.455,.60)));
+ m.part='pilot';
+ for(const a of both){
+  const U=m.near?[.66,.72,.80,.90,1.00,1.15,1.30,1.385]:m.mid?[.66,.80,1.00,1.15,1.385]:[.66,1.00,1.385],V=m.mid?[0,.25,.5,1]:[0,1];
+  m.surface('white',(u,v)=>{const z=mix(line(foot,u),.968,v);return F(a*toe(u,z),z)},U,V,a<0,true,white);
+  m.surface('white',(d,v)=>{const z=mix(.455,.968,v);return F(a*toe(.66,z),z,-d)},[0,.13],V,a>0,true,white.map(v=>v*.6));
+  m.surface('white',(u,k)=>{const z=line(foot,u),p=F(a*toe(u,z),z,-.16*k);return p},U,[0,1],a>0,true,white.map(v=>v*.6));
+  const E=m.mid?[.84,1.00,1.10,1.22,1.35]:[.84,1.10,1.35];
+  m.surface('white',(u,v)=>F(a*u,mix(line(heel,u),line(sole,u),v),.055),E,[0,1],a<0,true,white);
+  if(m.near)m.patch('seam',(u,z,d)=>F(a*u,z,d),1.20,1.206,.765,.96,.003,0,1,1,a<0);
+ }
+ const L=m.near?[0,.40,.70,.84,.90,1.00,1.10,1.18,1.25,1.35]:m.mid?[0,.70,.84,1.10,1.35]:[0,.84,1.35],Q=[...L.slice(1).reverse().map(u=>-u),...L];
+ m.surface('white',(u,v)=>F(u,mix(line(sole,abs(u)),line(crown,abs(u)),v),.055+.012*sin(pi*v)),Q,m.mid?[0,.5,1]:[0,1],false,true,slate);
+ m.surface('white',(u,k)=>F(u,line(crown,abs(u)),.055-.17*k),Q,[0,1],false,true,slate);
+ m.box('well',9.235,0,.700,.231,2*(W-.13),.62);
+ m.box('under',9.29,0,.942,.46,2*W-.22,.102);
+ const hi=m.near?hiCfg(s,'coupler'):null;
+ coupling(m,9.964,.843,false,s.back,hi&&typeof hi==='object'?{...hi,pipes:false}:hi);
+ socketBox(m,{x:9.79,z:.630,w:.48,h:.22,d:.24});
 }
 // E353: the white cheeks go on into the skirt with their violet edge, about a
 // dark recess for the coupler closed by a grey bar.
 function e353Skirt(m,s){
  const F=frameSkirt(m,s,{noJumpers:true,t:.972,b:.230,W:1.395,low:1.15,knee:.60,x:9.845,gap:0,bar:.425,post:.80,slant:.055,tone:'f1f1f4',rake:.10,box:true});
- for(const a of both)m.surface('white',(q,z)=>F(a*(mix(.735,.800,map(z,.23,.972))+q*.095),z,.010),[0,1],[.232,.40,.60,.80,.970],a<0,true,paintB3('4b46c8'));
- m.surface('white',(q,z)=>F(q*mix(.735,.752,map(z,.23,.43)),z,.012),samples(-1,1,m.L(16,8,5)),[.232,.33,.428],false,true,paintB3('6d7480'));
+ for(const a of both)m.surface('white',(q,z)=>F(a*(mix(.735,.800,map(z,.23,.972))+q*.095),z,.010),[0,1],[.232,.40,.60,.80,.970],a<0,true,paintB3('4546bd'));
+ m.surface('white',(q,z)=>F(q*mix(.735,.752,map(z,.23,.43)),z,.012),samples(-1,1,m.L(16,8,5)),[.232,.33,.428],false,true,paintB3('4d5870'));
 }
 function pilot3(m,s){
  if(jnr115(s.id))return jnr115Pilot(m,s);
@@ -281,6 +304,12 @@ function pilot3(m,s){
  if(kinOf(s)==='G211')return s.guard?guardOf(m,s,s.guard):frameSkirt(m,s);
  // SR1: slate plough whose lower blade is joined below the coupler, Commons Series-SR1-200_S204.jpg.
  if(s.id==='KSR1')return guardOf(m,s,{tone:'41464d',gap:0,bar:.570,post:.650,slant:.02,b:.235,x:9.715,W:1.345,low:1.200,knee:.46,lip:.12,rake:.09,bottomLip:.07,noJumpers:true,box:true});
+ // E131: one dark plough on the 500 and 1000, two halves on the 0, a deep split apron on the 200.
+ if(isE131(s))return guardOf(m,s,{x:9.725,lip:.12,rake:.09,noJumpers:true,...({
+  A131:{tone:'2b3038',gap:.50,bar:.215,post:.70,slant:.20,t:.665,b:.195,W:1.355,low:1.20,knee:.36,box:true},
+  N131:{tone:'4a525f',gap:.46,bar:.525,post:.68,slant:0,t:.965,b:.195,W:1.385,low:1.15,knee:.42,box:true},
+  M131:{tone:'2a2c30',gap:0,bar:.475,post:.70,slant:.175,t:.685,b:.195,W:1.355,low:1.16,knee:.40},
+  B131:{tone:'1e242d',gap:0,bar:.475,post:.70,slant:.175,t:.685,b:.195,W:1.290,low:1.10,knee:.40}})[s.id]});
  // E131: one black plough, joined below the coupler.
  if(kinOf(s)==='A131'&&!s.face)return guardOf(m,s,{tone:s.skirtTone||s.ridge||'24272b',gap:0,bar:.485,post:1.10,slant:.42,t:.86,b:.235,x:9.725,lip:.12,rake:.09,W:1.345*Math.min(1,s.half/1.475),low:1.27*Math.min(1,s.half/1.475),...s.plough});
  const T=kinOf(s),old=s.jnr,flat=T==='G211',peach=T==='U227',boso=T==='A131';
@@ -376,8 +405,76 @@ function localTokai(m,s,F){
  localMoulding(m,F,s);
  localSign(m,s);
 }
+// E131 of JR East. Common parts from Commons Series-E131-R06.jpg and JRE_Series-E131-200_N18.jpg:
+// tall panes with a slim bright edge, the lamps behind them, a boxed sill in the body colour.
+const isE131=s=>['A131','M131','B131','N131'].includes(s.id);
+function e131Face(m,s,F){
+ const w=z=>1.325+.060*map(z,1.251,3.31),wide=s.half/1.475,lamp=1.10*Math.min(1,wide*1.03);
+ m.patch('obsidian',F,z=>-w(z)*wide,z=>w(z)*wide,1.249,3.560,.031,[.030,.235],m.L(31,26,20),m.L(12,9,7));
+ for(const a of both){
+  const r=1.345*wide;
+  wingGlass(m,F,a,.492,r,1.935,3.515,'shade',.030,.215);
+  if(m.mid){
+   m.part='screen-frame';
+   m.path('edge',[[r-.235,3.462],[r-.110,3.395],[r-.052,3.270],[r-.045,3.10],[r-.040,2.02],[r-.060,2.002],[.545,2.002],[.528,2.02],[.528,3.455],[.80,3.470],[r-.235,3.462]].map(([u,z])=>F(a*u,z,.056)),.0065,4);
+   const c=.902*wide,h=.378*wide;
+   m.patch('screen',F,a*c-h,a*c+h,1.832,1.856,.062,.007,m.L(9,5),1);
+   m.patch('shade',F,a*c-h,a*c+h,1.268,1.315,.040,.012,m.L(9,5),1);
+  }
+  m.part='lamps';
+  lens(m,F,a*lamp,3.290,.046,.072,s.back?'marker':'beam');
+  m.patch('panel',F,a*(lamp-.185)-.066,a*(lamp-.185)+.066,3.235,3.350,.062,.020,3,2);
+  if(m.mid)for(const [x,z] of [[-.024,3.274],[.024,3.274],[0,3.314]])lens(m,F,a*(lamp-.185)+x,z,.016,.068,s.back?'tail':'marker');
+  m.part='dot-pattern';
+  const [pitch,drop,top]=s.dotGrid,inks={y:'ffd92a',b:'3aa6ea',w:'eef4f8',c:'45b4f0',r:'93203c',...s.dotInks};
+  s.dotRows.forEach(([o,row],j)=>[...row].forEach((k,i)=>{
+   if(k==='-')return;
+   const u=(o-pitch*i)*a,z=top-drop*j;
+   m.patch('white',F,u-.040,u+.040,z-.040,z+.040,.036,.039,m.L(6,4,2),1,false,paintB3(inks[k]));
+  }));
+  // The sill stands proud of the black field and has a step beside the gangway.
+  m.part='sill-box';
+  const mat=s.rim?'white':'porcelain',R=1.315*wide,d=.042;
+  m.surface(mat,(u,k)=>{const [z,e]=[[.976,.003],[.984,d],[1.240,d],[1.254,.003]][k];return F(a*u,z,e*(u>R-.01?.1:1))},[.482,.70,1.0,R-.05,R],[0,1,2,3],a<0,false,s.rim||null);
+  m.surface(mat,(k,z)=>F(a*.482,z,d*k),[0,1],[.984,1.240],a<0,false,s.rim||null);
+ }
+ // Passage door: recessed black leaf with the folded step plate at its foot.
+ const flush=s.flushDoor;
+ m.part='gangway-surround';
+ m.patch('panel',F,-.474,.474,.978,3.262,.046,.010,8,8);
+ const l=flush?.400:.372;
+ m.patch('edge',F,-l,l,1.205,3.165,.052,.040,8,7);
+ m.patch('panel',F,-l+.010,l-.010,1.215,3.155,.056,.034,8,7);
+ m.patch('seal',F,-.262,.262,1.950,3.100,.060,.070,7,5);
+ m.patch('windscreen',F,-.245,.245,1.967,3.083,.063,.058,7,5);
+ if(m.mid){
+  m.patch('bright',F,-.335,-.300,1.800,1.930,.062,.006,1,2);
+  m.rod('polish',F(-.318,1.880,.080),F(-.215,1.880,.080),.010,6);
+  if(!flush){
+   m.patch('gunmetal',F,-.285,.285,1.215,1.600,.062,[.01,.20],9,6);
+   m.patch('cast',F,-.090,.090,1.565,1.600,.068,.005,3,1);
+   if(m.near)for(const a of both)for(const k of both)m.box('cast',F(a*.205+k*.028,1.262,.075)[0],a*.205+k*.028,1.262,.030,.014,.095);
+  }else for(const z of [1.33,1.62,2.35,3.02])m.box('cast',F(-.440,z,.056)[0],-.440,z,.020,.026,.085);
+ }
+ if(flush){
+  for(const a of both)noseSeam(m,F,a*.446,1.12,3.20,.060,'rubber',.016);
+  return;
+ }
+ if(s.id==='N131'){
+  // Short black bellows laced with white tape round the opening.
+  if(!m.near)cabRim(m,F,.486,1.152,3.256,.115,[['rubber',0,.004,0,.180],['rubber',0,.180,.070,.180]]);
+  else gangwayFrame(m,F,{w:.470,b:1.168,t:3.240,r:.115,d:.175,face:[.04,.04,.04],metal:[.05,.05,.055],cloth:[.045,.045,.05],rubber:true,lugs:false,clamps:false,tieAt:null});
+  cabRim(m,F,.398,1.240,3.168,.07,m.near?[['frost',0,.150,.006,.184],['frost',.006,.184,.018,.150]]:[['frost',0,.184,.016,.184]]);
+  return;
+ }
+ // Bare steel frame, square outside and rounded inside, the door set back in it.
+ const ring=(W,b,t,r,d)=>profile(2*W,t-b,r,m.L(5,3,2)).map(([u,v])=>F(u,v+(t+b)/2,d)),D=.122;
+ for(const [mat,p,q] of [['gunmetal',[.480,1.152,3.256,.012,.045],[.480,1.152,3.256,.012,D]],['satin',[.480,1.152,3.256,.012,D],[.382,1.212,3.158,.105,D]],['shade',[.382,1.212,3.158,.105,D],[.376,1.206,3.164,.105,.052]]])m.loft(mat,[ring(...p),ring(...q)]  ,false);
+ if(m.near)for(const a of both)for(const z of [1.70,2.86])washer(m,F,a*.431,z,D+.003,.013,'well');
+}
 function localBoso(m,s,F){
  if(s.face)return shinanoFront(m,s,F);
+ if(isE131(s))return e131Face(m,s,F);
  const w=z=>1.304+.075*map(z,1.251,3.31);
  m.patch('obsidian',F,z=>-w(z),w,1.247,3.552,.031,[.039,.224],31,s.id==='B131'?m.L(12,10,8):12);
  for(const a of both){

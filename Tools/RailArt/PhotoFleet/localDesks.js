@@ -5,7 +5,7 @@ function branchDesk(m,id){
  // A common instrument layout does not imply a common consist. Preserve
  // the actual catalogue count before resolving the donor console.
  const cars=localShapes[id].cars;
- const sunrise=id==='W285',slim=id==='H7000'; // the tapered nose leaves no room for the full console
+ const sunrise=id==='W285',slim=['H7000','V251','C353'].includes(id),bow=id==='C353'; // the tapered nose leaves no room for the full console
  if(!sunrise)id=kinOf(localShapes[id]);
  const traditional=localShapes[id].jnr||id==='G211'||id==='Y205';
  const west=sunrise||id==='U223'||id==='U227',gauges=sunrise||traditional||id==='A131'||id==='G313'||id==='U223';
@@ -313,7 +313,7 @@ function branchDesk(m,id){
  }
  m.part='assistant-desk';
  m.panel(key,2,-.807,slim?-.842:-.887,1.948,.545,slim?.754:.844,.061,.079,.016);
- m.box(key,-.787,-.986,1.534,.398,.559,.767);
+ bow?m.box(key,-.886,-.90,1.534,.20,.40,.767):m.box(key,-.787,-.986,1.534,.398,.559,.767);
  if(m.mid){
   for(let i=0;i<6;i++)m.rod(i===3?'tky':'rubber',[-.894,-.891+i*.062,1.98],[-.894,-.891+i*.062,2.011],.019,m.sides);
   m.rod('steel',[-1.052,-.61,2.096],[-1.052,-1.216,2.096],.016,m.sides);

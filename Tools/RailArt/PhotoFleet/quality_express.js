@@ -258,14 +258,6 @@ refineExpressFace('e2575',(m,s,F)=>{
  m.patch('satin',F,-.292,.292,1.176,1.200,.109,.010,8,2);
 });
 
-// The 2023 E259 centre door has a cross-joint near the sill, below the
-// small lettering. The elongated light housings sit outside the joint.
-refineExpressFace('e259',(m,s,F)=>{
- m.part='gangway-surround';
- m.patch('seam',F,-.605,.605,1.235,1.244,.019,.003,12,1);
- for(const a of both)m.patch('edge',F,a*.591-.008,a*.591+.008,1.137,1.231,.018,.004,2,2);
-});
-
 // EH200-8 side view shows the yellow cab door and blue grab irons. Return
 // the existing floating poles to the body on both halves of the locomotive.
 const qualityEhBase=eh200;

@@ -41,7 +41,7 @@ const localShapes={
   profile:{knots:[.995,9.628,1.048,9.659,1.121,9.667,1.134,9.639,1.232,9.642,1.395,9.678,1.598,9.704,1.864,9.706,2.188,9.694,2.96,9.679,3.343,9.665,3.468,9.662,3.514,9.669,3.57,9.629,3.622,9.557,3.658,9.455],curve:.077,rad:.205,cap:.166},
   frontWindows:[[-1.323,-.501,2.199,3.187],[-.245,.245,1.961,2.972],[.501,1.323,2.199,3.187]],pan:1},
  A131:{cars:2,name:'E131系0番台',layout:'semi',join:9.153,crew:8.02,quarter:[8.55,9.13,2.232,2.916],roof:3.649,base:.973,
-  flare:.078,windows:2,passage:true,scheme:[[1.4,1.625,'60b9ea'],[1.626,1.715,'fcdf35'],[3.118,3.188,'fddc39'],[3.188,3.292,'6ab7e8']],
+  flare:.078,windows:2,passage:true,dotGrid:[.145,.095,1.760],dotRows:[[1.245,'yyyy'],[1.180,'bbby'],[1.260,'bbbby'],[1.200,'bbbby']],scheme:[[1.4,1.625,'60b9ea'],[1.626,1.715,'fcdf35'],[3.118,3.188,'fddc39'],[3.188,3.292,'6ab7e8']],
   profile:{knots:[.973,9.664,1.042,9.705,1.231,9.75,1.398,9.779,1.794,9.795,2.07,9.793,3.129,9.751,3.373,9.737,3.466,9.723,3.534,9.685,3.599,9.616,3.64,9.513,3.649,9.4],curve:.103,rad:.198,cap:.208},
   frontWindows:[[-1.206,-.525,2.037,3.019],[-.223,.223,2.005,3.049],[.525,1.206,2.037,3.019]],pan:1}
 };
@@ -223,9 +223,9 @@ localShapes.S231={...localShapes.N233,kin:'N233',front:'e231',passing:true,name:
  signs:{Board:['','三鷹','MITAKA'],Return:['','千葉','CHIBA']},signAt:{to:[.20,3.33,.80,.205],run:[-.80,3.33,.48,.17,'1351C','sorange'],d:.058,ink:'sorange'}};
 localShapes.K233={...localShapes.N233,kin:'N233',name:'E233系3000番台',cars:5,pan:10,layout:'semi',scheme:[[1.455,1.655,'1f9a5c'],[1.662,1.843,'ee7f2a'],[3.085,3.150,'ee7f2a'],[3.152,3.235,'1f9a5c']],
  signs:{Board:['普通','沼津','NUMAZU'],Return:['普通','国府津','KOZU'],Atami:['普通','熱海','ATAMI'],Tokyo:['普通','東京','TOKYO']}};
-localShapes.M131={...localShapes.A131,kin:'A131',name:'E131系500番台',cars:4,pan:2,layout:'bench',rim:'2f8fd0',dotRows:[[1.03,'wcw'],[1.10,'wccw'],[1.17,'ccccc'],[1.24,'cccccc']],
+localShapes.M131={...localShapes.A131,kin:'A131',name:'E131系500番台',cars:4,pan:2,layout:'bench',rim:'2f8fd0',dotGrid:[.132,.081,1.757],dotRows:[[1.090,'wwc'],[1.155,'wccc'],[.960,'ccc'],[1.265,'cc-ccc'],[1.215,'ccccc']],
  scheme:[[1.40,1.56,'1f6fb8'],[1.56,1.715,'5fbbe4'],[3.118,3.292,'2f8fd0']],signs:{Board:['','橋本','HASHIMOTO'],Return:['','茅ケ崎','CHIGASAKI']}};
-localShapes.B131={...localShapes.A131,kin:'A131',name:'E131系1000番台',cars:3,pan:2,layout:'bench',flare:0,rim:'2f8fd0',flushDoor:true,dotRows:[[1.22,'yyyyy'],[1.15,'yyyyy'],[1.08,'rryyy'],[1.01,'rryy']],
+localShapes.B131={...localShapes.A131,kin:'A131',name:'E131系1000番台',cars:3,pan:2,layout:'bench',flare:0,rim:'2f8fd0',flushDoor:true,dotGrid:[.146,.098,1.765],dotRows:[[1.185,'yyyy'],[1.130,'yyyy'],[1.055,'rryy'],[.980,'rryy']],
  frontWindows:[[-1.165,-.525,2.037,3.019],[-.223,.223,2.005,3.049],[.525,1.165,2.037,3.019]],
  scheme:[[1.40,1.55,'f0c62c'],[1.56,1.715,'4fb2e2'],[3.118,3.205,'f0c62c'],[3.206,3.292,'4fb2e2']],signs:{Board:['','扇町','OGIMACHI'],Sea:['','海芝浦','UMI-SHIBAURA'],Return:['','鶴見','TSURUMI']}};
 // Limited expresses of the Tokaido and San'yo lines, December 2026.
@@ -379,7 +379,7 @@ localShapes.J205={...localShapes.B205,name:'205系1000番台 南武支線',markI
  signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},own:{pan:1,scheme:[[1.56,1.80,'119b8a'],[1.50,1.56,'f3f4f2'],[1.42,1.50,'f4c31f'],[3.20,3.298,'f3ead0']]}};
 localShapes.B127={...localShapes.E127,kin:'A131',like:'E127',name:'E127系0番台 南武支線',cars:2,skirtTone:'7b7f89',plough:{gap:.40,b:.330,bar:.620,post:1.19,slant:.10},bands:[[1.530,1.722,'f2c230',.022,.096],[1.722,1.822,'14907a',.118,.053]],signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},
  own:{scheme:[[1.530,1.722,'f2c230'],[1.722,1.822,'14907a'],[3.118,3.20,'14907a'],[3.2,3.292,'f2c230']]}};
-localShapes.N131={...localShapes.M131,kin:'A131',like:'M131',name:'E131系200番台',cars:3,rim:'f1f3f4',skirtTone:'3b424d',dotInks:{w:'eef7fa',c:'4cc6d2',b:'4d9be8'},dotRows:[[.82,'w'],[.89,'ww'],[1.24,'w-cbb'],[1.17,'bccbc'],[1.24,'cbccbc']],signs:{Board:['','松本','MATSUMOTO'],Return:['','甲府','KOFU'],Nagano:['','長野','NAGANO']},
+localShapes.N131={...localShapes.M131,kin:'A131',like:'M131',name:'E131系200番台',cars:3,rim:'f1f3f4',dotInks:{w:'eef7fa',c:'4cc6d2',b:'4d9be8'},dotGrid:[.130,.081,1.755],dotRows:[[.814,'w'],[.876,'ww'],[1.190,'w-bbb'],[1.264,'bbbccb'],[1.190,'cccccb']],signs:{Board:['','松本','MATSUMOTO'],Return:['','甲府','KOFU'],Nagano:['','長野','NAGANO']},
  own:{pan:2,scheme:[[1.37,1.57,'2fb9ae'],[1.57,1.725,'4c93d6'],[3.118,3.20,'2fb9ae'],[3.2,3.292,'4c93d6']]}};
 localShapes.N211={...localShapes.T211,guard:{tone:'8f9499',gap:0,bar:.470,post:1.06,slant:.30,W:1.300,low:1.22,b:.245,t:.985,x:9.690},kin:'G211',like:'T211',name:'211系 長野色',cars:6,own:{pan:18,scheme:[[1.412,1.557,'62d2c2'],[1.558,1.825,'73a8dc'],[3.109,3.225,'73a8dc']]}};
 const inner231={...localShapes.S231,like:'S231'};
@@ -411,7 +411,7 @@ localShapes.C257={...localShapes.E257T,kin:'N233',like:'E257T',azusa:true,name:'
 localShapes.C353={...localShapes.P259,prow:true,wipers:undefined,dome:false,passing:undefined,front:'e353',name:'E353系',cars:9,pan:0,windows:6,split:.10,sash:[1.93,2.72],
  datum:{half:1.46,doors:[-8.90,6.38],midDoors:[-8.95,8.95],cab:2},noseFrom:7.88,join:7.90,crew:7.38,crewWin:[.155,1.98,2.76],roof:3.60,paint:'f3f4f9',noseTint:'f3f4f9',
  solo:{lead:[4.20,-6.95,6],mid:[6.95,-6.95,7],post:.045,mull:false},hexBand:{lead:[-7.38,4.63],mid:[-7.38,7.38],b:1.855,t:2.795,tip:.37},beacons:[],roofTint:'54565c',
- zones:[[3.065,3.30,'5f60cc']],cabHalf:1.10,frontWindows:[[-.60,.60,3.295,3.745]],capTint:'3a3d44',sideName:'E353',
+ zones:[[3.065,3.30,'4b50ba']],cabHalf:1.10,frontWindows:[[-.60,.60,3.295,3.745]],capTint:'3a3d44',sideName:'E353',
  sideSign:{x:-6.55,midX:-7.7,w:.62,b:2.90,t:3.015,style:'express'},own:{pan:292}};
 // 29 December 2026: Odakyu, Chiyoda and Joban sets driven by the player. The
 // cabs are those of the neighbours in odawara.js, bodies follow the same sides.
@@ -443,13 +443,13 @@ localShapes.E257U={...localShapes.P257,izu:true,guard:{tone:'e6e8e9'},passing:un
  roofTint:'eef0ef',skirt:{mat:'white',x:9.71,b:.25,t:.98,hole:.52,cut:.52}};
 // 251 series: high floor, windows that climb into the roof, two decks at the ends.
 localShapes.V251={...expressBase,front:'x251',name:'251系 スーパービュー踊り子',cars:10,pan:292,windows:7,decks:true,split:.10,sash:[2.36,3.34],
- solo:{lead:[4.55,-6.55,6],mid:[7.45,-7.45,8],post:.055,mull:false,low:{lead:[2.95,-6.10,5],mid:[0,0,0],z:[1.24,1.74],post:.06}},
+ solo:{lead:[3.50,-5.90,5],mid:[7.45,-7.45,8],post:.055,mull:false,extra:{lead:[[-7.05,-6.35,1.98,3.34],[2.50,2.84,1.19,1.84],[.25,2.17,1.19,1.84],[-1.80,.12,1.19,1.84],[-3.85,-1.93,1.19,1.84],[-5.86,-3.98,1.19,1.84]]}},
  gate:.520,leafHalf:.510,leafPane:.200,leafSill:1.90,datum:{half:1.475,doors:[-8.45],midDoors:[-8.75],cab:2},flushGlass:true,glassTint:'2a3646',noWindowStickers:true,
  paint:'eef1f1',noseTint:'eef1f1',flare:0,lean:0,base:.98,join:7.05,crew:6.20,crewHalf:.29,crewBase:1.15,crewTop:3.02,crewWin:[.17,2.05,2.86],roof:3.80,
  profile:{knots:[.98,9.83,1.10,9.93,1.35,9.985,1.62,9.96,1.84,9.86,2.05,9.77,2.40,9.58,2.80,9.28,3.10,8.98,3.35,8.59,3.55,8.11,3.70,7.57,3.80,7.10],curve:.39,rad:.44,cap:.24},
- frontWindows:[[-1.199,1.199,2.015,3.088]],zones:[[0,1.80,'49b4be'],[1.80,1.86,'5863a3'],[1.90,3.42,'35404f','panes'],[1.16,1.80,'35404f','low251']],leafZones:[[0,1.80,'49b4be'],[1.80,1.86,'5863a3']],
- ac:[[.2,3.6]],midAc:[[0,4.4]],smoothRoof:true,roofBeads:[],yawDamper:true,truckType:'beam',skirt:{mat:'white',x:9.80,b:.24,t:.98,hole:.50,cut:.50,tint:'49b4be'},capTint:'d5d9da',
- sideSign:{x:5.25,midX:-7.95,w:.66,b:2.95,t:3.10,style:'express'},beacons:[{x:3.6,h:.20}],wipers:[],
+ frontWindows:[[-1.199,1.199,2.015,3.088]],zones:[[0,1.80,'23968f'],[1.80,1.86,'5863a3'],[2.29,3.40,'2d3548','panes']],leafZones:[[0,1.80,'23968f'],[1.80,1.86,'5863a3']],
+ ac:[],midAc:[],roofTint:'8d8480',crewNoRails:true,smoothRoof:true,roofBeads:[],yawDamper:true,truckType:'beam',skirt:{mat:'white',x:9.80,b:.24,t:.98,hole:.50,cut:.50,tint:'23968f'},capTint:'d5d9da',
+ sideSign:{x:-7.49,midX:-7.95,w:.66,b:2.95,t:3.10,style:'express'},beacons:[{x:3.6,h:.20}],wipers:[],
  hiDetail:{wipers:true,glass:true,lamps:true,side:{sill:true,beads:false,prioritySeat:false},roof:true,under:true}};
 // Classes that carry their name on the nose and need no separate blind.
 // Keep the original 0-series profile. On the 2000 the black cab
@@ -477,7 +477,7 @@ for(const id of ['K231','C373','W285','E257T','E257U'])localShapes[id].coupled=t
 // Real stainless cars look like dull grey sheet, not chrome, and brake dust
 // turns everything below the floor a warm grey.
 for(const [id,tint] of Object.entries({T231:'dadada',S2319:'dadada',S231:'dadada',S2095:'dadada',K2095:'dadada',M231:'dddddc',N211:'d6d6d4',M205:'e2e2e0',B205:'e2e2e0',J205:'e2e2e0',B127:'dcdcda',
- C233:'eaeae8',M235:'eaeae8',S235:'eaeae8',N131:'eaeae8',P05:'f2f3f3',P07:'f2f3f3',P15:'eceded',P20:'e4e5e5',J231:'dadada'}))Object.assign(localShapes[id],{body:'roof',steelTint:tint});
+ C233:'eaeae8',M235:'eaeae8',S235:'eaeae8',P05:'f2f3f3',P07:'f2f3f3',P15:'eceded',P20:'e4e5e5',J231:'dadada'}))Object.assign(localShapes[id],{body:'roof',steelTint:tint});
 for(const id of ['B103','B101','B205','J205','B127','N131','N211','C201','M205','C233','M231','M235','T231','S2319','S231','S235','P05','P07','P15','P20','S2095','K2095','J231','J233','O400','C160'])
  Object.assign(localShapes[id],{bogieTint:'7a736a',gearTint:'857e74'});
 
@@ -576,9 +576,10 @@ for(const [name,item] of Object.entries(localShapes)){
  if(id==='Y217')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,quarterSplit:.5,mullions:[.2,.8],sash:[1.93,2.90],sideSign:{bay:2,midBay:2,w:.72,b:3.07,t:3.29,lamps:true},railGuard:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='Y235')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,mullions:[],sash:[1.93,2.90],sideSign:{bay:2,midBay:2,w:.8,b:3.08,t:3.28,lamps:true},glassTint:'12382f',flushGlass:true,railGuard:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='Y205')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,railGuard:true,sideSign:{bay:1,midBay:1,w:.64,b:3.13,t:3.32},sash:[1.94,2.95],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
- if(id==='A131')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,crewHalf:.265,crewWin:[.17,1.97,2.91],sash:[1.93,2.91],sideSign:{bay:2,midBay:2,w:.72,b:3.10,t:3.29,lamps:true},railGuard:true,glassTint:'123530',flushGlass:true,wide131:true,eastWidth:[.72,.69,2.02],mullions:[.36],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
- if(id==='M131')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,crewHalf:.265,crewWin:[.17,1.97,2.91],sash:[1.93,2.91],sideSign:{bay:2,midBay:2,w:.72,b:3.10,t:3.29,lamps:true},railGuard:true,glassTint:'123530',flushGlass:true,wide131:true,eastWidth:[.72,.69,2.02],mullions:[.36],scheme:[[1.4,1.615,'3787bf'],[1.615,1.715,'78d7ef'],[3.118,3.20,'78d7ef'],[3.2,3.292,'3787bf']],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
- if(id==='B131')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,crewHalf:.265,crewWin:[.17,1.97,2.91],sash:[1.93,2.91],sideSign:{bay:2,midBay:2,w:.72,b:3.10,t:3.29,lamps:true},railGuard:true,glassTint:'123530',flushGlass:true,wide131:true,eastWidth:[.72,.69,2.02],mullions:[.36],scheme:[[1.4,1.61,'f0c62c'],[1.61,1.715,'4fb2e2'],[3.118,3.205,'4fb2e2'],[3.205,3.292,'f0c62c']],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
+ if(id==='A131')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,crewHalf:.265,crewWin:[.17,1.97,2.91],sash:[1.93,2.91],sideSign:{bay:2,midBay:2,w:.72,b:3.10,t:3.29,lamps:true},railGuard:true,glassTint:'123530',flushGlass:true,wide131:true,eastWidth:[.72,.69,2.02],mullions:[.36],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:{pipes:false},side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
+ if(id==='M131')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,crewHalf:.265,crewWin:[.17,1.97,2.91],sash:[1.93,2.91],sideSign:{bay:2,midBay:2,w:.72,b:3.10,t:3.29,lamps:true},railGuard:true,glassTint:'123530',flushGlass:true,wide131:true,eastWidth:[.72,.69,2.02],mullions:[.36],scheme:[[1.4,1.615,'3787bf'],[1.615,1.715,'78d7ef'],[3.118,3.20,'78d7ef'],[3.2,3.292,'3787bf']],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:{pipes:false},side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
+ if(name==='N131')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,crewHalf:.265,crewWin:[.17,1.97,2.91],sash:[1.93,2.91],sideSign:{bay:2,midBay:2,w:.72,b:3.10,t:3.29,lamps:true},railGuard:true,glassTint:'123530',flushGlass:true,wide131:true,eastWidth:[.72,.69,2.02],mullions:[.36],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:{pipes:false},side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
+ if(id==='B131')Object.assign(item,{flare:0,lean:0,crewBandSkip:true,crewHalf:.265,crewWin:[.17,1.97,2.91],sash:[1.93,2.91],sideSign:{bay:2,midBay:2,w:.72,b:3.10,t:3.29,lamps:true},railGuard:true,glassTint:'123530',flushGlass:true,wide131:true,eastWidth:[.72,.69,2.02],mullions:[.36],scheme:[[1.4,1.61,'f0c62c'],[1.61,1.715,'4fb2e2'],[3.118,3.205,'4fb2e2'],[3.205,3.292,'f0c62c']],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:{pipes:false},side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='E127')Object.assign(item,{flare:0,lean:0,railGuard:true,mullions:[.33,.67],sash:[1.90,2.93],glassTint:'183329',flushGlass:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:false,prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='G313')Object.assign(item,{flare:0,lean:0,sash:[1.987,2.961],crewHalf:.25,crewWin:[.157,2.035,2.898],railGuard:true,sideSign:{bay:1,midBay:1,w:.72,b:3.085,t:3.275},glassTint:'142d23',flushGlass:true,hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:{zs:[1.18,1.26,1.34,1.42,1.50]},prioritySeat:false,sill:true},under:true,roof:true}});
  if(id==='C313')Object.assign(item,{flare:0,lean:0,sash:[1.987,2.961],crewHalf:.25,crewWin:[.157,2.035,2.898],railGuard:true,sideSign:{bay:1,midBay:1,w:.72,b:3.085,t:3.275},glassTint:'142d23',flushGlass:true,ac:[[-3.478,2.813],[3.371,2.813]],hiDetail:{wipers:true,glass:true,lamps:true,skirt:true,coupler:true,side:{beads:{zs:[1.18,1.28,1.38,1.48]},prioritySeat:false,sill:true},under:true,roof:true}});
