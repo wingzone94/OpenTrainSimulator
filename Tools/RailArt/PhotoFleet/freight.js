@@ -146,7 +146,7 @@ function box12(m,x,tint,ends=[false,false]){
   const S=(u,z,d=0)=>[x-a*u,a*(half-.025+d),z],box=(u,z,w,h,d=.05)=>m.box('white',x-a*u,a*(half-.025+d/2-.01),z,w,d,h);
   box(0,z0+.09,L,.18);box(0,z0+H-.06,L,.12);for(const h of both)box(h*(L/2-.05),z0+H/2,.10,H);
   if(m.near)for(let k=0;k<13;k++)box((k-6)*.268,z0+H/2+.03,.085,H-.30,.038);
-  for(const h of both){m.patch('gold',S,h*.62-.23,h*.62+.23,z0+.0,z0+.165,.032,.02,1,1);m.patch('well',S,h*.62-.20,h*.62+.20,z0+.03,z0+.135,.036,.02,1,1)}
+  for(const h of both){m.patch('gold',S,h*.75-.26,h*.75+.26,z0+.0,z0+.165,.032,.02,1,1);m.patch('well',S,h*.75-.23,h*.75+.23,z0+.03,z0+.135,.036,.02,1,1)}
   if(m.mid){
    lettering(m,(u,z,d)=>S(u+.24*(z-2.95),z,d),'JRF',.10,z0+1.93,1.45,.68,.036,'frost');
    m.quad('frost',S(-1.55,z0+1.30,.036),S(1.55,z0+1.27,.036),S(1.55,z0+1.29,.036),S(-1.55,z0+1.38,.036));
@@ -205,7 +205,7 @@ function koki(m,load,tail=false){
  for(const e of both){
   m.box('white',e*9.70,0,.86,.10,2.42,.28);
   m.box('cast',e*9.92,0,.87,.36,.20,.22);m.box('gunmetal',e*10.10,0,.87,.18,.27,.32);
-  if(m.mid){m.path('gunmetal',[[e*9.66,-1.12,1.0],[e*9.66,-1.12,1.95],[e*9.66,-.45,1.95],[e*9.66,-.45,1.0]],.019,6);m.rod('gunmetal',[e*9.66,-1.12,1.5],[e*9.66,-.45,1.5],.015,6);
+  if(m.mid){m.path('gold',[[e*9.66,-1.12,1.0],[e*9.66,-1.12,1.95],[e*9.66,-.45,1.95],[e*9.66,-.45,1.0]],.019,6);m.rod('gunmetal',[e*9.66,-1.12,1.5],[e*9.66,-.45,1.5],.015,6);
    for(const a of both)m.path('tar',[[e*9.75,a*.40,.90],[e*9.98,a*.40,.66],[e*10.16,a*.34,.60]],.024,6)}
  }
  m.box('well',0,0,.72,9.0,.9,.34);
@@ -306,38 +306,44 @@ function eh200(m){
  }
  m.box('tar',0,0,2.1,.34,2.3,2.0);
 }
-// Taki 1000: 13.57 m over the couplers, 9.37 m between the bogies.
+// Taki 1000: 13.57 m over the couplers, 9.37 m between the bogies. Colour edge,
+// belly, walkway, ladder and saddles follow the side view of 1000-111, RailFile.jp.
 function taki(m,tail=false){
  const C=freightPaint,R=1.31,z0=2.36,L=5.75,from=m.faces.length;
  m.part='tank';
  const r=u=>{const k=abs(u)/L;return k>.92?R*sqrt(Math.max(.002,1-((k-.92)/.08)**2)):R};
  const U=[-1,-.995,-.98,-.955,-.92,-.4,0,.4,.92,.955,.98,.995,1].map(k=>k*L);
  // Belly sags towards the outlet; the lower half is grey.
- const low=u=>.16*Math.max(0,1-abs(u)/L);
+ const low=u=>.34*Math.max(0,1-abs(u)/L);
  const n=m.L(32,18,10),A=samples(0,tau,n);
- for(const [r0,r1,tone] of [[-.115,pi+.115,C.tank],[pi+.115,tau-.115,C.tankLow]])
-  m.surface('white',(u,t)=>{const y=r(u)*cos(t),h=r(u)*sin(t);return [u,y,z0+h-(h<0?low(u)*(-h/R):0)]},U,samples(r0,r1,m.L(18,10,6)),true,true,tone);
+ for(const [r0,r1,tone] of [[-.345,pi+.345,C.tank],[pi+.345,tau-.345,C.tankLow]])
+  m.surface('white',(u,t)=>{const y=r(u)*cos(t),h=r(u)*sin(t);return [u,y,z0+h-low(u)*smooth(map(-h/R,.34,1))]},U,samples(r0,r1,m.L(18,10,6)),true,true,tone);
  for(const u of [-3.2,0,3.2])if(m.near)m.path('edge',samples(0,pi,14).map(t=>[u,(R+.004)*cos(t),z0+(R+.004)*sin(t)]),.012,4);
  // Walkway, domes and rails along the top.
  m.part='walkway';
- for(const a of both)m.box('white',0,a*.62,z0+R*.90+.12,4.6,.34,.03);
- for(const x of [-.6,.6])m.rod('white',[x,0,z0+R-.02],[x,0,z0+R+.13],.24,m.L(16,9,6));
- if(m.mid)for(const a of both){m.path('white',[[-2.3,a*.80,z0+1.30],[-2.3,a*.80,z0+1.50],[2.3,a*.80,z0+1.50],[2.3,a*.80,z0+1.30]],.016,5);for(const x of [-1.15,0,1.15])m.rod('white',[x,a*.80,z0+1.30],[x,a*.80,z0+1.50],.013,5)}
+ for(const a of both)m.box('white',-1.02,a*.62,z0+R*.90+.12,3.93,.34,.03);
+ for(const x of [-.46,.14])m.rod('white',[x,0,z0+R-.02],[x,0,z0+R+.17],.24,m.L(16,9,6));
+ if(m.near)for(const x of [-2.67,-2.26])m.rod('white',[x,0,z0+R-.02],[x,0,z0+R+.10],.12,12);
+ if(m.mid)for(const a of both){m.path('white',[[-3.0,a*.80,z0+1.16],[-3.0,a*.80,z0+1.68],[.93,a*.80,z0+1.68],[.93,a*.80,z0+1.16]],.016,5);for(const x of [-1.69,-.38])m.rod('white',[x,a*.80,z0+1.16],[x,a*.80,z0+1.68],.013,5)}
+ if(m.near)for(const a of both)m.rod('white',[-3.0,a*.80,z0+1.55],[.93,a*.80,z0+1.55],.011,5);
  freightTint(m,from,C.tank);
  for(const a of both){
   if(m.mid){
    const S=(u,z,d=0)=>[-a*u,a*(sqrt(Math.max(0,R*R-(z-z0)**2))+d),z];
-   for(const x of [-3.05,-2.65])m.path('white',samples(-.55,1.2,8).map(t=>[a*x*-1,a*(R+.06)*cos(t),z0+(R+.06)*sin(t)]),.016,5);
-   lettering(m,S,'1000-437',0,z0+.12,1.05,.15,.012,'snow');
-   m.surface('tail',(t,q)=>S(-3.7+q*cos(t),z0+.42+q*sin(t),.010),samples(0,tau,m.L(20,12,8)),[.17,.30]);
-   m.surface('snow',(t,q)=>S(-3.7+q*cos(t),z0+.42+q*sin(t),.010),samples(0,tau,m.L(20,12,8)),[.001,.17]);
+   const rungs=m.faces.length;
+   for(const x of [-3.45,-3.13])m.path('white',samples(-.80,1.2,8).map(t=>[x,a*(R+.06)*cos(t),z0+(R+.06)*sin(t)]),.016,5);
+   if(m.near)for(let k=0;k<7;k++){const t=-.72+k*.29,p=x=>[x,a*(R+.06)*cos(t),z0+(R+.06)*sin(t)];m.rod('white',p(-3.45),p(-3.13),.011,5)}
+   freightTint(m,rungs,C.tank);
+   lettering(m,S,'1000-437',0,z0-.17,1.05,.15,.012,'snow');
+   m.surface('tail',(t,q)=>S(-4.03+q*cos(t),z0+.30+q*sin(t),.010),samples(0,tau,m.L(20,12,8)),[.20,.34]);
+   m.surface('snow',(t,q)=>S(-4.03+q*cos(t),z0+.30+q*sin(t),.010),samples(0,tau,m.L(20,12,8)),[.001,.20]);
    m.box('gunmetal',0,a*1.16,.78,1.5,.10,.26);
   }
  }
  const f2=m.faces.length;
  m.part='wagon';
  for(const e of both){
-  m.box('white',e*5.55,0,.98,2.25,2.30,.12);m.box('white',e*4.55,0,1.22,.34,2.44,.62);
+  m.box('white',e*5.55,0,.98,2.25,2.30,.12);m.box('white',e*4.68,0,1.30,.58,2.44,.78);
   m.box('white',e*6.45,0,.88,.09,2.44,.26);
   m.box('cast',e*6.62,0,.87,.30,.20,.22);m.box('gunmetal',e*6.74,0,.87,.10,.27,.32);
   if(m.mid)for(const a of both)m.path('frost',[[e*6.42,a*1.16,1.0],[e*6.42,a*1.16,1.85],[e*5.85,a*1.16,1.85],[e*5.85,a*1.16,1.0]],.017,5);
