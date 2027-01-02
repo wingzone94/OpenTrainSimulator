@@ -148,25 +148,41 @@ function fallGuard(m,F,a,b,t){
 }
 const trunkFronts={
  // 221: one dark mask from corner to corner, white sill, brown-blue-gold belt.
+ // Read from Commons JRW_Series221_NB809.jpg.
  f221(m,s,F){
+  const gold='9c9070',brown='7c634c',blue='2857bd',W=s.half;
   m.part='upper-mask';
   m.patch('obsidian',F,-1.41,1.41,1.925,3.555,.020,[.05,.22],m.L(32,24,16),m.L(11,8,6));
+  // Dark backing under the glass that goes round the cheek.
+  for(const a of both)m.surface('obsidian',(k,z)=>{
+   if(k<=1){const f=k*pi*.5,p=F(a*mix(1.24,W,sin(f)),z);return [p[0]+.005*cos(f),p[1]+a*.005*sin(f),p[2]]}
+   const p=F(a*W,z);return [mix(p[0],9.115,k-1),p[1]+a*.005,p[2]];
+  },samples(0,1,m.L(10,6,3)).concat([2]),samples(1.965,3.500,m.L(9,6,4)),a<0,true);
   cornerWindows(m,s,F,.405,1.40,1.955,3.51,{wrap:9.10,rt:.20,head:3.17,sill:2.03});
   m.part='front-livery';
-  beltAll(m,s,F,1.332,1.618,'a8976d',.012);
-  beltAll(m,s,F,1.618,1.663,'245fae',.014);
-  beltAll(m,s,F,1.663,1.716,'6b4c39',.014);
-  for(const a of both)trunkLamps(m,s,F,a,{u:.855,z:1.435,w:.52,h:.20,out:false,frame:'white'});
+  beltAll(m,s,F,1.332,1.618,gold,.012);
+  beltAll(m,s,F,1.618,1.663,blue,.014);
+  beltAll(m,s,F,1.663,1.716,brown,.014);
+  for(const a of both){
+   const c=a*.905,z=1.474;
+   m.part='lamps';
+   m.patch('white',F,c-.325,c+.325,z-.138,z+.138,.024,.050,10,3,false,paintB3('8f8564'));
+   m.patch('seal',F,c-.292,c+.292,z-.104,z+.104,.036,.022,10,3);
+   m.patch('obsidian',F,c-.280,c+.280,z-.093,z+.093,.042,.016,10,3);
+   fogLamp(m,F,a*.725,z,.122,.086,.046,s.back);
+   lens(m,F,a*.885,z,.050,.046,s.back?'marker':'beam');
+   lens(m,F,a*1.090,z,.050,.046,s.back?'tail':'unlit');
+  }
   m.part='gangway-surround';
-  m.patch('gunmetal',F,-.395,.395,1.155,3.565,.034,.03,9,9);
-  trunkDoor(m,F,{w:.375,b:1.18,t:3.16,d:.040,mat:'gunmetal',tint:'5d6166',win:[.250,1.98,3.03]});
+  m.patch('gunmetal',F,-.395,.395,1.185,3.565,.034,.03,9,9);
+  trunkDoor(m,F,{w:.375,b:1.20,t:3.16,d:.040,mat:'gunmetal',tint:'5d6166',win:[.250,1.98,3.03],handle:0});
   m.part='front-livery';
-  for(const [b,t,c] of [[1.19,1.332,'f1eee4'],[1.332,1.618,'a8976d'],[1.618,1.663,'245fae'],[1.663,1.716,'6b4c39'],[1.716,1.905,'f1eee4']])frontStripe(m,F,-.372,.372,b,t,c,.055);
+  for(const [b,t,c] of [[1.205,1.332,'f1eee4'],[1.332,1.618,gold],[1.618,1.663,blue],[1.663,1.716,brown],[1.716,1.905,'f1eee4']])frontStripe(m,F,-.372,.372,b,t,c,.055);
   if(m.mid){
-   m.rod('polish',F(-.27,1.79,.078),F(.27,1.79,.078),.012,6);
+   m.rod('steel',F(-.27,1.875,.082),F(.27,1.875,.082),.012,6);
    m.part='step-ledges';
-   m.surface('satin',(u,d)=>F(u,1.135,d),samples(-1.20,1.20,m.L(20,10,5)),[0,.055]);
-   m.patch('satin',F,-1.2,1.2,1.115,1.137,.055,.006,20,1);
+   m.surface('steel',(u,d)=>F(u,1.190,d),samples(-1.17,1.17,m.L(20,10,5)),[0,.065]);
+   m.patch('steel',F,-1.17,1.17,1.158,1.191,.065,.006,20,1);
    m.part='front-mark';railMark(m,F,.98,2.14,.44,.066,.012,'sblue');
   }
  },
@@ -751,7 +767,7 @@ const trunkFronts={
  }
 };
 const trunkWipers={
- f221:[[.95,2.02],[.66,2.18],[.58,2.74]],f223:[[.93,2.04],[.68,2.20],[.60,2.74]],f225:[[.76,2.06],[.62,2.24],[.58,2.78]],
+ f221:[[1.05,1.915],[.66,2.24],[.54,2.64]],f223:[[.93,2.04],[.68,2.20],[.60,2.74]],f225:[[.76,2.06],[.62,2.24],[.58,2.78]],
  f207:[[.97,1.895],[1.15,2.16],[1.285,2.60]],f321:[[.98,1.845],[.70,2.20],[.56,2.66]],f311:[[.88,2.10],[.64,2.24],[.57,2.72]],
  f215:[[1.02,2.33],[.88,2.45],[.74,2.70]],e2575:[[.78,2.36],[.92,2.52],[1.12,3.02]],m50:[[.62,2.22],[.72,2.40],[.88,2.78]]};
 function trunkFace(m,s,F){
