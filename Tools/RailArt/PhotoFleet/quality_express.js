@@ -51,11 +51,11 @@ refineExpressFace('f185',(m,s,F)=>{
  }
 });
 refineExpressFace('x373',(m,s,F)=>{
- // Bellows on F10: distinguish the raised rubber lips from the door.
+ // Rubber lips between the pale frame and the door.
  m.part='gangway-surround';
  for(const a of both){
-  const x=a*.401;
-  m.patch('rubber',F,x-.013,x+.013,1.116,3.356,.062,.011,3,12);
+  const x=a*.327;
+  m.patch('rubber',F,x-.008,x+.008,1.140,3.320,.062,.006,2,12);
   m.patch('seal',F,x-.004,x+.004,1.141,3.339,.067,.003,2,12);
  }
 });

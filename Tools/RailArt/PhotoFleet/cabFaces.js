@@ -9,6 +9,15 @@ function cabRim(m,F,w,b,t,r,sections,group='gangway-surround'){
   m.loft(mat,[outline(a,d0),outline(c,d1)],false,false,true);
  }
 }
+// The folded bellows up close; further off, its outline and colours in four plain bands.
+function hungBellows(m,F,o){
+ if(m.near)return gangwayFrame(m,F,o);
+ const {w,b,t,r,d,metal,cloth}=o,face=o.rubber?[1,1,1]:o.face;
+ for(const [mat,tint,...rim] of [
+  ['roof',cloth,-.030,.004,-.008,d-.060],[o.rubber?'rubber':'white',face,-.008,d-.060,.009,d+.010],
+  [o.rubber?'rubber':'white',face,.009,d+.010,.064,d+.010],['white',metal,.064,d+.010,.080,d-.080]
+ ]){const k=m.faces.length;cabRim(m,F,w,b,t,r,[[mat,...rim]]);tintFaces(m,k,tint,mat)}
+}
 function nearRectangularLight(m,F,u,z,w,h,d,material){
  const ring=(f,offset)=>profile(2*w*f,2*h*f,h*.24,5).map(([x,y])=>F(u+x,z+y,d+offset));
  const clear=clearLamp(material),on=clear&&material!=='marker';
@@ -83,11 +92,7 @@ function face313(m,s,F){
  m.patch('seal',F,-.356,.356,2.145,3.131,.071,.047,9,5);
  m.patch('windscreen',F,-.317,.317,2.185,3.075,.083,.038,8,5);
  frontStripe(m,F,-.366,.366,1.665,1.868,orange,.069);
- cabRim(m,F,.49,1.203,3.269,.147,[
-  ['gunmetal',0,.025,.002,.106],['steel',.002,.106,.020,.132],
-  ['satin',.020,.132,.084,.138],['steel',.084,.138,.100,.112],
-  ['rubber2',.100,.112,.116,.088],['seal',.116,.088,.132,.061]
- ]);
+ hungBellows(m,F,{w:.490,b:1.203,t:3.269,r:.147,d:.165,face:paintB3('c9c6bd'),metal:paintB3('a5a29b'),cloth:paintB3('8f867a'),lugs:false});
  m.part='bridge-plate';
  m.patch('edge',F,-.366,.366,1.276,1.484,.093,.037,9,3);
  m.patch('gunmetal',F,-.339,.339,1.301,1.469,.102,[.018,.086],9,2);
@@ -98,7 +103,6 @@ function face313(m,s,F){
   m.patch('cast',F,-.32,-.248,1.98,2.11,.086,.015,3,2);
   m.rod('polish',F(-.283,2.048,.096),F(-.158,2.048,.097),.012,6);
   for(const a of both){
-   for(const z of [1.429,1.815,2.048,2.704,3.078])washer(m,F,a*.411,z,.146,.014,'gunmetal');
    m.rod('satin',F(.269*a,1.307,.118),F(.269*a,1.413,.119),.019,6);
   }
  }
@@ -111,10 +115,10 @@ function face313(m,s,F){
   m.part='lamps';
   rectangularLight(m,F,.117*a,3.394,.173,.107,.054,end?'visor':'led');
   const u=a*.943;
-  m.patch('satin',F,u-.244,u+.244,1.664,1.868,.047,.027,7,3);
+  m.patch('edge',F,u-.240,u+.240,1.671,1.863,.047,.023,7,3);
   m.patch('seal',F,u-.234,u+.234,1.677,1.857,.057,.021,7,3);
   m.patch('glass',F,u-.221,u+.221,1.689,1.844,.064,.015,7,3);
-  lens(m,F,a*.804,1.769,.066,.073,end?'marker':'warm');
+  rectangularLight(m,F,a*.834,1.767,.190,.108,.071,end?'marker':'warm');
   if(end)rectangularLight(m,F,a*1.059,1.767,.153,.095,.071,'tail');
   else m.patch('shade',F,a*1.059-.092,a*1.059+.092,1.713,1.812,.066,.019,6,3);
   if(m.near && a===-1){
@@ -135,15 +139,16 @@ function face313(m,s,F){
   if(m.mid)m.patch('bright',Q,c-.299,c+.299,1.324,1.333,.036,.004,9,2);
  }
 }
-const face315Stripes=[[1.543,1.565,1.162],[1.608,1.633,1.237],[1.701,1.865,1.37]];
+// Photograph of C101: the stripes end on one slanted line.
+const face315Stripes=[[1.575,1.605,1.272],[1.642,1.690,1.312],[1.720,1.865,1.37]];
 function face315(m,s,F){
  // Silver cab with a white mask set into it. The passage door stands inside
  // a deep metal hood; the panes stop short of the corner on either side.
  m.part='front-livery';
- m.patch('seam',F,-1.421,1.421,1.199,3.141,.006,[.092,.155],34,10);
- m.patch('porcelain',F,-1.413,1.413,1.207,3.133,.013,[.09,.15],34,10);
+ m.patch('seam',F,-1.421,1.421,1.302,3.141,.006,[.262,.155],34,10);
+ m.patch('porcelain',F,-1.413,1.413,1.310,3.133,.013,[.26,.15],34,10);
  for(const [b,t,w] of face315Stripes){
-  const left=z=>-w+Math.min(.124,.841*(t-z));
+  const left=z=>-w+Math.min(.124,.35*(t-z));
   frontStripe(m,F,left,z=>-left(z),b,t,'f2791c',.022);
  }
  // The orange window block carries on behind the crew door and ends in a
@@ -155,21 +160,22 @@ function face315(m,s,F){
   for(const z of [1.831,1.879])strip(9.06,()=>9.43,z,z+.021,'white',paintB3('f4683a'),.013);
  }
  m.part='screen-frame';
- m.patch('steel',F,-1.337,1.337,3.176,3.533,.024,[.062,.165],28,5);
- m.patch('obsidian',F,-1.322,1.322,3.190,3.520,.034,[.053,.155],28,5);
- m.patch('panel',F,-1.295,1.295,3.213,3.502,.042,[.039,.135],26,4);
+ m.patch('seal',F,-1.212,1.212,3.180,3.530,.024,[.150,.170],28,5);
+ m.patch('obsidian',F,-1.200,1.200,3.190,3.520,.034,[.145,.160],28,5);
+ m.patch('panel',F,-1.175,1.175,3.213,3.502,.042,[.125,.140],26,4);
  for(const a of both){
   wingGlass(m,F,a,.476,1.357,1.945,3.062,'seal',.115,.095);
   m.patch('panel',F,a*.917-.40,a*.917+.40,1.985,2.098,.057,[.08,.012],14,3);
   if(m.mid)m.patch('edge',F,a*.917-.36,a*.917+.36,2.100,2.108,.060,.002,10,1);
   m.part='lamps';
-  const v=a*1.005;
-  m.patch('rubber2',F,v-.252,v+.252,1.505,1.768,.052,.128,9,4);
-  m.patch('seal',F,v-.239,v+.239,1.517,1.757,.064,.117,9,4);
-  m.patch('obsidian',F,v-.218,v+.218,1.534,1.740,.074,.098,9,4);
-  rectangularLight(m,F,a*.905,1.633,.131,.076,.084,s.back?'tail':'unlit');
-  lens(m,F,a*1.110,1.640,.060,.083,s.back?'marker':'led');
+  const v=a*.930;
+  m.patch('rubber2',F,v-.222,v+.222,1.540,1.776,.052,.117,9,4);
+  m.patch('seal',F,v-.212,v+.212,1.550,1.766,.064,.107,9,4);
+  m.patch('obsidian',F,v-.200,v+.200,1.562,1.754,.074,.095,9,4);
+  rectangularLight(m,F,a*.835,1.658,.125,.072,.084,s.back?'tail':'unlit');
+  lens(m,F,a*1.025,1.658,.058,.083,s.back?'marker':'led');
   if(m.mid){
+   if(m.near&&a<0)lettering(m,F,'C101',-1.18,2.265,.19,.055,.065,'frost');
    // Moulded step and grab bar at the foot of the silver cheek.
    m.part='cheek';
    m.patch('tin',F,a*.98-.30,a*.98+.30,1.075,1.112,.030,.012,12,2);
@@ -177,41 +183,37 @@ function face315(m,s,F){
   }
  }
  m.part='gangway';
- m.patch('well',F,-.44,.44,1.075,3.175,.030,.07,9,8);
- m.patch('porcelain',F,-.392,.392,1.10,3.135,.050,.05,8,8);
+ m.patch('well',F,-.44,.44,1.150,3.175,.030,.07,9,8);
+ m.patch('porcelain',F,-.392,.392,1.170,3.135,.050,.05,8,8);
  for(const [b,t] of face315Stripes)frontStripe(m,F,-.390,.390,b,t,'f2791c',.057);
- m.patch('seal',F,-.352,.352,2.045,3.085,.070,.052,9,5);
+ m.patch('seal',F,-.352,.352,1.995,3.085,.070,.052,9,5);
  m.patch('windscreen',F,-.315,.315,2.080,3.047,.082,.040,8,5);
- cabRim(m,F,.476,1.055,3.183,.105,[
-  ['gunmetal',0,.03,.004,.118],['steel',.004,.118,.020,.142],['tin',.020,.142,.066,.146],
-  ['steel',.066,.146,.082,.122],['rubber',.082,.122,.092,.060]
- ]);
+ hungBellows(m,F,{w:.476,b:1.130,t:3.183,r:.105,d:.140,face:paintB3('c4c5c4'),metal:paintB3('a3a5a5'),cloth:paintB3('8d8880'),lugs:false});
  m.part='bridge-plate';
- m.patch('satin',F,-.359,.359,1.105,1.318,.076,.041,9,3);
- m.patch('tin',F,-.340,.340,1.125,1.300,.086,.032,9,3);
+ m.patch('satin',F,-.359,.359,1.190,1.425,.076,.060,9,3);
+ m.patch('tin',F,-.340,.340,1.208,1.410,.086,.050,9,3);
  if(m.mid){
-  m.patch('steel',F,-.29,.29,1.262,1.284,.091,.008,7,1);
+  m.patch('steel',F,-.29,.29,1.350,1.370,.091,.008,7,1);
   for(const a of both){
-   m.patch('gunmetal',F,a*.25-.045,a*.25+.045,1.096,1.140,.094,.01,3,1);
-   for(const z of [1.24,1.62,2.02,2.46,2.90])washer(m,F,a*.434,z,.149,.012,'gunmetal');
+   m.patch('gunmetal',F,a*.25-.045,a*.25+.045,1.185,1.228,.094,.01,3,1);
   }
   m.patch('steel',F,-.336,-.262,1.905,1.985,.086,.012,3,2);
   m.rod('polish',F(-.300,1.945,.098),F(-.190,1.945,.099),.011,6);
  }
 }
 
-// One-piece lower plough with a narrow bottom bridge on the 313 and a
-// shallower square socket on the 315. The coupler datum remains at +9.964.
+// One-piece lower plough with a narrow bottom bridge. On the 315 the
+// opening narrows below its middle and the lower corners are cut off. The coupler datum remains at +9.964.
 function tokaiSkirt(m,s){
  const high=kinOf(s)==='G315',top=s.base+.023;
- const W=high?1.35:1.318,B=high?.254:.242,cut=high?.594:.329;
+ const W=high?1.35:1.318,B=high?.232:.242,cut=high?.285:.329;
  const X=high?9.616:9.702;
  const front=(u,z,d=0)=>{
   const q=abs(u)/W,t=map(z,B,top);
   return [X-(high?.066:.099)*q*q-(high?.043:.093)*(1-t)**2-cornerOffset(W,.151,u)+d,
-    u*(1-(high?.052:.103)*(1-t)**1.8),z+(1-t)*(high?.037:.064)*q**5];
+    u*(high?1-.19*(1-map(z,B,.53)):1-.103*(1-t)**1.8),z+(1-t)*(high?.037:.064)*q**5];
  };
- const throat=z=>high?.539-.118*map(z,.631,.907):.605+.027*map(z,.35,.723);
+ const throat=z=>high?.50+.12*map(z,.57,.70):.605+.027*map(z,.35,.723);
  const side=high?'tin':'satin';
  const tint=([,y,z])=>{
   const k=(high?.88:.80)+.068*map(z,B,top)-.18*map(z,top-.126,top)
@@ -226,27 +228,27 @@ function tokaiSkirt(m,s){
  m.surface(side,(u,z)=>front(u,z,z===B?-.013:0),U,low,false,true,tint);
  m.surface('under',(u,d)=>front(u,B,d),U,[-.238,-.013]);
  m.surface('steel',(u,d)=>front(u,cut,d),U,[-.418,0],true);
- const rows=high?[cut,.63,.645,.894,.913,top]:[cut,.363,.469,.759,top];
+ const rows=high?[cut,.53,.57,.70,.88,top]:[cut,.363,.469,.759,top];
  for(const a of both){
   m.surface(side,(v,z)=>front(a*mix(throat(z),W,v),z),samples(0,pi/2,m.L(15,9,6)).map(sin),rows,a<0,true,tint);
   m.surface('edge',(v,z)=>front(a*throat(z),z,v),[-.419,0],rows,a>0);
   m.surface(side,(v,z)=>{
    const p=front(a*W,z);return [p[0]-v,p[1],p[2]+v*(1-map(z,B,top))*.227];
-  },[0,.542,.875],[B,cut,top],a>0,true,tint);
+  },[0,.542,.875],[B,high?.53:cut,top],a>0,true,tint);
   if(m.mid){
    const v=.847*a;
    m.patch('edge',front,v-.013,v+.013,top-.141,top-.109,.009,.005,2,1);
    if(high){
-    for(const x of [.941,1.087]){
-     m.patch('seal',front,a*x-.043,a*x+.043,.842,.889,.015,.021,5,2);
-     m.patch('steel',front,a*x-.037,a*x+.037,.842,.852,.019,.005,4,1);
+    for(const x of [.900,1.090]){
+     m.patch('seal',front,a*x-.075,a*x+.075,.862,.928,.015,.030,5,2);
+     m.patch('steel',front,a*x-.060,a*x+.060,.862,.870,.019,.003,4,1);
     }
    }
   }
  }
  coupling(m,9.964,.843,false,s.back);
  m.part='socket';
- if(!high){
+ if(!high||m.mid){
   m.panel('gunmetal',0,9.695,0,.534,.488,.315,.061,.411);
   for(const z of [.437,.634]){
    m.rod('satin',[9.887,-.185,z],[9.887,.185,z],.061,m.sides);

@@ -37,14 +37,16 @@ function localWipers(m,s,F){
   if(kinOf(s)==='Y205'){
    wiper(m,F,[.424+.421*a,2.252],[.413+.324*a,2.479],[.49+.11*a,2.78],.097,false);
   }else if(kinOf(s)==='G313'){
-   wiper(m,F,[a*.721,2.078],[a*.691,2.336],[a*.674,2.881],.099,true);
+   wiper(m,F,[a*.800,2.075],[a*.620,2.400],[a*.575,2.740],.099,true);
   }else if(kinOf(s)==='G315'){
-   wiper(m,F,[a*.677,2.059],[a*.921,2.103],[a*1.234,2.113],.093,true);
+   wiper(m,F,[a*.870,2.050],[a*.665,2.430],[a*.620,2.720],.093,true);
   }else if(s.jnr){
    wiper(m,F,[a*.913,2.349],[a*.828,2.444],[a*.576,2.764],.084,true);
   }else if(kinOf(s)==='U227'){
    wiper(m,F,[a*.919,1.995],[a*.766,2.212],[a*.722,2.729],.123,true);
    if(a>0)wiper(m,F,[a*.679,1.99],[a*.629,2.269],[a*.571,2.798],.126,false);
+  }else if(kinOf(s)==='G211'){
+   wiper(m,F,[a*.930,2.015],[a*.715,2.300],[a*.645,2.720],.100,true);
   }else if(s.id==='KSR1'){
    wiper(m,F,[a*.960,1.855],[a*.680,2.180],[a*.560,2.560],.116,true);
   }else if(s.id==='U223'){
@@ -86,9 +88,9 @@ function localSign(m,s,board){
   if(s.id==='N211'){
    // Nagano sets: white on a dark blind, and the train number behind the
    // top of the left-hand window.
-   serviceBox(m,F,0,3.351,.601,.238,'','steel');
-   m.patch('panel',F,-.285,.285,3.250,3.452,.101,.022,6,3);
-   if(m.mid)lettering(m,F,'普通',0,3.351,.40,.150,.106,'frost');
+   m.patch('rubber',F,-.325,.325,3.245,3.495,.060,.030,6,3);
+   m.patch('white',F,-.312,.312,3.257,3.483,.066,.024,6,3,false,paintB3('1b3558'));
+   if(m.mid){lettering(m,F,'普通',0,3.385,.42,.135,.072,'frost');lettering(m,F,'LOCAL',0,3.284,.18,.030,.072,'frost');}
    m.patch('screen',F,-1.13,-.69,3.225,3.355,.075,.012,5,2);
    if(m.mid)lettering(m,F,'544M',-.91,3.290,.33,.085,.081,'sorange');
   }else serviceBox(m,F,0,3.351,.601,.238,'普通','steel');
@@ -130,7 +132,7 @@ function localFace(m,s){
   baseNose(m,s,F,skin,skin,skin==='white'?s.front==='e217'?paintB3('dfe0e3'):s.front==='f215'?paintB3('f0f1ef'):s.noseTint?paintB3(s.noseTint):s.tone:null);
   return trunkFace(m,s,F);
  }
- if((s.id==='E127'||s.like==='E127'))baseNose(m,s,F,'white','white',paintB3('cfd1d0'));
+ if((s.id==='E127'||s.like==='E127'))baseNose(m,s,F,'white','white',paintB3(s.id==='B127'?'b3b6bc':'c4c6c6'));
  else baseNose(m,s,F,s.face||s.rim?'white':shell,s.face||s.rim?'white':shell,s.rim?s.rim:s.face?paintB3(s.face):s.faceRows?([,,z])=>faceTone(s,z):s.tone);
  if(east){
   e233Face(m,s,F);

@@ -64,7 +64,7 @@ localShapes.S115={...localShapes.U115,kin:'U115',name:'115系 湘南色',cars:6,
 localShapes.KSR1={...localShapes.A131,kin:'A131',name:'SR1系200番台',cars:2,windows:3,layout:'semi',face:'c9202c',
  zones:[[1.90,3.06,'8f9296']],scheme:[[1.452,1.482,'c9202c'],[1.512,1.542,'c9202c'],[3.118,3.4,'c9202c']]};
 localShapes.E127={...localShapes.A131,kin:'A131',name:'ET127系',cars:2,windows:3,layout:'bench',face:null,body:'inox',
- ridge:'12a579',scheme:[]};
+ ridge:'12a579',quarter:undefined,plough:{gap:.50,bar:.57,tie:.46,b:.23,post:.67,slant:0,bottomLip:.05,hole:[-1.20,-.93,.575,.84]},scheme:[]};
 // Saikyo / Sotetsu through stock shares the 1000 subclass ends.
 localShapes.S233={...localShapes.N233,kin:'N233',name:'E233系7000番台',scheme:[[1.455,1.843,'00a48c'],[3.089,3.226,'00a48c']],pan:324};
 // Tokaido, San'yo, Sagami and Tsurumi lines. Fronts are in trunkFaces.js.
@@ -280,7 +280,7 @@ localShapes.C85={...expressBase,front:'x85',name:'HC85系 ひだ',cars:4,pan:0,w
  sideSign:{x:2.74,midX:-4.0,w:.76,b:3.14,t:3.27,style:'express'},sideMarks:[{x:4.52,z:2.48,text:'HYBRID',w:.74,h:.10,mat:'shade',leadOnly:true}],
  hiDetail:{glass:true,wipers:true,lamps:true,door:true,skirt:true,coupler:{electric:true,pipes:true},side:{sill:true,prioritySeat:false,beads:false},under:true,roof:true},roof:3.64,
  profile:{knots:[.98,9.72,1.05,9.78,1.22,9.83,1.50,9.85,1.80,9.82,2.1,9.75,2.5,9.60,2.9,9.40,3.2,9.22,3.38,9.08,3.50,8.95,3.59,8.80,3.64,8.67],curve:.17,rad:.31,cap:.17},
- frontWindows:[[-1.25,-.42,2.02,3.16],[-.29,-.035,2.02,3.10],[.035,.29,2.02,3.10],[.42,1.25,2.02,3.16]],zones:[[0,3.05,'b3b6b9','arc'],[1.92,2.92,'2a2c30','panes'],[3.05,3.13,'e8602c','strip85'],[1.15,3.07,'e8602c','arcline']],leafZones:[[0,3.05,'b3b6b9']],leafEndZones:[[0,2.68,'b3b6b9'],[2.68,2.78,'e8602c']],noseFrom:9.0,
+ frontWindows:[[-1.25,-.42,2.02,3.16],[-.29,-.035,2.02,3.10],[.035,.29,2.02,3.10],[.42,1.25,2.02,3.16]],zones:[[0,3.05,'a3a6a9','arc'],[1.92,2.92,'2a2c30','panes'],[3.05,3.13,'e8602c','strip85'],[1.04,3.07,'e8602c','arcline']],leafZones:[[0,3.05,'a3a6a9']],leafEndZones:[[0,2.68,'a3a6a9'],[2.68,2.78,'e8602c']],noseFrom:9.0,
  ac:[[.45,4.36]],midAc:[[.45,4.36]],skirt:{mat:'satin',x:9.71,b:.27,t:.98,hole:.52,cut:.54},capTint:'3a2226',faceRows:[[0,'eff0ef'],[3.262,'3a2226']]};
 localShapes.H7000={...expressBase,front:'x7000',name:'HOT7000系 スーパーはくと',cars:5,pan:0,windows:7,split:.08,sash:[1.98,2.76],solo:{lead:[2.29,-6.21,6],mid:[5.33,-7.43,7],post:.045,mull:false,extra:{lead:[[4.12,5.20,2.00,2.74]]}},gate:.480,leafHalf:.470,leafPane:.190,leafSill:1.985,body:'bright',steelTint:'8f9194',flare:.105,lean:.135,flareZ:1.80,leanZ:1.80,base:.98,join:8.00,crew:0,roof:3.45,noseFrom:3.55,
  sideBeads:{low:[1.22,1.35,1.48,2.91,2.98,3.05],mid:[]},
@@ -377,11 +377,11 @@ localShapes.B205={...localShapes.Y205,frontWindows:[[-1.160,1.160,2.010,3.110]],
  own:{pan:2,scheme:[[1.56,1.80,'f4c31f'],[1.50,1.56,'f3f4f2'],[1.42,1.50,'3f9fd8'],[3.20,3.298,'f4c31f']]}};
 localShapes.J205={...localShapes.B205,name:'205系1000番台 南武支線',markInk:undefined,cars:2,sash209:[[1.52,1.79,'119b8a'],[1.475,1.52,'f3f4f2'],[1.42,1.475,'f4c31f']],
  signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},own:{pan:1,scheme:[[1.56,1.80,'119b8a'],[1.50,1.56,'f3f4f2'],[1.42,1.50,'f4c31f'],[3.20,3.298,'f3ead0']]}};
-localShapes.B127={...localShapes.E127,kin:'A131',like:'E127',name:'E127系0番台 南武支線',cars:2,skirtTone:'454c59',bands:[[1.545,1.700,'f2c230',.055,.10],[1.712,1.875,'14907a',.03,0]],signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},
- own:{scheme:[[1.545,1.700,'f2c230'],[1.712,1.860,'14907a'],[3.118,3.20,'14907a'],[3.2,3.292,'f2c230']]}};
+localShapes.B127={...localShapes.E127,kin:'A131',like:'E127',name:'E127系0番台 南武支線',cars:2,skirtTone:'7b7f89',plough:{gap:.40,b:.330,bar:.620,post:1.19,slant:.10},bands:[[1.530,1.722,'f2c230',.022,.096],[1.722,1.822,'14907a',.118,.053]],signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},
+ own:{scheme:[[1.530,1.722,'f2c230'],[1.722,1.822,'14907a'],[3.118,3.20,'14907a'],[3.2,3.292,'f2c230']]}};
 localShapes.N131={...localShapes.M131,kin:'A131',like:'M131',name:'E131系200番台',cars:3,rim:'f1f3f4',skirtTone:'3b424d',dotInks:{w:'eef7fa',c:'4cc6d2',b:'4d9be8'},dotRows:[[.82,'w'],[.89,'ww'],[1.24,'w-cbb'],[1.17,'bccbc'],[1.24,'cbccbc']],signs:{Board:['','松本','MATSUMOTO'],Return:['','甲府','KOFU'],Nagano:['','長野','NAGANO']},
  own:{pan:2,scheme:[[1.37,1.57,'2fb9ae'],[1.57,1.725,'4c93d6'],[3.118,3.20,'2fb9ae'],[3.2,3.292,'4c93d6']]}};
-localShapes.N211={...localShapes.T211,guard:{tone:'8f9499',gap:0,bar:.470,post:1.06,slant:.30,W:1.300,low:1.22,b:.245,t:.985,x:9.690},kin:'G211',like:'T211',name:'211系 長野色',cars:6,own:{pan:18,scheme:[[1.412,1.600,'62d2c2'],[1.601,1.825,'73a8dc'],[3.109,3.225,'73a8dc']]}};
+localShapes.N211={...localShapes.T211,guard:{tone:'8f9499',gap:0,bar:.470,post:1.06,slant:.30,W:1.300,low:1.22,b:.245,t:.985,x:9.690},kin:'G211',like:'T211',name:'211系 長野色',cars:6,own:{pan:18,scheme:[[1.412,1.557,'62d2c2'],[1.558,1.825,'73a8dc'],[3.109,3.225,'73a8dc']]}};
 const inner231={...localShapes.S231,like:'S231'};
 delete inner231.passing;delete localShapes.S231.passing;delete localShapes.S2095.passing;delete localShapes.K2095.passing;for(const id of ['P209','P05','P07','P15'])delete localShapes[id].passing;
 // The 207's own stripes must not show under the bands of its metro cousins.

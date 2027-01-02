@@ -55,12 +55,14 @@ function qualityEast(s){
   W207:{tone:'999da3',gap:.27,bar:.62,post:.675,slant:0,low:1.150,knee:.46},
   W223:{bar:.520},
   W221:{tone:'707275',gap:.28,bar:.64,post:.720,low:1.130,knee:.48},
-  C311:{bar:.405,post:.89,slant:.13,tone:'95989b'},
-  G211:{bar:.414,post:.96,tone:'717b88'},
-  T211:{bar:.425,post:.97,tone:'a7afb4'},
-  N211:{bar:.445,post:1.025,tone:'8b919a'}
+  C311:{gap:.25,bar:.540,tie:.355,lipTone:'63676c',post:.66,slant:.02,tone:'8a929c'},
+  G211:{gap:.27,b:.320,bar:.540,post:.80,tone:'8894a0'},
+  T211:{gap:.27,b:.320,bar:.540,post:1.08,tone:'9fa8af'},
+  N211:{gap:.47,b:.225,bar:.550,tie:.400,post:1.07,slant:0,bottomLip:.045,tone:'74726f'}
  };
  if(guards[s.id])s.guard={...s.guard,...guards[s.id]};
+ // No inspection hatch in the skirts of these on the photographs.
+ if(['G211','T211','N211','C311','E127','B127','C85'].includes(s.id))s.hiDetail={...s.hiDetail,skirt:{hatches:false}};
  if(s.id==='U227'||s.id==='KSR1'||s.id==='E215'){
   s.hiDetail={...s.hiDetail,glass:{sunVisor:false}};
  }

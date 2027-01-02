@@ -436,14 +436,17 @@ const trunkFronts={
   m.part='front-livery';
   beltAll(m,s,F,1.665,1.868,'ee7326',.012);
   for(const a of both){
-   trunkLamps(m,s,F,a,{u:.905,z:1.767,w:.46,h:.145,out:false,d:.020,frame:'edge'});
+   trunkLamps(m,s,F,a,{u:.960,z:1.767,w:.47,h:.150,out:false,d:.020,frame:'obsidian'});
    m.part='step-ledges';
-   m.patch('porcelain',F,a*.93-.28,a*.93+.28,1.235,1.285,.055,.02,10,2);
-   m.surface('frost',(u,d)=>F(u,1.285,d),samples(a*.93-.27,a*.93+.27,8),[0,.055]);
+   m.patch('porcelain',F,a*.84-.275,a*.84+.275,1.135,1.215,.055,.012,10,2);
+   m.surface('frost',(u,d)=>F(u,1.215,d),samples(a*.84-.27,a*.84+.27,8),[0,.055]);
   }
-  trunkDoor(m,F,{w:.385,b:1.19,t:3.10,d:.040,mat:'porcelain',win:[.235,2.02,2.94],round:.09});
+  trunkDoor(m,F,{w:.385,b:1.19,t:3.10,d:.040,mat:'porcelain',win:[.235,2.02,2.94],round:.09,handle:0});
+  if(m.mid){m.patch('steel',F,.262,.328,1.905,1.965,.060,.010,3,2);m.rod('polish',F(.316,1.935,.076),F(.190,1.935,.076),.011,6)}
   m.part='front-livery';frontStripe(m,F,-.378,.378,1.665,1.868,'ee7326',.055);
-  trunkHood(m,F,.455,1.14,3.155,['gunmetal','steel','rubber']);
+  hungBellows(m,F,{w:.486,b:1.105,t:3.125,r:.12,d:.165,rubber:true,metal:paintB3('8f9294'),cloth:paintB3('a9a69f'),lugs:false});
+  m.part='bridge-plate';
+  m.patch('satin',F,-.300,.300,1.205,1.375,.060,[.01,.08],8,3);
  },
  // 185: cream pressed end with a green collar and a lit headmark.
  f185(m,s,F){

@@ -5,7 +5,32 @@ function serviceBox(m,F,u,z,w,h,text,tint){
  m.patch('ivory',F,u-w/2,u+w/2,z-h/2,z+h/2,.097,.028,6,3);
  if(m.mid)lettering(m,F,text,u,z,w*.71,h*.67,.104,tint||'panel');
 }
+// 211 and E127: a stainless plate with the door set flush in it. The Nagano
+// and Myoko sets keep black bellows outside. Read on LL6, C4, N332, V1 and V7.
+function frame211(m,F,s){
+ const toki=s.id==='E127'||s.like==='E127',w=toki?.452:.457,e=toki?.310:.350,top=toki?3.105:3.130;
+ m.part='gangway-surround';
+ m.patch(toki?'inox':'tin',F,-w,w,s.base+.004,3.235,.030,.03,m.L(8,8,5),m.L(7,7,4));
+ if(s.id==='T211')m.patch('frost',F,-w,w,3.145,3.235,.036,.03,8,2);
+ m.patch('seal',F,-e-.012,e+.012,1.225,top+.012,.042,.072,m.L(8,8,5),m.L(7,7,4));
+ m.patch(toki?'inox':'satin',F,-e,e,1.237,top,.050,.062,9,7);
+ m.patch('well',F,-.360,.360,s.base+.004,1.112,.036,0,6,1);
+ const [L,,B,H]=s.frontWindows[1],l=toki?L-.022:L-.045,hi=toki?H+.020:H+.047;
+ m.patch('seal',F,l-.020,-l+.020,B-.045,hi+.021,.056,.066,7,5);
+ m.patch('windscreen',F,l,-l,B-.023,hi,.061,.058,7,5);
+ const f=toki?.285:.305;
+ m.patch('aluminium',F,-f,f,1.160,toki?1.400:1.335,.062,[.015,.07],9,3);
+ if(m.mid){
+  if(!toki)for(const [z,w] of [[1.87,.295],[1.54,.17]])m.rod('polish',F(-w,z,.078),F(w,z,.078),.009,5);
+  for(const u of [-.20,0,.20])m.patch('gunmetal',F,u-.035,u+.035,1.150,1.200,.070,.008,2,1);
+  for(const a of both)for(const z of [1.25,2.05,2.95])m.patch('well',F,a*(toki?.382:.408)-.012,a*(toki?.382:.408)+.012,z-.036,z+.036,.033,.003,1,1);
+  m.patch('steel',F,e-.088,e-.022,1.895,1.950,.060,.008,3,1);
+  m.rod('polish',F(e-.050,1.925,.080),F(e-.160,1.925,.080),.011,6);
+ }
+ if(s.id==='N211'||s.id==='E127')hungBellows(m,F,{w:toki?.492:.486,b:1.085,t:3.170,r:.10,d:.165,rubber:true,metal:paintB3('8f9294'),cloth:paintB3(toki?'8d9194':'6f6a64'),lugs:false});
+}
 function localMoulding(m,F,s){
+ if(kinOf(s)==='G211'||s.id==='E127'||s.like==='E127')return frame211(m,F,s);
  const T=kinOf(s),old=s.jnr,flat=T==='G211',boso=T==='A131',peach=T==='U227';
  const w=old?.457:flat?.436:boso?.462:.434;
  const b=boso?.989:1.107,t=old?3.136:boso?3.236:flat?3.138:3.193;
@@ -198,7 +223,7 @@ const guards={
  f207:{tone:'a4abb1',gap:.45,bar:.62,post:.74,slant:.24,W:1.335,low:1.27,box:true},
  f321:{tone:'2a2d33',gap:0,bar:.47,post:1.00,slant:.18,W:1.355,low:1.22,lipTone:'c3c7ca'},
  f311:{tone:'a3a8ad',gap:0,bar:.40,post:.96,slant:.10,W:1.300,low:1.16,box:true},
- x373:{tone:'a6abaf',gap:0,bar:.34,post:.60,slant:.20,W:1.330,low:1.22,box:true},
+ x373:{tone:'8d98a4',gap:0,bar:.38,post:.62,slant:.03,W:1.330,low:1.14,box:true},
  x383:{tone:'8f8d88',gap:0,bar:.850,post:1.24,W:1.300,low:1.10,knee:.80,t:.862,b:.205,x:9.640,rake:.18,solid:true},
  x85:{tone:'b0b4b6',gap:.40,bar:.60,post:.62,slant:.20,W:1.300,low:1.18,box:true},
  x7000:{tone:'1e4bb8',gap:0,bar:.66,post:1.27,W:1.300,low:1.10,t:.675,rake:.14},
@@ -212,6 +237,10 @@ guards.e231_500={tone:'f1f2f0',gap:0,bar:.520,post:.44,slant:.10,W:1.300,low:1.2
 guards.f205n={tone:'e9ebec',gap:0,bar:.455,post:1.20,slant:.05,W:1.330,low:1.23,knee:.36,b:.225,t:.500,x:9.735};
 function guardOf(m,s,o){
  const F=frameSkirt(m,s,o);
+ // Lower plate that closes the gap under the coupler.
+ if(o.tie)m.surface('white',(q,z)=>F(q*o.gap,z),[-1,0,1],[o.b||.262,o.tie],false,true,paintB3(o.tone).map(c=>c*.9));
+ // Jumper opening in one cheek, seen on the left from the front.
+ if(o.hole)m.patch('well',F,o.hole[0],o.hole[1],o.hole[2],o.hole[3],.006,.02,3,3);
  if(o.box)socketBox(m,typeof o.box==='object'?o.box:'steel');
  if(o.lipZ){
   const [b,t]=o.lipZ,w=z=>mix(o.low,o.W,map(z,b,o.knee))-.004;
@@ -253,7 +282,7 @@ function pilot3(m,s){
  // SR1: slate plough whose lower blade is joined below the coupler, Commons Series-SR1-200_S204.jpg.
  if(s.id==='KSR1')return guardOf(m,s,{tone:'41464d',gap:0,bar:.570,post:.650,slant:.02,b:.235,x:9.715,W:1.345,low:1.200,knee:.46,lip:.12,rake:.09,bottomLip:.07,noJumpers:true,box:true});
  // E131: one black plough, joined below the coupler.
- if(kinOf(s)==='A131'&&!s.face)return guardOf(m,s,{tone:s.skirtTone||s.ridge||'24272b',gap:0,bar:.485,post:1.10,slant:.42,t:.86,b:.235,x:9.725,lip:.12,rake:.09,W:1.345*Math.min(1,s.half/1.475),low:1.27*Math.min(1,s.half/1.475)});
+ if(kinOf(s)==='A131'&&!s.face)return guardOf(m,s,{tone:s.skirtTone||s.ridge||'24272b',gap:0,bar:.485,post:1.10,slant:.42,t:.86,b:.235,x:9.725,lip:.12,rake:.09,W:1.345*Math.min(1,s.half/1.475),low:1.27*Math.min(1,s.half/1.475),...s.plough});
  const T=kinOf(s),old=s.jnr,flat=T==='G211',peach=T==='U227',boso=T==='A131';
  const x=old?9.652:peach?9.697:9.686;
  const W=old?1.232:flat?1.234:1.357;
@@ -323,11 +352,12 @@ function localTokai(m,s,F){
  // and a metal passage door. The belt wraps into the side of each cheek.
  for(const a of both){
   wingGlass(m,F,a,.462,1.405,1.927,3.521,'rubber',.059,.106);
-  m.patch('panel',F,a*.924-.441,a*.924+.441,3.086,3.465,.057,.064,10,4);
+  const pale=s.id==='T211';
+  m.patch(pale?'white':'panel',F,a*.924-.441,a*.924+.441,3.086,3.465,.057,.064,10,4,false,pale?paintB3('8f978f'):null);
   if(m.mid){
-   const v=a*.949;
-   m.patch('edge',F,v-.259,v+.259,1.178,1.254,.049,.015,7,2);
-   m.patch('satin',F,v-.24,v+.24,1.204,1.249,.059,.012,7,2);
+   m.part='step-ledges';
+   m.patch('frost',F,a*.85-.27,a*.85+.27,1.125,1.205,.060,.010,8,1);
+   m.surface('frost',(u,d)=>F(u,1.205,d),samples(a*.85-.268,a*.85+.268,8),[0,.060]);
   }
   const l=a>0?.431:-1.29,r=a>0?1.29:-.431;
   // Paint, not a plate: it follows the cheek without a step at the corner.
@@ -335,16 +365,13 @@ function localTokai(m,s,F){
    frontStripe(m,F,l,r,b,t,tint,.012);
    returnBelt(m,s,F,a,1.274,b,t,tint,.0115);
   }
-  if(m.mid){
-   m.part='frame-trim';
-   m.path('bright',samples(1.147,3.298,10).map(z=>F(a*1.411,z,.027)),.014,5);
-   for(const z of [1.331,1.861])m.rod('polish',F(a*.614,z,.081),F(a*1.258,z,.063),.009,5);
-  }
+  // One pale case inside the upper band, a square recess for each lamp.
   m.part='lamps';
-  m.patch('shade',F,a*.92-.279,a*.92+.279,1.557,1.822,.064,.039,9,3);
-  m.patch('satin',F,a*.92-.252,a*.92+.252,1.583,1.796,.074,.031,7,2);
-  lens(m,F,a*.799,1.695,.094,.102,s.back?'marker':'warm');
-  lens(m,F,a*1.043,1.695,.067,.103,s.back?'tail':'redglass');
+  const shell=paintB3(s.id==='G211'?'a6aaac':'c4c1b6');
+  m.patch('white',F,a*1.015-.308,a*1.015+.308,1.566,1.816,.052,.030,9,3,false,shell);
+  for(const u of [.900,1.140])m.patch('white',F,a*u-.110,a*u+.110,1.588,1.794,.060,.022,4,2,false,shell.map(v=>v*.45));
+  lens(m,F,a*.905,1.691,.085,.088,s.back?'marker':'warm');
+  lens(m,F,a*1.145,1.691,.064,.089,s.back?'tail':s.id==='N211'?'redglass':'unlit');
  }
  localMoulding(m,F,s);
  localSign(m,s);
@@ -426,32 +453,40 @@ function shinanoFront(m,s,F){
 // skyline crosses the cheeks and the foot of the door.
 function localToki(m,s,F){
  const green=paintB3(s.ridge||'118a70');
- const ridge=u=>1.50+.10*Math.exp(-(((abs(u)-.60)/.17)**2))+.055*Math.exp(-(((abs(u)-1.02)/.12)**2))-.06*map(abs(u),1.15,1.45);
+ const body=paintB3(s.id==='B127'?'b3b6bc':'c4c6c6');
+ const hump=(u,c,w)=>Math.exp(-(((u-c)/w)**2));
+ const ridge=u=>1.452+.050*hump(u,-.47,.09)+.035*hump(u,-1.02,.15)+.095*smooth(map(u,.88,1.10));
  m.part='front-livery';
- for(const [l,r] of [[-1.455,-.455],[.455,1.455]])
+ for(const [l,r] of [[-s.half+.004,-.455],[.455,s.half-.004]])
   if(s.bands){for(const [b,t,c,cut=0,skew=0] of s.bands){const e=z=>cut+skew*map(z,b,t),w=s.half-.19;m.patch('white',F,l<0?-w:z=>l+e(z),l<0?z=>r-e(z):w,b,t,.012,.002,m.L(20,12,6),2,false,paintB3(c));returnBelt(m,s,F,l<0?-1:1,w-.02,b,t,paintB3(c),.0115)}}
-  else for(let k=0;k<4;k++)m.ribbon('white',F,samples(l,r,m.L(26,14,7)),
+  else for(let k=0;k<4;k++)m.ribbon('white',F,samples(Math.asin(l/s.half),Math.asin(r/s.half),m.L(26,14,7)).map(v=>s.half*sin(v)),
    u=>[u,mix(1.0,ridge(u),k/4)],u=>[u,mix(1.0,ridge(u),(k+1)/4)],.012,false,green);
  for(const a of both){
   m.part='cab-windows';
   wingGlass(m,F,a,.47,1.395,1.935,3.535,'obsidian',.10,.20);
   m.patch('panel',F,a*.93-.43,a*.93+.43,3.10,3.50,.057,[.02,.17],12,5);
   m.part='lamps';
-  m.patch('seal',F,a*1.10-.085,a*1.10+.085,1.665,1.835,.02,.085,8,5);
-  lens(m,F,a*1.10,1.75,.062,.045,s.back?'tail':'unlit');
+  // Dark red lens in a deep bright barrel under a short rail.
+  const u=a*1.045,z=1.727,ring=(r,d)=>samples(0,tau,m.L(20,12,8)).slice(0,-1).map(t=>F(u+r*cos(t),z+r*sin(t),d));
+  m.loft('bright',[ring(.106,.004),ring(.100,.070),ring(.076,.078)],false,false,true);
+  lens(m,F,u,z,.070,.062,s.back?'tail':'unlit');
+  if(m.mid)m.rod('polish',F(a*.89-.25,1.845,.045),F(a*.89+.25,1.845,.045),.009,5);
   m.part='step-ledges';
-  for(const z of [1.10,1.19])m.patch('tin',F,a*.93-.27,a*.93+.27,z,z+.045,.045,.012,8,2);
+  const tone=s.bands?body:green,c=a*.78;
+  m.patch('white',F,c-.27,c+.27,1.150,1.272,.016,.03,8,2,false,tone.map(v=>v*.62));
+  m.patch('white',F,c-.27,c+.27,1.070,1.142,.050,.012,8,2,false,tone);
+  if(m.mid)m.surface('white',(v,d)=>F(c+v,1.142,d),samples(-.265,.265,8),[0,.050],false,true,tone);
  }
  m.part='lamps';
- m.patch('edge',F,-.30,.30,3.315,3.535,.03,.07,9,3);
- m.patch('seal',F,-.275,.275,3.335,3.515,.045,.055,9,3);
+ m.patch('seal',F,-.302,.302,3.285,3.555,.030,.07,9,3);
+ m.patch('obsidian',F,-.285,.285,3.300,3.540,.040,.060,9,3);
  for(const a of both)rectangularLight(m,F,a*.125,3.425,.2,.135,.055,s.back?'marker':'warm');
  localMoulding(m,F,s);
  m.part='front-livery';
- const top=u=>1.605+.045*cos(u*7)-.03*sin(u*13);
- if(!s.bands)for(let k=0;k<6;k++)m.ribbon('white',F,samples(-.405,.405,m.L(16,9,5)),u=>[u,mix(1.17,top(u),k/6)],u=>[u,mix(1.17,top(u),(k+1)/6)],.099,false,green);
+ const top=u=>1.52+.17*Math.exp(-(((u+.02)/.20)**2))+.012*cos(u*34);
+ if(!s.bands)for(let k=0;k<6;k++)m.ribbon('white',F,samples(-.306,.306,m.L(16,9,5)),u=>[u,mix(1.245,top(u),k/6)],u=>[u,mix(1.245,top(u),(k+1)/6)],.070,false,green);
  if(m.mid&&s.bands)railMark(m,F,.82,3.22,.52,.066,.011);
- if(m.mid&&!s.bands)lettering(m,F,'V5',-1.12,2.96,.11,.06,.075,'frost');
+ if(m.mid)lettering(m,F,s.bands?'V1':'V5',-1.12,2.96,.11,.06,.075,'frost');
 }
 function localOkayama(m,s,F){
  if(kinOf(s)==='U223')return face223(m,s,F);

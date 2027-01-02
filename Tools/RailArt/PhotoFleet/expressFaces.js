@@ -18,18 +18,25 @@ Object.assign(trunkFronts,{
   beltAll(m,s,F,1.55,1.59,'e8772e',.012);
   beltAll(m,s,F,1.815,1.905,'56565a',.012);
   m.part='gangway-surround';
-  m.patch('gunmetal',F,-.415,.415,1.06,3.50,.030,.09,10,12);
-  trunkDoor(m,F,{w:.335,b:1.13,t:3.30,d:.044,mat:'gunmetal',rim:'edge',win:[.225,2.08,3.02]});
-  if(m.mid)for(const a of both)m.rod('polish',F(a*.375,1.30,.058),F(a*.375,3.05,.058),.012,6);
-  for(const [b,t] of [[1.55,1.59],[1.63,1.78]])m.patch('white',F,-.33,.33,b,t,.059,0,4,1,false,paintB3('e8772e'));
+  // Pale frame, dark door down to the belt and white below it. The frame
+  // stops at the edge of the windscreen openings.
+  m.patch('tin',F,-.425,.425,1.06,3.50,.030,.10,m.L(10,8,6),m.L(12,8,7));
+  trunkDoor(m,F,{w:.318,b:1.13,t:3.33,d:.044,mat:'gunmetal',rim:'seal',win:[.225,2.08,3.02],handle:0});
+  m.patch('white',F,-.312,.312,1.145,1.810,.056,.02,4,2,false,s.tone);
+  for(const [b,t] of [[1.55,1.59],[1.63,1.78]])m.patch('white',F,-.312,.312,b,t,.059,0,4,1,false,paintB3('e8772e'));
+  if(m.mid){
+   for(const a of both)for(const z of [1.33,2.25,3.08])m.patch('well',F,a*.378-.011,a*.378+.011,z-.036,z+.036,.033,.003,1,1);
+   m.patch('well',F,.190,.308,1.865,2.000,.056,.05,4,3);
+   m.rod('polish',F(.295,1.945,.072),F(.205,1.945,.072),.011,6);
+  }
   if(m.near){
-   m.patch('white',F,-.275,.275,1.22,1.45,.074,.02,6,2);
-   m.patch('white',F,-.27,.27,1.428,1.45,.079,0,6,1,false,paintB3('f1bd32'));
+   m.patch('white',F,-.285,.285,1.185,1.420,.074,.02,6,2,false,s.tone);
+   m.patch('satin',F,-.245,.245,1.428,1.446,.066,.004,6,1);
   }
   namePlate(m,s,F,{z:1.665,w:.44,h:.30,d:.066,bg:'white',tint:'2d78b8',text:'東海'});
   for(const a of both)trunkLamps(m,s,F,a,{u:.90,z:1.26,w:.56,h:.180,out:false,frame:'white'});
   m.part='lamps';
-  for(const a of both){m.patch('seal',F,a*.70-.14,a*.70+.14,3.315,3.425,.018,.03,7,3);rectangularLight(m,F,a*.70,3.37,.22,.075,.028,s.back?'marker':'warm')}
+  for(const a of both){m.patch('seal',F,a*.78-.165,a*.78+.165,3.365,3.500,.018,.03,7,3);rectangularLight(m,F,a*.78,3.432,.27,.095,.028,s.back?'marker':'warm')}
   m.part='chin';m.patch('shade',F,-1.30,1.30,1.075,1.092,.014,.004,24,1);
  },
  // 383: a panoramic windscreen in a black field that runs round the corners.
@@ -195,8 +202,10 @@ Object.assign(trunkFronts,{
  // HC85: black mask from the roof to the lamps, cut in at a low chin.
  x85(m,s,F){
   m.part='upper-mask';
-  const w=z=>z>2.05?1.395-.05*map(z,2.9,3.3):mix(.47,1.395,Math.pow(smooth(map(z,1.30,2.08)),.82));
-  m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],m.L(34,26,16),m.L(20,14,9));
+  // The cheeks close in under the screens and turn down round a small corner (D3).
+  const edge=[[1.50,.470],[1.56,.490],[1.61,.550],[1.69,.720],[1.77,.945],[1.89,1.200],[1.98,1.320],[2.07,1.385]];
+  const w=z=>{if(z>2.07)return 1.385-.04*map(z,2.9,3.3);for(let k=1;k<edge.length;k++)if(z<=edge[k][0])return mix(edge[k-1][1],edge[k][1],map(z,edge[k-1][0],edge[k][0]));return .47};
+  m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],m.L(34,25,15),m.L(20,14,9));
   m.part='lamps';
   // One long lamp along the edge of the brown roof.
   m.ribbon('edge',F,samples(-.70,.70,m.L(20,12,6)),u=>[u,3.392-.010-.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],u=>[u,3.392+.010+.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],.016,false);
@@ -211,14 +220,14 @@ Object.assign(trunkFronts,{
    m.surface(mat,(x,z)=>[x,a*(radiusAt(s,z)+d),z],[8.10+g,8.50-g],[2.04+g,2.97-g],a>0);
   m.part='lamps';
   for(const a of both){
-   const at=v=>a*(1.02+.23*v),G=(u,z,d)=>F(u,z+.34*(abs(u)-1.02),d);
+   const at=v=>a*(.930+.225*v),G=(u,z,d)=>F(u,z+.17*(abs(u)-.93),d);
    for(const [mat,d,n] of [['edge',.022,.014],['obsidian',.032,0]])
-    m.ribbon(mat,G,samples(-1,1,m.L(16,9,5)),v=>[at(v),1.565-.055*Math.sqrt(Math.max(0,1-v*v*.86))-n],v=>[at(v),1.565+.075*Math.sqrt(Math.max(0,1-v*v*.86))+n],d,a<0);
-   lens(m,G,a*.935,1.573,.056,.040,s.back?'marker':'led');
-   lens(m,G,a*1.11,1.573,.048,.040,s.back?'tail':'redglass');
+    m.ribbon(mat,G,samples(-1,1,m.L(16,9,5)),v=>[at(v),1.505-(.088+.016*v)*Math.sqrt(Math.max(0,1-v*v*.94))-n],v=>[at(v),1.505+(.088+.016*v)*Math.sqrt(Math.max(0,1-v*v*.94))+n],d,a<0);
+   lens(m,G,a*.840,1.505,.060,.040,s.back?'marker':'led');
+   lens(m,G,a*1.030,1.507,.056,.040,s.back?'tail':'unlit');
   }
   m.part='front-livery';
-  beltAll(m,s,F,1.255,1.300,'e8772e',.012);beltAll(m,s,F,1.175,1.210,'e8772e',.012);
+  beltAll(m,s,F,1.130,1.178,'e8602c',.012);beltAll(m,s,F,1.040,1.088,'e8602c',.012);
  },
  // HOT7000: deep blue nose, raked windscreen, headlamps under its top edge.
  x7000(m,s,F){
