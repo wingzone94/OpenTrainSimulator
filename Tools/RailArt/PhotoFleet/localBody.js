@@ -10,6 +10,7 @@ function localBands(m,s,F,l,r,d,reverse,door=false){
     [0,1],door&&!m.near?[1.50,1.90]:[1.50,1.61,1.72,1.90],reverse,true,(_,j)=>fade[door&&!m.near?j*3:j]);
   return;
  }
+ if(s.sideScheme&&s.scheme.some(k=>k[0]<3.))s={...s,scheme:[...s.sideScheme,...s.scheme.filter(k=>k[0]>=3.)]};
  const uncovered=door && ['G313','G211','G315','N233','Y233','Y205','U223','A131'].includes(kinOf(s));
  if(uncovered||r<=l)return;
  for(const [b,t,tint] of s.scheme){

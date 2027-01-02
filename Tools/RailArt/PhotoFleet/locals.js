@@ -10,13 +10,13 @@ const localShapes={
   flare:.072,base:1.008,windows:4,body:'inox',scheme:[[1.629,1.664,'f6f4ea'],[1.665,1.868,'f4683a'],[1.869,1.899,'f8f4e9'],[3.114,3.189,'f4683a']],
   profile:{knots:[1.008,9.729,1.053,9.766,1.238,9.784,1.395,9.788,1.668,9.796,1.966,9.805,2.145,9.807,2.8,9.804,3.189,9.795,3.417,9.752,3.508,9.685,3.587,9.557,3.655,9.34,3.683,9.22,3.697,9.13],curve:.074,rad:.227,cap:0.188},
   frontWindows:[[-1.337,-.526,2.184,3.057],[-.299,.299,2.206,3.029],[.526,1.337,2.184,3.057]],pan:1},
- G211:{cars:3,name:'211系5000番台',layout:'bench',passage:true,join:9.337,crew:8.82,roof:3.67,
+ G211:{cars:3,name:'211系5000番台',layout:'bench',passage:true,join:9.47,crew:8.82,roof:3.67,
   flare:.073,base:1.001,windows:4,scheme:[[1.412,1.557,'197856'],[1.558,1.825,'f47a22'],[3.109,3.191,'ec7925'],[3.192,3.225,'0d7257']],
-  profile:{knots:[1.001,9.759,1.098,9.8,1.429,9.806,1.95,9.808,2.269,9.808,3.184,9.795,3.391,9.791,3.475,9.778,3.548,9.735,3.621,9.629,3.659,9.528,3.67,9.418],curve:0.065,rad:0.146,cap:0.197},
+  profile:{knots:[1.001,9.735,1.098,9.79,1.429,9.806,1.95,9.808,2.269,9.808,3.184,9.806,3.391,9.803,3.475,9.795,3.548,9.783,3.621,9.735,3.655,9.64,3.67,9.52],curve:.065,rad:.146,cap:0.197},
   frontWindows:[[-1.194,-.453,1.995,3.053],[-.262,.262,2.055,3.029],[.453,1.194,2.015,3.056]],pan:2,legacy:true},
- G315:{cars:4,name:'315系3000番台',layout:'bench',passage:true,join:9.134,crew:8.68,roof:3.627,
+ G315:{cars:4,name:'315系3000番台',layout:'bench',passage:true,join:9.134,crew:8.76,roof:3.627,
   flare:.089,base:.984,windows:3,body:'aluminium',scheme:[],
-  profile:{knots:[0.984,9.686,1.034,9.742,1.203,9.786,1.349,9.811,1.507,9.827,1.923,9.835,2.129,9.83,3.102,9.803,3.392,9.777,3.456,9.751,3.501,9.704,3.562,9.565,3.61,9.424,3.627,9.309],curve:0.091,rad:0.222,cap:0.188},
+  profile:{knots:[.984,9.700,1.034,9.755,1.203,9.800,1.349,9.820,1.507,9.829,1.923,9.835,2.129,9.834,3.102,9.829,3.392,9.822,3.501,9.803,3.562,9.765,3.61,9.670,3.627,9.500],curve:.065,rad:.15,cap:0.188},
   frontWindows:[[-1.269,-.433,2.123,2.994],[-.304,.304,2.125,3.001],[.433,1.269,2.123,2.994]],pan:2},
  N233:{cars:10,name:'E233系1000番台',layout:'bench',windows:2,scheme:[[1.455,1.843,'00a6d6'],[3.089,3.226,'00a6d6']],pan:274},
  Y233:{cars:8,name:'E233系6000番台',layout:'bench',windows:2,scheme:[[1.418,1.531,'007e59'],[1.537,1.839,'91bb39'],[3.117,3.254,'91bb39'],[3.066,3.117,'007e59']],pan:82},
@@ -495,6 +495,8 @@ Object.assign(localShapes.C201,{crew:9.02,sideJR:8.25,ac:[[-.39,3.70]],midAc:[[0
 // One two-light window 2.05 m wide between the doors, black mark behind the first door (KuHa 205-1102).
 for(const id of ['M205','B205','J205'])Object.assign(localShapes[id],{dropSash:true,paneWidth:2.05,paneLights:2,sideJR:6.13,sideInk:'gunmetal'});
 // KuHa 210-3042: four separate lights between doors, a single one behind the crew door.
+// KuHa 210 of Shizuoka (RailFile.jp): the side stripes are thinner and higher than those round the white front.
+Object.assign(localShapes.G211,{sideScheme:[[1.560,1.655,'197856'],[1.655,1.870,'f47a22']],cabLight:[.38,.90],hiBandStop:9.43});
 Object.assign(localShapes.N211,{pillars:[[.33,.82],[1.21,2.32]],cabLight:[.34,.83],ac:[[0,3.62]],midAc:[[0,3.62]]});
 Object.assign(localShapes.C233,{ac:[[-.81,4.09]],midAc:[[0,4.09]]});
 for(const id of ['M235','S235'])Object.assign(localShapes[id],{doorHead:[.62,3.32],own:{...localShapes[id].own,mullions:[.36],mullionHalf:.034},crew:8.10,ac:[[-.81,4.10]],midAc:[[0,4.10]]});
