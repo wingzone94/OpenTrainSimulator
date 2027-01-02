@@ -174,6 +174,8 @@ function railMark(m,F,u0,z0,k,d,r,mat='frost'){
 // widens to the roof corners, line colour under it, a ledged metal chin.
 // The cheeks narrow to 1.18 m at the apron, Commons JRE_Series-E233-5000_F54.jpg.
 const e233Half=z=>1.175+.165*map(z,1.45,3.36);
+// Section of the white frame from the edge of the black sheet to the body side.
+const e233Frame=u=>at(u,[0,.024,.05,.060,.2,.075,.5,.077,.78,.060,.92,.036,1,.012]);
 function e233Face(m,s,F){
  const W=s.half,T=kinOf(s),back=s.back,w=e233Half,ns=z=>-w(z);
  m.patch('obsidian',F,ns,w,1.44,3.618,.026,[.012,.105],33,13);
@@ -189,7 +191,7 @@ function e233Face(m,s,F){
   m.part='frp-cheek';
   const U=[0,.05,.2,.5,.78,.92,1],Z=Array.from(new Set([1.446,1.50,1.62,1.9,2.2,2.55,2.9,3.2,3.36,3.47,3.545,...sectionKnees(s).filter(z=>z>1.47&&z<3.545)])).sort((x,y)=>x-y).filter(z=>!s.corner||z>1.9);if(s.corner)Z.unshift(1.858);
   // The frame stands proud of the glass and rolls over at its inner edge.
-  m.surface('porcelain',(u,z)=>F(a*mix(w(z)-.004,W-.003,u),z,.012+.032*sin(pi*Math.min(1,.16+.84*u))),U,Z,a<0);
+  m.surface('porcelain',(u,z)=>F(a*mix(w(z)-.004,W-.003,u),z,e233Frame(u)),U,Z,a<0);
   m.surface('frost',(v,z)=>{
    const p=F(a*W,z,.012),y=radiusAt(s,z);
    return [mix(p[0],s.join,v),a*(y+.006*sin(v*pi)),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)];
@@ -214,8 +216,8 @@ function e233Face(m,s,F){
    const c=typeof tint==="string"?paintB3(tint):tint,Z=m.mid?[lo,1.50,1.62,1.74,hi]:[lo,1.62,hi];
    m.patch('porcelain',F,z=>ns(z)+.004,z=>w(z)-.004,lo,hi,.042,0,m.L(22,12,6),3);
    for(const a of both){
-    m.surface('white',(u,z)=>{const p=F(a*mix(w(z)-.006,W,u),z,.012+.032*sin(pi*Math.min(1,.16+.84*u)));return [p[0],p[1]+a*.005*map(u,.7,1),p[2]]},m.mid?[0,.05,.2,.5,.70,.82,.91,.96,1]:[0,.2,.5,.78,1],Z,a<0,true,c);
-    m.surface('white',(v,z)=>{const p=F(a*W,z,.012),y=radiusAt(s,z);return [mix(p[0],s.join,v),a*(y+.005*(1-v)+.006*sin(v*pi)),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)]},[0,.19,.61,1],Z,a>0,true,c);
+    m.surface('white',(u,z)=>{const p=F(a*mix(w(z)-.006,W,u),z,e233Frame(u)+.001*(1-u));return [p[0],p[1]+a*.005*map(u,.7,1),p[2]]},m.mid?[0,.05,.2,.5,.70,.82,.91,.96,1]:[0,.2,.5,.78,1],Z,a<0,true,c);
+    m.surface('white',(v,z)=>{const p=F(a*W,z,.012),y=radiusAt(s,z);return [mix(p[0],s.join,v),a*(y+.005*(1-v)+.006*sin(v*pi)),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)]},m.mid?[0,.19,.61,1]:[0,.5,1],Z,a>0,true,c);
    }
    continue;
   }
@@ -233,7 +235,7 @@ function e233Face(m,s,F){
  // of the body with a wide notch for the coupler.
  m.part='chin';
  const V=samples(-pi/2,pi/2,m.L(44,21,12)).map(t=>(W-.004)*sin(t));
- const rows=[[1.452,.030],[1.440,.044],[1.33,.062],[1.262,.082],[1.232,.128],[1.206,.140],[1.172,.136],[1.152,.112],[1.128,.060],[1.03,.044],[.985,.036]];
+ const rows=[[1.452,.030],[1.440,.028],[1.33,.010],[1.262,.008],[1.212,.010],[1.188,.072],[1.165,.086],[1.128,.086],[1.06,.068],[1.03,.044],[.985,.036]];
  const place=(u,[z,d])=>F(u,z,d*(1-.45*abs(u/W)**6));
  m.grid('satin',rows.slice(0,5).map(r=>V.map(u=>place(u,r))),true,true,[.56,.56,.57]);
  m.grid('satin',rows.slice(4,8).map(r=>V.map(u=>place(u,r))),true,true,[.86,.86,.87]);
@@ -241,8 +243,8 @@ function e233Face(m,s,F){
  // The metal goes on round the corner to the body side.
  if(m.mid)for(const a of both)m.surface('satin',(v,i)=>{const [z,d]=rows[i],p=place(a*(W-.004),rows[i]),y=radiusAt(s,z);return [mix(p[0],s.join,v),mix(p[1],a*(y+.004),Math.min(1,v*12)),mix(p[2],z-crown(1)*map(z,2.57,s.roof)**2,v)]},m.near?[0,.08,.5,1]:[0,.08,1],m.near?rows.map((r,i)=>i):[0,4,7,10],a<0,true,[.56,.56,.57]);
  if(m.mid){
-  m.patch('well',F,-.075,.075,1.176,1.196,.146,.006,3,1);
-  m.surface('well',(q,z)=>F(q*(.355+.045*map(1.115-z,0,.13)),z,.062),samples(-1,1,m.L(16,8,4)),[.985,1.03,1.115]);
+  m.patch('well',F,-.075,.075,1.132,1.152,.096,.006,3,1);
+  m.surface('well',(q,z)=>F(q*(.355+.045*map(1.115-z,0,.13)),z,.092),samples(-1,1,m.L(16,8,4)),[.985,1.03,1.115]);
  }
  // Lettering on the apron, right of centre.
  if(m.near){
