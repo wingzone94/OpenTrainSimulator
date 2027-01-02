@@ -1,34 +1,41 @@
 // Fronts of the Chuo, Yamanote, Tozai through, Tsurumi and Nambu branch trains.
 Object.assign(trunkFronts,{
  // 103 and 101: three panes in one row, blinds in the forehead, twin lamps.
+ // One bright frame round three panes with thin bars between them, in a shallow recess,
+ // scaled on Commons JNR103_Tsurumi_04p5678v.jpg; the tail lamps stand low.
  f103(m,s,F){
   const b=2.235,t=2.905,W=1.150,paint=(u0,u1,z0,z1,d,k=.02,nu=8,nz=2,tone=s.tone)=>m.patch('white',F,u0,u1,z0,z1,d,k,nu,nz,false,tone);
   m.part='upper-mask';
-  m.patch('polish',F,-W-.052,W+.052,b-.052,t+.052,.016,.12,30,8);
-  m.patch('satin',F,-W-.030,W+.030,b-.030,t+.030,.024,.10,30,8);
-  for(const [l,r] of [[-W,-.420],[-.375,.375],[.420,W]]){
-   m.patch('rubber',F,l-.012,r+.012,b-.012,t+.012,.030,.07,10,6);
-   m.patch('windscreen',F,l,r,b,t,.036,.06,10,6);
-  }
+  const ring=(o,r,d)=>profile(2*(W+o),t-b+2*o,r,m.L(5,3,2)).map(([u,v])=>F(u,v+(t+b)/2,d));
+  m.patch('rubber',F,-W-.010,W+.010,b-.010,t+.010,.020,.06,m.L(30,20,10),m.L(8,5,3));
+  for(const [l,r] of [[-W,-.420],[-.375,.375],[.420,W]])m.patch('windscreen',F,l,r,b,t,.030,.02,m.L(10,7,4),m.L(6,4,2));
+  m.loft('bright',[ring(.068,.130,.004),ring(.064,.126,.036),ring(.012,.075,.040),ring(.006,.070,.026)],false,false,true);
+  for(const a of both)m.patch('bright',F,a*.3975-.017,a*.3975+.017,b-.008,t+.008,.050,.004,2,m.L(6,3,1));
   m.part='front-livery';
-  if(s.belt)beltAll(m,s,F,s.belt[0],s.belt[1],s.belt[2],.010);
+  for(const v of [s.belt,s.footBelt])if(v)beltAll(m,s,F,...v,.010);
   if(m.mid){
-   // Weld line under the window and the shadow of the drip rail above it.
+   // Edges of the recess, the weld line below it and the lamp and coupler steps.
    m.part='step-ledges';
-   paint(-1.26,1.26,2.105,2.117,.010,.004,30,1,s.tone.map(v=>v*.72));
-   paint(-1.16,1.16,3.005,3.020,.026,.004,30,1);
-   for(const a of both)paint(a*.36-.055,a*.36+.055,1.80,1.835,.030,.012);
-   m.rod('steel',F(-1.31,1.62,.028),F(-1.31,2.05,.028),.011,6);m.rod('steel',F(1.31,1.62,.028),F(1.31,2.05,.028),.011,6);
+   const first=m.faces.length;
+   m.loft('white',[ring(.150,.205,.003),ring(.128,.183,.017),ring(.078,.140,.004)],false,false,true);
+   tintFaces(m,first,s.tone,'white');
+   paint(-1.30,1.30,1.950,1.960,.010,.004,m.L(30,16),1,s.tone.map(v=>v*.72));
+   for(const a of both){
+    paint(a*.39-.085,a*.39+.085,1.840,1.858,.030,.006,3,1);
+    paint(a*1.095-.090,a*1.095+.090,1.440,1.456,.034,.006,3,1);
+   }
+   paint(-.300,.300,1.150,1.172,.070,.006,6,1);
+   m.surface('well',(q,z)=>F(q*.315,z,.016),[-1,0,1],[s.base+.004,1.090]);
   }
   // Two sealed beams side by side in the round housing of the old single lamp.
   m.part='lamps';
-  enamelPot(m,F,s,0,3.420,.172,.115,true);
+  enamelPot(m,F,s,0,3.430,.185,.085,true);
   for(const a of both){
-   lens(m,F,a*.080,3.420,.064,.140,s.back?'marker':'warm');
-   enamelPot(m,F,s,a*1.045,1.440,.082,.075,null);
-   lens(m,F,a*1.045,1.440,.056,.082,s.back?'tail':'redglass');
+   lens(m,F,a*.092,3.430,.070,.110,s.back?'marker':'warm');
+   enamelPot(m,F,s,a*1.095,1.300,.082,.060,null);
+   lens(m,F,a*1.095,1.300,.056,.067,s.back?'tail':'redglass');
   }
-  if(m.mid&&!s.belt){m.part='front-mark';railMark(m,F,.80,1.80,.46,.016,.015,'steel')}
+  if(m.mid&&!s.belt){m.part='front-mark';railMark(m,F,.655,1.690,.84,.014,.019,'satin')}
  },
  // 201: a black face let into the painted front. The tall pane on the left
  // reaches up past the run number, the lamps sit right of the middle, and the
@@ -64,24 +71,35 @@ Object.assign(trunkFronts,{
   }
   m.patch('seal',F,-T.iw/2-.022,T.iw/2+.022,T.z-T.ih/2-.022,T.z+T.ih/2+.022,out+.004,.03,10,3);
  },
- // 205-1000 and -1100: rebuilt middle cars with one large pane.
+ // 205-1000 and -1100: one large pane over a framed belt and a long pressed panel,
+ // scaled on Commons JRE_Series205-1100_T17.jpg and JRE-Series205-1000-1.jpg.
  f205n(m,s,F){
   m.part='upper-mask';
-  const W=1.245;
-  m.patch('edge',F,-W-.022,W+.022,1.392,3.500,.010,[.09,.16],32,14);
-  m.patch('obsidian',F,-W,W,1.412,3.480,.020,[.08,.15],32,14);
-  m.patch('seal',F,-1.180,1.180,1.990,3.130,.028,.05,28,8);
-  m.patch('panel',F,-W+.04,W-.04,3.170,3.455,.026,[.02,.12],28,3);
+  const W=1.300;
+  m.patch('edge',F,-W-.020,W+.020,1.492,3.535,.010,[.06,.20],m.L(32,24,14),m.L(14,12,7));
+  m.patch('obsidian',F,-W,W,1.508,3.518,.020,[.05,.19],m.L(32,24,14),m.L(14,12,7));
+  m.patch('seal',F,-1.180,1.180,1.990,3.130,.028,.05,m.L(28,20,10),m.L(8,6,4));
+  m.patch('panel',F,-W+.04,W-.04,3.170,3.490,.026,[.02,.15],m.L(28,20,10),3);
   m.part='front-livery';
-  for(const [b,t,c] of s.sash209)m.patch('white',F,-W+.012,W-.012,b,t,.030,.003,30,2,false,paintB3(c));
-  if(m.mid){m.part='front-mark';railMark(m,F,.78,1.585,.50,.038,.0125,s.markInk||'frost')}
+  const low=s.sash209.reduce((a,b)=>b[0]<a?b[0]:a,9);
+  for(const [b,t,c] of s.sash209)m.patch('white',F,-W+.040,W-.040,b,t,.030,b===low?[.022,0]:t>1.9?[0,.022]:0,m.L(30,20,10),2,false,paintB3(c));
+  if(m.mid){
+   m.part='front-mark';railMark(m,F,.84,1.735,.60,.038,.015,s.markInk||'frost');
+   m.part='upper-mask';m.patch('shade',F,-1.17,1.17,1.950,1.974,.040,.006,24,1);
+  }
+  // Head lamp towards the middle, tail lamp outside, in one dark oval.
   m.part='lamps';
   for(const a of both){
-   lens(m,F,a*1.020,3.315,.062,.044,s.back?'marker':'beam');
-   lens(m,F,a*.860,3.315,.050,.044,s.back?'tail':'redglass');
+   m.patch('shade',F,a*1.085-.185,a*1.085+.185,3.222,3.372,.034,.072,m.L(6,5,3),m.L(3,2,1));
+   lens(m,F,a*.990,3.297,.054,.044,s.back?'marker':'beam');
+   lens(m,F,a*1.170,3.297,.048,.044,s.back?'tail':'unlit');
   }
   m.part='chin';
-  m.patch('satin',F,-1.30,1.30,1.10,1.13,.020,.006,24,1);
+  const tone=paintB3(s.noseTint&&typeof s.noseTint==='string'?s.noseTint:'b0b5ba');
+  if(m.mid)m.patch('white',F,-1.310,1.310,1.150,1.390,.006,.012,m.L(24,16,8),1,false,tone.map(v=>v*.45));
+  m.patch('white',F,-1.300,1.300,1.158,1.375,.009,.010,m.L(24,16,8),1,false,tone.map(v=>v*.88));
+  m.patch('satin',F,-1.33,1.33,1.100,1.124,.020,.006,m.L(24,16,8),1);
+  m.surface('well',(q,z)=>F(q*.365,z,.024),samples(-1,1,m.L(8,5,3)),[.998,1.095]);
  },
  // E231-500: the line colour lies inside the black frame, lamps below it.
  e231_500(m,s,F){

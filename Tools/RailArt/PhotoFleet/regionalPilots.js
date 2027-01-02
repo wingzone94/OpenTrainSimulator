@@ -234,7 +234,7 @@ const guards={
 };
 guards.e231_800={...guards.e231};
 guards.e231_500={tone:'f1f2f0',gap:0,bar:.520,post:.44,slant:.10,W:1.300,low:1.20,knee:.46,b:.235,t:.985,x:9.715};
-guards.f205n={tone:'e9ebec',gap:0,bar:.455,post:1.20,slant:.05,W:1.330,low:1.23,knee:.36,b:.225,t:.500,x:9.735};
+guards.f205n={tone:'e3e6ea',gap:0,bar:.525,post:1.30,slant:0,W:1.345,low:1.10,knee:.350,b:.195,t:.540,x:9.735,noJumpers:true};
 function guardOf(m,s,o){
  const F=frameSkirt(m,s,o);
  // Lower plate that closes the gap under the coupler.

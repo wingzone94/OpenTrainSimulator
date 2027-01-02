@@ -2,15 +2,15 @@
 // read from photographs of the trains and of the KATO and TOMIX models scaled
 // to the body width. No drawing was used.
 // Dots on the lower panel: cream at the top, growing until the blue closes.
-function dotPanel(m,F,w,b,t,d,low,high){
+function dotPanel(m,F,w,b,t,d,low,high,r0=.26){
  const mixing=z=>{const k=map(z,b+.03,t-.10);return low.map((c,i)=>mix(c,high[i],smooth(k)))};
- if(!m.near){m.patch('white',F,-w,w,b,t,d,[.26,.012],m.L(26,18,8),8,false,([,,z])=>mixing(z));return}
- m.patch('white',F,-w,w,b,t,d,[.26,.012],26,8,false,([,,z])=>{const k=map(z,b+.02,b+.16);return low.map((c,i)=>mix(c,high[i],k))});
+ if(!m.near){m.patch('white',F,-w,w,b,t,d,[r0,.012],m.L(26,18,8),8,false,([,,z])=>mixing(z));return}
+ m.patch('white',F,-w,w,b,t,d,[r0,.012],26,8,false,([,,z])=>{const k=map(z,b+.02,b+.16);return low.map((c,i)=>mix(c,high[i],k))});
  const pitch=.0515,rows=Math.floor((t-b-.10)/(pitch*.5));
  for(let j=0;j<rows;j++){
   const z=b+.045+j*pitch*.5,v=j/(rows-1),r=pitch*(.565-.47*Math.pow(v,.80));
   if(r<.0025)continue;
-  const reach=w-.002-inset(z,b,t,.26,.012),count=Math.floor(reach/pitch);
+  const reach=w-.002-inset(z,b,t,r0,.012),count=Math.floor(reach/pitch);
   for(let i=-count-1;i<=count;i++){
    const u=(i+(j%2)*.5)*pitch;
    if(abs(u)>reach)continue;
@@ -55,6 +55,8 @@ Object.assign(trunkFronts,{
  e235(m,s,F){
   const first=!!s.sheet;
   const blue=s.tone,cream=paintB3(s.sheet||'f3e3b4'),w=1.352;
+  // Yokosuka cars, scaled on Commons SeriesE235-1000-F01.jpg.
+  const suka=s.id==='Y235',lampU=suka?.945:1.055,lampZ=suka?3.392:3.336,tailU=suka?.765:.79;
   // Rounded edge of the coloured hoop, standing proud of the panel.
   m.part='front-hoop';
   const hoop=(k,t)=>{
@@ -82,7 +84,7 @@ Object.assign(trunkFronts,{
   }
   // The lit unit: seal, border and the two lamps of each side.
   m.part='lamps';
-  m.patch('seal',F,-.70,.70,3.222,3.450,.028,.02,18,2);
+  m.patch('seal',F,suka?-.69:-.70,suka?.69:.70,3.222,3.450,.028,.02,18,2);
   if(first)for(const a of both){
    // One square unit of twelve cells each side. The tail lamp inside it is dark by day.
    const c=a*.910;
@@ -93,20 +95,30 @@ Object.assign(trunkFronts,{
     m.patch(s.back?'marker':'beam',F,u-.0125,u+.0125,z-.0165,z+.0165,.032,.005,1,1);
    }else m.patch(s.back?'marker':'beam',F,c-.055,c+.055,3.285,3.400,.032,.005,1,1);
   }else for(const a of both){
-   m.patch('seal',F,a*.79-.055,a*.79+.055,3.232,3.440,.030,.012,2,2);
-   m.patch(s.back?'tail':'unlit',F,a*.79-.043,a*.79+.043,3.245,3.427,.034,.010,2,4);
-   m.patch('shade',F,a*1.055-.105,a*1.055+.105,3.232,3.440,.030,.020,4,2);
+   m.patch('seal',F,a*tailU-.055,a*tailU+.055,3.232,3.440,.030,.012,2,2);
+   m.patch(s.back?'tail':'unlit',F,a*tailU-.043,a*tailU+.043,3.245,3.427,.034,.010,2,4);
+   m.patch('shade',F,a*lampU-.095,a*lampU+.095,lampZ-.104,lampZ+.104,.030,.020,4,2);
    for(let i=0;i<3;i++)for(let j=0;j<2;j++){
-    const u=a*1.055+(i-1)*.062,z=3.336+(j-.5)*.092;
-    m.patch(s.back?'marker':'beam',F,u-.025,u+.025,z-.034,z+.034,.036,.010,2,2);
+    const u=a*lampU+(i-1)*(suka?.050:.062),z=lampZ+(j-.5)*(suka?.066:.092),p=suka?.021:.025,q=suka?.027:.034;
+    m.patch(s.back?'marker':'beam',F,u-p,u+p,z-q,z+q,.036,.010,2,2);
    }
   }
   // Cream sill, then the graduated panel.
   m.part='front-livery';
   m.patch('white',F,-w+.002,w-.002,1.985,2.047,.016,.004,28,1,false,cream);
   if(first)e235Lower(m,F,blue,cream);
-  else{dotPanel(m,F,w-.002,1.245,1.990,.013,blue,cream);
-  m.patch('seal',F,-1.05,1.05,1.222,1.236,.022,.006,22,1)}
+  else if(suka){
+   // The dots end above a shaded step, and the lip below it is plain paint.
+   dotPanel(m,F,w-.002,1.385,1.990,.013,blue,cream,.06);
+   const dark=blue.map(v=>v*.30),deep=blue.map(v=>v*.55);
+   m.surface('white',(u,z)=>F(u*mix(.94,1,map(z,1.285,1.392)),z,.018),samples(-1.300,1.300,m.L(24,14,8)),[1.285,1.340,1.392],false,true,([,,z])=>z>1.33?dark:deep);
+   m.part='front-hoop';
+   m.surface('well',(q,z)=>F(q*(.335+.055*map(1.145-z,0,.12)),z,.040),samples(-1,1,m.L(10,6,4)),[.990,1.03,1.145]);
+   if(m.mid)m.patch('well',F,-.085,.085,1.170,1.200,.046,.006,2,1);
+  }else{
+   dotPanel(m,F,w-.002,1.245,1.990,.013,blue,cream);
+   m.patch('seal',F,-1.05,1.05,1.222,1.236,.022,.006,22,1);
+  }
   if(m.near&&!first){
    m.part='front-lettering';
    lettering(m,F,'EAST JAPAN RAILWAY COMPANY',.86,2.099,.62,.024,.034,'frost');
@@ -210,20 +222,23 @@ function e217Skirt(m,s){
 // them down to a shallow sill, with the electric coupler box in the gap.
 function e235Skirt(m,s){
  if(s.sheet)return e235Skirt0(m,s);
- const t=.760,b=.205,W=1.372,x0=9.735,tone=paintB3('24272b'),edge=paintB3('3c4046');
- const outer=z=>z<.300?mix(1.285,W,map(z,b,.300)):W;
- const gap=z=>mix(.300,.800,map(z,.318,.640));
+ const suka=s.id==='Y235',t=suka?.700:.760,b=.205,W=1.372,x0=9.735,tone=paintB3('24272b'),edge=paintB3('3c4046');
+ const outer=z=>suka?mix(1.130,W,map(z,b,.460)):z<.300?mix(1.285,W,map(z,b,.300)):W;
+ const gap=z=>suka?mix(.455,.655,map(z,b,t)):mix(.300,.800,map(z,.318,.640));
  const F=(u,z,d=0)=>[x0-.055*(1-map(z,b,t))-.12*(u/W)**2-cornerOffset(W,.12,u)+d,u,z];
  m.part='pilot';
+ // Two separate plates on the Yokosuka cars, a joined plough on the others.
+ if(!suka){
  m.surface('white',(q,z)=>F(q*outer(z),z),samples(-1,1,m.L(24,14,8)),[b,.26,.317],false,true,tone);
  m.surface('under',(u,d)=>F(u*1.285,b,d),samples(-1,1,m.L(16,8,4)),[-.08,0]);
  m.surface('white',(u,d)=>F(u,.317,-d),samples(-.300,.300,6),[0,.10],false,true,edge);
+ }
  for(const a of both){
-  const Z=[.318,.40,.50,.60,.641,.70,t];
+  const Z=suka?(m.mid?[b,.30,.460,.58,t]:[b,.460,t]):[.318,.40,.50,.60,.641,.70,t];
   m.surface('white',(q,z)=>F(a*mix(gap(z),outer(z),q),z),samples(0,1,m.L(12,7,4)),Z,a<0,true,tone);
   m.surface('white',(q,z)=>F(a*gap(z),z,-q),[0,.10],Z,a>0,true,edge);
   m.surface('white',(q,d)=>F(a*mix(gap(t),W,q),t,-d),samples(0,1,8),[0,.30],a<0,true,edge);
-  m.surface('white',(v,z)=>{const p=F(a*outer(z),z);return [p[0]-.50*v,p[1],p[2]]},[0,.4,1],[b,.30,.45,.60,t],a<0,true,tone);
+  m.surface('white',(v,z)=>{const p=F(a*outer(z),z);return [p[0]-.50*v,p[1],p[2]]},[0,.4,1],suka?[b,.30,.46,.60,t]:[b,.30,.45,.60,t],a<0,true,tone);
  }
  m.box('well',9.235,0,.700,.231,2.44,.66);
  m.box('under',9.40,0,.942,.48,2.50,.102);
