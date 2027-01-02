@@ -9,8 +9,8 @@ function eggFace(m,s){
  const edge=forebody([.245,9.708,.337,9.744,.62,9.774,1.07,9.813,1.32,9.855,1.596,9.841,1.84,9.823,2.172,9.78,2.42,9.735,2.77,9.64,3.064,9.528,3.2,9.463,3.425,9.344,3.53,9.272,3.613,9.18,H,9.071]);
  function F(u,z,d=0){
   const q=abs(u/W),b=map(z,2.36,H),k=map(1.315-z,0,1.07);
-  const r=.317-.174*b**4+.053*k;
-  return [edge(z)-.142*q*q-cornerOffset(W,r,u)+d,u*taper(z),z-crown(q)*b*b+.101*q*q*q*k*k];
+  const r=.130-.045*b**4+.040*k;
+  return [edge(z)-.070*q*q-cornerOffset(W,r,u)+d,u*taper(z),z-crown(q)*b*b+.101*q*q*q*k*k];
  }
  return F;
 }
@@ -22,6 +22,8 @@ function eggHull(m,s,F){
  const across=samples(-pi/2,pi/2,n).map(v=>W*sin(v));
  const Z=[lo,.314,.42,.506,z0,.617,.666,.77,.935,1.037,1.079,z1,1.213,1.333,1.578,1.84,2.172,2.42,2.77,3.064,3.2,3.425,3.53,3.572,3.613,H];
  const half=samples(0,pi/2,n/2).map(Math.sin);
+ // Below the floor the apron is cut away behind in a curve.
+ const heel=z=>z>1.0?J:at(z,[.245,9.34,.314,9.25,.425,9.13,.617,9.05,.98,9.0]);
  const belt=[.245,.314,.425,.502,.532,z0];
  m.part='moulding';
  m.surface('white',(u,z)=>F(u,z),across,belt);
@@ -34,11 +36,11 @@ function eggHull(m,s,F){
    const p=F(a*W,z),t=map(x,J,p[0]);
    return [x,mix(a*W*(1-.094*(1-smooth((z-.255)/.777))),p[1],t)+off*a,mix(z+.112*(1-smooth((z-.245)/.697))-crown(1)*map(z,H-1.28,H)**2,p[2],t)];
   };
-  m.surface('white',(t,z)=>flank(mix(J,F(a*W,z)[0],t),z,0),[0,.5,1],Z,a>0);
+  m.surface('white',(t,z)=>flank(mix(heel(z),F(a*W,z)[0],t),z,0),[0,.5,1],Z,a>0);
   // Cab-side teardrop quarter light seated flush with the FRP.
-  const lx=z=>8.805+.014*map(z,2.04,3.21);
-  const rx=z=>Math.min(9.332-.34*map(z,2,3.17),F(a*W,z)[0]-.018);
-  const light=(x,z,d)=>flank(x,z+.337*(1-smooth((x-8.81)/.466))*(1-smooth((z-1.64)/.492)),d);
+  const lx=z=>9.030+.014*map(z,2.04,3.21);
+  const rx=z=>Math.min(at(z,[1.5,9.60,2.0,9.55,2.42,9.46,2.87,9.33,3.17,9.19]),F(a*W,z)[0]-.018);
+  const light=(x,z,d)=>flank(x,z+.337*(1-smooth((x-9.035)/.50))*(1-smooth((z-1.64)/.492)),d);
   m.patch('seal',light,lx,rx,1.471,3.168,.009,[.119,.087],5,8,a>0);
   m.patch('sea',light,z=>lx(z)+.022,z=>rx(z)-.019,1.539,3.137,.015,[.09,.068],5,8,a>0);
   if(m.near){
@@ -57,7 +59,7 @@ function eggHull(m,s,F){
   m.patch('seal',flank,J+.004,z=>F(a*W,z)[0],.982,.997,.006,0,4,1,a>0);
   const skirt=(t,z)=>{
    const p=flank(J,z,0);
-   return [mix(J,8.841-.162*smooth((z-.4)/.511),t),a*mix(abs(p[1]),1.124,t),p[2]];
+   return [mix(heel(z),9.24-.24*smooth((z-.4)/.511),t),a*mix(abs(p[1]),1.124,t),p[2]];
   };
   m.surface('white',skirt,[0,1],[lo,.445,.546,.817,1.021],a<0);
   m.surface('well',(v,z)=>[J+.012,mix(.68,W*.865,v)*a,z], [0,1],[.365,1.084],a<0);
@@ -66,7 +68,7 @@ function eggHull(m,s,F){
  m.surface('white',(u,v)=>{
   const p=F(u,H);return [mix(Math.max(J+.014,p[0]),J,v),u,p[2]+.014*sin(v*pi)];
  },across,[0,.18,.45,.7,1]);
- m.surface('satin',(u,v)=>{const p=F(u,lo);return [mix(p[0],J,v),p[1],mix(p[2],.359,v)]},across,[0,1],true);
+ m.surface('satin',(u,v)=>{const p=F(u,lo);return [mix(p[0],heel(lo),v),p[1],mix(p[2],.359,v)]},across,[0,1],true);
  for(const z of [z0,z1]){
   m.surface('panel',(u,v)=>F(u,z,-v),samples(-gap(z),gap(z),n),[0,.254],z===z1);
  }

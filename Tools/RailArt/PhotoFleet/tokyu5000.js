@@ -8,7 +8,9 @@ function five(m,s,back){
   // Press photograph of 5862: black closes 1.35 m up on the centreline and lifts
   // towards the cheeks. Above the mask the white runs right across the dome.
   const rise=.17*(y/1.25)**2,base=linColour(R,'panel',smooth((z-1.245-rise)/.13)),edge=linColour(R,'white',smooth((z-1.44)/.28));
-  return lerp(base,edge,Math.max(smooth((abs(y)-1.235)/.035),smooth((z-3.424)/.02)));
+  // Under the separate mask the white starts early, so no black leaks past its round corners.
+  const hem=mix(mix(1.235,1.19,map(z,1.75,1.95)),1.04,map(z,3.18,3.32));
+  return lerp(base,edge,Math.max(smooth((abs(y)-hem)/.035),smooth((z-3.31)/.05)));
  };
  baseNose(m,s,F,R?'gleam':'bright',R?'gleam':'bright',R?tint:null);
  m.part='mask';
@@ -82,7 +84,7 @@ function five(m,s,back){
   const notch=z=>ten?mix(.495,.385,map(z,.941,1.113)):.387;
   m.patch('well',F,z=>-notch(z),notch,.941,1.113,.061,[.002,.056],7,1);
  }
- plough(m,s,{mat:'white',tint:R?'f05a4e':'5d646b',width:1.302,b:.222,t:.679,x:9.809,lip:.058,rake:-.061,hole:.551,cut:.369,taper:.13,rad:.053,small:true,access:false});
+ plough(m,s,{mat:'white',tint:R?'f05a4e':'5d646b',width:1.302,b:.222,t:.679,x:9.809,lip:.058,rake:-.061,hole:.551,cut:.369,taper:.13,rad:.053,small:true,access:false,reach:.21});
  if(R&&m.near){
   // Skirt: hinged flap on the left, long seam on the right, fold at two thirds height.
   const P=(u,z,d=0)=>{const v=map(z,.222,.679),q=abs(u/1.302);return [9.809+.061*(1-v)-.058*q*q-cornerOffset(1.302,.154,u)+d,u*(1-.13*(1-v)**2),z+.041*q*q*(1-v)]};

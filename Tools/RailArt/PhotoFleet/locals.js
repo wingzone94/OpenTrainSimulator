@@ -425,7 +425,7 @@ localShapes.C353={...localShapes.P259,prow:true,wipers:undefined,dome:false,pass
 // 29 December 2026: Odakyu, Chiyoda and Joban sets driven by the player. The
 // cabs are those of the neighbours in odawara.js, bodies follow the same sides.
 const odaStock=(fam,o)=>{const f=odawaraFamilies[fam],X={
-  Odakyu:[.985,9.655,1.176,9.723,1.506,9.761,1.872,9.764,2.092,9.758,3.21,9.703,3.391,9.692,3.502,9.658,3.611,9.561,3.645,9.461],
+  Odakyu:[.985,9.655,1.176,9.723,1.506,9.764,1.795,9.748,1.848,9.636,2.10,9.597,3.21,9.490,3.391,9.475,3.502,9.446,3.60,9.370,3.645,9.280],
   Chiyoda:[1.012,9.634,1.277,9.72,1.641,9.753,1.871,9.762,2.184,9.751,3.188,9.689,3.408,9.672,3.543,9.631,3.626,9.544,3.651,9.468],
   Joban:[.969,9.651,1.156,9.713,1.463,9.754,1.897,9.761,2.083,9.756,3.208,9.713,3.436,9.692,3.54,9.654,3.605,9.584,3.635,9.469]}[fam];
  const jr=fam==='Joban',ch=fam==='Chiyoda',l=jr?-1.179:ch?-1.042:-1.146,r=jr?-.503:ch?-.34:-.48;
@@ -433,7 +433,7 @@ const odaStock=(fam,o)=>{const f=odawaraFamilies[fam],X={
   oda:fam,front:'oda',windows:2,split:.16,sash:[1.95,2.92],noCabBay:true,datum:{half:f.half,doors:f.doors,midDoors:[-7.2,-2.4,2.4,7.2],cab:2},
   profile:{knots:X,curve:jr?.118:ch?.248:.157,rad:ch?.133:.121,cap:.10},frontWindows:[[-1.267,l-.064,1.994,3.144],[l+.042,r-.042,1.994,3.144],[r+.074,1.253,1.994,3.144]],
   signAt:{to:[.342,3.314,1.149,.199],d:.106,ink:'snow'},flushGlass:true,railGuard:true,capTint:jr?'c9cbca':'c4c7c9',sideSign:{bay:2,midBay:2,w:.86,b:3.06,t:3.26},...o}};
-localShapes.O400=odaStock('Odakyu',{name:'小田急4000形',frontWindows:odakyuWindows,pan:82,body:'roof',steelTint:'dfe2e4',scheme:[[1.437,1.809,'1f7fcd']],leafBelt:[[1.437,1.809,'1f7fcd']],ac:[[0,4.24]],midAc:[[0,4.24]],
+localShapes.O400=odaStock('Odakyu',{signAt:{to:[.342,3.290,1.149,.175],d:.050,ink:'snow'},name:'小田急4000形',frontWindows:odakyuWindows,pan:82,body:'roof',steelTint:'dfe2e4',scheme:[[1.437,1.809,'1f7fcd']],leafBelt:[[1.437,1.809,'1f7fcd']],ac:[[0,4.24]],midAc:[[0,4.24]],
  signs:{Board:['急行','小田原','ODAWARA'],Return:['急行','新宿','SHINJUKU'],Local:['各停','小田原','ODAWARA'],ExpressFujisawa:['急行','藤沢','FUJISAWA'],ExpressSagami:['急行','相模大野','SAGAMI-ONO'],RapidSagami:['快速急行','相模大野','SAGAMI-ONO'],Rapid:['快速急行','小田原','ODAWARA'],RapidUp:['快速急行','新宿','SHINJUKU'],LocalUp:['各停','新宿','SHINJUKU'],
   Fujisawa:['各停','藤沢','FUJISAWA'],Enoshima:['各停','片瀬江ノ島','KATASE-ENOSHIMA'],Karakida:['各停','唐木田','KARAKIDA'],Yurigaoka:['各停','新百合ヶ丘','SHIN-YURIGAOKA'],Sagami:['各停','相模大野','SAGAMI-ONO'],RapidFujisawa:['快速急行','藤沢','FUJISAWA'],
   Toride:['各駅停車','取手','TORIDE'],Uehara:['各駅停車','代々木上原','YOYOGI-UEHARA']}});

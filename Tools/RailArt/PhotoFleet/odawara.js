@@ -3,7 +3,7 @@
 // All trim is drawn here and uses the existing 16x16 regional finish atlas.
 const odawaraFamilies={
  Joban:{half:1.395,roof:3.635,base:.969,join:8.935,crew:8.377,head:'2001',tail:'2001',body:'bright',design:'east',bay:1.99,split:.34,ac:[[0,4.31]],doors:[-7.61,-2.81,1.99,6.79]},
- Odakyu:{half:1.395,roof:3.645,base:.985,join:8.95,crew:8.425,head:'4051',tail:'4551',body:'inox',design:'oda',bay:2.042,split:.5,ac:[[0,4.24]],doors:[-7.55,-2.75,2.05,6.85]},
+ Odakyu:{half:1.395,roof:3.645,base:.985,join:9.12,crew:8.70,head:'4051',tail:'4551',body:'inox',design:'oda',bay:2.042,split:.5,ac:[[0,4.24]],doors:[-7.55,-2.75,2.05,6.85]},
  Chiyoda:{half:1.4,roof:3.651,base:1.012,join:8.934,crew:8.381,head:'16117',tail:'16017',body:'aluminium',design:'metro',bay:1.971,split:.5,ac:[[-1.7,3.456],[3.464,3.456]],doors:[-7.565,-2.765,2.035,6.835]}
 };
 function odawaraForm(id){
@@ -12,7 +12,7 @@ function odawaraForm(id){
  const X=forebody(jr?
   [base,9.651,1.156,9.713,1.463,9.754,1.897,9.761,2.083,9.756,3.208,9.713,3.436,9.692,3.54,9.654,3.605,9.584,H,9.469]:
   ch?[base,9.634,1.277,9.72,1.641,9.753,1.871,9.762,2.184,9.751,3.188,9.689,3.408,9.672,3.543,9.631,3.626,9.544,H,9.468]:
-  [base,9.655,1.176,9.723,1.506,9.761,1.872,9.764,2.092,9.758,3.21,9.703,3.391,9.692,3.502,9.658,3.611,9.561,H,9.461]);
+  [base,9.655,1.176,9.723,1.506,9.764,1.795,9.748,1.848,9.636,2.10,9.597,3.21,9.490,3.391,9.475,3.502,9.446,3.60,9.370,H,9.280]);
  return (u,z,d=0)=>{
   const k=abs(u)/W,curve=jr?.118:ch?.248:.157;
   return [X(z)-curve*k**(ch?3:4)-cornerOffset(W,ch?.133:.121,u)+d,
@@ -57,22 +57,24 @@ function odawaraVehicle(m,id,role,parked=false){
 // coupler: blue dome, black screen with the door at the left edge, blue apron over a grey
 // sill, and a one-piece skirt stepped at its shoulders. The mark itself is not drawn.
 const odakyuWindows=[[-1.267,-.600,1.994,3.144],[-.490,1.253,1.994,3.144]];
-function odakyu4055(m,back){
+function odakyu4055(m,back,signed=false,parked=false){
  const s=odawaraFamilies.Odakyu,W=s.half,H=s.roof,j=s.join,nose=odawaraForm('Odakyu'),f=1.285;
  const blue=paintB3('2b93e0'),silver=paintB3('c6c9cb'),sill=paintB3('b3b0ac');
  const sw=m.L(28,17,11),put=(mat,l,r,b,t,d,rad=0,tint=null,n=sw,k=m.L(4,3,2))=>m.patch(mat,nose,l,r,b,t,d,rad,n,k,false,tint);
- const steps=[s.base,1.17,1.55,1.795,2.113,2.68,3.1,3.34,3.465,3.528,H-.036,H];
+ const steps=[s.base,1.17,1.55,1.795,1.848,2.68,3.1,3.34,3.465,3.528,H-.036,H];
  m.part='cab-face';
  m.surface('white',(u,z)=>nose(u,z),samples(-W,W,sw),steps,false,true,silver);
  for(const a of both)m.surface('white',(t,z)=>{
   const R=nose(a*W,z);return [mix(j,R[0],t),mix(a*W,R[1],t),mix(z-crown(1)*map(z,3.18,H),R[2],t)];
  },[0,.33,.65,1],steps,a>0,true,silver);
- m.surface('roof',(u,t)=>{const R=nose(u,H);return [mix(j,R[0],t),mix(u,R[1],t),R[2]]},samples(-W,W,sw),[0,1],true);
+ m.surface('white',(u,t)=>{const R=nose(u,H);return [mix(j,R[0],t),mix(u,R[1],t),R[2]]},samples(-W,W,sw),[0,1],true,false,silver);
  m.surface('white',(q,z)=>nose(q*(f-.02*map(z,3.37,H)),z,.030),samples(-1,1,sw),samples(3.365,H-.001,m.L(14,6,3)),false,true,blue);
  m.part='upper-mask';
- put('panel',-f,f,1.812,3.385,.034,.012,null,sw,m.L(10,5,3));
+ put('panel',-f,f,1.846,3.385,.034,.012,null,sw,m.L(10,5,3));
  m.part='front-livery';
- put('white',-f,f,1.315,1.815,.036,.004,blue);
+ put('white',-f,f,1.315,1.796,.036,m.near?.004:0,blue,sw,m.L(4,2,1));
+ // The band stands forward of the glass: 4057 from the side.
+ m.surface('white',(u,z)=>nose(u,z,.037),samples(-f,f,sw),[1.794,1.848],false,false,blue);
  put('white',-f,f,.987,1.317,.034,.004,sill);
  m.part='bumper';
  put('well',-.330,.330,.987,1.078,.040,[.004,.05],null,8,3);
@@ -116,16 +118,18 @@ function odakyu4055(m,back){
  coupling(m,9.985,.685,false,back);
  if(!m.mid)return;
  m.part='destination';
- lettering(m,nose,'15E',-.370,3.316,.215,.095,.108,'matrix');
+ if(signed)display(m,nose,.342,3.290,1.149,.175,...(parked?['','','']:['海老名','EBINA','各停']),.050);
+ if(parked)return;
+ lettering(m,nose,'15E',-.375,3.316,.215,.095,.046,'matrix');
  lettering(m,nose,'ODAKYU',.930,1.885,.42,.062,.050,'snow',false,m.near);
- lettering(m,nose,back?s.tail:s.head,-.900,1.880,.40,.088,.050,'snow',false,m.near);
+ lettering(m,nose,back?s.tail:s.head,-.900,1.901,.40,.088,.050,'snow',false,m.near);
 }
 // The cab end alone, shared with the sets driven by the player.
 // `signed` is the neighbour in passing. The sets driven by the player follow
 // photographs of 29 December 2026: lamps low in the band, pale skirts.
 function odawaraCab(m,id,back,signed=false,parked=false){
  const own=!signed;
- if(own&&id==='Odakyu')return odakyu4055(m,back);
+ if(id==='Odakyu')return odakyu4055(m,back,signed,parked);
  const s=odawaraFamilies[id],jr=id==='Joban',ch=id==='Chiyoda',od=id==='Odakyu',W=s.half,H=s.roof,j=s.join;
  const main=own?paintB3(jr?'22998c':ch?'10a277':'2a86d3'):jr?[.014,.245,.104]:ch?[.018,.36,.259]:[.012,.174,.475],secondary=ch?[.485,.74,.051]:jr?[.03,.394,.202]:[.069,.405,.852];
  m.part='cab-face';
