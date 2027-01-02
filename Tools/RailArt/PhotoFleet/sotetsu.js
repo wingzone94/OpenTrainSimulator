@@ -7,7 +7,7 @@ function sotaSide(m,s,F,wide){
   const A=(v,z)=>{
    const p=F(a*W,z);
    const off=(z<3.107&&wide?.03:0);
-   const X=mix(Math.max(start,p[0]-.104-off-.617*smooth((z-2.952)/.266)),p[0]+.019,v);
+   const X=mix(Math.max(start,p[0]-(wide?.030:.065)-.617*smooth((z-2.952)/.266)),p[0]+.019,v);
    return [X,a*(radiusAt(s,z)+.008),p[2]+(z>=3.106?(1-v)*.007:0)];
   };
   m.surface('sblue',A,[0,.25,.5,1],Z,a>0);
@@ -21,8 +21,8 @@ function sotaSide(m,s,F,wide){
   if(s.longCab){
    const u=z=>F(W,z,0)[0];
    const side=(x,z,d)=>[x,a*(radiusAt(s,z)+d),z];
-   m.patch('rubber',side,8.461,z=>Math.min(9.074,u(z)-.162),2.194,3.089,.015,.072,3,3,a>0);
-   m.patch('glass',side,8.495,z=>Math.min(9.041,u(z)-.196),2.238,3.045,.022,.063,3,3,a>0);
+   m.patch('rubber',side,8.62,z=>Math.min(9.29,u(z)-.10),2.500,3.075,.015,.072,3,3,a>0);
+   m.patch('glass',side,8.654,z=>Math.min(9.256,u(z)-.134),2.544,3.031,.022,.063,3,3,a>0);
   }
  }
 }
@@ -73,6 +73,8 @@ function wedge(m,s,back){
    const p=F(W*a,z);
    return [mix(p[0]-.059,p[0],v),p[1]+a*.006,p[2]];
   },[0,1],[.985,1.507,1.648,1.885,1.986,3.343],a>0);
+  // From the side the blue also covers the rolled corner.
+  if(m.near)m.surface('sblue',(u,z)=>F(a*u,z,u<W?.030:0),[1.392,1.412,1.43,1.445,1.456,W],[.985,1.2,1.507,1.6,1.648,1.7,1.885,1.986,2.4,2.9,3.293],a<0);
  }
  plough(m,s,{mat:'tin',width:1.357,b:.335,t:.971,x:9.614,lip:.05,rake:.034,hole:.487,cut:.461,taper:.024,rad:.013,access:false,sweep:.004});
  m.panel('edge',0,9.713,0,1.018,1.039,.173,.02,.229);
@@ -110,7 +112,7 @@ function naval(m,s,back){
  flange(m,F,1.326,1.147,1.18,'nightTrim',.046,.007);
  m.patch('well',F,-.387,.387,.937,1.081,.057,[.008,.033],8,1);
  m.box('tar',9.399,0,.87,.208,2.49,.304);
- plough(m,s,{mat:'night',width:1.365,b:.228,t:.962,x:9.722,lip:.193,rake:.079,hole:.449,cut:.464,taper:.075,rad:.05,sweep:.048,access:false});
+ plough(m,s,{mat:'night',width:1.365,b:.228,t:.962,x:9.86,lip:.120,rake:.020,tail:.40,reach:.11,hole:.449,cut:.464,taper:.075,rad:.05,sweep:.048,access:false});
  coupling(m,9.963,.836);
 }
 
@@ -120,15 +122,15 @@ function eastScoop(m,s){
  const top=u=>.623+.047*(u/W)**2+.172*smooth((abs(u)/W-.579)/.226);
  const F=(u,z,d=0)=>{
   const q=abs(u)/W,k=map(z,.251,.878);
-  return [9.838-.067*k-.156*q*q-cornerOffset(W,.149,u)+d,u*(.846+.154*k),z+.049*q*q*(1-k)];
+  return [9.838-.067*k-.090*q*q-cornerOffset(W,.149,u)+d,u*(.846+.154*k),z+.049*q*q*(1-k)];
  };
  const U=samples(-pi/2,pi/2,m.L(44,26,14)).map(t=>W*sin(t));
  m.surface('frost',(u,t)=>F(u,mix(.246,top(u),t)),U,[0,.093,.562,.93,1]);
  m.surface('satin',(u,v)=>F(u,top(u),v),U,[-.094,0],true);
  m.surface('grill',(u,v)=>F(u,.246,v),U,[-.132,0]);
- m.box('well',9.356,0,.844,.227,2.534,.616);
+ m.box('well',9.356,0,.844,.227,2.20,.616);
  for(const a of both){
-  m.surface('tin',(v,z)=>{const p=F(a*W,z);return [p[0]-v*(.159+.191*z),a*abs(p[1]),p[2]]},[0,1],[.246,.462,.842],a<0);
+  m.surface('tin',(v,z)=>{const p=F(a*W,z);return [p[0]-v*(.20+.50*(z-.25)),a*abs(p[1]),p[2]]},[0,1],[.246,.462,.842],a<0);
   m.box('steel',9.707,.48*a,.864,.167,.126,.241);
   m.box('steel',9.713,.379*a,.733,.176,.311,.067);
   m.box('tar',9.712,.491*a,.86,.177,.066,.158);

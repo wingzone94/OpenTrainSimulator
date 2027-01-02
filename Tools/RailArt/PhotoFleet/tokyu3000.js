@@ -6,7 +6,7 @@ function three(m,s,back){
   const edge=smooth((z-1.777+d*.456)/.819);
   const white=linColour('renew','white',edge);
   const base=linColour('renew','panel',ratio);
-  return lerp(base,white,smooth((abs(y)-1.350)/.044));
+  return lerp(base,white,Math.max(smooth((abs(y)-1.350)/.044),smooth((z-3.385)/.03)));
  };
  baseNose(m,s,F,R?'gleam':'bright',R?'gleam':'polish',R?tint:null);
  const width=1.366;
@@ -59,6 +59,6 @@ function three(m,s,back){
  m.part='bumper';
  flange(m,F,W-.002,.928,1.119,R?'renew':'bright',.093,.019);
  m.patch('well',F,-.349,.349,.899,1.045,.108,[.001,.022],8,1);
- plough(m,s,{mat:R?'renew':'white',tint:R?undefined:'5d646b',width:1.365,b:.209,t:.927,x:9.804,lip:.096,rake:.104,hole:.604,cut:.611,taper:.115,rad:.074,sweep:.012});
+ plough(m,s,{mat:R?'renew':'white',tint:R?undefined:'5d646b',width:1.365,b:.209,t:.927,x:9.804,lip:.040,fold:[.787,.62,.14],reach:.35,rake:.104,hole:.604,cut:.611,taper:.115,rad:.074,sweep:.012});
  coupling(m,9.961,.829);
 }

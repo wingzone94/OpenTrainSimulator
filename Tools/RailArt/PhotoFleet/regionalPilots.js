@@ -174,8 +174,8 @@ function frameSkirt(m,s,o={}){
    }
   }
  }
- // Stay inside the narrowest section of the flared 285 skirt.
- const recess=s.id==='W285'?Math.min(W-.13,low-.038):W-.13;
+ // Stay inside the narrowest section of the skirt.
+ const recess=s.id==='W285'?Math.min(W-.13,low-.038):Math.min(W-.13,outer(.37)-.025);
  m.box('well',9.235,0,.700,.231,2*recess,.66);
  m.box('under',9.29,0,.942,.46,2*W-.22,.102);
  if(!o.solid)coupling(m,9.964,.843,false,s.back,hiC);

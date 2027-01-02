@@ -1,10 +1,10 @@
 // Playable Sagami commuter cars. Coupling planes and platform openings respect
 // the 20 m scenario datum. The two cab shells do not share a mask or windows.
 Object.assign(stock,{
- S12000:{name:'相鉄12000系',variant:'JR直通仕様',head:'12101',tail:'12001',cars:10,half:1.475,roof:3.668,base:.958,join:8.73,
-   doors:[-7.24,-2.82,1.60,6.02],crew:7.997,ac:[[-.8,4.19]],design:'crest',body:'night',flare:.092,rider:true},
- S20000:{name:'相鉄20000系',variant:'東急直通仕様',head:'20105',tail:'20005',cars:10,half:1.394,roof:3.705,base:.968,join:8.778,
-   doors:[-7.61,-2.81,1.99,6.79],crew:8.42,pivot:6.45,ac:[[-.5,4.22]],design:'portal',body:'night',flare:.012,rider:true,passage:true}
+ S12000:{name:'相鉄12000系',variant:'JR直通仕様',head:'12101',tail:'12001',cars:10,half:1.475,roof:3.668,base:.958,join:8.56,
+   doors:[-7.24,-2.82,1.60,6.02],crew:8.15,ac:[[-.8,4.19]],design:'crest',body:'night',flare:.092,rider:true},
+ S20000:{name:'相鉄20000系',variant:'東急直通仕様',head:'20105',tail:'20005',cars:10,half:1.394,roof:3.705,base:.968,join:8.94,
+   doors:[-7.61,-2.81,1.99,6.79],crew:8.58,pivot:6.45,ac:[[-.5,4.22]],design:'portal',body:'night',flare:.012,rider:true,passage:true}
 });
 Object.assign(kanji,{
  行:'100 23e 400 100 2ff 610 210 210 210 210 230',特:'110 110 77e 510 51f 120 7ff 122 322 521 126',急:'100 3f8 408 010 3fe 002 3fe 002 3fe 148 52b',
@@ -134,11 +134,11 @@ function navyF(s){
  const w=s.half;
  const p=s.passage;
  const knots=p?[.968,9.64,1.216,9.73,1.586,9.795,1.917,9.815,2.104,9.80,2.4,9.735,2.747,9.63,3.0,9.535,3.283,9.39,3.5,9.24,3.62,9.13,3.705,9.03]:
- [.958,9.662,1.181,9.76,1.431,9.812,1.721,9.839,1.872,9.833,2.092,9.804,2.835,9.726,3.29,9.686,3.457,9.654,3.552,9.594,3.624,9.499,3.668,9.327];
+ [.958,9.70,1.181,9.775,1.431,9.822,1.721,9.839,1.90,9.835,2.02,9.80,2.20,9.66,2.60,9.48,3.20,9.215,3.50,9.08,3.62,8.96,3.668,8.74];
  const edge=forebody(knots);
  return (u,z,d=0)=>{
   const q=abs(u/w);
-  return [edge(z)-(p?.10:.162)*q*q-cornerOffset(w,p?.159:.225,u)+d,
+  return [Math.max(s.join+.004,edge(z)-(p?.10:.12)*q*q-cornerOffset(w,p?.159:.16,u))+d,
    u*radiusAt(s,z)/w,z-(.147*q*q+.075*q**7)*map(z,2.81,s.roof)**2+.084*q**4*map(z,1.765,2.289)*clamp((3.128-z)/.857)];
  };
 }
@@ -153,6 +153,8 @@ function navyFace(m,s,back){
  const U=samples(-pi/2,pi/2,m.L(46,26,14)).map(v=>W*sin(v));
  const b=P?2.077:2.14,t=P?3.14:3.108;
  const Z=[s.base,1.146,1.296,1.548,1.752,1.912,b,t,3.385,3.521,H-.05,H];
+ // The flank shares the rows of the corner pillar, so no light shows between them.
+ const pillar=m.near?[b,2.341,2.786,t]:[b,2.6,t],wall=[...Z,...pillar.slice(1,-1)].sort((p,q)=>p-q);
  m.part='cab-shell';
  m.surface('night',(u,z)=>F(u,z),U,Z.slice(0,7));
  m.surface('night',(u,z)=>F(u,z),U,Z.slice(7));
@@ -160,8 +162,8 @@ function navyFace(m,s,back){
  m.patch('nightTrim',F,-W+.069,W-.069,b-.124,b+.035,.024,[.132,.008],23,3);
  for(const a of both){
   const span=W-(P?.087:.146);
-  m.surface('night',(u,z)=>F(a*u,z),samples(span,W,6),[b,2.341,2.786,t],a<0);
-  m.surface('night',(k,z)=>{const v=F(a*W,z);return [mix(s.join,v[0],k),v[1],mix(z-crown(1)*map(z,2.57,H)**2,v[2],k)]},[0,.25,.75,1],Z,a>0);
+  m.surface('night',(u,z)=>F(a*u,z),samples(span,W,6),pillar,a<0);
+  m.surface('night',(k,z)=>{const v=F(a*W,z);return [mix(s.join,v[0],k),v[1],mix(z-crown(1)*map(z,2.57,H)**2,v[2],k)]},[0,.25,.75,1],wall,a>0);
   m.patch('seal',F,a*span-.028,a*span+.028,b-.008,t+.05,.032,.008,2,4);
   if(m.mid)m.path('seam',Z.map(z=>[s.join,a*radiusAt(s,z),z-crown(1)*map(z,2.57,H)**2]),.007,5);
  }
@@ -259,7 +261,7 @@ function navyFace(m,s,back){
  m.part='pilot';
  m.box('well',9.30,0,.72,.05,W*1.55,.70);
  m.box('well',9.47,0,.555,.34,P?1.70:1.22,.02);
- if(!P)m.box('well',9.42,0,s.base-.05,.06,W*1.84,.2);
+ if(!P)m.box('well',9.19,0,s.base-.05,.52,W*1.84,.2);
  coupling(m,9.973,.833,false,back);
 }
 function navyBoard(m,s,what){

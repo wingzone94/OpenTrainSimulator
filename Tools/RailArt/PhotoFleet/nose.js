@@ -3,19 +3,25 @@
 function form(s){
  if(s.profile)return s.profile;
  switch(s.design){
- case 'three':return {knots:[.915,9.795,1.092,9.847,1.175,9.818,1.586,9.791,1.827,9.802,1.98,9.827,2.154,9.828,2.762,9.777,3.332,9.734,3.442,9.716,3.522,9.683,3.601,9.607,3.642,9.51,3.65,9.445],curve:.136,rad:.141,cap:.189};
- case 'five':return {knots:[.925,9.689,1.051,9.761,1.146,9.802,1.447,9.827,1.83,9.822,2.123,9.8,2.864,9.757,3.224,9.726,3.425,9.686,3.524,9.639,3.6,9.558,3.632,9.456,3.645,9.343],curve:.091,rad:.194,cap:.197};
- case 'wedge':return {knots:[.98,9.613,1.183,9.697,1.5,9.824,1.597,9.863,1.638,9.87,1.68,9.864,1.983,9.796,2.663,9.647,3.323,9.502,3.5,9.454,3.587,9.4,3.657,9.31,3.695,9.203],curve:.062,rad:.114,cap:.179};
- case 'naval':return {knots:[.974,9.732,1.132,9.777,1.349,9.802,1.678,9.817,1.947,9.814,2.26,9.794,2.814,9.735,3.186,9.68,3.438,9.637,3.56,9.593,3.631,9.534,3.684,9.447,3.705,9.294],curve:.114,rad:.184,cap:.182};
+ case 'three':return {knots:[.915,9.795,1.092,9.847,1.175,9.818,1.586,9.791,1.827,9.802,1.98,9.827,2.154,9.828,2.762,9.777,3.332,9.734,3.442,9.716,3.522,9.683,3.601,9.607,3.642,9.51,3.65,9.445],curve:.040,rad:.080,cap:.189,fold:[.787,.62,.14]};
+ case 'five':return {knots:[.925,9.689,1.051,9.761,1.146,9.802,1.447,9.827,1.83,9.822,2.123,9.8,2.864,9.757,3.224,9.726,3.40,9.692,3.50,9.628,3.575,9.520,3.625,9.398,3.645,9.310],curve:.091,rad:.194,cap:.197};
+ case 'wedge':return {knots:[.98,9.613,1.183,9.697,1.5,9.824,1.597,9.863,1.638,9.87,1.68,9.864,1.983,9.796,2.663,9.647,3.323,9.502,3.5,9.466,3.587,9.440,3.657,9.405,3.695,9.365],curve:.062,rad:.114,cap:.179};
+ case 'naval':return {knots:[.974,9.732,1.132,9.777,1.349,9.802,1.678,9.817,1.947,9.814,2.26,9.794,2.814,9.722,3.186,9.662,3.438,9.602,3.56,9.548,3.631,9.465,3.684,9.360,3.705,9.250],curve:.080,rad:.150,cap:.182};
  case 'east':
   // 11000 has a longer crew bay and its own rolled blue pillar.
-  if(s.longCab&&!s.localStock)return {knots:[.962,9.671,1.144,9.737,1.354,9.799,1.66,9.827,1.965,9.813,2.428,9.763,3.147,9.661,3.393,9.614,3.5,9.552,3.594,9.483,3.646,9.306],curve:.112,rad:.186,cap:.16};
+  if(s.longCab&&!s.localStock)return {knots:[.962,9.757,1.144,9.790,1.354,9.813,1.66,9.827,1.965,9.813,2.428,9.763,3.147,9.661,3.393,9.614,3.5,9.552,3.594,9.483,3.646,9.306],curve:.045,rad:.085,cap:.16};
   return s.longCab?
   // Keep a standing lower rim. The upper third of the E233 screen
   // recedes faster than the sill, unlike the return on a 205.
   {knots:eastSections.E233,curve:.098,rad:.169,cap:.183}:
-  {knots:[.987,9.681,1.232,9.77,1.526,9.816,1.849,9.824,2.062,9.817,2.578,9.773,2.956,9.722,3.194,9.675,3.441,9.603,3.539,9.537,3.598,9.461,3.63,9.345],curve:.118,rad:.195,cap:.168};
+  {knots:[.987,9.755,1.232,9.800,1.526,9.824,1.849,9.813,2.062,9.787,2.578,9.718,2.956,9.655,3.194,9.605,3.441,9.512,3.539,9.455,3.598,9.400,3.63,9.350],curve:.060,rad:.110,cap:.168};
  }
+}
+// A nearly flat centre whose side panes fold back: [half width, slope, softness].
+function foldBack(k,u){
+ if(!k)return 0;
+ const soft=d=>.5*(d+sqrt(d*d+k[2]*k[2])),d=abs(u)-k[0];
+ return k[1]*(soft(d)-soft(-k[0]));
 }
 // Monotone Hermite interpolation preserves the flange shoulders and the
 // designed station ordinates, without long, flat segments reflecting the sky.
@@ -51,13 +57,13 @@ function faceMap(s){
   // The sleeper's shoulders draw back above the lamp housings. The
   // gangway remains nearly flat, and the flare dies out below the glass.
   const cheek=P.cheeks?smooth(map(z,1.47,1.98))*(1-smooth(map(z,2.87,3.19))):0;
-  const x=X(z)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u)
+  const x=X(z)-P.curve*q*q-cornerOffset(W,P.rad*(1-.326*f**5),u)-foldBack(P.fold,u)
           -.136*cheek*smooth(map(q,.45,.96));
   // Ease the cab into the roof instead of collapsing the last strips
   // of the return onto x = join. The rolled edge retains positive depth.
   const offset=x-s.join;
   const front=P.cheeks?s.join+.5*(offset+sqrt(offset*offset+.0064)):
-   s.localStock?Math.max(x,s.join):x;
+   s.localStock?Math.max(x,s.join):Math.max(x,s.join+.004);
   const near=s.localStock?smooth((s.join+.13-x)/(P.cheeks?.13:.17)):0; // take the arch of the body there
   const height=z-mix(drop,crown(q)*f*f,near);
   // A double-deck cab has a strong shoulder taper. At the return use
@@ -101,7 +107,7 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
    return [J,a*radiusAt(s,shoulder?height:z),height];
   }),.007,5);
  }
- m.surface(s.capTint?'white':s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
+ m.surface(s.capTint?'white':s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':s.design==='five'&&!s.renewed?paint:'white',(u,v)=>{
   const p=F(u,H),y=shoulder?mix(p[1],eaveRadius(s)*u/W,v):p[1];
   const rise=shoulder?.013*(1-(u/W)**2):.013;
   return [mix(p[0],J,v),y,mix(p[2],H-crown(u/W),smooth(v))+rise*sin(v*pi)];
@@ -119,11 +125,11 @@ function noseSeam(m,F,u,b,t,d=.045,mat='seam',r=.008){
 }
 function plough(m,s,args={}){
  const {mat='satin',width=s.half-.048,b=.276,t=.949,x=9.762,lip=.092,rake=.043,
-      hole=.573,cut=.623,taper=.087,rad=.071,small=false,access=true,sweep=.041}=args,dye=args.tint?paintB3(args.tint):undefined;
+      hole=.573,cut=.623,taper=.087,rad=.071,small=false,access=true,sweep=.041,fold=null,reach=.581,tail=.11}=args,dye=args.tint?paintB3(args.tint):undefined;
  m.part='pilot';
  const F=(u,z,d=0)=>{
   const v=map(z,b,t),q=abs(u/width);
-  return [x-rake*(1-v)-lip*q*q-cornerOffset(width,.154,u)+d,u*(1-taper*(1-v)**2),z+sweep*q*q*(1-v)];
+  return [x-rake*(1-v)-lip*q*q-cornerOffset(width,fold?.08:.154,u)-foldBack(fold,u)+d,u*(1-taper*(1-v)**2),z+sweep*q*q*(1-v)];
  };
  const U=samples(-pi/2,pi/2,m.L(32,16,8)).map(q=>width*sin(q));
  const gap=z=>hole-inset(z,cut,t,rad,0);
@@ -138,7 +144,7 @@ function plough(m,s,args={}){
   const pTop=F(a*width,t,0);
   m.surface(mat,(v,z)=>{
    const p=F(a*width,z),q=map(z,b,t);
-   return [mix(p[0],pTop[0]-.11-.581*q,v),p[1],mix(p[2],z+(1-q)*sweep,v)];
+   return [mix(p[0],pTop[0]-tail-reach*q,v),p[1],mix(p[2],z+(1-q)*sweep,v)];
   },[0,.37,.67,1],[b,.496,cut,t],a<0,true,dye);
   if(access&&m.mid){
    const u=a*(width+hole)*.5,w=(width-hole)*.72;

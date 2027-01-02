@@ -143,7 +143,7 @@ function deskUnderRake(m,F){
 // Explicit dispatch at the assembly boundary keeps non-Metro generators intact.
 function qualityPrivateCar(m,id,role){
  localCar(m,id,role);
- if(role==='Desk'&&id==='C160')deskInside(m,faceMap(localShapes[id]));
+ if(role==='Desk'&&(id==='C160'||id==='O400'))deskInside(m,faceMap(localShapes[id]));
  if(role==='Desk'&&id==='C383')deskUnderRake(m,faceMap(localShapes[id]));
  if(!m.near)return;
  if(role==='Desk'&&['P07','P15','C160'].includes(id))metroDeskTrim(m,id);
