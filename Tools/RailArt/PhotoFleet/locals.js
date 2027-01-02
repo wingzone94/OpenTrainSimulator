@@ -541,9 +541,9 @@ Object.assign(localShapes,{
  T900:{...guestStock,name:'東武9000型',front:'t900',body:'bright',skin:'satin',capTint:'cfd2d3',signs:guestSigns(),
   scheme:[[1.560,1.745,'a5182f']],leafBelt:[[1.560,1.745,'a5182f']],
   profile:{knots:[1.0,9.735,1.06,9.755,1.40,9.765,1.90,9.765,2.4,9.750,3.0,9.710,3.3,9.685,3.45,9.655,3.55,9.60,3.61,9.51,3.65,9.37],curve:.060,rad:.13,cap:.19},
-  frontWindows:[[-1.185,-.620,2.190,3.080],[-.345,.055,2.250,2.850],[.300,1.185,2.190,3.080]],wipers:[[[1.02,2.080],[.82,2.13],[.40,2.16],.070,true]],
-  guard:{tone:'9ba0a3',gap:0,bar:.400,post:1.26,slant:.06,W:1.310,low:1.14,knee:.44,b:.190,t:.980,x:9.690,box:true},
-  signAt:{kind:[.480,3.270,.34,.185],to:[.915,3.270,.50,.190],run:[-.900,3.270,.40,.165,'82T','snow'],tint:guestKinds,d:.040,ink:'snow'}}
+  frontWindows:[[-1.185,-.845,2.190,3.080],[-.625,-.155,2.250,2.850],[.150,1.185,2.190,3.080]],wipers:[[[.56,2.078],[.84,2.150],[1.19,2.165],.060,true]],
+  guard:{tone:'777d82',gap:0,bar:.320,post:1.17,slant:.01,W:1.200,low:1.140,knee:.28,b:.175,t:.335,x:9.700,noJumpers:true},
+  signAt:{kind:[.480,3.270,.34,.185],to:[.915,3.270,.50,.190],run:[-1.035,3.270,.36,.165,'82T','snow'],tint:guestKinds,d:.040,ink:'snow'}}
 });
 // The ten car sets of the 17000 class. Numbers and length differ, the pantographs are placed as on the 10000 class.
 localShapes.M17T={...localShapes.M170,cars:10,pan:146,signs:guestSigns()};

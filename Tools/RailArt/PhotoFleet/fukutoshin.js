@@ -218,39 +218,54 @@ Object.assign(trunkFronts,{
    rectangularLight(m,F,a*1.060,1.385,.175,.120,.040,s.back?'tail':'redglass');
   }
   if(m.mid){m.part='front-lettering';number(m,F,s.back?'50072':'51072',-.970,1.800,.37,.098,.028,'rubber',false,0,.105)}
-  // The low skirt rises in the middle and hangs on two slim straps.
+  trunkFronts.tobuBar(m,.385,.500,[-.890,.630,.44,.42]);
+  if(m.mid)m.patch('frost',(u,z,d=0)=>[9.582+d,u,z],-1.02,-.80,.610,.650,.001,0,2,1);
+ },
+ // The low skirt of the Tobu cars rises in the middle and hangs on two slim straps.
+ tobuBar(m,side,mid,[u,z,w,h]){
   m.part='pilot';
   const grey=paintB3('777d82'),S=(u,z,d=0)=>[9.700-.085*(u/1.20)**2+d,u,z];
-  m.surface('white',(q,z)=>S(q*mix(.560,.420,map(z,.385,.500)),z,.006),samples(-1,1,m.L(14,6,4)),[.385,.500],false,true,grey);
-  for(const a of both)m.surface('white',(q,z)=>[9.60,a*(mix(1.175,1.270,map(z,.385,.99))-.045*q),z],[0,1],[.385,.99],a>0,true,grey);
-  if(m.mid){m.box('gunmetal',9.50,-.890,.630,.16,.44,.42);m.patch('frost',(u,z,d=0)=>[9.582+d,u,z],-1.02,-.80,.610,.650,.001,0,2,1)}
+  m.surface('white',(q,z)=>S(q*mix(.560,.420,map(z,side,mid)),z,.006),samples(-1,1,m.L(14,6,4)),[side,mid],false,true,grey);
+  for(const a of both)m.surface('white',(q,z)=>[9.60,a*(mix(1.175,1.270,map(z,side,.99))-.045*q),z],[0,1],[side,.99],a>0,true,grey);
+  if(m.mid)m.box('gunmetal',9.50,u,z,.16,w,h);
  },
+ // Read from Tobu-Series9000-9102.jpg (Commons), scaled on the roof, coupler and width.
  t900(m,s,F){
   trunkFronts.foreBands(m,s,true);
   const T=trunkFronts;
   m.part='upper-mask';
-  for(const [l,r] of [[-1.235,-.570],[.250,1.235]]){
-   m.patch('edge',F,l-.018,r+.018,2.112,3.448,.012,[.04,.10],12,12);
+  for(const [l,r] of [[-1.265,-.805],[.090,1.265]]){
+   m.patch('edge',F,l-.012,r+.012,2.118,3.442,.012,[.04,.10],12,12);
    m.patch('obsidian',F,l,r,2.130,3.430,.022,[.03,.09],12,12);
   }
   T.panes(m,F,s.frontWindows,.040);
   m.part='front-livery';
-  beltAll(m,s,F,1.660,1.965,'a5182f',.014);
+  frontStripe(m,F,-1.285,1.285,1.725,2.035,paintB3('a5182f'),.014);
+  // Pale kick plates, and the riveted sill with its gap for the coupler.
+  m.part='chin';
+  for(const [l,r] of [[-1.290,-.810],[.000,1.290]])m.patch('tin',F,l,r,1.155,1.285,.030,.008,14,2);
+  m.patch('gunmetal',F,-1.265,1.265,1.003,1.140,.008,.004,26,2);
+  m.patch('tin',F,-1.245,1.245,1.022,1.128,.014,.004,26,1);
+  m.patch('well',F,-.440,.440,1.002,1.095,.020,[.004,.03],10,2);
   if(m.mid){
+   m.path('seam',[[-1.300,1.16],[-1.300,3.28],[-1.20,3.47],[-.80,3.53],[0,3.55],[.80,3.53],[1.20,3.47],[1.300,3.28],[1.300,1.16]].map(([u,z])=>F(u,z,.010)),.008,6);
    m.part='gangway-surround';
-   m.path('seam',[[-.475,1.15],[-.475,3.03],[.165,3.03],[.165,1.15]].map(([u,z])=>F(u,z,.018)),.012,6);
-   m.rod('steel',F(-.520,1.25,.050),F(-.520,1.60,.050),.010,6);m.rod('steel',F(.205,1.25,.050),F(.205,1.60,.050),.010,6);
-   m.part='chin';m.patch('satin',F,-1.36,1.36,1.06,1.14,.028,.02,28,2);
+   m.path('seam',[[-.740,1.15],[-.740,2.99],[-.700,3.03],[-.080,3.03],[-.040,2.99],[-.040,1.15],[-.740,1.15]].map(([u,z])=>F(u,z,.018)),.008,6);
+   for(const [l,r] of [[-1.120,-.800],[.110,.780]]){
+    m.rod('steel',F(l,2.078,.055),F(r,2.078,.055),.010,6);
+    for(const u of [l,r])m.rod('steel',F(u,2.078,.012),F(u,2.078,.055),.010,6);
+   }
   }
   // Upright cases: white lamp above, red one below.
   m.part='lamps';
   for(const a of both){
-   const c=a*1.060;
-   m.patch('tin',F,c-.115,c+.115,1.330,1.620,.022,.025,6,5);
-   m.patch('obsidian',F,c-.098,c+.098,1.347,1.603,.030,.020,6,5);
-   lens(m,F,c,1.530,.056,.040,s.back?'marker':'beam');
-   rectangularLight(m,F,c,1.410,.120,.080,.040,s.back?'tail':'redglass');
+   const c=a*1.035;
+   m.patch('tin',F,c-.135,c+.135,1.305,1.675,.024,.045,8,6);
+   m.patch('obsidian',F,c-.098,c+.098,1.345,1.635,.032,.028,6,5);
+   lens(m,F,c,1.548,.060,.040,s.back?'marker':'beam');
+   rectangularLight(m,F,c,1.405,.140,.090,.040,s.back?'tail':'redglass');
   }
-  if(m.mid){m.part='front-lettering';number(m,F,s.back?'9002':'9102',-.155,3.225,.29,.086,.026,'panel',false,0,.105)}
+  if(m.mid){m.part='front-lettering';number(m,F,s.back?'9002':'9102',-.385,3.225,.33,.105,.008,'panel',false,0,.105)}
+  trunkFronts.tobuBar(m,.320,.440,[-1.040,.650,.24,.36]);
  }
 });
