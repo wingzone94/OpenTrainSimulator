@@ -69,7 +69,7 @@ function ef210(m,red=false){
    lens(m,F,c-a*.175,1.78,.060,.03,lit?'led':'unlit');
    lens(m,F,c+a*.155,1.78,.070,.03,'marker');
   }
-  if(m.mid)lettering(m,F,name,.66,2.065,.66,.095,.012,'frost');
+  if(m.mid)lettering(m,F,name,.66,2.066,.56,.070,.016,'frost');
   m.part='hand-rails';
   for(const a of both)m.path('frost',[F(a*1.22,1.55,.0),F(a*1.22,1.55,.07),F(a*1.22,1.18,.07),F(a*1.22,1.18,.0)],.016,6);
   // Pale skirt narrowing downwards, coupler, hoses and the dark plough.
@@ -230,6 +230,7 @@ function eh200(m){
   // Height, distance behind the nose, colour of the middle and the corners.
   const P=[[B,.10,C.coal,C.coal],[1.38,.03,C.coal,C.coal],[1.3801,.03,C.white,C.sky],[1.76,0,C.white,C.sky],[1.7601,0,C.deep,C.sky],[2.24,.34,C.deep,C.sky],
    [2.2401,.34,C.dark,C.dark],[2.32,.38,C.dark,C.dark],[3.06,.85,C.dark,C.dark],[3.0601,.85,C.sky,C.sky],[3.30,.95,C.sky,C.sky],[3.58,1.25,C.sky,C.sky]];
+  if(m.near)P.splice(10,0,[3.10,.867,C.sky,C.sky]); // the corner starts to narrow here, with the hood
   const back=z=>{for(let i=1;i<P.length;i++)if(z<=P[i][0])return mix(P[i-1][1],P[i][1],(z-P[i-1][0])/(P[i][0]-P[i-1][0]));return P[P.length-1][1]};
   const edge=z=>W-.30*map(z,3.10,3.58);
   const F=(u,z,d=0)=>[e*(L-back(z)-.55*Math.max(0,abs(u)-.98)-.03*abs(u)+d),e*u,z];
@@ -271,7 +272,7 @@ function eh200(m){
   for(const a of both){
    const S=(x,z,d=0)=>[e*x,e*a*(W+d),z],rev=a>0,X=10.5;
    m.part='body';
-   m.surface('white',(v,z)=>{const p=F(a*edge(z),z);return [mix(e*.16,p[0],v),e*a*W,z]},[0,1],[B,1.18,1.1801,1.8,2.4,3.10],rev,true,(p,k)=>k<2?C.coal:C.deep);
+   m.surface('white',(v,z)=>{const p=F(a*edge(z),z);return [mix(e*.16,p[0],v),e*a*W,z]},[0,1],m.near?[B,1.18,1.1801,1.38,1.76,2.24,2.32,3.06,3.10]:[B,1.18,1.1801,1.8,2.4,3.10],rev,true,(p,k)=>k<2?C.coal:C.deep);
    m.surface('white',(x,z)=>[e*x,e*a*mix(W,W-.30,map(z,3.10,3.36)),z],[.16,9.6],[3.10,3.36],rev,true,C.sky);
    m.surface('white',(k,z)=>S(mix(.20,8.76-.68*map(z,1.78,3.08),k),z,.006),[0,1],[1.78,3.08],rev,true,C.sky);
    // Side view of EH200-18: door, and a window that leans with the nose.
