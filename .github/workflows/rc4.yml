@@ -1,7 +1,7 @@
 name: Regional and RC5 candidate checks
 on:
   push:
-    branches: [feature/regional-network-expansion, feature/honda-coupling-rc4, feature/rc4-four-lines, feature/rc5-scenery-fleet]
+    branches: [feature/regional-network-expansion, feature/honda-coupling-rc4, feature/rc4-four-lines, feature/rc5-scenery-fleet, feature/rc6-fleet-quality]
   pull_request:
     paths: ['Source/**', 'Tests/Routes/**', 'CMakeLists.txt', '.github/workflows/rc4.yml']
 permissions:
