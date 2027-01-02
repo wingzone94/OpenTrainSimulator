@@ -34,7 +34,7 @@ function localMoulding(m,F,s){
  }
  if(old && !s.back){
   // The Yokosuka and Shonan cars carry a bare metal bellows frame.
-  cabRim(m,F,.475,1.136,3.159,.068,(s.kintaro||s.id==='Y115'||s.id==='S115')?[
+  cabRim(m,F,.475,1.136,3.159,.068,(s.kintaro||s.id==='Y115')?[
    ['steel',0,.073,.018,.108],['satin',.018,.108,.040,.130],
    ['satin',.040,.130,.052,.130],['seal',.052,.130,.060,.100]
   ]:[
@@ -244,6 +244,7 @@ function e353Skirt(m,s){
  m.surface('white',(q,z)=>F(q*mix(.735,.752,map(z,.23,.43)),z,.012),samples(-1,1,m.L(16,8,5)),[.232,.33,.428],false,true,paintB3('6d7480'));
 }
 function pilot3(m,s){
+ if(jnr115(s.id))return jnr115Pilot(m,s);
  if(kinOf(s)==='U223')return hinenoSkirt(m,s);
  if(kinOf(s)==='G211')return s.guard?guardOf(m,s,s.guard):frameSkirt(m,s);
  // E131: one black plough, joined below the coupler.
@@ -447,6 +448,7 @@ function localToki(m,s,F){
 }
 function localOkayama(m,s,F){
  if(kinOf(s)==='U223')return face223(m,s,F);
+ if(jnr115(s.id))return jnr115Front(m,s,F);
  if(s.jnr)return okayamaSteel(m,s,F);
  if(kinOf(s)==='U227')return uraraFront(m,s,F);
  throw Error('unknown cab '+kinOf(s));

@@ -24,6 +24,7 @@ function plainTrim(m,s,first){
  }
 }
 function localWipers(m,s,F){
+ if(jnr115(s.id))return jnr115Wipers(m,F);
  m.part='wipers';
  if(s.design==='east'){
   // Two long blades rest almost level; the third stands beside the pillar.

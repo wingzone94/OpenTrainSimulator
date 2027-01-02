@@ -99,7 +99,14 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
   const band=kinOf(s)==='G315'&&!crew&&!leaf,white=kinOf(s)==='G313'&&crew;
   const skin=band?'white':white?'porcelain':kinOf(s)==='U227'?'satin':s.body;
   const tint=band?paintB3('f4683a'):s.tone;
-  paneReturn(m,F,l,r,b,t,radius,m.near?[
+  // The sashes of the 115 stand inside a painted reveal. Only the fixed panes
+  // beside the doors have a bright frame.
+  const painted=jnr115(s.id)&&!crew&&!leaf&&!quarter,own=([,,z])=>{const c=s.zones.filter(c=>!c[3]).findLast(([lo,hi])=>z>=lo&&z<=hi);return c?c[2]:s.tone};
+  paneReturn(m,F,l,r,b,t,radius,m.near?painted&&r-l>.61?[
+   ['',-.018,depth+.003,.001],[skin,-.004,depth+.003,radius,own],[skin,.002,depth-.002,radius,own],[skin,.004,-.030,radius,own],['polish',.018,-.029],['seal',.022,-.032]
+  ]:painted?[
+   ['',-.030,depth+.002,.001],[skin,-.020,depth+.003,radius+.014,own],['polish',-.004,depth+.012],['satin',.006,depth+.010],['rubber',.012,depth+.004],['seal',.013,-.031]
+  ]:[
    ['',s.brightFrame&&!crew?-.038:-.018,depth+.004,.001],[skin,s.brightFrame&&!crew?-.034:-.014,depth+.005,radius+(s.brightFrame&&!crew?.034:.014),tint],
    [(s.jnr||s.oldSteel)&&!crew&&r-l>.61||s.brightFrame&&!crew?'polish':gasket,s.brightFrame&&!crew?-.002:-.006,depth+.011],
    [gasket,.009,depth+.013],['rubber',.015,depth+.007],['seal',.015,-.031]
