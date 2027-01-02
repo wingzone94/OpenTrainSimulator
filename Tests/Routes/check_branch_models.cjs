@@ -34,7 +34,7 @@ function pathTest(faces,name,origin,rays){
  return panes;
 }
 const expected={
- F210:'End',F510:'End',H200:'End',F64:'End',Koki:'Mid Pan Upper Rear',Taki:'Mid Rear',
+ F210:'End',F510:'End',H200:'End',F64:'End',F62:'End',Koki:'Mid Pan Upper Rear',Taki:'Mid Rear',
  G313:'End Rear Leaf Desk Board Return Nakatsugawa Shiojiri',G211:'End Rear Leaf Desk Pan',
  G315:'End Rear Leaf Desk Mid Pan Board Return Nakatsugawa Shiojiri Nagoya',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return OfunaRapid OmiyaRapid',
  Y233:'End Rear Leaf Desk Mid Pan Board Return Rapid',Y205:'End Rear Leaf Desk Mid Pan Board Return',
@@ -247,7 +247,7 @@ for(const name of all){
    }
   }
   // Locomotives and wagons have lengths of their own.
-  if(/^B3(F210|F510|H200|F64|Koki|Taki)$/.test(series))assert(xmax-xmin>12&&xmax-xmin<25.2&&zmin>=-.072&&zmax<5.55,name+' '+xmin+' '+xmax);
+  if(/^B3(F210|F510|H200|F64|F62|Koki|Taki)$/.test(series))assert(xmax-xmin>12&&xmax-xmin<25.2&&zmin>=-.072&&zmax<5.55,name+' '+xmin+' '+xmax);
   else if(['End','Rear','Idle'].includes(role)){
    assert(xmin>=-10.6&&xmax<=10.6&&xmax>(series==='B3F63'?9:series==='B3D11'?8.7:9.62)&&zmin>=-.072&&zmax<5.55,name);
    if(local){
