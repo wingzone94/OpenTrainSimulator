@@ -148,10 +148,11 @@ function odawaraCab(m,id,back,signed=false,parked=false){
 
 // Fourth batch, 16117. Use the same surface for the skin, windows and LED insert.
 // Coordinates estimated from the 16017 cab and a broadside view of 16117.
+// Heights read from Tokyo-Metro_Series16000-16031.jpg, scaled on the width and the coupler.
 function metro16117(m,s,F){
  baseNose(m,s,F,'aluminium');
  const mint=paintB3('00bc8c'),jade=paintB3('009876'),lime=paintB3('b9d93d');
- const U=samples(-1,1,m.L(48,32,20)),arch=u=>1.883+.274*(u/1.24)**2;
+ const U=samples(-1,1,m.L(48,32,20)),arch=u=>1.750+.262*(u/1.24)**2;
  const width=z=>1.025+.297*smooth(map(z,1.23,2.99))-.065*smooth(map(z,3.23,3.52));
  const band=(mat,b,t,d,tint=null)=>m.surface(mat,(v,k)=>{
   const z=mix(b(v),t(v),k);
@@ -159,45 +160,47 @@ function metro16117(m,s,F){
  },U,samples(0,1,m.L(9,6,4)),false,true,tint);
  m.part='front-livery';
  const line=v=>arch(v*1.20);
- band('white',()=>1.224,()=>1.563,.018,jade);
- band('white',()=>1.56,v=>line(v)-.142,.020,mint);
+ band('white',()=>1.138,()=>1.441,.018,jade);
+ band('white',()=>1.438,v=>line(v)-.142,.020,mint);
  band('white',v=>line(v)-.145,v=>line(v)-.055,.024,lime);
  band('white',v=>line(v)-.058,line,.026,jade);
  band('obsidian',v=>line(v)-.002,()=>3.365,.028);
- band('gunmetal',()=>3.363,()=>3.626,.022);
+ band('white',()=>3.363,()=>3.626,.022,paintB3('8b9199'));
+ m.surface('white',(q,z)=>F(q*mix(1.262,1.20,map(z,3.50,3.645)),z,.034),samples(-1,1,m.L(28,14,7)),samples(3.47,3.647,m.L(12,4,2)),false,true,paintB3('8b9199'));
  // Offset escape door. The bottom follows the fold in the turquoise apron.
  for(const a of [-.675,.009]){
   m.surface('rubber',(u,z)=>F(a+u,z,.048),[-.013,.013],
-   [1.23,1.31,1.408,1.56,1.82,2.06,2.47,2.85,3.19,3.36]);
+   [1.14,1.20,1.30,1.438,1.70,2.06,2.47,2.85,3.19,3.36]);
  }
- m.patch('seal',F,-.66,-.007,1.217,1.238,.042,0,10,1);
+ m.patch('seal',F,-.66,-.007,1.132,1.150,.042,0,10,1);
  m.patch('screen',F,-1.171,-.726,3.048,3.281,.054,.028,9,4);
  m.patch('screen',F,.07,1.18,3.042,3.279,.055,.026,14,5);
  m.part='destination';
  if(m.mid)lettering(m,F,'51S',-.941,3.157,.305,.126,.076,'matrix');
  m.part='front-lettering';
- if(m.mid)number(m,F,s.back?'16017':'16117',-.333,1.636,.361,.092,.046,'panel');
+ if(m.mid)number(m,F,s.back?'16017':'16117',-.333,1.512,.345,.100,.046,'satin');
  for(const a of both){
   m.part='lamps';
-  const z=1.674;
+  // A lobe that holds the head lamp and an upright tail lamp at the outer end.
+  const z=1.520;
   m.surface('obsidian',(q,k)=>{
-   const u=mix(.786,1.057+.079*k,q),b=z-.079+.015*q;
-   return F(a*u,mix(b,z+.06+.189*smooth(map(q,.33,.91)),k),.046);
-  },samples(0,1,m.L(14,9,6)),[0,.5,1],a<0);
-  m.patch('obsidian',F,a*.841-.090,a*.841+.090,z-.077,z+.077,.052,.073,8,5);
-  lens(m,F,a*.856,z,.041,.077,s.back?'unlit':'beam');
-  lens(m,F,a*.966,z+.004,.032,.076,s.back?'tail':'redglass');
+   const u=mix(.800,1.055+.060*k,q),b=z-.072;
+   return F(a*u,mix(b,z+.066+.140*smooth(map(q,.48,.66)),k),.046);
+  },samples(0,1,m.L(16,9,6)),[0,.5,1],a<0);
+  m.patch('obsidian',F,a*.841-.085,a*.841+.085,z-.073,z+.067,.050,.068,8,5);
+  lens(m,F,a*.955,z-.004,.040,.077,s.back?'unlit':'beam');
+  m.surface(s.back?'tail':'redglass',(q,k)=>F(a*mix(1.000,1.046+.055*k,q),mix(z+.070,z+.190,k),.060),[0,.5,1],[0,.5,1],a<0);
   m.part='front-livery';
   m.surface('white',(q,z)=>{
-   const u=mix(.385,1.375,q);return F(a*u,z,.015);
-  },samples(0,1,12),[1.015,1.10,1.205],a<0,true,paintB3('aeb4b5'));
+   const u=mix(.385,1.375,q);return F(a*u,z,.020);
+  },samples(0,1,12),[.935,1.03,1.138],a<0,true,paintB3('c4c6c9'));
  }
  m.part='wipers';
  if(m.mid){
-  wiper(m,F,[.91,1.926],[.66,2.115],[.203,2.65],.114,true,true);
-  wiper(m,F,[-.734,2.041],[-.852,2.277],[-1.044,2.71],.106,false,true);
+  wiper(m,F,[.68,1.800],[.47,2.02],[.10,2.42],.114,true,true);
  }
- m.patch('well',F,-.367,.367,1.013,1.15,.044,.031,12,4);
+ m.patch('well',F,-.367,.367,.936,1.060,.044,.031,12,4);
+ m.patch('white',F,-.387,.387,1.058,1.138,.022,0,12,1,false,paintB3('c4c6c9'));
  // The silver cheeks curve inward to a recessed black lower crossmember.
  m.part='pilot';
  const zs=[.315,.35,.46,.60,.81,.99,1.023], skin=(v,z)=>{

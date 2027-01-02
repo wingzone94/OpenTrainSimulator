@@ -121,9 +121,17 @@ function qualityPrivate(s){
  }
 }
 
+// The shared console is wider than the strongly curved 16000 nose. Draw its
+// shell back behind the lining; the instruments and handles stay in place.
+function deskInside(m,F){
+ for(const f of m.faces)if(f[4]==='desk')for(const v of f.slice(1,4))
+  v[0]=Math.min(v[0],F(v[1],v[2])[0]-10.13);
+}
+
 // Explicit dispatch at the assembly boundary keeps non-Metro generators intact.
 function qualityPrivateCar(m,id,role){
  localCar(m,id,role);
+ if(role==='Desk'&&id==='C160')deskInside(m,faceMap(localShapes[id]));
  if(!m.near)return;
  if(role==='Desk'&&['P07','P15','C160'].includes(id))metroDeskTrim(m,id);
  if((id==='P15'||id==='C160')&&['End','Rear','Mid','Pan'].includes(role))
