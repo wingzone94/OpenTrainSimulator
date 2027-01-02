@@ -2,7 +2,7 @@
 // Read from Commons Series115-1000_T1040.jpg (3224 px wide) at 203 px per metre:
 // body width 2.90 m and foot of the body at 1.00 m. Depths are estimates. The glass
 // starts at 2.42 m, 9 cm lower than on the car, because the driver looks through it.
-const jnr115=id=>['S115','T113','Y113','Y115','N115','K115','U115','U113'].includes(id);
+const jnr115=id=>['S115','T113','Y113','Y115','N115','K115','U115','U113','W113'].includes(id);
 function jnr115Front(m,s,F){
  const body=z=>faceTone(s,z),door=s.doorTint||body(2.2),lo=2.415,hi=3.095,bare=paintB3('6c6e71');
  const n=m.L(22,12,7);
@@ -42,6 +42,8 @@ function jnr115Front(m,s,F){
   // Horn behind a round lid with a hinge bar, and the bracket above it.
   m.part='typhon';
   const y=a*.603,zy=s.lowTyphon?1.405:2.110,lid=s.lowTyphon?door:body(zy);
+  if(s.domeHorn)collar(y,zy,[[.001,.118],[.020,.117],[.046,.110],[.070,.085],[.080,.045],[.082,.001]],lid);
+  else{
   collar(y,zy,[[.001,.112],[.022,.110],[.027,.101],[.014,.096]],lid);
   m.patch('seal',F,y-.096,y+.096,zy-.096,zy+.096,.012,.0955,8,8);
   m.patch('white',F,y-.088,y+.088,zy-.088,zy+.088,.016,.0875,8,8,false,lid);
@@ -49,6 +51,7 @@ function jnr115Front(m,s,F){
    dyed(()=>m.rod('white',F(y,zy-.100,.024),F(y,zy+.100,.024),.012,6),lid);
    for(const b of both)m.patch('well',F,y+b*.074-.010,y+b*.074+.010,zy-.022,zy+.022,.018,.002,1,2);
    if(!s.lowTyphon)m.patch('white',F,y-.060,y+.060,zy+.104,zy+.165,.022,.006,3,2,false,lid.map(v=>v*.9));
+  }
   }
   m.part='step-ledges';
   ledge(a>0?.510:-1.250,a>0?1.250:-.510,2.345,.026,.014,body(2.345));
@@ -61,6 +64,7 @@ function jnr115Front(m,s,F){
  }
  // Gangway: narrow door, deep bare frame for the bellows, clamps and two lifting eyes.
  m.part='gangway-surround';
+ const first=m.faces.length;
  m.patch('shade',F,-.455,.455,1.090,3.165,.020,.09,8,8);
  m.patch('white',F,-.425,.425,1.120,3.140,.050,.075,9,8,false,()=>door);
  m.patch('rubber',F,-.372,.372,2.375,3.085,.056,.095,8,8);
@@ -73,7 +77,17 @@ function jnr115Front(m,s,F){
  }
  // The Okayama cars have lost their bellows; a painted rib is left round the door.
  if(s.noBellows)dyed(()=>cabRim(m,F,.486,1.105,3.185,.130,[['white',0,-.012,0,.048],['white',0,.048,.010,.060],['white',.010,.060,.046,.060],['white',.046,.060,.056,.048],['white',.056,.048,.058,-.010]]),door);
- else if(!s.back||s.frameBothEnds)gangwayFrame(m,F,{face:bare,rubber:s.rimRubber,metal:paintB3('999a9c')});
+ // Bands that run on over the door and its rib.
+ if(s.doorBands){
+  const out=m.faces.splice(first);
+  for(const f of out){
+   if(f[0]!=='white'){m.faces.push(f);continue}
+   for(const g of s.faceRows.slice(1).reduce((l,[z])=>l.flatMap(t=>cutAt(t,z)),[f])){
+    const c=body((g[1][2]+g[2][2]+g[3][2])/3),v=p=>[...p.slice(0,6),...c];m.faces.push(['white',v(g[1]),v(g[2]),v(g[3]),f[4]]);
+   }
+  }
+ }
+ if(!s.noBellows&&(!s.back||s.frameBothEnds))gangwayFrame(m,F,{face:bare,rubber:s.rimRubber,metal:paintB3('999a9c')});
  if(s.apron&&m.mid){
   // Crossing plate folded up against the door, on two hinges with a catch between.
   const top3=door.map(v=>v*.92),W3=z=>.300-.075*map(z,1.385,1.475);
@@ -88,7 +102,7 @@ function jnr115Front(m,s,F){
  dyed(()=>cabRim(m,G,.425,3.200,3.560,.075,[['white',0,-.42,0,.046],['white',0,.046,.012,.060],['white',.012,.060,.090,.060]]),top);
  m.patch('rubber',G,-.346,.346,3.238,3.494,.0605,.050,8,5);
  m.patch('white',G,-.324,.324,3.258,3.474,.064,.036,8,4,false,paintB3(s.blind?s.blind[0]:'d9d2bd'));
- if(m.mid)lettering(m,G,s.noBellows?'岡山':'普通',0,3.366,.44,.150,.068,s.blind?(s.blind[1]==='led'?'amber':'snow'):'gunmetal');
+ if(m.mid)lettering(m,G,s.noBellows?s.blindDetail[0]:'普通',0,3.366,.44,.150,.068,s.blind?(s.blind[1]==='led'?'amber':'snow'):'gunmetal');
  m.part='cab-placard';
  if(s.number!==''){
   m.patch('ivory',F,-1.415,-1.290,2.945,3.030,.052,.006,2,1);

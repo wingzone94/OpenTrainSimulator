@@ -16,8 +16,7 @@ function qualityEast(s){
  if(glass[s.id])s.glassTint=glass[s.id];
  // Window belts, leaf finishes and cooler footprint estimated from side views.
  if(s.id==='W113'){
-  s.doorTint=paintB3('b5b1a9');
-  s.zones=[[1.60,1.71,paintB3('2f5fb4')],[1.86,3.04,paintB3('7d6450')]];
+  s.zones=[[1.775,1.910,paintB3('3560cf')],[1.910,3.120,paintB3('6e5a50')]];
  }
  if(s.id==='H233'){
   s.scheme=[[1.47,1.695,'34c0db'],[1.695,1.815,'f6dc49'],[3.085,3.155,'f6dc49'],[3.155,3.235,'34c0db']]
