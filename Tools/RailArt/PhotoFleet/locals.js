@@ -367,11 +367,11 @@ localShapes.C201={...steel105,oldSteel:true,roofTint:'8b8f90',smoothRoof:true,fr
 // round the three front lights and pale run and destination blinds.
 const old105={...steel105,oldSteel:true,noBeads:true,roofTint:'7f8385',smoothRoof:true,capTint:undefined,sash:[1.985,2.865],bareFoot:true,front:'f103',
  frontWindows:[[-1.150,-.420,2.235,2.905],[-.375,.375,2.235,2.905],[.420,1.150,2.235,2.905]],
- wipers:{sym:[[.55,2.985],[.62,2.86],[.98,2.36]],d:.050,pair:false},
+ flushGlass:true,wipers:{extra:[[[.840,2.125],[.930,2.260],[1.060,2.480]]],d:.064,pair:false},
  signAt:{to:[.830,3.205,.62,.225],run:[-.835,3.205,.50,.185,'07M','seam'],d:.034,ink:'seam',pale:true}};
 localShapes.B103={...old105,name:'103系 鶴見線',cars:3,paint:'f0b41c',signs:{Board:['','扇町','OGIMACHI'],Return:['','鶴見','TSURUMI'],Sea:['','海芝浦','UMI-SHIBAURA']},own:{pan:2}};
-localShapes.B101={...old105,name:'101系 南武支線',cars:2,paint:'ecd9a8',belt:[1.40,1.80,'1f8a63'],signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},
- signAt:{...old105.signAt,run:[-.835,3.205,.50,.185,'833H','seam']},own:{pan:1,scheme:[[1.40,1.80,'1f8a63']]}};
+localShapes.B101={...old105,name:'101系 南武支線',cars:2,paint:'e3cba6',belt:[1.480,1.840,'1f8a63'],footBelt:[1.000,1.085,'1d4a38'],leafBelt:[[1.480,1.840,'1f8a63']],signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},
+ signAt:{...old105.signAt,run:[-.835,3.205,.50,.185,'833H','seam']},own:{pan:1,scheme:[[1.480,1.840,'1f8a63'],[1.000,1.085,'1d4a38']]}};
 localShapes.B205={...localShapes.Y205,frontWindows:[[-1.160,1.160,2.010,3.110]],wipers:[[[.20,1.97],[.02,2.06],[-.50,2.12],.055,true],[[1.00,1.97],[.80,2.06],[.28,2.12],.055,true]],kin:'Y205',like:'Y205',front:'f205n',name:'205系1100番台 鶴見線',markInk:'panel',cars:3,skirt:{mat:'tin',x:9.68,b:.28,t:.90,hole:.62,cut:.52},noseTint:'aeb3b9',skin:'white',guard:{},
  sash209:[[1.700,1.928,'f4bd1f'],[1.628,1.700,'f3f4f2'],[1.548,1.628,'3a90dd']],signs:{Board:['','扇町','OGIMACHI'],Return:['','鶴見','TSURUMI'],Sea:['','海芝浦','UMI-SHIBAURA']},signAt:{to:[0,3.325,.62,.18],d:.050,ink:'sorange'},
  own:{pan:2,scheme:[[1.630,1.865,'f4bd1f'],[1.595,1.630,'f3f4f2'],[1.545,1.595,'3a90dd'],[3.20,3.298,'f4bd1f']]}};
