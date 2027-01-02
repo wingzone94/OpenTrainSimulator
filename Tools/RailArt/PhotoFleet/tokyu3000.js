@@ -37,13 +37,8 @@ function three(m,s,back){
   number(m,F,back?s.tail:s.head,.493,1.601,.277,.089,.045,'white',false,0,.103);
  }else{
   for(const [b,t,mat] of [[1.265,1.374,'indigo'],[1.374,1.408,'white'],[1.408,1.763,'tky']]){
+   // 3104 on the Meguro line: the belt stops at the corner of the cab.
    m.patch(mat,F,-W,W,b,t,.023,0,m.L(46,28,14),2);
-   for(const a of both){
-    m.surface(mat,(v,z)=>{
-     const p=F(a*W,z,.023);
-     return [mix(s.join,p[0],v),a*(W+.005),z];
-    },[0,1],[b,t],a>0);
-   }
   }
   number(m,F,back?s.tail:s.head,.969,1.317,.352,.087,.048,'white',false,0,.145);
  }
@@ -64,6 +59,6 @@ function three(m,s,back){
  m.part='bumper';
  flange(m,F,W-.002,.928,1.119,R?'renew':'bright',.093,.019);
  m.patch('well',F,-.349,.349,.899,1.045,.108,[.001,.022],8,1);
- plough(m,s,{mat:R?'renew':'satin',width:1.365,b:.209,t:.927,x:9.804,lip:.096,rake:.104,hole:.604,cut:.611,taper:.115,rad:.074,sweep:.012});
+ plough(m,s,{mat:R?'renew':'white',tint:R?undefined:'5d646b',width:1.365,b:.209,t:.927,x:9.804,lip:.096,rake:.104,hole:.604,cut:.611,taper:.115,rad:.074,sweep:.012});
  coupling(m,9.961,.829);
 }

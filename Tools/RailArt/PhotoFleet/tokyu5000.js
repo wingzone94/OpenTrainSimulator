@@ -44,7 +44,7 @@ function five(m,s,back){
    m.patch(s.top,F,.852,.930,1.841,1.919,.040,.004,2,1);
    number(m,F,back?s.tail:s.head,1.082,1.880,.245,.100,.042,'snow',false,0,.170);
   }else m.patch('liner',F,.774,1.213,1.784,1.946,.055,.023,6,1);
-  if(!R&&!ten)number(m,F,back?s.tail:s.head,1.009,1.865,.306,.087,.067,'tin',false,0,.144);
+  if(!R&&!ten)number(m,F,back?s.tail:s.head,1.000,1.865,.330,.098,.067,'white',false,0,.170);
  }
  m.part='lighting';
  for(const a of both){
@@ -82,7 +82,7 @@ function five(m,s,back){
   const notch=z=>ten?mix(.495,.385,map(z,.941,1.113)):.387;
   m.patch('well',F,z=>-notch(z),notch,.941,1.113,.061,[.002,.056],7,1);
  }
- plough(m,s,{mat:R?'white':'satin',tint:R?'f05a4e':undefined,width:1.302,b:.222,t:.679,x:9.809,lip:.058,rake:-.061,hole:.551,cut:.369,taper:.13,rad:.053,small:true,access:false});
+ plough(m,s,{mat:'white',tint:R?'f05a4e':'5d646b',width:1.302,b:.222,t:.679,x:9.809,lip:.058,rake:-.061,hole:.551,cut:.369,taper:.13,rad:.053,small:true,access:false});
  if(R&&m.near){
   // Skirt: hinged flap on the left, long seam on the right, fold at two thirds height.
   const P=(u,z,d=0)=>{const v=map(z,.222,.679),q=abs(u/1.302);return [9.809+.061*(1-v)-.058*q*q-cornerOffset(1.302,.154,u)+d,u*(1-.13*(1-v)**2),z+.041*q*q*(1-v)]};

@@ -38,9 +38,6 @@ function crewBay(m,s,a,back=false){
  }else if(blue){
   T('sblue',border-.032,J,3.107,3.29,.008);
   T('sorange',border-.032,J,s.base+.104,s.base+.199,.026);
- }else if(old){
-  T('tky',border,J,1.416,1.79,.029);
-  T('indigo',border,J,1.27,1.386,.028);
  }
  T(nav?'nightTrim':'edge',x-.214,x+.214,2.015,3.014,.032,.058);
  T('rubber',x-.196,x+.196,2.037,2.991,.035,.053);

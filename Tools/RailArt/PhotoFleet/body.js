@@ -122,7 +122,8 @@ function bands(m,s,a,left,right){
   if(tri){
    for(const x of s.doors)paint('tky',Math.max(x-.71,left),Math.min(x+.71,right),3.17,3.232,.008);
   }
-  if(!tri&&left>6.9)right=Math.min(right,8.056);
+  // On the 3000 a short piece follows the last door; the cab itself is bare.
+  if(left>6.9)right=Math.min(right,tri?(s.join>right-.02&&right<9.3?s.doors[3]+1.02:right):8.056);
   paint('tky',left,right,tri?1.416:1.467,tri?1.79:1.838);
   if(tri){
    paint('white',left,right,1.383,1.416);

@@ -35,6 +35,11 @@ function commuterSO(m,id,role){
   const fronts={egg,three,five,wedge,naval,east};
   fronts[s.design](m,s,back);
  }
+ // Toyoko and Meguro belts are vermilion rather than the crimson of the shared swatch.
+ if((s.design==='three'||s.design==='five')&&!s.renewed){
+  const dye=paintB3(s.design==='three'?'dd4a28':'d8382b');
+  for(let i=0;i<m.faces.length;i++){const f=m.faces[i];if(f[0]==='tky')m.faces[i]=['white',...f.slice(1,4).map(v=>[...v.slice(0,6),v[6]*dye[0],v[7]*dye[1],v[8]*dye[2]]),f[4]]}
+ }
  // The Sotetsu line blue is a royal blue; the shared swatch is too pale for it.
  if(s.top==='sblue')tintFaces(m,0,[.50,.66,.86],'sblue');
 }
