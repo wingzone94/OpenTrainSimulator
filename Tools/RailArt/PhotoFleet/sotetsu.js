@@ -33,7 +33,9 @@ function sotetsuName(m,F,x,z,light=false,d=.049,k=1){
 }
 function wedge(m,s,back){
  const F=faceMap(s),W=s.half;
- baseNose(m,s,F,'aluminium');
+ // 8711 beside 8708 on Commons: pale silver paint, one royal blue line.
+ const pale=paintB3('c9cdd0');
+ baseNose(m,{...s,tintRows:[]},F,'white','white',()=>pale);
  for(const a of both){
   m.surface('sblue',(k,z)=>{const p=F(a*W,z);return [mix(s.join,p[0],k),p[1]+a*.008,mix(z,p[2],k)]},[0,1],[3.107,3.293],a>0);
  }
@@ -42,7 +44,7 @@ function wedge(m,s,back){
  const U=samples(-pi/2,pi/2,m.L(42,24,13)).map(t=>1.391*sin(t));
  const low=u=>1.651+.012*(u/1.392)**4;
  m.patch('panel',F,-1.389,1.389,1.634,3.598,.035,[.052,.162],m.L(38,24,14),10);
- m.ribbon('slight',F,U,u=>[u,low(u)-.099],u=>[u,low(u)+.03],.058);
+ m.ribbon('sblue',F,U,u=>[u,low(u)-.099],u=>[u,low(u)+.03],.058);
  m.part='glazing';
  m.patch('visor',F,-1.357,1.357,3.005,3.56,.045,[.006,.129],m.L(33,19,12),5);
  m.patch('windscreen',F,-.501,1.345,2.018,3.018,.053,[.018,.01],m.L(22,16,10),5);
@@ -60,7 +62,7 @@ function wedge(m,s,back){
  wiper(m,F,[1.17,1.91],[.733,2.089],[.137,2.128],.081);
  m.part='identification';
  sotetsuName(m,F,-1.007,1.839,true,.069,.864);
- number(m,F,back?s.tail:s.head,1.028,1.851,.396,.112,.063,'white',false,0,.147);
+ number(m,F,back?s.tail:s.head,.945,1.851,.396,.112,.063,'white',false,0,.147);
  // Closely spaced headlamps share a single bezel below the blue line.
  m.part='lighting';
  for(const [b,h,mat,w,d] of [[1.147,.289,'edge',.672,.029],[1.158,.269,'polish',.648,.034],[1.191,.211,'gunmetal',.581,.048],[1.209,.177,'well',.522,.059]])
@@ -73,23 +75,25 @@ function wedge(m,s,back){
    return [mix(p[0]-.059,p[0],v),p[1]+a*.006,p[2]];
   },[0,1],[.985,1.507,1.648,1.885,1.986,3.343],a>0);
  }
- plough(m,s,{mat:'frost',width:1.357,b:.335,t:.971,x:9.614,lip:.05,rake:.034,hole:.487,cut:.461,taper:.024,rad:.013,access:false,sweep:.004});
+ plough(m,s,{mat:'white',tint:'c9cdd0',width:1.357,b:.335,t:.971,x:9.614,lip:.05,rake:.034,hole:.487,cut:.461,taper:.024,rad:.013,access:false,sweep:.004});
  m.panel('edge',0,9.713,0,1.018,1.039,.173,.02,.229);
  m.panel('frost',0,9.752,0,1.01,1.013,.131,.014,.232);
  coupling(m,9.96,.804);
 }
 function naval(m,s,back){
- const F=faceMap(s),W=s.half;
+ // 9704 on Commons: navy only round the rim and below. The field that carries
+ // both windows is charcoal, and the skirt follows the body across one fine seam.
+ const F=faceMap(s),W=s.half,coal=paintB3('2b2f37');
  baseNose(m,s,F,'night');
  m.part='glazing';
  m.patch('nightTrim',F,-1.345,1.332,1.186,3.59,.012,[.043,.166],m.L(36,23,14),13);
- m.patch('night',F,-1.332,1.318,1.213,3.561,.02,[.041,.157],m.L(36,23,14),13);
+ m.patch('white',F,-1.332,1.318,1.213,3.561,.02,[.041,.157],m.L(36,23,14),13,false,coal);
  m.patch('seal',F,-.461,1.302,1.733,3.51,.035,[.091,.147],m.L(24,15,10),9);
  m.patch('panel',F,-.427,1.287,1.768,3.475,.043,[.092,.141],m.L(24,15,10),8);
  m.patch('windscreen',F,-.383,1.251,2.11,3.442,.051,[.037,.121],m.L(24,15,10),8);
  m.patch('visor',F,-.385,1.25,2.954,3.43,.063,[.005,.123],m.L(22,15,10),4);
  m.patch('seal',F,-1.304,-.51,1.156,3.138,.028,[.018,.066],14,7);
- m.patch('night',F,-1.293,-.524,1.169,3.122,.04,[.016,.054],14,7);
+ m.patch('white',F,-1.293,-.524,1.169,3.122,.04,[.016,.054],14,7,false,coal);
  ringPanel(m,F,-.904,2.317,.584,1.201,.106,.055,'sea',.021,false,10,4);
  m.patch('screen',F,-1.24,-.58,3.181,3.381,.036,.051,10,2);
  wiper(m,F,[.456,2.028],[.105,2.195],[-.343,2.195],.078);
@@ -102,12 +106,12 @@ function naval(m,s,back){
   lens(m,F,x,3.276,.056,.089,back?'tail':'beam');
  }
  m.part='identification';
- number(m,F,back?s.tail:s.head,1.001,1.642,.483,.132,.073,'white',false,0,.117);
+ number(m,F,back?s.tail:s.head,.925,1.642,.440,.132,.073,'white',false,0,.117);
  sotetsuName(m,F,-.951,1.629,true,.073,.924);
  flange(m,F,1.326,1.147,1.18,'nightTrim',.046,.007);
  m.patch('well',F,-.387,.387,.937,1.081,.057,[.008,.033],8,1);
  m.box('tar',9.399,0,.87,.208,2.49,.304);
- plough(m,s,{mat:'night',width:1.365,b:.228,t:.864,x:9.698,lip:.193,rake:.079,hole:.449,cut:.464,taper:.075,rad:.05,sweep:.048,access:false});
+ plough(m,s,{mat:'night',width:1.365,b:.228,t:.962,x:9.722,lip:.193,rake:.079,hole:.449,cut:.464,taper:.075,rad:.05,sweep:.048,access:false});
  coupling(m,9.963,.836);
 }
 

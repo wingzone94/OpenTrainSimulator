@@ -18,8 +18,8 @@ function serviceSign(m,s,city){
    display(m,F,-.446,3.237,.664,.201,'各停','LOCAL','',.078);
    display(m,F,.439,3.237,.76,.201,...destination,'',.078);break;
   case 'wedge':
-   display(m,F,.193,3.323,.7,.221,...destination,'',.073,'amber');
-   display(m,F,.836,3.323,.55,.221,'各停','LOCAL','',.073,'amber');break;
+   display(m,F,.118,3.323,.55,.221,'各停','LOCAL','',.073,'amber');
+   display(m,F,.786,3.323,.7,.221,...destination,'',.073,'amber');break;
   case 'naval':display(m,F,.276,3.281,1.096,.211,...destination,'各停',.077);break;
   case 'east':display(m,F,0,3.3,1.348,.222,...destination,'各停',.077);break;
  }
@@ -35,6 +35,8 @@ function commuterSO(m,id,role){
   const fronts={egg,three,five,wedge,naval,east};
   fronts[s.design](m,s,back);
  }
+ // The Sotetsu line blue is a royal blue; the shared swatch is too pale for it.
+ if(s.top==='sblue')tintFaces(m,0,[.50,.66,.86],'sblue');
 }
 function localHP(m,trailer){
  const s={...stock.HF01,trailer};
