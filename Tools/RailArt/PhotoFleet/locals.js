@@ -6,9 +6,9 @@ const paintB3=hex=>hexRGB(hex).map((x,i)=>clamp((x/materials.white[i])**2.2));
 // tests ask for the kin; signs, liveries and datums keep the class itself.
 const kinOf=s=>s.kin||s.id;
 const localShapes={
- G313:{cars:2,name:'313系3000番台',layout:'semi',passage:true,join:9.091,crew:8.536,roof:3.697,
+ G313:{cars:2,name:'313系3000番台',layout:'semi',passage:true,join:9.091,crew:8.70,roof:3.697,
   flare:.072,base:1.008,windows:4,body:'inox',scheme:[[1.629,1.664,'f6f4ea'],[1.665,1.868,'f4683a'],[1.869,1.899,'f8f4e9'],[3.114,3.189,'f4683a']],
-  profile:{knots:[1.008,9.729,1.053,9.766,1.238,9.784,1.395,9.788,1.668,9.796,1.966,9.805,2.145,9.807,2.8,9.799,3.189,9.792,3.417,9.781,3.508,9.748,3.587,9.664,3.655,9.53,3.683,9.427,3.697,9.283],curve:0.074,rad:0.227,cap:0.188},
+  profile:{knots:[1.008,9.729,1.053,9.766,1.238,9.784,1.395,9.788,1.668,9.796,1.966,9.805,2.145,9.807,2.8,9.804,3.189,9.795,3.417,9.752,3.508,9.685,3.587,9.557,3.655,9.34,3.683,9.22,3.697,9.13],curve:.074,rad:.227,cap:0.188},
   frontWindows:[[-1.337,-.526,2.184,3.057],[-.299,.299,2.206,3.029],[.526,1.337,2.184,3.057]],pan:1},
  G211:{cars:3,name:'211系5000番台',layout:'bench',passage:true,join:9.337,crew:8.82,roof:3.67,
   flare:.073,base:1.001,windows:4,scheme:[[1.412,1.557,'197856'],[1.558,1.825,'f47a22'],[3.109,3.191,'ec7925'],[3.192,3.225,'0d7257']],
@@ -101,8 +101,8 @@ localShapes.T211={...localShapes.G211,kin:'G211',name:'211系3000番台',cars:10
 localShapes.U227.signs={Board:['普通','宇野','UNO'],Return:['普通','岡山','OKAYAMA'],Hiroshima:['普通','広島','HIROSHIMA'],Shimonoseki:['普通','下関','SHIMONOSEKI']};
 localShapes.C313={...localShapes.G313,kin:'G313',name:'313系5000番台',cars:6,pan:20,layout:'cross',signs:kindsOf('浜松','HAMAMATSU','豊橋','TOYOHASHI')};
 localShapes.C313.signs.Rapid=['快速','米原','MAIBARA'];localShapes.C313.signs.Special=['新快速','米原','MAIBARA'];
-localShapes.C311={...localShapes.G313,kin:'G313',front:'f311',name:'311系',cars:4,pan:4,layout:'cross',join:9.05,crew:8.30,roof:3.66,flare:.066,base:1.0,
- profile:{knots:[1.0,9.69,1.06,9.735,1.25,9.765,1.60,9.775,2.0,9.77,2.6,9.735,3.10,9.69,3.36,9.645,3.48,9.60,3.56,9.53,3.62,9.42,3.66,9.28],curve:.10,rad:.24,cap:.19},
+localShapes.C311={...localShapes.G313,kin:'G313',front:'f311',name:'311系',cars:4,pan:4,layout:'cross',join:9.34,crew:8.66,steelCab:true,cabSeam:9.31,roof:3.66,flare:.066,base:1.0,
+ profile:{knots:[1.0,9.71,1.10,9.737,1.29,9.753,1.69,9.77,2.08,9.775,2.61,9.757,3.07,9.73,3.46,9.69,3.56,9.645,3.61,9.57,3.64,9.47,3.66,9.37],curve:.06,rad:.17,cap:.19},
  frontWindows:wide3(2.09,3.08,2.06,2.90,.53,1.32,.205),signs:kindsOf('米原','MAIBARA','豊橋','TOYOHASHI'),
  scheme:[[1.629,1.664,'f6f4ea'],[1.665,1.868,'ee7326'],[1.869,1.899,'f8f4e9'],[3.114,3.189,'ee7326']],
  signAt:{kind:[0,3.31,.50,.215],to:[.935,3.27,.60,.215],d:.074,ink:'snow',tint:{新快速:'c8323a',快速:'c8323a',普通:'2c5f9e'}},
@@ -235,8 +235,8 @@ localShapes.C373={...expressBase,front:'x373',name:'373系',cars:3,pan:2,windows
  sideBeads:{low:[1.12,1.24,1.36,1.48,3.04,3.16],mid:[]},
  sideSign:{x:4.38,midX:5.12,w:.70,b:3.02,t:3.16,quiet:true},
  hiDetail:{...localShapes.E257T.hiDetail,coupler:{electric:true,pipes:true,rust:true},side:{sill:true,wear:true,beads:false,prioritySeat:false}},
- gearTint:'585652',truckType:'cone',yawDamper:true,paint:'f1f1ee',flare:.05,flareZ:1.55,lean:0,base:.98,join:8.85,crew:8.05,roof:3.64,
- profile:{knots:[.98,9.70,1.05,9.755,1.25,9.79,1.60,9.80,1.95,9.77,2.4,9.67,2.9,9.51,3.2,9.39,3.40,9.29,3.52,9.18,3.60,9.03,3.64,8.92],curve:.15,rad:.30,cap:.18},
+ gearTint:'585652',truckType:'cone',yawDamper:true,paint:'f1f1ee',flare:.05,flareZ:1.55,lean:0,base:.98,join:8.85,crew:8.28,roof:3.64,
+ profile:{knots:[.98,9.765,1.25,9.793,1.6,9.800,2.1,9.797,2.9,9.785,3.13,9.765,3.25,9.690,3.35,9.490,3.45,9.200,3.55,9.000,3.64,8.890],curve:.13,rad:.28,cap:.18},
  frontWindows:wide3(2.02,3.10,2.10,2.96,.44,1.27,.200),zones:[[0,9,'d2d5d8','tail'],[1.81,2.98,'55555a'],[1.53,1.81,'f6f6f3'],[1.63,1.78,'e8772e'],[1.55,1.59,'e8772e']],noseFrom:7.45,
  crewPaint:[[1.16,1.81,'f6f6f3'],[1.81,2.98,'55555a'],[1.63,1.78,'e8772e'],[1.55,1.59,'e8772e']],
  leafZones:[[0,9,'d2d5d8'],[1.81,2.98,'55555a'],[1.53,1.81,'f6f6f3'],[1.63,1.78,'e8772e'],[1.55,1.59,'e8772e']],

@@ -12,7 +12,7 @@ Object.assign(trunkFronts,{
  x373(m,s,F){
   m.part='upper-mask';
   for(const a of both)m.patch('obsidian',F,a*.90-.51,a*.90+.51,1.93,3.235,.018,[.07,.16],m.L(20,16,12),m.L(10,8,6));
-  cornerWindows(m,s,F,.415,1.385,1.955,3.205,{wrap:9.02,rt:.16,head:3.09,sill:2.02});
+  cornerWindows(m,s,F,.415,1.385,1.955,3.205,{wrap:8.92,rt:.10,head:3.09,sill:2.02});
   m.part='front-livery';
   beltAll(m,s,F,1.63,1.78,'e8772e',.012);
   beltAll(m,s,F,1.55,1.59,'e8772e',.012);

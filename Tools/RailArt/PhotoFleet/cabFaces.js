@@ -73,7 +73,7 @@ function face313(m,s,F){
  m.part='screen-frame';
  for(const a of both){
   wingGlass(m,F,a,.456,1.431,2.122,3.156,'seal',.083,.084);
-  wrapPane(m,s,F,a,1.333,2.126,3.154,9.232,.063,.018);
+  wrapPane(m,s,F,a,1.333,2.126,3.154,9.21,.20,.018);
   for(const [b,t,c] of s.scheme.filter(row=>row[0]<2)){
    if(t<1.665||b>1.869)continue;
    returnBelt(m,s,F,a,1.251,b,t,c,.026);

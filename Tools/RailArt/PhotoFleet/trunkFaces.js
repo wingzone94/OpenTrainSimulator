@@ -431,7 +431,7 @@ const trunkFronts={
  },
  // 311: ivory face, separate wrap-round panes and a hooded door.
  f311(m,s,F){
-  cornerWindows(m,s,F,.470,1.425,2.000,3.460,{wrap:9.16,rt:.10,rb:.09,head:3.10});
+  cornerWindows(m,s,F,.470,1.425,2.000,3.460,{wrap:z=>9.575-.07*(z-2)/1.46,rt:.10,rb:.09,head:3.10});
   for(const a of both)m.patch('panel',F,a*.95-.44,a*.95+.44,2.03,2.13,.058,[.06,.01],12,2);
   m.part='front-livery';
   beltAll(m,s,F,1.665,1.868,'ee7326',.012);
