@@ -32,13 +32,13 @@ Object.assign(trunkFronts,{
   m.part='front-livery';
   T.cornerPost(m,s,F,z=>w(z)-.01,1.40,3.60,brown);
   T.cornerPost(m,s,F,z=>w(z)-.01,1.0,1.40,'b9bcbe');
-  m.patch('white',F,z=>-w(z),w,1.655,2.06,.022,.01,30,4,false,paintB3('f3f4f2'));
+  m.patch('white',F,z=>-w(z),w,1.655,1.975,.022,.01,30,4,false,paintB3('f3f4f2'));
   m.patch('white',F,z=>-w(z),w,1.625,1.655,.022,0,30,1,false,paintB3('d9ad2c'));
   m.patch('white',F,z=>-w(z),w,1.435,1.625,.022,0,30,2,false,paintB3(brown));
   m.patch('white',F,z=>-w(z),w,1.225,1.435,.022,0,30,2,false,paintB3('59636b'));
   m.part='upper-mask';
-  m.patch('edge',F,z=>-w(z)-.012,z=>w(z)+.012,2.035,3.605,.014,[.01,.10],34,16);
-  m.patch('obsidian',F,z=>-w(z),w,2.05,3.592,.024,[.01,.09],34,16);
+  m.patch('edge',F,z=>-w(z)-.012,z=>w(z)+.012,1.950,3.605,.014,[.01,.10],34,16);
+  m.patch('obsidian',F,z=>-w(z),w,1.965,3.592,.024,[.01,.09],34,16);
   T.panes(m,F,s.frontWindows,.036);
   for(const a of both){const u=a*.855;m.patch('panel',F,u-.40,u+.40,3.165,3.475,.034,[.02,.05],10,3)}
   if(m.mid){
@@ -50,15 +50,16 @@ Object.assign(trunkFronts,{
   m.part='lamps';
   for(const a of both){
    const u=a*1.185;
-   m.patch('white',F,u-.125,u+.125,1.545,2.010,.030,[.08,.02],8,5,false,paintB3('f3f4f2'));
+   m.patch('white',F,u-.125,u+.125,1.545,1.965,.030,[.08,.02],8,5,false,paintB3('f3f4f2'));
    m.patch('obsidian',F,u-.036,u+.036,1.640,1.86,.036,.030,5,4);
-   m.patch('obsidian',F,u-.078,u+.078,1.775,1.935,.038,.075,8,6);
-   lens(m,F,u,1.855,.056,.044,s.back?'marker':'beam');
+   m.patch('obsidian',F,u-.078,u+.078,1.748,1.908,.038,.075,8,6);
+   lens(m,F,u,1.828,.056,.044,s.back?'marker':'beam');
    lens(m,F,u,1.690,.032,.044,s.back?'tail':'redglass');
   }
   m.part='chin';
   m.patch('satin',F,-1.36,1.36,1.03,1.215,.050,[.03,.04],30,3);
-  if(m.mid){m.part='front-lettering';number(m,F,s.back?'10021':'10102',0,1.850,.46,.150,.030,'panel',false,0,.105)}
+  if(m.near)m.patch('well',F,-.370,.370,1.032,1.130,.053,[.004,.02],8,2);
+  if(m.mid){m.part='front-lettering';number(m,F,s.back?'10021':'10102',0,1.805,.46,.150,.030,'panel',false,0,.105)}
  },
  m170(m,s,F){
   trunkFronts.foreBands(m,s,false);

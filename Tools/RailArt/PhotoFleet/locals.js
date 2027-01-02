@@ -511,7 +511,7 @@ Object.assign(localShapes,{
  M100:{...guestStock,name:'東京メトロ10000系',front:'m100',body:'aluminium',skin:'white',noseTint:'b9bcbe',capTint:'2c2927',signs:guestSigns(),
   scheme:[[1.485,1.575,'f1f1ee'],[1.575,1.615,'dcae2a'],[1.615,1.775,'a4532c'],[3.095,3.190,'f1f1ee'],[3.190,3.228,'dcae2a'],[3.228,3.303,'a4532c']],leafBelt:[[1.485,1.575,'f1f1ee'],[1.575,1.615,'dcae2a'],[1.615,1.775,'a4532c']],
   profile:{knots:[1.0,9.70,1.06,9.745,1.40,9.775,1.90,9.765,2.4,9.690,3.0,9.560,3.3,9.480,3.45,9.420,3.55,9.34,3.61,9.24,3.65,9.09],curve:.150,rad:.17,cap:.20},
-  frontWindows:[[-1.255,-.425,2.140,3.100],[-.325,.325,2.140,3.330],[.425,1.255,2.140,3.100]],wipers:[[[.70,1.915],[.86,2.08],[1.12,2.72],.080,true]],
+  frontWindows:[[-1.255,-.425,2.140,3.100],[-.325,.325,2.140,3.330],[.425,1.255,2.140,3.100]],wipers:[[[.85,1.840],[.985,2.08],[1.185,2.50],.080,true]],
   guard:{tone:'d9dcde',gap:0,bar:.400,post:1.18,slant:.42,W:1.345,low:1.13,knee:.46,b:.200,t:.985,x:9.740,box:true},
   signAt:{run:[-1.055,3.320,.34,.190,'89S','snow'],kind:[-.665,3.320,.36,.190],to:[.830,3.320,.78,.200],tint:guestKinds,d:.044,ink:'snow'}},
  M170:{...guestStock,name:'東京メトロ17000系',cars:8,pan:0x24,front:'m170',body:'aluminium',skin:'white',noseTint:'b9bcbe',capTint:'2e3138',capEdge:[1.245,'e2652c'],signs:guestSigns(),triple:true,
