@@ -38,7 +38,7 @@ function throughGlass(m,s,source){
   m.part=part;
   if(Math.max(a[2],b[2],c[2])<bottom || Math.min(a[2],b[2],c[2])>top ||
      Math.min(a[0],b[0],c[0])<s.join-.012 || part.includes('wiper') || part==='count-badge' ||
-     (s.localStock?(part==='lamps'||part==='cab-placard'):['grill','wire','steel','snow','led','tin','warm','beam','tail','tky'].includes(mat))){
+     (s.localStock?(part==='lamps'||part==='cab-placard'||part==='gangway-bellows'):['grill','wire','steel','snow','led','tin','warm','beam','tail','tky'].includes(mat))){
    m.faces.push([mat,a,b,c,part]);continue;
   }
   let pieces=[[a,b,c]];

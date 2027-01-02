@@ -24,6 +24,7 @@ function plainTrim(m,s,first){
  }
 }
 function localWipers(m,s,F){
+ if(jnr115(s.id))return jnr115Wipers(m,F);
  m.part='wipers';
  if(s.design==='east'){
   // Two long blades rest almost level; the third stands beside the pillar.
@@ -46,6 +47,10 @@ function localWipers(m,s,F){
    if(a>0)wiper(m,F,[a*.679,1.99],[a*.629,2.269],[a*.571,2.798],.126,false);
   }else if(kinOf(s)==='G211'){
    wiper(m,F,[a*.930,2.015],[a*.715,2.300],[a*.645,2.720],.100,true);
+  }else if(s.id==='KSR1'){
+   wiper(m,F,[a*.960,1.855],[a*.680,2.180],[a*.560,2.560],.116,true);
+  }else if(s.id==='U223'){
+   wiper(m,F,[a*1.02,1.865],[a*.640,2.260],[a*.585,2.640],.116,true);
   }else if(s.passage){
    wiper(m,F,[a*.563,2.009],[a*.82,2.212],[a*.737,2.797],.116,true);
   }else wiper(m,F,[a*.864,2.033],[a*.774,2.211],[a*.217,2.395],.112,true);
