@@ -4,10 +4,10 @@
 // Heights and depths were scaled from side elevations; +/-4 cm at best.
 function prowMap(s){
  const line=k=>{const f=forebody(k),n=k.length;return z=>z>=k[n-2]?k[n-1]:f(z)};
- const X=line([.98,9.885,1.20,9.90,1.60,9.90,2.20,9.88,2.80,9.84,3.05,9.79,3.16,9.73,3.24,9.63,3.30,9.52,3.45,9.25,3.60,8.97,3.75,8.67,3.83,8.46,3.875,8.26,3.90,8.02]);
+ const X=line([.98,9.885,1.20,9.90,1.60,9.90,2.20,9.88,2.80,9.84,3.05,9.79,3.16,9.73,3.24,9.65,3.30,9.55,3.45,9.29,3.60,9.10,3.75,8.86,3.83,8.67,3.875,8.46,3.90,8.17]);
  const R=line([.98,1.425,1.30,1.462,1.60,1.473,3.00,1.473,3.16,1.462,3.24,1.435,3.30,1.385,3.40,1.285,3.50,1.185,3.60,1.075,3.70,.945,3.78,.805,3.84,.655,3.875,.52,3.90,.33]);
- const C=line([.98,.88,2.65,.90,2.96,.98,3.16,1.14,3.27,1.28,3.36,1.16,3.50,.92,3.70,.62,3.84,.42,3.90,.12]);
- const P=line([.98,4,3.16,4,3.34,3.0,3.60,2.5,3.90,2.2]);
+ const C=line([.98,1.55,2.65,1.70,2.96,1.65,3.16,1.52,3.27,1.40,3.36,1.22,3.50,.92,3.70,.62,3.84,.42,3.90,.12]);
+ const P=line([.98,3.1,3.16,3.1,3.34,2.9,3.60,2.5,3.90,2.2]);
  const F=(u,z,d=0)=>{const q=Math.min(1,abs(u)/s.half);return [X(z)-C(z)*Math.pow(q,P(z))+d*(1-.6*q**6),u*R(z)/s.half+Math.sign(u)*d*.8*q**6,z+(z>3.2?d*.5:0)]};
  F.R=R;F.X=X;
  // The same skin carried on along the side: t runs in metres past the corner.
@@ -48,20 +48,20 @@ function prowFace(m,s){
  const table=T=>{const f=forebody(T.flat()),n=T.length;return z=>z>=T[n-1][0]?T[n-1][1]:f(z)};
  const shield=table([[.98,.835],[1.20,.875],[1.60,.965],[2.00,1.070],[2.40,1.180],[2.70,1.265],[2.95,1.330],[3.12,1.368],[3.27,1.380]]);
  const reach=p=>F(W,p)[0]-J;
- const edge=table([[.98,.940],[1.20,.990],[1.60,1.105],[2.00,1.245],[2.30,1.375],[2.46,W],[2.62,W+.14],[2.76,W+.32],[2.88,W+.56],[2.98,W+.80],[3.055,W+reach(3.055)]]);
+ const edge=table([[.98,.860],[1.20,.915],[1.48,1.025],[1.95,1.165],[2.32,1.255],[2.60,1.345],[2.86,W],[2.93,W+.08],[2.98,W+.15],[3.02,W+.20],[3.055,W+reach(3.055)]]);
  const outer=z=>z>=3.055?W+reach(z):edge(z);
- const Z0=[.98,1.06,1.20,1.40,1.60,1.80,2.00,2.20,2.40,2.46,2.55,2.70,2.82,2.92,3.00,3.055,3.10,3.16,3.21,3.27];
- const Z=m.mid?Z0:Z0.filter((z,i)=>i%2===0||z===2.46||z===3.055);
+ const Z0=[.98,1.06,1.20,1.40,1.60,1.80,2.00,2.20,2.40,2.50,2.60,2.70,2.86,2.93,3.00,3.055,3.10,3.16,3.21,3.27];
+ const Z=m.mid?Z0:Z0.filter((z,i)=>i%2===0||z===2.86||z===3.055);
  const U=samples(0,1,m.L(16,9,5));
  // White cheek, one sheet from the violet edge round the corner to the body.
  m.part='moulding';
  for(const a of both){
-  const body=Z.filter(z=>z<=3.055),bow=Z.filter(z=>z<=2.46),bend=samples(0,1,m.L(14,8,4)).map(q=>1-(1-q)**1.6);
-  m.surface('white',(q,z)=>F.wrap(a,mix(Math.min(outer(z)-.01,W-.002),W,q),z),bend,[...bow,2.46].filter((z,i,A)=>A.indexOf(z)===i),a<0,true,white);
+  const body=Z.filter(z=>z<=3.055),bow=Z.filter(z=>z<=2.86),bend=samples(0,1,m.L(14,8,4)).map(q=>1-(1-q)**1.6);
+  m.surface('white',(q,z)=>F.wrap(a,mix(Math.min(outer(z)-.01,W-.002),W,q),z),bend,[...bow,2.86].filter((z,i,A)=>A.indexOf(z)===i),a<0,true,white);
   m.surface('white',(q,z)=>F.wrap(a,mix(Math.max(outer(z)-.01,W),W+reach(z),q),z),samples(0,1,m.L(8,5,3)),body,a<0,true,white);
   m.part='front-livery';
   m.surface('white',(q,z)=>F.wrap(a,mix(shield(z)-.01,Math.min(outer(z),W),q),z,.004),bend,Z,a<0,true,violet);
-  m.surface('white',(q,z)=>F.wrap(a,mix(W,Math.max(outer(z),W+.002),q),z,.004),samples(0,1,m.L(10,6,3)),Z.filter(z=>z>=2.40),a<0,true,violet);
+  m.surface('white',(q,z)=>F.wrap(a,mix(W,Math.max(outer(z),W+.002),q),z,.004),samples(0,1,m.L(10,6,3)),Z.filter(z=>z>=2.86),a<0,true,violet);
   m.part='moulding';
  }
  // The shield itself. A soft shoulder lights the upper edge like the real paint.

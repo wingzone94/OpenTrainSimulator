@@ -329,10 +329,10 @@ localShapes.P257={...localShapes.N233,kin:'N233',layout:'cross',windows:7,sash:[
  frontWindows:wide3(2.39,3.20,2.20,3.07,.49,1.28,.175),zones:[[0,9,'f1b51f','nose'],[0,1.925,'4e70b8','panes'],[1.925,2.870,'2c2f36','panes']],
  skirt:{mat:'white',x:9.71,b:.25,t:.98,hole:.52,cut:.52,tint:'f1b51f'},capTint:'f1b51f'};
 localShapes.P259={...expressBase,flare:.07,flareZ:1.48,beacons:[{x:-5.5,r:.14,h:.075,mat:'satin',onMid:true},{x:4.85,r:.04,h:.19,mat:'white'}],noseFrom:7.05,ac:[],midAc:[],underfloorAc:true,smoothRoof:true,roofBeads:[],skirt:{mat:'white',x:9.72,b:.25,t:.98,hole:.50,cut:.50},passing:true,dome:true,front:'e259',name:'E259系',datum:{half:1.473,doors:[-8.90,5.45],midDoors:[-8.95,8.95],cab:2},cars:6,pan:20,windows:5,body:'white',steelTint:null,base:.98,split:.06,sash:[1.83,2.57],solo:{lead:[3.50,-6.60,5],mid:[6.95,-6.60,6],post:.014,mull:false},gate:.480,leafHalf:.470,leafPane:.225,leafSill:1.960,leafZones:null,
- paint:'eceeef',noseTint:'eff1f2',lean:0,join:8.30,crew:6.30,crewHalf:.26,crewWin:[.155,2.10,2.78],roof:3.655,
+ paint:'eceeef',noseTint:'eff1f2',lean:0,join:8.30,crew:6.60,crewHalf:.26,crewWin:[.155,2.10,2.78],roof:3.655,
  flushGlass:true,noWindowStickers:true,gearTint:'3a3c40',truckType:'beam',
  hiDetail:{...localShapes.E257T.hiDetail,door:false,glass:false,side:{sill:true,pocket:false,beads:false,prioritySeat:false,wear:true}},
- profile:{knots:[.98,9.75,1.05,9.81,1.20,9.855,1.50,9.870,1.90,9.845,2.30,9.785,2.70,9.690,3.0,9.590,3.20,9.500,3.32,9.400,3.42,9.240,3.54,9.020,3.655,8.70],curve:.13,rad:.44,cap:.16},
+ profile:{knots:[.98,9.815,1.1,9.840,1.9,9.870,2.29,9.862,2.675,9.830,3.,9.780,3.225,9.700,3.35,9.580,3.42,9.470,3.48,9.330,3.56,9.100,3.655,8.700],curve:.10,rad:.44,cap:.16},
  zones:[[1.81,3.13,'1c1f24','panes'],[3.13,9,'d42838','narita'],[0,1.12,'c9cdd1','tail']],frontWindows:[[-.70,.70,2.60,3.10]],capTint:'eff1f2'};
 // 209 series: the narrow straight body and the wide one of the 500 subclass.
 const narrow209={...metroStock,front:'k209',layout:'bench',skin:'porcelain',body:'bright',join:9.20,crew:7.95,roof:3.645,
