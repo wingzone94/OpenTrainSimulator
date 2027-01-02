@@ -96,7 +96,7 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  for(const a of both){
   m.surface(edgePaint,(k,z)=>{
    const p=F(a*W,z);
-   const height=mix(z-crown(1)*map(z,2.57,H)**2,p[2],k);
+   const height=s.hoop?p[2]:mix(z-crown(1)*map(z,2.57,H)**2,p[2],k);
    return [mix(J,p[0],k),shoulder?a*radiusAt(s,height):p[1],height];
   },[0,.041,.27,.64,1],Z,a>0,true,dye(true));
   if(m.mid&&!s.jnr&&kinOf(s)!=='U227')m.path('edge',Z.map(z=>{
@@ -104,7 +104,12 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
    return [J,a*radiusAt(s,shoulder?height:z),height];
   }),.007,5);
  }
- m.surface(s.capTint?'white':s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
+ // The hoop of the E235 is a flat-topped ring that ends in a step on the roof.
+ if(s.hoop){
+  const top=stations[stations.length-1];
+  m.surface('white',(u,v)=>{const p=F(u,top);return [mix(p[0],J,v),p[1],p[2]]},U,[0,1],false,true,s.hoopTone);
+  m.surface('white',(u,v)=>{const p=F(u,top);return [J,p[1],mix(p[2],H-crown(u/W)-.012,v)]},U,[0,1],false,false,s.hoopTone);
+ }else m.surface(s.capTint?'white':s.design==='naval'?'night':s.design==='east'||s.design==='wedge'?'tin':'white',(u,v)=>{
   const p=F(u,H),y=shoulder?mix(p[1],eaveRadius(s)*u/W,v):p[1];
   const rise=shoulder?.013*(1-(u/W)**2):.013;
   return [mix(p[0],J,v),y,mix(p[2],H-crown(u/W),smooth(v))+rise*sin(v*pi)];

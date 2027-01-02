@@ -60,7 +60,7 @@ Object.assign(trunkFronts,{
   // Rounded edge of the coloured hoop, standing proud of the panel.
   m.part='front-hoop';
   const hoop=(k,t)=>{
-   const R=mix(.30,.21,t),B=mix(.46,.36,t),H=[1.055+(first?.110:.055)*t,3.585-.045*t],W=mix(1.452,w,t);
+   const R=mix(.30,.21,t),B=mix(.46,.36,t),H=[1.055+(first?.110:.055)*t,3.670-.130*t],W=mix(1.452,w,t);
    const n=k*4,side=Math.floor(n)%4,q=n-Math.floor(n);
    const cx=W-R,cb=W-B,z0=H[0]+B,z1=H[1]-R;
    const arc=(a,cxs,cz,r=R)=>[cxs+r*cos(a),cz+r*sin(a)];
@@ -71,7 +71,7 @@ Object.assign(trunkFronts,{
    return q<.6?[mix(-cb,cb,q/.6),H[0]]:arc(1.5*pi+(q-.6)/.4*pi/2,cb,z0,B);
   };
   const K=samples(0,.99999,m.L(120,60,32));
-  m.surface('white',(k,t)=>{const [u,z]=hoop(k,t);return F(u,z,.004+.030*sin(pi*Math.min(1,.12+t*.86)))},K,[0,.18,.4,.62,.82,1],false,true,blue);
+  m.surface('white',(k,t)=>{const [u,z]=hoop(k,t);return F(u,z,at(t,[0,.001,.18,.050,.4,.055,.62,.055,.82,.050,1,.014]))},K,[0,.18,.4,.62,.82,1],false,true,blue);
   m.surface('seal',(k,t)=>{const [u,z]=hoop(k,1);return F(u*(1-.008*t),z,.014-.012*t)},K,[0,1],false);
   // Black sheet with the display strip, then the glass proper.
   m.part='upper-mask';
@@ -183,6 +183,19 @@ Object.assign(trunkFronts,{
   m.part='lamps';
   for(const a of both)rectangularLight(m,P,a*.90,1.052,.250,.078,.026,s.back?'tail':'redglass');
   m.part='roof';
+  // White cab roof, 7.5 cm above the steel one, which ends in a step at 8.30 m and runs
+  // on along the eaves to 7.75 m. Scaled on the same side view as the profile.
+  if(m.mid){
+   const E=eaveRadius(s),H=s.roof,rise=x=>.006+at(x,[8.295,.072,8.90,.072,9.17,.069,9.26,.046,9.33,.002]),white=paintB3('e4e6e8');
+   const top=(x,q)=>[x,E*q*1.004,H-crown(q)+.006+(rise(x)-.006)*(1-q**4)];
+   const Q=samples(-pi/2,pi/2,m.L(24,8,4)).map(sin);
+   m.surface('white',top,m.near?[8.295,8.90,9.17,9.26,9.33]:[8.295,9.17,9.33],Q,false,true,white);
+   m.surface('white',(v,q)=>{const p=top(8.295,q);return [p[0],p[1],mix(p[2],H-crown(q)-.004,v)]},[0,1],Q,false,false,white);
+   if(m.near)for(const a of both){
+    m.surface('white',(x,q)=>[x,a*E*q*1.004,H-crown(q)+.008],[7.75,8.295],[.84,.90,.96,1],a<0,true,white);
+    m.surface('white',(v,q)=>[7.75,a*E*q*1.004,H-crown(q)+.008-.012*v],[0,1],[.84,.90,.96,1],a<0,false,white);
+   }
+  }
   for(const [a,r,h] of [[-.62,.050,.26],[.30,.030,.13]]){const z=s.roof-.05;m.rod('gunmetal',[8.62,a,z],[8.62,a,z+h],r,m.L(12,8,6))}
  }
 });

@@ -8,7 +8,7 @@ trunkFronts.e209=(m,s,F)=>{
  // One sheet of glass in a narrow black border, above the apron with the wipers.
  m.part='upper-mask';
  const w=z=>1.312-.022*map(z,2.1,3.3),n=z=>-w(z);
- m.patch('seal',F,z=>n(z)-.010,z=>w(z)+.010,1.853,3.520,.012,[.190,.170],32,12);
+ m.patch('seal',F,z=>n(z)-.010,z=>w(z)+.010,1.853,3.520,.012,[.190,.170],m.L(32,28,28),12);
  m.patch('obsidian',F,n,w,1.863,3.510,.022,[.180,.160],32,12);
  // These sheets lap over the rubber of the working pane, which keeps its opening.
  m.patch('panel',F,z=>n(z)+.040,z=>w(z)-.040,3.138,3.475,.045,[.002,.130],26,4);
@@ -45,7 +45,7 @@ trunkFronts.e209=(m,s,F)=>{
  }
  // Bumper lip, the cut-out above the coupler and the two sensor brackets.
  m.part='chin';
- const U=samples(-pi/2,pi/2,m.L(36,18,9)).map(v=>1.285*sin(v));
+ const U=samples(-pi/2,pi/2,m.L(36,18,8)).map(v=>1.285*sin(v));
  m.grid('white',[[1.140,.002],[1.128,.010],[1.050,.032],[1.034,.030],[1.028,.002]].filter((_,i)=>m.mid||i%2===0).map(([z,d])=>U.map(u=>F(u,z,.002+(d-.002)*(1-smooth(map(abs(u),1.13,1.285)))))),false,true,paintB3(s.noseTint));
  if(m.mid)m.surface('well',(u,z)=>F(u,z,.034),samples(-.320,.320,6),[.965,1.019]);
  if(m.mid)for(const a of both){
@@ -74,8 +74,10 @@ for(const id of ['S2095','K2095','S231','J231','S2319','M231']){
  Object.assign(s,{flare:.078,flareZ:1.50,flarePow:1.5,base:1.00,leafDepth:.062,brightFrame:true,crewRail:.030,
   scheme:[...(two?[[1.394,1.490,s.scheme[1][2]],[1.490,1.794,c]]:[[1.394,1.794,c]]),[3.035,3.234,c]],sideJR:5.90,sideInk:'edge',finish:[1.800,3.028],
   sideSign:{...s.sideSign,b:3.055,t:3.215},
-  ...(s.front==='e209'?{profile:{knots:[1.00,9.772,1.06,9.806,1.16,9.824,1.42,9.832,1.776,9.832,2.20,9.818,2.70,9.795,3.20,9.769,3.40,9.752,3.50,9.727,3.57,9.684,3.62,9.618,3.646,9.520],curve:.090,rad:.150,cap:.183}}:{})});
+  // The nose of KuHa E231-35, -512 and -804 is .42 m deep on their side views (RailFile).
+  join:9.400,hiBandStop:9.385,profile:{knots:[1.00,9.772,1.06,9.806,1.16,9.824,1.42,9.832,1.776,9.832,2.20,9.818,2.70,9.795,3.20,9.769,3.40,9.752,3.50,9.727,3.57,9.684,3.62,9.618,3.646,9.520],curve:.045,rad:.140,cap:.183}});
 }
+Object.assign(localShapes.T231,{join:9.400,hiBandStop:9.385,profile:localShapes.S231.profile});
 // Mirror-like sheet outside the window zone, dull finish within it. Triangles of
 // the flank that cross a limit are cut there, in every level of detail alike.
 function cutAt(f,z){
@@ -97,6 +99,8 @@ function twoFinish(m,s){
  }
  m.faces=out;
 }
+// The belt goes on ahead of the crew door, KuHa E231-35 and -21 (RailFile).
+for(const id of ['S231','J231'])localShapes[id].bandFront=true;
 // The Sobu cars leave their cab doors bare; those of the Joban line are emerald.
 localShapes.S231.crewPaint=undefined;
 // Yamanote, Tozai and Tokaido relatives, from Commons: East_Japan_Railway_Company_
