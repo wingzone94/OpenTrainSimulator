@@ -173,3 +173,6 @@ localShapes.P15.hiDetail={...localShapes.P15.hiDetail,skirt:{hatches:false,bolts
 // narrower mouth, tapering cheeks and no electric coupler.
 localShapes.M100.guard={...localShapes.M100.guard,bar:.460,post:.965,slant:.32,W:1.310,low:1.05,knee:.64,box:false};
 localShapes.M100.hiDetail={...localShapes.M100.hiDetail,skirt:{hatches:false,bolts:false}};
+
+// 17000: plain skirt (Commons: Tokyo-Metro_Series17000-17188.jpg).
+for(const id of ['M170','M17T'])localShapes[id].hiDetail={...localShapes[id].hiDetail,skirt:{hatches:false,bolts:false}};
