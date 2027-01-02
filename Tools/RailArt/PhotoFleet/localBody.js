@@ -607,11 +607,11 @@ function branchSide(m,s,a,x0,x1,lead){
     put(Math.max(l,g-.02),Math.min(r,f+.02),at);
    }else if(where==='arc'||where==='arcline'){
     // HC85: silver below an orange line that falls forward past the doors.
-    const path=[[1.00,9.2],[1.15,8.95],[1.25,8.50],[1.55,7.86],[1.95,7.25],[2.55,6.42],[2.95,5.55],[3.05,4.60],[3.07,3.9]];
+    const path=[[1.02,8.24],[1.05,8.21],[1.57,7.52],[1.725,7.26],[2.17,6.59],[2.62,5.47],[2.84,4.80],[2.98,4.20],[3.07,3.6]];
     const lim=z=>{if(!lead)return 99;for(let k=1;k<path.length;k++)if(z<=path[k][0])return mix(path[k-1][1],path[k][1],map(z,path[k-1][0],path[k][0]));return -99};
     const Z=!lead?[p,q]:mergeKnees(samples(p,q,Math.max(1,Math.ceil((q-p)/m.L(.05,.20,.30)))));
     if(where==='arc')m.surface('white',(k,z)=>F(mix(l,clampTo(lim(z),l,r),k),z,at),[0,1],Z,reverse,true,toTint(tint));
-    else if(lead)m.surface('white',(k,z)=>F(clampTo(lim(z)+k*(.10+.32*map(z,2.6,3.05)),l,r),z,at),[0,1],Z,reverse,true,toTint(tint));
+    else if(lead)m.surface('white',(k,z)=>F(clampTo(lim(z)+k*(.17+.33*map(z,2.4,3.05)),l,r),z,at),[0,1],Z,reverse,true,toTint(tint));
    }else if(where==='jambs'||where==='besides'){
     // Narrow jambs beside every doorway, or upright panels beside every window.
     for(const x of lead?s.datum.doors:s.datum.midDoors)for(const k of both)
@@ -620,6 +620,7 @@ function branchSide(m,s,a,x0,x1,lead){
      }
    }else if(where==='bay'){put(Math.max(l,-7.25),Math.min(r,lead?5.12:7.25),at);
    }else if(where==='low251'){if(lead)put(Math.max(l,-6.20),Math.min(r,3.05),at);
+   }else if(where==='foot85'){if(lead)put(Math.max(l,8.13),r,at);
    }else if(where==='strip85'){put(l,lead?Math.min(r,4.35):r,at);
    }else if(where==='nose'){if(lead)put(Math.max(l,s.noseFrom),r,at);
    }else if(where==='tail'){put(l,lead?Math.min(r,s.noseFrom):r,at);
