@@ -290,33 +290,52 @@ const trunkFronts={
   flange(m,F,W-.05,1.055,1.125,'satin',.058,.014);
  },
  // 225-0: grey shield between the panes, slit lamps on silver cheeks.
+ // 225-0, read from Commons JR-Series225-0_U3.jpg scaled on the blind and the
+ // bumper line. The glass keeps its former foot, 25 cm lower than on the
+ // photograph, because the driver looks through it at 2.66 m.
  f225(m,s,F){
-  const grey=paintB3('74787c');
+  const slate=paintB3('3f4550'),edge=u=>1.635+.445*map(abs(u),.45,1.375)**1.6;
   m.part='upper-mask';
-  m.patch('white',F,z=>-(.44+.96*map(z,1.70,2.12)),z=>.44+.96*map(z,1.70,2.12),1.66,3.535,.016,[.02,.17],m.L(34,25,16),m.L(12,8,6),false,grey);
+  const U=samples(-1.40,1.40,m.L(36,22,12));
+  m.surface('white',(u,v)=>F(u,mix(edge(u),2.30,v),.016),U,samples(0,1,m.L(5,3,2)),false,true,slate);
+  m.patch('white',F,-1.40,1.40,2.30,3.535,.016,[.001,.17],m.L(34,20,10),m.L(10,6,4),false,slate);
   cornerWindows(m,s,F,.440,1.395,2.105,3.485,{wrap:9.14,rt:.17,rb:.13,head:3.19});
-  m.part='front-livery';
-  beltAll(m,s,F,1.405,1.455,'f1efe8',.014);
-  beltAll(m,s,F,1.365,1.397,'9a6b43',.014);
-  beltAll(m,s,F,1.318,1.352,'3168b4',.014);
+  // White, brown and blue lines over an olive field. Past the cheek they climb
+  // to the belt of the flank.
+  const lines=[[1.330,1.398,1.503,1.653,'a9a387'],[1.398,1.428,1.653,1.691,'3168b4'],[1.428,1.462,1.691,1.736,'7a543c'],[1.462,1.494,1.736,1.804,'f1efe8']];
+  for(const [b,t,sb,st,c] of lines){
+   frontStripe(m,F,-1.27,1.27,b,t,c,.014);
+   for(const a of both)m.surface('white',(u,q)=>{
+    const v=Math.max(0,u-1),k=v*v*(3-2*v),z=mix(mix(b,sb,k),mix(t,st,k),q);
+    if(u<=1){const f=u*pi*.5,p=F(a*mix(1.24,s.half,sin(f)),z);return [p[0]+.0135*cos(f),p[1]+a*.0135*sin(f),z]}
+    return [mix(F(a*s.half,z)[0],s.join,v),a*(radiusAt(s,z)+.0135),z];
+   },samples(0,1,m.L(13,7,4)).concat(samples(1,2,m.L(9,5,3)).slice(1)),[0,1],a<0,true,paintB3(c));
+  }
   flange(m,F,s.half-.06,1.04,1.17,'satin',.045,.016);
   for(const a of both){
+   // Triangular housing: tall at the cheek, a point towards the door.
    m.part='lamps';
-   const G=(u,z,d)=>F(u,z+.30*(abs(u)-.87),d),c=a*.90,at=v=>c+a*v*.33;
-   for(const [mat,d,n] of [['satin',.014,.016],['rubber',.028,0],['obsidian',.036,-.016]]){
-    const lo=v=>1.545-.040*cos(v*pi*.5),hi=v=>1.700+.040*cos(v*pi*.5)-.03*v;
-    m.ribbon(mat,G,samples(-1,1,m.L(18,10,6)),v=>[at(v),mix(lo(v)-n,1.62,abs(v)**8)],v=>[at(v),mix(hi(v)+n,1.62,abs(v)**8)],d,a<0);
-   }
-   lens(m,G,a*.80,1.612,.052,.048,s.back?'marker':'warm');
-   lens(m,G,a*.955,1.622,.046,.048,s.back?'marker':'warm');
-   lens(m,G,a*1.085,1.628,.034,.046,s.back?'tail':'unlit');
+   const at=v=>a*mix(.800,1.300,v);
+   for(const [mat,d,n] of [['satin',.014,.016],['rubber',.026,.004],['obsidian',.034,-.010]])
+    m.ribbon(mat,F,samples(0,1,m.L(18,10,6)),
+     v=>[at(v),1.560-.018*sin(v*pi)+.055*(1-v)**6+.05*v**14-n],
+     v=>[at(v),1.622+.215*map(v,.03,.90)-.05*v**16+n],d,a<0);
+   lens(m,F,a*.945,1.622,.050,.046,s.back?'marker':'warm');
+   lens(m,F,a*1.120,1.628,.058,.046,s.back?'marker':'beam');
+   lens(m,F,a*1.205,1.755,.040,.044,s.back?'tail':'unlit');
    m.part='deflector';
-   fallGuard(m,F,a,1.27,1.98);
+   fallGuard(m,F,a,1.36,2.36);
+   // Bright fin that carries the guard down to the bumper.
+   if(m.mid){
+    const pts=samples(0,1,8).map(v=>F(a*(1.395-.10*v**1.5),mix(1.50,1.11,v),.085-.03*v));
+    m.path('satin',pts,.040,m.L(8,6,4));
+   }
   }
-  trunkDoor(m,F,{w:.375,b:1.20,t:3.17,d:.036,mat:'white',tint:'7b7f83',win:[.255,1.90,2.99],handle:1.72});
+  trunkDoor(m,F,{w:.375,b:1.20,t:3.17,d:.036,mat:'white',tint:'3f4550',win:[.285,1.90,3.04],handle:1.72});
   m.part='front-livery';
-  for(const [b,t,c] of [[1.405,1.455,'f1efe8'],[1.365,1.397,'9a6b43'],[1.318,1.352,'3168b4']])frontStripe(m,F,-.365,.365,b,t,c,.052);
-  if(m.mid){m.part='bridge-plate';m.patch('satin',F,-.25,.25,1.225,1.300,.060,.03,6,2)}
+  m.patch('satin',F,-.362,.362,1.215,1.635,.0505,[.03,.002],6,2);
+  for(const [b,t,,,c] of lines.slice(1))frontStripe(m,F,-.362,.362,b,t,c,.053);
+  if(m.mid){m.part='bridge-plate';m.patch('white',F,-.27,.27,1.235,1.345,.066,.05,8,3,false,paintB3('a39a8c'));for(const u of [-.2,0,.2])m.patch('gunmetal',F,u-.018,u+.018,1.225,1.285,.072,.004,1,1)}
  },
  // 207: flat metal frame, black panes, broad navy belt with an orange edge.
  f207(m,s,F){
