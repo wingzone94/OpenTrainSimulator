@@ -167,29 +167,6 @@ Object.assign(trunkFronts,{
   }
  }
 });
-Object.assign(trunkFronts,{
- // Toyo Rapid 2000, sister of the last 05s: lamps in the foot of the black face.
- m05n(m,s,F){
-  trunkFronts.metroSheet(m,F,1.835,3.520,1.270,[-.50,.06],{foot:[.12,.17]});
-  m.part='front-livery';
-  beltAll(m,s,F,1.560,1.700,'f08a1c',.012);
-  beltAll(m,s,F,1.700,1.722,'f4f4f2',.012);
-  beltAll(m,s,F,1.722,1.790,'d23f36',.012);
-  m.part='lamps';
-  for(const a of both){
-   lens(m,F,a*1.100,1.965,.074,.044,s.back?'marker':'beam');
-   lens(m,F,a*.945,1.915,.052,.044,s.back?'tail':'redglass');
-  }
-  if(m.mid){
-   m.part='gangway-surround';for(const u of [-.50,.06])noseSeam(m,F,u,1.14,1.83,.014,'seam',.006);
-   m.part='front-lettering';lettering(m,F,'TOYO RAPID RAILWAY',-.02,1.862,.50,.034,.040,'frost');lettering(m,F,'2009',.50,1.868,.24,.054,.040,'frost');
-   // The company's white bird on the door between the two blinds.
-   m.part='front-mark';
-   m.surface('frost',(q,z)=>F(-.22+mix(-.15,.15,q)+.02*(z-3.42),z+.055*q,.060),samples(0,1,8),[3.425,3.462]);
-m.patch('frost',F,z=>-.255+.22*(z-3.365),z=>-.235+.8*(z-3.365),3.362,3.436,.060,.004,2,4);
-  }
- }
-});
 // Commuter lamp unit: red marker outside, head lamp inside, one dark bezel.
 function cityLamps(m,s,F,z,inside=false){
  for(const a of both){

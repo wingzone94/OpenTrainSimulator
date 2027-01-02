@@ -1,0 +1,106 @@
+// Fronts of the Metro 07 and the Toyo Rapid 2000, read from straight telephoto views
+// (Commons: Tokyo-Metro_Series07R-76.jpg, Toyo-Rapid-Railway_Series2000-2009.jpg)
+// scaled on the body width. TokyoMetro-07-102F-20220712-111841.jpg gave the curved
+// belt beside the cab door. The slope of the 07 screen is an estimate.
+// Panes behind one dark sheet; l(z) and r(z) give the cut corners of each.
+function metroPanes(m,F,list,d=.026){
+ m.part='screen-frame';
+ for(const [l,r,b,t,round=.04] of list){
+  const L=typeof l==='function'?l:()=>l,R=typeof r==='function'?r:()=>r;
+  m.patch('seal',F,z=>L(z)-.012,z=>R(z)+.012,b-.012,t+.012,d,round+.01,12,12);
+  m.patch('windscreen',F,L,R,b,t,d+.006,round,12,12);
+ }
+}
+trunkFronts.m07=(m,s,F)=>{
+ const sky='58aee2',navy='2b3f8f',back=s.back,w=z=>1.335-.055*map(z,1.9,3.15);
+ m.part='upper-mask';
+ m.patch('gunmetal',F,z=>-w(z)-.018,z=>w(z)+.018,1.690,3.170,.012,[.215,.135],32,14);
+ m.patch('obsidian',F,z=>-w(z),w,1.708,3.152,.020,[.200,.120],32,14);
+ metroPanes(m,F,[[z=>-w(z)+.030,-.735,1.745,3.105,[.16,.09]],[-.600,-.045,1.745,3.105,.02],[.095,z=>w(z)-.030,1.745,3.105,[.16,.09]]]);
+ if(m.mid){
+  for(const u of [-.668,.025])noseSeam(m,F,u,1.72,3.14,.028,'gunmetal',.012);
+  m.part='front-lettering';lettering(m,F,'07 103',-.325,2.975,.43,.105,.040,'frost');
+  m.part='gangway-surround';for(const u of [-.668,.035])noseSeam(m,F,u,1.055,1.690,.014,'seam',.006);
+  m.patch('seam',F,-.668,.035,1.050,1.058,.014,.001,6,1);
+  m.part='step-ledges';
+  for(const a of both){m.patch('satin',F,a*.975-.205,a*.975+.205,1.632,1.664,.040,.010,8,2);for(const q of both)m.rod('satin',F(a*.975+q*.15,1.644,.0),F(a*.975+q*.15,1.644,.038),.011,8)}
+ }
+ m.part='front-livery';
+ beltAll(m,s,F,1.172,1.397,sky,.012);
+ beltAll(m,s,F,1.088,1.152,navy,.012);
+ m.part='lamps';
+ for(const a of both)for(const [u,lit,r] of [[.895,back?'marker':'warm',.094],[1.160,back?'tail':'redglass',.082]]){
+  m.patch('gunmetal',F,a*u-.116,a*u+.116,1.118,1.350,.016,.115,10,10);
+  m.patch('tar',F,a*u-.104,a*u+.104,1.130,1.338,.022,.103,10,10);
+  lens(m,F,a*u,1.234,r,.030,lit);
+ }
+ // Dark stainless lip, open above the coupler.
+ m.part='bumper';
+ for(const a of both){
+  m.surface('tin',(q,z)=>F(a*mix(.45+.07*map(z,.99,.86),1.255-.05*map(z,1.04,.84),q),z,.050-.035*map(z,.94,.84)),samples(0,1,m.L(18,10,6)),[.840,.900,.960,1.035],a<0);
+  m.surface('satin',(q,d)=>F(a*mix(.45,1.255,q),1.035,d),samples(0,1,m.L(18,10,6)),[.006,.050],a>0);
+ }
+ m.surface('tin',(q,z)=>F(mix(-.46,.46,q),z,.050),samples(0,1,m.L(12,6,4)),[.985,1.035]);
+};
+trunkFronts.m05n=(m,s,F)=>{
+ const back=s.back,w=()=>1.290;
+ m.part='upper-mask';
+ const top=z=>1.290-.14*map(z,3.20,3.47)**1.4;
+ m.patch('obsidian',F,z=>-top(z),top,1.664,3.470,.016,[.01,.03],32,14);
+ metroPanes(m,F,[
+  [z=>-1.245+.42*(1-map(z,1.945,2.130))+.13*map(z,3.20,3.42),-.785,1.945,3.415,.02],
+  [-.650,-.050,1.860,3.415,.02],
+  [.055,z=>1.245-.40*(1-map(z,1.860,2.190))-.13*map(z,3.20,3.42),1.860,3.415,.02]],.022);
+ if(m.mid){
+  m.part='gangway-surround';for(const u of [-.715,.005])noseSeam(m,F,u,1.165,3.46,.020,'gunmetal',.007);
+  m.patch('seam',F,-.715,.005,1.160,1.168,.014,.001,6,1);
+  for(const a of both)noseSeam(m,F,a*1.296,1.165,3.20,.010,'seam',.006);
+  m.part='front-lettering';lettering(m,F,'TOYO RAPID RAILWAY',-.345,1.735,.62,.050,.030,'frost');lettering(m,F,'2009',.285,1.730,.36,.105,.030,'frost');
+  m.part='front-mark';
+  m.surface('frost',(q,z)=>F(-.38+mix(-.17,.17,q)+.02*(z-3.20),z+.055*q,.040),samples(0,1,8),[3.205,3.250]);
+  m.patch('frost',F,z=>-.415+.22*(z-3.14),z=>-.390+.8*(z-3.14),3.075,3.215,.040,.004,2,4);
+ }
+ m.part='front-livery';
+ beltAll(m,s,F,1.490,1.578,'f08a1c',.012);
+ beltAll(m,s,F,1.578,1.604,'f4f4f2',.012);
+ beltAll(m,s,F,1.604,1.664,'d23f36',.012);
+ m.part='lamps';
+ for(const a of both){
+  m.patch('gunmetal',F,a*.935-.108,a*.935+.108,1.680,1.896,.018,.107,10,10);
+  lens(m,F,a*.935,1.788,.092,.028,back?'marker':'beam');
+  m.patch('gunmetal',F,a*1.165-.066,a*1.165+.066,1.872,2.004,.018,.065,8,8);
+  lens(m,F,a*1.165,1.938,.055,.028,back?'tail':'redglass');
+ }
+ // Stepped lower sheet and the dull lip with its opening for the coupler.
+ m.part='bumper';
+ m.patch('tin',F,-1.300,1.300,1.146,1.162,.030,.002,26,1);
+ for(const a of both)m.surface('tin',(q,z)=>F(a*mix(.40+.06*map(z,1.00,.93),1.305,q),z,.040),samples(0,1,m.L(18,10,6)),[.930,1.040,1.148],a<0);
+ m.surface('tin',(q,z)=>F(mix(-.41,.41,q),z,.040),samples(0,1,m.L(10,6,4)),[1.105,1.148]);
+};
+Object.assign(localShapes.P07,{scheme:[[1.600,1.850,localShapes.P07.scheme[0][2]],[1.866,1.918,localShapes.P07.scheme[1][2]]],bandStopX:7.50,
+ frontWindows:[[-1.19,-.755,1.90,2.885],[-.58,-.065,1.80,2.885],[.115,1.19,1.90,2.885]],flushGlass:true,
+ profile:{...localShapes.P07.profile,knots:[1,9.720,1.06,9.745,1.4,9.765,1.85,9.755,2.4,9.690,3.0,9.580,3.20,9.535,3.35,9.485,3.48,9.415,3.57,9.335,3.62,9.265,3.65,9.18]},
+ signAt:{run:[-.965,2.985,.36,.165,'97S','snow'],to:[.64,2.985,.95,.185],d:.040,ink:'snow'},
+ guard:{...localShapes.P07.guard,tone:'e9ecee',bar:.367,post:.925,slant:.01,W:1.360,low:1.300,b:.230},
+ wipers:[[[.667,1.597],[.86,1.84],[1.075,2.055],.05,true]]});
+Object.assign(localShapes.P20,{scheme:[[1.490,1.578,localShapes.P20.scheme[0][2]],[1.578,1.604,localShapes.P20.scheme[1][2]],[1.604,1.664,localShapes.P20.scheme[2][2]],localShapes.P20.scheme[3]],
+ frontWindows:[[-1.21,-.805,2.15,3.02],[-.63,-.07,1.89,3.02],[.075,1.21,2.20,3.02]],flushGlass:true,
+ signAt:{run:[-1.010,3.130,.34,.190,'02T','snow'],to:[.620,3.130,1.00,.195],d:.034,ink:'snow'},
+ guard:{...localShapes.P20.guard,tone:'eceef0',bar:.450,post:.800,slant:.10,W:1.350,low:1.170,knee:.55,b:.215},
+ wipers:[[[.565,1.810],[.83,2.07],[1.105,2.360],.05,true]]});
+// The belt of the 07 falls across the cab door: navy above on the flank, below in front.
+function metroSwoosh(m,s){
+ const sky=paintB3('58aee2'),navy=paintB3('2b3f8f'),white=paintB3('f2f4f4');
+ m.part='livery';
+ for(const a of both){
+  const P=(d)=>(x,z)=>[x,a*(radiusAt(s,z)+d),z];
+  const strip=(x0,x1,lo,hi,tint,d)=>m.surface('white',(k,q)=>{const x=mix(x0,x1,k);return P(d)(x,mix(lo(k),hi(k),q))},samples(0,1,m.L(16,9,5)),[0,.5,1],a>0,true,tint);
+  const fall=k=>1.918-.418*k**2.4,low=k=>mix(1.600,1.500,k);
+  const top=k=>Math.max(low(k)+.002,fall(k));
+  strip(7.50,8.16,k=>Math.min(top(k)-.001,low(k)),k=>Math.max(low(k),fall(k)-.068),sky,.013);
+  strip(7.50,8.16,k=>Math.max(low(k)-.03,fall(k)-.052),top,navy,.013);
+  const rise=k=>1.088+.400*(1-k)**2.4,cap=k=>mix(1.480,1.397,k**.6);
+  strip(8.24,s.join,rise,k=>rise(k)+.064,navy,.022);
+  strip(8.24,s.join,k=>rise(k)+.084,k=>Math.max(rise(k)+.086,cap(k)),sky,.022);
+ }
+}

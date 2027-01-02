@@ -39,26 +39,6 @@ Object.assign(trunkFronts,{
   }
   trunkFronts.metroSigns(m,s,F,3.335,'55S','三鷹','MITAKA');
  },
- // 07: a lower waist and two round lamps on each side of the band.
- m07(m,s,F){
-  trunkFronts.metroSheet(m,F,1.945,3.485,1.275,[-.50,.13],{foot:[.07,.17]});
-  m.part='front-livery';
-  beltAll(m,s,F,1.660,1.850,'58aee2',.012);
-  beltAll(m,s,F,1.590,1.645,'2b3f8f',.012);
-  m.part='lamps';
-  for(const a of both){
-   m.patch('edge',F,a*1.055-.245,a*1.055+.245,1.565,1.815,.020,.115,12,4);
-   m.patch('obsidian',F,a*1.055-.228,a*1.055+.228,1.582,1.798,.030,.105,12,4);
-   lens(m,F,a*(s.passing?1.165:.955),1.690,.077,.036,s.back?'marker':'warm');
-   lens(m,F,a*(s.passing?.955:1.165),1.690,.077,.036,s.back?'tail':'redglass');
-  }
-  if(m.mid){
-   m.part='gangway-surround';for(const u of [-.50,.13])noseSeam(m,F,u,1.14,1.94,.014,'seam',.006);
-   m.patch('seam',F,-.50,.13,1.135,1.143,.014,.001,6,1);
-   m.part='front-lettering';lettering(m,F,'07 103',-.185,3.335,.34,.055,.040,'frost');
-  }
-  trunkFronts.metroSigns(m,s,F,3.335,'97S','三鷹','MITAKA',{u0:-.89});
- },
  // 15000: a black face let into a sky-blue arch that runs on into the edge of
  // the roof. The two screens are cut away at their lower outer corners.
  m15(m,s,F){

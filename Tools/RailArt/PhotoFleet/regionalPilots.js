@@ -323,10 +323,11 @@ function localTokai(m,s,F){
    m.patch('edge',F,v-.259,v+.259,1.178,1.254,.049,.015,7,2);
    m.patch('satin',F,v-.24,v+.24,1.204,1.249,.059,.012,7,2);
   }
-  const l=a>0?.431:-1.462,r=a>0?1.462:-.431;
+  const l=a>0?.431:-1.29,r=a>0?1.29:-.431;
+  // Paint, not a plate: it follows the cheek without a step at the corner.
   for(const [b,t,tint] of s.scheme.filter(d=>d[1]<2)){
-   frontStripe(m,F,l,r,b,t,tint,.057);
-   returnBelt(m,s,F,a,1.274,b,t,tint,.044);
+   frontStripe(m,F,l,r,b,t,tint,.012);
+   returnBelt(m,s,F,a,1.274,b,t,tint,.0115);
   }
   if(m.mid){
    m.part='frame-trim';
@@ -420,7 +421,7 @@ function localToki(m,s,F){
  const ridge=u=>1.50+.10*Math.exp(-(((abs(u)-.60)/.17)**2))+.055*Math.exp(-(((abs(u)-1.02)/.12)**2))-.06*map(abs(u),1.15,1.45);
  m.part='front-livery';
  for(const [l,r] of [[-1.455,-.455],[.455,1.455]])
-  if(s.bands){for(const [b,t,c,cut=0,skew=0] of s.bands){const e=z=>cut+skew*map(z,b,t);m.patch('white',F,l<0?l:z=>l+e(z),l<0?z=>r-e(z):r,b,t,.012,.002,m.L(20,12,6),2,false,paintB3(c))}}
+  if(s.bands){for(const [b,t,c,cut=0,skew=0] of s.bands){const e=z=>cut+skew*map(z,b,t),w=s.half-.19;m.patch('white',F,l<0?-w:z=>l+e(z),l<0?z=>r-e(z):w,b,t,.012,.002,m.L(20,12,6),2,false,paintB3(c));returnBelt(m,s,F,l<0?-1:1,w-.02,b,t,paintB3(c),.0115)}}
   else for(let k=0;k<4;k++)m.ribbon('white',F,samples(l,r,m.L(26,14,7)),
    u=>[u,mix(1.0,ridge(u),k/4)],u=>[u,mix(1.0,ridge(u),(k+1)/4)],.012,false,green);
  for(const a of both){
@@ -441,6 +442,7 @@ function localToki(m,s,F){
  m.part='front-livery';
  const top=u=>1.605+.045*cos(u*7)-.03*sin(u*13);
  if(!s.bands)for(let k=0;k<6;k++)m.ribbon('white',F,samples(-.405,.405,m.L(16,9,5)),u=>[u,mix(1.17,top(u),k/6)],u=>[u,mix(1.17,top(u),(k+1)/6)],.099,false,green);
+ if(m.mid&&s.bands)railMark(m,F,.82,3.22,.52,.066,.011);
  if(m.mid&&!s.bands)lettering(m,F,'V5',-1.12,2.96,.11,.06,.075,'frost');
 }
 function localOkayama(m,s,F){
