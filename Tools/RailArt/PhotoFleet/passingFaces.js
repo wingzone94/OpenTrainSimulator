@@ -24,21 +24,6 @@ Object.assign(trunkFronts,{
   display(m,F,u0,z,w0,h,run,'','',.040,ink);
   display(m,F,u1,z,w1,h,ja,en,'',.040,ink);
  },
- // 05: navy and sky bands under the sheet, square lamps in black cases.
- m05(m,s,F){
-  trunkFronts.metroSheet(m,F,2.055,3.475,1.235,[-.47,.10]);
-  m.part='front-livery';
-  beltAll(m,s,F,1.985,2.018,'f2f4f4',.012);
-  beltAll(m,s,F,1.795,1.955,'27429c',.012);
-  beltAll(m,s,F,1.600,1.790,'6fc0df',.012);
-  for(const a of both)trunkLamps(m,s,F,a,{u:1.045,z:1.735,w:.43,h:.175,out:!!s.passing});
-  if(m.mid){
-   m.part='front-lettering';lettering(m,F,'05 120',-.185,1.695,.36,.074,.026,'frost');
-   m.part='gangway-surround';for(const u of [-.47,.10])noseSeam(m,F,u,1.16,2.05,.014,'seam',.006);
-   m.patch('seam',F,-.47,.10,1.155,1.163,.014,.001,6,1);
-  }
-  trunkFronts.metroSigns(m,s,F,3.335,'55S','三鷹','MITAKA');
- },
  // 15000: a black face let into a sky-blue arch that runs on into the edge of
  // the roof. The two screens are cut away at their lower outer corners.
  m15(m,s,F){

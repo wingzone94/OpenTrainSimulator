@@ -90,6 +90,56 @@ Object.assign(localShapes.P20,{scheme:[[1.490,1.578,localShapes.P20.scheme[0][2]
  signAt:{run:[-1.010,3.130,.34,.190,'02T','snow'],to:[.620,3.130,1.00,.195],d:.034,ink:'snow'},
  guard:{...localShapes.P20.guard,tone:'eceef0',bar:.450,post:.800,slant:.10,W:1.350,low:1.170,knee:.55,b:.215},
  wipers:[[[.565,1.810],[.83,2.07],[1.105,2.360],.05,true]]});
+// 05 after renewal, read from Tokyo-Metro_Series05R-120F.jpg (Commons): three framed
+// panes up to the roof curve, royal over sky belts that step down round the corner.
+// Belt with its own heights on the face and on the flank, joined by a slant.
+function slantBelt(m,s,F,a,from,[b,t],[lo,hi],tint,depth){
+ const W=s.half;
+ m.part='belt-return';
+ const skin=(u,v)=>{
+  const k=map(u,1,1.9),z=mix(mix(b,lo,k),mix(t,hi,k),v);
+  if(u<=1){const f=u*pi*.5,p=F(a*mix(from,W,sin(f)),z);return [p[0]+depth*cos(f),p[1]+a*depth*sin(f),p[2]]}
+  const p=F(a*W,z);return [mix(p[0],s.join,u-1),p[1]+a*depth,p[2]];
+ };
+ m.surface('white',skin,samples(0,1,m.L(13,8,5)).concat([1.3,1.9,2]),[0,.5,1],a<0,true,paintB3(tint));
+}
+trunkFronts.m05=(m,s,F)=>{
+ const back=s.back;
+ m.part='upper-mask';
+ m.patch('seal',F,-1.285,1.285,1.985,3.435,.014,[.11,.14],32,14);
+ m.part='screen-frame';
+ for(const [l,r] of [[-1.265,-.715],[-.697,.032],[.050,1.265]]){
+  const round=r<0&&l<-1||l>0?[.085,.12]:.02;
+  m.patch('gunmetal',F,l,r,2.005,3.415,.024,round,12,12);
+  m.patch('windscreen',F,l+.046,r-.046,2.046,3.378,.030,Array.isArray(round)?[.05,.08]:.015,12,12);
+ }
+ m.part='front-livery';
+ for(const [face,side,tint] of [[[1.441,1.628],[1.573,1.729],'3aa5d3'],[[1.628,1.677],[1.729,1.766],'f2f4f4'],[[1.677,1.875],[1.766,1.854],'1f34b2']]){
+  frontStripe(m,F,-1.2,1.2,face[0],face[1],paintB3(tint),.012);
+  for(const a of both)slantBelt(m,s,F,a,1.17,face,side,tint,.0115);
+ }
+ for(const a of both)trunkLamps(m,s,F,a,{u:1.003,z:1.582,w:.430,h:.150,out:!!s.passing,frame:'seal',warm:'led'});
+ if(m.mid){
+  m.part='front-lettering';lettering(m,F,'05',-.475,1.503,.105,.070,.026,'frost');lettering(m,F,'120',-.245,1.517,.265,.100,.026,'frost');
+  m.part='gangway-surround';for(const u of [-.680,.040])noseSeam(m,F,u,1.20,1.985,.014,'seam',.006);
+  m.patch('seam',F,-.680,.040,1.195,1.203,.014,.001,6,1);
+  m.part='step-ledges';
+  for(const a of both)m.patch('white',F,a*.905-.190,a*.905+.190,1.835,1.868,.045,.008,8,2,false,paintB3('1f34b2'));
+ }
+ // Stainless ledges over a dark gap, open above the coupler.
+ m.part='bumper';
+ m.patch('gunmetal',F,-1.270,1.270,.990,1.185,.010,.01,26,2);
+ for(const a of both){
+  m.surface('tin',(q,z)=>F(a*mix(.40,1.255,q),z,.050-.030*map(z,1.08,1.035)),samples(0,1,m.L(18,10,6)),[1.035,1.080,1.150],a<0);
+  m.surface('satin',(q,d)=>F(a*mix(.40,1.255,q),1.150,d),samples(0,1,m.L(18,10,6)),[.006,.050],a>0);
+ }
+};
+Object.assign(localShapes.P05,{scheme:[[1.573,1.729,'3aa5d3'],[1.729,1.766,'f2f4f4'],[1.766,1.854,'2b3aa4']],
+ frontWindows:[[-1.18,-.775,2.15,3.20],[-.64,-.025,2.20,3.28],[.105,1.18,2.15,3.20]],flushGlass:true,
+ signAt:{run:[-1.000,3.300,.33,.160,'55S','snow'],to:[.600,3.300,.94,.160],d:.040,ink:'snow'},
+ guard:{...localShapes.P05.guard,bar:.485,post:.970,slant:.33,low:1.09,knee:.60,box:false},
+ hiDetail:{...localShapes.P05.hiDetail,skirt:{hatches:false,bolts:false}},
+ wipers:[[[.760,1.930],[.930,2.110],[1.150,2.360],.05,true]]});
 // The belt of the 07 falls across the cab door: navy above on the flank, below in front.
 function metroSwoosh(m,s){
  const sky=paintB3('58aee2'),navy=paintB3('2b3f8f'),white=paintB3('f2f4f4');
@@ -108,7 +158,7 @@ function metroSwoosh(m,s){
 }
 // The new fronts keep their full mesh for LOD0. Farther levels take fewer divisions,
 // so that they stay within the budget of the fronts they replace.
-for(const name of ['e209','m07','m05n']){
+for(const name of ['e209','m07','m05n','m05']){
  const draw=trunkFronts[name];
  trunkFronts[name]=(m,s,F)=>{
   if(m.near)return draw(m,s,F);
