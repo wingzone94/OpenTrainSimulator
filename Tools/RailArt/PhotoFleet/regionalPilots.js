@@ -249,6 +249,8 @@ function e353Skirt(m,s){
 function pilot3(m,s){
  if(kinOf(s)==='U223')return hinenoSkirt(m,s);
  if(kinOf(s)==='G211')return s.guard?guardOf(m,s,s.guard):frameSkirt(m,s);
+ // SR1: slate plough whose lower blade is joined below the coupler, Commons Series-SR1-200_S204.jpg.
+ if(s.id==='KSR1')return guardOf(m,s,{tone:'41464d',gap:0,bar:.570,post:.650,slant:.02,b:.235,x:9.715,W:1.345,low:1.200,knee:.46,lip:.12,rake:.09,bottomLip:.07,noJumpers:true,box:true});
  // E131: one black plough, joined below the coupler.
  if(kinOf(s)==='A131'&&!s.face)return guardOf(m,s,{tone:s.skirtTone||s.ridge||'24272b',gap:0,bar:.485,post:1.10,slant:.42,t:.86,b:.235,x:9.725,lip:.12,rake:.09,W:1.345*Math.min(1,s.half/1.475),low:1.27*Math.min(1,s.half/1.475)});
  const T=kinOf(s),old=s.jnr,flat=T==='G211',peach=T==='U227',boso=T==='A131';
@@ -404,6 +406,8 @@ function shinanoFront(m,s,F){
  m.part='gangway-surround';
  cabRim(m,F,.476,1.06,3.225,.11,[['steel',0,.07,.018,.125],['tin',.018,.125,.06,.13],['steel',.06,.13,.075,.09]]);
  if(m.mid){
+  m.part='bridge-plate';
+  m.patch('tin',F,-.250,.250,1.120,1.350,.126,[.02,.10],8,4);
   // Company mark: two interlocked hooks.
   m.part='front-mark';
   for(const [sy,col,off] of [[1,'2d6fc4',.055],[-1,'f0a72c',-.05]]){
