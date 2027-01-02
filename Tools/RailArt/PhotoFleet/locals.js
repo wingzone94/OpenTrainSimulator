@@ -161,9 +161,9 @@ localShapes.W321={...localShapes.N233,kin:'N233',front:'f321',name:'321系',cars
  profile:{knots:[.985,9.66,1.05,9.71,1.16,9.75,1.30,9.785,1.60,9.79,2.0,9.765,2.6,9.69,3.1,9.61,3.35,9.56,3.47,9.52,3.55,9.45,3.61,9.35,3.65,9.21],curve:.105,rad:.22,cap:.18},
  frontWindows:wide3(2.09,3.14,2.06,2.98,.45,1.27,.215),windowBand:[1.925,2.99,'1d2846'],scheme:[],zones:[[1.50,1.72,'1d2846'],[1.72,1.80,'e58a3c'],[1.80,1.83,'eeeae0']],
  signs:{Board:['普通','姫路','HIMEJI'],Return:['普通','京都','KYOTO']},signAt:{...westSign,d:.070},skirt:{mat:'tin',x:9.68,b:.25,t:.98,hole:.50,cut:.50},capTint:'c9cbca'};
-localShapes.E185={...localShapes.N233,kin:'N233',front:'f185',name:'185系',cars:10,pan:292,layout:'cross',windows:8,split:.30,sash:[1.92,2.82],solo:{leadRects:[[4.52,5.25],[3.51,4.22],...[ [1.61,3.11],[-.44,1.08],[-2.43,-.85],[-4.55,-2.96],[-6.70,-5.07] ].map(r=>[...r,1.92,2.82,true])],mid:[7.45,-7.45,8],post:.26},gate:.51,leafHalf:.50,leafPane:.330,leafSill:1.980,legacy:true,paint:'efeadb',flare:.060,flareZ:1.58,lean:0,base:1.0,join:8.85,crew:8.15,roof:3.62,
- profile:{knots:[1.0,9.70,1.06,9.735,1.45,9.76,1.95,9.77,2.20,9.755,2.36,9.72,2.75,9.61,3.14,9.49,3.27,9.42,3.40,9.31,3.52,9.17,3.59,9.03,3.62,8.92],curve:.09,rad:.22,cap:.17},
- frontWindows:[[-1.30,-.085,2.43,3.30],[.085,1.30,2.43,3.30]],zones:[[1.03,1.12,'23643c']],scheme:[],slant:[-.35,'23643c'],
+localShapes.E185={...localShapes.N233,kin:'N233',front:'f185',name:'185系',cars:10,pan:292,layout:'cross',windows:8,split:.30,sash:[1.92,2.82],solo:{leadRects:[[4.52,5.25],[3.51,4.22],...[ [1.61,3.11],[-.44,1.08],[-2.43,-.85],[-4.55,-2.96],[-6.70,-5.07] ].map(r=>[...r,1.92,2.82,true])],mid:[7.45,-7.45,8],post:.26},gate:.51,leafHalf:.50,leafPane:.330,leafSill:1.980,legacy:true,paint:'efeadb',flare:.060,flareZ:1.58,lean:0,base:1.0,join:8.85,crew:8.00,roof:3.62,
+ profile:{knots:[1.,9.620,1.05,9.668,1.14,9.715,1.52,9.767,1.9,9.770,2.17,9.765,2.31,9.737,2.69,9.634,3.11,9.557,3.44,9.455,3.51,9.370,3.57,9.200,3.62,9.000],curve:.09,rad:.20,cap:.17},
+ frontWindows:[[-1.30,-.085,2.43,3.30],[.085,1.30,2.43,3.30]],zones:[],scheme:[],slant:[-.35,'23643c'],
  plain:true,ac:[[.3,4.25]],midAc:[[0,4.25]],noWindowStickers:true,
  sideMarks:[{x:-9.15,z:2.25,jr:true,size:.48,mat:'shade',leadOnly:true}],
  sideSign:{x:4.35,midX:6.6,w:.74,b:3.08,t:3.25,quiet:true},
@@ -178,7 +178,7 @@ localShapes.E257T={...localShapes.N233,kin:'N233',front:'e257',name:'E257系2000
  flushGlass:true,glassTint:'6c928c',noWindowStickers:true,windowCorner:.038,
  paint:'f4f5f5',flare:.095,flareZ:1.48,lean:0,base:.98,join:8.55,roof:3.56,
  crew:7.82,crewHalf:.245,crewBase:1.13,crewTop:2.98,crewWin:[.15,1.95,2.80],crewNoRails:true,
- profile:{knots:[.98,9.72,1.05,9.79,1.18,9.835,1.40,9.840,1.70,9.825,2.0,9.785,2.3,9.705,2.45,9.640,2.7,9.515,3.1,9.280,3.3,9.145,3.44,9.015,3.52,8.900,3.56,8.79],curve:.17,rad:.30,cap:.17},
+ profile:{knots:[.98,9.744,1.03,9.781,1.14,9.822,1.37,9.850,1.7,9.873,1.93,9.845,2.16,9.813,2.41,9.758,2.66,9.698,2.89,9.652,3.26,9.560,3.4,9.491,3.49,9.431,3.56,9.345],curve:.180,rad:.235,cap:.17},
  frontWindows:[[-1.27,1.27,2.48,3.16]],
  wipers:[[[-.60,2.45],[-.78,2.56],[-1.12,2.67],.056,true],[[.05,2.45],[-.13,2.56],[-.47,2.67],.056,true],[[.70,2.45],[.52,2.56],[.18,2.67],.056,true]],
  zones:[[0,9,'0e76a8','odoriko'],[1.915,2.855,'23262c','strip']],scheme:[],leafZones:[[1.50,9,'0e76a8']],
@@ -193,7 +193,7 @@ localShapes.E257T={...localShapes.N233,kin:'N233',front:'e257',name:'E257系2000
   trailer:[[-4.15,1.35,'aux'],[-2.60,1.25,'tank'],[-1.15,1.25,'batt'],[.25,1.35,'aux'],[1.75,1.15,'comp'],[3.05,1.10,'valve'],[4.20,.95,'box']]
  },
  hiDetail:{wipers:true,lamps:true,glass:{sunVisor:true},door:true,skirt:{hatches:false,bolts:true,wear:true},coupler:{rust:true,pipes:true,electric:false},side:{sill:true,pocket:false,sideLamps:false,prioritySeat:false,beads:false,wear:true},roof:true,under:{varied:true,wear:true}},
- skirt:{mat:'white',x:9.72,b:.24,t:.98,hole:.62,cut:.52},capTint:'23272e',capEdge:[1.14,'f4f5f5']};
+ skirt:{mat:'white',x:9.72,b:.24,t:.98,hole:.62,cut:.52},capTint:'f4f5f5'};
 localShapes.E215={...localShapes.N233,kin:'N233',front:'f215',name:'215系',cars:10,pan:258,layout:'cross',windows:7,decks:true,split:.18,paint:'878a90',leafTint:'76324f',flare:0,base:.98,join:8.80,crew:8.02,roof:3.88,
  profile:{knots:[.98,9.70,1.05,9.745,1.40,9.775,1.90,9.785,2.35,9.745,2.75,9.645,3.10,9.51,3.40,9.35,3.62,9.18,3.76,9.03,3.84,8.92,3.88,8.82],curve:.13,rad:.27,cap:.17},
  frontWindows:[[-1.27,-.46,2.475,3.155],[-.30,.30,2.835,3.155],[.46,1.27,2.475,3.155]],zones:[[2.60,3.50,'d9d3bf'],[1.95,2.02,'c9cace']],scheme:[],
@@ -320,12 +320,12 @@ localShapes.P50={...metroStock,front:'m50',name:'営団5000系',legacy:true,body
 localShapes.PKQ={...metroStock,front:'kq',name:'京急1000形',layout:'cross',windows:3,cars:8,paint:'c8202f',skin:'white',plain:true,
  datum:{half:1.40,doors:[-7.0,-.35,6.30],midDoors:[-7.0,0,7.0],cab:2},zones:[[2.02,2.98,'f0ead6']],scheme:[],crew:8.15,capTint:'b9bcbf',frontWindows:[[-1.235,-.575,2.105,3.050],[-.410,1.235,2.105,3.050]],
  guard:{tone:'dfe2e4',gap:0,bar:.385,post:.645,slant:.01,W:1.300,low:1.060,knee:.37,b:.255,t:.985,x:9.690,noJumpers:true}};
-localShapes.P257={...localShapes.N233,kin:'N233',layout:'cross',windows:7,sash:[1.94,2.800],solo:{lead:[5.55,-6.65,7],mid:[8.75,-7.10,8],post:.14,mull:true},gate:.480,leafHalf:.470,leafPane:.180,leafSill:1.72,leafHead:2.86,flushGlass:true,flare:.095,flareZ:1.48,base:.98,roof:3.56,scheme:[],plain:true,ac:[],midAc:[],underfloorAc:true,smoothRoof:true,roofBeads:[],roofTint:"eef0ef",leafZones:null,split:.20,passing:true,front:'e2575',name:'E257系500番台',datum:{half:1.473,doors:[-8.7,6.95],midDoors:[-8.8],cab:2},cars:5,pan:10,paint:'f3f3ef',noseTint:'f1b51f',noseFrom:8.95,leafTint:'f0b818',lean:0,leanZ:2.80,join:8.70,crew:7.80,crewHalf:.245,crewWin:[.15,1.95,2.80],
+localShapes.P257={...localShapes.N233,kin:'N233',layout:'cross',windows:7,sash:[1.94,2.800],solo:{lead:[5.55,-6.65,7],mid:[8.75,-7.10,8],post:.14,mull:true},gate:.480,leafHalf:.470,leafPane:.180,leafSill:1.72,leafHead:2.86,flushGlass:true,flare:.095,flareZ:1.48,base:.98,roof:3.56,scheme:[],plain:true,ac:[],midAc:[],underfloorAc:true,smoothRoof:true,roofBeads:[],roofTint:"eef0ef",leafZones:null,split:.20,passing:true,front:'e2575',name:'E257系500番台',datum:{half:1.473,doors:[-8.7,6.95],midDoors:[-8.8],cab:2},cars:5,pan:10,paint:'f3f3ef',noseTint:'f1b51f',noseFrom:8.95,leafTint:'f0b818',lean:0,leanZ:2.80,join:8.70,crew:7.89,crewHalf:.245,crewWin:[.15,1.95,2.80],
  wipers:{sym:[[.99,2.31],[.86,2.49],[.54,3.06]],pair:true},
  sideSign:{x:4.85,midX:-6.58,w:.72,b:2.96,t:3.13,style:'express'},
  truckType:'beam',gearTint:'46484b',noWindowStickers:true,
  hiDetail:{...localShapes.E257T.hiDetail,coupler:{rust:true,pipes:true,electric:true}},
- profile:{knots:[.98,9.72,1.05,9.77,1.25,9.80,1.60,9.80,1.95,9.765,2.4,9.68,2.9,9.54,3.2,9.43,3.40,9.33,3.52,9.21,3.55,9.06,3.56,8.93],curve:.14,rad:.28,cap:.17},
+ profile:{knots:[.98,9.700,1.18,9.775,1.35,9.793,1.65,9.800,1.95,9.792,2.35,9.743,2.79,9.660,3.05,9.638,3.38,9.572,3.46,9.522,3.53,9.440,3.56,9.370],curve:.145,rad:.235,cap:.17},
  frontWindows:wide3(2.39,3.20,2.20,3.07,.49,1.28,.175),zones:[[0,9,'f1b51f','nose'],[0,1.925,'4e70b8','panes'],[1.925,2.870,'2c2f36','panes']],
  skirt:{mat:'white',x:9.71,b:.25,t:.98,hole:.52,cut:.52,tint:'f1b51f'},capTint:'f1b51f'};
 localShapes.P259={...expressBase,flare:.07,flareZ:1.48,beacons:[{x:-5.5,r:.14,h:.075,mat:'satin',onMid:true},{x:4.85,r:.04,h:.19,mat:'white'}],noseFrom:7.05,ac:[],midAc:[],underfloorAc:true,smoothRoof:true,roofBeads:[],skirt:{mat:'white',x:9.72,b:.25,t:.98,hole:.50,cut:.50},passing:true,dome:true,front:'e259',name:'E259系',datum:{half:1.473,doors:[-8.90,5.45],midDoors:[-8.95,8.95],cab:2},cars:6,pan:20,windows:5,body:'white',steelTint:null,base:.98,split:.06,sash:[1.83,2.57],solo:{lead:[3.50,-6.60,5],mid:[6.95,-6.60,6],post:.014,mull:false},gate:.480,leafHalf:.470,leafPane:.225,leafSill:1.960,leafZones:null,
@@ -462,7 +462,7 @@ localShapes.V251={...expressBase,front:'x251',name:'251系 スーパービュー
 // has a wider shoulder and a continuous curved transition to the roof.
 localShapes.E257T={...localShapes.E257T,
  glassTint:'395468',frontWindows:[[-1.252,1.252,2.465,3.181]],
- profile:{knots:[.98,9.735,1.10,9.814,1.29,9.873,1.55,9.867,1.84,9.826,2.12,9.755,2.32,9.671,2.46,9.596,2.72,9.462,3.03,9.303,3.20,9.195,3.34,9.085,3.46,8.948,3.53,8.819,3.56,8.61],curve:.224,rad:.275,cap:.206},
+ profile:{knots:[.98,9.744,1.03,9.781,1.14,9.822,1.37,9.850,1.7,9.873,1.93,9.845,2.16,9.813,2.41,9.758,2.66,9.698,2.89,9.652,3.08,9.606,3.26,9.560,3.4,9.491,3.49,9.431,3.56,9.345],curve:.180,rad:.235,cap:.17},
  wipers:[[[-.52,2.416],[-.69,2.516],[-1.035,2.539],.088,true],[[.74,2.416],[.53,2.542],[.094,2.572],.088,true]]};
 // Approximate equipment centres in metres, not measured diagrams.
 // Keep the low saloon of the observation car clear between the trucks.

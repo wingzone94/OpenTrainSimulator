@@ -52,7 +52,7 @@ function rectangularLight(m,F,u,z,w,h,d,material){
 // Its outer folds are not painted onto either of the cab windows.
 // Carry a belt at the same rail height through the tangent of the
 // nose. The two surfaces share the last station instead of crossing at 90°.
-function returnBelt(m,s,F,a,from,b,t,tint,depth=.009){
+function returnBelt(m,s,F,a,from,b,t,tint,depth=.009,stop=null){
  const W=s.half,part=m.part;
  const skin=(u,z)=>{
   if(u<=1){
@@ -60,7 +60,7 @@ function returnBelt(m,s,F,a,from,b,t,tint,depth=.009){
    return [p[0]+depth*cos(f),p[1]+a*depth*sin(f),p[2]];
   }
   const p=F(a*W,z);
-  return [mix(p[0],s.join,u-1),p[1]+a*depth,p[2]];
+  return [mix(p[0],stop?Math.min(p[0],stop(z)):s.join,u-1),p[1]+a*depth,p[2]];
  };
  m.part='belt-return';
  const U=samples(0,1,m.L(13,8,5)).concat([1.25,1.74,2]);

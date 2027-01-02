@@ -2,9 +2,9 @@
 // straight-on photographs scaled to the body width; none is a drawing.
 const inkB3=c=>typeof c==='string'?paintB3(c):c;
 // Belt over the whole face that turns the corner as one surface.
-function beltAll(m,s,F,b,t,tint,d=.016,from=1.2){
+function beltAll(m,s,F,b,t,tint,d=.016,from=1.2,stop=null){
  frontStripe(m,F,-from,from,b,t,inkB3(tint),d);
- for(const a of both)returnBelt(m,s,F,a,from-.03,b,t,inkB3(tint),d-.0005);
+ for(const a of both)returnBelt(m,s,F,a,from-.03,b,t,inkB3(tint),d-.0005,stop);
 }
 function trunkDoor(m,F,o){
  const {w=.40,b=1.12,t=3.17,d=.050,mat='white',tint=null,rim='shade',win=[.25,1.98,3.03],round=.045,handle=1.82,hi=false}=o;
@@ -452,23 +452,23 @@ const trunkFronts={
  f185(m,s,F){
   m.part='quarter-light';
   for(const a of both)for(const [mat,g,d] of [['seal',0,.008],['windscreen',.025,.012]])
-   m.surface(mat,(x,z)=>[x,a*(radiusAt(s,z)+d),z],[8.54+g,8.82-g],[2.52+g,3.08-g],a>0);
+   m.surface(mat,(x,z)=>[x,a*(radiusAt(s,z)+d),z],[8.55+g,8.93-g],[2.52+g,3.10-g],a>0);
   m.part='screen-frame';
   m.patch('gunmetal',F,-1.40,1.40,2.345,3.355,.016,.05,30,6);
   for(const a of both){
    m.patch('seal',F,a*.715-.68,a*.715+.68,2.365,3.335,.028,.04,16,6);
    m.patch('windscreen',F,a*.715-.655,a*.715+.655,2.39,3.31,.040,.03,16,6);
-   wrapPane(m,s,F,a,1.26,2.38,3.32,9.06,.05,.012);
+   wrapPane(m,s,F,a,1.26,2.38,3.32,z=>9.235-.22*(z-2.43),.05,.012);
   }
   m.patch('rubber',F,-.050,.050,2.36,3.34,.046,0,3,6);
   m.part='front-livery';
-  beltAll(m,s,F,2.07,2.32,'23643c',.012);
-  beltAll(m,s,F,1.030,1.120,'23643c',.012);
+  beltAll(m,s,F,2.17,2.345,'23643c',.012,1.2,z=>9.277-.33*(z-2.2));
+  beltAll(m,s,F,1.012,1.110,'23643c',.012,1.2,z=>9.01+.45*(z-1.01));
   m.part='front-mark';
   for(const a of both){
    // Winged arrow: two wings narrowing outward, with a red keel.
-   m.ribbon('bright',F,samples(0,.31,m.L(8,5,3)).map(v=>a*v),u=>[u,2.075+.62*abs(u)],u=>[u,Math.max(2.175+.31*abs(u),2.077+.62*abs(u))],.040,a<0);
-   m.ribbon('white',F,samples(0,.15,m.L(6,4,3)).map(v=>a*v),u=>[u,2.100+.62*abs(u)],u=>[u,Math.max(2.160+.25*abs(u),2.101+.62*abs(u))],.046,a<0,paintB3('8f4a34'));
+   m.ribbon('bright',F,samples(0,.31,m.L(8,5,3)).map(v=>a*v),u=>[u,2.125+.62*abs(u)],u=>[u,Math.max(2.225+.31*abs(u),2.127+.62*abs(u))],.040,a<0);
+   m.ribbon('white',F,samples(0,.15,m.L(6,4,3)).map(v=>a*v),u=>[u,2.150+.62*abs(u)],u=>[u,Math.max(2.210+.25*abs(u),2.151+.62*abs(u))],.046,a<0,paintB3('8f4a34'));
   }
   m.part='headmark';
   m.patch('polish',F,-.375,.375,1.455,1.990,.024,.045,9,5);
@@ -540,10 +540,6 @@ const trunkFronts={
    m.part='front-livery';
    const chin=paintB3('105675');
    m.surface('white',(q,z)=>F(q*1.455,z,.035),samples(-1,1,m.L(44,26,16)),[.982,1.045,1.12],false,true,chin);
-   for(const a of both)m.surface('white',(k,z)=>{
-    const p=F(a*1.455,z,.035);
-    return [mix(p[0],9.04,k),a*mix(1.455,radiusAt(s,z)+.005,k),z];
-   },[0,.5,1],[.982,1.045,1.12],a<0,true,chin);
   }
   // Continuous peninsula-blue chin lip with only a narrow cutout right above the coupler head.
   for(const a of both)m.surface('white',(q,z)=>F(a*mix(.26,1.462,q),z,.012),samples(0,1,m.L(18,10,6)),[.985,1.05,1.105],a<0,true,paintB3(s.azusa?'eceeed':'0b5c8a'));
@@ -636,8 +632,8 @@ const trunkFronts={
   m.part='quarter-light';
   // Flush trapezoidal cab side window seated cleanly on the flat white cheek ahead of crew door.
   for(const a of both)for(const [mat,g,d] of [['seal',0,.004],['windscreen',.020,.007]])
-   m.surface(mat,(k,v)=>{const x=mix(8.22+g,8.76-g,k),z=mix(mix(2.52,2.24,map(k,.22,1))+g,2.90-g,v);return [x,a*(radiusAt(s,z)+d),z]},[0,.22,.55,.80,1],samples(0,1,5),a>0);
-  if(m.mid)for(const a of both)m.surface('seal',(k,v)=>{const x=mix(8.46,8.485,k),z=mix(2.41,2.88,v);return [x,a*(radiusAt(s,z)+.009),z]},[0,1],samples(0,1,4),a>0);
+   m.surface(mat,(k,v)=>{const x=mix(8.37+g,9.17-g,k),z=mix(mix(2.69,2.35,k)+g,3.08-g,v);return [x,a*(radiusAt(s,z)+d),z]},[0,.22,.55,.80,1],samples(0,1,5),a>0);
+  if(m.mid)for(const a of both)m.surface('seal',(k,v)=>{const x=mix(8.77,8.795,k),z=mix(2.54,3.06,v);return [x,a*(radiusAt(s,z)+.009),z]},[0,1],samples(0,1,4),a>0);
  },
  // 215: tall white end, black visor and the maroon door.
  f215(m,s,F){
