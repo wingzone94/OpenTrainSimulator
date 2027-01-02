@@ -46,7 +46,7 @@ function asamaNose(m,s,rear){
    m.surface('white',(v,z)=>flank(a,v,z,d),[0,.3,.7,1],V,a>0,true,tint);
   };
   if(asamaPaint.jnr)for(const [lo,hi] of [[1.34,1.50],[1.55,1.70],[1.75,1.90],[1.95,2.10]])bands(lo,hi,asamaPaint.green,.012);
-  else{bands(1.80,2.90,asamaPaint.green,.012);bands(1.55,1.80,asamaPaint.grey,.012)}
+  else{bands(1.80,2.90,asamaPaint.green,.012);bands(1.55,1.80,asamaPaint.grey,.012);if(m.mid)bands(1.02,1.085,asamaPaint.green,.008)}
   m.part='nose';
  }
  // Ledge between the nose and the foot of the narrower cab. It stays clear
@@ -91,14 +91,17 @@ function asamaNose(m,s,rear){
  }
  m.part='high-cab';
  const cap=u=>.215*(1-abs(u)**2.6),cr=samples(-1,1,m.L(22,12,6));
- for(const [mat,front,d,tint] of [['frost','white',0,asamaPaint.white],...(m.mid?[['liner','liner',-.05,null]]:[])]){
+ // Commons, JR_East_189_on_Myoko_service_at_Nagano_Station_20080105: the roof grey
+ // starts at the head of the screen, and an olive line runs along the sill.
+ const top3=paintB3('6d6f6b');
+ for(const [mat,front,d,tint] of [['white','white',0,top3],...(m.mid?[['liner','liner',-.05,null]]:[])]){
   if(d)m.part='cab-lining';
   m.surface(front,(u,v)=>{const p=G(u*1.285,C.eave),k=sin(v*pi/2);
    return [mix(p[0],p[0]-.62,1-cos(v*pi/2)),p[1],C.eave+cap(u)*k+d]},cr,samples(0,1,m.L(6,4,2)),d<0,true,tint);
-  m.surface(mat,(u,v)=>{const p=G(u*1.285,C.eave);return [mix(p[0]-.62,C.back,v),p[1],C.eave+cap(u)+d]},cr,[0,1],d<0);
+  m.surface(mat,(u,v)=>{const p=G(u*1.285,C.eave);return [mix(p[0]-.62,C.back,v),p[1],C.eave+cap(u)+d]},cr,[0,1],d<0,true,tint);
  }
  m.part='high-cab';
- m.surface('frost',(u,v)=>[mix(C.back,C.back-.75,v),mix(u*hw(C.eave),u*1.1,v),mix(C.eave+cap(u),s.roof-crown(u*1.1/W)-.01,smooth(v))],samples(-1,1,m.L(14,8,4)),[0,.35,.7,1]);
+ m.surface('white',(u,v)=>[mix(C.back,C.back-.75,v),mix(u*hw(C.eave),u*1.1,v),mix(C.eave+cap(u),s.roof-crown(u*1.1/W)-.01,smooth(v))],samples(-1,1,m.L(14,8,4)),[0,.35,.7,1],false,true,top3);
  for(const a of both)m.surface('frost',(v,k)=>[mix(C.back,C.back-.75,v),a*mix(mix(hw(C.base),1.1,v),mix(hw(C.eave),1.1,v),k),mix(3.1,mix(C.eave,s.roof-crown(1.1/W)-.01,smooth(v)),k)],[0,.35,.7,1],[0,1],a>0);
  m.part='headmark';
  m.patch('steel',F,-.40,.40,1.70,2.35,.02,.1,10,6);
@@ -202,6 +205,7 @@ function asama(m,role){
   m.part='livery';
   m.patch('white',F,x0,lead&&asamaPaint.jnr?x1-1.0:x1,asamaPaint.jnr?1.88:1.80,2.90,.012,0,1,2,rev,asamaPaint.green);
   if(asamaPaint.jnr)m.patch('white',F,x0,x1,1.06,1.16,.012,0,1,1,rev,asamaPaint.green);
+  else if(m.mid)m.patch('white',F,x0,x1,1.02,1.085,.008,0,1,1,rev,asamaPaint.green);
   m.patch('white',F,x0,x1,1.55,1.80,.012,0,1,1,rev,asamaPaint.grey);
   m.part='windows';
   const l=doors[0]+.62,r=doors[1]-.62,n=Math.round((r-l)/1.82);
