@@ -765,7 +765,7 @@ function trunkFace(m,s,F){
   }
   return;
  }
- if(s.front==='e257')return e257Skirt(m,s);
+ if(s.front==='e257'||s.front==='e257u')return e257Skirt(m,s);
  if(s.front==='e259')return e259Skirt(m,s);
  if(s.front==='e353')return e353Skirt(m,s);
  if(s.front==='x7000'){

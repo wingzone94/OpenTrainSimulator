@@ -222,7 +222,7 @@ function guardOf(m,s,o){
 // E257: black centre, white corners stepped in below the coupler gap and a
 // white lip along the foot.
 function e257Skirt(m,s){
- const izu=s.id==='E257T';
+ const izu=s.id==='E257T'||s.id==='E257U';
  const F=frameSkirt(m,s,{noJumpers:true,t:izu?.868:.790,b:.240,W:1.350,low:1.15,knee:.44,x:9.735,gap:0,bar:.440,post:.92,slant:.02,tone:'25282d',rake:.10});
  const outer=z=>mix(1.15,1.350,map(z,.240,.44));
  const cheek=(b,t,inner)=>{for(const a of both)m.surface('white',(q,z)=>F(a*mix(inner(z),outer(z)-.003,q),z,.010),samples(0,1,m.L(10,6,4)),[b,(b+t)/2,t],a<0,true,s.tone)};
