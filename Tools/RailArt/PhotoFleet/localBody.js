@@ -1017,9 +1017,9 @@ function branchSide(m,s,a,x0,x1,lead){
   }
   if(cab&&s.bandToFace){
    // A short piece of the belt ahead of the crew door, then the black joint of the front.
-   localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew+cHalf+.045,r-.040,.011,reverse);
+   localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew+cHalf+.045,r-.075,.011,reverse);
    m.part='livery';
-   sidePatch(m,s,'seal',F,r-.040,r+.004,s.base+.02,3.36,.012,reverse);
+   sidePatch(m,s,'seal',F,r-.075,r+.004,s.base+.02,3.36,.012,reverse);
   }
   if(cab&&s.quarter&&!s.bandStop){
    localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew+crewGapR,r,.011,reverse);
