@@ -422,7 +422,7 @@ const odaStock=(fam,o)=>{const f=odawaraFamilies[fam],X={
   oda:fam,front:'oda',windows:2,split:.16,sash:[1.95,2.92],noCabBay:true,datum:{half:f.half,doors:f.doors,midDoors:[-7.2,-2.4,2.4,7.2],cab:2},
   profile:{knots:X,curve:jr?.118:ch?.248:.157,rad:ch?.133:.121,cap:.10},frontWindows:[[-1.267,l-.064,1.994,3.144],[l+.042,r-.042,1.994,3.144],[r+.074,1.253,1.994,3.144]],
   signAt:{to:[.342,3.314,1.149,.199],d:.106,ink:'snow'},flushGlass:true,railGuard:true,capTint:jr?'c9cbca':'c4c7c9',sideSign:{bay:2,midBay:2,w:.86,b:3.06,t:3.26},...o}};
-localShapes.O400=odaStock('Odakyu',{name:'小田急4000形',pan:82,body:'roof',steelTint:'dfe2e4',scheme:[[1.437,1.809,'1f7fcd']],leafBelt:[[1.437,1.809,'1f7fcd']],ac:[[0,4.24]],midAc:[[0,4.24]],
+localShapes.O400=odaStock('Odakyu',{name:'小田急4000形',frontWindows:odakyuWindows,pan:82,body:'roof',steelTint:'dfe2e4',scheme:[[1.437,1.809,'1f7fcd']],leafBelt:[[1.437,1.809,'1f7fcd']],ac:[[0,4.24]],midAc:[[0,4.24]],
  signs:{Board:['急行','小田原','ODAWARA'],Return:['急行','新宿','SHINJUKU'],Local:['各停','小田原','ODAWARA'],ExpressFujisawa:['急行','藤沢','FUJISAWA'],ExpressSagami:['急行','相模大野','SAGAMI-ONO'],RapidSagami:['快速急行','相模大野','SAGAMI-ONO'],Rapid:['快速急行','小田原','ODAWARA'],RapidUp:['快速急行','新宿','SHINJUKU'],LocalUp:['各停','新宿','SHINJUKU'],
   Fujisawa:['各停','藤沢','FUJISAWA'],Enoshima:['各停','片瀬江ノ島','KATASE-ENOSHIMA'],Karakida:['各停','唐木田','KARAKIDA'],Yurigaoka:['各停','新百合ヶ丘','SHIN-YURIGAOKA'],Sagami:['各停','相模大野','SAGAMI-ONO'],RapidFujisawa:['快速急行','藤沢','FUJISAWA'],
   Toride:['各駅停車','取手','TORIDE'],Uehara:['各駅停車','代々木上原','YOYOGI-UEHARA']}});

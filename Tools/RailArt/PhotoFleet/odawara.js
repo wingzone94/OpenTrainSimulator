@@ -53,11 +53,79 @@ function odawaraVehicle(m,id,role,parked=false){
  }
  if(lead)odawaraCab(m,id,back,true,parked);
 }
+// Front of the 4055 set (Commons: Odakyu-Series4000_4055.jpg), scaled on the width and the
+// coupler: blue dome, black screen with the door at the left edge, blue apron over a grey
+// sill, and a one-piece skirt stepped at its shoulders. The mark itself is not drawn.
+const odakyuWindows=[[-1.267,-.600,1.994,3.144],[-.490,1.253,1.994,3.144]];
+function odakyu4055(m,back){
+ const s=odawaraFamilies.Odakyu,W=s.half,H=s.roof,j=s.join,nose=odawaraForm('Odakyu'),f=1.285;
+ const blue=paintB3('2b93e0'),silver=paintB3('d3d5d6'),sill=paintB3('b3b0ac');
+ const sw=m.L(28,17,11),put=(mat,l,r,b,t,d,rad=0,tint=null,n=sw,k=m.L(4,3,2))=>m.patch(mat,nose,l,r,b,t,d,rad,n,k,false,tint);
+ const steps=[s.base,1.17,1.55,1.795,2.113,2.68,3.1,3.34,3.465,3.528,H-.036,H];
+ m.part='cab-face';
+ m.surface('white',(u,z)=>nose(u,z),samples(-W,W,sw),steps,false,true,silver);
+ for(const a of both)m.surface('white',(t,z)=>{
+  const R=nose(a*W,z);return [mix(j,R[0],t),mix(a*W,R[1],t),mix(z-crown(1)*map(z,3.18,H),R[2],t)];
+ },[0,.33,.65,1],steps,a>0,true,silver);
+ m.surface('roof',(u,t)=>{const R=nose(u,H);return [mix(j,R[0],t),mix(u,R[1],t),R[2]]},samples(-W,W,sw),[0,1],true);
+ m.surface('white',(q,z)=>nose(q*(f-.02*map(z,3.37,H)),z,.030),samples(-1,1,sw),samples(3.365,H-.001,m.L(14,6,3)),false,true,blue);
+ m.part='upper-mask';
+ put('panel',-f,f,1.812,3.385,.034,.012,null,sw,m.L(10,5,3));
+ m.part='front-livery';
+ put('white',-f,f,1.315,1.815,.036,.004,blue);
+ put('white',-f,f,.987,1.317,.034,.004,sill);
+ m.part='bumper';
+ put('well',-.330,.330,.987,1.078,.040,[.004,.05],null,8,3);
+ m.part='screen-frame';
+ for(const [lo,hi,b,t] of odakyuWindows){
+  put('gunmetal',lo-.016,hi+.024,b-.050,t+.045,.045,.030,null,10);
+  put('seal',lo,hi,b-.024,t+.035,.056,.030,null,10);
+  put('windscreen',lo+.013,hi-.013,b,t,.063,.035,null,10);
+  put('visor',lo+.016,hi-.016,t-.22,t-.007,.068,.030,null,10);
+  if(m.mid)paneReturn(m,nose,lo+.01,hi-.01,b,t,.035,[
+   ['',-.021,.045,.023],['seal',-.011,.060],['rubber2',-.003,.068],['rubber',.01,.071],['rubber',.012,.060]]);
+ }
+ if(m.mid){
+  m.part='gangway-surround';
+  for(const u of [-1.262,-.545])noseSeam(m,nose,u,1.125,3.37,.046,'seam',.006);
+  put('satin',-1.262,-.535,1.108,1.122,.048,.002,null,6,1);
+  m.part='wipers';
+  wiper(m,nose,[-1.010,1.955],[-.860,2.20],[-.660,2.62],.080);
+  wiper(m,nose,[.520,1.950],[.250,2.065],[-.110,2.155],.080);
+  wiper(m,nose,[1.020,1.955],[.740,2.080],[.390,2.180],.080);
+ }
+ m.part='lamps';
+ for(const a of both){
+  // Pods with an upright outer edge that run to a point towards the coupler.
+  m.surface('obsidian',(u,t)=>nose(a*u,mix(1.322,1.326+.268*Math.sqrt(map(u,.635,.98))-.050*map(u,1.06,1.155)**2,t),.046),
+   samples(.640,1.155,m.L(20,10,6)),[0,.5,1],a<0);
+  lens(m,nose,a*1.005,1.445,.066,.060,back?'unlit':'beam');
+  lens(m,nose,a*.845,1.418,.048,.060,back?'tail':'redglass');
+ }
+ // Without the slots that frameSkirt cuts in the plates of its solid form.
+ const plain=Object.create(m);plain.mid=false;
+ const S=frameSkirt(plain,{...s,id:'O400'},{solid:true,gap:0,t:.975,b:.220,W:1.315,low:1.03,knee:.70,bar:.575,post:.650,slant:.16,step:[.790,1.105],tone:'cfd1d5',x:9.690,rake:.060});
+ if(m.near){
+  // Hatch beside the coupler with its two catches and hinges.
+  const l=.755,r=1.090;
+  for(const [u0,u1,b,t] of [[l,r,.60,.606],[l,r,.915,.921],[l,l+.006,.60,.92],[r-.006,r,.60,.92]])m.patch('seam',S,u0,u1,b,t,.006,0,3,1);
+  for(const u of [.82,1.02])for(const z of [.605,.915])m.patch('steel',S,u-.020,u+.020,z-.016,z+.016,.012,.004,2,1);
+ }
+ m.part='coupler';
+ m.box('cast',9.409,0,.242,.356,1.02,.115);
+ coupling(m,9.985,.685,false,back);
+ if(!m.mid)return;
+ m.part='destination';
+ lettering(m,nose,'15E',-.370,3.316,.215,.095,.108,'matrix');
+ lettering(m,nose,'ODAKYU',.930,1.885,.42,.062,.050,'snow',false,m.near);
+ lettering(m,nose,back?s.tail:s.head,-.900,1.880,.40,.088,.050,'snow',false,m.near);
+}
 // The cab end alone, shared with the sets driven by the player.
 // `signed` is the neighbour in passing. The sets driven by the player follow
 // photographs of 29 December 2026: lamps low in the band, pale skirts.
 function odawaraCab(m,id,back,signed=false,parked=false){
  const own=!signed;
+ if(own&&id==='Odakyu')return odakyu4055(m,back);
  const s=odawaraFamilies[id],jr=id==='Joban',ch=id==='Chiyoda',od=id==='Odakyu',W=s.half,H=s.roof,j=s.join;
  const main=own?paintB3(jr?'22998c':ch?'10a277':'2a86d3'):jr?[.014,.245,.104]:ch?[.018,.36,.259]:[.012,.174,.475],secondary=ch?[.485,.74,.051]:jr?[.03,.394,.202]:[.069,.405,.852];
  m.part='cab-face';
