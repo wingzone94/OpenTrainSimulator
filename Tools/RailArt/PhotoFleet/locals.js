@@ -425,7 +425,7 @@ localShapes.C353={...localShapes.P259,prow:true,wipers:undefined,dome:false,pass
 const odaStock=(fam,o)=>{const f=odawaraFamilies[fam],X={
   Odakyu:[.985,9.655,1.176,9.723,1.506,9.764,1.795,9.748,1.848,9.636,2.10,9.597,3.21,9.490,3.391,9.475,3.502,9.446,3.60,9.370,3.645,9.280],
   Chiyoda:[1.012,9.634,1.277,9.72,1.641,9.753,1.871,9.762,2.184,9.751,3.188,9.689,3.408,9.672,3.543,9.631,3.626,9.544,3.651,9.468],
-  Joban:[.969,9.651,1.156,9.713,1.463,9.754,1.897,9.761,2.083,9.756,3.208,9.713,3.436,9.692,3.54,9.654,3.605,9.584,3.635,9.469]}[fam];
+  Joban:[.969,9.715,1.156,9.735,1.463,9.758,1.95,9.761,2.17,9.757,3.05,9.690,3.28,9.647,3.46,9.585,3.57,9.500,3.635,9.330]}[fam];
  const jr=fam==='Joban',ch=fam==='Chiyoda',l=jr?-1.179:ch?-1.042:-1.146,r=jr?-.503:ch?-.34:-.48;
  return {...localShapes.W207,windowBand:undefined,layout:'bench',passage:false,cars:10,flare:0,lean:0,zones:undefined,base:f.base,join:f.join,crew:f.crew,crewHalf:.265,crewWin:[.165,1.98,2.92],roof:f.roof,
   oda:fam,front:'oda',windows:2,split:.16,sash:[1.95,2.92],noCabBay:true,datum:{half:f.half,doors:f.doors,midDoors:[-7.2,-2.4,2.4,7.2],cab:2},

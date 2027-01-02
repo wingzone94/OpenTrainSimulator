@@ -2,7 +2,7 @@
 // Local axes m: X nose, U right seen head-on, Z above rail.
 // All trim is drawn here and uses the existing 16x16 regional finish atlas.
 const odawaraFamilies={
- Joban:{half:1.395,roof:3.635,base:.969,join:8.935,crew:8.377,head:'2001',tail:'2001',body:'bright',design:'east',bay:1.99,split:.34,ac:[[0,4.31]],doors:[-7.61,-2.81,1.99,6.79]},
+ Joban:{half:1.395,roof:3.635,base:.969,join:9.24,crew:8.66,head:'2001',tail:'2001',body:'bright',design:'east',bay:1.99,split:.34,ac:[[0,4.31]],doors:[-7.61,-2.81,1.99,6.79]},
  Odakyu:{half:1.395,roof:3.645,base:.985,join:9.12,crew:8.70,head:'4051',tail:'4551',body:'inox',design:'oda',bay:2.042,split:.5,ac:[[0,4.24]],doors:[-7.55,-2.75,2.05,6.85]},
  Chiyoda:{half:1.4,roof:3.651,base:1.012,join:8.934,crew:8.381,head:'16117',tail:'16017',body:'aluminium',design:'metro',bay:1.971,split:.5,ac:[[-1.7,3.456],[3.464,3.456]],doors:[-7.565,-2.765,2.035,6.835]}
 };
