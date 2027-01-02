@@ -202,12 +202,12 @@ function navyFace(m,s,back){
  m.part='headlights';
  for(const a of both){
   if(P){
-   const y0=.855,y1=1.352;
-   m.patch('nightTrim',F,a>0?y0-.02:-y1-.012,a>0?y1+.012:-y0+.02,1.722,2.098,.042,[.13,.075],10,5);
-   m.patch('seal',F,a>0?y0:-y1,a>0?y1:-y0,1.742,2.078,.053,[.12,.065],10,5);
-   lens(m,F,a*1.216,1.915,.100,.082,back?'unlit':'beam');
-   lens(m,F,a*1.000,1.900,.083,.080,back?'tail':'led');
-   if(m.mid)m.patch('rubber',F,a*1.108-.012,a*1.108+.012,1.80,2.00,.066,.008,2,2);
+   const y0=.835,y1=1.352;
+   m.patch('gunmetal',F,a>0?y0-.014:-y1-.012,a>0?y1+.012:-y0+.014,1.688,2.052,.042,[.13,.075],10,5);
+   m.patch('seal',F,a>0?y0:-y1,a>0?y1:-y0,1.702,2.038,.053,[.12,.065],10,5);
+   lens(m,F,a*1.195,1.875,.094,.082,back?'unlit':'beam');
+   lens(m,F,a*.975,1.865,.083,.080,back?'tail':'led');
+   if(m.mid)m.patch('rubber',F,a*1.086-.012,a*1.086+.012,1.77,1.96,.066,.008,2,2);
   }else{
    // A swept eye: pointed towards the name plate, blunt at the corner.
    // Sotetsu-12101F_at_Ebisu.jpg (Commons): rounded inside, drawn out at the corner.
@@ -223,24 +223,23 @@ function navyFace(m,s,back){
   }
  }
  m.part='grille';
- const bottom=P?1.19:1.18,top=P?1.76:1.765;
+ const bottom=P?1.17:1.18,top=P?1.725:1.765;
  const shield=[[1.05,.70],[1.18,.738],[1.50,.765],[1.56,.69],[1.64,.53],[1.765,.395]];
  const wide=z=>P?.915-.045*map(z,1.60,1.19):navyEdge(shield,z);
- m.patch('seal',F,z=>-wide(z)-.030,z=>wide(z)+.030,s.base-.02,top+.026,.045,[.012,P?.19:.05],24,m.L(16,9,5));
- m.patch('grill',F,z=>-wide(z),wide,bottom,top,.054,[.007,P?.165:.03],18,m.L(16,9,5));
+ m.patch('seal',F,z=>-wide(z)-.030,z=>wide(z)+.030,s.base-.02,top+.026,.045,[.012,P?.23:.05],24,m.L(16,9,5));
+ m.patch('grill',F,z=>-wide(z),wide,bottom,top,.054,[.007,P?.205:.03],18,m.L(16,9,5));
  const count=m.L(P?15:14,9,4);
  for(let i=0;i<count;i++){
-  const z=mix(bottom+.012,top-.017,i/(count-1)),w=wide(z)-inset(z,bottom,top,0,P?.165:.03)-.012;
+  const z=mix(bottom+.012,top-.017,i/(count-1)),w=wide(z)-inset(z,bottom,top,0,P?.205:.03)-.012;
   const X=samples(-w,w,m.L(10,6,4));
   m.surface('steel',(u,k)=>F(u,z+k,.066),X,[-.004,.009]);
   m.surface('gunmetal',(u,k)=>F(u,z+k,.061),X,[-.013,-.004]);
   m.surface('edge',(u,k)=>F(u,z+.009-k,.071-k),X,[0,.012],true);
  }
- if(m.near&&P)for(const j of [-.65,-.35,0,.35,.65]){
-  const v=j*(P?.99:.939);
-  noseSeam(m,F,v,bottom,abs(v)<.35||P?top-.036:top-.183,.068,'seal',.005);
+ if(m.near&&P)for(const v of [l,r]){ // the door seams of Sagami-Railway-20000-20103F.jpg (Commons)
+  noseSeam(m,F,v,bottom,abs(v)<.35?top-.012:top-.060,.068,'seal',.005);
  }
- sotetsuName(m,F,P?.150:0,P?2.06:1.832,true,P?.089:.022,.883);
+ sotetsuName(m,F,P?.220:0,P?1.975:1.832,true,P?.030:.022,.883);
  if(m.mid){
   number(m,F,back?s.tail:s.head,P?1.09:.885,3.337,P?.216:.331,.084,.059,'snow');
   number(m,F,P?'51':'67',P?-1.018:-.895,3.332,.156,.083,.059,'matrix');
@@ -254,7 +253,7 @@ function navyFace(m,s,back){
    return [9.746-.043*(1-v)-.148*q*q-cornerOffset(w,.154,u)+d,u*(1-.17*(1-v)**2),z+.041*q*q*(1-v)]};
   side(z=>mix(.930,1.010,map(z,.46,.88)),z=>mix(.985,1.125,map(z,.46,.88)),.460,.880,G,.008);
  }
- plough(m,s,P?{mat:'night',x:9.74,width:W-.012,b:.285,t:s.base+.012,hole:.885,cut:.545,taper:.20,rad:.17,lip:.148,access:false}:
+ plough(m,s,P?{mat:'night',x:9.74,width:W-.012,b:.285,t:s.base+.012,hole:.885,cut:.535,taper:.20,rad:.28,lip:.148,access:false}:
   {mat:'night',x:9.746,width:W-.105,b:.275,t:s.base-.072,hole:.695,cut:.515,taper:.17,rad:.17,lip:.148,access:false});
  // The recess behind the coupler is unlit; no daylight shows below the body.
  m.part='pilot';
