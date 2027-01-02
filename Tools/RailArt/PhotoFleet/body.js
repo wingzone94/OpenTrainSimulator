@@ -35,17 +35,20 @@ function sectionKnees(s){
     for(let j=1;j<n;j++)out.push(mix(K[i-1][0],K[i][0],j/n));
    }
   }
-  return out.sort((a,b)=>a-b);
+  out.sort((a,b)=>a-b);
+  return out;
  }
  if(!s.flare&&!s.lean)return [];
  const fz=s.flareZ??1.885,lz=s.leanZ??1.885,eave=s.roof-crown(1),out=[];
  if(s.flare){
   out.push(fz);
-  if(s.flarePow&&s.flarePow!==1)for(let j=1;j<4;j++)out.push(mix(s.base,fz,j/4));
+  const n=[4,2,1][rowDetail];
+  if(s.flarePow&&s.flarePow!==1)for(let j=1;j<n;j++)out.push(mix(s.base,fz,j/n));
  }
  if(s.lean){
   if(!out.includes(lz))out.push(lz);
-  if(s.leanPow&&s.leanPow!==1)for(let j=1;j<4;j++)out.push(mix(lz,eave,j/4));
+  const n=[4,2,1][rowDetail];
+  if(s.leanPow&&s.leanPow!==1)for(let j=1;j<n;j++)out.push(mix(lz,eave,j/n));
  }
  return out.sort((a,b)=>a-b);
 }

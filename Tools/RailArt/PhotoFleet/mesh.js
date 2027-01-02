@@ -34,8 +34,11 @@ function inset(z,b,t,rb,rt){
  const d=z<b+rb?z-b:t-z,r=z<b+rb?rb:rt;
  return d>=r||!r?0:r-sqrt(Math.max(0,d*(2*r-d)));
 }
+// Detail level of the mesh being built; coarser levels take fewer rows up a curved side.
+let rowDetail=0;
 class Mesh {
  constructor(lod=0){
+  rowDetail=lod;
   this.lod=lod; this.near=!lod; this.mid=lod<2;
   this.faces=[]; this.part='shell'; this.sides=[12,7,4][lod]; this.round=[4,2,1][lod];
  }

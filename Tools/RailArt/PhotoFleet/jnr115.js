@@ -204,7 +204,9 @@ function jnr115Wipers(m,F){
 // Door frames, rails and gutters are painted over with the body on these cars.
 function paintTrim115(m,s){
  const tone=z=>{const c=(s.zones||[]).filter(c=>!c[3]).findLast(([lo,hi])=>z>=lo&&z<hi);return c?c[2]:s.tone};
- const out=[],limits=(s.zones||[]).flatMap(([lo,hi])=>[lo,hi]).filter(z=>z>1.1&&z<3.4);
+ // Far away the trim keeps its plain tint; at middle distance thin stripes do not cut it.
+ if(!m.mid)return;
+ const out=[],limits=(s.zones||[]).filter(([lo,hi])=>m.near||hi-lo>.20).flatMap(([lo,hi])=>[lo,hi]).filter(z=>z>1.1&&z<3.4);
  for(const f of m.faces){
   const [mat,a,b,c,part]=f,low=Math.min(a[2],b[2],c[2]);
   const trim=abs(a[1])>1.30&&a[0]<9.29&&(part==='rain-rail'&&mat==='satin'||part==='livery'&&mat==='satin'||part==='cab-access'&&['polish','satin','steel'].includes(mat)||part==='entrance'&&low>1.085&&['satin','polish'].includes(mat));
