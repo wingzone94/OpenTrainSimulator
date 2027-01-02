@@ -19,7 +19,7 @@ const localRoles=id=>{
  else if(id==='N233')roles.push('Omiya','Urawa','Return');
  else if(id==='S233')roles.push('City','Inland','Kawagoe','Fujisawa');
  else if(!s.jnr&&localShapes[id].kin!=='G211'&&id!=='G211')roles.push('Board','Return');
- if(id==='A131')roles.push('Chiba');
+ if(id==='A131')roles.push('Mid','Chiba'); // three cars on the Abiko line
  return roles;
 };
 function localCar(m,id,role){

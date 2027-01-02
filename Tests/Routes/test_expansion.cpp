@@ -594,6 +594,7 @@ int main(int argc,char** argv){
             const double center=meet.at(line);
             REQUIRE(center>line.info->offset() && center<path.totalLengthM);
             REQUIRE((meet.cars()>=2 || meet.route==ex::Route::JohokuLine) && meet.cars()<=(ex::goods(meet.model)?21:11));
+            if(meet.route==ex::Route::Abiko)REQUIRE(meet.cars()==3 && meet.length()==60. && meet.part(1)==ex::Passing::Middle);
             REQUIRE(meet.part(0)==ex::Passing::Front && (meet.cars()==1 || meet.part(meet.cars()-1)==ex::Passing::Tail));
             if(meet.m600()){
                 REQUIRE(meet.cars()==10 && meet.length()==200.);

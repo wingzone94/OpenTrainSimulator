@@ -35,7 +35,10 @@ struct Passing {
     int trackM; // on a continuous double line: centre of encounter, local m
     MeetEra era=MeetEra::Any;
     constexpr bool loop()const{return trackM==0;}
-    int cars()const{if(const auto* g=goods(model))return 1+g->wagons;if(const auto* v=visitor(model))return v->cars;return model==MSE?6:model==RSE?7:Drivers[model].cars;}
+    // The E131 met between Abiko and Narita runs as a three-car set. The set the
+    // player drives and the ones met towards Chiba keep two cars.
+    constexpr bool abikoE131()const{return route==Route::Abiko && model>=0 && model<StockCount && Drivers[model].series==data::TrainSeries::SeriesE131_0;}
+    int cars()const{if(abikoE131())return 3;if(const auto* g=goods(model))return 1+g->wagons;if(const auto* v=visitor(model))return v->cars;return model==MSE?6:model==RSE?7:Drivers[model].cars;}
     double pitch(int i)const{
         if(greens(i))return TokaidoGreen.pitch;
         if(model<StockCount)return carPitch(Drivers[model],i);

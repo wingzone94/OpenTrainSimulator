@@ -39,7 +39,7 @@ const expected={
  G315:'End Rear Leaf Desk Mid Pan Board Return Nakatsugawa Shiojiri Nagoya',N233:'End Rear Leaf Desk Mid Pan Omiya Urawa Return OfunaRapid OmiyaRapid',
  Y233:'End Rear Leaf Desk Mid Pan Board Return Rapid',Y205:'End Rear Leaf Desk Mid Pan Board Return',
  U113:'End Rear Leaf Desk Mid Pan',U115:'End Rear Leaf Desk Pan',U223:'End Rear Leaf Desk Board Return',
- U227:'End Rear Leaf Desk Mid Board Return Hiroshima Shimonoseki',A131:'End Rear Leaf Desk Board Return Chiba',
+ U227:'End Rear Leaf Desk Mid Board Return Hiroshima Shimonoseki',A131:'End Rear Leaf Desk Board Return Mid Chiba',
  KSR1:'End Rear Leaf Desk Board Return',E127:'End Rear Leaf Desk Board Return',K115:'End Rear Leaf Desk Pan',N115:'End Rear Leaf Desk Pan',S115:'End Rear Leaf Desk Pan Mid',L189:'End Rear Mid Pan Desk Leaf',D11:'End Leaf Desk',F63:'End Rear Desk',
  T113:'End Rear Leaf Desk Mid Pan',
  Y113:'End Rear Idle Leaf Desk Mid Pan',Y217:'End Rear Idle Leaf Desk Mid Pan',Y235:'End Rear Idle Leaf Desk Mid Pan',
