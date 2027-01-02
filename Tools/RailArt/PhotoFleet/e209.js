@@ -99,8 +99,8 @@ function twoFinish(m,s){
  }
  m.faces=out;
 }
-// The belt goes on ahead of the crew door, KuHa E231-35 and -21 (RailFile).
-for(const id of ['S231','J231'])localShapes[id].bandFront=true;
+// The belt goes on ahead of the crew door, KuHa E231-35, -21 and 209-3502 (RailFile).
+for(const id of ['S231','J231','S2095','K2095'])localShapes[id].bandFront=true;
 // The Sobu cars leave their cab doors bare; those of the Joban line are emerald.
 localShapes.S231.crewPaint=undefined;
 // Yamanote, Tozai and Tokaido relatives, from Commons: East_Japan_Railway_Company_

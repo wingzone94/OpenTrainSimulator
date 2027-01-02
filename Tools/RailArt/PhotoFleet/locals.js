@@ -491,7 +491,9 @@ for(const id of ['B103','B101','B205','J205','B127','N131','N211','C201','M205',
 // crew door stands right behind the nose, with no window between them.
 // Measured on side views of KuHa 205-1102, KuHa 201-139, E233-37 and E235-1.
 for(const id of ['M205','B103','B101','B205','J205'])Object.assign(localShapes[id],{crew:8.96,quarter:undefined,ac:[[-.10,3.70]],midAc:[[0,3.70]],noCabBay:true});
-Object.assign(localShapes.C201,{crew:9.02,sideJR:8.25,ac:[[-.39,3.70]],midAc:[[0,3.70]],noCabBay:true});
+Object.assign(localShapes.C201,{crew:9.02,sideJR:8.51,ac:[[-.39,3.70]],midAc:[[0,3.70]],noCabBay:true});
+// KuHa 201-66 (RailFile): upright to the eaves with corners of only some 7 cm.
+Object.assign(localShapes.C201,{join:9.69,profile:{knots:[.996,9.79,1.078,9.810,1.38,9.812,1.986,9.813,2.301,9.814,3.253,9.810,3.427,9.808,3.51,9.807,3.57,9.804,3.61,9.795,3.636,9.765,3.649,9.720],curve:.030,rad:.080,cap:.158}});
 // One two-light window 2.05 m wide between the doors, black mark behind the first door (KuHa 205-1102).
 for(const id of ['M205','B205','J205'])Object.assign(localShapes[id],{dropSash:true,paneWidth:2.05,paneLights:2,sideJR:6.13,sideInk:'gunmetal'});
 // KuHa 210-3042: four separate lights between doors, a single one behind the crew door.

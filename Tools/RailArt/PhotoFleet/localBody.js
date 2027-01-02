@@ -363,7 +363,8 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
  if((s.sideName||s.sideJR)&&lead&&m.mid){
   const dir=a>0?-1:1,at0=x=>(u,z,d)=>F(x+dir*u,z,d);
   m.part='livery';
-  if(s.sideJR)railMark(m,at0(s.sideJR),0,2.44,.82,.012,.020,s.sideInk||'frost');
+  // The mark fills the same place on both sides, clear of the door beside it.
+  if(s.sideJR)railMark(m,at0(s.sideJR-(a>0||s.front==='k209'?0:.344)),0,2.44,.82,.012,.020,s.sideInk||'frost');
   if(s.sideName){
    e353Mark(m,at0(5.32),2.30,.72,.010,'gunmetal',false,a>0);
    if(m.near)lettering(m,at0(5.32),'EAST JAPAN RAILWAY COMPANY',.10,2.215,.36,.016,.010,'gunmetal');
