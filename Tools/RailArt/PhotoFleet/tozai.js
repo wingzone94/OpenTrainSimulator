@@ -158,7 +158,7 @@ function metroSwoosh(m,s){
 }
 // The new fronts keep their full mesh for LOD0. Farther levels take fewer divisions,
 // so that they stay within the budget of the fronts they replace.
-for(const name of ['e209','m07','m05n','m05']){
+for(const name of ['e209','m07','m05n','m05','s600']){
  const draw=trunkFronts[name];
  trunkFronts[name]=(m,s,F)=>{
   if(m.near)return draw(m,s,F);
@@ -174,5 +174,5 @@ localShapes.P15.hiDetail={...localShapes.P15.hiDetail,skirt:{hatches:false,bolts
 localShapes.M100.guard={...localShapes.M100.guard,bar:.460,post:.965,slant:.32,W:1.310,low:1.05,knee:.64,box:false};
 localShapes.M100.hiDetail={...localShapes.M100.hiDetail,skirt:{hatches:false,bolts:false}};
 
-// 17000: plain skirt (Commons: Tokyo-Metro_Series17000-17188.jpg).
-for(const id of ['M170','M17T'])localShapes[id].hiDetail={...localShapes[id].hiDetail,skirt:{hatches:false,bolts:false}};
+// 17000 and Seibu 6000: plain skirts on the photographs named in fukutoshin.js.
+for(const id of ['M170','M17T','S600'])localShapes[id].hiDetail={...localShapes[id].hiDetail,skirt:{hatches:false,bolts:false}};

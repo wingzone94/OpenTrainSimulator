@@ -106,36 +106,44 @@ Object.assign(trunkFronts,{
    lettering(m,F,String(s.cars),-.450,2.058,s.cars>8?.17:.10,.100,.044,'redglass');lettering(m,F,'CARS',-.225,2.058,.19,.062,.046,'snow');
   }
  },
+ // Heights from Seibu-Series6000-6055F.jpg (Commons), scaled on the coupler and the width.
+ // The screen starts at -.27 on the train; the driver's opening keeps it at -.44 here.
  s600(m,s,F){
   trunkFronts.foreBands(m,s,true);
-  const T=trunkFronts,blue='1f48a8',ivory='f0f1ee';
+  const T=trunkFronts,blue=paintB3('1b36a6'),lit=paintB3('2450bd'),white=paintB3('f0f1ee');
   m.part='upper-mask';
-  m.patch('edge',F,-.455,1.275,2.045,3.520,.014,[.04,.10],24,14);
-  m.patch('obsidian',F,-.440,1.260,2.060,3.505,.024,[.03,.09],24,14);
-  m.patch('edge',F,-1.215,-.530,3.215,3.475,.014,[.04,.07],10,4);
-  m.patch('obsidian',F,-1.200,-.545,3.230,3.460,.024,[.03,.06],10,4);
-  T.panes(m,F,s.frontWindows,.040);
+  m.patch('edge',F,-.455,1.285,1.780,3.520,.014,[.02,.12],24,16);
+  m.patch('obsidian',F,-.440,1.270,1.795,3.505,.024,[.01,.11],24,16);
+  m.patch('edge',F,-1.215,-.510,3.165,3.475,.014,[.03,.08],10,4);
+  m.patch('obsidian',F,-1.200,-.525,3.180,3.460,.024,[.02,.07],10,4);
+  m.part='screen-frame';
+  m.patch('seal',F,-1.145,-.600,2.020,2.985,.030,[.05,.05],8,8);
+  m.patch('windscreen',F,-1.128,-.617,2.037,2.968,.036,[.04,.04],8,8);
+  m.patch('satin',F,-.400,1.225,2.030,2.042,.032,0,12,1);
+  T.panes(m,F,s.frontWindows,.042);
   m.part='front-livery';
-  m.patch('white',F,-.440,1.260,1.395,2.045,.018,.02,24,4,false,paintB3(blue));
-  m.patch('white',F,-1.225,-.530,1.870,1.985,.024,.01,10,1,false,paintB3(blue));
+  m.patch('white',F,-.440,1.270,1.225,1.645,.018,.02,24,4,false,blue);
+  m.patch('white',F,-.440,1.270,1.643,1.795,.018,0,24,1,false,lit);
+  m.patch('white',F,-1.215,-.525,1.620,1.802,.022,.004,10,1,false,lit);
   if(m.mid){
-   // The door leaf: a raised frame, its handle and the step below.
    m.part='gangway-surround';
-   const frame=[[-1.215,1.395],[-1.215,3.150],[-.530,3.150],[-.530,1.395]];
-   m.path('seam',frame.map(([u,z])=>F(u,z,.026)).concat([F(-1.215,1.395,.026)]),.010,6);
-   m.rod('steel',F(-.590,1.50,.050),F(-.590,1.76,.050),.010,6);
-   m.rod('steel',F(-1.265,1.45,.030),F(-1.265,2.30,.030),.012,6);
-   m.part='chin';m.patch('satin',F,-1.36,1.36,1.06,1.135,.030,.02,28,2);
+   for(const u of [-1.215,-.525])noseSeam(m,F,u,1.150,3.115,.022,'seam',.006);
+   for(const z of [1.147,3.112])m.patch('seam',F,-1.215,-.525,z,z+.008,.022,.001,8,1);
+   m.rod('steel',F(-1.275,1.45,.030),F(-1.275,2.30,.030),.012,6);
   }
+  // White lip under the face, open above the coupler.
+  m.part='chin';
+  m.patch('white',F,-1.340,1.340,1.050,1.112,.042,.012,28,2,false,white);
+  m.patch('well',F,-.345,.345,1.002,1.050,.022,0,8,1);
   m.part='lamps';
-  for(const c of [-.875,.900]){
-   m.patch('tin',F,c-.205,c+.205,1.505,1.735,.026,.035,10,4);
-   m.patch('obsidian',F,c-.185,c+.185,1.525,1.715,.032,.028,10,4);
+  for(const c of [-.880,.895]){
+   m.patch('tin',F,c-.255,c+.255,1.325,1.595,.024,.055,10,5);
+   m.patch('gunmetal',F,c-.222,c+.222,1.352,1.568,.030,.022,10,4);
    const a=c<0?-1:1;
-   rectangularLight(m,F,c-a*.070,1.620,.160,.120,.040,s.back?'marker':'warm');
-   rectangularLight(m,F,c+a*.095,1.620,.110,.120,.040,s.back?'tail':'redglass');
+   rectangularLight(m,F,c-a*.110,1.460,.185,.150,.038,s.back?'marker':'warm');
+   rectangularLight(m,F,c+a*.110,1.460,.185,.140,.038,s.back?'tail':'redglass');
   }
-  if(m.mid){m.part='front-lettering';number(m,F,s.back?'6154':'6054',-.875,1.927,.30,.078,.030,'snow',false,0,.150)}
+  if(m.mid){m.part='front-lettering';number(m,F,s.back?'6154':'6054',-.870,1.711,.37,.100,.028,'snow',false,0,.150)}
  },
  s400(m,s,F){
   const T=trunkFronts;

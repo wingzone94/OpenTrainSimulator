@@ -59,7 +59,7 @@ function odawaraVehicle(m,id,role,parked=false){
 const odakyuWindows=[[-1.267,-.600,1.994,3.144],[-.490,1.253,1.994,3.144]];
 function odakyu4055(m,back){
  const s=odawaraFamilies.Odakyu,W=s.half,H=s.roof,j=s.join,nose=odawaraForm('Odakyu'),f=1.285;
- const blue=paintB3('2b93e0'),silver=paintB3('d3d5d6'),sill=paintB3('b3b0ac');
+ const blue=paintB3('2b93e0'),silver=paintB3('c6c9cb'),sill=paintB3('b3b0ac');
  const sw=m.L(28,17,11),put=(mat,l,r,b,t,d,rad=0,tint=null,n=sw,k=m.L(4,3,2))=>m.patch(mat,nose,l,r,b,t,d,rad,n,k,false,tint);
  const steps=[s.base,1.17,1.55,1.795,2.113,2.68,3.1,3.34,3.465,3.528,H-.036,H];
  m.part='cab-face';
