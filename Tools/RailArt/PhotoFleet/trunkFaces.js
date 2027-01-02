@@ -444,7 +444,7 @@ const trunkFronts={
   trunkDoor(m,F,{w:.385,b:1.19,t:3.10,d:.040,mat:'porcelain',win:[.235,2.02,2.94],round:.09,handle:0});
   if(m.mid){m.patch('steel',F,.262,.328,1.905,1.965,.060,.010,3,2);m.rod('polish',F(.316,1.935,.076),F(.190,1.935,.076),.011,6)}
   m.part='front-livery';frontStripe(m,F,-.378,.378,1.665,1.868,'ee7326',.055);
-  gangwayFrame(m,F,{w:.486,b:1.105,t:3.165,r:.12,d:.165,rubber:true,metal:paintB3('8f9294'),cloth:paintB3('a9a69f'),lugs:false});
+  gangwayFrame(m,F,{w:.486,b:1.105,t:3.125,r:.12,d:.165,rubber:true,metal:paintB3('8f9294'),cloth:paintB3('a9a69f'),lugs:false});
   m.part='bridge-plate';
   m.patch('satin',F,-.300,.300,1.205,1.375,.060,[.01,.08],8,3);
  },
