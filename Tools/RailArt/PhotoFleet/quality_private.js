@@ -140,10 +140,24 @@ function deskUnderRake(m,F){
  }
 }
 
+// The folded front of the 07 would otherwise let the outer fittings show outside.
+function cabInside(m,F,x0,parts){
+ const seen=new Set();
+ for(const f of m.faces)if(parts.includes(f[4]))for(const v of f.slice(1,4)){
+  if(seen.has(v))continue;seen.add(v);
+  v[0]=Math.min(v[0],F(v[1],v[2])[0]-x0-.06);
+ }
+}
 // Explicit dispatch at the assembly boundary keeps non-Metro generators intact.
 function qualityPrivateCar(m,id,role){
  localCar(m,id,role);
  if(role==='Desk'&&(id==='C160'||id==='O400'))deskInside(m,faceMap(localShapes[id]));
+ if(role==='Desk'&&(id==='M170'||id==='M17T'))cabInside(m,faceMap(localShapes[id]),10,['desk']);
+ if(id==='P07'){
+  const F=faceMap(localShapes.P07);
+  if(role==='Desk')cabInside(m,F,10,['desk','assistant-desk']);
+  if(role==='End'||role==='Rear')cabInside(m,F,0,['cab-interior','cab-lining']);
+ }
  if(role==='Desk'&&id==='C383')deskUnderRake(m,faceMap(localShapes[id]));
  if(!m.near)return;
  if(role==='Desk'&&['P07','P15','C160'].includes(id))metroDeskTrim(m,id);
