@@ -111,10 +111,10 @@ function face313(m,s,F){
   m.part='lamps';
   rectangularLight(m,F,.117*a,3.394,.173,.107,.054,end?'visor':'led');
   const u=a*.943;
-  m.patch('satin',F,u-.244,u+.244,1.664,1.868,.047,.027,7,3);
+  m.patch('edge',F,u-.240,u+.240,1.671,1.863,.047,.023,7,3);
   m.patch('seal',F,u-.234,u+.234,1.677,1.857,.057,.021,7,3);
   m.patch('glass',F,u-.221,u+.221,1.689,1.844,.064,.015,7,3);
-  lens(m,F,a*.804,1.769,.066,.073,end?'marker':'warm');
+  rectangularLight(m,F,a*.834,1.767,.190,.108,.071,end?'marker':'warm');
   if(end)rectangularLight(m,F,a*1.059,1.767,.153,.095,.071,'tail');
   else m.patch('shade',F,a*1.059-.092,a*1.059+.092,1.713,1.812,.066,.019,6,3);
   if(m.near && a===-1){

@@ -36,7 +36,7 @@ function localWipers(m,s,F){
   if(kinOf(s)==='Y205'){
    wiper(m,F,[.424+.421*a,2.252],[.413+.324*a,2.479],[.49+.11*a,2.78],.097,false);
   }else if(kinOf(s)==='G313'){
-   wiper(m,F,[a*.721,2.078],[a*.691,2.336],[a*.674,2.881],.099,true);
+   wiper(m,F,[a*.800,2.075],[a*.620,2.400],[a*.575,2.740],.099,true);
   }else if(kinOf(s)==='G315'){
    wiper(m,F,[a*.677,2.059],[a*.921,2.103],[a*1.234,2.113],.093,true);
   }else if(s.jnr){
