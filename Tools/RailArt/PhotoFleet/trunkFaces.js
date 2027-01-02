@@ -76,8 +76,8 @@ function fallStay(m,F,a,x){
 }
 // Yellow fog lamp, rounded, with the clear cover of the head lamp beside it.
 function fogLamp(m,F,u,z,w,h,d,back,tint='f0b41c'){
- m.patch('seal',F,u-w/2-.010,u+w/2+.010,z-h/2-.010,z+h/2+.010,d,h*.36,5,3);
- m.patch(back?'ochre':'amber',F,u-w/2,u+w/2,z-h/2,z+h/2,d+.008,h*.32,5,3,false,toTint(back?'c9a03a':tint,back?'ochre':'amber'));
+ m.patch('seal',F,u-w/2-.010,u+w/2+.010,z-h/2-.010,z+h/2+.010,d,h*.36,m.L(5,2,1),m.L(3,2,1));
+ m.patch(back?'ochre':'amber',F,u-w/2,u+w/2,z-h/2,z+h/2,d+.008,h*.32,m.L(5,2,1),m.L(3,2,1),false,toTint(back?'c9a03a':tint,back?'ochre':'amber'));
 }
 function trunkSkirt(m,s,o){
  plough(m,s,o);

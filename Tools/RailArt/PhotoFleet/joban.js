@@ -1,11 +1,11 @@
 // Front of the E233-2000 for the Joban locals, read from Commons
-// Joban-Line_Series16000_E233.jpg at 331 px/m across and 341 px/m upwards: white
-// pillars, a black sheet with an offset escape door, teal field with slanted lamp
-// pockets, a silver apron and a stepped white bumper. Depths are estimates. The panes
+// Joban-Line_Series16000_E233.jpg at 331 px/m across and 341 px/m upwards: silver
+// pillars (they only look white where they mirror the sky), a black sheet with an offset escape door, teal field with slanted lamp
+// pockets, a darker apron and a stepped silver bumper. Depths are estimates. The panes
 // end at 2.10 m, 9 cm lower than on the car, because the driver looks through them.
 function joban2000(m,s,F){
- const white=paintB3('dfe1e6'),silver=paintB3('a5a2a4'),teal=paintB3('22998c'),W=1.262;
- baseNose(m,s,F,'white','white',([,,z])=>white.map((v,i)=>mix(silver[i],v,smooth(map(z,1.40,1.54)))));
+ const pillar=[1,1,1],bumper=[.80,.80,.80],silver=[.60,.60,.59],teal=paintB3('22998c'),W=1.262;
+ baseNose(m,{...s,tintRows:[1.4845,1.4875]},F,'bright','bright',([,,z])=>z<1.486?silver:pillar);
  const sheet=(mat,l,r,b,t,d,tint=null,rad=.004,n=22)=>m.patch(mat,F,l,r,b,t,d,rad,m.L(n,Math.ceil(n*.45),Math.ceil(n*.2)),m.L(4,2,1),false,tint);
  const arch=u=>3.515-.13*(u/W)**2;
  m.part='upper-mask';
@@ -64,12 +64,12 @@ function joban2000(m,s,F){
  m.part='bumper';
  const lower=u=>{const q=abs(u);return q<.400?1.132:q<.455?mix(1.132,.994,map(q,.400,.455)):q<.940?.994:q<1.030?mix(.994,.932,map(q,.940,1.030)):.932};
  const U=[...new Set([-1.330,-1.20,-1.030,-.940,-.70,-.455,-.400,-.20,0,.20,.400,.455,.70,.940,1.030,1.20,1.330])];
- m.surface('white',(u,k)=>F(u,mix(lower(u),1.170,k),.040),U,[0,1],false,true,white);
- m.surface('white',(u,k)=>F(u,1.170+.012*k,.040*(1-k)+.014*k),U,[0,1],false,false,white);
- m.surface('white',(u,k)=>F(u,lower(u),.040-.16*k),U,[0,1],true,false,white.map(v=>v*.35));
+ m.surface('bright',(u,k)=>F(u,mix(lower(u),1.170,k),.040),U,[0,1],false,true,bumper);
+ m.surface('bright',(u,k)=>F(u,1.170+.012*k,.040*(1-k)+.014*k),U,[0,1],false,false,bumper);
+ m.surface('bright',(u,k)=>F(u,lower(u),.040-.16*k),U,[0,1],true,false,bumper.map(v=>v*.35));
  m.surface('well',(u,k)=>F(u,mix(.925,lower(u)+.004,k),.018),U.filter(u=>abs(u)<=1.03),[0,1]);
  if(m.mid)sheet('seal',-.085,.085,1.158,1.172,.043,null,.002,2);
- for(const a of both)m.surface('white',(k,z)=>F(a*1.330,z,.040*(1-k)),[0,1],[.932,1.170],a<0,false,white);
+ for(const a of both)m.surface('bright',(k,z)=>F(a*1.330,z,.040*(1-k)),[0,1],[.932,1.170],a<0,false,bumper);
  m.part='wipers';
  wiper(m,F,[.700,2.105],[.090,2.300],[-.270,2.318],.066,true);
  if(m.mid)m.rod('gunmetal',F(.300,2.092,.030),F(.300,2.092,.062),.020,8);

@@ -83,7 +83,8 @@ function baseNose(m,s,F,paint,edgePaint=paint,tint=null){
  if(s.localStock&&m.mid)for(const k of sharpKnees(s))if(k>Z[0]+.05&&k<H-.05)Z.push(k-.04,k+.04);
  if(s.faceRows)for(const [z] of s.faceRows)if(z>Z[0])Z.push(z-.0025,z+.0005);
  if(s.hue&&m.near)Z.push(1.225,1.26,1.295,1.33,1.37,1.41,1.45,1.50,1.61,3.425,3.445);
- if(tint)Z.push(1.2,1.339,1.562,1.67,1.84,1.978,2.096,2.483,2.82,3.136,3.278);
+ // A painted front only needs rows where its colour changes.
+ if(tint)Z.push(...(s.tintRows||[1.2,1.339,1.562,1.67,1.84,1.978,2.096,2.483,2.82,3.136,3.278]));
  Z.sort((a,b)=>a-b);
  for(let n=Z.length-1;n>=1;n--)if(abs(Z[n]-Z[n-1])<.0004)Z.splice(n,1);
  if(s.faceRows)tint=(p,j)=>faceTone(s,Z[j]);
