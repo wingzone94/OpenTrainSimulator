@@ -359,7 +359,7 @@ localShapes.K2095.signs={...localShapes.K2095.signs,Return:['','大船','OFUNA']
 // stock. Colours and proportions are read from photographs; no drawings.
 const steel105={...localShapes.Y205,kin:'Y205',like:'Y205',scheme:[],quarter:null,crew:8.62,capTint:undefined};
 localShapes.M205={...localShapes.Y205,kin:'Y205',like:'Y205',name:'205系 山手線',cars:11,unit:'M28',signs:{Board:['','山手線','YAMANOTE LINE']},
- own:{pan:292,scheme:[[1.455,1.815,'86c232'],[3.206,3.298,'86c232']]}};
+ own:{pan:292,scheme:[[1.455,1.845,'86c232'],[3.206,3.298,'86c232']]}};
 localShapes.C201={...steel105,oldSteel:true,roofTint:'8b8f90',smoothRoof:true,frontWindows:[[-1.210,-.500,2.480,3.420],[-.400,1.190,2.480,3.010]],typeBox:{w:1.10,b:1.385,t:1.955,iw:.80,ih:.325,z:1.690},wipers:[[[-.62,2.40],[-.74,2.52],[-.98,2.86],.055,true],[[.12,2.40],[.32,2.46],[.72,2.56],.055,true]],front:'f201',name:'201系',cars:10,sideJR:7.72,paint:'f0641c',
  guard:{tone:'c9cccd',gap:0,bar:.430,post:1.02,slant:.10,W:1.345,low:1.24,knee:.40,b:.225,t:.965,x:9.715},
  signs:{Board:['','東京','TOKYO'],Return:['','高尾','TAKAO'],Special:['中央特快','高尾','TAKAO'],Ome:['','青梅','OME']},signAt:{type:[1.690,.80,.325,.113],to:[.86,3.240,.60,.215],run:[-.855,3.255,.52,.150,'37H','bud'],d:.052,ink:'snow'},own:{pan:146}};
@@ -372,11 +372,11 @@ const old105={...steel105,oldSteel:true,noBeads:true,roofTint:'7f8385',smoothRoo
 localShapes.B103={...old105,name:'103系 鶴見線',cars:3,paint:'f0b41c',signs:{Board:['','扇町','OGIMACHI'],Return:['','鶴見','TSURUMI'],Sea:['','海芝浦','UMI-SHIBAURA']},own:{pan:2}};
 localShapes.B101={...old105,name:'101系 南武支線',cars:2,paint:'ecd9a8',belt:[1.40,1.80,'1f8a63'],signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},
  signAt:{...old105.signAt,run:[-.835,3.205,.50,.185,'833H','seam']},own:{pan:1,scheme:[[1.40,1.80,'1f8a63']]}};
-localShapes.B205={...localShapes.Y205,frontWindows:[[-1.160,1.160,2.010,3.110]],wipers:[[[.20,1.97],[.02,2.06],[-.50,2.12],.055,true],[[1.00,1.97],[.80,2.06],[.28,2.12],.055,true]],kin:'Y205',like:'Y205',front:'f205n',name:'205系1100番台 鶴見線',markInk:'panel',cars:3,skirt:{mat:'tin',x:9.68,b:.28,t:.90,hole:.62,cut:.52},noseTint:'c3c7ca',skin:'white',guard:{},
- sash209:[[1.52,1.79,'f4c31f'],[1.475,1.52,'f3f4f2'],[1.42,1.475,'3f9fd8']],signs:{Board:['','扇町','OGIMACHI'],Return:['','鶴見','TSURUMI'],Sea:['','海芝浦','UMI-SHIBAURA']},signAt:{to:[0,3.325,.62,.18],d:.050,ink:'sorange'},
- own:{pan:2,scheme:[[1.56,1.80,'f4c31f'],[1.50,1.56,'f3f4f2'],[1.42,1.50,'3f9fd8'],[3.20,3.298,'f4c31f']]}};
-localShapes.J205={...localShapes.B205,name:'205系1000番台 南武支線',markInk:undefined,cars:2,sash209:[[1.52,1.79,'119b8a'],[1.475,1.52,'f3f4f2'],[1.42,1.475,'f4c31f']],
- signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},own:{pan:1,scheme:[[1.56,1.80,'119b8a'],[1.50,1.56,'f3f4f2'],[1.42,1.50,'f4c31f'],[3.20,3.298,'f3ead0']]}};
+localShapes.B205={...localShapes.Y205,frontWindows:[[-1.160,1.160,2.010,3.110]],wipers:[[[.20,1.97],[.02,2.06],[-.50,2.12],.055,true],[[1.00,1.97],[.80,2.06],[.28,2.12],.055,true]],kin:'Y205',like:'Y205',front:'f205n',name:'205系1100番台 鶴見線',markInk:'panel',cars:3,skirt:{mat:'tin',x:9.68,b:.28,t:.90,hole:.62,cut:.52},noseTint:'aeb3b9',skin:'white',guard:{},
+ sash209:[[1.700,1.928,'f4bd1f'],[1.628,1.700,'f3f4f2'],[1.548,1.628,'3a90dd']],signs:{Board:['','扇町','OGIMACHI'],Return:['','鶴見','TSURUMI'],Sea:['','海芝浦','UMI-SHIBAURA']},signAt:{to:[0,3.325,.62,.18],d:.050,ink:'sorange'},
+ own:{pan:2,scheme:[[1.630,1.865,'f4bd1f'],[1.595,1.630,'f3f4f2'],[1.545,1.595,'3a90dd'],[3.20,3.298,'f4bd1f']]}};
+localShapes.J205={...localShapes.B205,name:'205系1000番台 南武支線',markInk:undefined,cars:2,sash209:[[1.675,1.928,'119b8a'],[1.660,1.675,'f3f4f2'],[1.548,1.660,'f4bd1f']],
+ signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},own:{pan:1,scheme:[[1.650,1.880,'119b8a'],[1.638,1.650,'f3f4f2'],[1.545,1.638,'f4bd1f'],[3.20,3.298,'ead6ae']]}};
 localShapes.B127={...localShapes.E127,kin:'A131',like:'E127',name:'E127系0番台 南武支線',cars:2,skirtTone:'454c59',bands:[[1.545,1.700,'f2c230',.055,.10],[1.712,1.875,'14907a',.03,0]],signs:{Board:['','浜川崎','HAMA-KAWASAKI'],Return:['','尻手','SHITTE']},
  own:{scheme:[[1.545,1.700,'f2c230'],[1.712,1.860,'14907a'],[3.118,3.20,'14907a'],[3.2,3.292,'f2c230']]}};
 localShapes.N131={...localShapes.M131,kin:'A131',like:'M131',name:'E131系200番台',cars:3,rim:'f1f3f4',dotInks:{w:'eef7fa',c:'4cc6d2',b:'4d9be8'},dotGrid:[.130,.081,1.755],dotRows:[[.814,'w'],[.876,'ww'],[1.190,'w-bbb'],[1.264,'bbbccb'],[1.190,'cccccb']],signs:{Board:['','松本','MATSUMOTO'],Return:['','甲府','KOFU'],Nagano:['','長野','NAGANO']},
@@ -638,7 +638,8 @@ for(const [name,item] of Object.entries(localShapes)){
  localShapes[name]=spec;
 }
 // No hoses hang beside these couplers in the photographs.
-for(const id of ['C233','KE5','H233','Y235'])localShapes[id].hiDetail={...localShapes[id].hiDetail,coupler:{pipes:false}};
+for(const id of ['C233','KE5','H233','Y235','B205','J205'])localShapes[id].hiDetail={...localShapes[id].hiDetail,coupler:{pipes:false}};
+for(const id of ['B205','J205'])localShapes[id].hiDetail.skirt={hatches:false,bolts:false};
 // Destinations asked for with the lines of 28 December 2026. A role without words
 // keeps the sign that localSign gives the class.
 {

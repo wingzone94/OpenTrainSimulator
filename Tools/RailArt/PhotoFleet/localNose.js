@@ -139,7 +139,7 @@ function localFace(m,s){
  }else if(y205){
   hamasenFront(m,s,F);
   m.part='front-lettering';
-  if(m.mid)railMark(m,F,.80,1.972,.58,.046,.0145);
+  if(m.mid)railMark(m,F,.63,2.018,.78,.046,.020);
  }else if(old||west)localOkayama(m,s,F);
  else if((s.id==='E127'||s.like==='E127'))localToki(m,s,F);
  else if(boso)localBoso(m,s,F);

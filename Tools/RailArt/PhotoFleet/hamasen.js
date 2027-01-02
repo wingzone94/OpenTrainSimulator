@@ -16,8 +16,8 @@ function hamasenFront(m,s,F){
  noseSeam(m,F,-.412,2.208,3.439,.056,'seal',.028);
  if(m.mid){
   m.part='cab-placard';
-  m.patch('jade',F,-1.172,-.924,2.577,2.694,.067,.011,4,2);
-  lettering(m,F,s.unit||'H28',-1.048,2.641,.191,.078,.069,'frost');
+  m.patch('white',F,-1.090,-.842,2.832,2.952,.067,.011,4,2,false,paintB3('43bb45'));
+  lettering(m,F,s.unit||'H28',-.966,2.892,.191,.078,.069,'frost');
  }
  for(const [b,t,tint] of s.scheme.filter(d=>d[1]<2))
   frontStripe(m,F,-1.325,1.325,b,t,tint,.046);
@@ -25,7 +25,7 @@ function hamasenFront(m,s,F){
  flange(m,F,1.351,1.105,1.406,'satin',.04);
  m.patch('gunmetal',F,-.392,.392,.999,1.106,.04,.014,9,2);
  for(const a of both){
-  const x=.983*a;
+  const x=1.020*a; // lamp centres from Commons 205_H28.JPG
   if(m.mid){
    m.part='stainless-reveal';
    const edge=1.337*a;
@@ -43,9 +43,9 @@ function hamasenFront(m,s,F){
    m.grid(plate,[band(1.292,d-.012),band(1.224,d+.008),band(.965,d+.006)]);
    if(m.near)m.grid('mirror',[band(1.218,d+.008),band(1.125,d+.012)]);
   };
-  rim(1.614,.109,.096);rim(1.278,.073,.067);
-  lens(m,F,x,1.614,.101,.102,s.back?'marker':'warm');
-  lens(m,F,x,1.278,.068,.073,s.back?'tail':'unlit');
+  rim(1.645,.109,.096);rim(1.312,.073,.067);
+  lens(m,F,x,1.645,.101,.102,s.back?'marker':'warm');
+  lens(m,F,x,1.312,.068,.073,s.back?'tail':'unlit');
  }
  if(m.mid){
   m.part='handrail';
