@@ -158,7 +158,7 @@ ef210=function(m,red=false){
  m.part='hand-rails';
  for(const e of both)for(const a of both){
   const z=2.125,u=a*1.1;
-  const x=8.74+(red?.80:0)-.07*map(2.25-z,0,1.2)-.44*map(z,2.12,3.15)-.15*(u/stock.F210.half)**2;
+  const x=8.74+(red?.80:0)-.07*map(2.25-z,0,1.2)-(red?.27:.44)*map(z,2.12,3.15)-.15*(u/stock.F210.half)**2;
   m.rod('tar',[e*(x-.006),e*u,z],[e*(x+.05),e*u,z],.018,6);
  }
 };
@@ -267,10 +267,10 @@ eh200=function(m){
  m.part='hand-rails';
  for(const e of both)for(const a of both){
   const S=(x,z,d)=>[e*x,e*a*(1.404+d),z];
-  for(const x of [9.47,10.33])for(const z of [1.2,2.6])
+  for(const x of [9.18,10.04])for(const z of [1.2,2.6])
    m.rod('indigo',S(x,z,-.003),S(x,z,.05),.016,6);
-  m.rod('gunmetal',S(10.15,1.96,.017),S(10.15,1.96,.048),.025,8);
-  m.rod('satin',S(10.15,1.96,.048),S(10.04,1.96,.048),.011,6);
+  m.rod('gunmetal',S(9.84,1.96,.017),S(9.84,1.96,.048),.025,8);
+  m.rod('satin',S(9.84,1.96,.048),S(9.73,1.96,.048),.011,6);
  }
 };
 

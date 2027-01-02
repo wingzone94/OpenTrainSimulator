@@ -68,7 +68,7 @@ trunkFronts.e257u=(m,s,F)=>{
  }
  m.part='quarter-light';
  for(const a of both)for(const [mat,g,d] of [['seal',0,.009],['windscreen',.024,.013]])
-  m.surface(mat,(k,v)=>{const x=mix(8.24+g,8.87-g,k),z=mix(mix(2.53,2.24,k)+g,2.93-g,v);return [x,a*(radiusAt(s,z)+d),z]},[0,.5,1],samples(0,1,m.L(6,4,2)),a>0);
+  m.surface(mat,(k,v)=>{const x=mix(8.50+g,9.24-g,k),z=mix(mix(2.71,2.41,k)+g,3.11-g,v);return [x,a*(radiusAt(s,z)+d),z]},[0,.5,1],samples(0,1,m.L(6,4,2)),a>0);
 };
-Object.assign(localShapes.E257U,{front:'e257u',guard:undefined,capEdge:[1.14,[1,1,1]]});
+Object.assign(localShapes.E257U,{front:'e257u',guard:undefined,capTint:[1,1,1],capEdge:undefined});
 trunkWipers.e257u=trunkWipers.e2575;

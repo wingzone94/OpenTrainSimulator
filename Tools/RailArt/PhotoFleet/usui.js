@@ -11,9 +11,9 @@ function usuiCab(m,e,back,kind){
  const s=stock.F63,W=s.half,H=3.37,L=usuiLength(kind),{blue,cream,dark}=usuiPaint,slate=six?usuiPaint.pale:big?usuiPaint.stone:usuiPaint.slate;
  const lit=(e>0)!==back,top=2.240,foot=1.335;
  const flat=(u,z,d=0)=>{const q=abs(u)/W,rake=map(z,2.32,3.3);
-  return [e*(L+.30-.13*rake-.07*q*q-cornerOffset(W,.10,u)+d),e*u,z]};
+  return [e*(L+.30-(big?.03:.13)*rake-.07*q*q-cornerOffset(W,.10,u)+d),e*u,z]};
  // Above the rain lip the sheet turns over into the domed roof.
- const F=(u,z,d=0)=>{const p=flat(u,z,d),k=map(z,3.085,H);return [p[0]-e*.42*k*k,p[1],z-.10*(u/W)**2*k]};
+ const F=(u,z,d=0)=>{const p=flat(u,z,d),k=map(z,3.085,H);return [p[0]-e*(big?.10:.42)*k*k,p[1],z-.10*(u/W)**2*k]};
  const tone=z=>z>=foot&&z<top?cream:blue;
  const U=samples(-pi/2,pi/2,m.L(28,14,8)).map(v=>W*sin(v));
  const Z=m.near?[1.03,foot-.0015,foot+.0015,1.8,top-.0015,top+.0015,2.32,2.7,3.085,3.17,3.26,3.33,H]:[1.03,foot-.0015,foot+.0015,top-.0015,top+.0015,3.085,3.26,H];
@@ -22,8 +22,14 @@ function usuiCab(m,e,back,kind){
  m.surface('white',(u,v)=>{const p=F(u,H);return [mix(p[0],e*(L-1.2),v),p[1],mix(p[2],H+.05-.1*(u/W)**2,v)]},U,[0,.3,1],false,true,blue);
  for(const a of both)m.surface('white',(v,z)=>{const p=F(a*W,z);return [mix(e*(L-.5),p[0],v),p[1],mix(z,p[2],v)]},[0,1],Z,a>0,true,(p,k)=>blue);
  // Cream returns round the corner as far as the quarter light.
- for(const a of both)m.surface('white',(v,z)=>[e*mix(L-.06,L+.115,v),a*(W+.006),z],[0,1],[foot,top],a>0,false,cream);
+ for(const a of both)m.surface('white',(v,z)=>[e*mix(L-(big?.10:.06),L+.115,v),a*(W+.006),z],[0,1],[foot,top],a>0,false,cream);
  if(m.mid)dyed(m,blue,()=>m.path('white',samples(-1.37,1.37,m.L(18,10,6)).map(u=>flat(u,3.085,.030)),.017,m.L(6,4,3),false));
+ if(big&&m.near){
+  // Eave over the panes, the whole width of the front.
+  const hood=samples(-1.30,1.30,m.L(14,8,4));
+  m.surface('white',(u,v)=>flat(u,mix(3.20,3.345,v),.012+.13*v),hood,[0,1],false,true,blue);
+  m.surface('white',(u,v)=>{const p=flat(u,mix(3.345,3.36,v),mix(.142,-.10,v));return p},hood,[0,1],false,true,blue);
+ }
  for(const a of both){
   m.part='windscreen';
   const l=big?.255:.315,r=big?1.392:1.288,b=big?2.420:2.500,t=3.015,c=(l+r)/2,w=(r-l)/2,rad=six||big?.085:.030,rim=big?'rubber':six?'satin':'polish',nu=big?m.L(16,9,5):8;
@@ -128,13 +134,18 @@ function usuiLoco(m,back,kind='63'){
   m.patch('white',F,-L+.5,L-.5,1.03,1.10,.012,0,1,1,rev,dark);
   if(m.mid)dyed(m,blue,()=>m.rod('white',[-L-.02,a*(W+.022),3.085],[L+.02,a*(W+.022),3.085],.016,m.L(6,4,3),.016));
   for(const e of both){
-   const x=e*(L-1.18),c=e*(L-.36);
+   const x=e*(L-(big?1.70:1.18)),c=e*(L-(big?.70:.36)); // EF64: side view of No. 1031, RailFile.jp
    m.patch('white',F,x-.33,x+.33,1.14,3.03,.010,.03,2,3,rev,dark);m.patch('white',F,x-.315,x+.315,1.155,3.015,.016,.03,2,3,rev,blue);
    m.patch('tin',F,x-.20,x+.20,2.42,2.95,.024,.05,2,2,rev);m.patch('glass',F,x-.17,x+.17,2.45,2.92,.032,.04,2,2,rev);
+   if(big&&m.near){
+    // Glass returning round the corner, and the door step back from it.
+    const l=e>0?L-.13:-L-.06,q=e>0?L+.06:-L+.13;
+    m.patch('rubber',F,l,q,2.47,3.06,.012,.05,1,2,rev);m.patch('windscreen',F,l+.03,q-.03,2.50,3.03,.017,.04,1,2,rev);
+   }
    // Quarter light against the corner post.
-   const qw=big?.34:.30,qb=big?2.30:2.490;
-   m.patch('polish',F,c-qw,c+qw,qb,3.005,.018,six?.06:.025,2,2,rev);m.patch('glass',F,c-qw+.030,c+qw-.030,qb+.030,2.975,.026,.02,2,2,rev);
-   if(m.mid)m.patch('polish',F,c-.012,c+.012,qb+.030,2.975,.030,0,1,1,rev);
+   const qw=big?.46:.30,qb=big?2.27:2.490,qt=big?3.045:3.005;
+   m.patch('polish',F,c-qw,c+qw,qb,qt,.018,six?.06:.025,2,2,rev);m.patch('glass',F,c-qw+.030,c+qw-.030,qb+.030,qt-.030,.026,.02,2,2,rev);
+   if(m.mid)m.patch('polish',F,c-.012,c+.012,qb+.030,qt-.030,.030,0,1,1,rev);
    for(const h of both){const q=x+h*.41;
     if(m.mid)dyed(m,blue,()=>m.path('white',[F(q,1.25,0),F(q,1.27,.055),F(q,2.52,.055),F(q,2.54,0)],.015,m.L(6,5,3),false));}
   }

@@ -213,7 +213,7 @@ Object.assign(trunkFronts,{
   m.part='quarter-light';
   for(const a of both)for(const [mat,g,d] of [['seal',0,.009],['windscreen',.024,.013]])
    m.surface(mat,(k,v)=>{
-    const x=mix(8.24+g,8.87-g,k),z=mix(mix(2.53,2.24,k)+g,2.93-g,v);
+    const x=mix(8.50+g,9.24-g,k),z=mix(mix(2.71,2.41,k)+g,3.11-g,v);
     return [x,a*(radiusAt(s,z)+d),z];
    },[0,.5,1],samples(0,1,m.L(6,4,2)),a>0);
   m.part='gangway-surround';
@@ -244,8 +244,8 @@ Object.assign(trunkFronts,{
 // The cab stands in a dome above the body; a silver sheet falls from its
  // windscreen to the coupler between white arches. Livery of 2023.
  e259(m,s,F){
-  const line=(rows,x)=>{for(let i=1;i<rows.length;i++)if(x<=rows[i][0])return mix(rows[i-1][1],rows[i][1],smooth(map(x,rows[i-1][0],rows[i][0])));return rows[rows.length-1][1]};
-  const top=[[6.05,3.655],[6.7,3.79],[7.3,3.96],[7.9,4.03],[8.35,3.99],[8.75,3.84],[9.10,3.62],[9.30,3.46],[9.44,3.33]];
+  const curves=new Map(),line=(rows,x)=>{if(!curves.has(rows))curves.set(rows,forebody(rows.flat()));return curves.get(rows)(x)};
+  const top=[[6.05,3.655],[6.6,3.80],[7.05,3.89],[7.7,3.945],[8.22,3.92],[8.54,3.85],[8.75,3.765],[9.10,3.585],[9.30,3.49],[9.44,3.41]];
   const wide=[[6.05,.80],[7.0,.95],[8.0,.99],[8.7,.93],[9.15,.82],[9.44,.735]];
   const D=(x,f,d=0)=>{
    const h=line(top,x),w=line(wide,x),z=3.20,c=Math.max(0,cos(f)),q=sin(f);

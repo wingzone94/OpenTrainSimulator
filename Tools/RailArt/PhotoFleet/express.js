@@ -8,12 +8,12 @@ function expressNose(m,s,rear){
  // The lateral returns narrow rapidly at the streamlined end. The gangway end
  // has a separate, nearly vertical lower casting and a raised driver position.
  const profile=rear?[1,9.638,1.28,9.705,1.84,9.74,2.65,9.733,2.899,9.715,3.062,9.672,3.248,9.55,3.47,9.259,3.581,9.084,3.632,8.935,H,8.698]:
- late?[1,10.238,1.12,10.339,1.204,10.351,1.422,10.292,1.719,10.141,1.983,9.967,2.23,9.761,2.672,9.239,3.223,8.453,3.494,7.879,3.59,7.463,H,6.745]:
- [1,10.211,1.138,10.316,1.287,10.319,1.571,10.228,1.946,10.021,2.365,9.679,2.843,9.178,3.192,8.631,3.474,8.018,3.599,7.517,H,6.893];
+ late?[1,10.238,1.12,10.339,1.204,10.351,1.422,10.292,1.719,10.141,1.983,9.967,2.23,9.761,2.672,9.283,3.223,8.463,3.494,7.965,3.59,7.72,H,7.15]:
+ [1,10.230,1.138,10.310,1.340,10.319,1.571,10.246,1.946,9.944,2.365,9.498,2.843,8.898,3.192,8.395,3.474,7.875,3.599,7.480,H,6.95];
  const X=forebody(profile);
  const F=(u,z,d=0)=>{
   const q=abs(u/W);
-  const extent=rear?.102:(.638+.429*map(z,1.14,2.537));
+  const extent=rear?.102:(.638-.25*map(z,1.3,2.537));
   const base=X(z);
   const w=1-.056*(1-map(z,1.012,1.911))**2-.041*map(z,2.94,H)**2;
   const rake=rear?0:map(z,1.42,3.076);
@@ -31,6 +31,28 @@ function expressNose(m,s,rear){
    const w=W-expCurve(z,H);
    return [mix(J,p[0],x),mix(w*a,p[1],x),mix(z-crown(1)*map(z,2.706,H)**2,p[2],x)];
   },[0,.271,.7,1],Z,a>0);
+ }
+ if(!rear){
+  // Points of the skin by distance along the train: past the flank the
+  // plan curve of the nose takes over.
+  const skin=(a,x,z,d=0)=>{
+   if(x<=F(W,z)[0])return [x,a*(W-expCurve(z,H)+d),z];
+   let l=0,r=W;for(let i=0;i<24;i++){const c=(l+r)/2;if(F(c,z)[0]>x)l=c;else r=c}
+   return [x,a*(F(r,z)[1]+d),z];
+  };
+  for(const a of both){
+   const sheet=(mat,x0,x1,lo,hi,d,nx,nz)=>m.surface(mat,(k,v)=>{const x=mix(x0,x1,k);return skin(a,x,mix(lo(x),hi(x),v),d)},samples(0,1,m.L(nx,Math.ceil(nx/2),1)),samples(0,1,m.L(nz,Math.ceil(nz/2),1)),a>0);
+   const at=z=>()=>z;
+   m.part='cab-door';
+   sheet('edge',6.765,7.375,at(1.165),at(3.165),.012,2,8);
+   sheet('white',6.79,7.35,at(1.19),at(3.14),.020,2,8);
+   sheet('glass',6.885,7.255,at(2.31),at(2.97),.030,2,3);
+   m.part='quarter-light';
+   const tip=late?8.65:8.32,brow=late?x=>3.12-.50*map(x,7.84,8.65):x=>3.12-.30*map(x,7.81,8.32);
+   sheet('seal',7.60,tip,at(2.53),brow,.010,10,5);
+   sheet('windscreen',7.63,tip-.05,at(2.56),x=>brow(x+.01)-.03,.018,10,5);
+  }
+  m.part='streamlined-cab';
  }
  m.surface('frost',(u,t)=>{let p=F(u,H);return [mix(p[0],J,t),mix(p[1],u,t),mix(p[2],H-crown(u/W),t)]},U,[0,.416,1]);
  if(rear){
@@ -101,7 +123,8 @@ function express(m,s,role){
  for(const a of both){
   const F=(x,z,d=0)=>shell(a,x,z,d),rev=a>0;
   m.surface('porcelain',(x,z)=>F(x,z),[x0,x1],Z,rev);
-  const l=x0+1.805,r=lead?x1-1.523:x1-1.813;
+  // Cab door and side light stand on the nose itself (side views, RailFile.jp).
+  const l=x0+1.805,r=rear?x1-1.523:lead?5.72:x1-1.813;
   m.part='picture-windows';
   m.patch('seal',F,l,r,1.996,2.923,.017,.035,2,2,rev);
   const panes=Math.round((r-l)/1.043);
@@ -113,7 +136,7 @@ function express(m,s,role){
     m.patch('rubber',F,r1-.023,r1+.013,2.013,2.913,.028,0,1,1,rev);
    }
   }
-  const first=lead?x1-.93:x1;
+  const first=rear?x1-.93:lead?5.72:x1;
   m.patch('jblue',F,x0,first,1.812,1.917,.016,0,1,1,rev);
   if(!s.later)m.patch('sorange',F,x0,first,1.741,1.787,.016,0,1,1,rev);
   for(const x of lead?[x0+1.006]:[x0+1.006,x1-1.006]){
@@ -124,14 +147,10 @@ function express(m,s,role){
    m.patch('jblue',F,x-.452,x+.452,1.812,1.917,.057,0,1,1,rev);
    if(!s.later)m.patch('sorange',F,x-.452,x+.452,1.741,1.787,.057,0,1,1,rev);
   }
-  if(lead){
+  if(rear){
    m.patch('edge',F,x1-1.108,x1-.481,1.175,3.221,.014,.018,2,3,rev);
    m.patch('white',F,x1-1.084,x1-.501,1.198,3.202,.026,.018,2,3,rev);
    m.patch('glass',F,x1-.957,x1-.647,2.413,3.106,.038,.036,2,2,rev);
-   if(!rear){
-    const side=(x,z,d)=>[x,a*(W-.029*map(z,2.612,3.36)+d),z];
-    m.patch('windscreen',side,x1-.178,z=>x1+1.658-1.218*map(z,2.537,3.267),2.537,3.257,.024,.104,3,4,rev);
-   }
   }
  }
  if(lead)expressNose(m,s,rear);

@@ -10,6 +10,7 @@ function localBands(m,s,F,l,r,d,reverse,door=false){
     [0,1],door&&!m.near?[1.50,1.90]:[1.50,1.61,1.72,1.90],reverse,true,(_,j)=>fade[door&&!m.near?j*3:j]);
   return;
  }
+ if(s.sideScheme&&s.scheme.some(k=>k[0]<3.))s={...s,scheme:[...s.sideScheme,...s.scheme.filter(k=>k[0]>=3.)]};
  const uncovered=door && ['G313','G211','G315','N233','Y233','Y205','U223','A131'].includes(kinOf(s));
  if(uncovered||r<=l)return;
  for(const [b,t,tint] of s.scheme){
@@ -96,7 +97,7 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
   const radius=quarter?(s.legacy?.047:.104):crew?.044:leaf?.076:s.windowCorner??(r-l<.59?(s.jnr?.083:.071):s.legacy?.026:.071);
   // Sloped corner infill in the surrounding body colour. A separate
   // rectangular frame would leave a square shadow on the round gasket.
-  const band=kinOf(s)==='G315'&&!crew&&!leaf,white=kinOf(s)==='G313'&&crew;
+  const band=kinOf(s)==='G315'&&!crew&&!leaf,white=kinOf(s)==='G313'&&crew&&!s.steelCab;
   const skin=band?'white':white?'porcelain':kinOf(s)==='U227'?'satin':s.body;
   const tint=band?paintB3('f4683a'):s.tone;
   // The sashes of the 115 stand inside a painted reveal. Only the fixed panes
@@ -546,9 +547,9 @@ function branchSide(m,s,a,x0,x1,lead){
   }
   // On a 313 the colour joint lies behind the white guard's door.
   // Stop at each aperture, including the small opening in that door.
-  if(lead && whiteCab && r>8.052){
+  if(lead && whiteCab && !s.steelCab && r>(s.cabSeam||8.20)+.007){
    m.part='cab-side-moulding';
-   m.surface('porcelain',(x,z)=>F(x,z,.004),[Math.max(l,8.052),r],h,reverse,true,
+   m.surface('porcelain',(x,z)=>F(x,z,.004),[Math.max(l,(s.cabSeam||8.20)+.007),r],h,reverse,true,
      ([,,z])=>{const k=.816+.184*map(z,base,1.576);return [k,k,k]});
    m.part='coachwork';
   }
@@ -606,11 +607,11 @@ function branchSide(m,s,a,x0,x1,lead){
     put(Math.max(l,g-.02),Math.min(r,f+.02),at);
    }else if(where==='arc'||where==='arcline'){
     // HC85: silver below an orange line that falls forward past the doors.
-    const path=[[1.00,9.2],[1.15,8.95],[1.25,8.50],[1.55,7.86],[1.95,7.25],[2.55,6.42],[2.95,5.55],[3.05,4.60],[3.07,3.9]];
+    const path=[[1.02,8.24],[1.05,8.21],[1.57,7.52],[1.725,7.26],[2.17,6.59],[2.62,5.47],[2.84,4.80],[2.98,4.20],[3.07,3.6]];
     const lim=z=>{if(!lead)return 99;for(let k=1;k<path.length;k++)if(z<=path[k][0])return mix(path[k-1][1],path[k][1],map(z,path[k-1][0],path[k][0]));return -99};
     const Z=!lead?[p,q]:mergeKnees(samples(p,q,Math.max(1,Math.ceil((q-p)/m.L(.05,.20,.30)))));
     if(where==='arc')m.surface('white',(k,z)=>F(mix(l,clampTo(lim(z),l,r),k),z,at),[0,1],Z,reverse,true,toTint(tint));
-    else if(lead)m.surface('white',(k,z)=>F(clampTo(lim(z)+k*(.10+.32*map(z,2.6,3.05)),l,r),z,at),[0,1],Z,reverse,true,toTint(tint));
+    else if(lead)m.surface('white',(k,z)=>F(clampTo(lim(z)+k*(.17+.33*map(z,2.4,3.05)),l,r),z,at),[0,1],Z,reverse,true,toTint(tint));
    }else if(where==='jambs'||where==='besides'){
     // Narrow jambs beside every doorway, or upright panels beside every window.
     for(const x of lead?s.datum.doors:s.datum.midDoors)for(const k of both)
@@ -619,6 +620,7 @@ function branchSide(m,s,a,x0,x1,lead){
      }
    }else if(where==='bay'){put(Math.max(l,-7.25),Math.min(r,lead?5.12:7.25),at);
    }else if(where==='low251'){if(lead)put(Math.max(l,-6.20),Math.min(r,3.05),at);
+   }else if(where==='foot85'){if(lead)put(Math.max(l,8.13),r,at);
    }else if(where==='strip85'){put(l,lead?Math.min(r,4.35):r,at);
    }else if(where==='nose'){if(lead)put(Math.max(l,s.noseFrom),r,at);
    }else if(where==='tail'){put(l,lead?Math.min(r,s.noseFrom):r,at);
@@ -725,7 +727,7 @@ function branchSide(m,s,a,x0,x1,lead){
  // The E235 carries the door colour on up to the eave above every passenger door.
  if(s.doorHead)for(const d of doors)sidePatch(m,s,'white',F,d-s.doorHead[0],d+s.doorHead[0],doorTop+.030,s.doorHead[1],.006,a>0,toTint(s.leafTint));
  const hi=s.scheme.filter(k=>k[0]>3.);
- const hiEnd=lead&&(!s.quarter||s.bandStop||s.hiBandStop!==undefined)?(s.hiBandStop??(whiteCab?8.045:s.crew-.391)):x1;
+ const hiEnd=lead&&(!s.quarter||s.bandStop||s.hiBandStop!==undefined)?(s.hiBandStop??(whiteCab?(s.cabSeam||8.20):s.crew-.391)):x1;
  localBands(m,{...s,scheme:hi},F,x0,hiEnd,.007,reverse);
  if(m.mid&&s.sideSign&&(s.sideSign.x!==undefined||s.sideSign.midX!==undefined)){
   const sx=lead?s.sideSign.x:s.sideSign.midX;
@@ -994,7 +996,7 @@ function branchSide(m,s,a,x0,x1,lead){
   }
   const crewGapL=s.crewHalf?cHalf+.045:.376,crewGapR=s.crewHalf?cHalf+.048:.379;
   if(cab&&urara)uraraPanel(m,s,a,F,l+.098,s.crew-.451);
-  else localBands(m,{...s,scheme:s.scheme.filter(k=>k[0]<3.)},F,l,cab&&!whiteCab?s.crew-crewGapL:r,.011,reverse);
+  else localBands(m,{...s,scheme:s.scheme.filter(k=>k[0]<3.)},F,l,cab&&(!whiteCab||s.steelCab)?s.crew-crewGapL:r,.011,reverse);
   if(s.ridge&&!s.bands){
    const rise=x=>myoko(x)+(lead?.27*smooth(map(x,7.3,9.1)):0);
    m.part='livery';

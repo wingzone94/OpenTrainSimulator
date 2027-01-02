@@ -12,7 +12,7 @@ Object.assign(trunkFronts,{
  x373(m,s,F){
   m.part='upper-mask';
   for(const a of both)m.patch('obsidian',F,a*.90-.51,a*.90+.51,1.93,3.235,.018,[.07,.16],m.L(20,16,12),m.L(10,8,6));
-  cornerWindows(m,s,F,.415,1.385,1.955,3.205,{wrap:9.02,rt:.16,head:3.09,sill:2.02});
+  cornerWindows(m,s,F,.415,1.385,1.955,3.205,{wrap:8.92,rt:.10,head:3.09,sill:2.02});
   m.part='front-livery';
   beltAll(m,s,F,1.63,1.78,'e8772e',.012);
   beltAll(m,s,F,1.55,1.59,'e8772e',.012);
@@ -210,14 +210,14 @@ Object.assign(trunkFronts,{
   // One long lamp along the edge of the brown roof.
   m.ribbon('edge',F,samples(-.70,.70,m.L(20,12,6)),u=>[u,3.392-.010-.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],u=>[u,3.392+.010+.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],.016,false);
   m.ribbon(s.back?'tail':'led',F,samples(-.67,.67,m.L(20,12,6)),u=>[u,3.392-.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],u=>[u,3.392+.050*Math.sqrt(Math.max(0,1-(u/.672)**2))],.024,false);
-  cornerWindows(m,s,F,.395,1.375,1.955,3.23,{wrap:8.84,rt:.13,head:3.15});
+  cornerWindows(m,s,F,.395,1.375,1.955,3.23,{wrap:z=>9.87-(z<2.3?mix(.50,.76,map(z,1.95,2.3)):mix(.76,1.06,map(z,2.3,3.23))),rt:.13,head:3.15});
   m.part='gangway-surround';
   for(const a of both)m.patch('edge',F,a*.385-.011,a*.385+.011,1.04,3.27,.038,.004,2,10);
   m.patch('obsidian',F,-.365,.365,1.04,3.27,.032,.02,8,9);
   for(const a of both)m.patch('windscreen',F,a*.16-.13,a*.16+.13,1.975,3.135,.044,.026,5,6);
   m.patch('seal',F,-.012,.012,1.05,3.25,.048,0,1,6);
   for(const a of both)for(const [mat,d,g] of [['seal',.007,0],['windscreen',.010,.02]])
-   m.surface(mat,(x,z)=>[x,a*(radiusAt(s,z)+d),z],[8.10+g,8.50-g],[2.04+g,2.97-g],a>0);
+   m.surface(mat,(x,z)=>[x,a*(radiusAt(s,z)+d),z],[7.99+g,8.63-g],[2.19+g,2.98-g],a>0);
   m.part='lamps';
   for(const a of both){
    const at=v=>a*(.930+.225*v),G=(u,z,d)=>F(u,z+.17*(abs(u)-.93),d);
