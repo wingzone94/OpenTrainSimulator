@@ -10,7 +10,7 @@ function five(m,s,back){
   const rise=.17*(y/1.25)**2,base=linColour(R,'panel',smooth((z-1.245-rise)/.13)),edge=linColour(R,'white',smooth((z-1.44)/.28));
   return lerp(base,edge,Math.max(smooth((abs(y)-1.235)/.035),smooth((z-3.424)/.02)));
  };
- baseNose(m,s,F,R?'gleam':'white',R?'gleam':'white',R?tint:null);
+ baseNose(m,s,F,R?'gleam':'bright',R?'gleam':'bright',R?tint:null);
  m.part='mask';
  const w=Y?1.232:1.268;
  const U=samples(-pi/2,pi/2,m.L(36,24,14)).map(q=>w*sin(q));
