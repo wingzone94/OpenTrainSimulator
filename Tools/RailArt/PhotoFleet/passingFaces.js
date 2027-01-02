@@ -132,38 +132,48 @@ Object.assign(trunkFronts,{
    m.box('cast',9.44,-1.04,.790,.16,.17,.28);m.box('cast',9.44,1.03,.750,.16,.23,.26);
   }
  },
- // Keikyu 1000: scarlet shell, cream panel and the slanted class number.
+ // Keikyu 1000: scarlet shell, cream panel and the slanted class number. The
+ // left third is one plug door, so the screen has two panes and no centre door.
+ // Read from Keikyu-railway-1065F-20200101-122012.jpg (Commons).
  kq(m,s,F){
-  const cream='f0ead6';
+  const cream='f0ead6',slant=z0=>(u,z,d)=>F(u+(z-z0)*.24,z,d);
   m.part='front-livery';
-  m.patch('white',F,-1.33,1.33,1.610,2.120,.010,[.03,.02],30,4,false,paintB3(cream));
+  m.patch('white',F,-1.345,1.345,1.685,2.100,.010,[.05,.01],30,4,false,paintB3(cream));
   m.part='upper-mask';
-  m.patch('edge',F,-1.285,1.285,2.095,3.560,.014,[.05,.20],32,12);
-  m.patch('obsidian',F,-1.265,1.265,2.115,3.540,.022,[.04,.18],32,12);
+  m.patch('edge',F,-1.345,1.345,2.045,3.512,.014,[.02,.30],32,12);
+  m.patch('obsidian',F,-1.325,1.325,2.060,3.490,.022,[.02,.28],32,12);
   m.part='screen-frame';
-  for(const [u0,u1] of [[-1.215,-.535],[.135,1.215]]){
-   m.patch('seal',F,u0-.012,u1+.012,2.165,3.185,.028,[.05,.05],12,8);
-   m.patch('windscreen',F,u0,u1,2.178,3.172,.034,[.04,.04],12,8);
+  for(const [u0,u1,c] of [[-1.250,-.560,.12],[-.425,1.270,.20]]){
+   m.patch('seal',F,u0-.012,u1+.012,2.083,3.452,.028,[.03,c],12,8);
+   m.patch('windscreen',F,u0,u1,2.095,3.440,.034,[.02,c],12,8);
   }
-  m.part='gangway-surround';
-  m.patch('seal',F,-.455,.055,2.215,3.205,.032,.05,7,8);
-  m.patch('windscreen',F,-.438,.038,2.232,3.188,.038,.04,7,8);
   if(m.mid){
-   for(const u of [-.495,.095])noseSeam(m,F,u,1.14,3.52,.030,'seam',.007);
+   m.part='gangway-surround';
+   noseSeam(m,F,-.485,1.190,2.050,.018,'seam',.006);noseSeam(m,F,-1.300,1.190,2.050,.018,'seam',.006);
+   m.path('seam',samples(-1.300,-.485,6).map(u=>F(u,1.190,.008)),.006,6);
    m.part='front-lettering';
-   lettering(m,F,'1000',.72,1.865,.62,.17,.020,'panel');
-   lettering(m,F,'469',-.89,1.835,.25,.085,.020,'panel');
+   lettering(m,slant(1.895),'1000',.655,1.895,.90,.265,.020,'panel');
+   lettering(m,slant(1.790),'469',-.745,1.790,.36,.125,.020,'panel');
   }
+  m.part='chin';
+  m.patch('well',F,-.335,.335,1.002,1.095,.012,[.004,.04],8,2);
+  // Oval pockets: the red lamp inside, the white marker outside.
   m.part='lamps';
   for(const a of both){
-   m.patch('seal',F,a*1.02-.215,a*1.02+.215,1.355,1.505,.018,.04,9,3);
-   rectangularLight(m,F,a*.925,1.430,.150,.085,.026,s.back?'marker':'led');
-   rectangularLight(m,F,a*1.115,1.430,.150,.085,.026,s.back?'tail':'redglass');
-   lens(m,F,a*1.045,3.375,.068,.034,s.back?'marker':'warm');
+   m.patch('seal',F,a*.912-.222,a*.912+.222,1.290,1.470,.018,.085,9,3);
+   rectangularLight(m,F,a*.825,1.380,.170,.105,.026,s.back?'tail':'redglass');
+   rectangularLight(m,F,a*1.025,1.380,.085,.110,.026,s.back?'marker':'warm');
+   rectangularLight(m,F,a*1.090,3.195,.165,.115,.040,s.back?'marker':'beam');
   }
   m.part='destination';
-  display(m,F,-.555,3.365,.52,.185,'普通','LOCAL','',.040,'snow');
-  display(m,F,.330,3.365,.90,.185,'横浜','YOKOHAMA','',.040,'snow');
+  display(m,F,-.205,3.225,.33,.185,'普通','LOCAL','',.040,'snow');
+  display(m,F,.490,3.225,.70,.185,'横浜','YOKOHAMA','',.040,'snow');
+  if(m.mid){
+   // Damper drum and jumper sockets in the coupler pocket.
+   m.part='pilot';
+   m.rod('porcelain',[9.60,-.22,.545],[9.60,.22,.545],.088,m.L(16,10,6));
+   for(const a of both)m.box('cast',9.60,a*.53,.840,.10,.12,.21);
+  }
  },
 });
 Object.assign(trunkFronts,{
