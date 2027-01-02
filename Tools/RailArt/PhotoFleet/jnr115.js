@@ -4,7 +4,7 @@
 // starts at 2.42 m, 9 cm lower than on the car, because the driver looks through it.
 const jnr115=id=>['S115','T113','Y113','Y115','N115','K115'].includes(id);
 function jnr115Front(m,s,F){
- const body=z=>faceTone(s,z),door=s.doorTint||body(2.2),lo=2.415,hi=3.095,bare=paintB3('8d8784');
+ const body=z=>faceTone(s,z),door=s.doorTint||body(2.2),lo=2.415,hi=3.095,bare=paintB3('76716f');
  const n=m.L(22,12,7);
  const dyed=(fn,tint)=>{const k=m.faces.length;fn();tintFaces(m,k,tint,'white')};
  // A thin pressed step: section drawn from the skin outwards and back.
@@ -71,17 +71,14 @@ function jnr115Front(m,s,F){
   m.surface('white',(u,k)=>F(u,1.235-.018*k,.052+.060*(k>0)),[-.30,.30],[0,1],true,false,door);
   m.rod('polish',F(-.385,2.185,.075),F(-.275,2.185,.082),.013,6);m.patch('steel',F,-.400,-.365,2.150,2.225,.060,.008,2,2);
  }
- if(!s.back||s.frameBothEnds){
-  dyed(()=>cabRim(m,F,.490,1.105,3.185,.125,[
-   ['white',0,.004,.002,.112],['white',.002,.112,.012,.126],['white',.012,.126,.070,.126],['white',.070,.126,.080,.114],['white',.080,.114,.082,.052]]),bare);
-  if(m.mid){
-   dyed(()=>{
-    for(const a of both){const c=F(a*.232,3.225,.108);m.rod('white',[c[0]-.018,c[1],c[2]],[c[0]+.016,c[1],c[2]],.050,10)}
-    for(const a of both)for(const [z,up] of [[2.93,-.07],[2.11,.012],[1.345,.012]])m.rod('white',F(a*.412,z,.132),F(a*.300,z+up,.138),.008,6);
-   },bare.map(v=>v*1.08));
-   for(const a of both)for(const [z,up] of [[2.93,-.07],[2.11,.012],[1.345,.012]])m.patch('satin',F,a*.420-.020,a*.420+.020,z-.028,z+.028,.130,.006,2,2);
-   if(m.near)for(const u of [-.30,-.10,.10,.30])washer(m,F,u,3.148,.126,.006,'gunmetal');
-  }
+ if(!s.back||s.frameBothEnds)gangwayFrame(m,F,{face:bare,rubber:s.rimRubber,metal:paintB3('a19d98')});
+ if(s.apron&&m.mid){
+  // Crossing plate folded up against the door, on two hinges with a catch between.
+  const top3=door.map(v=>v*.92),W3=z=>.300-.075*map(z,1.385,1.475);
+  m.patch('white',F,z=>-W3(z),W3,1.165,1.475,.066,[.004,.030],8,5,false,top3);
+  for(const a of both)for(const o of [-.018,.018])m.patch('gunmetal',F,a*.205+o-.006,a*.205+o+.006,1.165,1.275,.074,.003,1,2);
+  for(const a of both)m.rod('cast',F(a*.205-.045,1.180,.078),F(a*.205+.045,1.180,.078),.012,6);
+  m.patch('gunmetal',F,-.022,.022,1.170,1.245,.072,.004,1,1);m.patch('redglass',F,-.011,.011,1.245,1.290,.074,.004,1,1);
  }
  // Blind box standing upright against the curve of the roof.
  m.part='destination';
@@ -103,6 +100,72 @@ function jnr115Front(m,s,F){
  m.rod('satin',roof(8.86,.68,-.03),roof(8.86,.68,.050),.085,m.L(12,8,6));
  m.rod('gunmetal',roof(8.86,.68,.050),roof(8.86,.68,.240),.050,m.L(12,8,6));
  m.rod('gunmetal',roof(8.20,0,-.03),roof(8.20,0,.290),.052,m.L(12,8,6),.040);
+}
+// Gangway of the older cars, seen in Commons Shinano_railway_115_S10.jpg: a flanged
+// steel frame with a flat face, riveted along its rim, carried in front of a folded
+// cloth bellows. The cloth is tied in halfway up and hangs loose above and below.
+function gangwayFrame(m,F,o={}){
+ const {w=.486,b=1.105,t=3.185,r=.125,d=.126,face=[.3,.3,.3],metal=[.5,.5,.5],cloth=[.44,.385,.315],lugs=true,clamps=true}=o;
+ const at=(p,q,z)=>F(p,z,q),cz=(b+t)/2;
+ // Points of the outline with their outward direction.
+ const loop=n=>{
+  const out=[],X=w-r,Z=(t-b)/2-r;
+  for(const [sx,sz,a0] of [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]]){
+   for(let i=0;i<=n;i++){const a=(a0+i/n)*pi/2;out.push([sx*X+r*cos(a),sz*Z+r*sin(a),cos(a),sin(a)])}
+   const side=a0%2===0,k=m.L(side?4:10,side?2:4,1);
+   const q=(a0+1)*pi/2,[x1,z1]=side?[-X,sz*((t-b)/2)]:[sx*w,-sz*Z],[x0,z0]=side?[X*sx,sz*((t-b)/2)]:[sx*w,sz*Z];
+   for(let i=1;i<k;i++)out.push([mix(x0,side?-x0:x1,i/k),mix(z0,z1,i/k),cos(q),sin(q)]);
+  }
+  out.push(out[0]);return out;
+ };
+ const P=loop(m.L(7,4,2)),ring=(off,depth)=>P.map(([x,z,nx,nz],i)=>{const e=typeof off==='function'?off(x,z+cz,i,nz):off;return at(x+nx*e,depth,z+cz+nz*e)});
+ const band=(mat,tint,rows)=>{const k=m.faces.length;m.grid(mat,rows.map(([off,depth])=>ring(off,depth)),false,true);tintFaces(m,k,tint,mat)};
+ m.part='gangway-bellows';
+ // Loose folds: each has a ridge and a valley, and the cloth sags away from the tie.
+ const tie=z=>1-Math.exp(-(((z-1.86)/.34)**2)),wave=(i,k)=>.0035*sin(i*1.9+k*2.4)+.0025*sin(i*.7+k);
+ const folds=m.near?4:m.mid?2:0;
+ if(folds){
+  const rows=[];
+  for(let k=0;k<=folds*2;k++){
+   const q=k/(folds*2),ridge=k%2;
+   rows.push([(x,z,i,nz)=>-.004+(.010+.030*tie(z)+(nz>.5?.014:nz<-.5?.020:0))*sin(pi*Math.min(1,q*.86+.10))+(ridge?.011:-.006)+(m.near?wave(i,k):0),mix(.004,d-.022,q)]);
+  }
+  band('roof',cloth,rows);
+ }else band('roof',cloth,[[.012,.004],[.022,d*.5],[.0,d-.02]]);
+ m.part='gangway-surround';
+ // Steel angle: outer flange, flat face, inner flange that runs back to the cloth.
+ band('white',metal,[[-.006,d-.030],[.004,d-.026],[.005,d-.002],[.001,d+.003],[-.009,d+.003]]);
+ band(o.rubber?'rubber':'white',o.rubber?[1,1,1]:face,[[-.009,d+.003],[-.011,d+.006],[-.058,d+.006],[-.060,d+.003]]);
+ band('white',metal,[[-.060,d+.003],[-.072,d+.003],[-.076,d-.002],[-.076,d-.036]]);
+ if(m.mid)band('tar',[1,1,1],[[-.076,d-.036],[-.070,d-.060],[-.064,.010]]);
+ const bits=fn=>{const k=m.faces.length;fn();tintFaces(m,k,metal.map(v=>Math.min(1,v*1.15)),'white')};
+ if(m.near)for(let i=0;i<P.length-1;i+=1){
+  // Rivets along the outer flange.
+  const [x,z,nx,nz]=P[i],[X,Z]=P[i+1],n=Math.max(1,Math.round(Math.hypot(X-x,Z-z)/.11));
+  if(Math.hypot(X-x,Z-z)<.05)continue;
+  for(let j=0;j<n;j++){const u=mix(x,X,(j+.5)/n),v=mix(z,Z,(j+.5)/n)+cz,p=at(u+nx*.004,d-.014,v),q=at(u+nx*.009,d-.014,v+nz*.005);m.rod('cast',p,q,.0045,5)}
+ }
+ if(!m.mid)return;
+ if(lugs)for(const a of both){
+  // Upright eyes that hang the frame from hooks on the body.
+  const c=a*.232,zz=[t-.012,t+.050,t+.083,t+.100,t+.106],hw=[.046,.046,.036,.020,.002];
+  bits(()=>{m.surface('white',(q,k)=>at(c+q*hw[k],d+.001,zz[k]),[-1,0,1],[0,1,2,3,4],false,true);
+   m.surface('white',(q,k)=>at(c+q*hw[k],d-.009,zz[k]),[-1,0,1],[0,1,2,3,4],true,true);
+   for(const e of both)m.surface('white',(q,k)=>at(c+e*hw[k],d-.009+.010*q,zz[k]),[0,1],[0,1,2,3,4],e>0,true)});
+  m.rod('cast',at(c,d-.030,t+.052),at(c,d+.010,t+.052),.017,m.L(10,6,4));
+ }
+ if(clamps){
+  const C=[];for(const a of both)for(const z of [t-.215,b+1.02,b+.245])C.push([a,z]);
+  for(const [a,z] of C){
+   // Bracket on the inner flange with a pivoted lever lying against the cloth.
+   const u=a*(w-.078);
+   bits(()=>{m.box('white',at(u,d-.010,z)[0],u-a*.012,z,.022,.028,.050);
+    m.rod('white',at(u-a*.010,d+.004,z-.012),at(u-a*.052,d+.006,z-.018),.0085,6);
+    m.rod('white',at(u-a*.004,d+.002,z-.020),at(u+a*.002,d-.006,z-.135),.0065,6)});
+  }
+  bits(()=>{m.box('white',at(0,d-.010,t-.082)[0],0,t-.092,.022,.045,.026);m.rod('white',at(.010,d+.002,t-.100),at(.125,d-.006,t-.112),.0075,6)});
+  for(const a of both){m.rod('rust',at(a*(w+.004),d-.030,1.86),at(a*(w+.030),d-.045,1.86),.008,6);m.rod('cast',at(a*(w-.002),d-.004,1.875),at(a*(w+.018),d-.010,1.875),.006,5)}
+ }
 }
 function jnr115Wipers(m,F){
  m.part='wipers';
@@ -126,32 +189,47 @@ function paintTrim115(m,s){
  }
  m.faces=out;
 }
-// Corner posts and a beam, open behind; a black rail guard hangs below.
+// One flat sheet: a deep beam with two posts whose outer edges roll back to the
+// body. They lean in towards the foot and have rounded lower corners. Everything
+// behind stays open. The rail guard under it is set back in the shadow.
 function jnr115Pilot(m,s){
  m.part='pilot';
- const B=.345,T=s.base+.006,cut=.615,W=1.276,steel=s.skirtTint||paintB3('7d828a');
- const F=(u,z,d=0)=>[9.665-.055*(u/W)**2-cornerOffset(W,.150,u)+d,u,z];
- m.box('well',9.06,0,.700,.30,2.20,.62);m.box('under',9.25,0,.965,.50,2.36,.080);
- const beam=([,,z])=>steel.map(v=>v*(.84+.16*map(z,B,B+.10)));
- m.surface('white',(u,z)=>F(u,z),samples(-1.10,1.10,m.L(20,10,6)),[B,(B+cut)/2,cut],false,true,beam);
- m.surface('white',(u,d)=>F(u,cut,-d),samples(-1.10,1.10,m.L(20,10,6)),[0,.045],false,true,steel);
+ const B=.335,T=s.base+.004,cut=.628,X=9.640,R=.115,inner=1.012,steel=s.skirtTint||paintB3('696d74');
+ const W=z=>1.262-.034*(1-map(z,B,T)),foot=z=>z<B+.075?.075-sqrt(Math.max(0,.075**2-(B+.075-z)**2)):0;
+ const bow=u=>.030*(u/1.26)**2;
+ const shade=([,,z])=>steel.map(v=>v*(.86+.14*map(z,B,B+.12)));
+ // v: 0 to 1 flat sheet, 1 to 2 the rolled edge, 2 to 3 the short return.
+ const P=(a,from,v,z,d=0)=>{
+  const w=W(z)-foot(z),flat=w-R;
+  if(v<=1){const u=mix(from,flat,v);return [X-bow(u)+d,a*u,z]}
+  if(v<=2){const q=(v-1)*pi/2;return [X-bow(flat)-R+(R+d)*cos(q),a*(flat+(R+d)*sin(q)),z]}
+  return [X-bow(flat)-R-.055*(v-2),a*(w+d),z];
+ };
+ const Z=m.mid?[B,B+.010,B+.028,B+.050,B+.075,.50,cut-.03,cut]:[B,B+.05,cut],V=[0,.5,1].concat(samples(1,2,m.L(8,4,2)).slice(1),[3]);
+ m.box('well',9.02,0,.700,.28,2.10,.62);m.box('under',9.25,0,.968,.50,2.30,.074);
  for(const a of both){
-  // The post is one rolled sheet that turns back under the cab.
-  const U=samples(0,1,m.L(12,7,4)),q=v=>mix(1.065,W,sin(v*pi/2));
-  const post=([,,z])=>steel.map(v=>v*(.90+.16*map(z,B,B+.10)));
-  m.surface('white',(v,z)=>F(a*q(v),z),U,[B,cut,.82,T],a<0,true,post);
-  m.surface('white',(k,z)=>{const p=F(a*W,z);return [p[0]-.46*k,p[1]-a*.03*k,z]},[0,.5,1],[B,cut,.82,T],a<0,true,post);
-  m.surface('cast',(d,z)=>F(a*1.065,z,-d),[0,.10],[cut,.82,T],a>0);
+  m.surface('white',(v,z)=>P(a,0,v,z),V,Z,a<0,true,shade);
+  m.surface('white',(v,z)=>P(a,inner+.045*(1-Math.min(1,(z-cut)/.045))**2,v,z),V,[cut,cut+.015,cut+.045,.82,T],a<0,true,shade);
+  // Edges of the sheet, 9 mm thick, and its dark back.
+  const edge=steel.map(v=>v*.62),t=.009;
+  m.surface('white',(v,d)=>P(a,0,v,B,-d),V,[0,t],a>0,false,edge);
+  m.surface('white',(u,d)=>[X-bow(u)-d,a*u,cut],[0,.5,inner],[0,t],a<0,false,steel);
+  m.surface('white',(d,z)=>[X-bow(inner)-d,a*inner,z],[0,t],[cut+.045,.82,T],a>0,false,edge);
+  m.surface('under',(v,z)=>P(a,0,v,z,-t),V,[B+.005,cut],a>0);
+  m.surface('under',(v,z)=>P(a,inner,v,z,-t),V,[cut,T],a>0);
   if(!m.mid)continue;
+  for(const z of [.44,.90])m.box('gunmetal',9.43,a*1.10,z,.26,.030,.045);
+  if(m.near)for(const z of [.40,.56])for(const u of [.30,.72])washer(m,(p,q,d)=>[X-bow(p)+d,p,q],a*u,z,.000,.007,'cast');
   // Hose cocks on plates beside the coupler.
   m.part='hoses';
   const c=a*.505;
-  m.panel('gunmetal',0,9.585,c,.865,.135,.215,.010,.050);
-  for(let i=0;i<4;i++)m.rod('cast',[9.620,c-.030,.815+.028*i],[9.620,c+.030,.815+.028*i],.010,6);
+  m.panel('gunmetal',0,9.560,c,.865,.135,.215,.010,.050);
+  for(let i=0;i<4;i++)m.rod('cast',[9.593,c-.030,.815+.028*i],[9.593,c+.030,.815+.028*i],.010,6);
   m.part='pilot';
  }
+ if(m.near)m.surface('well',(u,z)=>[X+.0015,u,z],[-.0035,.0035],[B+.004,cut-.004]);
  if(m.mid){
-  m.box('gunmetal',9.56,0,.692,.04,1.16,.075);
+  m.box('gunmetal',9.54,0,.692,.04,1.16,.075);
   m.part='jumper-bay';
   for(const u of [-.935,-.705]){
    m.box('gunmetal',9.52,u,.90,.06,.20,.16);
@@ -160,9 +238,8 @@ function jnr115Pilot(m,s){
   }
  }
  m.part='pilot';
- m.surface('gunmetal',(u,k)=>[9.60-.09*k-.05*(u/.93)**2,u*(1-.03*k),mix(.262,.115,k)],samples(-.93,.93,m.L(12,6,3)),[1,.5,0],false);
- m.box('under',9.42,0,.285,.34,1.86,.045);
- if(m.mid)for(const a of both)m.box('gunmetal',9.45,a*.62,.33,.08,.07,.12);
+ m.surface('tar',(u,z)=>[9.400-.04*(u/.93)**2-.05*(1-map(z,.130,.245)),u,z],samples(-.93,.93,m.L(10,5,2)),[.130,.160,.245],false);
+ if(m.mid)for(const a of both)m.box('gunmetal',9.34,a*.62,.30,.10,.07,.22);
  if(m.mid&&!s.back){
   // Jumper cables hang from three heads under the driver's side.
   m.part='jumper-hoses';
@@ -174,7 +251,8 @@ function jnr115Pilot(m,s){
    tintFaces(m,k,tone,'white');
    m.rod('steel',[x-.040,y,1.045],[x-.036,y,1.022],.060,10);
    m.rod('cast',[x-.036,y,1.022],[x-.022,y,.925],.036,10);
-   m.path('tar',[[x-.022,y,.94],[x-.004,y+.005,.78],[x+.008,y+.018,.60],[x+.008,y+.032,.45],[x-.020,y+.030,.365],[x-.070,y+.010,.385],[x-.115,y-.008,.52],[x-.150,y-.015,.72]],.0235,m.near?9:6);
+   const hang=p=>{const out=[];for(let i=0;i<p.length-1;i++){const [a,b,c,d]=[p[Math.max(0,i-1)],p[i],p[i+1],p[Math.min(p.length-1,i+2)]];for(let k=0;k<(m.near?4:1);k++){const t=k/4;out.push(b.map((v,j)=>.5*(2*v+(c[j]-a[j])*t+(2*a[j]-5*v+4*c[j]-d[j])*t*t+(3*v-a[j]-3*c[j]+d[j])*t**3)))}}out.push(p[p.length-1]);return out};
+   m.path('tar',hang([[x-.022,y,.94],[x-.004,y+.005,.78],[x+.008,y+.018,.60],[x+.008,y+.032,.45],[x-.020,y+.030,.365],[x-.070,y+.010,.385],[x-.115,y-.008,.52],[x-.150,y-.015,.72]]),.0235,m.near?9:6);
    m.rod('tin',[x+.0075,y+.019,.585],[x+.0085,y+.022,.560],.0255,9);
   }
  }

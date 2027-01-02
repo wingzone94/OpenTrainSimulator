@@ -11,4 +11,11 @@
  for(const id of ['S115','T113','Y113','Y115','N115','K115'])Object.assign(localShapes[id],{flushGlass:true,
   frontWindows:[[-1.343,-.520,2.415,3.060],[-.330,.330,2.415,3.050],[.520,1.343,2.415,3.060]],
   profile:{...localShapes[id].profile,knots:[1.007,9.720,1.043,9.738,1.092,9.746,1.641,9.752,2.028,9.753,2.303,9.753,2.927,9.738,3.110,9.728,3.215,9.712,3.310,9.684,3.400,9.640,3.480,9.582,3.550,9.512,3.610,9.434,3.645,9.370,3.663,9.315]}});
+ // Shinano Railway S10 (Commons, Shinano_railway_115_S10.jpg): four stripes in the foot,
+ // grey from 1.58 to 2.29 m, black face on the gangway frame, crossing plate folded up.
+ const red=paintB3('a81d33'),white=paintB3('ece6df'),grey=paintB3('505257'),K=localShapes.K115;
+ const stripes=[[1.061,1.100],[1.135,1.169],[1.197,1.237],[1.288,1.333]];
+ Object.assign(K,{number:'S10',faceRows:[[0,red],...stripes.flatMap(([b,t])=>[[b,white],[t,red]]),[1.578,grey],[2.288,red]],
+  paint:'505257',tone:grey,doorTint:paintB3('45484d'),skirtTint:paintB3('a01a2f'),rimRubber:true,apron:true,
+  zones:[...stripes.map(([b,t])=>[b,t,paintB3('ddd3c2')]),...K.zones.filter(z=>z[3]).map(z=>[z[0],z[1],red,z[3]])]});
 }
