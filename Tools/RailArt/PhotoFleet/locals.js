@@ -676,7 +676,7 @@ for(const id of ['B205','J205'])localShapes[id].hiDetail.skirt={hatches:false,bo
  const own=(id,plain,more)=>{localShapes[id].signs={...Object.fromEntries(plain.map(k=>[k,undefined])),...more}};
  own('G313',['Board','Return'],{Nakatsugawa:['普通','中津川','NAKATSUGAWA'],Shiojiri:['普通','塩尻','SHIOJIRI']});
  own('G315',['Board','Return'],{Nakatsugawa:['普通','中津川','NAKATSUGAWA'],Shiojiri:['普通','塩尻','SHIOJIRI'],Nagoya:['普通','名古屋','NAGOYA']});
- own('M131',['Board','Return'],{Hachioji:['普通','八王子','HACHIOJI']});
+ Object.assign(localShapes.M131.signs,{Hachioji:['普通','八王子','HACHIOJI']}); // keeps Hashimoto and Chigasaki
  own('Y233',['Board','Return'],{Rapid:['快速','八王子','HACHIOJI']});
  own('N233',['Omiya','Urawa','Return'],{OfunaRapid:['快速','大船','OFUNA'],OmiyaRapid:['快速','大宮','OMIYA']});
  Object.assign(localShapes.K2095.signs,{Rapid:['快速','大船','OFUNA']});
