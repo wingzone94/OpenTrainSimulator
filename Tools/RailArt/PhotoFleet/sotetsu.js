@@ -33,9 +33,8 @@ function sotetsuName(m,F,x,z,light=false,d=.049,k=1){
 }
 function wedge(m,s,back){
  const F=faceMap(s),W=s.half;
- // 8711 beside 8708 on Commons: pale silver paint, one royal blue line.
- const pale=paintB3('c9cdd0');
- baseNose(m,{...s,tintRows:[]},F,'white','white',()=>pale);
+ // 8711 beside 8708 on Commons: silver paint, one royal blue line.
+ baseNose(m,s,F,'tin');
  for(const a of both){
   m.surface('sblue',(k,z)=>{const p=F(a*W,z);return [mix(s.join,p[0],k),p[1]+a*.008,mix(z,p[2],k)]},[0,1],[3.107,3.293],a>0);
  }
@@ -75,7 +74,7 @@ function wedge(m,s,back){
    return [mix(p[0]-.059,p[0],v),p[1]+a*.006,p[2]];
   },[0,1],[.985,1.507,1.648,1.885,1.986,3.343],a>0);
  }
- plough(m,s,{mat:'white',tint:'c9cdd0',width:1.357,b:.335,t:.971,x:9.614,lip:.05,rake:.034,hole:.487,cut:.461,taper:.024,rad:.013,access:false,sweep:.004});
+ plough(m,s,{mat:'tin',width:1.357,b:.335,t:.971,x:9.614,lip:.05,rake:.034,hole:.487,cut:.461,taper:.024,rad:.013,access:false,sweep:.004});
  m.panel('edge',0,9.713,0,1.018,1.039,.173,.02,.229);
  m.panel('frost',0,9.752,0,1.01,1.013,.131,.014,.232);
  coupling(m,9.96,.804);
