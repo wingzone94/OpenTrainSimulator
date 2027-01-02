@@ -27,7 +27,7 @@ function frame211(m,F,s){
   m.patch('steel',F,e-.088,e-.022,1.895,1.950,.060,.008,3,1);
   m.rod('polish',F(e-.050,1.925,.080),F(e-.160,1.925,.080),.011,6);
  }
- if(s.id==='N211'||s.id==='E127')cabRim(m,F,.490,1.075,3.175,.06,[['rubber',0,.030,.012,.140],['rubber2',.012,.140,.056,.150],['rubber',.056,.150,.072,.045]]);
+ if(s.id==='N211'||s.id==='E127')gangwayFrame(m,F,{w:toki?.492:.486,b:1.085,t:3.170,r:.10,d:.165,rubber:true,metal:paintB3('8f9294'),cloth:paintB3(toki?'8d9194':'6f6a64'),lugs:false});
 }
 function localMoulding(m,F,s){
  if(kinOf(s)==='G211'||s.id==='E127'||s.like==='E127')return frame211(m,F,s);

@@ -83,11 +83,7 @@ function face313(m,s,F){
  m.patch('seal',F,-.356,.356,2.145,3.131,.071,.047,9,5);
  m.patch('windscreen',F,-.317,.317,2.185,3.075,.083,.038,8,5);
  frontStripe(m,F,-.366,.366,1.665,1.868,orange,.069);
- cabRim(m,F,.49,1.203,3.269,.147,[
-  ['gunmetal',0,.025,.002,.106],['steel',.002,.106,.020,.132],
-  ['satin',.020,.132,.084,.138],['steel',.084,.138,.100,.112],
-  ['rubber2',.100,.112,.116,.088],['seal',.116,.088,.132,.061]
- ]);
+ gangwayFrame(m,F,{w:.490,b:1.203,t:3.269,r:.147,d:.165,face:paintB3('c9c6bd'),metal:paintB3('a5a29b'),cloth:paintB3('8f867a'),lugs:false});
  m.part='bridge-plate';
  m.patch('edge',F,-.366,.366,1.276,1.484,.093,.037,9,3);
  m.patch('gunmetal',F,-.339,.339,1.301,1.469,.102,[.018,.086],9,2);
@@ -98,7 +94,6 @@ function face313(m,s,F){
   m.patch('cast',F,-.32,-.248,1.98,2.11,.086,.015,3,2);
   m.rod('polish',F(-.283,2.048,.096),F(-.158,2.048,.097),.012,6);
   for(const a of both){
-   for(const z of [1.429,1.815,2.048,2.704,3.078])washer(m,F,a*.411,z,.146,.014,'gunmetal');
    m.rod('satin',F(.269*a,1.307,.118),F(.269*a,1.413,.119),.019,6);
   }
  }
@@ -184,10 +179,7 @@ function face315(m,s,F){
  for(const [b,t] of face315Stripes)frontStripe(m,F,-.390,.390,b,t,'f2791c',.057);
  m.patch('seal',F,-.352,.352,1.995,3.085,.070,.052,9,5);
  m.patch('windscreen',F,-.315,.315,2.080,3.047,.082,.040,8,5);
- cabRim(m,F,.476,1.130,3.183,.105,[
-  ['gunmetal',0,.03,.004,.118],['steel',.004,.118,.020,.142],['tin',.020,.142,.066,.146],
-  ['steel',.066,.146,.082,.122],['rubber',.082,.122,.092,.060]
- ]);
+ gangwayFrame(m,F,{w:.476,b:1.130,t:3.183,r:.105,d:.140,face:paintB3('c4c5c4'),metal:paintB3('a3a5a5'),cloth:paintB3('8d8880'),lugs:false});
  m.part='bridge-plate';
  m.patch('satin',F,-.359,.359,1.190,1.425,.076,.060,9,3);
  m.patch('tin',F,-.340,.340,1.208,1.410,.086,.050,9,3);
@@ -195,7 +187,6 @@ function face315(m,s,F){
   m.patch('steel',F,-.29,.29,1.350,1.370,.091,.008,7,1);
   for(const a of both){
    m.patch('gunmetal',F,a*.25-.045,a*.25+.045,1.185,1.228,.094,.01,3,1);
-   for(const z of [1.24,1.62,2.02,2.46,2.90])washer(m,F,a*.434,z,.149,.012,'gunmetal');
   }
   m.patch('steel',F,-.336,-.262,1.905,1.985,.086,.012,3,2);
   m.rod('polish',F(-.300,1.945,.098),F(-.190,1.945,.099),.011,6);
