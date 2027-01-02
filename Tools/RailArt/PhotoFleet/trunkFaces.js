@@ -818,12 +818,16 @@ function trunkFace(m,s,F){
  if(s.front==='e353')return e353Skirt(m,s);
  if(s.front==='x7000'){
   m.part='pilot';
-  const rows=[[.28,1.02,9.46],[.43,1.17,9.63],[.55,1.24,9.72],[.62,1.27,9.85],[.79,1.30,9.95],[.89,1.30,9.93],[.975,1.27,9.73]];
-  const point=(q,i)=>{const [z,w,x]=rows[i];return [x-.32*q*q-.24*q**8,w*q,z]};
-  for(const [first,last,col] of [[0,2,'777c82'],[2,6,'2151b9']]){
-   const Z=rows.map((_,i)=>i).slice(first,last+1);
-   m.surface('white',point,samples(-1,1,m.L(28,14,8)),Z,false,true,paintB3(col));
-   for(const a of both)m.surface('white',(k,i)=>{const [x,y,z]=point(a,i);return [mix(x,8.68,k),y,z]},[0,1],Z,a<0,true,paintB3(col));
+  // Blue tub over a separate grey plough, Commons Chizu-Express-HOT7000_(2022-01-19).jpg.
+  const rows=[[.335,.50,9.50],[.43,.84,9.66],[.56,1.07,9.79],[.68,1.18,9.87],[.79,1.26,9.95],[.89,1.30,9.95],[.975,1.27,9.73]];
+  const point=(q,i)=>{const [z,w,x]=rows[i];return [x-.32*q*q-.24*q**8,w*q,z]},Z=rows.map((_,i)=>i),blue=paintB3('2151b9');
+  m.surface('white',point,samples(-1,1,m.L(28,14,8)),Z,false,true,blue);
+  for(const a of both)m.surface('white',(k,i)=>{const [x,y,z]=point(a,i);return [mix(x,mix(9.02,8.68,map(z,.56,.89)),k),y,z]},[0,1],Z,a<0,true,blue);
+  const plough=paintB3('666a6f');
+  m.surface('white',(u,z)=>[9.50-.30*(u/1.07)**2+.10*(1-map(z,.17,.40)),u,z],samples(-1.07,1.07,m.L(16,8,5)),[.17,.27,.40],false,true,plough);
+  if(m.near){
+   const E=(q,i)=>{const p=point(q,i);return [p[0]+.004,p[1],p[2]]};
+   for(const a of both)m.path('seam',[E(a*.50,6),E(a*.51,5),E(a*.50,4),E(a*.46,3),E(a*.42,2),E(a*.38,1),E(a*.34,0)],.005,5);
   }
   return;
  }

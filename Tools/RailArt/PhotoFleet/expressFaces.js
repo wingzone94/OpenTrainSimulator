@@ -224,18 +224,25 @@ Object.assign(trunkFronts,{
  x7000(m,s,F){
   m.part='upper-mask';
   const w=z=>1.22+.05*map(z,2.0,2.4)-.16*map(z,2.6,3.2);
-  m.patch('gunmetal',F,z=>-w(z)-.02,z=>w(z)+.02,2.02,3.235,.014,[.14,.12],m.L(34,28,18),m.L(13,9,6));
-  m.patch('seal',F,z=>-w(z),w,2.045,3.215,.024,[.13,.11],34,12);
-  m.patch('windscreen',F,z=>-w(z)+.03,z=>w(z)-.03,2.075,3.03,.036,[.11,.05],32,10);
+  m.patch('seal',F,z=>-w(z)-.006,z=>w(z)+.006,2.035,3.222,.018,[.19,.12],m.L(34,28,18),m.L(13,9,6));
+  m.patch('windscreen',F,z=>-w(z)+.02,z=>w(z)-.02,2.060,3.03,.036,[.18,.05],32,10);
   m.part='lamps';
-  for(const u of [-.42,-.14,.14,.42])rectangularLight(m,F,u,3.125,.20,.085,.040,s.back?(abs(u)>.3?'tail':'marker'):'led');
+  for(const u of [-.49,-.13,.13,.49])lens(m,F,u,3.125,.050,.034,s.back?(abs(u)>.3?'tail':'marker'):'led');
+  // White underbody and one white line. They run level across the nose and climb
+  // along the cheek to the belts of the side.
   m.part='front-livery';
-  // White underbody and one white line, both sinking towards the coupler.
-  const white=paintB3('eceef0'),dip=u=>.24*(1-Math.min(1,abs(u)/1.22)**2),U=samples(-1.22,1.22,m.L(34,20,10));
-  m.surface('white',(u,k)=>F(u,mix(1.0,1.600-dip(u),k),.012),U,samples(0,1,6),false,true,white);
-  m.surface('white',(u,k)=>F(u,1.715-dip(u)+.075*k,.012),U,[0,1],false,true,white);
-  for(const a of both){for(let z=1.0;z<1.595;z+=.1)returnBelt(m,s,F,a,1.20,z,z+.1,white,.0125);returnBelt(m,s,F,a,1.20,1.715,1.79,white,.0115)}
-  m.part='chin';m.patch('shade',F,-1.22,1.22,1.115,1.150,.014,.012,24,1);
+  const white=paintB3('eceef0'),bow=u=>.085*(abs(u)/1.20)**3;
+  const bands=[[.984,1.285,.984,1.600,m.L(6,5,4)],[1.400,1.462,1.710,1.800,2]];
+  for(const [lo,hi,sl,sh,n] of bands){
+   const V=samples(0,1,n);
+   m.surface('white',(u,q)=>F(u,mix(lo+(lo>1?bow(u):0),hi+bow(u),q),.012),samples(-1.20,1.20,m.L(30,18,9)),V,false,true,white);
+   for(const a of both)m.surface('white',(u,q)=>{
+    const k=smooth(u/2)**.8,z=mix(mix(lo+(lo>1?bow(1.2):0),sl,k),mix(hi+bow(1.2),sh,k),q);
+    if(u<=1){const f=u*pi*.5,p=F(a*mix(1.17,s.half,sin(f)),z);return [p[0]+.0115*cos(f),p[1]+a*.0115*sin(f),p[2]]}
+    const p=F(a*s.half,z);return [mix(p[0],s.join,u-1),mix(p[1],a*radiusAt(s,z),u-1)+a*.0115,z];
+   },samples(0,1,m.L(12,7,4)).concat(samples(1,2,m.L(10,6,4)).slice(1)),V,a<0,true,white);
+  }
+  if(m.near)m.path('seam',samples(-.80,.80,21).map(u=>F(u,1.0+.150*Math.sqrt(Math.max(0,1-(u/.80)**2)),.014)),.004,5);
  },
  // 285: rounded cream nose, high windscreen, covered passage door.
  x285(m,s,F){

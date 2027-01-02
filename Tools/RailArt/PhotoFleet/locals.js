@@ -599,6 +599,7 @@ for(const [name,item] of Object.entries(localShapes)){
  if(id==='W207')Object.assign(item,{capTint:'18244a',windowBand:[1.925,2.99,'3a4050'],zones:[[1.46,1.71,'222c48'],[1.71,1.73,'e9e6dc'],[1.73,1.81,'e4793a']]});
  if(id==='W321')Object.assign(item,{windowBand:[1.925,2.99,'353d52'],zones:[[1.50,1.72,'1a2442'],[1.72,1.74,'eeeae0'],[1.74,1.82,'e57c3c']]});
  if(id==='W221')Object.assign(item,{zones:[[1.332,1.618,'9c9070'],[1.618,1.663,'2857bd'],[1.663,1.716,'7c634c']]});
+ if(id==='H7000')Object.assign(item,{cabHalf:1.118,cabCeiling:3.07,roofTint:'4c4c4e',capTint:'2450b4'});
  if(id==='W223')Object.assign(item,{blindDetail:['京都','KYOTO','','orange'],blindKind:'新快速'});
  if(id==='C383')Object.assign(item,{blindDetail:['長野','NAGANO','','film']});
  // B901 in Sobu yellow. Fit the coupler cutout after the S231 family defaults.
