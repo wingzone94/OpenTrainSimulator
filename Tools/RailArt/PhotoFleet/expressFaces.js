@@ -202,7 +202,9 @@ Object.assign(trunkFronts,{
  // HC85: black mask from the roof to the lamps, cut in at a low chin.
  x85(m,s,F){
   m.part='upper-mask';
-  const w=z=>z>2.05?1.395-.05*map(z,2.9,3.3):mix(.47,1.395,Math.pow(smooth(map(z,1.30,2.08)),.82));
+  // The cheeks close in under the screens and turn down round a small corner (D3).
+  const edge=[[1.50,.470],[1.56,.490],[1.61,.550],[1.69,.720],[1.77,.945],[1.89,1.200],[1.98,1.320],[2.07,1.385]];
+  const w=z=>{if(z>2.07)return 1.385-.04*map(z,2.9,3.3);for(let k=1;k<edge.length;k++)if(z<=edge[k][0])return mix(edge[k-1][1],edge[k][1],map(z,edge[k-1][0],edge[k][0]));return .47};
   m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],m.L(34,26,16),m.L(20,14,9));
   m.part='lamps';
   // One long lamp along the edge of the brown roof.
@@ -218,14 +220,14 @@ Object.assign(trunkFronts,{
    m.surface(mat,(x,z)=>[x,a*(radiusAt(s,z)+d),z],[8.10+g,8.50-g],[2.04+g,2.97-g],a>0);
   m.part='lamps';
   for(const a of both){
-   const at=v=>a*(1.02+.23*v),G=(u,z,d)=>F(u,z+.34*(abs(u)-1.02),d);
+   const at=v=>a*(.930+.225*v),G=(u,z,d)=>F(u,z+.17*(abs(u)-.93),d);
    for(const [mat,d,n] of [['edge',.022,.014],['obsidian',.032,0]])
-    m.ribbon(mat,G,samples(-1,1,m.L(16,9,5)),v=>[at(v),1.565-.055*Math.sqrt(Math.max(0,1-v*v*.86))-n],v=>[at(v),1.565+.075*Math.sqrt(Math.max(0,1-v*v*.86))+n],d,a<0);
-   lens(m,G,a*.935,1.573,.056,.040,s.back?'marker':'led');
-   lens(m,G,a*1.11,1.573,.048,.040,s.back?'tail':'redglass');
+    m.ribbon(mat,G,samples(-1,1,m.L(16,9,5)),v=>[at(v),1.505-(.088+.016*v)*Math.sqrt(Math.max(0,1-v*v*.94))-n],v=>[at(v),1.505+(.088+.016*v)*Math.sqrt(Math.max(0,1-v*v*.94))+n],d,a<0);
+   lens(m,G,a*.840,1.505,.060,.040,s.back?'marker':'led');
+   lens(m,G,a*1.030,1.507,.056,.040,s.back?'tail':'unlit');
   }
   m.part='front-livery';
-  beltAll(m,s,F,1.255,1.300,'e8772e',.012);beltAll(m,s,F,1.175,1.210,'e8772e',.012);
+  beltAll(m,s,F,1.130,1.178,'e8602c',.012);beltAll(m,s,F,1.040,1.088,'e8602c',.012);
  },
  // HOT7000: deep blue nose, raked windscreen, headlamps under its top edge.
  x7000(m,s,F){
