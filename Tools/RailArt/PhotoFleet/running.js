@@ -11,10 +11,16 @@ function sidePlate(m,mat,top,low,y0,y1){
  };
  for(let i=1;i<top.length;i++){
   const [a,b,c,d]=[top[i-1],top[i],low[i],low[i-1]];
-  for(const y of [y0,y1])
-   face([a[0],y,a[1]],[b[0],y,b[1]],[c[0],y,c[1]],[d[0],y,d[1]],[0,y-mid[1],0]);
-  face([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],[0,0,1]);
-  face([d[0],y0,d[1]],[c[0],y0,c[1]],[c[0],y1,c[1]],[d[0],y1,d[1]],[0,0,-1]);
+  // The outer edges of the near model are ground off so that they catch the light.
+  const e=m.near&&Math.min(abs(y1-y0),a[1]-d[1],b[1]-c[1])>.05?.011:0,ye=y1-Math.sign(y1-y0)*e;
+  face([a[0],y0,a[1]],[b[0],y0,b[1]],[c[0],y0,c[1]],[d[0],y0,d[1]],[0,y0-mid[1],0]);
+  face([a[0],y1,a[1]-e],[b[0],y1,b[1]-e],[c[0],y1,c[1]+e],[d[0],y1,d[1]+e],[0,y1-mid[1],0]);
+  face([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],ye,b[1]],[a[0],ye,a[1]],[0,0,1]);
+  face([d[0],y0,d[1]],[c[0],y0,c[1]],[c[0],ye,c[1]],[d[0],ye,d[1]],[0,0,-1]);
+  if(e){
+   face([a[0],ye,a[1]],[b[0],ye,b[1]],[b[0],y1,b[1]-e],[a[0],y1,a[1]-e],[0,y1-y0,abs(y1-y0)]);
+   face([d[0],ye,d[1]],[c[0],ye,c[1]],[c[0],y1,c[1]+e],[d[0],y1,d[1]+e],[0,y1-y0,-abs(y1-y0)]);
+  }
  }
  for(const i of [0,top.length-1]){
   const a=top[i],d=low[i];
@@ -174,17 +180,17 @@ function truck(m,s,x,motor,isFront=false){
    }
    m.part='axlebox';
    if(m.mid){
-    m.panel(base,1,ax,a*.987,R+.016,.378,.31,.109,.343,.017,m.L(3,2,1));
+    m.panel(base,1,ax,a*.987,R+.016,.378,.31,.109,.343,.017,m.L(6,2,1));
     // Turn the existing axle cover as a continuous stepped profile.
     // The broad cast lip and inset cap are conspicuous on DT71 and DT80.
     if(m.near){
-     hub('hub',1.112,1.183,.146,16,.146,false);
-     hub('cast',1.183,1.193,.146,16,.132,false);
-     hub('hub',1.193,1.194,.132,16,.121,false);
-     hub('gunmetal',1.194,1.217,.121,16,.121,false);
-     hub('cast',1.217,1.220,.121,16,.116,false);
-     hub('gunmetal',1.220,1.221,.116,16,.079,false);
-     hub('steel',1.221,1.227,.079,16,.072);
+     hub('hub',1.112,1.183,.146,28,.146,false);
+     hub('cast',1.183,1.193,.146,28,.132,false);
+     hub('hub',1.193,1.194,.132,28,.121,false);
+     hub('gunmetal',1.194,1.217,.121,28,.121,false);
+     hub('cast',1.217,1.220,.121,28,.116,false);
+     hub('gunmetal',1.220,1.221,.116,28,.079,false);
+     hub('steel',1.221,1.227,.079,28,.072);
     }else{
      hub('hub',1.112,1.19,.146,12);
      hub('gunmetal',1.194,1.221,.121,12);

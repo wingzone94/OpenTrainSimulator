@@ -100,8 +100,8 @@ function localBay(m,s,F,a,l,r,b,t,lights,crew=false,leaf=false,quarter=false){
   const skin=band?'white':white?'porcelain':kinOf(s)==='U227'?'satin':s.body;
   const tint=band?paintB3('f4683a'):s.tone;
   paneReturn(m,F,l,r,b,t,radius,m.near?[
-   ['',-.018,depth+.004,.001],[skin,-.014,depth+.005,radius+.014,tint],
-   [(s.jnr||s.oldSteel)&&!crew&&r-l>.61?'polish':gasket,-.006,depth+.011],
+   ['',s.brightFrame&&!crew?-.038:-.018,depth+.004,.001],[skin,s.brightFrame&&!crew?-.034:-.014,depth+.005,radius+(s.brightFrame&&!crew?.034:.014),tint],
+   [(s.jnr||s.oldSteel)&&!crew&&r-l>.61||s.brightFrame&&!crew?'polish':gasket,s.brightFrame&&!crew?-.002:-.006,depth+.011],
    [gasket,.009,depth+.013],['rubber',.015,depth+.007],['seal',.015,-.031]
   ]:[['',-.012,depth+.008,.001],[gasket,.01,depth+.014],['seal',.01,-.03]],reverse,true,curved?m.L(6,4,2):1);
  }
@@ -1034,8 +1034,8 @@ function branchSide(m,s,a,x0,x1,lead){
     stripe('seam',u-sign*.022-.006,u-sign*.022+.006,cBase,cTop,.019);
     if(m.mid&&!s.crewNoRails){
      const v=x+sign*(half+.051);
-     m.rod('polish',F(v,Math.max(cBase+.2,1.375),.069),F(v,Math.min(cTop-.35,2.306),.054),.016,5);
-     for(const z of [Math.max(cBase+.2,1.375),Math.min(cTop-.35,2.306)])m.rod('steel',F(v,z,.009),F(v,z,.077),.013,5);
+     const out=s.crewRail??.069;m.rod('polish',F(v,Math.max(cBase+.2,1.375),out),F(v,Math.min(cTop-.35,2.306),out-(out>.05?.015:0)),.016,5);
+     for(const z of [Math.max(cBase+.2,1.375),Math.min(cTop-.35,2.306)])m.rod('steel',F(v,z,.009),F(v,z,(s.crewRail??.069)+.008),.013,5);
     }
    }
    stripe('seam',x-half,x+half,cBase-.015,cBase+.008,.014);
@@ -1259,7 +1259,7 @@ function branchSide(m,s,a,x0,x1,lead){
 function branchLeaf(m,s){
  m.part='door-leaf';
  const H=s.leafHalf||.325,e=H-.325,pane=s.leafPane||.217;
- const F=(x,z,d)=>[x,radiusAt(s,z)-s.half-.032+d,z];
+ const F=(x,z,d)=>[x,radiusAt(s,z)-s.half-(s.leafDepth??.032)+d,z];
  const lBase=s.leafBase??(s.doorBase?s.doorBase-.002:1.115);
  const lTop=s.leafTop??(s.doorTop?s.doorTop+.002:3.089);
  const b=s.leafSill||(s.legacy?1.932:kinOf(s)==='U227'?1.968:1.907);

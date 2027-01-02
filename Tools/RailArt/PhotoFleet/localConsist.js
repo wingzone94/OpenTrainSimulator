@@ -57,6 +57,7 @@ function localCar(m,id,role){
   if(m.mid&&s.prow)prowCab(m,s);
   else if(m.mid&&!s.dome)innerCabShell(m,s);
  }
+ if(s.finish)twoFinish(m,s);
 }
 function localPreview(m,o){
  const {id,back=false,middle=false,side=-1,open=0,pan=false}=o;

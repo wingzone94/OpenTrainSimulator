@@ -19,7 +19,7 @@ function glazingPlane(F,s){
 // The material changes at the lip of the rubber, not on the curved corner.
 function paneReturn(m,F,l,r,b,t,rad,layers,flip=false,flat=false,jambSegments=1){
  const w=(r-l)/2,h=(t-b)/2,u=(r+l)/2,z=(b+t)/2;
- const slices=flat?m.L(3,1,1):m.L(4,2,1);
+ const slices=flat?m.L(7,1,1):m.L(7,2,1);
  const outline=(shift,d,R)=>{
   const x=w-shift,y=h-shift,q=Math.max(.0001,Math.min(R,x*.83,y*.83));
   const pts=[];

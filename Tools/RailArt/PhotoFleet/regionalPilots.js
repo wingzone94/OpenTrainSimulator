@@ -108,11 +108,11 @@ function frameSkirt(m,s,o={}){
  const t=o.t||s.base+.012,b=o.b||.262,W=o.W||1.300,low=o.low||W-.075,x0=o.x||9.690,g=o.gap===undefined?.345:o.gap;
  const bar=o.bar||.455,post=o.post||1.030,slant=o.slant||0,knee=o.knee||.62;
  const mat=o.mat||'white',tone=mat==='white'?paintB3(o.tone||'a9adae'):toTint(o.tone||'a9adae',mat),dark=tone.map(v=>v*.6);
- const outer=z=>mix(low,W,map(z,b,knee)),inner=z=>post-slant*(1-map(z,bar,t));
+ const step=o.step,outer=z=>{const v=mix(low,W,map(z,b,knee));return step?mix(v,step[1],map(z,step[0],step[0]+.07)):v},inner=z=>post-slant*(1-map(z,bar,t));
  const F=(u,z,d=0)=>[x0-(o.rake||.050)*(1-map(z,b,t))-(o.lip||.085)*(u/W)**2-cornerOffset(W,.11,u)+(o.bottomLip?o.bottomLip*(1-map(z,b,b+.14))**1.5:0)+d,u,z];
  const addZ=(arr,v)=>v>arr[0]+.005&&v<arr[arr.length-1]-.005?[...arr,v].sort((x,y)=>x-y):arr;
- const lowZ=addZ([b,mix(b,bar,.25),mix(b,bar,.7),bar],knee),postZ=addZ([bar,mix(bar,t,.35),mix(bar,t,.7),t],knee);
- const sideZ=addZ([b,.40,knee,t],bar).filter((v,i,a)=>v>=b&&v<=t&&(!i||v-a[i-1]>.005));
+ const lowZ=addZ([b,mix(b,bar,.25),mix(b,bar,.7),bar],knee),postZ=[...(step?[step[0],step[0]+.07]:[]),knee].reduce(addZ,[bar,mix(bar,t,.35),mix(bar,t,.7),t]);
+ const sideZ=addZ([b,.40,knee,step?step[0]:t],bar).filter((v,i,a)=>v>=b&&v<=(step?step[0]:t)&&(!i||v-a[i-1]>.005));
  const hiS=m.near?hiCfg(s,'skirt'):null,so=hiS&&typeof hiS==='object'?hiS:{};
  const hiC=m.near?hiCfg(s,'coupler'):null;
  const wearTone=hiS&&so.wear!==false?([,,z])=>{

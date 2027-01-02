@@ -138,6 +138,11 @@ class Mesh {
   this.block(mat,ortho(axis,x,y,z),w,h,r,t,b,n);
  }
  rod(mat,a,b,r,n=this.sides,r1=r,caps=true){
+  // Grab rails, pipes and pins that are seen against the light in the near model.
+  if(this.near&&n<16){
+   const e=Math.max(r,r1);
+   n=Math.max(n,e>=.10?24:e>=.045?16:e>=.012&&len(sub(b,a))>.25?10:0);
+  }
   const d=unit(sub(b,a)),u=unit(cross(d,abs(d[2])<.8?[0,0,1]:[1,0,0])),v=cross(d,u);
   const P=[[],[]];
   for(let i=0;i<n;i++){

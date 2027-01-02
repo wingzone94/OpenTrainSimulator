@@ -49,13 +49,6 @@ function qualityEast(s){
  if(cloth)s.seatTints=cloth.map(c=>toTint(c,'ivory'));
  // Skirt profiles in metres. No changes to coupling point or running envelope.
  const guards={
-  S231:{bar:.373,post:.895,slant:.50},
-  J231:{bar:.391,post:.91,slant:.49},
-  T231:{bar:.385,post:.90,slant:.48},
-  M231:{bar:.493,post:.475,slant:.095},
-  K231:{bar:.428,post:.705,slant:.32},
-  K2095:{bar:.375,post:.92,slant:.44,tone:'b6babd'},
-  S2095:{bar:.360,post:.94,slant:.45,tone:'bcbfc1'},
   B205:{bar:.43,post:1.16,tone:'d4d9dc'},
   J205:{bar:.425,post:1.17,tone:'d7dada'},
   W321:{tone:'878786',bar:.427,post:.82,slant:.11,lipTone:'9b9c99'},

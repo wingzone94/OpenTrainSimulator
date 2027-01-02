@@ -9,15 +9,35 @@ function cabRim(m,F,w,b,t,r,sections,group='gangway-surround'){
   m.loft(mat,[outline(a,d0),outline(c,d1)],false,false,true);
  }
 }
+function nearRectangularLight(m,F,u,z,w,h,d,material){
+ const ring=(f,offset)=>profile(2*w*f,2*h*f,h*.24,5).map(([x,y])=>F(u+x,z+y,d+offset));
+ const clear=clearLamp(material),on=clear&&material!=='marker';
+ m.patch('seal',F,u-w*.59,u+w*.59,z-h*.59,z+h*.59,d,h*.24,4,2);
+ m.loft('mirror',[[.545,.001],[.541,.013],[.525,.017],[.504,.015],[.478,.003]].map(([f,o])=>ring(f,o)),false,false,true);
+ if(!clear){
+  // Coloured cover with fine moulded ridges.
+  const rows=clamp(Math.round(h/.012),5,12),bow=(x,o)=>d+o+.004*(1-4*x*x);
+  for(let i=0;i<rows;i++){
+   const lo=-.48+.96*i/rows,hi=lo+.96/rows;
+   m.surface(material,(x,k)=>F(u+x*w,z+h*mix(lo,hi,k),bow(x,.005+.0018*k)),samples(-.48,.48,4),[0,1]);
+  }
+  return;
+ }
+ // One reflector bowl for each bulb; the count follows the proportions of the lamp.
+ const cells=clamp(Math.round(w/h),1,4),cw=.95*w/cells,rx=cw*.47,rz=h*.45;
+ m.patch(on?'halo':'mirror',F,u-.48*w,u+.48*w,z-.48*h,z+.48*h,d+.003,h*.20,4,2);
+ for(let i=0;i<cells;i++){
+  const c=u+(i-(cells-1)/2)*cw,oval=(k,o)=>samples(0,tau,20).slice(0,-1).map(a=>F(c+rx*k*cos(a),z+rz*k*sin(a),d+o));
+  m.loft('mirror',[oval(1,.0035),oval(.95,.007),oval(.89,.0035)],false,false,true);
+  m.loft(on&&material!=='led'?'beam':material,[oval(.64,.0035),oval(.58,.008),oval(.40,.012),oval(.18,.0135)],true,false,true);
+ }
+}
 function rectangularLight(m,F,u,z,w,h,d,material){
+ if(m.near)return nearRectangularLight(m,F,u,z,w,h,d,material);
  const plate=(mat,f,offset)=>m.patch(mat,F,u-w*f,u+w*f,z-h*f,z+h*f,d+offset,h*.18,4,2);
  plate('seal',.59,0);
  if(m.mid)plate('mirror',.524,.006);
  plate(material,.45,.013);
- if(m.near && (material==='warm'||material==='led')){
-  plate('beam',.332,.015);
-  m.patch('halo',F,u-w*.392,u+w*.392,z-h*.41,z-h*.374,d+.018,.001,2,1);
- }
 }
 // The flexible hood on the 313 projects in front of the white centre door.
 // Its outer folds are not painted onto either of the cab windows.

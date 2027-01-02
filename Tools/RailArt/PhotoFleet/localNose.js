@@ -190,7 +190,7 @@ function e233Face(m,s,F){
   // Round lamp outside, square red marker at each end of the sign.
   lens(m,F,a*1.02,3.315,.066,.050,back?'marker':'beam');
   m.patch('seal',F,a*.805-.058,a*.805+.058,3.258,3.372,.050,.012,2,2);
-  m.patch(back?'tail':'redglass',F,a*.805-.047,a*.805+.047,3.269,3.361,.053,.009,2,2);
+  m.patch(back?'tail':'unlit',F,a*.805-.047,a*.805+.047,3.269,3.361,.053,.009,2,2);
  }
  m.part='front-livery';
  const bands=s.scheme.filter(d=>d[1]<2),low=Math.min(...bands.map(d=>d[0])),high=Math.max(...bands.map(d=>d[1]));

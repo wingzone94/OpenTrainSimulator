@@ -1,5 +1,29 @@
+// Near-model lamp. A clear lamp is a reflector bowl with its bulb at the bottom;
+// a coloured one is a moulded lens with concentric ridges. The bowl stays
+// in front of the plate that carries the lamp: several fronts add one just below.
+function clearLamp(lit){return ['led','beam','warm','marker'].includes(lit)}
+function nearLens(m,F,u,z,r,base,lit,shape){
+ const n=r>.05?32:24;
+ const ring=(d,w)=>samples(0,tau,n).slice(0,-1).map(a=>F(u+cos(a)*r*w,z+sin(a)*r*w*shape,base+d));
+ m.loft('seal',[ring(-.13*r,1.178),ring(.02*r,1.145)],false,false,true);
+ const rim=[[.022,1.15],[.130,1.115],[.185,1.055],[.180,.995],[.150,.965]].map(([d,w])=>ring(d*r,w));
+ m.loft('mirror',rim,false,false,true);
+ if(clearLamp(lit)){
+  const on=lit!=='marker';
+  m.loft('mirror',[ring(.150*r,.965),ring(.105*r,.90)],false,false,true);
+  m.loft(on?'halo':'mirror',[[.105,.90],[.055,.72],[.030,.52],[.022,.34]].map(([d,w])=>ring(d*r,w)),false,false,true);
+  m.loft(on&&lit!=='led'?'beam':lit,[[.022,.46],[.090,.44],[.135,.33],[.160,.16]].map(([d,w])=>ring(d*r,w)),true,false,true);
+  return;
+ }
+ const dome=w=>.055+.115*(1-w*w);
+ const steps=[[.965,0]];
+ for(const w of [.80,.62,.44])steps.push([w+.02,.0],[w,-.022]);
+ steps.push([.26,0]);
+ m.loft(lit,steps.map(([w,d])=>ring((dome(w)+d)*r,w)),true,false,false);
+}
 function lens(m,F,u,z,r,base,lit='led',shape=1){
- const n=m.L(24,12,7);
+ if(m.near)return nearLens(m,F,u,z,r,base,lit,shape);
+ const n=m.L(0,12,7);
  const ring=(d,w)=>samples(0,tau,n).slice(0,-1).map(a=>F(u+cos(a)*r*w,z+sin(a)*r*w*shape,base+r*d));
  const bright=lit==='led'||lit==='beam'||lit==='warm'||lit==='tail';
  m.loft('seal',[ring(-.13,1.178),ring(.02,1.145)],false,false,true);
@@ -9,17 +33,12 @@ function lens(m,F,u,z,r,base,lit='led',shape=1){
  }
  const rr=m.mid?.82:1;
  m.loft(lit,[ring(.016,rr),ring(.125,rr*.74),ring(.162,rr*.43)],true,false,true);
- if(m.near){
-  m.loft(bright&&lit!=='tail'?'beam':lit,[ring(.16,.44),ring(.18,.32)],true,false,true);
-  const line=samples(.31,2.67,9).map(a=>F(u+r*.67*cos(a),z+shape*r*.68*sin(a),base+.178*r));
-  m.path(m.localNose&&lit==='tail'?'tail':bright?'led':'edge',line,r*.029,4);
- }
 }
 function lineOn(m,F,uvs,base,r,mat='seal',n=5){
  m.path(mat,uvs.map(([a,b])=>F(a,b,base)),r,n);
 }
 function washer(m,F,u,z,d,r=.021,mat='polish'){
- m.rod(mat,F(u,z,d),F(u,z,d+.012),r,m.L(8,6,4));
+ m.rod(mat,F(u,z,d),F(u,z,d+.012),r,m.L(r<.012?8:14,6,4));
 }
 function ledCluster(m,F,u,z,w,h,d,lit='led',cols=4,rows=2){
  if(!m.near)return;
