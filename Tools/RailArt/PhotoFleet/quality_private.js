@@ -128,10 +128,23 @@ function deskInside(m,F){
   v[0]=Math.min(v[0],F(v[1],v[2])[0]-10.13);
 }
 
+// The 383's windscreen rakes far back over the console. Gather the outer end
+// of the board and hold everything behind the glass. The two dials, whose
+// pointers are driven by the game, lie inboard of the fold and stay put.
+function deskUnderRake(m,F){
+ const fold=.90,moved=new Set();
+ for(const f of m.faces)for(const v of f.slice(1,4)){
+  if(moved.has(v))continue;moved.add(v);
+  if(abs(v[1])>fold)v[1]=Math.sign(v[1])*(fold+(abs(v[1])-fold)*.45);
+  if(f[4]!=='speedometer'&&f[4]!=='controller-indicator')v[0]=Math.min(v[0],F(v[1],v[2])[0]-10.09);
+ }
+}
+
 // Explicit dispatch at the assembly boundary keeps non-Metro generators intact.
 function qualityPrivateCar(m,id,role){
  localCar(m,id,role);
  if(role==='Desk'&&id==='C160')deskInside(m,faceMap(localShapes[id]));
+ if(role==='Desk'&&id==='C383')deskUnderRake(m,faceMap(localShapes[id]));
  if(!m.near)return;
  if(role==='Desk'&&['P07','P15','C160'].includes(id))metroDeskTrim(m,id);
  if((id==='P15'||id==='C160')&&['End','Rear','Mid','Pan'].includes(role))

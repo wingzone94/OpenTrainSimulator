@@ -5,7 +5,7 @@ function branchDesk(m,id){
  // A common instrument layout does not imply a common consist. Preserve
  // the actual catalogue count before resolving the donor console.
  const cars=localShapes[id].cars;
- const sunrise=id==='W285',slim=['H7000','V251','C353'].includes(id),bow=id==='C353'; // the tapered nose leaves no room for the full console
+ const sunrise=id==='W285',slim=['H7000','V251','C353','C383'].includes(id),bow=id==='C353'; // the tapered nose leaves no room for the full console
  if(!sunrise)id=kinOf(localShapes[id]);
  const traditional=localShapes[id].jnr||id==='G211'||id==='Y205';
  const west=sunrise||id==='U223'||id==='U227',gauges=sunrise||traditional||id==='A131'||id==='G313'||id==='U223';
