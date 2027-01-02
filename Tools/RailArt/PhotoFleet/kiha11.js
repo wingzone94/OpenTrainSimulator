@@ -117,8 +117,7 @@ function kihaFace(m,rear){
   m.patch('gunmetal',F,u-.235,u+.235,1.495,1.735,.010,.045,m.L(6,3,2),2);
   if(m.mid)paneReturn(m,F,u-.225,u+.225,1.505,1.725,.04,[['',-.016,.006,.05],['polish',-.012,.028],['polish',.010,.030],['liner',.014,.012]],false,true);
   const head=a*.815,red=a*1.045;
-  m.patch('mirror',F,head-.098,head+.098,1.525,1.705,.016,.03,3,3);
-  lens(m,F,head,1.615,.074,.022,rear?'marker':'beam',.92);
+  rectangularLight(m,F,head,1.615,.180,.155,.018,rear?'marker':'beam');
   m.patch(rear?'tail':'unlit',F,red-.092,red+.092,1.53,1.70,.020,.02,4,3);
   if(m.near)for(let k=1;k<4;k++)lineOn(m,F,[[red-.085,1.53+k*.0425],[red+.085,1.53+k*.0425]],.022,.003,rear?'halo':'redglass',4);
  }
@@ -127,7 +126,7 @@ function kihaFace(m,rear){
  for(const a of both){
   const G=(u,z,d=0)=>[kiha.x+.026+d,u,z];
   m.patch('liner',G,a*.108-.095,a*.108+.095,3.125,3.285,.002,.02,2,2);
-  lens(m,G,a*.108,3.205,.066,.004,rear?'marker':'beam',.94);
+  rectangularLight(m,G,a*.108,3.205,.155,.130,.006,rear?'marker':'beam');
  }
  // Headmark: golden castle dolphins over the name of the line.
  m.part='headmark';
