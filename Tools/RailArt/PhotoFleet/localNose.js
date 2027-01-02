@@ -44,6 +44,8 @@ function localWipers(m,s,F){
   }else if(kinOf(s)==='U227'){
    wiper(m,F,[a*.919,1.995],[a*.766,2.212],[a*.722,2.729],.123,true);
    if(a>0)wiper(m,F,[a*.679,1.99],[a*.629,2.269],[a*.571,2.798],.126,false);
+  }else if(kinOf(s)==='G211'){
+   wiper(m,F,[a*.930,2.015],[a*.715,2.300],[a*.645,2.720],.100,true);
   }else if(s.passage){
    wiper(m,F,[a*.563,2.009],[a*.82,2.212],[a*.737,2.797],.116,true);
   }else wiper(m,F,[a*.864,2.033],[a*.774,2.211],[a*.217,2.395],.112,true);
@@ -81,9 +83,9 @@ function localSign(m,s,board){
   if(s.id==='N211'){
    // Nagano sets: white on a dark blind, and the train number behind the
    // top of the left-hand window.
-   serviceBox(m,F,0,3.351,.601,.238,'','steel');
-   m.patch('panel',F,-.285,.285,3.250,3.452,.101,.022,6,3);
-   if(m.mid)lettering(m,F,'普通',0,3.351,.40,.150,.106,'frost');
+   m.patch('rubber',F,-.325,.325,3.245,3.495,.060,.030,6,3);
+   m.patch('white',F,-.312,.312,3.257,3.483,.066,.024,6,3,false,paintB3('1b3558'));
+   if(m.mid){lettering(m,F,'普通',0,3.385,.42,.135,.072,'frost');lettering(m,F,'LOCAL',0,3.284,.18,.030,.072,'frost');}
    m.patch('screen',F,-1.13,-.69,3.225,3.355,.075,.012,5,2);
    if(m.mid)lettering(m,F,'544M',-.91,3.290,.33,.085,.081,'sorange');
   }else serviceBox(m,F,0,3.351,.601,.238,'普通','steel');

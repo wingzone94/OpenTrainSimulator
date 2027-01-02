@@ -379,7 +379,7 @@ localShapes.B127={...localShapes.E127,kin:'A131',like:'E127',name:'E127系0番�
  own:{scheme:[[1.545,1.700,'f2c230'],[1.712,1.860,'14907a'],[3.118,3.20,'14907a'],[3.2,3.292,'f2c230']]}};
 localShapes.N131={...localShapes.M131,kin:'A131',like:'M131',name:'E131系200番台',cars:3,rim:'f1f3f4',skirtTone:'3b424d',dotInks:{w:'eef7fa',c:'4cc6d2',b:'4d9be8'},dotRows:[[.82,'w'],[.89,'ww'],[1.24,'w-cbb'],[1.17,'bccbc'],[1.24,'cbccbc']],signs:{Board:['','松本','MATSUMOTO'],Return:['','甲府','KOFU'],Nagano:['','長野','NAGANO']},
  own:{pan:2,scheme:[[1.37,1.57,'2fb9ae'],[1.57,1.725,'4c93d6'],[3.118,3.20,'2fb9ae'],[3.2,3.292,'4c93d6']]}};
-localShapes.N211={...localShapes.T211,guard:{tone:'8f9499',gap:0,bar:.470,post:1.06,slant:.30,W:1.300,low:1.22,b:.245,t:.985,x:9.690},kin:'G211',like:'T211',name:'211系 長野色',cars:6,own:{pan:18,scheme:[[1.412,1.600,'62d2c2'],[1.601,1.825,'73a8dc'],[3.109,3.225,'73a8dc']]}};
+localShapes.N211={...localShapes.T211,guard:{tone:'8f9499',gap:0,bar:.470,post:1.06,slant:.30,W:1.300,low:1.22,b:.245,t:.985,x:9.690},kin:'G211',like:'T211',name:'211系 長野色',cars:6,own:{pan:18,scheme:[[1.412,1.557,'62d2c2'],[1.558,1.825,'73a8dc'],[3.109,3.225,'73a8dc']]}};
 const inner231={...localShapes.S231,like:'S231'};
 delete inner231.passing;delete localShapes.S231.passing;delete localShapes.S2095.passing;delete localShapes.K2095.passing;for(const id of ['P209','P05','P07','P15'])delete localShapes[id].passing;
 // The 207's own stripes must not show under the bands of its metro cousins.
