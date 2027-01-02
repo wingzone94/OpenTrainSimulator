@@ -294,7 +294,11 @@ function b11EndBay(m,s,F,a,l,r,steel,blind){
 
 const clampTo=(v,l,r)=>Math.max(l,Math.min(r,v));
 // Green skyline of the Myoko range along the foot of the ET127 body.
-function myoko(x){return 1.20+.055*sin(x*1.9+.4)+.045*sin(x*4.3)+.03*sin(x*9.1+1.3)}
+// Set V7: one tall summit with two shoulders in the front bay, low hills behind.
+function myoko(x){
+ const h=(c,w)=>Math.exp(-(((x-c)/w)**2));
+ return 1.23+.040*sin(x*1.9+.4)+.030*sin(x*4.3)+.025*sin(x*9.1+1.3)+.50*h(2.85,.34)+.26*h(2.15,.55)+.32*h(4.00,.50)+.08*h(-3.4,.9);
+}
 // Details that belong to one class only, laid over the finished side.
 function classSide(m,s,a,F,x0,x1,lead,rev){
  const doors=lead?s.doors:s.midDoors;

@@ -127,7 +127,7 @@ function localFace(m,s){
   baseNose(m,s,F,skin,skin,skin==='white'?s.front==='e217'?paintB3('dfe0e3'):s.front==='f215'?paintB3('f0f1ef'):s.noseTint?paintB3(s.noseTint):s.tone:null);
   return trunkFace(m,s,F);
  }
- if((s.id==='E127'||s.like==='E127'))baseNose(m,s,F,'white','white',paintB3('cfd1d0'));
+ if((s.id==='E127'||s.like==='E127'))baseNose(m,s,F,'white','white',paintB3(s.id==='B127'?'b3b6bc':'c4c6c6'));
  else baseNose(m,s,F,s.face||s.rim?'white':shell,s.face||s.rim?'white':shell,s.rim?s.rim:s.face?paintB3(s.face):s.faceRows?([,,z])=>faceTone(s,z):s.tone);
  if(east){
   e233Face(m,s,F);

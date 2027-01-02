@@ -61,8 +61,8 @@ function qualityEast(s){
   N211:{gap:.47,b:.225,bar:.550,tie:.400,post:1.07,slant:0,bottomLip:.045,tone:'74726f'}
  };
  if(guards[s.id])s.guard={...s.guard,...guards[s.id]};
- // No inspection hatch in the bar of the 211 or the 311.
- if(['G211','T211','N211','C311'].includes(s.id))s.hiDetail={...s.hiDetail,skirt:{hatches:false}};
+ // No inspection hatch in the skirts of these on the photographs.
+ if(['G211','T211','N211','C311','E127','B127','C85'].includes(s.id))s.hiDetail={...s.hiDetail,skirt:{hatches:false}};
  if(s.id==='U227'||s.id==='KSR1'||s.id==='E215'){
   s.hiDetail={...s.hiDetail,glass:{sunVisor:false}};
  }
