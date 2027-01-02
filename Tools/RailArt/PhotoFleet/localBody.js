@@ -364,7 +364,8 @@ function classSide(m,s,a,F,x0,x1,lead,rev){
  if((s.sideName||s.sideJR)&&lead&&m.mid){
   const dir=a>0?-1:1,at0=x=>(u,z,d)=>F(x+dir*u,z,d);
   m.part='livery';
-  if(s.sideJR)railMark(m,at0(s.sideJR),0,2.44,.82,.012,.020,s.sideInk||'frost');
+  // The mark fills the same place on both sides, clear of the door beside it.
+  if(s.sideJR)railMark(m,at0(s.sideJR-(a>0||s.front==='k209'?0:.344)),0,2.44,.82,.012,.020,s.sideInk||'frost');
   if(s.sideName){
    e353Mark(m,at0(5.32),2.30,.72,.010,'gunmetal',false,a>0);
    if(m.near)lettering(m,at0(5.32),'EAST JAPAN RAILWAY COMPANY',.10,2.215,.36,.016,.010,'gunmetal');
@@ -1009,11 +1010,11 @@ function branchSide(m,s,a,x0,x1,lead){
   }
   if(cab&&s.bandStop&&m.mid){
    m.part='livery';
-   railMark(m,(u,z,d)=>F(9.12-u*(a>0?1:-1)-(a>0?0:.27),z,d),0,3.17,.62,.007,.013,'edge');
+   railMark(m,(u,z,d)=>F(9.30-u*(a>0?1:-1)-(a>0?0:.27),z,d),0,3.115,.62,.007,.013,'edge');
   }
   if(cab&&s.id==='Y217'&&m.mid){
    m.part='livery';
-   railMark(m,(u,z,d)=>F(7.15+(a>0?-1:1)*(u-.18),z,d),0,2.80,.85,.007,.017,'edge');
+   railMark(m,(u,z,d)=>F(7.37+(a>0?-1:1)*(u-.27),z,d),0,2.44,1.28,.007,.017,'edge');
   }
   if(cab&&s.dome&&m.mid&&!s.solo){
    // The N'EX name with its aeroplane, between the doors.
@@ -1022,11 +1023,12 @@ function branchSide(m,s,a,x0,x1,lead){
    lettering(m,G,'N',-.155,1.98,.105,.150,.016,'shade');lettering(m,G,'EX',.055,1.98,.215,.150,.016,'shade');
    m.surface('shade',(k,u)=>G(u,2.30+(k-.5)*mix(.24,.012,smooth(map(u,-.20,-.02))),.014),[0,1],samples(-.20,.20,m.L(10,6,3)),a<0,true);
   }
-  if(cab&&s.bandToFace&&m.near){
+  if(cab&&((s.bandToFace&&m.near)||s.bandFront)){
    // A short piece of the belt ahead of the crew door, then the black joint of the front.
-   localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew+cHalf+.045,r-.075,.011,reverse);
+   localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew+cHalf+.045,s.bandFront?r:r-.075,.011,reverse);
+   if(s.bandFront==='door')localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew-cHalf+.012,s.crew+cHalf-.012,.013,reverse);
    m.part='livery';
-   sidePatch(m,s,'seal',F,r-.075,r+.004,s.base+.02,3.36,.012,reverse);
+   if(!s.bandFront)sidePatch(m,s,'seal',F,r-.075,r+.004,s.base+.02,3.36,.012,reverse);
   }
   if(cab&&s.quarter&&!s.bandStop){
    localBands(m,{...s,scheme:s.scheme.filter(v=>v[0]<3.)},F,s.crew+crewGapR,r,.011,reverse);

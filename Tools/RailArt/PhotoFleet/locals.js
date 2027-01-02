@@ -199,15 +199,15 @@ localShapes.E215={...localShapes.N233,kin:'N233',front:'f215',name:'215系',cars
  frontWindows:[[-1.27,-.46,2.475,3.155],[-.30,.30,2.835,3.155],[.46,1.27,2.475,3.155]],zones:[[2.60,3.50,'d9d3bf'],[1.95,2.02,'c9cace']],scheme:[],
  plain:true,ac:[[5.6,1.7],[-6.9,1.7]],skirt:{mat:'white',x:9.71,b:.24,t:.975,hole:.42,cut:.50},capTint:'f0f1ef'};
 localShapes.K231={...localShapes.N233,kin:'N233',front:'e231_1000',name:'E231系1000番台',cars:5,pan:10,layout:'semi',
- roof:3.655,base:1.00,flare:.078,flareZ:1.50,lean:0,join:9.28,crew:8.08,crewHalf:.265,crewBase:1.13,crewTop:3.02,
+ roof:3.655,base:1.00,flare:.078,flareZ:1.50,lean:0,join:9.40,crew:8.08,crewHalf:.265,crewBase:1.13,crewTop:3.02,
  crewWin:[.175,1.98,2.91],crewPaint:'1a9d59',crewKick:{h:.16,mat:'tin'},crewBandSkip:true,
- quarter:[8.47,9.24,2.43,3.02],quarterSplit:.5,sash:[1.93,2.90],mullions:[.38],eastWidth:[.74,.66,2.02],
- leafHead:2.84,hiBandStop:9.255,doorButton:{side:1,z:2.04,offset:.11,mat:'satin'},
+ quarter:[8.62,9.33,2.51,3.05],quarterSplit:.5,sash:[1.93,2.90],mullions:[.38],eastWidth:[.74,.66,2.02],
+ leafHead:2.84,hiBandStop:9.385,doorButton:{side:1,z:2.04,offset:.11,mat:'satin'},
  sideSign:{bay:2,midBay:2,w:.72,b:3.11,t:3.255,lamps:true},
  sideMarks:[{x:-4.94,z:1.493,jr:true,size:.56,r:.010,d:.016,mat:'frost'}],
  glassTint:'122a1e',flushGlass:true,
  skin:'white',noseTint:'dcdfe2',capTint:'7e7b77',
- profile:{knots:[1.00,9.690,1.06,9.740,1.12,9.778,1.25,9.802,1.44,9.814,1.75,9.820,2.00,9.814,2.40,9.796,2.85,9.768,3.18,9.742,3.45,9.712,3.53,9.680,3.59,9.622,3.63,9.545,3.655,9.455],curve:.085,rad:.175,cap:.165},
+ profile:{knots:[1.00,9.690,1.06,9.740,1.12,9.778,1.25,9.802,1.44,9.814,1.75,9.820,2.00,9.814,2.40,9.796,2.85,9.768,3.18,9.752,3.45,9.731,3.53,9.700,3.59,9.642,3.63,9.555,3.655,9.455],curve:.045,rad:.140,cap:.165},
  frontWindows:[[-1.20,1.20,2.02,3.12]],
  wipers:[[[.14,1.99],[-.06,2.08],[-.56,2.14],.062,true],[[.88,1.99],[.68,2.08],[.18,2.14],.062,true]],
  guard:{tone:'f4f5f3',gap:0,bar:.440,post:.68,slant:.30,W:1.31,low:1.04,knee:.45,b:.240,t:.780,x:9.725,rake:.015,lip:.055,
@@ -495,7 +495,9 @@ for(const id of ['B103','B101','B205','J205','B127','N131','N211','C201','M205',
 // crew door stands right behind the nose, with no window between them.
 // Measured on side views of KuHa 205-1102, KuHa 201-139, E233-37 and E235-1.
 for(const id of ['M205','B103','B101','B205','J205'])Object.assign(localShapes[id],{crew:8.96,quarter:undefined,ac:[[-.10,3.70]],midAc:[[0,3.70]],noCabBay:true});
-Object.assign(localShapes.C201,{crew:9.02,sideJR:8.25,ac:[[-.39,3.70]],midAc:[[0,3.70]],noCabBay:true});
+Object.assign(localShapes.C201,{crew:9.02,sideJR:8.51,ac:[[-.39,3.70]],midAc:[[0,3.70]],noCabBay:true});
+// KuHa 201-66 (RailFile): upright to the eaves with corners of only some 7 cm.
+Object.assign(localShapes.C201,{join:9.69,profile:{knots:[.996,9.79,1.078,9.810,1.38,9.812,1.986,9.813,2.301,9.814,3.253,9.810,3.427,9.808,3.51,9.807,3.57,9.804,3.61,9.795,3.636,9.765,3.649,9.720],curve:.030,rad:.080,cap:.158}});
 // One two-light window 2.05 m wide between the doors, black mark behind the first door (KuHa 205-1102).
 for(const id of ['M205','B205','J205'])Object.assign(localShapes[id],{dropSash:true,paneWidth:2.05,paneLights:2,sideJR:6.13,sideInk:'gunmetal'});
 // KuHa 210-3042: four separate lights between doors, a single one behind the crew door.
@@ -512,7 +514,17 @@ localShapes.P05.windows=1; // sixth batch: one wide pane
 // 07-106: uneven door pitch, one pane of 1.5 m in the outer bays and 1.95 m in the middle.
 Object.assign(localShapes.P07,{windows:1,paneWidth:1.52,paneMid:1.95,crew:8.52});
 // KuHa E126-12: no window ahead of the crew door.
-Object.assign(localShapes.B127,{quarter:undefined,crew:8.90,ac:[[-.20,3.30]],midAc:[[-.20,3.30]]});
+Object.assign(localShapes.B127,{quarter:undefined,ac:[[-.20,3.30]],midAc:[[-.20,3.30]]});
+// KuMoHa E127-12 (RailFile): an upright front whose corners return only .16 m, the crew
+// door .95 m behind the tip. Both colours of the class share the body.
+for(const id of ['E127','B127'])Object.assign(localShapes[id],{join:9.63,crew:8.845,hiBandStop:9.62,
+ profile:{knots:[.973,9.735,1.042,9.765,1.231,9.785,1.398,9.793,1.794,9.795,2.07,9.795,3.129,9.785,3.42,9.778,3.53,9.768,3.60,9.745,3.635,9.700,3.649,9.640],curve:.050,rad:.100,cap:.16}});
+// Its belts cross the crew door and the leaves and reach the corner, as on the same view.
+Object.assign(localShapes.B127,{bandFront:'door',leafBelt:[[1.530,1.722,'f2c230'],[1.722,1.822,'14907a']]});
+for(const id of ['N211','T211'])localShapes[id].hiBandStop=9.44; // KuHa 211-2022
+// KuHa 205-1102 (RailFile): flat to the roof, corners .2 m deep, crew door 1.0 m back.
+for(const id of ['B205','J205'])Object.assign(localShapes[id],{join:9.61,crew:8.80,hiBandStop:9.51,
+ profile:{knots:[.996,9.78,1.078,9.807,1.38,9.812,1.986,9.813,2.301,9.814,3.253,9.806,3.427,9.804,3.51,9.803,3.565,9.798,3.61,9.778,3.636,9.735,3.649,9.670],curve:.041,rad:.129,cap:.158}});
 for(const id of ['P05','P07','P15','P20'])Object.assign(localShapes[id],{ac:[[0,5.25]],midAc:[[0,5.25]]});
 
 // Guests of the Toyoko Line. Their fronts are in fukutoshin.js.
@@ -635,9 +647,15 @@ for(const [name,item] of Object.entries(localShapes)){
  if(spec.paint)spec.tone=paintB3(spec.paint);
  else if(spec.steelTint)spec.tone=paintB3(spec.steelTint);
  if(spec.leafZones)spec.leafZones=spec.leafZones.map(([a,b,c,w])=>[a,b,paintB3(c),w]);
- if(spec.hoop){spec.hoopTone=paintB3(spec.hoop);spec.join=9.415;
-  spec.profile={knots:[.985,9.785,1.06,9.815,1.25,9.815,1.70,9.785,2.05,9.765,2.6,9.755,3.1,9.745,3.40,9.735,3.52,9.72,3.60,9.68,3.646,9.60],curve:.055,rad:.10,cap:.075}}
- if(id==='Y217')spec.profile={knots:[.985,9.72,1.05,9.755,1.30,9.785,1.70,9.795,2.0,9.785,2.4,9.745,2.8,9.685,3.2,9.61,3.42,9.55,3.53,9.49,3.60,9.41,3.646,9.28],curve:.115,rad:.24,cap:.19};
+ if(spec.hoop){spec.hoopTone=paintB3(spec.hoop);spec.join=9.45;
+  // KuHa E235-12 (RailFile): the hoop is the whole outline, upright from the sill to a
+  // square top 5 cm above the roof, over a short lip. The sheet lies behind it.
+  spec.quarter=[8.61,9.375,2.42,3.01];spec.quarterSplit=.5;
+  spec.profile={knots:[.985,9.715,1.05,9.775,1.15,9.825,1.21,9.828,1.30,9.790,1.45,9.776,2.40,9.775,3.40,9.775,3.62,9.772,3.695,9.755],curve:.020,rad:.055,cap:.075}}
+ // KuHa E217-2044 (RailFile): upright to the sill of the glass, then a steady rake. The
+ // crew door, the single cab light and the seam are measured back from the tip.
+ if(id==='Y217')Object.assign(spec,{join:9.30,crew:8.153,quarter:[8.655,9.265,2.465,3.05],quarterSplit:undefined,hiBandStop:9.00,
+  profile:{knots:[.985,9.72,1.05,9.76,1.30,9.785,1.70,9.797,2.10,9.80,2.42,9.795,2.62,9.785,2.82,9.757,3.02,9.712,3.22,9.634,3.42,9.522,3.52,9.453,3.59,9.392,3.646,9.345],curve:.150,rad:.24,cap:.19}});
  if(id==='Y217')spec.frontWindows=[[-1.215,-.485,2.480,3.175],[-.212,.212,2.350,3.115],[.485,1.215,2.480,3.175]];
  if(spec.windowBand)spec.windowBand=[spec.windowBand[0],spec.windowBand[1],paintB3(spec.windowBand[2])];
  if(spec.faceRows)spec.faceRows=spec.faceRows.map(([z,c])=>[z,paintB3(c)]);
