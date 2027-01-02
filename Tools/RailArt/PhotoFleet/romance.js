@@ -348,9 +348,9 @@ function mseMask(m,F,flat,own=null,joint=false){
   }
  }else{
   const doorU=z=>-.906+.048*map(z,2.037,3.206);
-  m.patch('seal',F,doorU,z=>doorU(z)+.045,b+.021,t,.069,.006,2,6);
-  m.patch('seal',F,-.061,-.012,b+.021,t,.069,.006,2,6);
-  lineOn(m,F,[...samples(3.194,1.477,23).map(z=>[doorU(z),z]),[-.853,1.413],[-.772,1.358],[-.668,1.315],[-.543,1.285],[-.384,1.267],[-.191,1.258],[-.039,1.257],...samples(1.281,3.209,24).map(z=>[-.039,z])],.018,.008,'seam');
+  m.patch('seal',F,doorU,z=>doorU(z)+.045,b+.021,t-.050,.069,.006,2,6);
+  m.patch('seal',F,-.061,-.012,b+.021,t-.050,.069,.006,2,6);
+  lineOn(m,F,[...samples(3.150,1.477,23).map(z=>[doorU(z),z]),[-.853,1.413],[-.772,1.358],[-.668,1.315],[-.543,1.285],[-.384,1.267],[-.191,1.258],[-.039,1.257],...samples(1.281,3.150,24).map(z=>[-.039,z])],.018,.008,'seam');
   // Keep the off-centre low destination blind and wiper assemblies
   // intact when throughGlass clips the opaque layers on the player car.
   m.part='cab-placard';
@@ -358,15 +358,14 @@ function mseMask(m,F,flat,own=null,joint=false){
   else display(m,F,.841,2.181,.572,.178,'ふじさん','FUJISAN','',.077,'amber');
   m.part='mse-wipers';
   wiper(m,F,[.591,1.982],[.289,2.113],[.063,2.516],.097,true,true);
-  wiper(m,F,[-.201,3.035],[-.176,2.768],[-.304,2.242],.101,true,true);
   m.part='lamps';
   for(const a of both){
    const u=a*.752;
    m.patch('gunmetal',F,u-.065,u+.065,.612,.976,.022,.018,4,5);
    m.patch('obsidian',F,u-.054,u+.054,.624,.964,.038,.012,4,4);
-   lens(m,F,u,.907,.022,.055,'marker');
-   lens(m,F,u,.799,.039,.059,own&&!own.back?'beam':'marker');
-   lens(m,F,u,.666,.023,.058,own&&!own.back?'redglass':'tail');
+   // Two white units above the red one: Odakyu-Type60000-MSE-Hakone.jpg (Commons).
+   for(const z of [.902,.782])lens(m,F,u,z,.036,z>.85?.046:.054,own&&!own.back?'beam':'marker');
+   lens(m,F,u,.664,.027,.058,own&&!own.back?'redglass':'tail');
    if(m.mid){
     const l=a*.949;
     m.patch('seam',F,l-.111,l+.111,.682,.941,.009,.018,4,4,false);
