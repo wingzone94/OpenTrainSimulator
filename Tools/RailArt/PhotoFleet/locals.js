@@ -11,7 +11,7 @@ const localShapes={
   profile:{knots:[1.008,9.729,1.053,9.766,1.238,9.784,1.395,9.788,1.668,9.796,1.966,9.805,2.145,9.807,2.8,9.799,3.189,9.792,3.417,9.781,3.508,9.748,3.587,9.664,3.655,9.53,3.683,9.427,3.697,9.283],curve:0.074,rad:0.227,cap:0.188},
   frontWindows:[[-1.337,-.526,2.184,3.057],[-.299,.299,2.206,3.029],[.526,1.337,2.184,3.057]],pan:1},
  G211:{cars:3,name:'211系5000番台',layout:'bench',passage:true,join:9.49,crew:8.82,roof:3.67,
-  flare:.073,base:1.001,windows:4,scheme:[[1.412,1.557,'197856'],[1.558,1.825,'f47a22'],[3.109,3.191,'ec7925'],[3.192,3.225,'0d7257']],
+  flare:.073,base:1.001,windows:4,scheme:[[1.412,1.557,'197856'],[1.558,1.825,'f47a22'],[3.109,3.225,'f47a22']],
   profile:{knots:[1.001,9.759,1.098,9.8,1.429,9.806,1.95,9.808,2.269,9.808,3.184,9.795,3.475,9.790,3.548,9.782,3.602,9.757,3.644,9.690,3.67,9.560],curve:0.065,rad:0.146,cap:0.197},
   frontWindows:[[-1.194,-.453,1.995,3.053],[-.262,.262,2.055,3.029],[.453,1.194,2.015,3.056]],pan:2,legacy:true},
  G315:{cars:4,name:'315系3000番台',layout:'bench',passage:true,join:9.134,crew:8.68,roof:3.627,
@@ -515,7 +515,7 @@ for(const id of ['E127','B127'])Object.assign(localShapes[id],{join:9.63,crew:8.
  profile:{knots:[.973,9.735,1.042,9.765,1.231,9.785,1.398,9.793,1.794,9.795,2.07,9.795,3.129,9.785,3.42,9.778,3.53,9.768,3.60,9.745,3.635,9.700,3.649,9.640],curve:.050,rad:.100,cap:.16}});
 // Its belts cross the crew door and the leaves and reach the corner, as on the same view.
 Object.assign(localShapes.B127,{bandFront:'door',leafBelt:[[1.530,1.722,'f2c230'],[1.722,1.822,'14907a']]});
-for(const id of ['N211','T211'])localShapes[id].hiBandStop=9.44; // KuHa 211-2022
+for(const id of ['N211','T211','G211'])localShapes[id].hiBandStop=9.44; // KuHa 211-2022 and KuMoHa 211-5613, whose upper belt is orange alone
 // KuHa 205-1102 (RailFile): flat to the roof, corners .2 m deep, crew door 1.0 m back.
 for(const id of ['B205','J205'])Object.assign(localShapes[id],{join:9.61,crew:8.80,hiBandStop:9.51,
  profile:{knots:[.996,9.78,1.078,9.807,1.38,9.812,1.986,9.813,2.301,9.814,3.253,9.806,3.427,9.804,3.51,9.803,3.565,9.798,3.61,9.778,3.636,9.735,3.649,9.670],curve:.041,rad:.129,cap:.158}});
