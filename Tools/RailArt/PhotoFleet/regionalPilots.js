@@ -10,9 +10,9 @@ function serviceBox(m,F,u,z,w,h,text,tint){
 function frame211(m,F,s){
  const toki=s.id==='E127'||s.like==='E127',w=toki?.452:.457,e=toki?.310:.350,top=toki?3.105:3.130;
  m.part='gangway-surround';
- m.patch(toki?'inox':'tin',F,-w,w,s.base+.004,3.235,.030,.03,8,7);
+ m.patch(toki?'inox':'tin',F,-w,w,s.base+.004,3.235,.030,.03,m.L(8,8,5),m.L(7,7,4));
  if(s.id==='T211')m.patch('frost',F,-w,w,3.145,3.235,.036,.03,8,2);
- m.patch('seal',F,-e-.012,e+.012,1.225,top+.012,.042,.072,8,7);
+ m.patch('seal',F,-e-.012,e+.012,1.225,top+.012,.042,.072,m.L(8,8,5),m.L(7,7,4));
  m.patch(toki?'inox':'satin',F,-e,e,1.237,top,.050,.062,9,7);
  m.patch('well',F,-.360,.360,s.base+.004,1.112,.036,0,6,1);
  const [L,,B,H]=s.frontWindows[1],l=toki?L-.022:L-.045,hi=toki?H+.020:H+.047;
@@ -27,7 +27,7 @@ function frame211(m,F,s){
   m.patch('steel',F,e-.088,e-.022,1.895,1.950,.060,.008,3,1);
   m.rod('polish',F(e-.050,1.925,.080),F(e-.160,1.925,.080),.011,6);
  }
- if(s.id==='N211'||s.id==='E127')gangwayFrame(m,F,{w:toki?.492:.486,b:1.085,t:3.170,r:.10,d:.165,rubber:true,metal:paintB3('8f9294'),cloth:paintB3(toki?'8d9194':'6f6a64'),lugs:false});
+ if(s.id==='N211'||s.id==='E127')hungBellows(m,F,{w:toki?.492:.486,b:1.085,t:3.170,r:.10,d:.165,rubber:true,metal:paintB3('8f9294'),cloth:paintB3(toki?'8d9194':'6f6a64'),lugs:false});
 }
 function localMoulding(m,F,s){
  if(kinOf(s)==='G211'||s.id==='E127'||s.like==='E127')return frame211(m,F,s);

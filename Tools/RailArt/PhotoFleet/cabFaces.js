@@ -9,6 +9,15 @@ function cabRim(m,F,w,b,t,r,sections,group='gangway-surround'){
   m.loft(mat,[outline(a,d0),outline(c,d1)],false,false,true);
  }
 }
+// The folded bellows up close; further off, its outline and colours in four plain bands.
+function hungBellows(m,F,o){
+ if(m.near)return gangwayFrame(m,F,o);
+ const {w,b,t,r,d,metal,cloth}=o,face=o.rubber?[1,1,1]:o.face;
+ for(const [mat,tint,...rim] of [
+  ['roof',cloth,-.030,.004,-.008,d-.060],[o.rubber?'rubber':'white',face,-.008,d-.060,.009,d+.010],
+  [o.rubber?'rubber':'white',face,.009,d+.010,.064,d+.010],['white',metal,.064,d+.010,.080,d-.080]
+ ]){const k=m.faces.length;cabRim(m,F,w,b,t,r,[[mat,...rim]]);tintFaces(m,k,tint,mat)}
+}
 function nearRectangularLight(m,F,u,z,w,h,d,material){
  const ring=(f,offset)=>profile(2*w*f,2*h*f,h*.24,5).map(([x,y])=>F(u+x,z+y,d+offset));
  const clear=clearLamp(material),on=clear&&material!=='marker';
@@ -83,7 +92,7 @@ function face313(m,s,F){
  m.patch('seal',F,-.356,.356,2.145,3.131,.071,.047,9,5);
  m.patch('windscreen',F,-.317,.317,2.185,3.075,.083,.038,8,5);
  frontStripe(m,F,-.366,.366,1.665,1.868,orange,.069);
- gangwayFrame(m,F,{w:.490,b:1.203,t:3.269,r:.147,d:.165,face:paintB3('c9c6bd'),metal:paintB3('a5a29b'),cloth:paintB3('8f867a'),lugs:false});
+ hungBellows(m,F,{w:.490,b:1.203,t:3.269,r:.147,d:.165,face:paintB3('c9c6bd'),metal:paintB3('a5a29b'),cloth:paintB3('8f867a'),lugs:false});
  m.part='bridge-plate';
  m.patch('edge',F,-.366,.366,1.276,1.484,.093,.037,9,3);
  m.patch('gunmetal',F,-.339,.339,1.301,1.469,.102,[.018,.086],9,2);
@@ -179,7 +188,7 @@ function face315(m,s,F){
  for(const [b,t] of face315Stripes)frontStripe(m,F,-.390,.390,b,t,'f2791c',.057);
  m.patch('seal',F,-.352,.352,1.995,3.085,.070,.052,9,5);
  m.patch('windscreen',F,-.315,.315,2.080,3.047,.082,.040,8,5);
- gangwayFrame(m,F,{w:.476,b:1.130,t:3.183,r:.105,d:.140,face:paintB3('c4c5c4'),metal:paintB3('a3a5a5'),cloth:paintB3('8d8880'),lugs:false});
+ hungBellows(m,F,{w:.476,b:1.130,t:3.183,r:.105,d:.140,face:paintB3('c4c5c4'),metal:paintB3('a3a5a5'),cloth:paintB3('8d8880'),lugs:false});
  m.part='bridge-plate';
  m.patch('satin',F,-.359,.359,1.190,1.425,.076,.060,9,3);
  m.patch('tin',F,-.340,.340,1.208,1.410,.086,.050,9,3);

@@ -20,7 +20,7 @@ Object.assign(trunkFronts,{
   m.part='gangway-surround';
   // Pale frame, dark door down to the belt and white below it. The frame
   // stops at the edge of the windscreen openings.
-  m.patch('tin',F,-.425,.425,1.06,3.50,.030,.10,10,12);
+  m.patch('tin',F,-.425,.425,1.06,3.50,.030,.10,m.L(10,8,6),m.L(12,8,7));
   trunkDoor(m,F,{w:.318,b:1.13,t:3.33,d:.044,mat:'gunmetal',rim:'seal',win:[.225,2.08,3.02],handle:0});
   m.patch('white',F,-.312,.312,1.145,1.810,.056,.02,4,2,false,s.tone);
   for(const [b,t] of [[1.55,1.59],[1.63,1.78]])m.patch('white',F,-.312,.312,b,t,.059,0,4,1,false,paintB3('e8772e'));
@@ -205,7 +205,7 @@ Object.assign(trunkFronts,{
   // The cheeks close in under the screens and turn down round a small corner (D3).
   const edge=[[1.50,.470],[1.56,.490],[1.61,.550],[1.69,.720],[1.77,.945],[1.89,1.200],[1.98,1.320],[2.07,1.385]];
   const w=z=>{if(z>2.07)return 1.385-.04*map(z,2.9,3.3);for(let k=1;k<edge.length;k++)if(z<=edge[k][0])return mix(edge[k-1][1],edge[k][1],map(z,edge[k-1][0],edge[k][0]));return .47};
-  m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],m.L(34,26,16),m.L(20,14,9));
+  m.patch('obsidian',F,z=>-w(z),w,1.005,3.285,.020,[.02,.09],m.L(34,25,15),m.L(20,14,9));
   m.part='lamps';
   // One long lamp along the edge of the brown roof.
   m.ribbon('edge',F,samples(-.70,.70,m.L(20,12,6)),u=>[u,3.392-.010-.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],u=>[u,3.392+.010+.052*Math.sqrt(Math.max(0,1-(u/.705)**2))],.016,false);
