@@ -19,4 +19,11 @@
  Object.assign(K,{number:'S10',faceRows:[[0,red],...stripes.flatMap(([b,t])=>[[b,white],[t,red]]),[1.578,grey],[2.288,red]],
   paint:'505257',tone:grey,doorTint:paintB3('45484d'),skirtTint:paintB3('a01a2f'),rimRubber:true,apron:true,
   zones:[...stripes.map(([b,t])=>[b,t,paintB3('ddd3c2')]),...K.zones.filter(z=>z[3]).map(z=>[z[0],z[1],red,z[3]])]});
+ // Nagano colours (Commons, JR_East_115_Nagano-color_at_Kobuchizawa_Station.jpg): the
+ // white brow starts above the glass and the green line is 16 cm deep.
+ {
+  const white=paintB3('e2e2da'),green=paintB3('5cb3a0'),blue=paintB3('7ba4c9');
+  Object.assign(localShapes.N115,{paint:'7ba4c9',tone:blue,faceRows:[[0,white],[1.820,green],[1.985,blue],[3.200,white]],
+   zones:[[0,1.820,white],[1.820,1.985,green],[3.235,9,white]],doorTint:paintB3('d9dbd8'),skirtTint:paintB3('6c6f73'),blind:['1b3350','frost'],rimRubber:true});
+ }
 }
