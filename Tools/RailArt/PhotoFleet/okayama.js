@@ -203,7 +203,9 @@ function uraraFront(m,s,F){
     v=>[shape(v),mix(low(v)-inset,1.502,abs(v)**9)],
     v=>[shape(v),mix(top(v)+inset,1.502,abs(v)**9)],d,a<0);
   }
-  lens(m,G,a*.706,1.495,.043,.068,back?'marker':'warm');
+  // Amber inner lamp and the red cover of the tail lamp, Commons JRW_Series227-500_L01.jpg.
+  if(m.mid)m.ribbon('redglass',G,samples(.06,.90,m.L(10,6,4)),v=>[shape(v),1.446-.020*cos(v*pi*.5)+.060*v**6],v=>[shape(v),1.590+.020*sin(v*2)-.085*v**6],.050,a<0,[.55,.55,.55]);
+  fogLamp(m,G,a*.706,1.495,.082,.082,.064,back,'f08a2c');
   lens(m,G,a*.821,1.524,.054,.068,back?'marker':'beam');
   lens(m,G,a*1.025,1.53,.038,.065,back?'tail':'unlit');
   if(m.mid)for(const h of [-1,1]){

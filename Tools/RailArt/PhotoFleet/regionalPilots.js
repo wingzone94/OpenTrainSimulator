@@ -302,7 +302,7 @@ function pilot3(m,s){
   // Leave the rubber housing clear of the working contact plane.
   const shift=peach?-.044:0;
   m.part='socket';
-  m.panel('gunmetal',0,9.692+shift,0,.549,.481,.254,.037,.527);
+  m.panel(peach?'satin':'gunmetal',0,9.692+shift,0,.549,.481,.254,.037,.527);
   m.panel('steel',0,9.953+shift,0,.568,.401,.181,.03,.046);
   if(m.mid)for(const z of [.486,.618])m.box('satin',9.977+shift,0,z,.041,.383,.013);
  }
