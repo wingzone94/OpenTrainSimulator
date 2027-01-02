@@ -118,6 +118,7 @@ function localFace(m,s){
  const first=m.faces.length;
  if(s.prow)return prowFace(m,s);
  if(s.id==='C160')return metro16117(m,s,F);
+ if(s.id==='J233')return joban2000(m,s,F);
  if(s.oda)return odawaraCab(m,s.oda,back);
  if(s.front){
   if(s.front==='e235'){
