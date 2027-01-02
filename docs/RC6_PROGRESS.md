@@ -117,5 +117,7 @@ Ubuntu 24.04、Clang 18 で実行。
 1. Mac で `git worktree add ../ots-rc6 feature/rc6-fleet-quality`。RC5 の作業ツリーの未コミット11件はそのまま残す。
 2. UE 4.27.2 の Editor をビルドする。保護停止したら記録して止まる。
 3. FBX を作り直し（Blender 4.5.3、`make.py -- regional`）、`Regional_BC` と全部品を再取込する。全部品が `Art/Regional.json` の索引と違うので、絞り込みはしない。新しい部品は `RSO_B3A131_Mid` と `RSO_B3F62_End`。取込は1つずつ。
+   - クラウドで `3574bfe` から985部品・2,955個の FBX を書き出し、索引と照合済み。合計1.5GB で、容量が大きいためコミットしていない。1回で全部を書き出すとメモリ8GBでは足りず、70部品ずつに分けた。
+   - `Art/Regional.json` は FBX と対になるので、まだ更新していない。
 4. 取込後に LOD、ガラス、車体幅、扉位置を照合し、Metal で撮影する。
 5. 段階0の12構図を撮影する1つのコマンドを用意し、代表6両の RC5 基準を記録する。
