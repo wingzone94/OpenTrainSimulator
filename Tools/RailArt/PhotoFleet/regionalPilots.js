@@ -34,7 +34,7 @@ function localMoulding(m,F,s){
  }
  if(old && !s.back){
   // The Yokosuka and Shonan cars carry a bare metal bellows frame.
-  cabRim(m,F,.475,1.136,3.159,.068,(s.kintaro||s.id==='Y115')?[
+  cabRim(m,F,.475,1.136,3.159,.068,(s.kintaro||s.id==='Y115'||s.id==='S115')?[
    ['steel',0,.073,.018,.108],['satin',.018,.108,.040,.130],
    ['satin',.040,.130,.052,.130],['seal',.052,.130,.060,.100]
   ]:[

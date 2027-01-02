@@ -56,7 +56,9 @@ localShapes.K115={...localShapes.U115,kin:'U115',name:'115系 しなの鉄道色
 localShapes.N115={...localShapes.U115,kin:'U115',name:'115系 長野色',paint:'6fa6d6',number:'N-13',plain:true,
  faceRows:[[0,'eceae0'],[1.80,'46bfa6'],[1.90,'6fa6d6'],[3.02,'eef0ee']],doorTint:'eef0ee',skirtTint:'d6d8d4',
  zones:[[0,1.80,'eceae0'],[1.80,1.90,'46bfa6'],[3.02,9,'a9cbe6']],scheme:[]};
-localShapes.S115={...localShapes.U115,kin:'U115',kintaro:true,lowTyphon:true,name:'115系 湘南色',cars:6,paint:'dd6424',number:'T1041',plain:true,pan:18,
+// Takasaki set T1040 (Commons, Series115-1000_T1040.jpg): a straight green edge, and
+// the covers of the horns beside the head lamps.
+localShapes.S115={...localShapes.U115,kin:'U115',name:'115系 湘南色',cars:6,paint:'dd6424',number:'T1041',plain:true,pan:18,
  faceRows:[[0,'234a39'],[1.85,'dd6424'],[3.085,'234a39']],doorTint:'dd6424',
  zones:[[0,1.85,'234a39'],[3.03,9,'234a39']],scheme:[]};
 localShapes.KSR1={...localShapes.A131,kin:'A131',name:'SR1系200番台',cars:2,windows:3,layout:'semi',face:'c9202c',
