@@ -1,6 +1,5 @@
 // Profile at centreline, plan-view curvature, radius of return, and crown.
 // Only these surfaces are shared. Each family has its own stations and mask.
-const e233Sheet=eastSections.E233.map((v,i,k)=>i%2?k[i-1]>3.62?9.430:k[i-1]>3.6?9.500:k[i-1]>3.55?9.545:v-.030:v);
 function form(s){
  if(s.profile)return s.profile;
  switch(s.design){
@@ -16,7 +15,7 @@ function form(s){
   // recedes faster than the sill, unlike the return on a 205.
   // On the side elevation of KuHa E233-1009 (RailFile) the white frame is the
   // outline and the black sheet lies behind it: this is the plane of the sheet.
-  {knots:e233Sheet,curve:.060,rad:.120,cap:.125}:
+  {knots:eastSections.E233,curve:.060,rad:.120,cap:.125}:
   {knots:[.987,9.755,1.232,9.800,1.526,9.824,1.849,9.813,2.062,9.787,2.578,9.718,2.956,9.655,3.194,9.605,3.441,9.512,3.539,9.455,3.598,9.400,3.63,9.350],curve:.060,rad:.110,cap:.168};
  }
 }
