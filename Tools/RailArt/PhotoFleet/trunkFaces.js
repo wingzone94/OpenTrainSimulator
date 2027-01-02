@@ -63,6 +63,11 @@ function trunkLamps(m,s,F,a,o){
   lens(m,F,c-g,z,r,d+.030,back?'tail':o.fog||'unlit');
  }
 }
+// Yellow fog lamp, rounded, with the clear cover of the head lamp beside it.
+function fogLamp(m,F,u,z,w,h,d,back,tint='f0b41c'){
+ m.patch('seal',F,u-w/2-.010,u+w/2+.010,z-h/2-.010,z+h/2+.010,d,h*.36,5,3);
+ m.patch(back?'ochre':'amber',F,u-w/2,u+w/2,z-h/2,z+h/2,d+.008,h*.32,5,3,false,toTint(back?'c9a03a':tint,back?'ochre':'amber'));
+}
 function trunkSkirt(m,s,o){
  plough(m,s,o);
  m.box('well',9.235,0,.721,.231,2.318,.656);
@@ -337,27 +342,42 @@ const trunkFronts={
   for(const [b,t,,,c] of lines.slice(1))frontStripe(m,F,-.362,.362,b,t,c,.053);
   if(m.mid){m.part='bridge-plate';m.patch('white',F,-.27,.27,1.235,1.345,.066,.05,8,3,false,paintB3('a39a8c'));for(const u of [-.2,0,.2])m.patch('gunmetal',F,u-.018,u+.018,1.225,1.285,.072,.004,1,1)}
  },
- // 207: flat metal frame, black panes, broad navy belt with an orange edge.
+ // 207-1000 after refurbishment, read from Commons Series-207-1000R-S16_(2022-01-20).jpg:
+ // navy apron, a ribbed slate panel about the lamps, orange over white below it.
  f207(m,s,F){
+  const navy='18244a',slate=paintB3('43474e'),belts=[[1.190,1.262,navy],[1.262,1.285,'f0eee8'],[1.285,1.322,'f08428'],[1.622,1.925,navy]];
   m.part='upper-mask';
   m.patch('obsidian',F,-1.37,1.37,1.900,3.500,.020,[.04,.13],m.L(30,22,15),m.L(11,8,6));
   cornerWindows(m,s,F,.420,1.355,1.94,3.465,{rt:.11,rb:.06,head:3.17});
   m.part='front-livery';
-  beltAll(m,s,F,1.271,1.89,'233463',.014);
-  beltAll(m,s,F,1.19,1.25,'e4893a',.014);
-  beltAll(m,s,F,1.25,1.271,'e9e6dc',.014);
-  m.part='lamps';
+  m.patch('white',F,-1.34,1.34,3.44,3.637,.012,[.001,.05],m.L(28,18,10),m.L(6,4,2),false,paintB3(navy));
+  for(const [b,t,c] of belts)frontStripe(m,F,-1.375,1.375,b,t,c,.014);
+  frontStripe(m,F,-1.375,1.375,1.322,1.622,slate,.014);
   for(const a of both){
-   trunkLamps(m,s,F,a,{u:.90,z:1.415,w:.58,h:.185,out:false,frame:'gunmetal',d:.022});
+   const c=a*.965;
+   m.part='lamps';
+   m.patch('white',F,c-.335,c+.335,1.332,1.608,.024,.006,9,2,false,slate);
+   m.patch('seal',F,c-.282,c+.282,1.360,1.572,.032,.024,9,3);
+   m.patch('obsidian',F,c-.270,c+.270,1.370,1.562,.038,.020,9,3);
+   fogLamp(m,F,a*.790,1.466,.088,.088,.042,s.back,'f08a2c');
+   lens(m,F,a*.945,1.466,.046,.042,s.back?'marker':'beam');
+   lens(m,F,a*1.135,1.466,.046,.042,s.back?'tail':'unlit');
   }
   m.part='gangway-surround';
-  for(const a of both)noseSeam(m,F,a*.412,1.17,3.49,.030,'seal',.012);
-  trunkDoor(m,F,{w:.390,b:1.17,t:3.15,d:.030,mat:'gunmetal',win:[.255,1.99,3.02]});
+  for(const a of both)noseSeam(m,F,a*.412,1.19,3.49,.030,'seal',.012);
+  trunkDoor(m,F,{w:.390,b:1.195,t:3.15,d:.030,mat:'gunmetal',win:[.255,1.99,3.02],handle:0});
   m.part='front-livery';
-  m.patch('satin',F,-.385,.385,1.18,1.19,.044,.01,6,3);
-  for(const [b,t,c] of [[1.271,1.89,'233463'],[1.19,1.25,'e4893a'],[1.25,1.271,'e9e6dc']])frontStripe(m,F,-.386,.386,b,t,c,.054);
-  if(m.mid){m.rod('polish',F(-.24,1.755,.066),F(.24,1.755,.066),.012,6);m.part='front-mark';railMark(m,F,.98,2.12,.42,.066,.012);}
-  flange(m,F,s.half-.04,1.03,1.115,'satin',.030,.014);
+  for(const [b,t,c] of belts)frontStripe(m,F,-.386,.386,b,t,c,.054);
+  frontStripe(m,F,-.386,.386,1.322,1.622,slate,.054);
+  if(m.near){
+   m.part='front-ribs';
+   for(let k=0;k<7;k++){const z=1.350+k*.040;
+    m.patch('gunmetal',F,-.375,.375,z,z+.006,.056,0,8,1);
+    for(const a of both)m.patch('gunmetal',F,a*.52-.10,a*.52+.10,z,z+.006,.016,0,3,1);
+   }
+  }
+  if(m.mid){m.rod('polish',F(-.25,1.885,.066),F(.25,1.885,.066),.013,6);m.part='front-mark';railMark(m,F,.98,2.12,.42,.066,.012);}
+  flange(m,F,s.half-.04,1.02,1.180,'satin',.034,.014);
  },
  // 321: the dark sheet runs from the eaves to the lamps, set in a metal frame.
  f321(m,s,F){
@@ -725,7 +745,7 @@ const trunkFronts={
 };
 const trunkWipers={
  f221:[[.95,2.02],[.66,2.18],[.58,2.74]],f223:[[.93,2.04],[.68,2.20],[.60,2.74]],f225:[[.76,2.06],[.62,2.24],[.58,2.78]],
- f207:[[.90,2.02],[.70,2.18],[.60,2.62]],f321:[[.93,1.98],[.70,2.20],[.58,2.62]],f311:[[.88,2.10],[.64,2.24],[.57,2.72]],
+ f207:[[.97,1.895],[1.15,2.16],[1.285,2.60]],f321:[[.93,1.98],[.70,2.20],[.58,2.62]],f311:[[.88,2.10],[.64,2.24],[.57,2.72]],
  f215:[[1.02,2.33],[.88,2.45],[.74,2.70]],e2575:[[.78,2.36],[.92,2.52],[1.12,3.02]],m50:[[.62,2.22],[.72,2.40],[.88,2.78]]};
 function trunkFace(m,s,F){
  trunkFronts[s.front](m,s,F);
