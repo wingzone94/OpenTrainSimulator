@@ -1271,7 +1271,7 @@ function branchLeaf(m,s){
  const lTop=s.leafTop??(s.doorTop?s.doorTop+.002:3.089);
  const b=s.leafSill||(s.legacy?1.932:kinOf(s)==='U227'?1.968:1.907);
  const t=s.leafHead??(s.jnr?2.879:s.legacy?2.831:kinOf(s)==='U227'?2.943:2.926);
- const panel=(l,r,z,y,mat=kinOf(s)==='G315'?'inox':s.body,d=0,tint=s.leafTint||s.tone)=>{
+ const panel=(l,r,z,y,mat=kinOf(s)==='G315'?'inox':s.doorHead&&s.leafTint?'white':s.body,d=0,tint=s.leafTint||s.tone)=>{
   const h=profileRows(s,z,y,false);
   const skinRows=d===0&&(!s.east233Detail&&!['W221','U223','W225'].includes(s.id)||m.near)?profileRows(s,z,y,true):h;
   m.surface(mat,(x,u)=>F(x,u,d),[l,r],skinRows,true,true,toTint(tint,mat));

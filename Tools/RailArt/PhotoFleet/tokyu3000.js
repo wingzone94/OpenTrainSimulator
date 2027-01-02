@@ -33,7 +33,7 @@ function three(m,s,back){
  m.part='band';
  if(R){
   const ts=samples(-.491,.546,m.L(23,14,8));
-  m.ribbon('white',F,ts,u=>[u,1.478+.027*u*u],u=>[u,1.501+.027*u*u],.036);
+  m.ribbon('white',F,ts,u=>[u,1.474+.10*u*u],u=>[u,1.474+.10*u*u+.030*Math.sqrt(Math.max(0,1-((u-.027)/.52)**2))],.036);
   number(m,F,back?s.tail:s.head,.493,1.601,.277,.089,.045,'white',false,0,.103);
  }else{
   for(const [b,t,mat] of [[1.265,1.374,'indigo'],[1.374,1.408,'white'],[1.408,1.763,'tky']]){

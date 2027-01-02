@@ -20,13 +20,45 @@ function dotPanel(m,F,w,b,t,d,low,high){
   }
  }
 }
+// Front of the 0 subclass below the glass, from Commons Series-E235-0_9.jpg at 342 px/m:
+// square dots on a 62 mm lattice, a proud lower lip over a hollow, a slot and the
+// splayed notch for the coupler.
+function e235Lower(m,F,low,high){
+ const lip=1.315,sill=1.165,mid=1.672,top=1.985,d=z=>.013+.030*map(z,top,lip),shade=k=>low.map(v=>v*k);
+ const reach=z=>1.349-inset(z,sill,3.5,.36,.012),P=(u,z,e=0)=>F(u,z,d(z)+e);
+ const sheet=(b,t,n,c)=>m.surface('white',(q,z)=>P(q*reach(z),z),samples(-1,1,m.L(26,16,8)),samples(b,t,n),false,true,c);
+ if(m.mid){sheet(lip,mid,m.L(8,5,2),low);sheet(mid,top,m.L(4,3,1),high)}
+ else m.surface('white',(q,z)=>P(q*reach(z),z),samples(-1,1,8),[lip,1.47,mid,1.86,top],false,true,([,,z])=>low.map((c,i)=>mix(c,high[i],smooth(map(z,1.47,1.86)))));
+ if(m.near){
+  const h=.031;
+  for(let j=0;j<16;j++){
+   const z=1.905-j*h,up=z>mid,v=up?map(z,1.905,mid):map(z,1.440,mid),k=Math.min(.0153,mix(.0028,.0160,v));
+   const n=Math.floor((reach(z-k)-k)/h);
+   for(let i=-n;i<=n;i++)if((i+j)%2===0){
+    const u=i*h,q=[[u-k,z-k],[u+k,z-k],[u+k,z+k],[u-k,z+k]].map(([a,b])=>point(P(a,b,.0035),[1,0,0],up?low:high));
+    m.tri('white',q[0],q[1],q[2]);m.tri('white',q[0],q[2],q[3]);
+   }
+  }
+ }
+ // Underside of the lip, then the hollow that runs out to the rim.
+ const U=samples(-1,1,m.L(26,16,8));
+ m.surface('white',(q,e)=>F(q*reach(lip),lip-.004*e,d(lip)*(1-e)+.004*e),U,[0,1],true,false,shade(.42));
+ m.surface('white',(q,z)=>F(q*reach(z),z,.004+.016*map(z,lip,sill)**2),U,m.mid?[sill,1.20,1.25,1.285,lip-.004]:[sill,lip-.004],false,true,([,,z])=>shade(mix(1,.62,smooth(map(z,1.235,lip)))));
+ m.patch('seal',F,-.055,.110,1.100,1.114,.036,.002,3,1);
+ const half=z=>mix(.415,.340,map(z,.985,1.067));
+ m.surface('well',(k,z)=>F(half(z)*k,z,.040),samples(-1,1,7),[.985,1.067]);
+ m.surface('white',(u,e)=>F(u,1.067+.010*e,.041-.004*e),[-.345,.345],[0,1],false,false,shade(.55));
+ for(const a of both)m.surface('white',(e,z)=>F(a*(half(z)+.014*e),z,.041-.004*e),[0,1],[.985,1.067],a<0,false,shade(.72));
+ m.patch('gunmetal',F,-.92,.95,1.958,1.984,.044,.003,18,1);
+}
 Object.assign(trunkFronts,{
  e235(m,s,F){
+  const first=!!s.sheet;
   const blue=s.tone,cream=paintB3(s.sheet||'f3e3b4'),w=1.352;
   // Rounded edge of the coloured hoop, standing proud of the panel.
   m.part='front-hoop';
   const hoop=(k,t)=>{
-   const R=mix(.30,.21,t),B=mix(.46,.36,t),H=[1.055+.055*t,3.585-.045*t],W=mix(1.452,w,t);
+   const R=mix(.30,.21,t),B=mix(.46,.36,t),H=[1.055+(first?.110:.055)*t,3.585-.045*t],W=mix(1.452,w,t);
    const n=k*4,side=Math.floor(n)%4,q=n-Math.floor(n);
    const cx=W-R,cb=W-B,z0=H[0]+B,z1=H[1]-R;
    const arc=(a,cxs,cz,r=R)=>[cxs+r*cos(a),cz+r*sin(a)];
@@ -51,7 +83,16 @@ Object.assign(trunkFronts,{
   // The lit unit: seal, border and the two lamps of each side.
   m.part='lamps';
   m.patch('seal',F,-.70,.70,3.222,3.450,.028,.02,18,2);
-  for(const a of both){
+  if(first)for(const a of both){
+   // One square unit of twelve cells each side. The tail lamp inside it is dark by day.
+   const c=a*.910;
+   m.patch('shade',F,c-.070,c+.070,3.272,3.412,.026,.010,3,3);
+   if(s.back)m.patch('tail',F,a*.755-.040,a*.755+.040,3.290,3.395,.030,.008,2,2);
+   if(m.mid)for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+    const u=c+(i-1.5)*.030,z=3.342+(j-1)*.039;
+    m.patch(s.back?'marker':'beam',F,u-.0125,u+.0125,z-.0165,z+.0165,.032,.005,1,1);
+   }else m.patch(s.back?'marker':'beam',F,c-.055,c+.055,3.285,3.400,.032,.005,1,1);
+  }else for(const a of both){
    m.patch('seal',F,a*.79-.055,a*.79+.055,3.232,3.440,.030,.012,2,2);
    m.patch(s.back?'tail':'unlit',F,a*.79-.043,a*.79+.043,3.245,3.427,.034,.010,2,4);
    m.patch('shade',F,a*1.055-.105,a*1.055+.105,3.232,3.440,.030,.020,4,2);
@@ -63,9 +104,10 @@ Object.assign(trunkFronts,{
   // Cream sill, then the graduated panel.
   m.part='front-livery';
   m.patch('white',F,-w+.002,w-.002,1.985,2.047,.016,.004,28,1,false,cream);
-  dotPanel(m,F,w-.002,1.245,1.990,.013,blue,cream);
-  m.patch('seal',F,-1.05,1.05,1.222,1.236,.022,.006,22,1);
-  if(m.near){
+  if(first)e235Lower(m,F,blue,cream);
+  else{dotPanel(m,F,w-.002,1.245,1.990,.013,blue,cream);
+  m.patch('seal',F,-1.05,1.05,1.222,1.236,.022,.006,22,1)}
+  if(m.near&&!first){
    m.part='front-lettering';
    lettering(m,F,'EAST JAPAN RAILWAY COMPANY',.86,2.099,.62,.024,.034,'frost');
   }
@@ -167,6 +209,7 @@ function e217Skirt(m,s){
 // Dark guards of the 1000 subclass: an angular plate each side, open between
 // them down to a shallow sill, with the electric coupler box in the gap.
 function e235Skirt(m,s){
+ if(s.sheet)return e235Skirt0(m,s);
  const t=.760,b=.205,W=1.372,x0=9.735,tone=paintB3('24272b'),edge=paintB3('3c4046');
  const outer=z=>z<.300?mix(1.285,W,map(z,b,.300)):W;
  const gap=z=>mix(.300,.800,map(z,.318,.640));
@@ -199,5 +242,47 @@ function e235Skirt(m,s){
    m.box('bogie',9.50,a*1.05,.86,.20,.26,.18);
    m.path('rubber',[[9.62,a*.92,.90],[9.70,a*.90,.80],[9.66,a*.80,.70],[9.56,a*.70,.74]],.017,6);
   }
+ }
+}
+
+// Skirt of the 0 subclass, same photograph: one low slate blade, its horns cut off at
+// 45 degrees beside the coupler, a folded lower edge and a joint just off the centre.
+function e235Skirt0(m,s){
+ const t=.680,b=.205,cut=.470,fold=.292,W=1.300,x0=9.745,tone=paintB3('2d323a'),lit=paintB3('3b424c'),dark=paintB3('17191d');
+ const outer=z=>z<fold?mix(1.185,W,map(z,b,fold)):W,gap=z=>mix(.505,.690,map(z,cut,t));
+ const F=(u,z,d=0)=>[x0-.085*(1-map(z,b,fold))-.085*(u/W)**2-cornerOffset(W,.13,u)+d,u,z];
+ const tint=([,u,z])=>(u<.05?lit:tone).map(v=>v*(z<fold-.001?.62:1));
+ m.part='pilot';
+ for(const a of both){
+  m.surface('white',(q,z)=>F(mix(a<0?-outer(z):.05,a<0?.05:outer(z),q),z),samples(0,1,m.L(18,10,5)),[b,mix(b,fold,.5),fold-.002,fold+.004,cut],false,true,tint);
+  const Z=m.mid?[cut,.52,.60,t-.018,t]:[cut,t];
+  m.surface('white',(q,z)=>F(a*mix(gap(z),W,q),z,z>t-.005?-.012:0),samples(0,1,m.L(10,6,3)),Z,a<0,true,tint);
+  m.surface('white',(q,z)=>F(a*gap(z),z,-q),[0,.12],[cut,t],a>0,false,dark);
+  m.surface('white',(q,d)=>F(a*mix(gap(t),W,q),t,-.012-d),samples(0,1,6),[0,.22],a<0,false,lit);
+  // The blade returns along the side, its lower corner swept up.
+  m.surface('white',(v,z)=>{const p=F(a*outer(z),z);return [p[0]-.62*v,p[1],p[2]+(z<fold?.20*v:.06*v*(1-map(z,fold,t)))]},[0,.35,1],[b,fold,cut,t],a<0,true,tone);
+ }
+ m.surface('white',(u,d)=>F(u,cut,-d),samples(-.505,.505,6),[0,.12],false,false,dark);
+ m.surface('under',(u,d)=>F(u*1.185,b,d),samples(-1,1,m.L(16,8,4)),[-.10,0]);
+ if(m.near){
+  m.surface('seam',(e,z)=>F(.05+.003*(e-.5),z,.0015),[0,1],[b+.01,fold,cut-.003]);
+  for(const a of both)for(const [u,z] of [[1.17,.61],[1.17,.36],[.80,.61],[.56,.36]])m.rod('cast',F(a*u,z),F(a*u,z,.007),.011,8);
+ }
+ m.box('well',9.20,0,.700,.20,2.30,.60);
+ m.box('under',9.38,0,.950,.44,2.45,.090);
+ coupling(m,9.964,.843,false,s.back);
+ if(!m.mid)return;
+ m.part='socket';
+ // Stays, buffer brackets with their slotted plates, and the yoke under the coupler.
+ const rust=paintB3('4a403a'),iron=paintB3('34302f');
+ const tinted=(fn,c)=>{const k=m.faces.length;fn();tintFaces(m,k,c,'white')};
+ for(const a of both){
+  tinted(()=>{m.box('white',9.60,a*.465,.800,.075,.135,.250);m.box('white',9.60,a*.465,.935,.10,.24,.030)},iron);
+  m.box('well',9.640,a*.465,.790,.006,.060,.105);
+  if(m.near)for(let i=0;i<5;i++)m.rod('cast',[9.645,a*.465-.028,.748+i*.021],[9.645,a*.465+.028,.748+i*.021],.0055,5);
+  m.rod('cast',[9.52,a*.790,.66],[9.52,a*.790,.97],.034,8);m.rod('satin',[9.46,a*1.215,.64],[9.46,a*1.215,.97],.034,8);
+  tinted(()=>{m.box('white',9.44,a*1.02,.820,.20,.22,.24);m.box('white',9.62,a*.300,.665,.10,.22,.070);m.box('white',9.62,a*.400,.615,.10,.12,.110);m.box('white',9.66,a*.215,.720,.10,.06,.13)},rust);
+  m.path('rubber',[[9.60,a*.92,.90],[9.66,a*.91,.79],[9.64,a*.96,.71],[9.56,a*1.00,.74]],.015,6);
+  m.rod('brass',[9.60,a*.92,.89],[9.60,a*.92,.94],.022,8);
  }
 }

@@ -76,6 +76,6 @@ const palette={
  gold:['c6a652',.37,.48],ochre:['e8ba37',.508,0],seat:['3c536d',.866,0],upholstery:['614260',.86,0],navseat:['25354b',.84,0],
  desk:['3b4a4e',.61,.016],dial:['181916',.445,.082],sand:['c9b998',.44,.091],ivory:['e6dfce',.47,.035],
  darkfloor:['626361',.77,.05],factory:['444c52',.514,.137],cyan:['3b8899',.265,.017,.47],
- rouge:['ec3f62',.251,.073]
+ rouge:['e0323c',.251,.073]
 };
 const materials=Object.fromEntries(Object.entries(palette).map(([k,v])=>[k,[...hexRGB(v[0]),v[1],v[2],v[3]||0]]));
