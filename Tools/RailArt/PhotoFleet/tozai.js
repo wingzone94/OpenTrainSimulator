@@ -104,3 +104,14 @@ function metroSwoosh(m,s){
   strip(8.24,s.join,k=>rise(k)+.084,k=>Math.max(rise(k)+.086,cap(k)),sky,.022);
  }
 }
+// The new fronts keep their full mesh for LOD0. Farther levels take fewer divisions,
+// so that they stay within the budget of the fronts they replace.
+for(const name of ['e209','m07','m05n']){
+ const draw=trunkFronts[name];
+ trunkFronts[name]=(m,s,F)=>{
+  if(m.near)return draw(m,s,F);
+  const patch=m.patch,k=m.mid?.62:.34;
+  m.patch=(mat,G,u0,u1,b,t,d,r,nu=1,nv=1,...rest)=>patch.call(m,mat,G,u0,u1,b,t,d,r,Math.max(1,Math.round(nu*k)),Math.max(1,Math.round(nv*k)),...rest);
+  try{draw(m,s,F)}finally{delete m.patch}
+ };
+}
