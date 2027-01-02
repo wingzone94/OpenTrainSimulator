@@ -1,5 +1,7 @@
 function five(m,s,back){
  const F=faceMap(s),W=s.half,Y=s.top==='sakura'||!!s.renewed,R=s.renewed?s.hue:null;
+ // The ten car sets after Tokyu_Railways_5050-4000_Series_4115F_set.jpg (Commons).
+ const ten=s.cars>9;
  // Renewed: the black mask runs down into the line colour, the white shoulders
  // too, and the skirt is painted.
  const tint=([x,y,z])=>{
@@ -36,8 +38,11 @@ function five(m,s,back){
  wiper(m,F,[-.429,1.877],[-.658,2.234],[-.666,2.703],.077);
  wiper(m,F,[.802,1.862],[.442,2.176],[.283,2.603],.077);
  if(m.mid){
-  m.patch('liner',F,.774,1.213,1.784,1.946,.055,.023,6,1);
-  if(!R)number(m,F,back?s.tail:s.head,1.009,1.865,.306,.087,.067,'tin',false,0,.144);
+  if(ten){
+   m.patch(s.top,F,.852,.930,1.841,1.919,.040,.004,2,1);
+   number(m,F,back?s.tail:s.head,1.082,1.880,.245,.100,.042,'snow',false,0,.170);
+  }else m.patch('liner',F,.774,1.213,1.784,1.946,.055,.023,6,1);
+  if(!R&&!ten)number(m,F,back?s.tail:s.head,1.009,1.865,.306,.087,.067,'tin',false,0,.144);
  }
  m.part='lighting';
  for(const a of both){
@@ -49,14 +54,15 @@ function five(m,s,back){
   };
   light(.717,1.343,1.188,1.345,.015,R?'seam':'satin');
   light(.767,1.336,1.195,1.332,.023,'seam');
-  light(.818,1.323,1.222,1.292,.03,back?'tail':R?'marker':'redglass');
+  light(.818,1.323,1.222,1.292,.03,back?'tail':R?'marker':ten?'tin':'redglass');
   if(m.near)light(.842,1.31,1.267,1.282,.037,back?'tail':R?'frost':'unlit');
   if(!R)m.surface(s.top,(k,z)=>[mix(s.join,F(a*W,z)[0]-.066,k),a*(radiusAt(s,z)+.004),z],[0,1],[1.214,1.338],a>0);
  }
  m.box('well',9.325,0,.653,.181,2.493,.451);
  m.part='bumper';
  flange(m,F,W-.018,.952,1.142,R||'satin',.032,.014);
- m.patch('well',F,-.387,.387,.941,1.113,.061,[.002,.056],7,1);
+ const notch=z=>ten?mix(.495,.385,map(z,.941,1.113)):.387;
+ m.patch('well',F,z=>-notch(z),notch,.941,1.113,.061,[.002,.056],7,1);
  plough(m,s,{mat:R||'satin',width:1.302,b:.222,t:.679,x:9.809,lip:.058,rake:-.061,hole:.551,cut:.369,taper:.13,rad:.053,small:true,access:false});
  for(const a of both){
   m.box('tar',9.436,a*.942,.823,.374,.59,.274);
